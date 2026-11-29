@@ -6,7 +6,7 @@ import { Db, PostgresRepositories } from '@app-template/kernel/data'
 import { Transaction } from '@app-template/packages/db'
 import { WorkerAssistant, WorkerHandlers } from '@app-template/worker'
 
-import { HostProcess } from '#deployment/platform/host.resource'
+import { HostProcess, provideForProcess } from '#deployment/platform/host.resource'
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
 import {
@@ -33,7 +33,7 @@ export const WorkerRuntime = WorkerProcess.make(
       ),
     )
   }).pipe(
-    Effect.provide(
+    provideForProcess(
       Layer.mergeAll(PostgresRepositories, Transaction.layer, WorkerAssistant).pipe(
         Layer.provideMerge(Db.layer),
         Layer.provideMerge(PgClientFromBindings),

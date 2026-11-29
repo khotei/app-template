@@ -14,6 +14,7 @@
     "@app-template/packages": "workspace:*",
     "@app-template/worker": "workspace:*",
     "@effect/platform-bun": "catalog:effect",
+    "@effect/sql-pg": "catalog:effect",
     "alchemy": "catalog:alchemy",
     "effect": "catalog:effect",
     "pg": "catalog:alchemy"

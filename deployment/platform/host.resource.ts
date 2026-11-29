@@ -5,7 +5,7 @@ import * as Provider from 'alchemy/Provider'
 import type { Resource } from 'alchemy/Resource'
 import { createHostRuntimeContext, type HostRuntimeContext } from 'alchemy/Runtime/Process'
 import { Stack } from 'alchemy/Stack'
-import { Effect } from 'effect'
+import { Effect, Layer } from 'effect'
 
 /**
  * A process on this machine that runs an init the way an ECS task runs it, with the same
@@ -64,3 +64,13 @@ export const HostProcessProvider = () =>
       }
     }),
   )
+
+/**
+ * Provides `layer` to an init for its process's life. It is built in the init's own scope, which
+ * the platform keeps open while the process runs; `Effect.provide` would close it, and a pool in
+ * it, as the init returns.
+ */
+export const provideForProcess =
+  <ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) =>
+  <A, E, R>(init: Effect.Effect<A, E, R>) =>
+    Layer.build(layer).pipe(Effect.flatMap((context) => Effect.provideContext(init, context)))

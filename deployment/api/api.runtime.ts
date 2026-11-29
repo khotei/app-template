@@ -8,7 +8,7 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { Db, PostgresRepositories } from '@app-template/kernel/data'
 import { Transaction } from '@app-template/packages/db'
 
-import { HostProcess } from '#deployment/platform/host.resource'
+import { HostProcess, provideForProcess } from '#deployment/platform/host.resource'
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { QueueSenderFromBindings } from '#deployment/queue/queue-sender.layer'
 import { layerTelemetry } from '#deployment/telemetry/telemetry.layer'
@@ -23,7 +23,7 @@ export const ApiRuntime = ApiProcess.make(
     // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
     return { fetch: HttpMiddleware.logger(routes) }
   }).pipe(
-    Effect.provide(
+    provideForProcess(
       Layer.mergeAll(QueueSenderFromBindings, Transaction.layer).pipe(
         Layer.provideMerge(PostgresRepositories),
         Layer.provideMerge(Db.layer),
