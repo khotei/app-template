@@ -272,10 +272,11 @@ Settled by the owner on 2026-11-29, during L1:
   `repos/alchemy/packages/alchemy/src/Action.ts:17-18`, `probe/L1-6/src/resources.ts` — open
 - The log group and stream are fixed in `collector.yaml` (`/app-template/probe-l15/otel`, `otel`);
   per stage and per service names, and who creates the group in prod (the exporter did it here) —
-  `probe/L1-5/collector.yaml` (`awscloudwatchlogs`) — open
+  `probe/L1-5/collector.yaml` (`awscloudwatchlogs`) — open: the group is `/app-template/<stage>`
+  since L2 (`deployment/telemetry/collector.yaml:32`); the stream stays `otel`, and prod's creator is open
 - `alchemy dev` starts its own `floci-ui` 0.7.0 beside the 0.8.0 container; how the two coexist
   (ports, a second console) was not run — `repos/alchemy/packages/aws/src/Local/FlociServices.ts:60`
-  — open
+  — open: under L2's `make dev`, `docker ps` listed only our 0.8.0 container
 - Whether floci-ui 0.8.0 shows a span tree and a trace-to-log link: not shown, `probe/L1-5/ui.sh`
   prints one trace row; if it shows neither, a Logs Insights query by trace id as a documented step
   instead — `probe/L1-5/ui.sh` — open
@@ -385,3 +386,9 @@ Settled by the owner on 2026-11-29, during L1:
   writes only a worktree's — `kernel/config/config.ts:10` — open
 - `make dev INSPECT=<app>` starts Bun's inspector on its fixed port 6499, so two trees inspecting at
   once collide; `--inspect=<port>` from `WORKTREE_N` if it bites — `deployment/alchemy.run.ts:48` — open
+- Alchemy's receive loop traces each long-poll and delete of every queue as a trace of its own, so
+  X-Ray and floci-ui fill with poll traces (57 listed after a few minutes of `make dev`); drop them
+  in the collector or ask upstream — `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:35-110`,
+  `deployment/telemetry/collector.yaml` — open
+- The worker logs nothing on a job that succeeds, so a message's trace holds the api's
+  "Sent HTTP response" alone as its log line — `apps/worker/chat/chat.handler.ts` — open

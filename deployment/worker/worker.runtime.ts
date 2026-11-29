@@ -13,6 +13,7 @@ import {
   buildMessagesHandler,
   QueueEventSourceFromBindings,
 } from '#deployment/queue/queue-consumer.layer'
+import { layerTelemetry } from '#deployment/telemetry/telemetry.layer'
 
 /** The worker's process: each queue's handler on the batches it receives, with no HTTP server. */
 export class WorkerProcess extends HostProcess<WorkerProcess>()('worker') {}
@@ -36,7 +37,13 @@ export const WorkerRuntime = WorkerProcess.make(
       Layer.mergeAll(PostgresRepositories, Transaction.layer, WorkerAssistant).pipe(
         Layer.provideMerge(Db.layer),
         Layer.provideMerge(PgClientFromBindings),
-        Layer.provideMerge(Layer.mergeAll(QueueEventSourceFromBindings, MinimumLogLevelFromConfig)),
+        Layer.provideMerge(
+          Layer.mergeAll(
+            QueueEventSourceFromBindings,
+            MinimumLogLevelFromConfig,
+            layerTelemetry('worker'),
+          ),
+        ),
       ),
     ),
   ),

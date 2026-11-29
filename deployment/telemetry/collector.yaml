@@ -1,0 +1,51 @@
+# The processes' OTLP in, X-Ray and CloudWatch Logs calls to floci out. The AWS exporters sign with
+# the container's AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, which floci accepts whatever they
+# are; LOG_GROUP_NAME names the stage's log group.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 1s
+  # Effect draws a trace id at random, while X-Ray, and floci, take one only when its first 4 bytes
+  # are an epoch second of the last 30 days. Spans and logs get the same rewrite, from their own
+  # time rounded down to the hour, so a span and the logs inside it keep one id.
+  transform/xray_trace_id:
+    error_mode: ignore
+    trace_statements:
+      - set(span.trace_id, TraceID(Concat([Format("%08x", [(UnixSeconds(span.start_time) / 3600) * 3600]), Substring(span.trace_id.string, 8, 24)], "")))
+    log_statements:
+      - set(log.trace_id, TraceID(Concat([Format("%08x", [(UnixSeconds(log.time) / 3600) * 3600]), Substring(log.trace_id.string, 8, 24)], ""))) where log.trace_id.string != "00000000000000000000000000000000"
+
+exporters:
+  awsxray:
+    endpoint: http://host.docker.internal:4566
+    region: us-east-1
+    no_verify_ssl: true
+    local_mode: true
+  awscloudwatchlogs:
+    endpoint: http://host.docker.internal:4566
+    region: us-east-1
+    log_group_name: ${env:LOG_GROUP_NAME}
+    log_stream_name: otel
+  nop:
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/xray_trace_id, batch]
+      exporters: [awsxray]
+    # This exporter batches by itself; a `batch` here makes the collector warn of a double batch.
+    logs:
+      receivers: [otlp]
+      processors: [transform/xray_trace_id]
+      exporters: [awscloudwatchlogs]
+    # The receiver answers POST /v1/metrics with 404 without a metrics pipeline, which the app
+    # logs as a warning; this one takes the metrics and drops them, as the app keeps none.
+    metrics:
+      receivers: [otlp]
+      exporters: [nop]
