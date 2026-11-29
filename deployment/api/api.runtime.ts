@@ -25,14 +25,14 @@ export const ApiRuntime = ApiProcess.make(
     return { fetch: HttpMiddleware.logger(routes) }
   }).pipe(
     provideForProcess(
-      Layer.mergeAll(QueueSenderFromBindings, Transaction.layer).pipe(
-        Layer.provideMerge(PostgresRepositories),
-        Layer.provideMerge(Db.layer),
-        Layer.provideMerge(PgClientFromBindings),
-        Layer.provideMerge(
-          Layer.mergeAll(BunCrypto.layer, MinimumLogLevelFromConfig, layerTelemetry('api')),
-        ),
-      ),
+      Layer.mergeAll(
+        QueueSenderFromBindings,
+        Transaction.layer,
+        PostgresRepositories,
+        BunCrypto.layer,
+        MinimumLogLevelFromConfig,
+        layerTelemetry('api'),
+      ).pipe(Layer.provide(Db.layer), Layer.provide(PgClientFromBindings)),
     ),
   ),
 )

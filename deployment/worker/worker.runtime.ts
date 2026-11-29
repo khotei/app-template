@@ -35,17 +35,14 @@ export const WorkerRuntime = WorkerProcess.make(
     )
   }).pipe(
     provideForProcess(
-      Layer.mergeAll(PostgresRepositories, Transaction.layer, WorkerAssistant).pipe(
-        Layer.provideMerge(Db.layer),
-        Layer.provideMerge(PgClientFromBindings),
-        Layer.provideMerge(
-          Layer.mergeAll(
-            QueueEventSourceFromBindings,
-            MinimumLogLevelFromConfig,
-            layerTelemetry('worker'),
-          ),
-        ),
-      ),
+      Layer.mergeAll(
+        PostgresRepositories,
+        Transaction.layer,
+        WorkerAssistant,
+        QueueEventSourceFromBindings,
+        MinimumLogLevelFromConfig,
+        layerTelemetry('worker'),
+      ).pipe(Layer.provide(Db.layer), Layer.provide(PgClientFromBindings)),
     ),
   ),
 )

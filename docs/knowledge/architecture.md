@@ -341,8 +341,8 @@ make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } }
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
 // deployment/s3/s3-bucket.layer.ts: the process's client, over the bucket's bindings
 export const S3BucketFromBindings: Layer.Layer<S3Bucket>
-// what a runtime that serves files adds: the client after the repositories it feeds
-Layer.provideMerge(FileRepository.layer), Layer.provideMerge(S3BucketFromBindings)
+// what a runtime that serves files adds: the repository its init reads, over the client
+Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBindings))
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
