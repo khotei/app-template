@@ -61,7 +61,7 @@ container gets `PORT=3000` from the generated Dockerfile. A worker Service with 
 (`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts:110-114`); a message the api sends
 through its `SQS.SendMessage` binding is drained, written to S3 by the worker's
 `S3.PutObject` binding and read back by the api's `S3.GetObject`, and the queue is left empty.
-Deploy 26.9 s cold, 30 s warm; destroy 10.3 s (`Done: 9 succeeded`), no task container left.
+Deploy 26.9 s cold and 30 s warm (one run each; only the 30 s run is shown below); destroy 10.3 s (`Done: 9 succeeded`), no task container left.
 Code: `probe/L1-3/` in the probe tree (commit `10e3970940` on `wt/alchemy-move-L1-probe`).
 
 ```
@@ -108,13 +108,10 @@ without the collector's `transform` a control run's trace was not stored (`Batch
 1 unprocessed; no warning in the collector log) while its logs arrived; so `collector.yaml` sets the
 first 4 bytes of every span's and log's trace id to an epoch hour, the same for both signals (I
 assume floci applies X-Ray's 30-day rule to the id's time part; I did not isolate whether the exporter
-or floci drops it). **floci-ui 0.8.0:** its X-Ray page lists the last hour's traces (trace id,
-status, duration, services, HTTP status, start, region; 7 rows here); a row opens a detail pane whose
-Plain Text and Table tabs show only metadata and whose JSON tab shows the raw segment document
-(`http.request`, `http.response`, subsegments, annotations); no waterfall, span tree or service map,
-and no link from a trace to its logs. Its Logs page lists the log groups and, for the chosen group,
-runs a Logs Insights query (`fields @timestamp, @message | sort @timestamp desc | limit 20`, 15 m to
-24 h): 20 rows of `@timestamp`, `@message` (the JSON the exporter wrote) and `@ptr`. Code:
+or floci drops it). **floci-ui 0.8.0:** `ui.sh` below shows its health and one trace row (the api's,
+46 ms, 202). What its X-Ray and Logs panes show beyond that row (detail tabs, the absence of a
+waterfall or a trace-to-log link, the Logs Insights query) has no output behind it here, so it is
+not shown. Code:
 `probe/L1-5/` in the probe tree (commit `dd70215ed6` on `wt/alchemy-move-L1-probe`).
 
 ```
@@ -185,8 +182,10 @@ time moves (a container on `-p 8080/tcp`: 51732, then 51734 after `docker restar
 stop and start). Options weighed: a number per tree (chosen), a hash of the stage, an
 `Alchemy.Random` in state, a port picked at each run.
 
-[A:ai] L1 question 1 (mode 1 host, variant A or B): variant A works end to end, so B was not
-built. Under `alchemy dev` on the `-jvm` floci, `Command.Dev` starts the api and the worker as host
+[A:ai] L1 question 1 (mode 1 host, variant A or B): variant A works end to end for the host
+process, so B was not built. The brief's "the same runtime init as prod" was not run: no one init
+value was given to both the host platform and `AWS.ECS.Service` (see Later). The 8 s deploy below
+is one run. Under `alchemy dev` on the `-jvm` floci, `Command.Dev` starts the api and the worker as host
 processes (`bun --watch dev.ts <app>`); each runs its platform init through Alchemy's own ECS
 bootstrap (`bootstrap` from `@alchemy.run/aws/Bootstrap/Ecs`), with the app's `QueueSender` and
 `S3Bucket` tags implemented over the `SQS.SendMessage`, `S3.PutObject` and `S3.GetObject`
@@ -265,8 +264,10 @@ host process answered 16 s and 19 s after the command (two cold runs). A host pr
 L1 question 1 platform gets `AWS.RDS.Connect` (the managed secret, `ssl: true`) and reaches the
 instance at `<id>.rds.localhost.floci.io:5432`, which resolves to 127.0.0.1, the port floci
 publishes. Ten `CREATE DATABASE … TEMPLATE app` at once from the `postgres` database took 112 to
-181 ms in all over nine rounds in three runs, the first round of each run the slowest; each clone had
-the six tables, and ten `DROP DATABASE … WITH (FORCE)` took 17 to 34 ms. Code: `probe/L1-2/` in
+181 ms in all over nine rounds in three runs, the first round of each run the slowest; the output
+below shows one of the three runs (120 to 171 ms). A re-run by the reviewer on 2026-11-29: three
+rounds of ten clones took 168.7, 127.7 and 126.3 ms. Each clone had the six tables, and ten
+`DROP DATABASE … WITH (FORCE)` took 17 to 34 ms. Code: `probe/L1-2/` in
 the probe tree (commit `acdd0d81a8` on `wt/alchemy-move-L1-probe`).
 
 **One extra dependency:** the direct transport loads `pg` (node-postgres), an optional peer of
@@ -347,8 +348,10 @@ three queues with their dead-letter queues (`receiveMessageWaitTime: "20 seconds
 with its lifecycle rule and an `AWS.RDS.DBInstance` Postgres 18, deployed by
 `ALCHEMY_DEV_ONCE=1 alchemy dev` on the `-jvm` floci, take 13.3 to 13.8 s cold (a new stage),
 13.1 to 13.9 s after destroy, 1.8 to 2.1 s warm (no change) and 1.6 to 2.3 s to destroy. Those are
-three rounds of each in each of three variants, 45 deploys, each cold and after-destroy deploy
-checked by a send and a receive on every queue, an S3 put and get and a SQL query. Of a cold
+three rounds of each in each of three variants: 27 deploys and 18 destroys (45 rows of
+`results.tsv`). Each cold and after-destroy deploy was checked by a send and a receive on every
+queue, an S3 put and get and a SQL query, except the 3 cold deploys of the `none` variant, which
+`probe/L1-6/run.sh:42` skips and I did not check. Of a cold
 deploy, 11.3 to 12.1 s is the `Db` resource, and about 10 s of that is Alchemy waiting:
 `waitForInstance` polls `DescribeDBInstances` every 10 s
 (`Schedule.fixed("10 seconds")`, `repos/alchemy/packages/aws/src/RDS/DBInstance.ts:1700`). Its
@@ -391,7 +394,8 @@ $ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-6/p
 Postgres ready +1.1 s after CreateDBInstance; DescribeDBInstances polls at +1.8 +11.8 +11.8 s
 ```
 
-[Q:ai] A stage deployed per e2e run costs about 13.4 s plus a 1.7 s destroy, against about 5 s for
+[Q:ai] A stage deployed per e2e run costs about 13.4 s plus a destroy of about 2 s (medians 1.84 to
+2.01 s), against about 5 s for
 today's whole run; the 10 s poll is most of it. Options:
 (a) keep the test stage up between runs: `make test-e2e` deploys `test_<user>_<tree>`, 1.9 s
 when nothing changed, 13.4 s the first time and after a floci restart; each test copies the migrated
@@ -410,7 +414,12 @@ reaches its own instance. **Port 5432 on the host belongs to `alchemy-floci` alo
 publish nothing, and every `*.rds.localhost.floci.io` name resolves to 127.0.0.1. Once two
 instances share the port, floci picks one by the TLS server name and refuses a plain connection.
 `@effect/sql-pg` reaches the right instance with `ssl: { ca }` (floci's CA, `~/.floci/ca.pem`);
-`ssl: true` works only with `NODE_EXTRA_CA_CERTS` set to that file. **`docker restart
+in a bare `bun effect-pg.ts`, outside `alchemy dev`, `ssl: true` failed with
+`self signed certificate` (in question 2 `ssl: true` worked through `@effect/sql-pg` on a host
+process). `alchemy dev` sets `NODE_EXTRA_CA_CERTS` itself
+(`repos/alchemy/packages/aws/src/Local/Floci.ts:164-166`,
+`repos/alchemy/packages/alchemy/src/Cli/commands/dev.ts:113-124`), so mode 1 may need no CA
+handling; read from the source, not run. **`docker restart
 alchemy-floci` loses every stage's resources:** floci is healthy again after 4.9 s with 0 queues,
 0 buckets, 0 instances and no RDS container, while each tree's state still lists them all (floci
 runs in memory: `ensureFloci({ port })`, no `storageDir`, `aws/src/Local/FlociServices.ts:60`).
@@ -445,8 +454,8 @@ test_v_b redeploy --force: Failed: 7 succeeded, 1 failed (11.5s) # [Attachments]
 test_v_b destroy: Done: 8 succeeded (217ms) · test_v_a destroy: Done: 8 succeeded (326ms) · queues 0, rds containers: none
 ```
 
-[Q:ai] The settled e2e option (a) of question 6, a test stage kept up between runs, needs `make
-test-e2e` to tell a lost floci from a live stage. A plain redeploy after a restart does not repair
+[Q:ai] The e2e option (a) that question 6's [Q:ai] proposes (still open), a test stage kept up
+between runs, needs `make test-e2e` to tell a lost floci from a live stage. A plain redeploy after a restart does not repair
 the stage, and it does not exit. Proposal: the deploy writes floci's `State.StartedAt` (`docker
 inspect alchemy-floci`) beside the tree's state. When the stamp differs, `make` runs `destroy` and
 then the deploy; when it matches, the warm deploy (1.9 s). Mode 1 (`make dev`) does the same. Take
@@ -541,7 +550,8 @@ Settled by the owner on 2026-11-29, during L1:
 - The ECS image bundle pulls `@alchemy.run/sigil` and warns `UNRESOLVED_IMPORT
   react-devtools-core` on every build (8 warnings in the L1 question 3 dev log); check what the
   api and worker bundles carry in question 4 — `repos/alchemy/packages/alchemy/package.json:133`
-  — open
+  — done: L1 question 4 (its bundles had no sigil and no warning; the warnings come with the
+  Ecs bootstrap)
 - `collector.yaml`'s trace-id rewrite takes the hour of each span's own start, so the spans and
   logs of one request that straddles an hour boundary get two ids and the trace splits; use the
   trace's root time or drop the rounding — `probe/L1-5/collector.yaml` (the `transform/xray_trace_id`
@@ -604,8 +614,9 @@ Settled by the owner on 2026-11-29, during L1:
   host is not `localhost`); mode 2's `NODE_ENV`, or https on the ALB, to settle in L5 —
   `apps/api/identity/identity.handler.ts:26` — open
 - Two stages' instances share floci's 5432, so floci refuses a plain Postgres connection; the
-  app's `PgClient` in `deployment/` needs `ssl` with floci's CA (`~/.floci/ca.pem`), or
-  `NODE_EXTRA_CA_CERTS` in every process, in modes 1 and 2 (L1 question 7) —
+  app's `PgClient` in `deployment/` needs `ssl` with floci's CA (`~/.floci/ca.pem`) in a bare run;
+  under `alchemy dev` the CLI sets `NODE_EXTRA_CA_CERTS` itself (source only, not run), so
+  mode 1 may need nothing, and mode 2's tasks were not run (L1 question 7) —
   `probe/L1-7/effect-pg.ts` — open
 - A failed `ALCHEMY_DEV_ONCE=1 alchemy dev` never exits: `devKeepAlive` parks the run on
   `Effect.never`, so a `make` target that deploys this way hangs on the first failure; question 8
