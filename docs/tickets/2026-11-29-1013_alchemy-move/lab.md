@@ -255,6 +255,7 @@ per app in AWS. Proposal: one stack where each app's init is one value; the stac
 host platform and its `Command.Dev` when `ALCHEMY_DEV` is true (`alchemy/src/Phase.ts:45-65`), and
 to `AWS.ECS.Service` otherwise (mode 2 runs `alchemy dev` too, so mode 2 needs its own switch, such
 as the stage). Take that?
+[A] Settled otherwise by the owner, 2026-11-29: a required config key, not the stage (Knowledge).
 
 [A:ai] L1 question 2 (RDS Postgres 18 in floci from the host, `RDS.Connect`, ten template
 clones timed): yes, all of it works, so the `Docker.Container` fallback was not built. Under
@@ -464,6 +465,8 @@ the stage, and it does not exit. Proposal: the deploy writes floci's `State.Star
 inspect alchemy-floci`) beside the tree's state. When the stamp differs, `make` runs `destroy` and
 then the deploy; when it matches, the warm deploy (1.9 s). Mode 1 (`make dev`) does the same. Take
 that?
+[A] Settled otherwise by the owner, 2026-11-29: `alchemy drift --repair`, no restart detector
+(Knowledge).
 
 [N:ai] L1 question 8 (`ALCHEMY_DEV_ONCE=1 alchemy dev` as mode 2's command) dropped on the owner's
 word of 2026-11-29: both local modes run plain `alchemy dev`, which holds the terminal and watches
@@ -486,6 +489,32 @@ rebuilds its image on an edit of its module graph (`aws/src/Local/ImageSourceTri
 So once `deployment/` imports `apps/api`, an edit there replans the stack in mode 1 and rebuilds
 the image in mode 2. Not run; upstream issue 3565 (open) reports resources marked `update` on each
 reload: https://github.com/alchemy-run/alchemy/issues/3565
+
+[R] How does Alchemy declare one stack for three modes (mode 1 host processes, modes 2 and 3 ECS)?
+
+[A:ai] One stack with a typed config value read inside it, its branches yielding different
+compute, each value on its own stage (a `researcher`, opus high, read only):
+`repos/alchemy/examples/cluster-domain/alchemy.run.ts:19-45` branches on
+`Config.Literals([...], "BANK_TARGET")`, and its README says "Give each target its own stage"
+(`README.md:92`). A branch on the stage cannot tell mode 1 from mode 2; two entry files or a data
+stack plus compute stacks are used in the docs only for other concerns
+(`project-structure/monorepo.mdx:44-52`: "Start with a Single Stack"); `--include`/`--exclude`
+and `Alchemy.remote()` never decide whether a resource exists (`Cli/commands/flags.ts:140-148`,
+`ProviderMode.ts:7-28`). `destroy` runs no program and empties the state whatever the key is
+(`Destroy.ts:18`, `Plan.ts:2744-2752`). A host process declared in prod gets an IAM User and
+AccessKey (`packages/aws/src/AWSBindings.ts:229,397-405`), hence no default for the key.
+
+[R] When floci restarts and its resources go while the stack's state keeps them, what does
+Alchemy offer to detect and recover?
+
+[A:ai] `alchemy drift --repair` (a `researcher`, opus high, read only; not run on a local stage).
+A deploy reads no resource it has state for (`repos/alchemy/packages/alchemy/src/Plan.ts:1749,1870-1893`),
+so the queues plan `noop`; even with `--force` the bucket skips its create when state holds its
+output (`packages/aws/src/S3/Bucket.ts:2110`). `drift` reads each row with the provider of its
+stamped mode, local included (`Drift.ts:195-198`), recreates a missing one under the same id
+(`Drift.ts:300-316`) and exits 2 on drift without `--repair` (`Cli/commands/drift.ts:66-71`).
+Upstream PR 2822 (open, mergeable, 2026-11-11) makes `alchemy dev` recreate lost resources itself:
+https://github.com/alchemy-run/alchemy/pull/2822; issue 2724 is open with no comments.
 
 ### Output
 
@@ -533,6 +562,12 @@ Settled by the owner on 2026-11-29, during L1:
   `make reset` — `repos/alchemy/website/src/content/docs/testing/test-harness.mdx:32-35,104-142`.
 - **Trace ids:** the collector rewrites them into X-Ray's shape, locally and in prod; the app keeps
   drawing its own.
+- **One stack, three modes:** a required config key `APP_COMPUTE=host|ecs`, with no default,
+  branches the compute alone (`host`: `Command.Dev` processes; `ecs`: the ECS services, ALB and
+  network); the data resources are declared once; each mode runs on its own stage, and `make`
+  sets the key in each target.
+- **A floci restart is repaired by `alchemy drift --repair`,** which `make dev` and
+  `make test-e2e` run before the deploy, until PR 2822 ships in a release; no restart detector.
 
 ## Later
 
@@ -658,3 +693,12 @@ Settled by the owner on 2026-11-29, during L1:
 - Mode 1's edit loop: an edit of `apps/api` restarts its `bun --watch` process and replans the
   stack, which imports it; time both, and whether `Command.Dev` stays a noop, by a run —
   `repos/alchemy/packages/alchemy/src/Cli/exec.ts:196-218` — open
+- `alchemy drift --repair` on a local stage after a floci restart: whether the bucket and RDS come
+  back, whether migrations run again, and its cost on a healthy stage, by a run before L2 —
+  `repos/alchemy/packages/alchemy/src/Drift.ts:195-198,300-316` — open
+- On a release with PR 2822, drop the `drift --repair` call from `make dev` and `make test-e2e` —
+  https://github.com/alchemy-run/alchemy/pull/2822 — open
+- Upstream: the S3 bucket's reconcile skips its create when state holds an output, against
+  Alchemy's own reconciler doctrine — `repos/alchemy/packages/aws/src/S3/Bucket.ts:2110` — open
+- Upstream: on a failed apply `ALCHEMY_DEV_ONCE` waits forever, against its comment "Single-pass
+  runs park nothing" — `repos/alchemy/packages/alchemy/src/Cli/exec.ts:235-240,259-260` — open
