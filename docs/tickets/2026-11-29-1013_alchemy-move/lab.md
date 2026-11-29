@@ -601,3 +601,6 @@ Settled by the owner on 2026-11-29, during L1:
   — open
 - Mode 1's host processes during a floci restart (an api and a worker under `alchemy dev` when
   their queues go) were not run — `probe/L1-1/alchemy.run.ts` — open
+- An upstream proposal: a documented `--once` (or `--no-watch`) for `alchemy dev`; today
+  `DevOptions` has no such flag and only the undocumented `ALCHEMY_DEV_ONCE` ends the run after one
+  pass — `repos/alchemy/packages/alchemy/src/Cli/DevOptions.ts:4-11`, `Cli/exec.ts:65-69` — open
