@@ -33,7 +33,7 @@ keep theirs. What each role holds and may import, with this app's files of each:
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
 | `.handler` | a resource's handlers, of its endpoints, its jobs or the events it listens to; the worker's route | `apps/api/<resource>/`, `apps/worker/<resource>/`; the route `apps/worker/` |
 | `.resource` | `<concern>.resource.ts`: the stack's declarations of one concern's resources, which its root yields | `deployment/<concern>/` |
-| `.layer` | the layers of services another workspace declares (the API contract's middlewares), each `<Service>Layer` | an app |
+| `.layer` | the layers of services another workspace declares (the API contract's middlewares), each `<Service>Layer` · an app contract's layer over Alchemy bindings, `<Service>FromBindings` | an app · `deployment/<concern>/` |
 | `.test` · `.e2e` | a unit test · a test on the e2e run's containers, each named for its source | `__tests__/` · `__e2e__/`, `apps/e2e` |
 | `.test-fixture` · `.test-util` | sample values, plain data · a helper, building no layer and doubling nothing | `__tests__/testing/` |
 | `.test-fake` · `.test-layer` · `.test-setup` | one service's double · the layer a test provides · the e2e run's `globalSetup` | `__tests__/testing/`, `e2e/` for e2e support |
