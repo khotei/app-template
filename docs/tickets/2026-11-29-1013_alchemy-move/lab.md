@@ -401,6 +401,57 @@ database by `CREATE DATABASE … TEMPLATE` (question 2: ten in 112 to 181 ms);
 (c) an upstream PR for a shorter poll under floci, in Later either way.
 Proposal: (a), with (c) filed. Take that?
 
+[A:ai] L1 question 7 (two worktrees' stages on one floci, port 5432, restart and recovery): two
+stages, `test_v_a` and `test_v_b`, each deployed from its own folder with its own `.alchemy/state`,
+deploy at once (14.3 s each) and run side by side. Names do not clash: each carries the stage and
+a random suffix (`repos/alchemy/packages/alchemy/src/PhysicalName.ts:68-76`), and each stage's SQL
+reaches its own instance. **Port 5432 on the host belongs to `alchemy-floci` alone**
+(`127.0.0.1:5432`, `repos/alchemy/packages/aws/src/Local/Floci.ts:87`). The RDS containers
+publish nothing, and every `*.rds.localhost.floci.io` name resolves to 127.0.0.1. Once two
+instances share the port, floci picks one by the TLS server name and refuses a plain connection.
+`@effect/sql-pg` reaches the right instance with `ssl: { ca }` (floci's CA, `~/.floci/ca.pem`);
+`ssl: true` works only with `NODE_EXTRA_CA_CERTS` set to that file. **`docker restart
+alchemy-floci` loses every stage's resources:** floci is healthy again after 4.9 s with 0 queues,
+0 buckets, 0 instances and no RDS container, while each tree's state still lists them all (floci
+runs in memory: `ensureFloci({ port })`, no `storageDir`, `aws/src/Local/FlociServices.ts:60`).
+**The shortest recovery is `destroy` then the deploy, in each tree:** run in both trees at once,
+both stages passed their checks 21.3 s after the restart. A redeploy in place does not recover
+anything. The queues plan as `noop`. The bucket fails `NoSuchBucket`: its reconcile skips the
+create when the state holds an output (`aws/src/S3/Bucket.ts:2110`). `--force` re-creates the queues
+and the instance, but the bucket fails the same way. Under `ALCHEMY_DEV_ONCE=1` the failed run never
+exits (`alchemy/src/Cli/exec.ts:235-242`). Dropping the stage's state folder instead of `destroy`
+took 14.6 s against 15.9 s, but it leaves behind whatever floci still holds. Code: `probe/L1-7/` in
+the probe tree (commit `14e8a0fa8a` on `wt/alchemy-move-L1-probe`). The script restarts
+`alchemy-floci` twice, so every other tree's floci state goes with it.
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-7/run.sh      # about 2 min
+test_v_a: Done: 8 succeeded (11.7s), wall 14.3 s          # both at once, cold
+test_v_b: Done: 8 succeeded (11.7s), wall 14.3 s
+a sql: server 172.17.0.4 sysid 7713537145703325741 tables 7; rows before (no table), after a
+b sql: server 172.17.0.5 sysid 7713537145705754669 tables 7; rows before (no table), after b
+alchemy-floci publishes 5432 on 127.0.0.1:5432             # the RDS containers: ports=5432/tcp
+plain connection: Several DB instances share port 5432 on this Floci host and this connection names
+  none of them. Connect over TLS (for PostgreSQL, sslmode=require or stricter) so the endpoint's host name selects the database, …
+@effect/sql-pg test_v_a ssl {ca}: server 172.17.0.4/32, rows a  ·  ssl true: FAIL self signed certificate  ·  no ssl: FAIL
+docker restart alchemy-floci: healthy again after 4.9 s
+queues 0 · buckets 0 · rds 0 · rds containers: none
+a sqs …: FAIL QueueDoesNotExist · a s3 put+get: FAIL NoSuchBucket · a sql: FAIL Connection terminated unexpectedly
+test_v_b: state dropped; deploy Done: 8 succeeded (12.0s); wall 14.6 s
+test_v_a: destroy Done: 8 succeeded (101ms); deploy Done: 8 succeeded (11.7s); wall 15.9 s
+from the restart until both stages are back: 21.3 s       # every check ok in both
+test_v_a plain redeploy: Failed: 1 succeeded, 1 failed (11.9s)   # 6 queues noop, [Attachments] NoSuchBucket
+test_v_b redeploy --force: Failed: 7 succeeded, 1 failed (11.5s) # [Attachments] NoSuchBucket
+test_v_b destroy: Done: 8 succeeded (217ms) · test_v_a destroy: Done: 8 succeeded (326ms) · queues 0, rds containers: none
+```
+
+[Q:ai] The settled e2e option (a) of question 6, a test stage kept up between runs, needs `make
+test-e2e` to tell a lost floci from a live stage. A plain redeploy after a restart does not repair
+the stage, and it does not exit. Proposal: the deploy writes floci's `State.StartedAt` (`docker
+inspect alchemy-floci`) beside the tree's state. When the stamp differs, `make` runs `destroy` and
+then the deploy; when it matches, the warm deploy (1.9 s). Mode 1 (`make dev`) does the same. Take
+that?
+
 ### Output
 
 ## Knowledge
@@ -528,3 +579,25 @@ Settled by the owner on 2026-11-29, during L1:
   the identity cookie `Secure`, which curl dropped there (I assume a browser drops it too, as the
   host is not `localhost`); mode 2's `NODE_ENV`, or https on the ALB, to settle in L5 —
   `apps/api/identity/identity.handler.ts:26` — open
+- Two stages' instances share floci's 5432, so floci refuses a plain Postgres connection; the
+  app's `PgClient` in `deployment/` needs `ssl` with floci's CA (`~/.floci/ca.pem`), or
+  `NODE_EXTRA_CA_CERTS` in every process, in modes 1 and 2 (L1 question 7) —
+  `probe/L1-7/effect-pg.ts` — open
+- A failed `ALCHEMY_DEV_ONCE=1 alchemy dev` never exits: `devKeepAlive` parks the run on
+  `Effect.never`, so a `make` target that deploys this way hangs on the first failure; question 8
+  and L4 need an exit on failure (an upstream issue, or a stop on the result line as
+  `probe/L1-7/run.sh` does) — `repos/alchemy/packages/alchemy/src/Cli/exec.ts:235-242` — open
+- After floci loses its state, a redeploy with state on disk fails on the bucket (`NoSuchBucket`),
+  as its reconcile skips the create when state holds an output, and plans the queues as `noop`;
+  an upstream issue for a re-create when the resource is gone — `repos/alchemy/packages/aws/src/S3/Bucket.ts:2110`
+  — open
+- `alchemy drift` (and `deploy --detect-drift`) resolve a live stage
+  (`resolveStage("live", …)`); whether either can detect the lost floci state was not run, as
+  the probe tree's credentials might reach real AWS — `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:97-114`
+  — open
+- A Postgres already on host port 5432 when `alchemy-floci` is created makes floci skip the port,
+  so no RDS instance can be reached from the host (source only, not run; the container's
+  publish holds across a `docker restart`) — `repos/alchemy/packages/aws/src/Local/Floci.ts:79-87`
+  — open
+- Mode 1's host processes during a floci restart (an api and a worker under `alchemy dev` when
+  their queues go) were not run — `probe/L1-1/alchemy.run.ts` — open
