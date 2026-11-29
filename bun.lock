@@ -84,14 +84,20 @@
       "dependencies": {
         "@alchemy.run/aws": "catalog:alchemy",
         "@alchemy.run/sql": "catalog:alchemy",
+        "@app-template/api": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/worker": "workspace:*",
+        "@effect/platform-bun": "catalog:effect",
         "@pulumi/aws": "catalog:pulumi",
         "@pulumi/docker": "catalog:pulumi",
         "@pulumi/pulumi": "catalog:pulumi",
         "alchemy": "catalog:alchemy",
         "effect": "catalog:effect",
         "pg": "catalog:alchemy",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
       },
     },
     "kernel": {

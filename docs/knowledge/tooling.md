@@ -175,27 +175,22 @@ server's `Bun.serve({ development })`.
 
 ### Worktrees
 
-A worktree is a full copy of the environment, so trees run `make up` and `make dev` side by side.
-Each gets a number `N`, the main tree 0, and owns its `node_modules` (`bun install`), `.data/`
-(with the Pulumi state), MiniStack container, database container and telemetry backend
-([observability.md](observability.md)). It shares only the Pulumi
-provider plugins, the main tree's `.pulumi/`, which never change once installed. Its `.env` is
-the main tree's with seven TCP ports and the stage moved, since MiniStack names the database's
-container and volume after the stage:
+A worktree is a full copy of the environment, so trees run `make dev` side by side. Each gets a
+number `N`, the main tree 0, and owns its `node_modules` (`bun install`) and its dev stage,
+`dev_<user>_<tree folder>`, whose resources Alchemy names after it; every tree shares the one
+floci container. Its `.env` holds `WORKTREE_N=<N>` and the main tree's secrets
+(`ANTHROPIC_API_KEY`), and the stack derives each host port from the number
+(`deployment/deployment-ports.ts`):
 
-| Variable | Value | Main tree | `N=1` |
+| Port | Value | Main tree | `N=1` |
 |---|---|---|---|
-| `API_PORT` | `3000 + 10N` | 3000 | 3010 |
-| `WEB_PORT` | `3001 + 10N` | 3001 | 3011 |
-| `WORKER_PORT` | `3002 + 10N` | 3002 | 3012 |
-| `AWS_ENDPOINT_URL` | `4566 + 10N` | 4566 | 4576 |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `4318 + 10N` | 4318 | 4328 |
-| `GRAFANA_PORT` | `3003 + 10N` | 3003 | 3013 |
-| `RDS_BASE_PORT` | `15432 + 10N` | 15432 | 15442 |
-| `STAGE` | `local<N>` | `local` | `local1` |
+| the api | `3000 + 10N` | 3000 | 3010 |
+| the web | `3001 + 10N` | 3001 | 3011 |
+| floci-ui | `3003 + 10N` | 3003 | 3013 |
+| the collector's OTLP | `4318 + 10N` | 4318 | 4328 |
 
 `make worktree N=<n> NAME=<name>`, run inside the new worktree, writes it. It refuses an `N`
-another live worktree's `.env` holds as its stage; a rerun with the same `N` passes. It renames
+another live worktree's `.env` holds as its `WORKTREE_N`; a rerun with the same `N` passes. It renames
 the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,
 which stands on its ticket branch so accepted code needs no moving
 ([`/lab`](../../.claude/skills/lab/SKILL.md)).

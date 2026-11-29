@@ -377,3 +377,9 @@ Settled by the owner on 2026-11-29, during L1:
 - `alchemy drift` reads the state and runs no stack program, so `make dev`'s repair passes without
   `APP_COMPUTE` and only the deploy refuses it; harmless while make sets it —
   `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:45-52` — open
+- `@alchemy.run/aws` exports `./Bootstrap/*` with its types pointing at `src/`, so an import of
+  `Bootstrap/Ecs` typechecks Alchemy's own sources under our options (TS2375 and TS2307 in
+  `alchemy/src`); `deployment/platform/main.ts` is left out of `tsc -b` for it; an upstream issue for
+  `lib/` types — `deployment/tsconfig.json:22`, the package's `exports["./Bootstrap/*"]` — open
+- The main tree's `.env` needs `WORKTREE_N=0` by hand before its `make dev`, as `make worktree`
+  writes only a worktree's — `kernel/config/config.ts:10` — open

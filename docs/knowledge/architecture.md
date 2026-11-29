@@ -86,7 +86,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `deployment`; review, the data |
 | `apps/web` client | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
 | `apps/web/main.ts` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `biome-imports.grit`, another app and `deployment`; TS2307, any workspace but `packages`; review, a package but `ui` |
-| `deployment` | ✗ | ✗ | ✗ | the files' key only | `/config`, `/aws`: the inventory | ✓ | `biome-imports.grit`, any workspace but these and another part; review, the kernel's names |
+| `deployment` | ✗ | ✗ | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part and an app's subpath; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 
 - **Inside a module** the layers point inward too: `domain/` imports neither
@@ -102,8 +102,9 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   entry its other layers take only the names of its contract, which review holds
   ([modules.md](../../.claude/rules/modules.md)).
 - **The apps** never import each other or `deployment`:
-  [Independent apps](decisions.md#independent-apps). What a handler may call and import:
-  [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
+  [Independent apps](decisions.md#independent-apps). `deployment` imports the api's and the
+  worker's entries, which its runtimes run ([One kernel](decisions.md#one-kernel)). What a
+  handler may call and import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -190,6 +191,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | worker handler: each job's or event's handling ended in one tail, what it skips and logs, run through `QueueConsumer.consume` per queue | `apps/worker/chat/chat.handler.ts` | `ChatHandler`, its routes keyed by queue name, over `replyToMessage` and `titleChat` |
 | the stack's resources, a file per concern, and its composition root, the one file the CLI loads | `deployment/queue/queue.resource.ts`, `deployment/s3/s3.resource.ts`, `deployment/postgres/postgres.resource.ts`; `deployment/alchemy.run.ts` | `Queues`, each queue of the inventory with its dead-letter queue, `Attachments`, `Database`; the stack `app-template`, `AppCompute` |
+| a process's platform and its entry; an app's runtime, its platform resource with the init that provides its stores and clients to what the app exports | `deployment/platform/host.resource.ts`, `deployment/platform/main.ts`; `deployment/api/api.runtime.ts` | `HostProcess`, a process on this machine that runs an init as an ECS task does, its `processEnv` for the `Command.Dev` that starts `main.ts <app>`; `ApiProcess` and `ApiRuntime` |
+| the tree's host ports, from `WORKTREE_N` | `deployment/deployment-ports.ts` | `buildPorts` |
 | an app contract's layer over Alchemy's bindings, which grant the process what it calls | `deployment/queue/queue-sender.layer.ts`, `deployment/postgres/pg-client.layer.ts` | `QueueSenderFromBindings`, an `SQS.SendMessage` binding per queue under `QueueSender.make`; `PgClientFromBindings`, Alchemy's `SQL.PostgresLayer` over `RDS.Connect` |
 | what a process runs, its stores and clients left to its runtime | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerHandlers`, each queue's handler by the queue's name, with the services its jobs read |
 | browser feature | `apps/web/features/health/health-panel.ts` | `renderHealthPanel` |

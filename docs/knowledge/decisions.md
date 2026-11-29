@@ -992,6 +992,10 @@ no app.
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
   only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
+  `deployment` runs the processes: it imports the entries of `apps/api` and `apps/worker` (their
+  `layer.ts`) and the data's stores, so the CLI loads both apps' layers at plan and an app that
+  fails to load fails the deploy; the plugin admits those two entries alone, never an app's
+  subpath, and the apps never import `deployment`.
 - **Guarded by:** the kernel's, `packages/*`'s and `deployment`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
   leaves to review held by `.claude/rules/modules.md`, which also refuses a service rule or a
@@ -1329,18 +1333,20 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 ### Clients from the context
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
-needs `S3Bucket`; `kernel/postgres` (`PgClientFromConfig`, the migrate entry) and `kernel/aws`
-(`S3BucketFromConfig`) build them from config; the processes provide those their repositories
-need (none provides `S3Bucket` while no module stores files), the data's e2e `DbTest` and
-`AwsTest`.
+needs `S3Bucket`. A process's runtime in `deployment/` builds them from Alchemy's bindings
+(`PgClientFromBindings`, `QueueSenderFromBindings`) and provides those its repositories need
+(none provides `S3Bucket` while no module stores files); `kernel/postgres` (`PgClientFromConfig`,
+the migrate entry) and `kernel/aws` (`S3BucketFromConfig`) build them from config for the e2e,
+which runs on its own containers, and for the data's e2e `DbTest` and `AwsTest`.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
 - **Rejected:** `PgClientFromConfig` and the migrate entry in `kernel/data`: the centre would read
   the boundary's configuration.
-- **Cost:** each process's `layer.ts` names every client; a missing one is a type error in the
-  layer's requirements.
+- **Cost:** each process's runtime names every client, not the app's `layer.ts`; a missing one is
+  a type error in the init's requirements. While the e2e runs on its own containers, each client
+  is built two ways, from bindings and from config.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
   requirements in `tsc -b`.
@@ -1354,7 +1360,9 @@ Files are `FileEntity` and `FileRepository` in the data layer, over the `S3Bucke
 context. A file is one entity read from its object's metadata, with its signed URL as a field;
 only `download` reads the bytes, returning `DownloadedFileEntity`, the entity with them. The data
 layer declares the key; `kernel/aws/resources` declares the bucket's name and lifecycle, which
-`deployment` reads.
+`deployment` reads. On the stack the bucket's and the queues' names are Alchemy's physical names
+per stage, which the bindings deliver: a name is no longer known from the stage alone, and
+`ResourceName.build(stage, name)` names only the e2e's resources.
 
 - **Why:** a caller reads and writes through one kind of repository, whichever store holds the
   data; the objects stay in their bucket under their keys.

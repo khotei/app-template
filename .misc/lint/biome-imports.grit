@@ -63,8 +63,10 @@ or {
     $source <: r"['\"`]@app-template/([a-z0-9-]+)/?([a-z0-9-]*).*['\"`]"($workspace, $kernelPart),
     or {
       not $workspace <: or {
+        "api",
         "kernel",
-        "packages"
+        "packages",
+        "worker"
       },
       and {
         $workspace <: "kernel",
@@ -73,9 +75,16 @@ or {
           "config",
           "data"
         }
+      },
+      and {
+        $workspace <: or {
+          "api",
+          "worker"
+        },
+        not $kernelPart <: ""
       }
     },
-    register_diagnostic(span=$source, message="deployment imports no workspace but packages/* and of the kernel /config, /aws and /data, whatever its manifest declares (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="deployment imports no workspace but packages/*, of the kernel /config, /aws and /data, and the entries of the api and the worker, @app-template/api and @app-template/worker, whatever its manifest declares (decisions.md › One kernel)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",
