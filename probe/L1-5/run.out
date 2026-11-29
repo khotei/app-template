@@ -1,0 +1,25 @@
+floci image: ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm
+--- deploy: collector + floci-ui as Docker.Container (alchemy deploy)
+deployed in 0 s
+l1p5-floci-ui Up 4 minutes 0.0.0.0:3023->4500/tcp, [::]:3023->4500/tcp
+l1p5-collector Up 4 minutes 0.0.0.0:4338->4318/tcp, [::]:4338->4318/tcp
+--- postgres + migrations + queues for the real api
+[10:59:14.198] INFO (#2): database migrated
+--- sender: Otlp.layerFromConfig as apps/api/layer.ts:65 builds it
+{"token":"probe-1795942755","traceId":"ad29a559bb1c0790deadc3f5d9b4495f","xrayTraceId":"1-ad29a559-bb1c0790deadc3f5d9b4495f"}
+--- the real apps/api, then a user's calls: identity, chat, message
+POST /chats/{id}/messages -> 202
+waiting 8 s for the exporters (5 s interval) and the collector's batch
+--- BatchGetTraces: the sender's trace and the api's POST /messages trace
+1-6b0bdb80-bb1c0790deadc3f5d9b4495f 24 ms probe.request
+1-6b0bdb80-65a6f6f6d20cb3cdef0009fb 34 ms api
+--- FilterLogEvents by the api trace id 6b0bdb80-65a6f6f6d20cb3cdef0009fb (hyphen-free form)
+api 6b0bdb8065a6f6f6d20cb3cdef0009fb Sent HTTP response
+--- FilterLogEvents by the sender token
+probe-sender 6b0bdb80bb1c0790deadc3f5d9b4495f probe request probe-1795942755
+probe-sender 6b0bdb80bb1c0790deadc3f5d9b4495f probe child work probe-1795942755
+--- floci-ui backend (what the UI lists)
+runtime: reachable http://host.docker.internal:4566
+UI pages: http://localhost:3023/cloud-explorer/aws/xray  and  .../aws/logs
+stack destroyed
+exit 0

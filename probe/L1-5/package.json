@@ -1,0 +1,11 @@
+{
+  "name": "@probe/l1-5",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@alchemy.run/docker": "2.0.0-beta.87",
+    "@effect/platform-bun": "catalog:effect",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect"
+  }
+}

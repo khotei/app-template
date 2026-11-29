@@ -1,0 +1,41 @@
+# OTLP in, CloudWatch calls out. The AWS exporters read their credentials from the container's
+# AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY; floci accepts any.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 1s
+
+exporters:
+  awsxray:
+    endpoint: http://host.docker.internal:4566
+    region: us-east-1
+    no_verify_ssl: true
+    local_mode: true
+  awscloudwatchlogs:
+    endpoint: http://host.docker.internal:4566
+    region: us-east-1
+    log_group_name: /app-template/probe-l15/raw
+    log_stream_name: otel
+  nop:
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [awsxray]
+    # The exporter batches by itself (the collector warns of double batching with `batch` here).
+    logs:
+      receivers: [otlp]
+      processors: []
+      exporters: [awscloudwatchlogs]
+    # Without a metrics pipeline the receiver answers POST /v1/metrics with 404 and the app logs a
+    # WARN with a stack trace; the pipeline takes the metrics and drops them (no metrics goods).
+    metrics:
+      receivers: [otlp]
+      exporters: [nop]

@@ -1,0 +1,51 @@
+# OTLP in, CloudWatch calls out. The AWS exporters read their credentials from the container's
+# AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY; floci accepts any.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 1s
+  # Effect draws a trace id at random (effect/src/observability/OtlpTracer.ts:268), but X-Ray
+  # (and floci) accept a trace id only when its first 4 bytes are an epoch second within 30 days.
+  # Both signals get the same rewrite, from the record's own time rounded down to the hour, so a
+  # span and the logs inside it keep one id.
+  transform/xray_trace_id:
+    error_mode: ignore
+    trace_statements:
+      - set(span.trace_id, TraceID(Concat([Format("%08x", [(UnixSeconds(span.start_time) / 3600) * 3600]), Substring(span.trace_id.string, 8, 24)], "")))
+    log_statements:
+      - set(log.trace_id, TraceID(Concat([Format("%08x", [(UnixSeconds(log.time) / 3600) * 3600]), Substring(log.trace_id.string, 8, 24)], ""))) where log.trace_id.string != "00000000000000000000000000000000"
+
+exporters:
+  awsxray:
+    endpoint: http://host.docker.internal:4566
+    region: us-east-1
+    no_verify_ssl: true
+    local_mode: true
+  awscloudwatchlogs:
+    endpoint: http://host.docker.internal:4566
+    region: us-east-1
+    log_group_name: /app-template/probe-l15/otel
+    log_stream_name: otel
+  nop:
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/xray_trace_id, batch]
+      exporters: [awsxray]
+    # The exporter batches by itself (the collector warns of double batching with `batch` here).
+    logs:
+      receivers: [otlp]
+      processors: [transform/xray_trace_id]
+      exporters: [awscloudwatchlogs]
+    # Without a metrics pipeline the receiver answers POST /v1/metrics with 404 and the app logs a
+    # WARN with a stack trace; the pipeline takes the metrics and drops them (no metrics goods).
+    metrics:
+      receivers: [otlp]
+      exporters: [nop]
