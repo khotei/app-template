@@ -255,6 +255,50 @@ host platform and its `Command.Dev` when `ALCHEMY_DEV` is true (`alchemy/src/Pha
 to `AWS.ECS.Service` otherwise (mode 2 runs `alchemy dev` too, so mode 2 needs its own switch, such
 as the stage). Take that?
 
+[A:ai] L1 question 2 (RDS Postgres 18 in floci from the host, `RDS.Connect`, ten template
+clones timed): yes, all of it works, so the `Docker.Container` fallback was not built. Under
+`alchemy dev` on the `-jvm` floci, an `AWS.RDS.DBInstance` (`engine: "postgres"`,
+`engineVersion: "18"`, `manageMasterUserPassword: true`, `publiclyAccessible: true`, the repo's
+`kernel/data/migrations` with `migrationsTransport: "direct"`) comes up as PostgreSQL 18.7 with the
+repo's five tables and `__alchemy_migrations`. The instance took 11.5 s and 12.2 s cold, and the
+host process answered 16 s and 19 s after the command (two cold runs). A host process on the
+L1 question 1 platform gets `AWS.RDS.Connect` (the managed secret, `ssl: true`) and reaches the
+instance at `<id>.rds.localhost.floci.io:5432`, which resolves to 127.0.0.1, the port floci
+publishes. Ten `CREATE DATABASE … TEMPLATE app` at once from the `postgres` database took 112 to
+181 ms in all over nine rounds in three runs, the first round of each run the slowest; each clone had
+the six tables, and ten `DROP DATABASE … WITH (FORCE)` took 17 to 34 ms. Code: `probe/L1-2/` in
+the probe tree (commit `acdd0d81a8` on `wt/alchemy-move-L1-probe`).
+
+**One extra dependency:** the direct transport loads `pg` (node-postgres), an optional peer of
+`@alchemy.run/sql`; without it the first deploy failed with `MigrationError: … Failed to load the
+'pg' driver` (`repos/alchemy/packages/sql/src/PostgresDriver.ts:26-35`). The probe adds
+`pg@8.23.1`.
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-2/run.sh
+deployed and answering in 16 s
+  endpointAddress: 'probel12-db-probe-l12-y7mzvqeho6u4cdwk.c0ddd4c66556.us-east-1.rds.localhost.floci.io',
+--- GET http://localhost:3020/info (host process: RDS.Connect on database app, a query over TCP)
+{"info":{"host":"probel12-db-…rds.localhost.floci.io","port":5432,"database":"app","username":"app_admin","ssl":true},
+ "version":"PostgreSQL 18.7 on aarch64-unknown-linux-musl, …","tables":"__alchemy_migrations,chats,credentials,messages,runs,users"}
+--- POST http://localhost:3020/clone?n=10, round 1 (ten CREATE DATABASE … TEMPLATE app at once, then DROP)
+{"n":10,"totalMs":171.2,"eachMs":[168.6,168.9,170.3,…,170],"cloned":10,"tablesInFirst":6,"dropAllMs":33.9}
+--- round 2
+{"n":10,"totalMs":120,"eachMs":[63.5,63.4,63.1,117.5,…,119.2],"cloned":10,"tablesInFirst":6,"dropAllMs":22}
+--- round 3
+{"n":10,"totalMs":143,"eachMs":[122.3,141.4,…,140.1],"cloned":10,"tablesInFirst":6,"dropAllMs":20.6}
+--- the host side: probel12-db-…rds.localhost.floci.io resolves to
+ip_address: 127.0.0.1
+--- who listens on 5432 on the host
+alchemy-floci 5432/tcp -> 127.0.0.1:5432
+floci-aws-rds-db-F30E270E4AC94ECB8A09D7E8-733f2c 5432/tcp
+--- destroy
+destroyed
+```
+
+The dev log of that run: `[Db] created (local) (11.5s)`, `Done: 6 succeeded (12.5s)`; destroy
+`Done: 6 succeeded (190ms)`, and no `floci-aws-rds-*` container was left.
+
 ### Output
 
 ## Knowledge
@@ -351,3 +395,14 @@ Settled by the owner on 2026-11-29, during L1:
   restarts what on an edit was not run — `probe/L1-1/alchemy.run.ts` — open
 - One init value given to the host platform in mode 1 and to `AWS.ECS.Service` in modes 2 and 3 was
   not run (L1 question 3 ran an ECS init of the same shape) — `probe/L1-1/src/api.ts` — open
+- The direct migration transport needs `pg` (node-postgres) as a dependency of whatever runs
+  the deploy, an optional peer of `@alchemy.run/sql` that nothing installs; a dependency
+  for `deployment/` in L2 — `repos/alchemy/packages/sql/src/PostgresDriver.ts:26-35` — open
+- A deploy whose instance was created but whose migration failed (the missing `pg`) left its
+  Postgres container running after `alchemy destroy`, which reported `[Db] deleted` and after which
+  floci's `DescribeDBInstances` listed nothing; a clean instance's container went with its destroy
+  (two runs). I assume floci loses the container's link when the create is retried; removed by
+  hand with `docker rm -f` — `repos/alchemy/packages/aws/src/RDS/DBInstance.ts:1006` — open
+- `SQL.Postgres` opens its pool once per execution, here per request on a long-lived host
+  process; a pool per process for the api and the worker was not measured —
+  `repos/alchemy/packages/sql/src/DeferredClient.ts:28` — open
