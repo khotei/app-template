@@ -9,8 +9,9 @@ the worked example; what a new project inherits is around it:
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
   processes (`api`, `worker`, `web`) over one domain, the code cut in three rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
-- 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS (MiniStack locally),
-  Pulumi to provision them, a language model behind a service of the module that uses it. An S3
+- 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
+  Alchemy and emulated locally by floci, traces and logs in CloudWatch, a language model behind a
+  service of the module that uses it. An S3
   bucket and the data layer's `FileRepository` over it are provisioned and tested, but no app
   wires them since attachments were removed
   ([Attachments removed](docs/knowledge/decisions.md#attachments-removed)).
@@ -44,38 +45,35 @@ How the transaction and the events work:
 
 ## 🚀 Quick start
 
-Requires Bun at the version in `package.json › packageManager`, GNU Make, Docker running and the
-[Pulumi CLI](https://www.pulumi.com/docs/install/). The development process also needs
+Requires Bun at the version in `package.json › packageManager`, GNU Make and Docker running.
+The development process also needs
 [Claude Code](https://code.claude.com/docs/en); the template does not.
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make up      # MiniStack with Postgres, the bucket and the queues inside it, and Grafana; migrates
-             # (the first make up downloads several GB: the provider plugins and the Grafana image)
-make dev     # runs make migrate, then api, worker and web together; needs make up's stand
+make dev     # the stack into floci (Postgres migrated, the bucket, the queues), the collector and
+             # floci's console, then api, worker and web on the host; Ctrl-C stops the processes
 ```
 
-`.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves it empty and names the language models
-in `LLM_REPLY_MODEL` and `LLM_TITLE_MODEL`, and the tokens a chat's context may hold in
-`LLM_CHAT_CONTEXT_TOKENS_LIMIT`. An empty or missing one stops the worker at start with a
-`ConfigError` naming it; the api and the web read none of them.
+`.env` needs your `ANTHROPIC_API_KEY` beside `WORKTREE_N=0`; `.env.example` leaves the key empty.
+The language models and the tokens a chat's context may hold are the stack's settings, in
+`deployment/alchemy.run.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web, apps/api and apps/worker on the host; MiniStack with the SQS
-  queues, the worker's Lambda mappings, the S3 bucket and the RDS database; the telemetry
-  container with Grafana; the Anthropic API, reached by the worker alone; Pulumi provisions
-  the containers and MiniStack's resources"
+  alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev; floci
+  with the SQS queues, the S3 bucket and the RDS database; the OTel collector and floci's
+  console; the Anthropic API, reached by the worker alone"
   width="830">
 
-`make dev` runs the three processes on the host; `make up` has Pulumi start the two containers and
-create the resources inside MiniStack.
+`make dev` deploys the tree's stage of the Alchemy stack into floci and runs the three processes
+on the host, which the stack starts and watches.
 
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
 | `apps/web` | <http://localhost:3001> | the health panel; `/api/*` is proxied to the api |
-| `apps/worker` | <http://localhost:3002> | `POST /events`, the batches MiniStack's SQS mappings send |
-| Grafana | <http://localhost:3003> | `admin`/`admin`: one trace per message, its logs inside ([observability.md](docs/knowledge/observability.md)) |
+| `apps/worker` | none | reads its queues; its reply shows in the chat's messages |
+| floci-ui | <http://localhost:3003> | X-Ray: one trace per message; `deployment/telemetry/find-trace.sh` prints one with its logs ([observability.md](docs/knowledge/observability.md)) |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
@@ -91,7 +89,7 @@ curl -s -b jar localhost:3000/chats/<chatId>/messages/<assistantMessageId>
 curl -s -b jar localhost:3000/chats/<chatId>/messages
 ```
 
-`make down` stops the stand and keeps its data; `make reset` removes it whole. When `make up`
+Ctrl-C stops the processes and keeps the stage; `make reset` destroys it whole. When `make dev`
 fails: [aws.md › When the stand fails](docs/knowledge/aws.md#when-the-stand-fails).
 
 ## 🗺️ The repository as a system
@@ -105,7 +103,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `askChat`, in `application/use-cases/<module>/` |
 | `kernel/` | the configured clients (`config`, `postgres`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `deployment/` | the Pulumi program of the local stand: MiniStack with the database, the bucket, the queues and the worker's Lambda mappings inside it, and the telemetry backend, from resource code an AWS stack can call |
+| `deployment/` | the Alchemy stack: the database, the bucket and the queues, the binding layers and runtimes the api and the worker run on, the web's dev server, the collector and floci's console |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
@@ -189,7 +187,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
-| start over with an empty database | `make reset && make up` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
+| start over with an empty database | `make reset && make dev` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
 | work on two branches at once | a worktree with its own TCP ports and containers | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
 | learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |

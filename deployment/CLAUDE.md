@@ -1,15 +1,13 @@
 # deployment
 
-`local/` is the Pulumi program of `make up`: MiniStack and the telemetry backend in Docker, and
-inside MiniStack the resources of `aws/`. `aws/` holds the resource code as functions of an
-`aws.Provider`, so an AWS stack calls the same code. How it runs:
+The Alchemy stack of `make dev`: `alchemy.run.ts` is its composition root, the files beside it
+are its resources (`.resource`), the app contracts' layers over Alchemy's bindings (`.layer`) and
+the apps' processes (`.runtime`), a folder per concern. How it runs:
 [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
-- Never run `pulumi destroy` or `up --refresh` on the local stack; `make down` and `make reset`
-  work through Docker (why: the same section).
-- Never hard-code a resource's name or tags in a resource file: names follow the kernel's naming
-  rule ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)), tags the stack's shared
-  tag helper.
-- `alchemy.run.ts` is the Alchemy stack of `make dev`. Never call the `alchemy` CLI by hand, only
-  through `make`: a call without the Makefile's `ALCHEMY_FLOCI_IMAGE` recreates the one floci
-  container every tree shares on Alchemy's pinned image, and every stage loses its resources.
+- Never call the `alchemy` CLI by hand, only through `make`: a call without the Makefile's
+  `ALCHEMY_FLOCI_IMAGE` recreates the one floci container every tree shares on Alchemy's pinned
+  image, and every stage loses its resources.
+- Never give a resource a physical name: its logical id is the inventory's `name`
+  ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
+  stack and the stage, so the trees' stages never share one.

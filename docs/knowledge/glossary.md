@@ -22,8 +22,8 @@ _Avoid_: Visitor, account, anonymous user, device, session
 
 **User secret**:
 The credential the api issues to a user on first contact and recognises them by afterwards. Only
-the user's browser holds it. Not a secret of the deployment (Pulumi's passphrase, a CI secret,
-AWS's `secretAccessKey`), which keeps its tool's name.
+the user's browser holds it. Not a secret of the deployment (a CI secret, AWS's
+`secretAccessKey`), which keeps its tool's name.
 _Avoid_: Token, session id, api key, cookie (the cookie carries it; it is not the secret)
 
 **Identity**:
@@ -91,8 +91,7 @@ A new Run of the message a failed Run answered, which the user asks for (`POST
 /chats/:chatId/runs`, `AskChatService.retry`), its event `MessageRetried`; only a chat's newest
 Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
-is written with the call it repeats (*the model call's retries*,
-`PostgresConnection.retryWhileUnreachable`) and never alone.
+is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
 
 **Reply**:
@@ -448,6 +447,6 @@ language-model call.
 _Avoid_: Segment, step, event
 
 **Telemetry backend**:
-The service that receives telemetry and shows it; locally a container `make up` starts beside the
-others, elsewhere whatever the environment names.
+The service that receives telemetry and shows it: CloudWatch (X-Ray and CloudWatch Logs), locally
+floci's, which the OTel collector `make dev` runs feeds.
 _Avoid_: Collector (it is one part), monitoring tool, APM

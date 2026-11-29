@@ -267,8 +267,8 @@ def how_it_works():
 
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
-    f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["a Lambda mapping posts each batch to `POST /events`", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
+    f.box(xs[0], y2, bw, "neu", "4 · The worker reads SQS",
+          ["it long-polls each queue and runs the batch on the queue's handler", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
           ["`ReplyChatService.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
@@ -319,26 +319,26 @@ def how_it_works():
 
 
 # ==========================================================================================
-# 2. Infrastructure: what `make up` and `make dev` start, and who reaches what
+# 2. Infrastructure: what `make dev` deploys and runs, and who reaches what
 # ==========================================================================================
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
-            "make dev runs apps/web, apps/api and apps/worker on the host; make up runs MiniStack, "
-            "with the queues, the worker's Lambda mappings, the bucket and the database inside "
-            "it, and the telemetry backend. The worker alone reaches the language model.")
-    f.text(28, 42, "The local stand: three processes, MiniStack and Grafana", "h")
+            "make dev deploys the tree's stage of the Alchemy stack into floci, the queues, the "
+            "bucket and the database, runs the collector and floci's console, and runs apps/web, "
+            "apps/api and apps/worker on the host. The worker alone reaches the language model.")
+    f.text(28, 42, "The local stand: three processes, floci and the collector", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
 
     # row 1
     r1, h1 = 76, 64
     f.box(28, r1, 150, "neu", "browser", [("m", "or `curl`")], h=h1)
-    f.box(240, r1, 260, "neu", "telemetry container", [("m", "Grafana :3003 · OTLP :4318")], h=h1)
+    f.box(240, r1, 260, "neu", "OTel collector", [("m", "OTLP :4318 · floci-ui :3003")], h=h1)
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
-    # row 2: make dev
+    # row 2: the processes
     r2, h2 = 214, 96
     f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies `/api/*`"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["routes, handlers", "and the ask's sends"], h=h2)
-    f.box(600, r2, 230, "bnd", "`apps/worker` :3002", ["`POST /events`", "runs each job's handler"], h=h2)
+    f.box(600, r2, 230, "bnd", "`apps/worker`", ["polls each queue", "runs each job's handler"], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
@@ -351,17 +351,17 @@ def infrastructure():
     f.arrow([(725, r2), (725, r1 + h1)])
     f.label(733, (r1 + h1 + r2) / 2 + 5, "reply, title", anchor="start")
 
-    # MiniStack
+    # floci
     mt, mb = 396, 568
     f.rect(28, mt, 904, mb - mt, "box k-bg dash")
-    f.text(44, mt + 24, "MiniStack container :4566", "b")
+    f.text(44, mt + 24, "floci :4566, one per machine", "b")
     ra = mt + 40
     hA = 101
     f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
     f.box(210, ra, 210, "dat", "SQS queues", ["`user-message-created`", "`message-retried`", "`chat-initialized`"], h=hA)
-    f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 15432")], h=hA)
-    f.box(660, ra, 230, "neu", "Lambda `worker`", ["a mapping per queue", ("m", "invokes go to the host")], h=hA)
-    # host → MiniStack
+    f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
+    f.box(660, ra, 230, "neu", "X-Ray, CloudWatch Logs", ["the traces and logs", ("m", "from the collector")], h=hA)
+    # host → floci
     f.arrow([(330, r2 + h2), (330, ra)])
     f.label(322, 352, "`SendMessage`,", anchor="end")
     f.label(322, 371, "after the commit", anchor="end")
@@ -369,18 +369,15 @@ def infrastructure():
     f.label(447, 362, "SQL", anchor="end")
     f.arrow([(625, r2 + h2), (625, ra)])
     f.label(617, 362, "SQL", anchor="end")
-    f.arrow([(760, ra), (760, r2 + h2)])
-    f.label(768, 352, "each batch to", anchor="start")
-    f.label(768, 371, "`POST /events`", anchor="start")
-    # SQS → Lambda, under the database
-    f.arrow([(315, ra + hA), (315, ra + hA + 24), (775, ra + hA + 24), (775, ra + hA)])
-    f.label(545, ra + hA + 29, "batches, through the mappings")
-    # Pulumi
+    f.arrow([(760, r2 + h2), (760, 384), (400, 384), (400, ra)])
+    f.label(768, 352, "long-poll,", anchor="start")
+    f.label(768, 371, "delete", anchor="start")
+    # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Pulumi: `make up` runs `deployment/local`",
-          ["creates the MiniStack and telemetry containers, then inside MiniStack the queues with their dead-letter queues, the function and its mappings, the bucket and the database"])
+    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `deployment/alchemy.run.ts`",
+          ["declares the queues, the bucket and the database in floci and the collector in Docker,", "then starts the three processes with their bindings"])
     f.arrow([(480, py), (480, mb)], dashed=True)
-    f.label(488, py - 9, "provisions", anchor="start")
+    f.label(488, py - 9, "declares", anchor="start")
     return f
 
 

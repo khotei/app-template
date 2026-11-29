@@ -392,3 +392,12 @@ Settled by the owner on 2026-11-29, during L1:
   `deployment/telemetry/collector.yaml` — open
 - The worker logs nothing on a job that succeeds, so a message's trace holds the api's
   "Sent HTTP response" alone as its log line — `apps/worker/chat/chat.handler.ts` — open
+- A reload of the stack under `alchemy dev` (an edit of `alchemy.run.ts`) planned `web-dev` an update
+  and failed it with "Busy: Command.Dev (3011): another process already listens on this port": the
+  old `bun --hot` stayed up under the sidecar; `api-dev` and `worker-dev` updated. A fresh `make dev`
+  clears it — `deployment/web/web.resource.ts:8-22`, `repos/alchemy/packages/alchemy/src/Command/Dev.ts:179` — open
+- `docs/knowledge/roadmap.md` still names Pulumi in its entries (13 lines), so piece 8's check
+  `git grep -il pulumi -- ':!repos' ':!docs/tickets'` prints that one file; the lab's close cuts the
+  entry and rewrites the rest — `docs/knowledge/roadmap.md` — open
+- A process whose init reads no `NODE_ENV` (the worker) inherits the CLI's `NODE_ENV=production`;
+  nothing in the worker reads it today — `repos/alchemy/packages/alchemy/bin/cli.js:19` — open

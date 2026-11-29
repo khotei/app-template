@@ -2,29 +2,10 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup stack up down reset worktree dev check doc-lint sh-lint \
-  link-check review-rules lint fmt typecheck test test-unit test-e2e outdated vendor-effect \
-  vendor-drizzle vendor-alchemy migrate migration migration-check api-snapshot api-client-check
+.PHONY: help setup reset worktree dev check doc-lint sh-lint link-check review-rules lint fmt \
+  typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
+  migration migration-check api-snapshot api-client-check
 
-# The local Pulumi project: each tree's file backend under its .data/, named per command, so no
-# login is stored; the home (the provider plugins) is the main tree's .pulumi/, shared by every
-# worktree and kept by `make reset`. The passphrase is empty: the stack's one secret is the local
-# database's password, a constant in deployment/local/settings.ts.
-MAIN_TREE := $(shell dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")
-PULUMI = PULUMI_HOME=$(MAIN_TREE)/.pulumi PULUMI_BACKEND_URL=file://$(CURDIR)/.data/pulumi \
-  PULUMI_CONFIG_PASSPHRASE= pulumi -C deployment/local
-PROJECT := $(shell sed -n 's/^name: //p' deployment/local/Pulumi.yaml)
-CONTAINER_URNS = urn:pulumi:local::$(PROJECT)::docker:index/container:Container::*
-
-# A switch of the AWS provider's own test harness that skips its fixed waits; VCR_PATH only has to
-# be non-empty, nothing is recorded or replayed. Local stack only: docs/knowledge/aws.md.
-FAST_PROVIDER = VCR_MODE=REPLAY_ONLY VCR_PATH=unused
-
-# Why the recipes export .env: docs/knowledge/tooling.md › Environment.
-EXPORT_ENV = set -a && . ./.env && set +a
-# Every container and volume of the tree's stand holds the kernel's name prefix of its stage,
-# the database's container and volume, which MiniStack names, included.
-STAND = name=app-template-$$STAGE-
 DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
 help: ## List all targets
@@ -40,35 +21,14 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		claude plugin install mattpocock-skills@claude-plugins-official --scope project; fi
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
 
-stack: ## Create the tree's Pulumi file backend and select or create the local stack
-	@mkdir -p .data/pulumi
-	@$(PULUMI) stack select --create local
+# floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
+reset: ## Destroy the tree's dev stage and remove the tree's MCP containers
+	cd deployment && $(ALCHEMY_ENV) && $(ALCHEMY) destroy --stage $(DEV_STAGE) --env-file ../.env --yes
+	docker ps -aq --filter "label=app-template.mcp-tree=$(CURDIR)" | xargs -r docker rm -fv
 
-# Refreshes the containers alone: docs/knowledge/aws.md. A wildcard target, unlike a full URN,
-# passes on a stack that holds none yet.
-up: stack ## Start MiniStack and the telemetry backend, create the database, bucket and queues, migrate
-	$(PULUMI) refresh --yes --skip-preview --target '$(CONTAINER_URNS)'
-	$(EXPORT_ENV) && $(FAST_PROVIDER) $(PULUMI) up --yes --skip-preview
-	$(PULUMI) stack output --shell > .env.pulumi
-	$(MAKE) migrate
-	@$(EXPORT_ENV) && echo "Grafana: http://localhost:$$GRAFANA_PORT (admin/admin)"
-
-down: ## Stop MiniStack, which stops the database's container, and the telemetry backend; every resource keeps its data
-	$(EXPORT_ENV) && docker ps -q --filter "$(STAND)ministack" --filter "$(STAND)telemetry" | xargs -r docker stop
-
-# A killed MiniStack leaves the database's container running; why no destroy runs:
-# docs/knowledge/aws.md.
-reset: ## Remove MiniStack, the database's container and volume, the telemetry backend, the tree's MCP containers, .data/
-	$(EXPORT_ENV) && { docker ps -aq --filter "$(STAND)"; docker ps -aq --filter "label=app-template.mcp-tree=$(CURDIR)"; } | \
-		xargs -r docker rm -fv && docker volume ls -q --filter "$(STAND)" | xargs -r docker volume rm
-	rm -rf .data .env.pulumi
-
-# Run inside the new worktree; the TCP ports it moves: docs/knowledge/tooling.md › Worktrees.
+# Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: N=<n> NAME=<name> [KEEP=1, the branch stays]
 	@sh .claude/skills/lab/worktree.sh "$$N" "$$NAME" "$$KEEP"
-
-migrate: ## Apply the pending migrations to the database in .env.pulumi
-	bun --env-file=.env --env-file=.env.pulumi kernel/postgres/postgres-migrate.ts
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
@@ -102,6 +62,7 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # its state lands (.alchemy/). The floci image Alchemy pins serves no X-Ray; its -jvm build does.
 ALCHEMY = bunx --bun --no-install alchemy
 FLOCI_IMAGE = ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm
+ALCHEMY_ENV = export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host
 # One stage per user and tree, so the worktrees' dev stacks share no resource.
 DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 
@@ -109,7 +70,7 @@ DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 # the deploy, until Alchemy's PR 2822 ships.
 # INSPECT=<app> starts that one process under Bun's inspector.
 dev: ## Deploy the dev stack into floci, run api, worker and web here and watch them: [INSPECT=<app>]
-	cd deployment && export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host $(if $(INSPECT),INSPECT=$(INSPECT)) && \
+	cd deployment && $(ALCHEMY_ENV) $(if $(INSPECT),INSPECT=$(INSPECT)) && \
 		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) --env-file ../.env && \
 		$(ALCHEMY) dev --stage $(DEV_STAGE) --env-file ../.env
 

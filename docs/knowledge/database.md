@@ -349,7 +349,6 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 | Command | Does |
 |---|---|
 | `make migration NAME=<name>` | `drizzle-kit generate --config kernel/data/drizzle.config.ts` from the root, whose paths it resolves against the working directory: compares the table files with the last snapshot and writes `kernel/data/migrations/<timestamp>_<name>/` (`migration.sql`, `snapshot.json`); needs no database |
-| `make migrate` | applies the pending migrations to `DATABASE_URL` through `DbMigration.apply(folder)`, then logs `database migrated`, whether it applied one or none; while the database refuses connections it retries, logging `database not reachable yet, retrying`; any other failed connection or query logs its cause at once |
 | `make migration-check` | drizzle-kit's dry run (`generate --explain`): fails when the table files differ from the migrations, printing the missing SQL and how to regenerate `init`; it writes nothing |
 
 - **`make migration-check` is soft locally and strict in CI.** In `make check` it counts every
@@ -362,18 +361,22 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   reads as the whole schema in one file.** Every change to a table deletes
   `kernel/data/migrations/` and regenerates it with `make migration NAME=init`, never a second
   migration, a rename by `--hints` or hand-written SQL; a local database then rebuilds by
-  `make reset && make up`. Two branches that both regenerated it merge as two folders, which
-  `make migration-check` refuses: regenerate once more. The first deployed database ends this:
+  `make reset && make dev`, as the deploy refuses an applied migration that changed. Two
+  branches that both regenerated it merge as two folders, which `make migration-check` refuses:
+  regenerate once more. The first deployed database ends this:
   from then on a committed migration is never edited.
-- The apps neither migrate nor check the schema at startup; only `make migrate` and the tests'
-  setup apply migrations.
+- The apps neither migrate nor check the schema at startup. The stack's database applies them
+  at each deploy (the RDS instance's `migrations` prop, from this machine), recording them in
+  Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
+  applies them with `DbMigration.apply(folder)`.
 - Biome skips `kernel/data/migrations/`: the files are drizzle-kit's output, and a
   reformatted snapshot would differ from the next one it writes.
 
 ## The local database
 
-`make up` creates it as an RDS instance inside MiniStack and writes its `DATABASE_URL` to
-`.env.pulumi`: [aws.md › The local stand-in](aws.md#the-local-stand-in).
+`make dev` deploys it as the stack's RDS instance in floci, Postgres 18, its master password a
+secret RDS manages, which the processes' `RDS.Connect` bindings read:
+[aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests
 

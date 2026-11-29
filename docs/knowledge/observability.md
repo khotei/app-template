@@ -12,31 +12,32 @@ worker's `process <queue>` span (kind `consumer`, named after OTel's messaging c
 under that send, and under it each handler of the queue (`ChatHandler.<work>`), its SQL and
 `LanguageModel.generateText` (a reply) or `LanguageModel.generateObject` (a title) with `gen_ai.*`
 attributes (model, response id, tokens). A failure is a span event `exception` with its type,
-message and stack. Every log line carries `trace_id` and `span_id`. Tempo derives `calls_total` and
-`latency_bucket` per span name and status; the apps send no metrics of their own.
+message and stack. The api logs one line per response, `Sent HTTP response`, and every log line
+carries `trace_id` and `span_id`; the apps send no metrics of their own.
 
-Every incoming HTTP request is a trace root, so the worker's `POST /events` and the web's polls
-are traces of their own beside the user's; filter them out in the query
-(`{ resource.service.name = "worker" && name = "POST" }` selects the first).
+Alchemy's receive loop traces each long-poll and each delete of every queue, so X-Ray holds those
+traces beside the users' (`AWS.SQS.ReceiveMessage…`, `AWS.SQS.DeleteMessageBatch…`); a message's
+trace is the one whose root is the api's `POST` answering 202.
 
 ## Where to look
 
-`make up` always runs `grafana/otel-lgtm`, one per tree with no switch, and prints its Grafana link
-(`admin`/`admin`); the ports follow the tree's `N` ([tooling.md › Worktrees](tooling.md#worktrees)).
-In Grafana, Explore → Tempo for traces (TraceQL `{ resource.service.name = "api" }`), Loki for logs
-(`{service_name="api"}`); a log line links to its trace by `trace_id`. Tempo's search lists a trace
-a while after it ends (within two minutes on the local stand), while a trace opened by its id
-responds at once. An empty Grafana with the apps running means the container is down: a failed export
-turns its exporter off for 60 s and says so only at `Debug` level. The backend keeps its data inside
-the container, so `make down` followed by `make up`, which replaces the container, starts it empty.
+Locally the traces and logs land in floci's X-Ray and CloudWatch Logs, the log group
+`/app-template/<stage>`, as on AWS. `make dev` runs two containers of the tree's
+(`deployment/telemetry/`): the OTel collector, on the tree's OTLP port, which turns the processes'
+OTLP into X-Ray and CloudWatch Logs calls to floci, and floci-ui 0.8.0, floci's console on `3003 +
+10N` ([tooling.md › Worktrees](tooling.md#worktrees)), whose X-Ray page lists the traces.
+`deployment/telemetry/find-trace.sh`, run from the tree's root while `make dev` runs, posts a
+message and prints its trace's segments and its log lines, by the trace's id. X-Ray takes a trace id
+only when its first 4 bytes are an epoch second of the last 30 days, so the collector rewrites each
+span's and log's id from its time, rounded to the hour, and a span and the logs inside it keep one
+id.
 
 ## How it is wired
 
-- Each process's `layer.ts` ends with `Otlp.layerFromConfig({ resource: { serviceName } })`; the
-  `OTEL_*` variables of `.env` decide what leaves, and without an `OTEL_<SIGNAL>_EXPORTER` nothing
-  does. No module, service or repository holds telemetry code, and there is no telemetry
-  workspace: one pays off once logic shared by processes appears, such as the flush before a
-  Lambda invocation ends.
+- Each process's runtime in `deployment/` ends with `layerTelemetry(<service>)`, Alchemy's
+  `Telemetry.layerOtlp` to the tree's collector; Alchemy binds the destination at the deploy and
+  the bootstrap exports from it. No module, service or repository holds telemetry code, and there
+  is no telemetry workspace.
 - The trace crosses SQS in the message: `QueueSender.send` puts its span's W3C `traceparent` into
   the message attributes, and `QueueConsumer.consume` runs each record in a consumer span with
   that parent.
@@ -45,6 +46,6 @@ the container, so `make down` followed by `make up`, which replaces the containe
 
 ## On AWS
 
-The same variables point at AWS's OTLP endpoints (X-Ray for traces, CloudWatch for logs and
-metrics, a bearer key in `OTEL_EXPORTER_OTLP_<SIGNAL>_HEADERS`); the code does not change. The
-flush before a Lambda invocation ends and the live check are the roadmap's `aws-deployment`.
+The collector runs beside each process, as a sidecar of its ECS task, with the same config and the
+AWS exporters' real endpoints; the code does not change. The deploy is the roadmap's
+`aws-deployment`.

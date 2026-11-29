@@ -8,9 +8,8 @@ rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats
 ## Commands
 
 Everything runs through the root `Makefile` (GNU Make 3.81, the macOS default). There is no
-`Makefile` in any workspace. Beyond Bun, two tools are prerequisites: Docker, for `make test-e2e`
-and `make up`, and the Pulumi CLI, for `make up`; `make check` needs only Docker,
-and `make setup` and `make test-unit` need neither.
+`Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`
+and `make dev`; `make check` needs only Docker, and `make setup` and `make test-unit` need none.
 
 `make help` lists every target with what it does; a recipe, and why it is so, is in the
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
@@ -105,7 +104,7 @@ Which suite runs where:
   fresh database copied from the template, and a test on S3 or SQS `AwsTest` from the kernel's
   `aws` e2e support, a stage of its own ([aws.md › Tests on Docker](aws.md#tests-on-docker)).
   The unit suites run on neither. E2e tests need Docker and nothing else: no `.env`, no
-  `make up`, and two trees run them side by side.
+  `make dev`, and two trees run them side by side.
 - **The journey, in the `apps/e2e` test app.** `StandTest`, in the test app's support, runs the
   api's and the worker's layers in the test's runtime over a `PgClientTest` database, an
   `AwsTest` stage and the chat module's scripted assistant ([ai.md](ai.md)). The races share
@@ -201,8 +200,8 @@ TCP ports, and the database's volume stays.
 ## Environment
 
 - **One root `.env`**, gitignored: `make setup` creates it from `.env.example` and you edit it
-  by hand, while a worktree's is written by `make worktree`; beside it `make up` writes
-  `.env.pulumi`, the stack's outputs (`DATABASE_URL`). `.env.example` is the template of `.env`
+  by hand, while a worktree's is written by `make worktree`: `WORKTREE_N` and the secrets alone.
+  `.env.example` is the template of `.env`
   and lists what the code reads from it, plus the variables a client SDK reads from the
   environment itself, such as the AWS credentials, which never pass through
   `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
@@ -211,10 +210,6 @@ TCP ports, and the database's volume stays.
   process reads only the files its command names. `make dev` hands the CLI `--env-file ../.env`
   (it runs inside `deployment/`); a process's init reads its settings there at deploy and Alchemy
   passes them on in the process's env, the stack's own settings under the file's.
-  `make migrate` passes `--env-file=.env --env-file=.env.pulumi`; the second wins, and Bun skips a
-  missing one. `make up` is the other exception: Pulumi starts `deployment/local/index.ts` itself,
-  so no `--env-file` reaches it, and the recipe loads `.env` into the shell's environment instead.
-  The shell reads the file as its own syntax, so a value with a space must be quoted.
 - **A missing `.env`** is ignored by Bun without a warning. The process then fails at startup while
   building the first layer that reads a setting, with Effect's `ConfigError` naming the first
   missing or invalid variable. Variables exported in the shell work without a file, which is how
@@ -383,17 +378,11 @@ version.
 
 ### Claude Code's Postgres MCP
 
-- **The tree's own database, read-only.** `.mcp.json`'s `postgres` entry runs
-  `.misc/claude/postgres-mcp.sh`: it reads `DATABASE_URL` from the `.env.pulumi` that `make up`
-  wrote beside it, and starts Postgres MCP Pro (`crystaldba/postgres-mcp`, pinned by digest) in
-  Docker with `--access-mode=restricted`. A worktree's session therefore reaches its own stand's
-  database; schema changes stay with `make migration`. The tools list schemas and objects, run a
-  read-only query, explain it, and advise on indexes and the database's health.
-- **Start the stand first.** The server connects when the session starts; after a late `make up`,
-  reconnect it in `/mcp`. The first session asks once to approve the project's servers.
-- **Its container goes with the session.** A session's exit stops it (`--rm --init`); one a killed
-  session left behind carries the label `app-template.mcp-tree=<the tree's path>`, and
-  `make reset` removes the tree's ones, so a worktree's go before it is removed.
+- **Off for now.** `.mcp.json` declares no server: the stand's database now lives in floci, and
+  its address and managed password are the stack's, not a file of the tree's. It comes back with
+  `DATABASE_URL` from the stack's output.
+- **A container a killed session left** carries the label `app-template.mcp-tree=<the tree's
+  path>`, and `make reset` removes the tree's ones.
 
 ### The libraries' agent files
 
@@ -432,7 +421,6 @@ list and one CI run reports every red gate, on the Bun that `packageManager` pin
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
-| an app or `make migrate` exits with `ConfigError: SchemaError(… at ["API_PORT"])` | `.env` is missing or that variable is invalid; Bun ignores a missing `--env-file` without a warning. At `["DATABASE_URL"]`: the tree has no stand yet, so no `.env.pulumi` | `make setup` (in a worktree, `make worktree`), or fix the named variable in `.env` and rerun until it starts; for `DATABASE_URL`, `make up` |
-| `make up` fails with `Bind for 0.0.0.0:4566 failed: port is already allocated` (or `3003`) after an update to a `main` that names containers by stage | a stand started before that change still runs under the old names, `app-template-ministack-<port>` and `app-template-telemetry-<port>`, which `make reset`'s filter by stage (`app-template-<stage>-`) misses | `docker rm -fv app-template-ministack-4566 app-template-telemetry-4318` (in a worktree, its ports), then `make reset && make up` |
+| `make dev` fails planning with `ConfigError: SchemaError(… at ["WORKTREE_N"])` | `.env` is missing or lacks the variable; the CLI ignores a missing `--env-file` | `make setup` (in a worktree, `make worktree`), or add `WORKTREE_N=0` to the main tree's `.env` |
 | `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

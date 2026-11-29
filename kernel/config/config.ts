@@ -17,15 +17,6 @@ export const awsConfig = Config.all({
 })
 export type AwsConfig = Config.Success<typeof awsConfig>
 
-/** The local stand only: the host's TCP port MiniStack gives its first RDS instance. */
-export const rdsBasePort = Config.Port('RDS_BASE_PORT')
-
-/** The local stand only: where the telemetry backend takes OTLP and serves Grafana. */
-export const telemetryConfig = Config.all({
-  otlpEndpoint: Config.URL('OTEL_EXPORTER_OTLP_ENDPOINT'),
-  grafanaPort: Config.Port('GRAFANA_PORT'),
-})
-
 export const nodeEnv = Config.Literals(['development', 'test', 'production'], 'NODE_ENV').pipe(
   Config.withDefault('development'),
 )

@@ -47,11 +47,6 @@
       "@effect-aws/client-s3": "2.0.0",
       "@effect-aws/client-sqs": "2.0.0"
     },
-    "pulumi": {
-      "@pulumi/aws": "7.55.0",
-      "@pulumi/docker": "5.3.0",
-      "@pulumi/pulumi": "3.277.0"
-    },
     "drizzle": {
       "drizzle-kit": "1.0.0-rc.6",
       "drizzle-orm": "1.0.0-rc.6"

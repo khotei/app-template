@@ -35,8 +35,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   reaches the browser.
 
 `packages/*` holds generic tools, configured by their caller, that know no app. `deployment/`
-provisions the stores of the local stand ([aws.md](aws.md)). What each ring and layer may import:
-[Dependency rules](#dependency-rules). The decisions:
+is the Alchemy stack: the stores, and the processes it runs over them ([aws.md](aws.md)). What
+each ring and layer may import: [Dependency rules](#dependency-rules). The decisions:
 [Modules by capability](decisions.md#modules-by-capability),
 [A module's layers](decisions.md#a-modules-layers), [One kernel](decisions.md#one-kernel),
 [The data at the centre](decisions.md#the-data-at-the-centre),
@@ -178,7 +178,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/infrastructure/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([repositories.md](../../.claude/rules/repositories.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
 | repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `Db`; `FileRepository` over `S3Bucket` |
-| database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts`; `kernel/postgres/` | `Db`; `PgClientFromConfig` and the `make migrate` program ([database.md](database.md)) |
+| database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts`; `kernel/postgres/` | `Db`; `PgClientFromConfig`, the e2e's ([database.md](database.md)) |
 | database tools any app could use | `packages/db/` | `Transaction`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
 | the queue's two ends: the send of a definition's job with the current trace, the run of a queue's handlers on each job a batch delivers | `packages/aws/queue/queue.sender.ts`, `queue.consumer.ts` | `QueueSender`, its `make` over a `QueueTransport`, SQS by URL in its `layer`; `QueueConsumer.consume` ([aws.md](aws.md)) |
@@ -331,16 +331,18 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 
 ## Add a store's client
 
-The data layer names the client it needs, the kernel builds it from config, the process provides
-it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
+The data layer names the client it needs, `deployment/` builds it from Alchemy's bindings and the
+kernel from config for the e2e, the process's runtime provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
 // kernel/data: the repository asks the context for the client
 make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } })
 // kernel/aws/aws.client.ts: the boundary builds it from config
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
-// what a process that serves files adds to its layer.ts: the client after the repositories it feeds
-Layer.provide([Db.layer, FileRepository.layer]), Layer.provide([PgClientFromConfig, S3BucketFromConfig])
+// deployment/s3/s3-bucket.layer.ts: the process's client, over the bucket's bindings
+export const S3BucketFromBindings: Layer.Layer<S3Bucket>
+// what a runtime that serves files adds: the client after the repositories it feeds
+Layer.provideMerge(FileRepository.layer), Layer.provideMerge(S3BucketFromBindings)
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
@@ -350,11 +352,12 @@ Layer.provide([Db.layer, FileRepository.layer]), Layer.provide([PgClientFromConf
 3. **The kernel** reads the settings from the `Config` values of `kernel/config` and builds
    `<Client>FromConfig` in its part (`kernel/<store>/<store>.client.ts`); a resource's name comes
    from the inventory in `kernel/aws/resources`.
-4. **Each process** provides it in its `layer.ts`; a missing one is a type error in the layer's
+4. **Each process's runtime** (`deployment/<app>/<app>.runtime.ts`) provides it, built from the
+   bindings in `deployment/<concern>/<name>.layer.ts`; a missing one is a type error in the init's
    requirements.
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
-   do; `deployment/local/` provisions the store on the local stand ([aws.md](aws.md)).
+   do; `deployment/` declares the store on the stack ([aws.md](aws.md)).
 
 ## Add a module
 

@@ -1335,14 +1335,14 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
 needs `S3Bucket`. A process's runtime in `deployment/` builds them from Alchemy's bindings
 (`PgClientFromBindings`, `QueueSenderFromBindings`) and provides those its repositories need
-(none provides `S3Bucket` while no module stores files); `kernel/postgres` (`PgClientFromConfig`,
-the migrate entry) and `kernel/aws` (`S3BucketFromConfig`) build them from config for the e2e,
+(none provides `S3Bucket` while no module stores files); `kernel/postgres` (`PgClientFromConfig`)
+and `kernel/aws` (`S3BucketFromConfig`) build them from config for the e2e,
 which runs on its own containers, and for the data's e2e `DbTest` and `AwsTest`.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
-- **Rejected:** `PgClientFromConfig` and the migrate entry in `kernel/data`: the centre would read
+- **Rejected:** `PgClientFromConfig` in `kernel/data`: the centre would read
   the boundary's configuration.
 - **Cost:** each process's runtime names every client, not the app's `layer.ts`; a missing one is
   a type error in the init's requirements. While the e2e runs on its own containers, each client
@@ -1389,8 +1389,8 @@ errors and two services, the reply's file parts, `Chat.attachments` and `Message
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
 and `FileObject` in `kernel/data/file`, its `FileRepositoryTest` fake; the kernel's AWS clients
-with `S3BucketFromConfig`; the bucket in `kernel/aws/resources`, its provisioning in
-`deployment/aws/storage.ts` and MiniStack; `packages/aws` with its `s3`. The bucket keeps its
+with `S3BucketFromConfig`; the bucket in `kernel/aws/resources`, its declaration in
+`deployment/s3/s3.resource.ts`; `packages/aws` with its `s3`. The bucket keeps its
 name `attachments` and the key prefix `attachments/`, so a redesign starts from a store that works
 without renaming provisioned resources. No app wires the files today.
 
@@ -1405,7 +1405,7 @@ without renaming provisioned resources. No app wires the files today.
   file core too: a redesign would rebuild the S3 streaming, signing and provisioning that already
   work. Renaming the bucket and the prefix now: a provisioned resource renamed for a feature not
   yet designed.
-- **Cost:** a local database rebuilds by `make reset && make up` for the regenerated `init`; the
+- **Cost:** a local database rebuilds by `make reset && make dev` for the regenerated `init`; the
   bucket's name and key prefix still say "attachments" with no attachment behind them.
 - **Guarded by:** review; `make migration-check` holds the schema to the tables.
 - **If reversed:** the commits that removed them revert in order, and the `init` migration is
@@ -1531,7 +1531,7 @@ end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#que
   `ChatQueue` it takes in its `make`; the sends cost one more service and its layer,
   `ChatQueue.layer`, which `AskChatService.layer` provides; a send inside its transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/layering.md` and review hold
-  it. A queue's name changes only as a new queue, as SQS renames none: each stack's next `make up`
+  it. A queue's name changes only as a new queue, as SQS renames none: each stack's next deploy
   replaces it, and what the old one held is lost. A handler's defect leaves its work as the
   handler's tail left it, seen only in the log, and no redrive brings its record back; the
   dead-letter queue fills only from a process that died under a record. Every repository dies on a
@@ -1844,7 +1844,8 @@ never code.
 
 - **Why:** each app is one process with its own deployment; an import between them ships one
   process's code and dependencies inside another.
-- **Sources:** `apps/CLAUDE.md`; `deployment/aws` deploys the worker as a function of its own.
+- **Sources:** `apps/CLAUDE.md`; `deployment/` runs each app as a process of its own, a runtime
+  per app.
 - **Rejected:** a shared helper in one app imported by another: it couples their releases.
 - **Cost:** a helper both processes need moves down into a module, the kernel or a package; the
   web takes the api's wire only as a file, so its client is generated from the snapshot and
