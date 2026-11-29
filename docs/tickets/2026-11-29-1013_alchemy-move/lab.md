@@ -95,6 +95,81 @@ mode 2 the api's `port` is a host port: it must differ per worktree (N) and from
 `API_PORT`, or the task cannot bind. Proposal: in mode 2 the api's `port` is the tree's
 `API_PORT` (3020 for N=2) passed from `make`, and `PORT` follows it. Take that?
 
+[A:ai] L1 question 5 (collector → floci for traces and logs, and what floci-ui shows): works on
+the `-jvm` image, with one rewrite the collector must do. The contrib collector 0.166.0
+(`otel/opentelemetry-collector-contrib`) as a `Docker.Container`, and `floci/floci-ui` 0.8.0 as a
+second one, deploy through `alchemy deploy` in 1 s (images cached; `Docker.providers()`,
+`Alchemy.localState()`). The real `apps/api` (`bun apps/api/main.ts`, OTLP from `Otlp.layerFromConfig`
+as `apps/api/layer.ts:65`) answered `POST /identity`, `/chats`, `/chats/{id}/messages` (202), and
+`BatchGetTraces` returned the 202 trace (46 ms, segment `api` with subsegments
+`IdentityService.authenticate` and `ChatHandler.ask`) while `FilterLogEvents` found its log by the
+trace id. **The rewrite:** Effect draws trace ids at random (`OtlpTracer.ts:267-269`, Effect 4.1.5);
+without the collector's `transform` a control run's trace was not stored (`BatchGetTraces`: 0 found,
+1 unprocessed; no warning in the collector log) while its logs arrived; so `collector.yaml` sets the
+first 4 bytes of every span's and log's trace id to an epoch hour, the same for both signals (I
+assume floci applies X-Ray's 30-day rule to the id's time part; I did not isolate whether the exporter
+or floci drops it). **floci-ui 0.8.0:** its X-Ray page lists the last hour's traces (trace id,
+status, duration, services, HTTP status, start, region; 7 rows here); a row opens a detail pane whose
+Plain Text and Table tabs show only metadata and whose JSON tab shows the raw segment document
+(`http.request`, `http.response`, subsegments, annotations); no waterfall, span tree or service map,
+and no link from a trace to its logs. Its Logs page lists the log groups and, for the chosen group,
+runs a Logs Insights query (`fields @timestamp, @message | sort @timestamp desc | limit 20`, 15 m to
+24 h): 20 rows of `@timestamp`, `@message` (the JSON the exporter wrote) and `@ptr`. Code:
+`probe/L1-5/` in the probe tree (commit `dd70215ed6` on `wt/alchemy-move-L1-probe`).
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-5/run.sh keep
+deployed in 1 s
+l1p5-floci-ui Up 2 seconds 0.0.0.0:3023->4500/tcp
+l1p5-collector Up 2 seconds 0.0.0.0:4338->4318/tcp
+POST /chats/{id}/messages -> 202
+--- BatchGetTraces: the sender's trace and the api's POST /messages trace
+1-6b0be990-535091dfb8bd924ff2123690 24 ms probe.request
+1-6b0be990-68d4fdcf11d69aefa09daf9f 46 ms api
+--- FilterLogEvents by the api trace id 6b0be990-68d4fdcf11d69aefa09daf9f
+api 6b0be99068d4fdcf11d69aefa09daf9f Sent HTTP response
+--- FilterLogEvents by the sender token
+probe-sender 6b0be990535091dfb8bd924ff2123690 probe request probe-1795942855
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-5/ui.sh
+{"cloud":"aws","runtime":"reachable","endpoint":"http://host.docker.internal:4566","region":"us-east-1"}
+1-6b0be990-68d4fdcf11d69aefa09daf9f 46 ms api 202 ok
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-5/no-transform.sh      # control: the same collector without the rewrite
+--- BatchGetTraces 1-7e79401f-e276f1c67638b9be97b592b3   ->  "found": 0, "unprocessed": [that id]
+--- FilterLogEvents raw-1795942995                       ->  2
+```
+
+The `collector.yaml` that worked (`/Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-5/collector.yaml`, comments dropped; the container gets
+`AWS_ACCESS_KEY_ID=test` and `AWS_SECRET_ACCESS_KEY=test`, port 4318 published, the file mounted
+read-only, `--config=/etc/otelcol/collector.yaml`):
+
+```yaml
+receivers: {otlp: {protocols: {http: {endpoint: 0.0.0.0:4318}}}}
+processors:
+  batch: {timeout: 1s}
+  transform/xray_trace_id:
+    error_mode: ignore
+    trace_statements:
+      - set(span.trace_id, TraceID(Concat([Format("%08x", [(UnixSeconds(span.start_time) / 3600) * 3600]), Substring(span.trace_id.string, 8, 24)], "")))
+    log_statements:
+      - set(log.trace_id, TraceID(Concat([Format("%08x", [(UnixSeconds(log.time) / 3600) * 3600]), Substring(log.trace_id.string, 8, 24)], ""))) where log.trace_id.string != "00000000000000000000000000000000"
+exporters:
+  awsxray: {endpoint: "http://host.docker.internal:4566", region: us-east-1, no_verify_ssl: true, local_mode: true}
+  awscloudwatchlogs: {endpoint: "http://host.docker.internal:4566", region: us-east-1, log_group_name: /app-template/probe-l15/otel, log_stream_name: otel}
+  nop:
+service:
+  pipelines:
+    traces:  {receivers: [otlp], processors: [transform/xray_trace_id, batch], exporters: [awsxray]}
+    logs:    {receivers: [otlp], processors: [transform/xray_trace_id], exporters: [awscloudwatchlogs]}
+    metrics: {receivers: [otlp], exporters: [nop]}   # else POST /v1/metrics answers 404 (predecessor's note; I did not re-measure)
+```
+
+[Q:ai] The rewrite makes the stored trace id differ from the id the app holds (its first 4 bytes
+change), so an id the app prints or returns would not find the trace in X-Ray; logs and traces
+match each other, since the collector rewrites both. Real X-Ray has the same rule about the id's
+time part (I assume, from AWS's documented format; not run), so the prod sidecar needs the same
+`transform`. Alternative: the app draws X-Ray-shaped ids itself, in kernel telemetry code. Keep the
+collector rewrite and no app change?
+
 ### Output
 
 ## Knowledge
@@ -148,3 +223,18 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
   react-devtools-core` on every build (8 warnings in the L1 question 3 dev log); check what the
   api and worker bundles carry in question 4 — `repos/alchemy/packages/alchemy/package.json:133`
   — open
+- `collector.yaml`'s trace-id rewrite takes the hour of each span's own start, so the spans and
+  logs of one request that straddles an hour boundary get two ids and the trace splits; use the
+  trace's root time or drop the rounding — `probe/L1-5/collector.yaml` (the `transform/xray_trace_id`
+  block) — open
+- The collector and floci-ui reach floci at `host.docker.internal:4566`, which Docker Desktop
+  resolves; a Linux CI runner needs `extra_hosts: host-gateway` or the bridge address (I assume,
+  not run) — `probe/L1-5/alchemy.run.ts:7` — open
+- The log group and stream are fixed in `collector.yaml` (`/app-template/probe-l15/otel`, `otel`);
+  per stage and per service names, and who creates the group in prod (the exporter did it here) —
+  `probe/L1-5/collector.yaml` (`awscloudwatchlogs`) — open
+- `alchemy dev` starts its own `floci-ui` 0.7.0 beside the 0.8.0 container; how the two coexist
+  (ports, a second console) was not run — `repos/alchemy/packages/aws/src/Local/FlociServices.ts:60`
+  — open
+- floci-ui 0.8.0 shows no span tree and no trace-to-log link; the owner may want a Logs Insights
+  query by trace id as a documented step instead — `probe/L1-5/ui.sh` — open
