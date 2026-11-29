@@ -170,6 +170,21 @@ time part (I assume, from AWS's documented format; not run), so the prod sidecar
 `transform`. Alternative: the app draws X-Ray-shaped ids itself, in kernel telemetry code. Keep the
 collector rewrite and no app change?
 
+[R] Can what `make worktree N=<n> NAME=<name>` gives a tree today (N, names, ports, `.env`, the
+database) move into `deployment/`, the stack deriving it per stage?
+
+[A:ai] Mostly yes (a `researcher`, opus high, read and one throwaway Docker run). Physical names
+come from the stage (`repos/alchemy/packages/alchemy/src/PhysicalName.ts:28`); bindings and stack
+outputs replace `DATABASE_URL`, `AWS_ENDPOINT_URL` and `RDS_BASE_PORT`; `Command.Dev`'s `port` sets
+`PORT` and fails if the port is taken (`alchemy/src/Command/Dev.ts:31-40`). Outside the stack stay
+`bun install`, git, the secrets' `.env`, a `destroy` before the tree goes (state in
+`<tree>/.alchemy/state`) and the stage name: the CLI picks it before the stack runs and reads
+`--stage` or `$ALCHEMY_STAGE`, never `$STAGE` (`alchemy/src/Cli/commands/flags.ts:61-75`). A stack
+sees no other tree's state, so it cannot steer around another tree's ports; a port picked at run
+time moves (a container on `-p 8080/tcp`: 51732, then 51734 after `docker restart`, 51735 after
+stop and start). Options weighed: a number per tree (chosen), a hash of the stage, an
+`Alchemy.Random` in state, a port picked at each run.
+
 ### Output
 
 ## Knowledge
@@ -200,6 +215,15 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
   serves them (see Later): the pinned `2.4.0-alchemy.3` has no X-Ray, the native `alchemy.6`
   answers X-Ray with 500, and `alchemy dev` starts `floci-ui` 0.7.0, which shows no traces.
 
+Settled by the owner on 2026-11-29, during L1:
+
+- **Local prod runs once per machine;** only local dev runs in parallel across worktrees, unless a
+  simple, minimal way to run local prod in parallel turns up.
+- **Worktrees at the deployment level:** a tree's `.env` holds only `WORKTREE_N` and the secrets;
+  the tree's creation gives `WORKTREE_N` once, with today's check that no other tree holds it; the
+  stack derives every port, name, database and address from `WORKTREE_N` and its stage, which
+  `make` passes as `--stage`.
+
 ## Later
 
 - Lambda on Bun: an upstream issue for a Bun runtime for `main` Lambdas; an image Lambda gets no
@@ -214,7 +238,11 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
   `FlociServices.ts:60` — open
 - CloudWatch alarms, dashboards and app metrics — dropped: the owner, 2026-11-29
 - Mode 2's api in bridge mode binds its `port` on the host as is, so two trees' local-prod
-  stages (or mode 1's api on the same port) collide; the port per tree comes from `make` —
+  stages (or mode 1's api on the same port) collide —
+  `repos/alchemy/packages/aws/src/ECS/Task.ts:995-1003` — settled: local prod runs once per
+  machine (Knowledge)
+- The guard that keeps local prod to one per machine: whether the host-port clash already refuses
+  a second one with a clear error, else one check in `make local-prod`; decide in L5 by a run —
   `repos/alchemy/packages/aws/src/ECS/Task.ts:995-1003` — open
 - Stopping `alchemy dev` leaves the ECS task containers running in floci until `alchemy destroy`
   (seen in the L1 question 3 run); mode 2's stop target has to destroy or scale them down —
