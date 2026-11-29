@@ -211,8 +211,8 @@ left.
 - **To weigh.** [Ideas to weigh › Queue on SQS or in Postgres](#queue-on-sqs-or-in-postgres)
   decides whether the worker is a Lambda on SQS or a long-running poller;
   [Telemetry readable by an agent and on AWS](#telemetry-readable-by-an-agent-and-on-aws) the
-  CloudWatch and X-Ray path; [Alchemy in place of Pulumi](#alchemy-in-place-of-pulumi) whether
-  `deployment/` stays on Pulumi, weighed by its probe before the AWS stack is written.
+  CloudWatch and X-Ray path; [Alchemy in place of Pulumi](#alchemy-in-place-of-pulumi) the
+  move of `deployment/` to Alchemy, which the lab `alchemy-move` (36) builds first.
 
 ### 12. `template-handoff`
 
@@ -1053,137 +1053,32 @@ For `observability` (8) and `aws-deployment` (9).
 
 ### Alchemy in place of Pulumi
 
-For `aws-deployment` (9). [Alchemy](https://alchemy.run/) describes infrastructure as Effect
-programs. Tried in the lab `alchemy-stack` (PR #95, `alchemy@2.0.0-beta.87`, floci
-`2.4.0-alchemy.3`), whose probe measured the numbers below; the rest was read on 2026-11-29, not
-run, in the source of beta.87 (`repos/alchemy` on PR #95), of Alchemy's `main` at `32b476f5` and of
-floci's at `4bfeedb`: a path without a prefix is under `packages/` of Alchemy, a `.java` file
-floci's. The docs only point where to look; each claim cites the source that holds it. The
-owner kept MiniStack and Pulumi for now: they give every item of the first list, and Alchemy
-gives each of them only with a workaround. This is the list to
-recheck on each Alchemy release (`npm view alchemy dist-tags`; `2.0.0-beta.87` of 2026-11-12 is
-still the latest on 2026-11-29); each gap is worded so it can go upstream as an issue, and names
-the upstream issues found by `gh api search/issues` on 2026-11-29.
+For `aws-deployment` (9). Decided on 2026-11-29: `deployment/` moves to Alchemy
+(`alchemy@2.0.0-beta.87`, vendored in `repos/alchemy`), and MiniStack, Pulumi and
+testcontainers leave; the lab is [`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
+(36), its settled shape and the research it rests on in its `brief.md` and `research/`. An earlier
+attempt on Node Lambdas, PR #95 (`alchemy-stack`), was closed unmerged; its probe's numbers are in
+its `lab.md`.
 
-- **What we have on MiniStack, and want from any stack:**
-  1. **Local development:** `make up` starts the resources alone (database, bucket, queues,
-     telemetry); the api and the worker run on the host under `bun --watch`, an edit reaching
-     the next response in 0.31 s; SQS delivers each batch to the host worker.
-  2. **Worktrees side by side:** each tree owns its emulator, database and telemetry on ports
-     moved by `10N`, and `make reset` removes all of it without touching another tree.
-  3. **E2e:** each run starts its own Postgres and emulator on free ports, each test copies its
-     database from a migrated template and provisions its own stage; the containers leave with
-     the run, a crashed one's by Ryuk. Two trees run the suites at once.
-  4. **Telemetry:** a web page (Grafana) shows each request's spans with its logs and metrics.
-  5. **Wanted besides:** a local production (the api and the worker on Bun as they run deployed,
-     every resource emulated) and a deploy, both from one description.
-- **The gaps, each as: want · Alchemy now · missing upstream.**
-  1. **Bun on AWS.** Want the api and the worker on Bun. Now: a zip Lambda takes `nodejs22.x`
-     or `nodejs24.x` alone (`aws/src/Lambda/Function.ts:420`); `AWS.ECS.Service` with `main`
-     bundles onto `oven/bun:1` in beta.87 (`docker/src/ImageSource.ts`, `image`'s default), and on
-     `main` onto Node 26 unless `runtime: "bun1"` (`docker/src/ContainerRuntime.ts:36`), but on
-     Fargate, never at zero. Missing: a Bun runtime for
-     Lambda. Upstream (2026-11-29): PRs 3664 and 3668, merged on `main` on 2026-11-24 and in no
-     release yet, add customer-managed runtimes, on floci too, but `main`'s `runtime` still asks
-     for "Node.js and the Node.js runtime interface client"; no issue asks for Bun.
-  2. **SQS to a host process.** Want the host worker fed by the queue, as MiniStack's
-     `MINISTACK_LAMBDA_PROXY_URL` does. Now: floci delivers only to a function inside it; a
-     worker must poll. `AWS.Server.SQSQueueEventSource` is that loop, but it needs Alchemy's
-     `ServerHost`, which a platform provides only when its runtime context carries a `run`
-     (`alchemy/src/Platform.ts:666`: ECS, EC2, processes it deploys), so a host process writes its
-     own loop.
-     Missing: the poll loop as a layer any process can run, or a dev forwarder to a host URL.
-     Upstream: issue 3288 (open) proposes an `ExternalProcess` host, so a process Alchemy does not
-     deploy reads its bindings; it names webhooks, not a queue's poll loop.
-  3. **Reload in the emulator.** Want an edit live in under a second. Now: a Lambda in floci
-     2.1 to 2.6 s (measured), an ECS service about 6 s (Alchemy's own comment,
-     `aws/src/ECS/FlociServiceProvider.ts`). Workaround: in development the processes run on
-     the host through `Command.Dev`, which `deploy` skips, so development and deploy are no
-     longer one description.
-  4. **One emulator per worktree.** Want a floci per tree on its own port. Now: one per machine,
-     port 4566 and container `alchemy-floci` fixed on the dev path
-     (`aws/src/Local/FlociServices.ts:60`, `aws/src/AuthProvider.ts:58`); `FlociConfig.port`
-     exists but `alchemy dev` never passes it; trees are told apart by stage alone, and every
-     database sits behind one host port 5432, and a second floci would find 5432, 3306 and 1433
-     taken and skip them (`aws/src/Local/Floci.ts:498`), so the host would not reach its databases.
-     Port 4566 is MiniStack's in the main tree.
-     Missing: the emulator's port and name per stack or stage. Upstream: no issue; issue 2724
-     notes that `ensureFloci`'s config "can't be reached from `AWS.providers()`", and issue 1478
-     (open) asks for one `alchemy dev` per stack and stage that a second run attaches to.
-  5. **Lifetime and cleanup.** Want a tree's or a run's resources gone in one step and nothing
-     left by a crash. Now: floci's state is in memory, a Docker restart drops every stage's
-     (alchemy issue 2724, open); `alchemy destroy --stage` removes one stage, `destroyFloci()`
-     or `alchemy unsafe nuke --local` every tree's at once; nothing reaps a crashed run's
-     stage. Not checked: whether floci's own containers (an RDS instance's Postgres, an ECS
-     task) go with it. When `.alchemy/` outlives floci's state, `alchemy dev` fails on the first
-     missing resource and reports the rest unchanged (issue 2724, open, with three proposed
-     fixes: persist floci's data, detect a wiped emulator, treat not-found as drift). No issue
-     asks for a reaper of a crashed run's stage.
-  6. **E2e on Alchemy alone.** Want testcontainers gone, the suites on Alchemy's API. Now:
-     `Test.make({ dev: true })` with `deploy` and `destroy` works per file, on the one shared
-     floci; a file deploying the whole stack took 14.7 to 22.8 s against 4.0 s for both journey
-     files today; a stage is per file or run, not per test, so a database per test is still
-     ours, inside the RDS instance. A floci started by `ensureFloci` on another port is
-     reachable by the SDK alone, not by Alchemy's providers. Not measured: `deploy` and
-     `destroy` of a resources-only stack with its RDS instance, the number that decides it.
-     Upstream: issues 2118 and 3322 (`afterAll(destroy)` hanging, `ALCHEMY_DEV` false under
-     `Test.make`) are fixed; none asks for a stage per test or an emulator per run.
-  7. **Telemetry locally.** Want the page of item 4 above. Now (floci's source, `alchemy-run/floci`
-     at `4bfeedb`): floci emulates CloudWatch Logs (Logs Insights, Live Tail), metrics,
-     dashboards and X-Ray, and serves a web console at `/_floci/ui`, a separate image
-     (`floci/floci-ui`, started by `FlociUiManager.java`; what it shows not checked), but X-Ray
-     routes only its own API (`XRayRouteFilter.java`: `/_xray` and `xray.`-signed requests) and
-     no route takes OTLP,
-     while our `Otlp` layer and AWS's own endpoints speak OTLP. Floci points a task's
-     `localhost` OTLP URL at the host (`EcsContainerManager.java:2088`), so a local collector is
-     reachable from its containers. Workaround: the telemetry container as a dev-only
-     `Docker.Container`. A lead not followed: floci's OpenSearch Ingestion pipelines take OTLP
-     sources (`OsisPipelineConfig.java:228`). Upstream: issue 3058 (open) asks the same for
-     Cloudflare; none for AWS, and none in floci for OTLP.
-  8. **Met in the probe, each an issue of its own:** a cookie set by
-     `HttpApiBuilder.securitySetCookie` is lost, as `fetch` runs without
-     `HttpEffect.toHandled` (`alchemy/src/Http.ts:76`); floci's CloudFront refuses a Function
-     URL as an origin (`BlockedOriginHostException`); `StaticSite`'s `dev.env` takes no
-     `Output`; a function's default 128 MB kills the api with no log line; secrets sit in plain
-     text in a function's configuration (moved to SSM by PR 3741, merged on `main` on
-     2026-11-24, unreleased). Upstream: issue 2197 (open) is floci's `Router` dropping all but the
-     last `Set-Cookie`, a second cookie gap; none of the others has an issue.
-- **The whole move, with no MiniStack, Pulumi or testcontainers left** (the owner, 2026-11-29: one
-  system or none, its gaps taken as trade-offs). Per item, the way and the issue it waits on:
-  1. **Hosting:** the api and the worker as `AWS.ECS.Service` with `main` on Bun; Lambda goes.
-     Local production runs them in floci, the deploy on Fargate.
-  2. **Development:** Alchemy declares the resources in floci; `Command.Dev` runs the api and the
-     worker on the host under `bun --watch`, their settings from the stack's outputs. Its live
-     provider is a no-op (`alchemy/src/Command/Dev.ts`, `DevProviderLive`), so a deploy skips it;
-     its `env` takes an `Output` only as the whole record (`PropsInput` is one level deep,
-     `alchemy/src/Input.ts:46`), so the outputs are joined into one record first.
-  3. **The worker's queue:** one poll loop of ours over a transport it is given, as `QueueSender`
-     takes its own since the lab's L2: the SDK's on the host, Alchemy's `ReceiveMessage` and
-     `DeleteMessageBatch` bindings in ECS. Issue: a comment on 3288, a queue consumed in a
-     process Alchemy does not deploy.
-  4. **Worktrees:** a stage per tree on the one floci, as `environments/worktrees` prescribes; the
-     host processes keep their ports by `N`. Issue (new): the emulator's gateway port, database
-     ports, container name and storage set per stack or stage, reachable from `AWS.providers()`.
-  5. **Lifetime:** after a Docker restart a tree drops its dev stage's local state and deploys
-     again, one `make` target. Issue: a comment on 2724 with this case.
-  6. **E2e:** one `globalSetup` deploys a resources-only stack (queues, bucket, an RDS instance
-     with the migrations) through `deploy` of `alchemy/src/Deploy.ts`, to a stage of the tree,
-     `test_<tree>`, its state on disk; each test copies its database from the migrated one inside
-     that instance and makes its own queues through the SDK under a prefix of its own. A run that
-     dies leaves the stage in `.alchemy/`, and the next run's `deploy` converges it, so no reaper
-     is needed; two runs in one tree at once share the stage, against today's container per run.
-     The harness's own `test.provider` keeps its state in memory under Vitest, and its source says
-     a killed run's resources are then reclaimed by "only an account-wide `nuke`"
-     (`alchemy-test/src/Vitest.ts:148`), so the suites do not use it. The journeys through the
-     deployed ECS stack are a slow smoke suite outside `make check`. Issue (new): an emulator per
-     run, or a stage per run that the next run reaps. To measure first: that stack's `deploy` and
-     `destroy`.
-  7. **Telemetry:** Grafana stays, a dev-only `Docker.Container` per tree; the deploy points the
-     same `OTEL_*` variables at AWS. Issue (new, in floci): OTLP on `/v1/traces` and `/v1/logs`,
-     as AWS takes it, so local CloudWatch and X-Ray read as the deploy's.
-- **Costs that stay:** a beta ("Expect breaking changes"), five breaking commits between beta.87
-  and `main` on 2026-11-28; a rewrite of `deployment/` and its `make` targets; ECS forgoes
-  Lambda's scale to zero, as a Postgres queue would
+- **The shape:** three modes from one stack: local dev (the apps as host processes under
+  `bun --watch` on resources Alchemy declares in floci), local prod (the whole stack in floci) and
+  prod on AWS; the api and the worker as `AWS.ECS.Service` on Bun; resources reach the apps as
+  layers built from Alchemy's bindings in `deployment/`; telemetry to CloudWatch through an OTel
+  collector, no Grafana.
+- **What it waits on upstream** (each a `Later` item of the lab, to recheck on each release with
+  `npm view alchemy dist-tags`; `2.0.0-beta.87` is still the latest on 2026-11-29):
+  - Bun on Lambda: a zip Lambda is Node only (`aws/src/Lambda/Function.ts:420`), an image Lambda
+    gets no typed bindings; no issue asks for it yet.
+  - One floci per worktree: port 4566 and the container `alchemy-floci` are fixed
+    (`aws/src/Local/FlociServices.ts:60`); no issue yet. A Docker restart drops every stage's
+    emulated state (issue 2724, open).
+  - A process Alchemy does not deploy reading its bindings (issue 3288, open): the lab's mode-1
+    dev host stands in for it.
+  - X-Ray in the floci Alchemy pins: absent at `2.4.0-alchemy.3`, a 500 in the native
+    `alchemy.6`; the lab runs the `-jvm` image meanwhile.
+- **Costs that stay:** a beta (21 breaking commits between beta.87 and `main` on 2026-11-29, the
+  ECS default runtime moving to Node 26 among them); ECS forgoes Lambda's scale to zero, about
+  35 USD a month for two small tasks and an ALB before NAT
   ([Queue on SQS or in Postgres](#queue-on-sqs-or-in-postgres)).
 
 ### Effect SQL and `Model.Class` in place of Drizzle
