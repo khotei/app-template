@@ -1118,12 +1118,15 @@ the upstream issues found by `gh api search/issues` on 2026-11-29.
      `destroy` of a resources-only stack with its RDS instance, the number that decides it.
      Upstream: issues 2118 and 3322 (`afterAll(destroy)` hanging, `ALCHEMY_DEV` false under
      `Test.make`) are fixed; none asks for a stage per test or an emulator per run.
-  7. **Telemetry locally.** Want the page of item 4 above. Now: floci emulates CloudWatch Logs
-     alone (`aws/local-development` lists no X-Ray and no metrics) and has no web console; logs
-     are read by `alchemy logs`. Workaround: the telemetry container as a dev-only
-     `Docker.Container`, `Alchemy.Telemetry.layerOtlp` pointed at it. Not checked: whether spans
-     from a container in floci reach it. Upstream: issue 3058 (open) asks the same for
-     Cloudflare (a local OTLP exporter, or spans a test can read); none for AWS.
+  7. **Telemetry locally.** Want the page of item 4 above. Now (floci's source, `alchemy-run/floci`
+     at `4bfeedb`): floci emulates CloudWatch Logs (Logs Insights, Live Tail), metrics,
+     dashboards and X-Ray, and serves a web console at `/_floci/ui` (what it shows not
+     checked), but X-Ray takes segments (`PutTraceSegments`, the daemon's UDP) and no OTLP,
+     while our `Otlp` layer and AWS's own endpoints speak OTLP. Floci points a task's
+     `localhost` OTLP URL at the host (`EcsContainerManager.java:2088`), so a local collector is
+     reachable from its containers. Workaround: the telemetry container as a dev-only
+     `Docker.Container`. Upstream: issue 3058 (open) asks the same for Cloudflare; none for AWS,
+     and none in floci for OTLP.
   8. **Met in the probe, each an issue of its own:** a cookie set by
      `HttpApiBuilder.securitySetCookie` is lost, as `fetch` runs without
      `HttpEffect.toHandled` (`alchemy/src/Http.ts:76`); floci's CloudFront refuses a Function
@@ -1132,10 +1135,31 @@ the upstream issues found by `gh api search/issues` on 2026-11-29.
      text in a function's configuration (moved to SSM by PR 3741, merged on `main` on
      2026-11-24, unreleased). Upstream: issue 2197 (open) is floci's `Router` dropping all but the
      last `Set-Cookie`, a second cookie gap; none of the others has an issue.
-- **The shape a move would take, once gaps 2, 4 and 5 close:** development with the resources in
-  floci and the processes on the host, polling the queue; a local production of ECS services
-  on Bun in floci, run as a slow smoke suite outside `make check`; the deploy of the same stack
-  to Fargate. Each worker consumes the queue by one handler, whoever polls it.
+- **The whole move, with no MiniStack, Pulumi or testcontainers left** (the owner, 2026-11-29: one
+  system or none, its gaps taken as trade-offs). Per item, the way and the issue it waits on:
+  1. **Hosting:** the api and the worker as `AWS.ECS.Service` with `main` on Bun; Lambda goes.
+     Local production runs them in floci, the deploy on Fargate.
+  2. **Development:** Alchemy declares the resources in floci; `Command.Dev` runs the api and the
+     worker on the host under `bun --watch`, their settings from the stack's outputs.
+  3. **The worker's queue:** one poll loop of ours over a transport it is given, as `QueueSender`
+     takes its own since the lab's L2: the SDK's on the host, Alchemy's `ReceiveMessage` and
+     `DeleteMessageBatch` bindings in ECS. Issue: a comment on 3288, a queue consumed in a
+     process Alchemy does not deploy.
+  4. **Worktrees:** a stage per tree on the one floci, as `environments/worktrees` prescribes; the
+     host processes keep their ports by `N`. Issue (new): the emulator's gateway port, database
+     ports, container name and storage set per stack or stage, reachable from `AWS.providers()`.
+  5. **Lifetime:** after a Docker restart a tree drops its dev stage's local state and deploys
+     again, one `make` target. Issue: a comment on 2724 with this case.
+  6. **E2e:** one `globalSetup` deploys a resources-only stack (queues, bucket, an RDS instance
+     with the migrations) to a stage per run, `e2e_<tree>_<run>`; each test copies its database
+     from the migrated one inside that instance and makes its own queues through the SDK under
+     the run's prefix; the teardown destroys the stage, and a `make` target destroys the stages
+     of runs that died. The journeys through the deployed ECS stack are a slow smoke suite
+     outside `make check`. Issue (new): a run-scoped test stage that the next run reaps, or an
+     emulator per run. To measure first: that stack's `deploy` and `destroy`.
+  7. **Telemetry:** Grafana stays, a dev-only `Docker.Container` per tree; the deploy points the
+     same `OTEL_*` variables at AWS. Issue (new, in floci): OTLP on `/v1/traces` and `/v1/logs`,
+     as AWS takes it, so local CloudWatch and X-Ray read as the deploy's.
 - **Costs that stay:** a beta ("Expect breaking changes"), five breaking commits between beta.87
   and `main` on 2026-11-28; a rewrite of `deployment/` and its `make` targets; ECS forgoes
   Lambda's scale to zero, as a Postgres queue would
