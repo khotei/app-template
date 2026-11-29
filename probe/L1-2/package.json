@@ -1,0 +1,14 @@
+{
+  "name": "@probe/l1-2",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@alchemy.run/aws": "catalog:alchemy",
+    "@alchemy.run/sql": "2.0.0-beta.87",
+    "@effect/platform-bun": "catalog:effect",
+    "@effect/sql-pg": "catalog:effect",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect",
+    "pg": "8.23.1"
+  }
+}
