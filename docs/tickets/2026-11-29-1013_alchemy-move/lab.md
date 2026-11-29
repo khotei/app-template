@@ -299,6 +299,49 @@ destroyed
 The dev log of that run: `[Db] created (local) (11.5s)`, `Done: 6 succeeded (12.5s)`; destroy
 `Done: 6 succeeded (190ms)`, and no `floci-aws-rds-*` container was left.
 
+[A:ai] L1 question 4 (rolldown bundles the real api and worker into a working image): yes, with
+nothing externalised or patched. Each app's own `main.ts` is the `main` of an `AWS.ECS.Service`
+declared with no inline impl, so Alchemy bundles it as is (`isExternal`,
+`repos/alchemy/packages/alchemy/src/Platform.ts:349-364`) with the ECS image options (rolldown,
+`platform: "node"`, `bun` condition, only `bun` and `bun:*` external:
+`repos/alchemy/packages/docker/src/ImageSource.ts:489-519`) into `index.mjs` plus two chunks
+(api 4.6 MB, worker 4.3 MB) on `oven/bun:1` by digest; the dev log had no bundler warning and the
+only imports left outside the bundles are `node:*` built-ins. Drizzle (`drizzle-orm/effect-postgres`)
+and `@effect/sql-pg` bundle whole: `@effect/sql-pg` 4.1.5 has no dependencies (its own wire protocol,
+`kernel/node_modules/@effect/sql-pg/package.json`), so neither `pg` nor `pg-native` is in play. In
+floci (bridge mode, the api behind its ALB) the api answered `/health`, wrote the chat, message and
+Run through drizzle and sent to SQS; the worker, handed that SQS message on `POST /events`, read the
+chat from Postgres, called Anthropic and stored the Run as `failed` (a dummy key, so the owner's
+key stays out of the task definition, where `env` is plain text). The app's `NODE_ENV` was
+`development`: `production` makes the identity cookie `Secure`
+(`apps/api/identity/identity.handler.ts:26`), which curl dropped over the ALB's http. Postgres
+was a plain container with the repo's migrations, reached from the tasks at
+`host.docker.internal:15454` (RDS is question 2). Code: `probe/L1-4/` in the probe tree (commit
+`cb998e5b90` on `wt/alchemy-move-L1-probe`).
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-4/run.sh
+deployed in 27 s; 0 bundler warnings in the dev log
+Api bundle: es5-CZKQRoj4.js index.mjs rolldown-runtime-JJ0R4FiC.js (4.6M); imports left outside it: node:buffer node:child_process node:crypto node:fs node:fs/promises node:module node:net node:os node:path node:process node:readline node:stream node:tls node:url node:zlib
+Worker bundle: es5-CZKQRoj4.js index.mjs rolldown-runtime-JJ0R4FiC.js (4.3M); imports left outside it: (the same node:* list)
+FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18
+ENTRYPOINT ["bun", "/app/index.mjs"]
+--- GET /health through the ALB, and on the task's host port
+{"status":"ok"}
+{"status":"ok"}
+POST /chats/{id}/messages -> 202
+--- the queue's message, handed to the worker's POST /events as an SQS mapping would
+{"batchItemFailures":[]} -> 200
+--- read back through the api: the message and its Run
+user 'hello probe-1795946078' run: failed
+authentication_error reply failed
+--- the rows in Postgres (psql in l1p4-postgres)
+chats|1  messages|1  runs failed|1
+run failure: {"cause": "LlmError: \n    at toLlmError (/app/index.mjs:115793:43)\n …
+destroyed
+left: 0 containers
+```
+
 ### Output
 
 ## Knowledge
@@ -406,3 +449,16 @@ Settled by the owner on 2026-11-29, during L1:
 - `SQL.Postgres` opens its pool once per execution, here per request on a long-lived host
   process; a pool per process for the api and the worker was not measured —
   `repos/alchemy/packages/sql/src/DeferredClient.ts:28` — open
+- L1 question 4 bundled each app's own `main.ts` with no Alchemy bootstrap, and its bundles had no
+  `@alchemy.run/sigil` and no warning; the L2 shape, a `deployment/` runtime that imports the
+  app's routes under `@alchemy.run/aws/Bootstrap/Ecs`, was not bundled, and the sigil warnings came
+  with that bootstrap in question 3 — `repos/alchemy/packages/aws/src/ECR/ImageSource.ts:161-168`
+  — open
+- The worker's bundle carries the AWS SDK (`@effect-aws/client-s3`, `-sqs`, `@smithy/*`) though the
+  worker reads no AWS client: `worker.handler.ts` imports `ResourceName` from the
+  `@app-template/kernel/aws` entry, which also exports the clients; it goes when the clients leave
+  the apps — `apps/worker/worker.handler.ts:4` — open
+- Mode 2 serves the api over http on `*.elb.localhost.floci.io`, and `NODE_ENV=production` makes
+  the identity cookie `Secure`, which curl dropped there (I assume a browser drops it too, as the
+  host is not `localhost`); mode 2's `NODE_ENV`, or https on the ALB, to settle in L5 —
+  `apps/api/identity/identity.handler.ts:26` — open
