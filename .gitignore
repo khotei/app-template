@@ -9,6 +9,9 @@ dist
 # local data (MiniStack's state, the Pulumi backend)
 .data
 
+# Alchemy's local state, logs and caches; a state file holds the config values of each init
+.alchemy/
+
 # generated when `make stack` creates the stack: the encryption salt of a stack with no secrets
 deployment/local/Pulumi.local.yaml
 
