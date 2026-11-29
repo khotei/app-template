@@ -186,6 +186,18 @@
         "pg": "8.23.1",
       },
     },
+    "probe/L1-7": {
+      "name": "@probe/l1-7",
+      "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
+        "@alchemy.run/sql": "2.0.0-beta.87",
+        "@app-template/packages": "workspace:*",
+        "@effect/sql-pg": "catalog:effect",
+        "alchemy": "catalog:alchemy",
+        "effect": "catalog:effect",
+        "pg": "8.23.1",
+      },
+    },
   },
   "catalogs": {
     "alchemy": {
@@ -452,6 +464,8 @@
     "@probe/l1-5": ["@probe/l1-5@workspace:probe/L1-5"],
 
     "@probe/l1-6": ["@probe/l1-6@workspace:probe/L1-6"],
+
+    "@probe/l1-7": ["@probe/l1-7@workspace:probe/L1-7"],
 
     "@protobufjs/aspromise": ["@protobufjs/aspromise@1.1.2", "", {}, "sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ=="],
 

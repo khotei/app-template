@@ -1,0 +1,4 @@
+logs/
+.alchemy/
+run.out
+verify.tsv
