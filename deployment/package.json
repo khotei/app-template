@@ -13,6 +13,7 @@
     "@pulumi/docker": "catalog:pulumi",
     "@pulumi/pulumi": "catalog:pulumi",
     "alchemy": "catalog:alchemy",
-    "effect": "catalog:effect"
+    "effect": "catalog:effect",
+    "pg": "catalog:alchemy"
   }
 }

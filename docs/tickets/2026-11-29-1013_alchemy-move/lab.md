@@ -296,7 +296,7 @@ Settled by the owner on 2026-11-29, during L1:
   not run (L1 question 3 ran an ECS init of the same shape) — `probe/L1-1/src/api.ts` — open
 - The direct migration transport needs `pg` (node-postgres) as a dependency of whatever runs
   the deploy, an optional peer of `@alchemy.run/sql` that nothing installs; a dependency
-  for `deployment/` in L2 — `repos/alchemy/packages/sql/src/PostgresDriver.ts:26-35` — open
+  for `deployment/` in L2 — `repos/alchemy/packages/sql/src/PostgresDriver.ts:26-35` — done: `pg` 8.23.1 in `deployment/` (L2), the deploy failed with "Failed to load the 'pg' driver" before it
 - A deploy whose instance was created but whose migration failed (the missing `pg`) left its
   Postgres container running after `alchemy destroy`, which reported `[Db] deleted` and after which
   floci's `DescribeDBInstances` listed nothing; a clean instance's container went with its destroy
@@ -367,3 +367,13 @@ Settled by the owner on 2026-11-29, during L1:
 - How the worker reads `ANTHROPIC_API_KEY` so it never lands in `.alchemy/state` (Alchemy records every `Config` read of a runtime's init, `repos/alchemy/packages/alchemy/src/Platform.ts:572-577`); ECS `secrets` in L5 — the owner, 2026-11-29 — open
 - A GitHub Actions workflow that runs the migrations of a chosen branch or main against a stage (the owner, 2026-11-29); with the RDS `migrations` prop that is a deploy of the database resource, e.g. `alchemy deploy --stage <s> --include <the Db's FQN>` (I assume, not run; `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:140-143`); belongs to roadmap ticket aws-deployment (9) — open
 - The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L6 — the owner, 2026-11-29 — open
+- A stage on AWS must not keep two local-only props: the database's `publiclyAccessible: true` and the
+  bucket's `forceDestroy: true` (a destroy would empty it); the branch by `APP_COMPUTE` in L5, or by stage —
+  `deployment/postgres/postgres.resource.ts:15`, `deployment/s3/s3.resource.ts:9` — open
+- Any Alchemy run without the Makefile's `ALCHEMY_FLOCI_IMAGE` (a bare CLI call, another tree on an older
+  Makefile, L4's test harness) recreates the shared `alchemy-floci` on the pinned `alchemy.3` image and every
+  stage loses its resources, as a bare `alchemy drift` did in L2 —
+  `repos/alchemy/packages/aws/src/Local/Floci.ts:315-318,506-516` — open
+- `alchemy drift` reads the state and runs no stack program, so `make dev`'s repair passes without
+  `APP_COMPUTE` and only the deploy refuses it; harmless while make sets it —
+  `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:45-52` — open
