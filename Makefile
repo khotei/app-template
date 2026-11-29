@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup stack up down reset worktree dev dev-web debug-web check doc-lint sh-lint \
+.PHONY: help setup stack up down reset worktree dev check doc-lint sh-lint \
   link-check review-rules lint fmt typecheck test test-unit test-e2e outdated vendor-effect \
   vendor-drizzle vendor-alchemy migrate migration migration-check api-snapshot api-client-check
 
@@ -107,16 +107,11 @@ DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 
 # A floci restart loses every resource the state still holds; the repair recreates them before
 # the deploy, until Alchemy's PR 2822 ships.
-dev: ## Deploy the dev stack into floci and run the api on this machine, watching both
-	cd deployment && export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host && \
+# INSPECT=<app> starts that one process under Bun's inspector.
+dev: ## Deploy the dev stack into floci, run api, worker and web here and watch them: [INSPECT=<app>]
+	cd deployment && export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host $(if $(INSPECT),INSPECT=$(INSPECT)) && \
 		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) --env-file ../.env && \
 		$(ALCHEMY) dev --stage $(DEV_STAGE) --env-file ../.env
-
-dev-web: ## Run the web dev server
-	bun --filter @app-template/web dev
-
-debug-web: ## Run the web dev server with the inspector
-	bun --filter @app-template/web debug
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 

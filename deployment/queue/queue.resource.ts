@@ -1,7 +1,7 @@
 import * as AWS from '@alchemy.run/aws'
 import { Array as Arr, Duration, Effect, pipe, Record } from 'effect'
 
-import { ResourceName, resources } from '@app-template/kernel/aws'
+import { type QueueName, ResourceName, resources } from '@app-template/kernel/aws'
 import type { Resources } from '@app-template/packages/aws'
 
 /**
@@ -20,7 +20,7 @@ const Queue = ({ name, maxReceiveCount, visibilityTimeoutSeconds }: Resources['q
   })
 
 /** Every queue of the inventory, by its name. */
-export const Queues = pipe(
+export const Queues: Record<QueueName, ReturnType<typeof Queue>> = pipe(
   Object.values(resources.queues),
   Arr.map((queue) => [queue.name, Queue(queue)] as const),
   Record.fromEntries,

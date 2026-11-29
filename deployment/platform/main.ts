@@ -12,6 +12,8 @@ process.env.AWS_REGION ??= process.env.ALCHEMY_AWS_REGION
 /** Each app's runtime, by the name `Command.Dev` passes: `bun deployment/platform/main.ts <app>`. */
 const runtimes = {
   api: () => import('#deployment/api/api.runtime').then(({ ApiRuntime }) => ApiRuntime),
+  worker: () =>
+    import('#deployment/worker/worker.runtime').then(({ WorkerRuntime }) => WorkerRuntime),
 }
 
 await bootstrap(await runtimes[process.argv[2] as keyof typeof runtimes]())

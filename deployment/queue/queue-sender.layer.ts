@@ -13,7 +13,10 @@ export const QueueSenderFromBindings = Layer.effect(
   QueueSender,
   Effect.gen(function* () {
     const queues = yield* Effect.all(Queues)
-    const senders = yield* pipe(
+    const senders: Record<
+      string,
+      (request: AWS.SQS.SendMessageRequest) => Effect.Effect<unknown, unknown>
+    > = yield* pipe(
       queues,
       Record.map((queue) => AWS.SQS.SendMessage(queue)),
       Effect.all,

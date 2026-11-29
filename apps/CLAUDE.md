@@ -6,7 +6,8 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (browser 
   over the stores, the transaction and the clients it provides, and reads no setting of a store.
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
-  request; `WorkerHandlers` is each queue's handler with the services its jobs read. The app's
+  request; `WorkerHandlers` is each queue's handler with the services its jobs read, over
+  `WorkerAssistant`. The app's
   `./testing` serves them over the kernel's clients for the e2e. Where those e2e
   and the apps' unit suites live and what they run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).

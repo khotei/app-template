@@ -13,8 +13,8 @@ paths:
 
 - Settings are read only through the `Config` values of `@app-template/kernel/config`, save the
   `OTEL_*` variables `Otlp.layerFromConfig` reads itself, the web server's, which its entry
-  declares, since the web declares no kernel, and the stack's `APP_COMPUTE`, which its root
-  declares; `.env.pulumi` is written by `make up`, never by
+  declares, since the web declares no kernel, and the stack's own keys, `APP_COMPUTE` and
+  `INSPECT`, which its root declares; `.env.pulumi` is written by `make up`, never by
   hand.
 - A change to a guard (a Biome override or plugin, a manifest's `exports` or dependencies, a
   `tsconfig` reference, a check script) is first seen red on one probe per ban it adds, changes or

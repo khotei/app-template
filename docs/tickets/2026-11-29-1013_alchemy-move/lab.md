@@ -383,3 +383,5 @@ Settled by the owner on 2026-11-29, during L1:
   `lib/` types — `deployment/tsconfig.json:22`, the package's `exports["./Bootstrap/*"]` — open
 - The main tree's `.env` needs `WORKTREE_N=0` by hand before its `make dev`, as `make worktree`
   writes only a worktree's — `kernel/config/config.ts:10` — open
+- `make dev INSPECT=<app>` starts Bun's inspector on its fixed port 6499, so two trees inspecting at
+  once collide; `--inspect=<port>` from `WORKTREE_N` if it bites — `deployment/alchemy.run.ts:48` — open

@@ -138,11 +138,13 @@ Which suite runs where:
 
 ## Run and debug
 
-- **Ports.** `API_PORT` (3000), `WEB_PORT` (3001) and `WORKER_PORT` (3002) come from `.env`,
-  others in a [worktree](#worktrees). The web server proxies `/api/*` to
-  `localhost:${API_PORT}`, so the browser stays same-origin and the api needs no CORS.
-- **A single app.** `make dev-web`, or `cd apps/web && bun run dev`. Both read the same root `.env`.
-- **Debugging.** `make debug-web` prints an inspector block:
+- **One command.** `make dev` deploys the tree's dev stack into floci and runs the api, the
+  worker and the web on this machine, each a `Command.Dev` of the stack that `alchemy dev` watches
+  and Ctrl-C stops; the api's and the web's ports come from `WORKTREE_N` ([Worktrees](#worktrees)).
+  The web server proxies `/api/*` to the api's port, so the browser stays same-origin and the api
+  needs no CORS.
+- **Debugging.** `make dev INSPECT=<app>` (`api`, `worker` or `web`) starts that one process under
+  Bun's inspector, which prints a block:
 
   ```text
   Inspect in browser:
@@ -150,8 +152,7 @@ Which suite runs where:
   ```
 
   Open the link to get breakpoints, the console and profiling. Editors attach to the
-  `ws://localhost:6499/<session>` address printed under it. Debug mode keeps the app's reload mode,
-  so `debug-web` reloads on an edit as `dev-web` does.
+  `ws://localhost:6499/<session>` address printed under it. The process keeps its reload mode.
 
 ### `--hot` vs `--watch`, and why there is no `--dev`
 
@@ -165,13 +166,13 @@ Which suite runs where:
 
 Under `--hot`, `Bun.serve` swaps its routes in place, which is all `web` needs. An Effect runtime
 is not swapped: each edit re-evaluates `effect` itself and starts a new `runMain` beside the old
-one. So the api and the worker run under `--watch`: a re-exec leaves nothing to stop, and each
-`main.ts` is one `runMain`. While the api re-execs its port is closed, about 0.3 s from
-`api stopped` to `Listening on`, and a request the web proxies then responds with `500`.
+one. So the api and the worker run under `--watch`: a re-exec leaves nothing to stop, and
+`deployment/platform/main.ts` runs one bootstrap. While the api re-execs its port is closed, and
+a request the web proxies then responds with `500`.
 
-Bun has no `--dev` flag. "Development" means two things here: the reload flag in the app's `dev`
-script, and `NODE_ENV="development"`, which turns on HMR and browser console forwarding in the web
-server's `Bun.serve({ development })`.
+Bun has no `--dev` flag. "Development" means two things here: the reload flag in a process's
+`Command.Dev`, and `NODE_ENV="development"`, which turns on HMR and browser console forwarding in
+the web server's `Bun.serve({ development })`.
 
 ### Worktrees
 
@@ -207,13 +208,13 @@ TCP ports, and the database's volume stays.
   `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 - **Quoting.** Strings are double-quoted (`LOG_LEVEL="Info"`), numbers are bare (`API_PORT=3000`).
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
-  process reads only the files its command names. Each app script passes
-  `--env-file=../../.env --env-file=../../.env.pulumi`, paths relative to the app folder, and
-  `make migrate` the same two files; the second wins, and Bun skips a missing one. This works from
-  `make` at the root and from `bun run dev` inside the app.
-  The one exception is `make up`: Pulumi starts `deployment/local/index.ts` itself, so no
-  `--env-file` reaches it, and the recipe loads `.env` into the shell's environment instead. The
-  shell reads the file as its own syntax, so a value with a space must be quoted.
+  process reads only the files its command names. `make dev` hands the CLI `--env-file ../.env`
+  (it runs inside `deployment/`); a process's init reads its settings there at deploy and Alchemy
+  passes them on in the process's env, the stack's own settings under the file's.
+  `make migrate` passes `--env-file=.env --env-file=.env.pulumi`; the second wins, and Bun skips a
+  missing one. `make up` is the other exception: Pulumi starts `deployment/local/index.ts` itself,
+  so no `--env-file` reaches it, and the recipe loads `.env` into the shell's environment instead.
+  The shell reads the file as its own syntax, so a value with a space must be quoted.
 - **A missing `.env`** is ignored by Bun without a warning. The process then fails at startup while
   building the first layer that reads a setting, with Effect's `ConfigError` naming the first
   missing or invalid variable. Variables exported in the shell work without a file, which is how
@@ -223,10 +224,10 @@ TCP ports, and the database's volume stays.
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
   `layerConfig` (`PgClientFromConfig`). The exceptions are the web
   server, `apps/web/main.ts`, which declares its three settings itself, since the web declares no
-  kernel, and the stack's `APP_COMPUTE`, which its root `deployment/alchemy.run.ts` declares and
-  reads, as Alchemy's examples declare a stack's target. Tests provide a
-  `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process reads no `.env`
-  either, so a test without its object fails with a `ConfigError`.
+  kernel, and the stack's own keys, `APP_COMPUTE` and `INSPECT`, which its root
+  `deployment/alchemy.run.ts` declares and reads, as Alchemy's examples declare a stack's target.
+  Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
+  reads no `.env` either, so a test without its object fails with a `ConfigError`.
 
 ## Dependencies
 

@@ -1,7 +1,7 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
-import { Config, ConfigProvider, Effect, Layer, Record } from 'effect'
+import { Config, ConfigProvider, Effect, Layer, Option, Record } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { worktreeN } from '@app-template/kernel/config'
@@ -12,15 +12,28 @@ import { HostProcessProvider } from '#deployment/platform/host.resource'
 import { Database } from '#deployment/postgres/postgres.resource'
 import { Queues } from '#deployment/queue/queue.resource'
 import { Attachments } from '#deployment/s3/s3.resource'
+import { WebDev } from '#deployment/web/web.resource'
+import { WorkerProcess, WorkerRuntime } from '#deployment/worker/worker.runtime'
 
 /** Where the processes run: `host`, as processes on this machine under `alchemy dev`. */
 export const AppCompute = Config.Literals(['host'], 'APP_COMPUTE')
 
+/** The app whose process starts under Bun's inspector: `make dev INSPECT=<app>`. */
+export const Inspect = Config.Literals(['api', 'worker', 'web'], 'INSPECT').pipe(Config.option)
+
 /** The processes' settings, which an init binds to its process; a variable of the shell wins. */
-const settings = ConfigProvider.fromUnknown({ NODE_ENV: 'development', LOG_LEVEL: 'Info' })
+const settings = ConfigProvider.fromUnknown({
+  NODE_ENV: 'development',
+  LOG_LEVEL: 'Info',
+  LLM_REPLY_MODEL: 'claude-sonnet-5-5',
+  LLM_TITLE_MODEL: 'claude-haiku-5-5',
+  LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
+})
 
 /** The apps' processes, whose inits read the settings. */
-const Runtimes = ApiRuntime.pipe(Layer.provide(ConfigProvider.layerAdd(settings)))
+const Runtimes = Layer.mergeAll(ApiRuntime, WorkerRuntime).pipe(
+  Layer.provide(ConfigProvider.layerAdd(settings)),
+)
 
 export default Alchemy.Stack(
   ResourceName.project,
@@ -31,18 +44,27 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     yield* AppCompute
     const ports = buildPorts(yield* worktreeN)
+    const inspect = yield* Inspect
+    const bunFor = (app: string) => (Option.contains(inspect, app) ? 'bun --inspect' : 'bun')
 
     const queues = yield* Effect.all(Queues)
     const attachments = yield* Attachments
     const database = yield* Database
     const api = yield* ApiProcess
     const apiDev = yield* Command.Dev('api-dev', {
-      command: 'bun --watch platform/main.ts api',
+      command: `${bunFor('api')} --watch platform/main.ts api`,
       env: api.processEnv,
       port: ports.api,
     })
+    const worker = yield* WorkerProcess
+    yield* Command.Dev('worker-dev', {
+      command: `${bunFor('worker')} --watch platform/main.ts worker`,
+      env: worker.processEnv,
+    })
+    const webDev = yield* WebDev({ bun: bunFor('web'), apiPort: ports.api, webPort: ports.web })
 
     return {
+      webUrl: webDev.url,
       apiUrl: apiDev.url,
       queueUrls: Record.map(queues, (queue) => queue.queueUrl),
       bucketName: attachments.bucketName,
