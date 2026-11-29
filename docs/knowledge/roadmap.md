@@ -1053,36 +1053,77 @@ For `observability` (8) and `aws-deployment` (9).
 ### Alchemy in place of Pulumi
 
 For `aws-deployment` (9). [Alchemy](https://alchemy.run/) describes infrastructure as Effect
-programs in an `alchemy.run.ts`, run by `bun alchemy deploy | plan | destroy | drift`. Read on
-2026-11-22 from its site and README; nothing was run.
+programs. Tried in the lab `alchemy-stack` (PR #95, `alchemy@2.0.0-beta.87`, floci
+`2.4.0-alchemy.3`), whose probe measured the numbers below; the rest was read in its source and
+docs on 2026-11-29, not run. The owner kept MiniStack and Pulumi for now: they give every item
+of the first list, and Alchemy gives each of them only with a workaround. This is the list to
+recheck on each Alchemy release (`npm view alchemy dist-tags`); each gap is worded so it can go
+upstream as an issue.
 
-- **Brings:**
-  - **One language for the program:** the stack is an `Effect.gen` that reads `Config` and
-    layers as the apps do, with no Pulumi CLI to install and no `runtime: bun` limits.
-  - **IAM from the code:** a binding such as `AWS.S3.GetObject(bucket)` creates the policy, the
-    environment variable and the typed call. `deployment/` has no IAM yet: the worker's role is
-    a constant ARN in `deployment/local/index.ts`.
-  - **Lambda packaging:** `AWS.Lambda.Function` bundles its handler; this repo bundles nothing
-    for Lambda.
-  - **The rest it covers:** `Docker.Container` (ports, volumes, healthcheck) for MiniStack and
-    the telemetry container; typed `AWS.S3`, `AWS.SQS`, `AWS.RDS` and `AWS.Lambda` resources; a
-    state per stage in `.alchemy/`, or in DynamoDB or Postgres.
-- **Costs:**
-  - **A beta:** `alchemy@2.0.0-beta.87` (`npm view alchemy`, 2026-11-22), and its README says
-    "alchemy v2 is in beta. Expect breaking changes". It asks for `effect ^4.1.4`.
-  - **MiniStack is not documented:** its local mode runs its own emulator, a fork of floci in an
-    `alchemy-floci` container, and no page names an endpoint override for the AWS provider's own
-    calls. This repo relies on MiniStack starting a real Postgres for the RDS instance and on
-    `MINISTACK_LAMBDA_PROXY_URL` forwarding SQS batches to the worker on the host.
-  - **A rewrite of `deployment/`,** about 330 lines, and of the `make` targets around it.
-  - **Nothing for the tests:** they provision a stage per test through the SDK; Alchemy's
-    `Test.make` deploys once per suite.
-- **Check first:** a probe in a worktree: one bucket and one queue declared in Alchemy and
-  deployed to MiniStack through `AWS_ENDPOINT_URL`. If it deploys, compare its time with
-  `make up` (8 s) and move `deployment/` whole. If it does not, Pulumi stays for both: Alchemy
-  for AWS beside Pulumi for MiniStack would declare each resource twice.
-- **Not read:** state locking outside the Postgres store, whether secrets are encrypted in
-  `.alchemy/`, and the `drift`, `--adopt` and v1-migration pages.
+- **What we have on MiniStack, and want from any stack:**
+  1. **Local development:** `make up` starts the resources alone (database, bucket, queues,
+     telemetry); the api and the worker run on the host under `bun --watch`, an edit reaching
+     the next response in 0.31 s; SQS delivers each batch to the host worker.
+  2. **Worktrees side by side:** each tree owns its emulator, database and telemetry on ports
+     moved by `10N`, and `make reset` removes all of it without touching another tree.
+  3. **E2e:** each run starts its own Postgres and emulator on free ports, each test copies its
+     database from a migrated template and provisions its own stage; the containers leave with
+     the run, a crashed one's by Ryuk. Two trees run the suites at once.
+  4. **Telemetry:** a web page (Grafana) shows each request's spans with its logs and metrics.
+  5. **Wanted besides:** a local production (the api and the worker on Bun as they run deployed,
+     every resource emulated) and a deploy, both from one description.
+- **The gaps, each as: want · Alchemy now · missing upstream.**
+  1. **Bun on AWS.** Want the api and the worker on Bun. Now: a zip Lambda takes `nodejs22.x`
+     or `nodejs24.x` alone (`aws/src/Lambda/Function.ts:420`); `AWS.ECS.Service` with `main`
+     bundles onto `oven/bun:1`, but on Fargate, never at zero. Missing: a Bun runtime for
+     Lambda (customer-managed runtimes, PRs 3664 and 3668, unreleased in beta.87).
+  2. **SQS to a host process.** Want the host worker fed by the queue, as MiniStack's
+     `MINISTACK_LAMBDA_PROXY_URL` does. Now: floci delivers only to a function inside it; a
+     worker must poll. `AWS.Server.SQSQueueEventSource` is that loop, but it needs Alchemy's
+     `ServerHost`, which only its own hosts provide, so a host process writes its own loop.
+     Missing: the poll loop as a layer any process can run, or a dev forwarder to a host URL.
+  3. **Reload in the emulator.** Want an edit live in under a second. Now: a Lambda in floci
+     2.1 to 2.6 s (measured), an ECS service about 6 s (Alchemy's own comment,
+     `aws/src/ECS/FlociServiceProvider.ts`). Workaround: in development the processes run on
+     the host through `Command.Dev`, which `deploy` skips, so development and deploy are no
+     longer one description.
+  4. **One emulator per worktree.** Want a floci per tree on its own port. Now: one per machine,
+     port 4566 and container `alchemy-floci` fixed on the dev path
+     (`aws/src/Local/FlociServices.ts:60`, `aws/src/AuthProvider.ts:58`); `FlociConfig.port`
+     exists but `alchemy dev` never passes it; trees are told apart by stage alone, and every
+     database sits behind one host port 5432. Port 4566 is MiniStack's in the main tree.
+     Missing: the emulator's port and name per stack or stage.
+  5. **Lifetime and cleanup.** Want a tree's or a run's resources gone in one step and nothing
+     left by a crash. Now: floci's state is in memory, a Docker restart drops every stage's
+     (alchemy issue 2724, open); `alchemy destroy --stage` removes one stage, `destroyFloci()`
+     or `alchemy unsafe nuke --local` every tree's at once; nothing reaps a crashed run's
+     stage. Not checked: whether floci's own containers (an RDS instance's Postgres, an ECS
+     task) go with it, and what `alchemy dev` does when `.alchemy/` outlives floci's state.
+  6. **E2e on Alchemy alone.** Want testcontainers gone, the suites on Alchemy's API. Now:
+     `Test.make({ dev: true })` with `deploy` and `destroy` works per file, on the one shared
+     floci; a file deploying the whole stack took 14.7 to 22.8 s against 4.0 s for both journey
+     files today; a stage is per file or run, not per test, so a database per test is still
+     ours, inside the RDS instance. A floci started by `ensureFloci` on another port is
+     reachable by the SDK alone, not by Alchemy's providers. Not measured: `deploy` and
+     `destroy` of a resources-only stack with its RDS instance, the number that decides it.
+  7. **Telemetry locally.** Want the page of item 4 above. Now: floci emulates CloudWatch Logs
+     alone (`aws/local-development` lists no X-Ray and no metrics) and has no web console; logs
+     are read by `alchemy logs`. Workaround: the telemetry container as a dev-only
+     `Docker.Container`. Not checked: whether spans from a container in floci reach it.
+  8. **Met in the probe, each an issue of its own:** a cookie set by
+     `HttpApiBuilder.securitySetCookie` is lost, as `fetch` runs without
+     `HttpEffect.toHandled` (`alchemy/src/Http.ts:76`); floci's CloudFront refuses a Function
+     URL as an origin (`BlockedOriginHostException`); `StaticSite`'s `dev.env` takes no
+     `Output`; a function's default 128 MB kills the api with no log line; secrets sit in plain
+     text in a function's configuration (moved to SSM on `main`, PR 3741).
+- **The shape a move would take, once gaps 2, 4 and 5 close:** development with the resources in
+  floci and the processes on the host, polling the queue; a local production of ECS services
+  on Bun in floci, run as a slow smoke suite outside `make check`; the deploy of the same stack
+  to Fargate. Each worker consumes the queue by one handler, whoever polls it.
+- **Costs that stay:** a beta ("Expect breaking changes"), five breaking commits between beta.87
+  and `main` on 2026-11-28; a rewrite of `deployment/` and its `make` targets; ECS forgoes
+  Lambda's scale to zero, as a Postgres queue would
+  ([Queue on SQS or in Postgres](#queue-on-sqs-or-in-postgres)).
 
 ### Effect SQL and `Model.Class` in place of Drizzle
 
