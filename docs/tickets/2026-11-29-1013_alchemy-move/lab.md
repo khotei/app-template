@@ -185,6 +185,76 @@ time moves (a container on `-p 8080/tcp`: 51732, then 51734 after `docker restar
 stop and start). Options weighed: a number per tree (chosen), a hash of the stage, an
 `Alchemy.Random` in state, a port picked at each run.
 
+[A:ai] L1 question 1 (mode 1 host, variant A or B): variant A works end to end, so B was not
+built. Under `alchemy dev` on the `-jvm` floci, `Command.Dev` starts the api and the worker as host
+processes (`bun --watch dev.ts <app>`); each runs its platform init through Alchemy's own ECS
+bootstrap (`bootstrap` from `@alchemy.run/aws/Bootstrap/Ecs`), with the app's `QueueSender` and
+`S3Bucket` tags implemented over the `SQS.SendMessage`, `S3.PutObject` and `S3.GetObject`
+bindings, and the worker reading its queue by `SQS.consumeQueueMessages` over
+`SQSQueueEventSource` into the app's own `QueueConsumer.consume`. The run: deploy 8 s cold,
+`POST /messages` 202, the worker's reply put in S3 and read back through the api, the queue at 0,
+both processes gone once `alchemy dev` stops, destroy `Done: 12 succeeded`. The env a process
+needs comes from a custom `Platform` on `createHostRuntimeContext` whose provider returns what
+init's bindings set on the runtime context, plus the stack's name, stage and phase; its type is not
+one that runs as an IAM role, so each binding goes the "any other host" way and creates an IAM
+User, AccessKey and Role per process in floci, with `ALCHEMY_AWS_*` and `AWS_ENDPOINT_URL` in the
+env (`repos/alchemy/packages/aws/src/AWSBindings.ts:133-150,387-436`). Code: `probe/L1-1/` in the
+probe tree (commit `f743b72364` on `wt/alchemy-move-L1-probe`).
+
+**Size and what it leans on.** The dev entry is `dev.ts`, 14 lines (7 of code), plus
+`runtime-phase.ts`, 3 lines; the host platform and its provider, `src/host.ts`, 43 lines (34 of
+code); about 60 lines in all against the brief's 40. It leans on:
+- `bootstrap` of `@alchemy.run/aws/Bootstrap/Ecs`, a package export meant for generated entries
+  (`repos/alchemy/packages/aws/package.json:31`, `aws/src/Bootstrap/Ecs.ts:31-67`), and its env
+  contract: `ALCHEMY_STACK_NAME` and `ALCHEMY_STAGE` (`stackFromEnv`,
+  `alchemy/src/Runtime/Bootstrap.ts:64-68`), `ALCHEMY_PHASE=runtime` copied from the ECS provider
+  (`aws/src/ECS/Task.ts:1302-1306`), and what ECS gives a task: without a dummy
+  `AWS_ACCESS_KEY_ID` the worker died with `Failed to resolve credentials from chain`, without
+  `AWS_REGION` with `Resolved credentials, but no region is configured`;
+- `globalThis.__ALCHEMY_RUNTIME__ = true` set by hand before any Alchemy code runs, the define the
+  bundler folds in (`alchemy/src/Bundle/Bundle.ts:160-172`);
+- `createHostRuntimeContext` (`alchemy/src/Runtime/Process.ts:66`), with the public `Platform`
+  and `Provider.effect`.
+
+The run cannot show which key signed the bound calls: floci gave `SenderId 000000000000` for the
+message, as for any caller; I assume the assumed-role path the source takes
+(`AWSBindings.ts:563-600`). A trap met: a Platform instance is its resource with the runtime
+context assigned over it (`alchemy/src/Platform.ts:514`), so an attribute named `env` reads as
+the context's own map of Outputs; `Command.Dev` got 2 of 11 keys until the attribute was renamed
+`processEnv`.
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-1/run.sh
+deployed in 8 s
+  apiEnvKeys: 'ALCHEMY_AWS_ACCESS_KEY_ID,ALCHEMY_AWS_REGION,ALCHEMY_AWS_ROLE_ARN,ALCHEMY_AWS_SECRET_ACCESS_KEY,ALCHEMY_PHASE,ALCHEMY_STACK_NAME,ALCHEMY_STAGE,AWS_ENDPOINT_URL,Files_bucketName,Files_region,Jobs_queueUrl',
+--- host processes Command.Dev started
+  73776 bun --watch dev.ts worker
+  73777 bun --watch dev.ts api
+--- POST http://localhost:3020/messages (api: QueueSender over the SQS.SendMessage binding)
+{"id":"b61061a0-31d1-45c8-9390-7256f1b14ee3"}
+--- GET …/replies/b61061a0-… (worker drained the queue on the host, put the reply through S3Bucket; api reads it back)
+{"reply":"reply to: probe-1795944197"}
+--- the queue after the drain (SQS GetQueueAttributes on floci)
+{"Attributes":{"ApproximateNumberOfMessages":"0","ApproximateNumberOfMessagesNotVisible":"0"}}
+--- the reply object in floci S3 (GET probel11-files-…/replies/b61061a0-…, path style)
+reply to: probe-1795944197
+--- worker log line
+[11:23:17.198] INFO: [WorkerDev] replying to b61061a0-31d1-45c8-9390-7256f1b14ee3
+[11:23:17.198] INFO: [WorkerDev] batch of 1, SenderId 000000000000
+--- host processes after stopping alchemy dev
+  none
+--- destroy
+destroyed
+```
+
+[Q:ai] The host platform must exist only in mode 1. On `alchemy deploy`, `Command.Dev` does
+nothing (`DevProviderLive`, `repos/alchemy/packages/alchemy/src/Command/Dev.ts:154-160`), but the
+host resource is deployed like any other, and its bindings would create an IAM User and AccessKey
+per app in AWS. Proposal: one stack where each app's init is one value; the stack gives it to the
+host platform and its `Command.Dev` when `ALCHEMY_DEV` is true (`alchemy/src/Phase.ts:45-65`), and
+to `AWS.ECS.Service` otherwise (mode 2 runs `alchemy dev` too, so mode 2 needs its own switch, such
+as the stage). Take that?
+
 ### Output
 
 ## Knowledge
@@ -266,3 +336,18 @@ Settled by the owner on 2026-11-29, during L1:
   — open
 - floci-ui 0.8.0 shows no span tree and no trace-to-log link; the owner may want a Logs Insights
   query by trace id as a documented step instead — `probe/L1-5/ui.sh` — open
+- A host process gets an IAM User, AccessKey and Role in floci per app (6 of the probe's 12
+  resources), since no host type of ours runs as a role; upstream, a host type for local
+  processes in `runsAsRole` would drop them — `repos/alchemy/packages/aws/src/AWSBindings.ts:133-150`
+  — open
+- The created secret key reaches `Command.Dev`'s env and the state file as a plain marker string
+  (`{"_tag":"Redacted",…}`, seen in `.alchemy/state/…/Worker.json`), so `Command.Dev`'s redactor,
+  which hides `Redacted` values, does not hide it; harmless for floci keys —
+  `repos/alchemy/packages/alchemy/src/RuntimeContext.ts:152-160` — open
+- The host platform's provider has no `diff`: a change to the provider with unchanged props is a
+  no-op and keeps the old attributes (seen once in the probe, cleared by a destroy) —
+  `probe/L1-1/src/host.ts` — open
+- `bun --watch` in each host process and `alchemy dev`'s own reload both watch `src/`; which one
+  restarts what on an edit was not run — `probe/L1-1/alchemy.run.ts` — open
+- One init value given to the host platform in mode 1 and to `AWS.ECS.Service` in modes 2 and 3 was
+  not run (L1 question 3 ran an ECS init of the same shape) — `probe/L1-1/src/api.ts` — open
