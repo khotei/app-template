@@ -516,6 +516,44 @@ stamped mode, local included (`Drift.ts:195-198`), recreates a missing one under
 Upstream PR 2822 (open, mergeable, 2026-11-11) makes `alchemy dev` recreate lost resources itself:
 https://github.com/alchemy-run/alchemy/pull/2822; issue 2724 is open with no comments.
 
+[A:ai] L1 floci repair (alchemy drift --repair after a restart): yes, it repairs a local stage
+whole. L1 question 6's stack (six queues, the bucket, RDS Postgres 18 with the `migrations` prop),
+deployed by plain `alchemy dev` and stopped, came back after `docker restart alchemy-floci` under
+the same names (the three queues' URLs, the bucket, the instance id and endpoint diffed equal in
+the state, and floci listed all six queues again), with the repo's tables and `__alchemy_migrations` on the new instance, so the migrations ran again
+inside the recreate; `drift --repair` took 13.32 to 13.44 s, exit 0, of which 12.0 to 12.1 s is
+`Db` (the 10 s poll, `repos/alchemy/packages/aws/src/RDS/DBInstance.ts:1700`). On a healthy stage
+`drift` took 1.41 to 4.05 s (median 1.47 s, one 4.05 s outlier I did not explain) and
+`drift --repair` 1.37 to 1.49 s, both exit 0, so `make dev` and `make test-e2e` pay about 1.5 s
+for it; after a restart plain `drift` exits 2 (`Cli/commands/drift.ts:66-71`). `drift` reads and
+recreates local rows with the local provider (each row `noop (local)`, `create (local)`), so
+issue 2724's "no flag for dev mode" does not hold at beta.87, as `Drift.ts:195-198` says; the
+guide says to pass `--stage` for a dev stage (`website/src/content/docs/environments/local-development.mdx:156-157`).
+Then `alchemy dev` on the repaired stage planned all 8 as `noop` and the SQS, S3 and SQL checks
+passed; nothing failed to come back. Three runs of the script, each with its own stage, destroyed
+at its end. Code: `probe/L1-repair/` in the probe tree (commit `c273170aba` on
+`wt/alchemy-move-L1-probe`).
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-repair/run.sh      # about 1.5 min, restarts alchemy-floci
+dev cold: Done: 8 succeeded (11.5s); wall 14.64 s                  # then check.ts: sqs, s3, sql ok
+drift          #1: 2.18 s, exit 0  ·  #2: 1.42 s, exit 0  ·  #3: 1.44 s, exit 0     # each row: noop (local)
+drift --repair #1: 1.40 s, exit 0  ·  #2: 1.39 s, exit 0  ·  #3: 1.38 s, exit 0
+docker restart alchemy-floci: healthy again after 5.03 s
+floci holds: queues 0 · buckets 0 · rds 0 · rds containers: 0
+drift (no repair): 1.45 s, exit 2                                  # each of the 8 rows: create (local)
+drift --repair: 13.32 s, exit 0  ·  Done: 8 succeeded (12.0s)      # [Db] created (12.0s), queues 19-23 ms, bucket 70 ms
+floci holds: queues 6 · buckets 1 · rds 1 · rds containers: 1
+names in state: the same before and after (logs/names-*.txt)
+check on the state alone, before any deploy:
+  sqs UserMessageCreated wait=20 visibility=600 maxReceive=3 sent+received=true     # and the other two queues
+  s3 probel16-attachments put=200 get=true
+  sql postgres 18.7: public.__alchemy_migrations,public.chats,public.credentials,public.messages,public.runs,public.users
+drift again after the repair: 1.43 s, exit 0
+dev: Done: 0 succeeded (9ms); wall 1.62 s                          # all 8 noop (local); check.ts ok again
+destroy: Done: 8 succeeded (209ms) · floci holds: queues 0 · buckets 0 · rds 0 · rds containers: 0
+```
+
 ### Output
 
 ## Knowledge
@@ -675,7 +713,8 @@ Settled by the owner on 2026-11-29, during L1:
 - `alchemy drift` (and `deploy --detect-drift`) resolve a live stage
   (`resolveStage("live", …)`); whether either can detect the lost floci state was not run, as
   the probe tree's credentials might reach real AWS — `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:97-114`
-  — open
+  — open: `alchemy drift --stage <s>` found the loss and repaired it by the local providers (L1
+  floci repair); `deploy --detect-drift` was not run
 - A Postgres already on host port 5432 when `alchemy-floci` is created makes floci skip the port,
   so no RDS instance can be reached from the host (source only, not run; the container's
   publish holds across a `docker restart`) — `repos/alchemy/packages/aws/src/Local/Floci.ts:79-87`
@@ -695,7 +734,8 @@ Settled by the owner on 2026-11-29, during L1:
   `repos/alchemy/packages/alchemy/src/Cli/exec.ts:196-218` — open
 - `alchemy drift --repair` on a local stage after a floci restart: whether the bucket and RDS come
   back, whether migrations run again, and its cost on a healthy stage, by a run before L2 —
-  `repos/alchemy/packages/alchemy/src/Drift.ts:195-198,300-316` — open
+  `repos/alchemy/packages/alchemy/src/Drift.ts:195-198,300-316` — done: all 8 back under the
+  same names with the migrations, 13.3 s; about 1.5 s on a healthy stage (L1 floci repair)
 - On a release with PR 2822, drop the `drift --repair` call from `make dev` and `make test-e2e` —
   https://github.com/alchemy-run/alchemy/pull/2822 — open
 - Upstream: the S3 bucket's reconcile skips its create when state holds an output, against
