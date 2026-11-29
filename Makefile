@@ -2,10 +2,9 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup stack up down reset worktree dev dev-api dev-worker dev-web debug-api \
-  debug-worker debug-web check doc-lint sh-lint link-check review-rules lint \
-  fmt typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
-  migrate migration migration-check api-snapshot api-client-check
+.PHONY: help setup stack up down reset worktree dev dev-web debug-web check doc-lint sh-lint \
+  link-check review-rules lint fmt typecheck test test-unit test-e2e outdated vendor-effect \
+  vendor-drizzle vendor-alchemy migrate migration migration-check api-snapshot api-client-check
 
 # The local Pulumi project: each tree's file backend under its .data/, named per command, so no
 # login is stored; the home (the provider plugins) is the main tree's .pulumi/, shared by every
@@ -112,20 +111,8 @@ dev: ## Deploy the dev stack into floci and watch it: queues, bucket, database
 	cd deployment && export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host && \
 		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) && $(ALCHEMY) dev --stage $(DEV_STAGE)
 
-dev-api: migrate ## Run the api
-	bun --filter @app-template/api dev
-
-dev-worker: migrate ## Run the worker
-	bun --filter @app-template/worker dev
-
 dev-web: ## Run the web dev server
 	bun --filter @app-template/web dev
-
-debug-api: ## Run the api with the inspector
-	bun --filter @app-template/api debug
-
-debug-worker: ## Run the worker with the inspector
-	bun --filter @app-template/worker debug
 
 debug-web: ## Run the web dev server with the inspector
 	bun --filter @app-template/web debug

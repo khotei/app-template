@@ -9,10 +9,6 @@
     "#worker/*": "./*.ts",
     "#testing/*": "./__tests__/testing/*.ts"
   },
-  "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.env.pulumi --watch main.ts",
-    "debug": "bun --env-file=../../.env --env-file=../../.env.pulumi --inspect --watch main.ts"
-  },
   "dependencies": {
     "@app-template/application": "workspace:*",
     "@app-template/kernel": "workspace:*",

@@ -1,14 +1,13 @@
 # apps
 
-Thin processes: `api` (HTTP), `worker` (queue messages) and `web` (browser UI plus its dev server).
+The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (browser UI plus its dev server).
 
-- `main.ts` starts the process. `api` and `worker` build it in `layer.ts`, which `main.ts` runs
-  and no package exports, except the app's `./testing` for the e2e through the api. `ApiHttp`
-  provides, after `HttpRouter.serve`, the `application/` services the api's handlers read, so a
-  use case a handler calls, which reads them per request, finds them too: a provide on a handler
-  group reaches only what its builder yields. `ApiLayer` provides
-  the transaction, the queue sender and the stores, which the api's tests replace under
-  `ApiHttp`. The worker's `layer.ts` provides what its handlers read. Where those e2e
+- `api` and `worker` hold no process: `layer.ts` exports what a runtime of `deployment/` runs,
+  over the stores, the transaction and the clients it provides, and reads no setting of a store.
+  `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
+  and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
+  request; `WorkerHandlers` is each queue's handler with the services its jobs read. The app's
+  `./testing` serves them over the kernel's clients for the e2e. Where those e2e
   and the apps' unit suites live and what they run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
 - **Apps never import each other.** Shared code moves down into `application` or `packages/*`.

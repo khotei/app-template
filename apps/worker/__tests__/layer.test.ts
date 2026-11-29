@@ -1,7 +1,5 @@
-import { BunHttpServer } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, ConfigProvider, Effect, Layer, Option } from 'effect'
-import { HttpClient, HttpClientRequest } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
@@ -15,7 +13,7 @@ import {
 import { TransactionTest } from '@app-template/packages/db/testing'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { WorkerHttp } from '#worker/layer'
+import { WorkerHandlers } from '#worker/layer'
 
 const buildRecord = (queue: string, body: unknown) => ({
   messageId: 'a',
@@ -24,20 +22,20 @@ const buildRecord = (queue: string, body: unknown) => ({
   messageAttributes: {},
 })
 
-describe('POST /events', () => {
+describe('WorkerHandlers', () => {
   it.effect.each([
     {
-      queue: 'chat-initialized',
+      queue: 'chat-initialized' as const,
       store: 'messages',
       where: { id: firstMessage.id, chatId, userId: owner },
     },
     {
-      queue: 'user-message-created',
+      queue: 'user-message-created' as const,
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
     {
-      queue: 'message-retried',
+      queue: 'message-retried' as const,
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
@@ -48,57 +46,41 @@ describe('POST /events', () => {
       const { logs, layer: logger } = recordLogs()
       // Only the first read of each handler returns, empty: any other store call dies, which the
       // consumer logs.
-      const events = WorkerHttp.pipe(
-        Layer.provideMerge(BunHttpServer.layerTest),
-        Layer.provide([
-          Layer.mock(MessageRepository, {
-            selectOne: (read) =>
-              Effect.sync(() => {
-                reads.push(['messages', read])
-              }).pipe(Effect.as(Option.none())),
-          }),
-          Layer.mock(RunRepository, {
-            selectOne: (read) =>
-              Effect.sync(() => {
-                reads.push(['runs', read])
-              }).pipe(Effect.as(Option.none())),
-          }),
-          Layer.mock(ChatRepository, {}),
-          Layer.mock(ChatAssistant, {}),
-          TransactionTest,
-        ]),
-        Layer.provide(
-          ConfigProvider.layer(
-            ConfigProvider.fromUnknown({
-              AWS_REGION: 'us-east-1',
-              STAGE: 'test',
-              LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
-            }),
-          ),
+      const stores = Layer.mergeAll(
+        Layer.mock(MessageRepository, {
+          selectOne: (read) =>
+            Effect.sync(() => {
+              reads.push(['messages', read])
+            }).pipe(Effect.as(Option.none())),
+        }),
+        Layer.mock(RunRepository, {
+          selectOne: (read) =>
+            Effect.sync(() => {
+              reads.push(['runs', read])
+            }).pipe(Effect.as(Option.none())),
+        }),
+        Layer.mock(ChatRepository, {}),
+        Layer.mock(ChatAssistant, {}),
+        TransactionTest,
+        ConfigProvider.layer(
+          ConfigProvider.fromUnknown({ LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000 }),
         ),
-        Layer.provide(logger),
+        logger,
       )
       return Effect.gen(function* () {
-        const record = buildRecord(`app-template-test-${queue}`, {
-          chatId,
-          userId: owner,
-          messageId: firstMessage.id,
-        })
+        const handlers = yield* WorkerHandlers
+        const record = buildRecord(queue, { chatId, userId: owner, messageId: firstMessage.id })
 
-        const response = yield* HttpClientRequest.post('/events').pipe(
-          HttpClientRequest.bodyJsonUnsafe({ Records: [record] }),
-          HttpClient.execute,
-        )
+        const response = yield* handlers[queue]({ Records: [record] })
 
-        assert.strictEqual(response.status, 200)
-        assert.deepStrictEqual(yield* response.json, { batchItemFailures: [] })
+        assert.deepStrictEqual(response, { batchItemFailures: [] })
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),
           [store],
         )
         assert.deepInclude(reads[0]?.[1], where)
         assert.isFalse(Arr.some(logs, ([, message]) => message === 'queue message failed'))
-      }).pipe(Effect.provide(events))
+      }).pipe(Effect.provide(stores))
     },
   )
 })

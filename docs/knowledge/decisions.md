@@ -131,7 +131,7 @@ chat `askChat` reads for `AskChatService.ask` ([Use cases above the
 modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
 handler's: the list of a chat's messages reads the user's chat (`ChatService.getOne`), then lists
 (`MessageService.getMany`). The process provides the services a handler or use case reads: the api
-in `ApiHttp`, after `HttpRouter.serve`, the worker in its layer. A job's sends are a service's:
+in `ApiRoutes`, per request as at build, the worker in `WorkerHandlers`. A job's sends are a service's:
 [Jobs as queue messages](#jobs-as-queue-messages).
 
 - **Why:** a `Context.Service` per use case wrote its method's type a second time, the endpoint's

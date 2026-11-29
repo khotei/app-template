@@ -31,7 +31,7 @@ keep theirs. What each role holds and may import, with this app's files of each:
 | `.http` | a resource's `HttpApiGroup` | `application/http-api/<resource>/` |
 | `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
-| `.handler` | a resource's handlers, of its endpoints, its jobs or the events it listens to; the worker's route | `apps/api/<resource>/`, `apps/worker/<resource>/`; the route `apps/worker/` |
+| `.handler` | a resource's handlers, of its endpoints, its jobs or the events it listens to | `apps/api/<resource>/`, `apps/worker/<resource>/` |
 | `.resource` | `<concern>.resource.ts`: the stack's declarations of one concern's resources, which its root yields | `deployment/<concern>/` |
 | `.layer` | the layers of services another workspace declares (the API contract's middlewares), each `<Service>Layer` · an app contract's layer over Alchemy bindings, `<Service>FromBindings` | an app · `deployment/<concern>/` |
 | `.test` · `.e2e` | a unit test · a test on the e2e run's containers, each named for its source | `__tests__/` · `__e2e__/`, `apps/e2e` |

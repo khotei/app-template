@@ -84,7 +84,7 @@ Which suite runs where:
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or MiniStack (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's containers; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's HTTP layer (`ApiHttp`) over mocks of the repositories and the fakes of the leaves; the worker's HTTP layer (`WorkerHttp`) over mocks of the repositories and of the assistant, and its handlers over a module's test layer |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's handlers (`WorkerHandlers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
@@ -141,8 +141,8 @@ Which suite runs where:
 - **Ports.** `API_PORT` (3000), `WEB_PORT` (3001) and `WORKER_PORT` (3002) come from `.env`,
   others in a [worktree](#worktrees). The web server proxies `/api/*` to
   `localhost:${API_PORT}`, so the browser stays same-origin and the api needs no CORS.
-- **A single app.** `make dev-api`, or `cd apps/api && bun run dev`. Both read the same root `.env`.
-- **Debugging.** `make debug-api` prints an inspector block:
+- **A single app.** `make dev-web`, or `cd apps/web && bun run dev`. Both read the same root `.env`.
+- **Debugging.** `make debug-web` prints an inspector block:
 
   ```text
   Inspect in browser:
@@ -151,7 +151,7 @@ Which suite runs where:
 
   Open the link to get breakpoints, the console and profiling. Editors attach to the
   `ws://localhost:6499/<session>` address printed under it. Debug mode keeps the app's reload mode,
-  so `debug-api` restarts on an edit as `dev-api` does.
+  so `debug-web` reloads on an edit as `dev-web` does.
 
 ### `--hot` vs `--watch`, and why there is no `--dev`
 

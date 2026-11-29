@@ -1,43 +1,23 @@
-import { BunHttpServer } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
-import { FetchHttpClient, HttpRouter } from 'effect/http'
-import { Otlp, OtlpSerialization } from 'effect/observability'
+import { Effect, flow, Layer, Record } from 'effect'
 
-import { ChatAssistant, ReplyChatService, TitleChatService } from '@app-template/application/chat'
-import { MinimumLogLevelFromConfig, workerPort } from '@app-template/kernel/config'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
-import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import { PgClientFromConfig } from '@app-template/kernel/postgres'
-import { Transaction } from '@app-template/packages/db'
+import { ReplyChatService, TitleChatService } from '@app-template/application/chat'
+import type { QueueName } from '@app-template/kernel/aws'
+import type { SqsBatchResponse, SqsEvent } from '@app-template/packages/aws/queue'
 
-import { WorkerHandler } from '#worker/worker.handler'
+import { ChatHandler } from '#worker/chat/chat.handler'
 
-export const WorkerHttp = HttpRouter.serve(WorkerHandler).pipe(
-  Layer.provide([ReplyChatService.layer, TitleChatService.layer]),
-)
+type JobServices = Effect.Services<ReturnType<(typeof ChatHandler)[keyof typeof ChatHandler]>>
 
-const BunHttpServerFromConfig = workerPort.pipe(
-  Effect.map((port) => BunHttpServer.layer({ port })),
-  Layer.unwrap,
-)
+const routes: Record<
+  QueueName,
+  (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, JobServices>
+> = { ...ChatHandler }
 
-const LogWorkerLifecycle = Effect.logInfo('worker started').pipe(
-  Effect.andThen(Effect.addFinalizer(() => Effect.logInfo('worker stopped'))),
-  Layer.effectDiscard,
-)
-
-/** The worker process but its assistant, which the e2e stand scripts. */
-export const WorkerProcess = Layer.merge(WorkerHttp, LogWorkerLifecycle).pipe(
-  Layer.provide([PostgresRepositories, Transaction.layer]),
-  Layer.provide(Db.layer),
-  Layer.provide(PgClientFromConfig),
-  Layer.provide(BunHttpServerFromConfig),
-  Layer.provide(MinimumLogLevelFromConfig),
-)
-
-export const WorkerLayer = WorkerProcess.pipe(
-  Layer.provide(ChatAssistant.layer),
-  Layer.provide(AnthropicClientFromConfig),
-  Layer.provide(Otlp.layerFromConfig({ resource: { serviceName: 'worker' } })),
-  Layer.provide([FetchHttpClient.layer, OtlpSerialization.layerProtobuf]),
-)
+/**
+ * Each queue's handler by the queue's name, with the services its jobs read, over the
+ * repositories, the transaction and the assistant its process provides.
+ */
+export const WorkerHandlers = Effect.gen(function* () {
+  const services = yield* Effect.context<JobServices>()
+  return Record.map(routes, (consume) => flow(consume, Effect.provideContext(services)))
+}).pipe(Effect.provide(Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)))

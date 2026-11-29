@@ -189,10 +189,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | use case: an order over modules, or the owner's `askChat` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `askChat`, over `ChatService`, `AskChatService` and `ChatQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | worker handler: each job's or event's handling ended in one tail, what it skips and logs, run through `QueueConsumer.consume` per queue | `apps/worker/chat/chat.handler.ts` | `ChatHandler`, its routes keyed by queue name, over `replyToMessage` and `titleChat` |
-| worker route: each queue's handlers | `apps/worker/worker.handler.ts` | `WorkerHandler` |
 | the stack's resources, a file per concern, and its composition root, the one file the CLI loads | `deployment/queue/queue.resource.ts`, `deployment/s3/s3.resource.ts`, `deployment/postgres/postgres.resource.ts`; `deployment/alchemy.run.ts` | `Queues`, each queue of the inventory with its dead-letter queue, `Attachments`, `Database`; the stack `app-template`, `AppCompute` |
 | an app contract's layer over Alchemy's bindings, which grant the process what it calls | `deployment/queue/queue-sender.layer.ts`, `deployment/postgres/pg-client.layer.ts` | `QueueSenderFromBindings`, an `SQS.SendMessage` binding per queue under `QueueSender.make`; `PgClientFromBindings`, Alchemy's `SQL.PostgresLayer` over `RDS.Connect` |
-| the process's layer | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiHttp`, the routes with the services the api's handlers read, over the repositories and ports, `ApiLayer` with the clients, `WorkerProcess` but its assistant, `WorkerLayer` with it and Anthropic's client; `main.ts` runs them |
+| what a process runs, its stores and clients left to its runtime | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerHandlers`, each queue's handler by the queue's name, with the services its jobs read |
 | browser feature | `apps/web/features/health/health-panel.ts` | `renderHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
@@ -249,8 +248,8 @@ export const placeOrder = Effect.fn('placeOrder')(function* (
 - **Its type is inferred, its services its process's.** A handler calls it as it calls a service
   method, and what the handler hands it to checks what it fails with: an endpoint's error list,
   or the worker's `QueueConsumer.consume`, whose `never` makes a queue's handler end every failure;
-  the api provides the services it reads in `ApiHttp`, after `HttpRouter.serve`, the worker in its
-  layer, and a unit test from its mocks. Decision: [Use cases as
+  the api provides the services it reads in `ApiRoutes`, per request as at build, the worker in
+  `WorkerHandlers`, and a unit test from its mocks. Decision: [Use cases as
   functions](decisions.md#use-cases-as-functions).
 - **A rule another module owns is called, never copied.** The order module may read the
   customer's row itself, but whether a customer may order is the customer module's rule, so the
@@ -297,7 +296,7 @@ imports need.
    repository, coding its rows through `RowCodec` over the model (`RowCodec.decodeOne(<Model>)`,
    `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of the
    repositories it calls, and
-   provided in `ApiHttp` ([apps/CLAUDE.md](../../apps/CLAUDE.md)). The layers' barrels re-export
+   provided in `ApiRoutes` ([apps/CLAUDE.md](../../apps/CLAUDE.md)). The layers' barrels re-export
    the new files. A purpose the service was not made for comes later as a service composed over it,
    never as an edit of it ([Composition: wrap or compose](decisions.md#composition-wrap-or-compose)).
 4. **The flows.** An order over the module's services, their transaction or their sends is its
