@@ -81,7 +81,7 @@ or {
           "api",
           "worker"
         },
-        not $kernelPart <: ""
+        $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]"
       }
     },
     register_diagnostic(span=$source, message="deployment imports no workspace but packages/*, of the kernel /config, /aws and /data, and the entries of the api and the worker, @app-template/api and @app-template/worker, whatever its manifest declares (decisions.md › One kernel)")
