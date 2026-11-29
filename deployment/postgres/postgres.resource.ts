@@ -14,7 +14,7 @@ export const Database = AWS.RDS.DBInstance('database', {
   dbName: databaseName,
   masterUsername: 'app',
   manageMasterUserPassword: true,
-  // The host's processes reach floci's instance; a stage on AWS comes with ticket 9.
+  // The host's processes reach floci's instance from outside, which a stage on AWS must not allow.
   publiclyAccessible: true,
   // Applied from this machine at each deploy; drizzle-kit's own history is converted once.
   migrations: migrationsFolder,

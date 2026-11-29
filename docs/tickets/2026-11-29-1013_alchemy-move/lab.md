@@ -20,7 +20,7 @@ in [brief.md](brief.md):
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Answer the brief's L1 questions by runs: mode 1 host (A or B), RDS in floci, ECS on Bun in floci, the bundle, collector → floci, a resources-only stack's deploy and destroy, two stages on one floci, mode 2's command · visible: the step's Output table, each row a command and its output | minimal | learn | done |
-| L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | todo |
+| L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | review |
 | L3 | `POST /events` and its ARN router go; the e2e journey runs on the worker's queue reading of L2 · visible: the e2e journey message → reply | minimal | build | todo |
 | L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go · visible: `make test-e2e` in two worktrees at once | minimal | build | todo |
 | L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, once per machine; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
@@ -75,7 +75,7 @@ Settled by the owner, 2026-11-29: every point is a [D].
 6. [D] **The apps read no store setting:** `apps/api/layer.ts` exports its routes with their
    services, with no `HttpRouter.serve` and no client; `apps/worker/layer.ts` its queue handlers with
    theirs; both `main.ts` go. What the e2e runs on until L3 and L4 (`serve`, `POST /events`, the kernel's
-   clients) moves to the apps' `__tests__/testing/` · visible: `git grep -E '(QueueSender|PgClient)FromConfig|awsConfig|@effect-aws' -- apps/api apps/worker ':!**/__tests__'` empty.
+   clients) moves to the apps' `__tests__/testing/` · visible: `git grep -nE '(QueueSender|PgClient)FromConfig|awsConfig|@effect-aws' -- apps/api apps/worker ':(exclude,glob)**/__tests__/**'` empty.
 7. [D] **Variant A:** each process is a `Command.Dev` running `bun --watch deployment/platform/main.ts <app>`,
    an entry that marks the runtime phase, sets floci's credentials and calls `bootstrap`
    (`aws/src/Bootstrap/Ecs.ts:31`); `platform/host.resource.ts`, the platform over `createHostRuntimeContext`
@@ -163,6 +163,17 @@ The questions of stops.md asked of this draft:
 - [Q:ai] Q7: the Postgres MCP reads `DATABASE_URL` from `.env.pulumi` (`.misc/claude/postgres-mcp.sh:8`): from a
   stack output (the password in the terminal), or out until L6?
   [A] the Postgres MCP is off until L6, the owner, 2026-11-29.
+
+- [D:ai] The worker dies for good on one SQS receive error (`deployment/worker/worker.runtime.ts:26`).
+  Scenario: a queue goes (a reviewer deleted `message-retried`), or floci restarts; the receive
+  fails with `QueueDoesNotExist`, `SQSQueueEventSource` turns it into a defect with `orDie`
+  (`repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:115`), `Effect.all` over the
+  runners fails fast, and the bootstrap calls `process.exit(1)`; `Command.Dev` restarts the worker
+  only on the next plan, so the api keeps answering 202 while the queues fill. Shown, by the review.
+  No message is lost: they stay in SQS. Options: (a) a QueueEventSource of ours that retries
+  receive and delete on a schedule; (b) a restart loop around the worker's command; (c) leave it,
+  rerun `make dev`, and file an upstream issue. Without a fix the system loses its replies until
+  someone reruns `make dev`. Not implemented: a proposal for the owner.
 
 Decisions of decisions.md this draft reverses:
 
@@ -383,7 +394,8 @@ Settled by the owner on 2026-11-29, during L1:
   `alchemy/src`); `deployment/platform/main.ts` is left out of `tsc -b` for it; an upstream issue for
   `lib/` types — `deployment/tsconfig.json:22`, the package's `exports["./Bootstrap/*"]` — open
 - The main tree's `.env` needs `WORKTREE_N=0` by hand before its `make dev`, as `make worktree`
-  writes only a worktree's — `kernel/config/config.ts:10` — open
+  writes only a worktree's, and `make setup` leaves an existing `.env` alone, so after the merge the
+  main tree breaks on `make dev`; to settle before the PR merges — `kernel/config/config.ts:10` — open
 - `make dev INSPECT=<app>` starts Bun's inspector on its fixed port 6499, so two trees inspecting at
   once collide; `--inspect=<port>` from `WORKTREE_N` if it bites — `deployment/alchemy.run.ts:48` — open
 - Alchemy's receive loop traces each long-poll and delete of every queue as a trace of its own, so
@@ -401,3 +413,30 @@ Settled by the owner on 2026-11-29, during L1:
   entry and rewrites the rest — `docs/knowledge/roadmap.md` — open
 - A process whose init reads no `NODE_ENV` (the worker) inherits the CLI's `NODE_ENV=production`;
   nothing in the worker reads it today — `repos/alchemy/packages/alchemy/bin/cli.js:19` — open
+- The secrets reach `Command.Dev`'s env unredacted, so its log redactor masks neither
+  `ANTHROPIC_API_KEY` nor `ALCHEMY_AWS_SECRET_ACCESS_KEY`. `Command.Dev` takes `Redacted` env values
+  (`repos/alchemy/packages/alchemy/src/Command/Command.ts:54`), but an init binds every setting it
+  reads as `Redacted` too (`repos/alchemy/packages/alchemy/src/Platform.ts:576`), so wrapping each
+  bound value masked `WORKTREE_N`'s "1" across the output (`http.status: 20[REDACTED]`, tried in L2's
+  review pass and dropped); a fix needs a secret told apart from a setting (ECS `secrets` in L5, or
+  an upstream marker) — `deployment/platform/host.resource.ts:64`,
+  `repos/alchemy/packages/alchemy/src/Runtime/Process.ts:81` — open
+- "api stopped" and "worker stopped" never log on Ctrl-C: Alchemy's `runProcess` runs the program by
+  `Effect.runPromise` and handles no signal, so the process dies with no finalizer; the line logs
+  only when a failing runner ends the others — `deployment/platform/host.resource.ts:87-96`,
+  `repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts:114-133` — open
+- Two trees under `make dev` at once were not run; L1 question 7 ran two stages on one floci —
+  `docs/knowledge/tooling.md:177-178` — open
+- `find-trace.sh` keeps its own copies of the api's port and the stage, which can drift from
+  `deployment/deployment-ports.ts` and the Makefile's `DEV_STAGE` — `deployment/telemetry/find-trace.sh:6-10` — open
+- Shape point 17.6's test checks the adapter through a stub handler; `WorkerHandlers` itself never
+  runs behind it (L3) — `deployment/__tests__/queue-consumer.layer.test.ts:31` — open
+- `make reset` no longer removes the old stand's `app-template-local-*` containers and volumes,
+  which a tree that ran `make up` keeps — `Makefile:25` — open
+- `deployment/platform/main.ts` reads and sets `process.env` directly, and `process.argv[2] as keyof`
+  turns an unknown app name into a TypeError — `deployment/platform/main.ts:8-10,19` — open
+- Naming, judgement: `platform-runtime-phase.ts` → `deployment-runtime-phase.ts`; `.layer` files that
+  export `layerTelemetry` and `buildMessagesHandler`; PascalCase constants (`Queues`, `AppCompute`,
+  `Inspect`) and noun-named functions (`Collector`, `FlociUi`, `WebDev`) need a naming.md row or a
+  rename; `apps/CLAUDE.md:5-10` names live exports and its intro line passes 100 characters —
+  `.claude/rules/naming.md` — open

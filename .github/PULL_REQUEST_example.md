@@ -28,7 +28,7 @@ end-to-end. Source of truth for the format stays `.claude/rules/commits.md`.
   [x] Ticket docs and docs/knowledge/ updated
 
   How to test:
-    make up && make dev
+    make dev
     export the orders from the orders page; open the downloaded CSV
 
   Screenshots / notes:

@@ -6,7 +6,7 @@ const { name, lifecycle } = resources.buckets.attachments
 
 /** The bucket of the files' bytes, which drops an upload left incomplete. */
 export const Attachments = AWS.S3.Bucket(name, {
-  // A destroy of a local stage empties the bucket first; a stage on AWS comes with ticket 9.
+  // A destroy of a local stage empties the bucket first, which a stage on AWS must not do.
   forceDestroy: true,
   lifecycleRules: [
     {

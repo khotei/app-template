@@ -175,9 +175,10 @@ the web server's `Bun.serve({ development })`.
 
 ### Worktrees
 
-A worktree is a full copy of the environment, so trees run `make dev` side by side. Each gets a
-number `N`, the main tree 0, and owns its `node_modules` (`bun install`) and its dev stage,
-`dev_<user>_<tree folder>`, whose resources Alchemy names after it; every tree shares the one
+A worktree is a full copy of the environment with a stage of its own, and two stages run on the one
+floci side by side (a run of two showed it); two trees under `make dev` at once were not run yet.
+Each gets a number `N`, the main tree 0, and owns its `node_modules` (`bun install`) and its dev
+stage, `dev_<user>_<tree folder>`, whose resources Alchemy names after it; every tree shares the one
 floci container. Its `.env` holds `WORKTREE_N=<N>` and the main tree's secrets
 (`ANTHROPIC_API_KEY`), and the stack derives each host port from the number
 (`deployment/deployment-ports.ts`):
@@ -205,11 +206,12 @@ TCP ports, and the database's volume stays.
   and lists what the code reads from it, plus the variables a client SDK reads from the
   environment itself, such as the AWS credentials, which never pass through
   `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
-- **Quoting.** Strings are double-quoted (`LOG_LEVEL="Info"`), numbers are bare (`API_PORT=3000`).
+- **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare (`WORKTREE_N=1`).
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. `make dev` hands the CLI `--env-file ../.env`
   (it runs inside `deployment/`); a process's init reads its settings there at deploy and Alchemy
-  passes them on in the process's env, the stack's own settings under the file's.
+  passes them on in the process's env. The stack's own settings win over the file's and the
+  shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
 - **A missing `.env`** is ignored by Bun without a warning. The process then fails at startup while
   building the first layer that reads a setting, with Effect's `ConfigError` naming the first
   missing or invalid variable. Variables exported in the shell work without a file, which is how
