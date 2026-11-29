@@ -5,8 +5,7 @@
 set -eu
 n=$(sed -n 's/^WORKTREE_N=//p' .env)
 api=http://localhost:$((3000 + 10 * n))
-# The tree's real folder, as the Makefile's $(CURDIR) names it from a symlink too.
-group=/app-template/dev_${USER}_$(basename "$(pwd -P)")
+group=/app-template/dev_${USER}_$(basename "$PWD")
 floci=http://localhost:4566
 # floci checks no signature, only the service a credential scope names.
 signed() { printf 'Authorization: AWS4-HMAC-SHA256 Credential=test/20261129/us-east-1/%s/aws4_request, SignedHeaders=host, Signature=x' "$1"; }
