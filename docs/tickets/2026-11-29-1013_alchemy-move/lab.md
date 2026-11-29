@@ -94,6 +94,7 @@ the first run: `TargetType instance`, `HealthCheckPath /health`, target `172.17.
 mode 2 the api's `port` is a host port: it must differ per worktree (N) and from mode 1's
 `API_PORT`, or the task cannot bind. Proposal: in mode 2 the api's `port` is the tree's
 `API_PORT` (3020 for N=2) passed from `make`, and `PORT` follows it. Take that?
+[A] Settled otherwise by the owner, 2026-11-29: local prod runs once per machine (Knowledge).
 
 [A:ai] L1 question 5 (collector → floci for traces and logs, and what floci-ui shows): works on
 the `-jvm` image, with one rewrite the collector must do. The contrib collector 0.166.0
@@ -166,6 +167,7 @@ match each other, since the collector rewrites both. Real X-Ray has the same rul
 time part (I assume, from AWS's documented format; not run), so the prod sidecar needs the same
 `transform`. Alternative: the app draws X-Ray-shaped ids itself, in kernel telemetry code. Keep the
 collector rewrite and no app change?
+[A] Yes, the owner, 2026-11-29 (Knowledge).
 
 [R] Can what `make worktree N=<n> NAME=<name>` gives a tree today (N, names, ports, `.env`, the
 database) move into `deployment/`, the stack deriving it per stage?
@@ -404,6 +406,8 @@ database by `CREATE DATABASE … TEMPLATE` (question 2: ten in 112 to 181 ms);
 3 s a deploy, from Postgres ready in about 1 s here; not run);
 (c) an upstream PR for a shorter poll under floci, in Later either way.
 Proposal: (a), with (c) filed. Take that?
+[A] (a), the stage kept up between runs, deployed through Alchemy's test harness; the owner,
+2026-11-29 (Knowledge).
 
 [A:ai] L1 question 7 (two worktrees' stages on one floci, port 5432, restart and recovery): two
 stages, `test_v_a` and `test_v_b`, each deployed from its own folder with its own `.alchemy/state`,
@@ -523,6 +527,12 @@ Settled by the owner on 2026-11-29, during L1:
   `make` passes as `--stage`.
 - **Both local modes run plain `alchemy dev`:** it holds the terminal, prints the logs and
   watches; no `ALCHEMY_DEV_ONCE`, local prod included.
+- **The e2e deploys through Alchemy's test harness** (`@alchemy.run/test`: `deploy(Stack)` and
+  `destroy(Stack)` in hooks, `dev: true`, the stage from `ALCHEMY_TEST_STAGE`, which `make test-e2e`
+  sets), never the CLI; its stage `test_<user>_<tree>` stays up between runs and goes on
+  `make reset` — `repos/alchemy/website/src/content/docs/testing/test-harness.mdx:32-35,104-142`.
+- **Trace ids:** the collector rewrites them into X-Ray's shape, locally and in prod; the app keeps
+  drawing its own.
 
 ## Later
 
@@ -572,8 +582,9 @@ Settled by the owner on 2026-11-29, during L1:
 - `alchemy dev` starts its own `floci-ui` 0.7.0 beside the 0.8.0 container; how the two coexist
   (ports, a second console) was not run — `repos/alchemy/packages/aws/src/Local/FlociServices.ts:60`
   — open
-- floci-ui 0.8.0 shows no span tree and no trace-to-log link; the owner may want a Logs Insights
-  query by trace id as a documented step instead — `probe/L1-5/ui.sh` — open
+- Whether floci-ui 0.8.0 shows a span tree and a trace-to-log link: not shown, `probe/L1-5/ui.sh`
+  prints one trace row; if it shows neither, a Logs Insights query by trace id as a documented step
+  instead — `probe/L1-5/ui.sh` — open
 - A host process gets an IAM User, AccessKey and Role in floci per app (6 of the probe's 12
   resources), since no host type of ours runs as a role; upstream, a host type for local
   processes in `runsAsRole` would drop them — `repos/alchemy/packages/aws/src/AWSBindings.ts:133-150`
