@@ -49,13 +49,13 @@ The commands run in the probe worktree /Users/v/lab/app-template/.claude/worktre
 
 ### Shape
 
-Draft by the agent, 2026-11-29, for the owner to settle; each point is a [D:ai] until the owner makes it [D].
+Settled by the owner, 2026-11-29: every point is a [D].
 
-1. [D:ai] **Resources** (`.resource`: a declaration the root yields): `queue/queue.resource.ts`, a queue
+1. [D] **Resources** (`.resource`: a declaration the root yields): `queue/queue.resource.ts`, a queue
    and its dead-letter queue per entry of `kernel/aws/resources`, `receiveMessageWaitTime: '20 seconds'`;
    `s3/s3.resource.ts`, the bucket with its rule; `postgres/postgres.resource.ts`, an
    `AWS.RDS.DBInstance` on Postgres 18 · visible: `make dev` prints their outputs.
-2. [D:ai] **Layers and runtimes** (`.layer`: an app contract's `Layer` from bindings; `.runtime`: a
+2. [D] **Layers and runtimes** (`.layer`: an app contract's `Layer` from bindings; `.runtime`: a
    process's platform resource, its props and the init that provides those layers):
    `queue/queue-sender.layer.ts`, `queue/queue-consumer.layer.ts`, `postgres/pg-client.layer.ts`,
    `telemetry/telemetry.layer.ts`, `api/api.runtime.ts`, `worker/worker.runtime.ts` · visible: `make dev`.
@@ -64,35 +64,35 @@ Draft by the agent, 2026-11-29, for the owner to settle; each point is a [D:ai] 
    `web/web.resource.ts`, a `Command.Dev`; the host platform is `platform/host.resource.ts`, no
    `host/` folder · visible:
    `git ls-files deployment`.
-4. [D:ai] **`QueueSender` over bindings:** its `make` takes the transport, the one value that varies
+4. [D] **`QueueSender` over bindings:** its `make` takes the transport, the one value that varies
    (`SQSService` by URL until L4; an `AWS.SQS.SendMessage` binding per queue here), so the encode and
    the `traceparent` stay once in `packages/aws/queue/queue.sender.ts`, never a copy as in
    `probe/L1-1/src/queue-sender.layer.ts` · visible: its unit tests on a recorded transport.
-5. [D:ai] **`PgClient` over bindings:** `SQL.PostgresLayer` (`repos/alchemy/packages/sql/src/Postgres.ts:103`)
+5. [D] **`PgClient` over bindings:** `SQL.PostgresLayer` (`repos/alchemy/packages/sql/src/Postgres.ts:103`)
    over `AWS.RDS.Connect` (`aws/src/RDS/Connect.ts:195`), named `PgClientFromBindings` beside
    `QueueSenderFromBindings`; floci's CA through `NODE_EXTRA_CA_CERTS`, which `Command.Dev` passes on
    from `alchemy dev` (`alchemy/src/Command/Command.ts:49`, source only) · visible: a message stored.
-6. [D:ai] **The apps read no store setting:** `apps/api/layer.ts` exports its routes with their
+6. [D] **The apps read no store setting:** `apps/api/layer.ts` exports its routes with their
    services, with no `HttpRouter.serve` and no client; `apps/worker/layer.ts` its queue handlers with
    theirs; both `main.ts` go. What the e2e runs on until L3 and L4 (`serve`, `POST /events`, the kernel's
    clients) moves to the apps' `__tests__/testing/` · visible: `git grep -E '(QueueSender|PgClient)FromConfig|awsConfig|@effect-aws' -- apps/api apps/worker ':!**/__tests__'` empty.
-7. [D] **Variant A:** each process is a `Command.Dev` running `bun --watch deployment/platform/host.main.ts <app>`,
+7. [D] **Variant A:** each process is a `Command.Dev` running `bun --watch deployment/platform/main.ts <app>`,
    an entry that marks the runtime phase, sets floci's credentials and calls `bootstrap`
    (`aws/src/Bootstrap/Ecs.ts:31`); `platform/host.resource.ts`, the platform over `createHostRuntimeContext`
    (`alchemy/src/Runtime/Process.ts:66`), written anew and typed after `probe/L1-1/src/host.ts` and `dev.ts` · visible: `/health`.
-8. [D:ai] **The inits:** the api's returns `{ fetch }` from `HttpRouter.toHttpEffect`
+8. [D] **The inits:** the api's returns `{ fetch }` from `HttpRouter.toHttpEffect`
    (`repos/effect/packages/effect/src/http/HttpRouter.ts:695`) over its routes; the worker's runs
    `AWS.SQS.consumeQueueMessages` (`aws/src/SQS/QueueEventSource.ts:97`) per queue over its handler,
    so mode 1's worker reads its queues the Alchemy way in L2 (Q1) · visible: a message gets its reply.
-9. [D:ai] **One key:** `APP_COMPUTE` is `Config.Literals(['host'], 'APP_COMPUTE')` with no default in
-   `kernel/config`, the one reader of the environment (tooling.md › Environment), read by
-   `alchemy.run.ts`; `ecs` comes with its branch in L5, since no branch reads it before · visible: the
+9. [D] **One key:** `APP_COMPUTE` is `Config.Literals(['host'], 'APP_COMPUTE')` with no default,
+   declared and read in `deployment/alchemy.run.ts`, as `BANK_TARGET` is in
+   `repos/alchemy/examples/cluster-domain/alchemy.run.ts:19-21`; `ecs` comes with its branch in L5, since no branch reads it before · visible: the
    stack run without the key fails with a `ConfigError` naming it.
-10. [D:ai] **The tree:** `WORKTREE_N` (`Config.Int`, `kernel/config`) feeds `deployment/deployment-ports.ts`,
+10. [D] **The tree:** `WORKTREE_N` (`Config.Int`, `kernel/config`) feeds `deployment/deployment-ports.ts`,
     a pure function: api `3000+10N`, web `3001+10N`, OTLP `4318+10N`, floci-ui `3003+10N`; every name
     comes from the stage (Alchemy's physical names, the log group `/app-template/<stage>`); `WORKER_PORT`,
     `RDS_BASE_PORT`, `GRAFANA_PORT`, `STAGE`, `AWS_*` leave `.env` · visible: `make dev` in two trees at once.
-11. [D:ai] **Settings:** `.env` holds `WORKTREE_N` and the secrets; `NODE_ENV`, `LOG_LEVEL`, the models
+11. [D] **Settings:** `.env` holds `WORKTREE_N` and the secrets; `NODE_ENV`, `LOG_LEVEL`, the models
     and the context limit become one `ConfigProvider` of the stack's, whose reads in an init Alchemy
     binds to the process (`alchemy/src/Platform.ts:560-590`; I assume a provider of the stack reaches
     the init, not run) · visible: `cat .env` shows `WORKTREE_N` and the secrets alone.
@@ -106,14 +106,14 @@ Draft by the agent, 2026-11-29, for the owner to settle; each point is a [D:ai] 
     code of ours, `pg` in `deployment/`, drizzle's history converted one way while the e2e keeps `DbMigration`
     until L4, a regenerated `init` failing the deploy until `make reset`; our migrator and `make migrate` go
     (L1 question 6: about 0.2 s) · visible: piece 2's.
-14. [D:ai] **Telemetry:** `telemetry/collector.resource.ts`, the contrib collector as a `Docker.Container` with
+14. [D] **Telemetry:** `telemetry/collector.resource.ts`, the contrib collector as a `Docker.Container` with
     `collector.yaml`'s trace-id rewrite (after `probe/L1-5/`); `telemetry/floci-ui.resource.ts`, floci-ui 0.8.0;
     `make dev` sets the `-jvm` floci image; `telemetry.layer.ts` is `Alchemy.Telemetry.layerOtlp`
     (`alchemy/src/Telemetry.ts:290`); images by digest in Grafana's place · visible: the trace and log in floci-ui.
 15. [D] **What goes:** `deployment/local/`, `aws/`, `shared/`, the `pulumi` catalog, `.env.pulumi`, `make migrate`,
     `make up`, `make down`, our migrator (`DbMigration` with the e2e's switch in L4), the Pulumi lines of the Makefile and `.gitignore`, `rdsBasePort`, `telemetryConfig`, Grafana's image;
     MiniStack stays in the e2e's `globalSetup` until L4 · visible: `git grep -il pulumi -- ':!repos' ':!docs/tickets'` prints nothing.
-16. [D:ai] **Guard and docs:** with the first files, naming.md's rows `.resource` and `.runtime`,
+16. [D] **Guard and docs:** with the first files, naming.md's rows `.resource` and `.runtime`,
     `deployment/` in `.layer`'s Where, and architecture.md › Where things live; with `api.runtime.ts`, the
     first import of an app, `.misc/lint/biome-imports.grit` (`deployment` may import `@app-template/api`
     and `/worker`, each exporting `.` → `layer.ts`), `.claude/rules/modules.md`, decisions.md, `deployment/CLAUDE.md` (make targets only).
