@@ -99,8 +99,18 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 
-dev: migrate ## Run api, worker and web together in dev mode
-	bun --filter './apps/*' dev
+# The stack's CLI, which make alone calls (deployment/CLAUDE.md), run inside deployment/, where
+# its state lands (.alchemy/). The floci image Alchemy pins serves no X-Ray; its -jvm build does.
+ALCHEMY = bunx --bun --no-install alchemy
+FLOCI_IMAGE = ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm
+# One stage per user and tree, so the worktrees' dev stacks share no resource.
+DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
+
+# A floci restart loses every resource the state still holds; the repair recreates them before
+# the deploy, until Alchemy's PR 2822 ships.
+dev: ## Deploy the dev stack into floci and watch it: queues, bucket, database
+	cd deployment && export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host && \
+		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) && $(ALCHEMY) dev --stage $(DEV_STAGE)
 
 dev-api: migrate ## Run the api
 	bun --filter @app-template/api dev

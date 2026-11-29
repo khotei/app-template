@@ -10,3 +10,6 @@ inside MiniStack the resources of `aws/`. `aws/` holds the resource code as func
 - Never hard-code a resource's name or tags in a resource file: names follow the kernel's naming
   rule ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)), tags the stack's shared
   tag helper.
+- `alchemy.run.ts` is the Alchemy stack of `make dev`. Never call the `alchemy` CLI by hand, only
+  through `make`: a call without the Makefile's `ALCHEMY_FLOCI_IMAGE` recreates the one floci
+  container every tree shares on Alchemy's pinned image, and every stage loses its resources.

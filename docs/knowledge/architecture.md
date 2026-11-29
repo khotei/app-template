@@ -190,6 +190,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | worker handler: each job's or event's handling ended in one tail, what it skips and logs, run through `QueueConsumer.consume` per queue | `apps/worker/chat/chat.handler.ts` | `ChatHandler`, its routes keyed by queue name, over `replyToMessage` and `titleChat` |
 | worker route: each queue's handlers | `apps/worker/worker.handler.ts` | `WorkerHandler` |
+| the stack's resources, a file per concern, and its composition root, the one file the CLI loads | `deployment/queue/queue.resource.ts`, `deployment/s3/s3.resource.ts`, `deployment/postgres/postgres.resource.ts`; `deployment/alchemy.run.ts` | `Queues`, each queue of the inventory with its dead-letter queue, `Attachments`, `Database`; the stack `app-template`, `AppCompute` |
 | the process's layer | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiHttp`, the routes with the services the api's handlers read, over the repositories and ports, `ApiLayer` with the clients, `WorkerProcess` but its assistant, `WorkerLayer` with it and Anthropic's client; `main.ts` runs them |
 | browser feature | `apps/web/features/health/health-panel.ts` | `renderHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
