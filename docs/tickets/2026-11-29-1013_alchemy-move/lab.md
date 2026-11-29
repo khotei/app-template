@@ -342,6 +342,65 @@ destroyed
 left: 0 containers
 ```
 
+[A:ai] L1 question 6 (a resources-only stack's deploy and destroy: cold, warm, after destroy):
+three queues with their dead-letter queues (`receiveMessageWaitTime: "20 seconds"`), the bucket
+with its lifecycle rule and an `AWS.RDS.DBInstance` Postgres 18, deployed by
+`ALCHEMY_DEV_ONCE=1 alchemy dev` on the `-jvm` floci, take 13.3 to 13.8 s cold (a new stage),
+13.1 to 13.9 s after destroy, 1.8 to 2.1 s warm (no change) and 1.6 to 2.3 s to destroy. Those are
+three rounds of each in each of three variants, 45 deploys, each cold and after-destroy deploy
+checked by a send and a receive on every queue, an S3 put and get and a SQL query. Of a cold
+deploy, 11.3 to 12.1 s is the `Db` resource, and about 10 s of that is Alchemy waiting:
+`waitForInstance` polls `DescribeDBInstances` every 10 s
+(`Schedule.fixed("10 seconds")`, `repos/alchemy/packages/aws/src/RDS/DBInstance.ts:1700`). Its
+first poll, 1.2 to 1.8 s after `CreateDBInstance`, finds the instance not yet available though
+Postgres is ready 0.9 to 1.1 s after create, so every create waits for the second poll at 11.2
+to 11.8 s (24 creates in floci's log). The queues and the bucket run beside it (17 to 64 ms each
+in the first run's log); the other 1.8 s of the wall time is the CLI's start and its plan (plan
+0.85 to 0.95 s). **Migrations cost about 0.2 s either way:** the RDS `migrations` prop (transport
+`direct`, run inside `Db`'s reconcile, `DBInstance.ts:2423-2436`) gave `Db` 11.4 to 12.1 s against
+11.3 to 11.4 s without schema; our migrator (`DbMigration.apply`, the one `make migrate` runs) as
+an `Alchemy.Action` on the instance's endpoint ran in 132 to 196 ms. They differ in bookkeeping and
+in what reruns them. The prop writes `public.__alchemy_migrations` and reruns when a file's hash differs
+at plan (`DBInstance.ts:2013`). The Action keeps drizzle's `drizzle.__drizzle_migrations` and
+reruns only when its input changes (`repos/alchemy/packages/alchemy/src/Action.ts:17-18`), so the
+probe passes the folder's hash as input (a warm deploy logged `[Probe.Migrate] skipped`). The
+Action also needs the master password at deploy: the probe sets a fixed one. Code: `probe/L1-6/`
+in the probe tree (commit `6f07e7188b` on `wt/alchemy-move-L1-probe`).
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-6/run.sh      # 3 rounds × prop action none, about 6 min
+prop r1 cold: 13.40 s (apply 11.6s, Db 11.6s, migrate -)
+    sqs UserMessageCreated wait=20 visibility=600 maxReceive=3 sent+received=true
+    s3 probel16-attachments put=200 get=true
+    sql postgres 18.7: public.__alchemy_migrations,public.chats,public.credentials,public.messages,public.runs,public.users
+action r1 cold: 13.77 s (apply 11.6s, Db 11.3s, migrate 182ms)
+    sql postgres 18.7: drizzle.__drizzle_migrations,public.chats,public.credentials,public.messages,public.runs,public.users
+--- RDS containers left: 0
+--- summary: min / median / max wall seconds over 3 rounds   (Db column dropped)
+prop   cold          13.31 / 13.37 / 13.40
+prop   warm           1.82 /  1.87 /  2.07
+prop   destroy        1.64 /  2.01 /  2.18
+prop   after-destroy 13.21 / 13.37 / 13.86
+action cold          13.35 / 13.38 / 13.77  migrate 182ms,168ms,183ms
+action warm           1.89 /  1.94 /  2.02
+action after-destroy 13.41 / 13.50 / 13.52  migrate 184ms,196ms,132ms
+none   cold          13.25 / 13.37 / 13.43
+none   warm           1.84 /  1.84 /  1.89
+none   after-destroy 13.14 / 13.14 / 13.18
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-6/poll.sh 40m | head -1     # 24 lines, all alike
+Postgres ready +1.1 s after CreateDBInstance; DescribeDBInstances polls at +1.8 +11.8 +11.8 s
+```
+
+[Q:ai] A stage deployed per e2e run costs about 13.4 s plus a 1.7 s destroy, against about 5 s for
+today's whole run; the 10 s poll is most of it. Options:
+(a) keep the test stage up between runs: `make test-e2e` deploys `test_<user>_<tree>`, 1.9 s
+when nothing changed, 13.4 s the first time and after a floci restart; each test copies the migrated
+database by `CREATE DATABASE … TEMPLATE` (question 2: ten in 112 to 181 ms);
+(b) the e2e's Postgres as a `Docker.Container` instead of RDS, with no RDS poll (I assume about
+3 s a deploy, from Postgres ready in about 1 s here; not run);
+(c) an upstream PR for a shorter poll under floci, in Later either way.
+Proposal: (a), with (c) filed. Take that?
+
 ### Output
 
 ## Knowledge
@@ -415,6 +474,13 @@ Settled by the owner on 2026-11-29, during L1:
 - The collector and floci-ui reach floci at `host.docker.internal:4566`, which Docker Desktop
   resolves; a Linux CI runner needs `extra_hosts: host-gateway` or the bridge address (I assume,
   not run) — `probe/L1-5/alchemy.run.ts:7` — open
+- An RDS create in floci waits one whole 10 s poll though Postgres is ready in about 1 s (L1
+  question 6): an upstream issue or PR for a shorter poll when the provider runs on floci —
+  `repos/alchemy/packages/aws/src/RDS/DBInstance.ts:1700` — open
+- Our migrator as an `Alchemy.Action` reruns only when its input changes, so the input has to
+  carry the migrations folder's hash; it also needs the database password at deploy, which with
+  `manageMasterUserPassword` means reading the managed secret in the Action (not run) —
+  `repos/alchemy/packages/alchemy/src/Action.ts:17-18`, `probe/L1-6/src/resources.ts` — open
 - The log group and stream are fixed in `collector.yaml` (`/app-template/probe-l15/otel`, `otel`);
   per stage and per service names, and who creates the group in prod (the exporter did it here) —
   `probe/L1-5/collector.yaml` (`awscloudwatchlogs`) — open
