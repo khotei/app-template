@@ -65,6 +65,10 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
   `architecture.md › Where things live` change in the commit that adds the first files.
 - **Telemetry:** no Grafana; CloudWatch locally and in prod through an OTel collector; no alarms,
   dashboards or metrics goods.
+- **Local traces** run on `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm` through
+  `ALCHEMY_FLOCI_IMAGE` and on `floci-ui` 0.8.0 as a container of its own, until a regular image
+  serves them (see Later): the pinned `2.4.0-alchemy.3` has no X-Ray, the native `alchemy.6`
+  answers X-Ray with 500, and `alchemy dev` starts `floci-ui` 0.7.0, which shows no traces.
 
 ## Later
 
@@ -74,4 +78,8 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
   then the trees share one floci — `repos/alchemy/packages/aws/src/Local/FlociServices.ts:60` — open
 - floci's state lost on a Docker restart: a comment on Alchemy issue 2724 with our case —
   `repos/alchemy/packages/aws/src/Local/Floci.ts` — open
+- The local CloudWatch images: on each Alchemy or floci release, check whether the floci image
+  Alchemy pins serves X-Ray and its `floci-ui` shows traces; then drop the `-jvm` override and the
+  separate `floci-ui` container — `repos/alchemy/packages/aws/src/Local/Floci.ts:47`,
+  `FlociServices.ts:60` — open
 - CloudWatch alarms, dashboards and app metrics — dropped: the owner, 2026-11-29
