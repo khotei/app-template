@@ -1,0 +1,10 @@
+{
+  "name": "@probe/l1-4",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@alchemy.run/aws": "catalog:alchemy",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect"
+  }
+}
