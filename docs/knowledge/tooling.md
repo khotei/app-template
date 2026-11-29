@@ -381,8 +381,6 @@ version.
 - **Off for now.** `.mcp.json` declares no server: the stand's database now lives in floci, and
   its address and managed password are the stack's, not a file of the tree's. It comes back with
   `DATABASE_URL` from the stack's output.
-- **A container a killed session left** carries the label `app-template.mcp-tree=<the tree's
-  path>`, and `make reset` removes the tree's ones.
 
 ### The libraries' agent files
 

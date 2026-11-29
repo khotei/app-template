@@ -33,7 +33,7 @@ calls the CLI ([deployment/CLAUDE.md](../../deployment/CLAUDE.md)).
 | Target | Does |
 |---|---|
 | `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, starts the processes, and watches; Ctrl-C stops the processes, the resources stay. A second `make dev` plans no change. |
-| `make reset` | `alchemy destroy` of the tree's stage, then `docker rm -f` of the tree's Postgres MCP containers ([tooling.md › Claude Code's Postgres MCP](tooling.md#claude-codes-postgres-mcp)). floci stays: it holds every tree's stage. |
+| `make reset` | `alchemy destroy` of the tree's stage. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a process signs with the key its binding made
 for it, which `processEnv` carries; floci accepts any.

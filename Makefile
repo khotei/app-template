@@ -22,9 +22,8 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
-reset: ## Destroy the tree's dev stage and remove the tree's MCP containers
+reset: ## Destroy the tree's dev stage
 	cd deployment && $(ALCHEMY_ENV) && $(ALCHEMY) destroy --stage $(DEV_STAGE) --env-file ../.env --yes
-	docker ps -aq --filter "label=app-template.mcp-tree=$(CURDIR)" | xargs -r docker rm -fv
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: N=<n> NAME=<name> [KEEP=1, the branch stays]
