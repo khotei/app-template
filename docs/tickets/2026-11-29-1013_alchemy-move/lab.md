@@ -20,14 +20,12 @@ in [brief.md](brief.md):
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Answer the brief's L1 questions by runs: mode 1 host (A or B), RDS in floci, ECS on Bun in floci, the bundle, collector → floci, a resources-only stack's deploy and destroy, two stages on one floci, mode 2's command · visible: the step's Output table, each row a command and its output | minimal | learn | done |
-| L2 | The resources and mode 1 on Alchemy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | todo |
+| L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | todo |
 | L3 | The worker reads its queues through `SQSQueueEventSource`; `POST /events` goes · visible: the e2e journey message → reply | minimal | build | todo |
-| L4 | The e2e on Alchemy; testcontainers go · visible: `make test-e2e` in two worktrees at once | minimal | build | todo |
-| L5 | Mode 2: the api and the worker as ECS services in floci, a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
+| L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go · visible: `make test-e2e` in two worktrees at once | minimal | build | todo |
+| L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, once per machine; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
 | L6 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
-
-L1's Output may redraw L2–L6.
 
 ## L1 — Answer the move's open questions by runs
 
