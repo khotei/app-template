@@ -24,7 +24,10 @@ export const AppCompute = Config.Literals(['host'], 'APP_COMPUTE')
 /** The app whose process starts under Bun's inspector: `make dev INSPECT=<app>`. */
 export const Inspect = Config.Literals(['api', 'worker', 'web'], 'INSPECT').pipe(Config.option)
 
-/** The processes' settings, which an init binds to its process; a variable of the shell wins. */
+/**
+ * The processes' settings, which an init binds to its process. They win over the CLI's own
+ * environment, where Alchemy sets `NODE_ENV=production` on itself.
+ */
 const settings = ConfigProvider.fromUnknown({
   NODE_ENV: 'development',
   LOG_LEVEL: 'Info',
@@ -35,7 +38,7 @@ const settings = ConfigProvider.fromUnknown({
 
 /** The apps' processes, whose inits read the settings. */
 const Runtimes = Layer.mergeAll(ApiRuntime, WorkerRuntime).pipe(
-  Layer.provide(ConfigProvider.layerAdd(settings)),
+  Layer.provide(ConfigProvider.layerAdd(settings, { asPrimary: true })),
 )
 
 export default Alchemy.Stack(
