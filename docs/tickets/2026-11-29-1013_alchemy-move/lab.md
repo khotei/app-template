@@ -50,6 +50,51 @@ the vendored tree runs a host process with a runtime context: every `Platform(..
 or container host (`git grep 'Platform("' packages/*/src`); `Command.Dev` gives none on purpose
 (`packages/integration-tests/test/AWS/LocalDataPlane.test.ts:9-30`).
 
+[A:ai] L1 question 3 (ECS api behind its ALB, a worker draining a queue): yes, both work in
+floci under `alchemy dev` on the `-jvm` image. An api `AWS.ECS.Service` (`main`, `oven/bun:1`
+by digest, `networkMode: "bridge"`, `requiresCompatibilities: ["EC2"]`, `launchType: "EC2"`,
+`loadBalancer: true`, `healthCheckPath: "/health"`, `port: 3000`) answers through its owned ALB;
+the target group is `instance` type with health path `/health` and the target healthy; the
+container gets `PORT=3000` from the generated Dockerfile. A worker Service with no `port`, no
+`loadBalancer` and no `fetch` (`return {}`) runs `SQS.consumeQueueMessages` over
+`SQSQueueEventSource` and stays up
+(`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts:110-114`); a message the api sends
+through its `SQS.SendMessage` binding is drained, written to S3 by the worker's
+`S3.PutObject` binding and read back by the api's `S3.GetObject`, and the queue is left empty.
+Deploy 26.9 s cold, 30 s warm; destroy 10.3 s (`Done: 9 succeeded`), no task container left.
+Code: `probe/L1-3/` in the probe tree (commit `10e3970940` on `wt/alchemy-move-L1-probe`).
+
+```
+$ /Users/v/lab/app-template/.claude/worktrees/alchemy-move-L1-probe/probe/L1-3/run.sh
+deployed in 30 s; api url: http://probel13nlexhkzsdxxjjzk6mzk7doqd-a3ddc85d73874f0a.elb.localhost.floci.io
+--- GET …/health (through the ALB)
+{"ok":true,"port":"3000"}
+--- POST …/enqueue (api -> SQS.SendMessage binding)
+{"messageId":"e6eef8d0-57ab-406e-ad40-79618ab2f844"}
+--- GET …/drained/e6eef8d0-… (worker drained it into S3, api reads it back)
+{"drained":true,"body":"probe-1795941309"}
+--- the queue after the drain (SQS GetQueueAttributes on floci)
+{"Attributes":{"ApproximateNumberOfMessages":"0","ApproximateNumberOfMessagesNotVisible":"0","ReceiveMessageWaitTimeSeconds":"20"}}
+--- task containers floci runs
+/floci-aws-ecs-…-probel13-api-task-… network=bridge ports={"3000/tcp":[{"HostIp":"0.0.0.0","HostPort":"3000"},…]}
+/floci-aws-ecs-…-probel13-worker-task-… network=bridge ports={}
+FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18
+--- worker log line
+[08:35:09.806] INFO (#25): drained e6eef8d0-57ab-406e-ad40-79618ab2f844: probe-1795941309
+--- destroy
+destroyed
+```
+
+The ALB target, read on floci's ELBv2 API (`DescribeTargetGroups`, `DescribeTargetHealth`) during
+the first run: `TargetType instance`, `HealthCheckPath /health`, target `172.17.0.5:3000`
+`healthy`.
+
+[Q:ai] Bridge mode publishes the container port on the host as is (`hostPort: props.port`,
+`repos/alchemy/packages/aws/src/ECS/Task.ts:995-1003`; the run showed `HostPort 3000`), so in
+mode 2 the api's `port` is a host port: it must differ per worktree (N) and from mode 1's
+`API_PORT`, or the task cannot bind. Proposal: in mode 2 the api's `port` is the tree's
+`API_PORT` (3020 for N=2) passed from `make`, and `PORT` follows it. Take that?
+
 ### Output
 
 ## Knowledge
@@ -93,3 +138,13 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
   separate `floci-ui` container — `repos/alchemy/packages/aws/src/Local/Floci.ts:47`,
   `FlociServices.ts:60` — open
 - CloudWatch alarms, dashboards and app metrics — dropped: the owner, 2026-11-29
+- Mode 2's api in bridge mode binds its `port` on the host as is, so two trees' local-prod
+  stages (or mode 1's api on the same port) collide; the port per tree comes from `make` —
+  `repos/alchemy/packages/aws/src/ECS/Task.ts:995-1003` — open
+- Stopping `alchemy dev` leaves the ECS task containers running in floci until `alchemy destroy`
+  (seen in the L1 question 3 run); mode 2's stop target has to destroy or scale them down —
+  `repos/alchemy/packages/aws/src/ECS/FlociServiceProvider.ts:101` — open
+- The ECS image bundle pulls `@alchemy.run/sigil` and warns `UNRESOLVED_IMPORT
+  react-devtools-core` on every build (8 warnings in the L1 question 3 dev log); check what the
+  api and worker bundles carry in question 4 — `repos/alchemy/packages/alchemy/package.json:133`
+  — open
