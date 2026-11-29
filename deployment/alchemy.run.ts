@@ -5,7 +5,7 @@ import * as Command from 'alchemy/Command'
 import { Config, ConfigProvider, Effect, Layer, Option, Record } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import { worktreeN } from '@app-template/kernel/config'
+import { nodeEnv, worktreeN } from '@app-template/kernel/config'
 
 import { ApiProcess, ApiRuntime } from '#deployment/api/api.runtime'
 import { buildPorts } from '#deployment/deployment-ports'
@@ -36,9 +36,9 @@ const settings = ConfigProvider.fromUnknown({
   LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
 })
 
-/** The apps' processes, whose inits read the settings. */
+/** The apps' processes, whose inits read the settings, as the root does for the web's. */
 const Runtimes = Layer.mergeAll(ApiRuntime, WorkerRuntime).pipe(
-  Layer.provide(ConfigProvider.layerAdd(settings, { asPrimary: true })),
+  Layer.provideMerge(ConfigProvider.layerAdd(settings, { asPrimary: true })),
 )
 
 export default Alchemy.Stack(
@@ -75,7 +75,13 @@ export default Alchemy.Stack(
       command: `${bunFor('worker')} --watch platform/main.ts worker`,
       env: worker.processEnv,
     })
-    const webDev = yield* WebDev({ bun: bunFor('web'), apiPort: ports.api, webPort: ports.web })
+    const webNodeEnv = yield* nodeEnv
+    const webDev = yield* WebDev({
+      bun: bunFor('web'),
+      apiPort: ports.api,
+      webPort: ports.web,
+      nodeEnv: webNodeEnv,
+    })
 
     return {
       webUrl: webDev.url,
