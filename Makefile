@@ -107,9 +107,10 @@ DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 
 # A floci restart loses every resource the state still holds; the repair recreates them before
 # the deploy, until Alchemy's PR 2822 ships.
-dev: ## Deploy the dev stack into floci and watch it: queues, bucket, database
+dev: ## Deploy the dev stack into floci and run the api on this machine, watching both
 	cd deployment && export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host && \
-		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) && $(ALCHEMY) dev --stage $(DEV_STAGE)
+		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) --env-file ../.env && \
+		$(ALCHEMY) dev --stage $(DEV_STAGE) --env-file ../.env
 
 dev-web: ## Run the web dev server
 	bun --filter @app-template/web dev
