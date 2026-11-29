@@ -21,7 +21,7 @@ in [brief.md](brief.md):
 |---|---|---|---|---|
 | L1 | Answer the brief's L1 questions by runs: mode 1 host (A or B), RDS in floci, ECS on Bun in floci, the bundle, collector → floci, a resources-only stack's deploy and destroy, two stages on one floci, mode 2's command · visible: the step's Output table, each row a command and its output | minimal | learn | done |
 | L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | todo |
-| L3 | The worker reads its queues through `SQSQueueEventSource`; `POST /events` goes · visible: the e2e journey message → reply | minimal | build | todo |
+| L3 | `POST /events` and its ARN router go; the e2e journey runs on the worker's queue reading of L2 · visible: the e2e journey message → reply | minimal | build | todo |
 | L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go · visible: `make test-e2e` in two worktrees at once | minimal | build | todo |
 | L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, once per machine; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
 | L6 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
@@ -59,9 +59,10 @@ Draft by the agent, 2026-11-29, for the owner to settle; each point is a [D:ai] 
    process's platform resource, its props and the init that provides those layers):
    `queue/queue-sender.layer.ts`, `queue/queue-consumer.layer.ts`, `postgres/pg-client.layer.ts`,
    `telemetry/telemetry.layer.ts`, `api/api.runtime.ts`, `worker/worker.runtime.ts` · visible: `make dev`.
-3. [D:ai] **Left out:** `s3/s3-bucket.layer.ts`, as no process provides `S3Bucket` while no module
-   stores files (decisions.md › Clients from the context); `platform/`, mode 2's; the web is
-   `web/web.resource.ts`, a `Command.Dev` (Q4); the host platform sits in `host/` (Q3) · visible:
+3. [D] **Left out:** `s3/s3-bucket.layer.ts`, as no process provides `S3Bucket` while no module
+   stores files (decisions.md › Clients from the context); mode 2's files of `platform/`; the web is
+   `web/web.resource.ts`, a `Command.Dev`; the host platform is `platform/host.resource.ts`, no
+   `host/` folder · visible:
    `git ls-files deployment`.
 4. [D:ai] **`QueueSender` over bindings:** its `make` takes the transport, the one value that varies
    (`SQSService` by URL until L4; an `AWS.SQS.SendMessage` binding per queue here), so the encode and
@@ -75,9 +76,9 @@ Draft by the agent, 2026-11-29, for the owner to settle; each point is a [D:ai] 
    services, with no `HttpRouter.serve` and no client; `apps/worker/layer.ts` its queue handlers with
    theirs; both `main.ts` go. What the e2e runs on until L3 and L4 (`serve`, `POST /events`, the kernel's
    clients) moves to the apps' `__tests__/testing/` · visible: `git grep -E '(QueueSender|PgClient)FromConfig|awsConfig|@effect-aws' -- apps/api apps/worker ':!**/__tests__'` empty.
-7. [D:ai] **Variant A:** each process is a `Command.Dev` running `bun --watch deployment/host/main.ts <app>`,
+7. [D] **Variant A:** each process is a `Command.Dev` running `bun --watch deployment/platform/host.main.ts <app>`,
    an entry that marks the runtime phase, sets floci's credentials and calls `bootstrap`
-   (`aws/src/Bootstrap/Ecs.ts:31`); `host/host.resource.ts`, the platform over `createHostRuntimeContext`
+   (`aws/src/Bootstrap/Ecs.ts:31`); `platform/host.resource.ts`, the platform over `createHostRuntimeContext`
    (`alchemy/src/Runtime/Process.ts:66`), written anew and typed after `probe/L1-1/src/host.ts` and `dev.ts` · visible: `/health`.
 8. [D:ai] **The inits:** the api's returns `{ fetch }` from `HttpRouter.toHttpEffect`
    (`repos/effect/packages/effect/src/http/HttpRouter.ts:695`) over its routes; the worker's runs
@@ -95,33 +96,36 @@ Draft by the agent, 2026-11-29, for the owner to settle; each point is a [D:ai] 
     and the context limit become one `ConfigProvider` of the stack's, whose reads in an init Alchemy
     binds to the process (`alchemy/src/Platform.ts:560-590`; I assume a provider of the stack reaches
     the init, not run) · visible: `cat .env` shows `WORKTREE_N` and the secrets alone.
-12. [D:ai] **Make:** `make worktree` writes `WORKTREE_N=<n>` and the main tree's secrets, refusing an N
+12. [D] **Make:** `make worktree` writes `WORKTREE_N=<n>` and the main tree's secrets, refusing an N
     another tree's `.env` holds; `make dev` sets `ALCHEMY_FLOCI_IMAGE` and `APP_COMPUTE=host`, then runs
     `alchemy drift --repair` and `alchemy dev`, both `--stage dev_<user>_<tree>`; `make reset` destroys
-    that stage and the tree's MCP containers, never floci; `up`, `down`, `stack` go (Q6) · visible: `make help`.
-13. [D:ai] **Migrations, both ways, no choice made (L1 question 6: about 0.2 s either way):** (a) the RDS
-    `migrations` prop, direct (`aws/src/RDS/DBInstance.ts:304-334`): no code of ours, `pg` in `deployment/`,
-    drizzle's history converted one way while the e2e keeps `DbMigration` until L4, a regenerated `init` failing
-    the deploy until `make reset`; (b) `DbMigration.apply` as an `Alchemy.Action` (`alchemy/src/Action.ts:17-18`):
-    one migrator, its input the folder's hash, the password needed at deploy · visible: piece 2's.
+    that stage and the tree's MCP containers, never floci; `up`, `down`, `stack` and `dev-<app>` go;
+    `debug-<app>` becomes `make dev INSPECT=<app>`, which adds `--inspect` to that one `Command.Dev`;
+    the Postgres MCP is off until L6 · visible: `make help`.
+13. [D] **Migrations through the RDS `migrations` prop,** direct (`aws/src/RDS/DBInstance.ts:304-334`): no
+    code of ours, `pg` in `deployment/`, drizzle's history converted one way while the e2e keeps `DbMigration`
+    until L4, a regenerated `init` failing the deploy until `make reset`; our migrator and `make migrate` go
+    (L1 question 6: about 0.2 s) · visible: piece 2's.
 14. [D:ai] **Telemetry:** `telemetry/collector.resource.ts`, the contrib collector as a `Docker.Container` with
     `collector.yaml`'s trace-id rewrite (after `probe/L1-5/`); `telemetry/floci-ui.resource.ts`, floci-ui 0.8.0;
     `make dev` sets the `-jvm` floci image; `telemetry.layer.ts` is `Alchemy.Telemetry.layerOtlp`
     (`alchemy/src/Telemetry.ts:290`); images by digest in Grafana's place · visible: the trace and log in floci-ui.
-15. [D:ai] **What goes:** `deployment/local/`, `aws/`, `shared/`, the `pulumi` catalog, `.env.pulumi`, `make migrate`,
-    the Pulumi lines of the Makefile and `.gitignore`, `rdsBasePort`, `telemetryConfig`, Grafana's image;
+15. [D] **What goes:** `deployment/local/`, `aws/`, `shared/`, the `pulumi` catalog, `.env.pulumi`, `make migrate`,
+    `make up`, `make down`, our migrator (`DbMigration` with the e2e's switch in L4), the Pulumi lines of the Makefile and `.gitignore`, `rdsBasePort`, `telemetryConfig`, Grafana's image;
     MiniStack stays in the e2e's `globalSetup` until L4 · visible: `git grep -il pulumi -- ':!repos' ':!docs/tickets'` prints nothing.
 16. [D:ai] **Guard and docs:** with the first files, naming.md's rows `.resource` and `.runtime`,
     `deployment/` in `.layer`'s Where, and architecture.md › Where things live; with `api.runtime.ts`, the
     first import of an app, `.misc/lint/biome-imports.grit` (`deployment` may import `@app-template/api`
     and `/worker`, each exporting `.` → `layer.ts`), `.claude/rules/modules.md`, decisions.md, `deployment/CLAUDE.md` (make targets only).
-17. [D:ai] **The pieces,** each about 100 lines apart from tests, its failing test first:
-    1. Resources, root, key and ports, `make dev` with the repair, `make worktree` · test:
-       `deployment/__tests__/deployment-ports.test.ts` · visible: `make dev` prints the outputs.
-    2. Migrations, by the owner's answer to 13 · test: (b) the Action's input changes with a file; (a) none · visible: a second `make dev` applies nothing.
+17. [D] **The pieces,** each about 100 lines apart from tests, its failing test first:
+    1. `.gitignore` gets `.alchemy/` first (today `git check-ignore .alchemy/state/x` matches nothing, so the
+       state, with config values in plain text, would be committed); then resources, root, key and ports,
+       `make dev` with the repair, `make worktree` · test: `deployment/__tests__/deployment-ports.test.ts`
+       · visible: `git check-ignore .alchemy/state/x` prints the path; `make dev` prints the outputs.
+    2. Migrations through the RDS prop · test: none (no code of ours) · visible: a second `make dev` applies nothing.
     3. `QueueSender`'s transport, `queue-sender.layer.ts`, `pg-client.layer.ts` · test: `queue.sender.test.ts` · visible: `make test-unit`.
     4. The apps' `layer.ts` exports, the old wiring into their test support · test: the e2e as is · visible: `make test-e2e`.
-    5. `host/`, `api.runtime.ts`, the guard · test: a probe import of `@app-template/web` from `deployment/`, refused · visible: `/health`.
+    5. `platform/host.resource.ts`, `api.runtime.ts`, the guard · test: a probe import of `@app-template/web` from `deployment/`, refused · visible: `/health`.
     6. `worker.runtime.ts`, `queue-consumer.layer.ts`, `web.resource.ts` · test: an Alchemy SQS event
        through the worker's handler (the probe cast it, `probe/L1-1/src/worker.ts:28`) · visible: a reply in the web.
     7. Telemetry · test: a script that finds the message's trace by id in floci fails before the collector · visible: point 14's.
@@ -143,15 +147,22 @@ The questions of stops.md asked of this draft:
 
 - [Q:ai] Q1: floci has no MiniStack proxy to hand batches to `POST /events` (`deployment/local/index.ts:18-22`), so L2's
   worker reads its queues by `consumeQueueMessages`, and L3 keeps only `POST /events` and the e2e journey: redraw L3 so?
+  [A] yes, the worker reads its queues by `consumeQueueMessages` already in L2; the Map's L3 Goal is changed, the owner, 2026-11-29.
 - [Q:ai] Q2: migrations by (a) the RDS prop or (b) our migrator as an Action (point 13)?
+  [A] (a), migrations through the RDS `migrations` prop; our migrator and `make migrate` go, the owner, 2026-11-29.
 - [Q:ai] Q3: `deployment/host/` (mode 1's platform and entry), a folder Knowledge's layout lacks, or `platform/host.resource.ts` now?
+  [A] the host platform is `deployment/platform/host.resource.ts`, no `host/` folder, the owner, 2026-11-29.
 - [Q:ai] Q4: `web/web.resource.ts`, a `Command.Dev`, for the brief's `web/web.runtime.ts`, as mode 1's web runs no init?
+  [A] yes, the owner, 2026-11-29.
 - [Q:ai] Q5: the worker's init reads `ANTHROPIC_API_KEY`, which Alchemy binds at plan into the process's env and state
   (`alchemy/src/Platform.ts:572-577`): keep it in the gitignored local state until L5's `secrets` prop, or read it outside the init?
+  [A] add `.alchemy/` to `.gitignore` as the first piece of L2; how the worker reads `ANTHROPIC_API_KEY` is left for later (Later), the owner, 2026-11-29.
 - [Q:ai] Q6: `make up` and `make down` go (`alchemy dev` deploys and Ctrl-C stops); `dev-<app>` goes and
   `debug-<app>` becomes `make dev INSPECT=<app>`, which adds `--inspect` to that one `Command.Dev`?
+  [A] yes, the owner, 2026-11-29.
 - [Q:ai] Q7: the Postgres MCP reads `DATABASE_URL` from `.env.pulumi` (`.misc/claude/postgres-mcp.sh:8`): from a
   stack output (the password in the terminal), or out until L6?
+  [A] the Postgres MCP is off until L6, the owner, 2026-11-29.
 
 Decisions of decisions.md this draft reverses:
 
@@ -162,6 +173,7 @@ Decisions of decisions.md this draft reverses:
 - **Files in the data layer** and One kernel's naming rule: the bucket's and the queues' names become
   Alchemy's physical names per stage, which the bindings deliver, not `ResourceName.build(stage, name)`;
   a name is no longer known from the stage alone, and `ResourceName` serves only the e2e until L4.
+  [A] Accepted with their costs; decisions.md is rewritten in the commit of the first app import, the owner, 2026-11-29.
 - Not reversed, rewritten as facts: Independent apps (`deployment/aws`'s Lambda), Jobs as queue messages (`make up`);
   no decision holds Pulumi or MiniStack, whose reasons live in `docs/knowledge/aws.md › The local stand-in`.
 
@@ -352,3 +364,6 @@ Settled by the owner on 2026-11-29, during L1:
 - Upstream: on a failed apply `ALCHEMY_DEV_ONCE` waits forever, against its comment "Single-pass
   runs park nothing" — `repos/alchemy/packages/alchemy/src/Cli/exec.ts:235-240,259-260` — open
 - The probe worktree alchemy-move-L1-probe and its branch wt/alchemy-move-L1-probe go when L2 closes: `make reset` inside it, `git worktree remove --force`, `git branch -D` — the owner, 2026-11-29 — open
+- How the worker reads `ANTHROPIC_API_KEY` so it never lands in `.alchemy/state` (Alchemy records every `Config` read of a runtime's init, `repos/alchemy/packages/alchemy/src/Platform.ts:572-577`); ECS `secrets` in L5 — the owner, 2026-11-29 — open
+- A GitHub Actions workflow that runs the migrations of a chosen branch or main against a stage (the owner, 2026-11-29); with the RDS `migrations` prop that is a deploy of the database resource, e.g. `alchemy deploy --stage <s> --include <the Db's FQN>` (I assume, not run; `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:140-143`); belongs to roadmap ticket aws-deployment (9) — open
+- The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L6 — the owner, 2026-11-29 — open
