@@ -1057,8 +1057,9 @@ programs. Tried in the lab `alchemy-stack` (PR #95, `alchemy@2.0.0-beta.87`, flo
 `2.4.0-alchemy.3`), whose probe measured the numbers below; the rest was read in its source and
 docs on 2026-11-29, not run. The owner kept MiniStack and Pulumi for now: they give every item
 of the first list, and Alchemy gives each of them only with a workaround. This is the list to
-recheck on each Alchemy release (`npm view alchemy dist-tags`); each gap is worded so it can go
-upstream as an issue.
+recheck on each Alchemy release (`npm view alchemy dist-tags`; `2.0.0-beta.87` of 2026-11-12 is
+still the latest on 2026-11-29); each gap is worded so it can go upstream as an issue, and names
+the upstream issues found by `gh api search/issues` on 2026-11-29.
 
 - **What we have on MiniStack, and want from any stack:**
   1. **Local development:** `make up` starts the resources alone (database, bucket, queues,
@@ -1076,12 +1077,16 @@ upstream as an issue.
   1. **Bun on AWS.** Want the api and the worker on Bun. Now: a zip Lambda takes `nodejs22.x`
      or `nodejs24.x` alone (`aws/src/Lambda/Function.ts:420`); `AWS.ECS.Service` with `main`
      bundles onto `oven/bun:1`, but on Fargate, never at zero. Missing: a Bun runtime for
-     Lambda (customer-managed runtimes, PRs 3664 and 3668, unreleased in beta.87).
+     Lambda. Upstream (2026-11-29): PRs 3664 and 3668, merged on `main` on 2026-11-24 and in no
+     release yet, add customer-managed runtimes, on floci too, but `main`'s `runtime` still asks
+     for "Node.js and the Node.js runtime interface client"; no issue asks for Bun.
   2. **SQS to a host process.** Want the host worker fed by the queue, as MiniStack's
      `MINISTACK_LAMBDA_PROXY_URL` does. Now: floci delivers only to a function inside it; a
      worker must poll. `AWS.Server.SQSQueueEventSource` is that loop, but it needs Alchemy's
      `ServerHost`, which only its own hosts provide, so a host process writes its own loop.
      Missing: the poll loop as a layer any process can run, or a dev forwarder to a host URL.
+     Upstream: issue 3288 (open) proposes an `ExternalProcess` host, so a process Alchemy does not
+     deploy reads its bindings; it names webhooks, not a queue's poll loop.
   3. **Reload in the emulator.** Want an edit live in under a second. Now: a Lambda in floci
      2.1 to 2.6 s (measured), an ECS service about 6 s (Alchemy's own comment,
      `aws/src/ECS/FlociServiceProvider.ts`). Workaround: in development the processes run on
@@ -1092,13 +1097,18 @@ upstream as an issue.
      (`aws/src/Local/FlociServices.ts:60`, `aws/src/AuthProvider.ts:58`); `FlociConfig.port`
      exists but `alchemy dev` never passes it; trees are told apart by stage alone, and every
      database sits behind one host port 5432. Port 4566 is MiniStack's in the main tree.
-     Missing: the emulator's port and name per stack or stage.
+     Missing: the emulator's port and name per stack or stage. Upstream: no issue; issue 2724
+     notes that `ensureFloci`'s config "can't be reached from `AWS.providers()`", and issue 1478
+     (open) asks for one `alchemy dev` per stack and stage that a second run attaches to.
   5. **Lifetime and cleanup.** Want a tree's or a run's resources gone in one step and nothing
      left by a crash. Now: floci's state is in memory, a Docker restart drops every stage's
      (alchemy issue 2724, open); `alchemy destroy --stage` removes one stage, `destroyFloci()`
      or `alchemy unsafe nuke --local` every tree's at once; nothing reaps a crashed run's
      stage. Not checked: whether floci's own containers (an RDS instance's Postgres, an ECS
-     task) go with it, and what `alchemy dev` does when `.alchemy/` outlives floci's state.
+     task) go with it. When `.alchemy/` outlives floci's state, `alchemy dev` fails on the first
+     missing resource and reports the rest unchanged (issue 2724, open, with three proposed
+     fixes: persist floci's data, detect a wiped emulator, treat not-found as drift). No issue
+     asks for a reaper of a crashed run's stage.
   6. **E2e on Alchemy alone.** Want testcontainers gone, the suites on Alchemy's API. Now:
      `Test.make({ dev: true })` with `deploy` and `destroy` works per file, on the one shared
      floci; a file deploying the whole stack took 14.7 to 22.8 s against 4.0 s for both journey
@@ -1106,16 +1116,22 @@ upstream as an issue.
      ours, inside the RDS instance. A floci started by `ensureFloci` on another port is
      reachable by the SDK alone, not by Alchemy's providers. Not measured: `deploy` and
      `destroy` of a resources-only stack with its RDS instance, the number that decides it.
+     Upstream: issues 2118 and 3322 (`afterAll(destroy)` hanging, `ALCHEMY_DEV` false under
+     `Test.make`) are fixed; none asks for a stage per test or an emulator per run.
   7. **Telemetry locally.** Want the page of item 4 above. Now: floci emulates CloudWatch Logs
      alone (`aws/local-development` lists no X-Ray and no metrics) and has no web console; logs
      are read by `alchemy logs`. Workaround: the telemetry container as a dev-only
-     `Docker.Container`. Not checked: whether spans from a container in floci reach it.
+     `Docker.Container`, `Alchemy.Telemetry.layerOtlp` pointed at it. Not checked: whether spans
+     from a container in floci reach it. Upstream: issue 3058 (open) asks the same for
+     Cloudflare (a local OTLP exporter, or spans a test can read); none for AWS.
   8. **Met in the probe, each an issue of its own:** a cookie set by
      `HttpApiBuilder.securitySetCookie` is lost, as `fetch` runs without
      `HttpEffect.toHandled` (`alchemy/src/Http.ts:76`); floci's CloudFront refuses a Function
      URL as an origin (`BlockedOriginHostException`); `StaticSite`'s `dev.env` takes no
      `Output`; a function's default 128 MB kills the api with no log line; secrets sit in plain
-     text in a function's configuration (moved to SSM on `main`, PR 3741).
+     text in a function's configuration (moved to SSM by PR 3741, merged on `main` on
+     2026-11-24, unreleased). Upstream: issue 2197 (open) is floci's `Router` dropping all but the
+     last `Set-Cookie`, a second cookie gap; none of the others has an issue.
 - **The shape a move would take, once gaps 2, 4 and 5 close:** development with the resources in
   floci and the processes on the host, polling the queue; a local production of ECS services
   on Bun in floci, run as a slow smoke suite outside `make check`; the deploy of the same stack
