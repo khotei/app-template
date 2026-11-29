@@ -452,6 +452,28 @@ inspect alchemy-floci`) beside the tree's state. When the stamp differs, `make` 
 then the deploy; when it matches, the warm deploy (1.9 s). Mode 1 (`make dev`) does the same. Take
 that?
 
+[N:ai] L1 question 8 (`ALCHEMY_DEV_ONCE=1 alchemy dev` as mode 2's command) dropped on the owner's
+word of 2026-11-29: both local modes run plain `alchemy dev`, which holds the terminal and watches
+(Knowledge); its probe was stopped unanswered and its stack destroyed.
+
+[R] What does the watcher of `alchemy dev` watch, and what restarts on a change under Bun?
+
+[A:ai] The whole import graph of the stack, not the entry alone (a `researcher`, opus high, read
+only): under Bun the exec child records every `.[cm]?[jt]sx?` file it loads under the directory
+`alchemy dev` started from, outside `node_modules`
+(`repos/alchemy/packages/alchemy/src/Cli/exec.ts:196-203`,
+`packages/node-utils/src/watch/bun-import-tracker.ts:55-63`); a file counts once its sha256
+changes (`dependency-watcher.ts:94-116`). No option sets the watched paths: `--include` and
+`--exclude` pick resources (`Cli/commands/flags.ts:140-148`). On a change the exec child exits with
+code 75 and the supervisor starts a new one that plans and applies again (`exec.ts:208-218`,
+`Cli/commands/dev.ts:83-88,178-180`); a `Command.Dev` process lives in the sidecar, survives it
+and restarts only when its props' hash changes (`Command/Dev.ts:64-66`,
+`Local/LocalProvider.ts:234-237`). An ECS service built from `main` has its own `Bundle.watch` and
+rebuilds its image on an edit of its module graph (`aws/src/Local/ImageSourceTrigger.ts:27-31,44-72`).
+So once `deployment/` imports `apps/api`, an edit there replans the stack in mode 1 and rebuilds
+the image in mode 2. Not run; upstream issue 3565 (open) reports resources marked `update` on each
+reload: https://github.com/alchemy-run/alchemy/issues/3565
+
 ### Output
 
 ## Knowledge
@@ -490,6 +512,8 @@ Settled by the owner on 2026-11-29, during L1:
   the tree's creation gives `WORKTREE_N` once, with today's check that no other tree holds it; the
   stack derives every port, name, database and address from `WORKTREE_N` and its stage, which
   `make` passes as `--stage`.
+- **Both local modes run plain `alchemy dev`:** it holds the terminal, prints the logs and
+  watches; no `ALCHEMY_DEV_ONCE`, local prod included.
 
 ## Later
 
@@ -603,4 +627,12 @@ Settled by the owner on 2026-11-29, during L1:
   their queues go) were not run — `probe/L1-1/alchemy.run.ts` — open
 - An upstream proposal: a documented `--once` (or `--no-watch`) for `alchemy dev`; today
   `DevOptions` has no such flag and only the undocumented `ALCHEMY_DEV_ONCE` ends the run after one
-  pass — `repos/alchemy/packages/alchemy/src/Cli/DevOptions.ts:4-11`, `Cli/exec.ts:65-69` — open
+  pass; no step of ours needs it since both local modes watch (Knowledge) —
+  `repos/alchemy/packages/alchemy/src/Cli/DevOptions.ts:4-11`, `Cli/exec.ts:65-69` — open
+- A failed apply keeps `alchemy dev` alive ("keeping dev alive so healthy resources keep
+  serving"), so a script that waits for the stack (L5's smoke run, L6's play) must stop on
+  `run failed` in the log, not on the process's exit: L1 question 1 waited 300 s twice so —
+  `repos/alchemy/packages/alchemy/src/Cli/exec.ts:97-101`, `probe/L1-1/run.sh:20-21` — open
+- Mode 1's edit loop: an edit of `apps/api` restarts its `bun --watch` process and replans the
+  stack, which imports it; time both, and whether `Command.Dev` stays a noop, by a run —
+  `repos/alchemy/packages/alchemy/src/Cli/exec.ts:196-218` — open
