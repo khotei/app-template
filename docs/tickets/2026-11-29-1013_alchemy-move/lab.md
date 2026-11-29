@@ -40,6 +40,16 @@ The owner's: the questions and their order are the brief's L1 list.
 
 ### Notes
 
+[N:ai] The owner leans to variant A for mode 1 (2026-11-29). Variant A is the Custom Runtime
+pattern applied to a host process, on public surfaces: `createHostRuntimeContext` from
+`alchemy/Runtime/Process` (the guide's own reference, `website/src/content/docs/infrastructure-as-effects/custom-runtime.mdx:27,137`),
+`stackFromEnv` and `runProcess` from `alchemy/Runtime/Bootstrap` (an explicit package export,
+`repos/alchemy/packages/alchemy/package.json:43`; `Runtime/Bootstrap.ts:64,97`), and the
+`__ALCHEMY_RUNTIME__` define the guide names (`custom-runtime.mdx:268-272`). No platform in
+the vendored tree runs a host process with a runtime context: every `Platform(...)` is a cloud
+or container host (`git grep 'Platform("' packages/*/src`); `Command.Dev` gives none on purpose
+(`packages/integration-tests/test/AWS/LocalDataPlane.test.ts:9-30`).
+
 ### Output
 
 ## Knowledge
