@@ -3,7 +3,11 @@ import { Platform } from 'alchemy'
 import type { Main, Platform as PlatformOf, PlatformProps } from 'alchemy/Platform'
 import * as Provider from 'alchemy/Provider'
 import type { Resource } from 'alchemy/Resource'
-import { createHostRuntimeContext, type HostRuntimeContext } from 'alchemy/Runtime/Process'
+import {
+  createHostRuntimeContext,
+  type HostRuntimeContext,
+  ServerHost,
+} from 'alchemy/Runtime/Process'
 import { Stack } from 'alchemy/Stack'
 import { Effect, Layer } from 'effect'
 
@@ -74,3 +78,18 @@ export const provideForProcess =
   <ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) =>
   <A, E, R>(init: Effect.Effect<A, E, R>) =>
     Layer.build(layer).pipe(Effect.flatMap((context) => Effect.provideContext(init, context)))
+
+/**
+ * Logs `<name> started` once the process runs, never at the deploy, which runs the init too, and
+ * `<name> stopped` when another runner of the process fails and ends the rest. Ctrl-C kills the
+ * process with no finalizer, as Alchemy's bootstrap handles no signal.
+ */
+export const logLifecycle = Effect.fnUntraced(function* (name: string) {
+  const host = yield* ServerHost
+  yield* host.run(
+    Effect.logInfo(`${name} started`).pipe(
+      Effect.andThen(Effect.never),
+      Effect.ensuring(Effect.logInfo(`${name} stopped`)),
+    ),
+  )
+})

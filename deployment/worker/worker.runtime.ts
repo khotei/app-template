@@ -6,7 +6,7 @@ import { Db, PostgresRepositories } from '@app-template/kernel/data'
 import { Transaction } from '@app-template/packages/db'
 import { WorkerAssistant, WorkerHandlers } from '@app-template/worker'
 
-import { HostProcess, provideForProcess } from '#deployment/platform/host.resource'
+import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platform/host.resource'
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
 import {
@@ -21,6 +21,7 @@ export class WorkerProcess extends HostProcess<WorkerProcess>()('worker') {}
 export const WorkerRuntime = WorkerProcess.make(
   {},
   Effect.gen(function* () {
+    yield* logLifecycle('worker')
     const handlers = yield* WorkerHandlers
 
     yield* pipe(
