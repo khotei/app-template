@@ -404,9 +404,8 @@ Settled by the owner on 2026-11-29, during L1:
 - How the worker reads `ANTHROPIC_API_KEY` so it never lands in `.alchemy/state` (Alchemy records every `Config` read of a runtime's init, `repos/alchemy/packages/alchemy/src/Platform.ts:572-577`); ECS `secrets` in L5 — the owner, 2026-11-29 — open
 - A GitHub Actions workflow that runs the migrations of a chosen branch or main against a stage (the owner, 2026-11-29); with the RDS `migrations` prop that is a deploy of the database resource, e.g. `alchemy deploy --stage <s> --include <the Db's FQN>` (I assume, not run; `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:140-143`); belongs to roadmap ticket aws-deployment (9) — open
 - The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L6 — the owner, 2026-11-29 — open
-- A stage on AWS must not keep two local-only props: the database's `publiclyAccessible: true` and the
-  bucket's `forceDestroy: true` (a destroy would empty it); the branch by `APP_COMPUTE` in L5, or by stage —
-  `deployment/postgres/postgres.resource.ts:15`, `deployment/s3/s3.resource.ts:9` — open
+- A stage on AWS must not keep the bucket's local-only `forceDestroy: true` (a destroy would empty
+  it); the branch by `APP_COMPUTE` in L5, or by stage — `deployment/s3/s3.resource.ts:9` — open
 - Any Alchemy run without the Makefile's `ALCHEMY_FLOCI_IMAGE` (a bare CLI call, another tree on an older
   Makefile, L4's test harness) recreates the shared `alchemy-floci` on the pinned `alchemy.3` image and every
   stage loses its resources, as a bare `alchemy drift` did in L2 —
