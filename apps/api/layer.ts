@@ -1,3 +1,4 @@
+import { BunCrypto } from '@effect/platform-bun'
 import { Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
@@ -11,6 +12,8 @@ import {
 } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
+import { Db, PostgresRepositories } from '@app-template/kernel/data'
+import { Transaction } from '@app-template/packages/db'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
@@ -29,7 +32,7 @@ const ApiServices = Layer.mergeAll(
 
 /**
  * The api's routes with the services their handlers read, over the repositories, the transaction,
- * the queue's sender and the crypto its process provides. A handler group yields its services
+ * the queue's sender and the crypto its root provides. A handler group yields its services
  * when it is built, a use case a handler calls reads its own per request, so both get them.
  */
 export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
@@ -37,4 +40,13 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
   HttpRouter.provideRequest(ApiServices),
   Layer.provide(ApiServices),
+)
+
+/**
+ * The api's routes over Postgres's repositories, the transaction and Bun's crypto, leaving the
+ * leaves to its root: the database's client, the queue's sender and the HTTP platform.
+ */
+export const ApiApp = ApiRoutes.pipe(
+  Layer.provide([PostgresRepositories, Transaction.layer, BunCrypto.layer]),
+  Layer.provide(Db.layer),
 )

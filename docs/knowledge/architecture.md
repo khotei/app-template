@@ -196,7 +196,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the web's dev server, a `Command.Dev` | `deployment/web/web.resource.ts` | `WebDev` |
 | the tree's host ports, from `WORKTREE_N` | `deployment/deployment-ports.ts` | `buildPorts` |
 | an app contract's layer over Alchemy's bindings, which grant the process what it calls; the queues' receive loop | `deployment/queue/queue-sender.layer.ts`, `deployment/postgres/pg-client.layer.ts`; `deployment/queue/queue-consumer.layer.ts` | `QueueSenderFromBindings`, an `SQS.SendMessage` binding per queue under `QueueSender.make`; `PgClientFromBindings`, Alchemy's `SQL.PostgresLayer` over `RDS.Connect`; `QueueEventSourceFromBindings`, Alchemy's loop, and `buildMessagesHandler`, a queue's handler on its batches |
-| what a process runs, its stores and clients left to its runtime | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerHandlers`, each queue's handler by the queue's name, with the services its jobs read; `WorkerAssistant`, the assistant over Anthropic's client |
+| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a runtime and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerHandlers`, each queue's handler by the queue's name, with the services its jobs read; `WorkerAssistant`, the assistant over Anthropic's client |
 | browser feature | `apps/web/features/health/health-panel.ts` | `renderHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
@@ -280,9 +280,10 @@ imports need.
    `Set`), `<entity>.repository.ts` (`<Name>Repository` over `Db`), and an `index.ts`, re-exported
    by `kernel/data/index.ts`; the table in `kernel/data/relations.ts` when a relational query
    reads or nests it ([database.md › Repositories](database.md#repositories)); the repository's
-   layer in `PostgresRepositories` (`kernel/data/postgres-repositories.ts`), which both processes
-   provide; the one `init` migration regenerated ([database.md](database.md#migrations)). What a
-   table and an entity may import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md).
+   layer in `PostgresRepositories` (`kernel/data/postgres-repositories.ts`), which both apps'
+   layers provide (`ApiApp`, `WorkerApp`); the one `init` migration regenerated
+   ([database.md](database.md#migrations)). What a table and an entity may import and declare:
+   [kernel/CLAUDE.md](../../kernel/CLAUDE.md).
    Ownership is a field of the `<Name>EntityWhere` the reads take, so a record of another owner
    reads as absent, never a check after the read. Test the repository on `DbTest`, every guard
    the database adds included; the unit tests above it mock it

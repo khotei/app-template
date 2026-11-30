@@ -1,12 +1,9 @@
-import { BunCrypto } from '@effect/platform-bun'
 import * as Http from 'alchemy/Http'
 import { Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
-import { ApiRoutes } from '@app-template/api'
+import { ApiApp } from '@app-template/api'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
 
 import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platform/host.resource'
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
@@ -20,19 +17,17 @@ export const ApiRuntime = ApiProcess.make(
   {},
   Effect.gen(function* () {
     yield* logLifecycle('api')
-    const routes = yield* HttpRouter.toHttpEffect(ApiRoutes.pipe(Layer.provide(Http.Platform)))
+    const routes = yield* HttpRouter.toHttpEffect(ApiApp.pipe(Layer.provide(Http.Platform)))
     // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
     return { fetch: HttpMiddleware.logger(routes) }
   }).pipe(
     provideForProcess(
       Layer.mergeAll(
+        PgClientFromBindings,
         QueueSenderFromBindings,
-        Transaction.layer,
-        PostgresRepositories,
-        BunCrypto.layer,
         MinimumLogLevelFromConfig,
         layerTelemetry('api'),
-      ).pipe(Layer.provide(Db.layer), Layer.provide(PgClientFromBindings)),
+      ),
     ),
   ),
 )

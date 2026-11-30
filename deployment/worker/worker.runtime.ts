@@ -2,9 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 import { Effect, Layer, pipe, Record } from 'effect'
 
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
-import { WorkerAssistant, WorkerHandlers } from '@app-template/worker'
+import { WorkerApp, WorkerAssistant, WorkerHandlers } from '@app-template/worker'
 
 import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platform/host.resource'
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
@@ -34,15 +32,16 @@ export const WorkerRuntime = WorkerProcess.make(
       ),
     )
   }).pipe(
+    // Built over the leaves, so the context its handlers keep holds the telemetry and log level.
+    provideForProcess(WorkerApp),
     provideForProcess(
       Layer.mergeAll(
-        PostgresRepositories,
-        Transaction.layer,
+        PgClientFromBindings,
         WorkerAssistant,
         QueueEventSourceFromBindings,
         MinimumLogLevelFromConfig,
         layerTelemetry('worker'),
-      ).pipe(Layer.provide(Db.layer), Layer.provide(PgClientFromBindings)),
+      ),
     ),
   ),
 )

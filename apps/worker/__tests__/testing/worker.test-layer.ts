@@ -4,12 +4,10 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { awsConfig, MinimumLogLevelFromConfig, workerPort } from '@app-template/kernel/config'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
 import { PgClientFromConfig } from '@app-template/kernel/postgres'
 import { QueueConsumer, SqsEvent } from '@app-template/packages/aws/queue'
-import { Transaction } from '@app-template/packages/db'
 
-import { WorkerHandlers } from '#worker/layer'
+import { WorkerApp, WorkerHandlers } from '#worker/layer'
 
 /**
  * `POST /events`: the batch MiniStack's SQS mapping hands the worker, run by the handler of the
@@ -52,8 +50,7 @@ const BunHttpServerFromConfig = workerPort.pipe(
  * which the e2e stand scripts, for the e2e journey that runs it beside the api.
  */
 export const WorkerProcess = HttpRouter.serve(WorkerEvents).pipe(
-  Layer.provide([PostgresRepositories, Transaction.layer]),
-  Layer.provide(Db.layer),
+  Layer.provide(WorkerApp),
   Layer.provide(PgClientFromConfig),
   Layer.provide(BunHttpServerFromConfig),
   Layer.provide(MinimumLogLevelFromConfig),

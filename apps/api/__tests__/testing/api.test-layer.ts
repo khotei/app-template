@@ -9,19 +9,16 @@ import { QueueSenderFromConfig } from '@app-template/kernel/aws'
 import { apiPort, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import {
   ChatRepository,
-  Db,
   MessageRepository,
-  PostgresRepositories,
   RunRepository,
   UserRepository,
 } from '@app-template/kernel/data'
 import { PgClientFromConfig } from '@app-template/kernel/postgres'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { Transaction } from '@app-template/packages/db'
 import { TransactionTest } from '@app-template/packages/db/testing'
 import { epoch } from '@app-template/packages/testing'
 
-import { ApiRoutes } from '#api/layer'
+import { ApiApp, ApiRoutes } from '#api/layer'
 
 const BunHttpServerFromConfig = apiPort.pipe(
   Effect.map((port) => BunHttpServer.layer({ port })),
@@ -32,12 +29,8 @@ const BunHttpServerFromConfig = apiPort.pipe(
  * The api served on its configured port over the clients its config builds, for the e2e journey
  * that runs it beside the worker.
  */
-export const ApiLayer = HttpRouter.serve(ApiRoutes).pipe(
-  Layer.provide([QueueSenderFromConfig, Transaction.layer]),
-  Layer.provide(PostgresRepositories),
-  Layer.provide(Db.layer),
-  Layer.provide(PgClientFromConfig),
-  Layer.provide([BunHttpServerFromConfig, BunCrypto.layer]),
+export const ApiLayer = HttpRouter.serve(ApiApp).pipe(
+  Layer.provide([QueueSenderFromConfig, PgClientFromConfig, BunHttpServerFromConfig]),
   Layer.provide(MinimumLogLevelFromConfig),
 )
 

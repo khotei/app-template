@@ -67,6 +67,7 @@ describe('WorkerHandlers', () => {
         ),
         logger,
       )
+      const handlersLayer = WorkerHandlers.layer.pipe(Layer.provide(stores))
       return Effect.gen(function* () {
         const handlers = yield* WorkerHandlers
         const record = buildRecord(queue, { chatId, userId: owner, messageId: firstMessage.id })
@@ -80,7 +81,7 @@ describe('WorkerHandlers', () => {
         )
         assert.deepInclude(reads[0]?.[1], where)
         assert.isFalse(Arr.some(logs, ([, message]) => message === 'queue message failed'))
-      }).pipe(Effect.provide(stores))
+      }).pipe(Effect.provide(handlersLayer))
     },
   )
 })
