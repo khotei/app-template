@@ -28,7 +28,7 @@ export const Inspect = Config.Literals(['api', 'worker', 'web'], 'INSPECT').pipe
  * The processes' settings, which an init binds to its process. They win over the CLI's own
  * environment, where Alchemy sets `NODE_ENV=production` on itself.
  */
-const settings = ConfigProvider.fromUnknown({
+const processConfig = ConfigProvider.fromUnknown({
   NODE_ENV: 'development',
   LOG_LEVEL: 'Info',
   LLM_REPLY_MODEL: 'claude-sonnet-5-5',
@@ -36,9 +36,9 @@ const settings = ConfigProvider.fromUnknown({
   LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
 })
 
-/** The apps' processes, whose inits read the settings, as the root does for the web's. */
+/** The apps' processes, whose inits read `processConfig`, as the root does for the web's. */
 const Runtimes = Layer.mergeAll(ApiRuntime, WorkerRuntime).pipe(
-  Layer.provideMerge(ConfigProvider.layerAdd(settings, { asPrimary: true })),
+  Layer.provideMerge(ConfigProvider.layerAdd(processConfig, { asPrimary: true })),
 )
 
 export default Alchemy.Stack(
