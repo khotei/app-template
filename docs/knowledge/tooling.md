@@ -142,16 +142,18 @@ Which suite runs where:
   and Ctrl-C stops; the api's and the web's ports come from `WORKTREE_N` ([Worktrees](#worktrees)).
   The web server proxies `/api/*` to the api's port, so the browser stays same-origin and the api
   needs no CORS.
-- **Debugging.** `make dev INSPECT=<app>` (`api`, `worker` or `web`) starts that one process under
-  Bun's inspector, which prints a block:
+- **Debugging.** `make dev INSPECT=<app>` (`api`, `worker` or `web`), a comma list
+  (`INSPECT=api,worker`) or `INSPECT=all` starts those processes under Bun's inspector, each on a
+  port of its own, `6500 + 10N` for the api, `6501 + 10N` for the worker and `6502 + 10N` for the
+  web, so apps and trees never share one. Each prints a block:
 
   ```text
   Inspect in browser:
-    https://debug.bun.sh/#localhost:6499/<session>
+    https://debug.bun.sh/#localhost:6500/<session>
   ```
 
   Open the link to get breakpoints, the console and profiling. Editors attach to the
-  `ws://localhost:6499/<session>` address printed under it. The process keeps its reload mode.
+  `ws://localhost:<port>/<session>` address printed under it. The process keeps its reload mode.
 
 ### `--hot` vs `--watch`, and why there is no `--dev`
 

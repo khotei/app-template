@@ -182,7 +182,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug one process | `make dev`, `make dev INSPECT=api` (or `worker`, `web`) | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its processes | `make dev`, `make dev INSPECT=api` (or `worker`, `web`, a comma list, `all`) | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |

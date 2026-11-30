@@ -433,8 +433,6 @@ Settled by the owner on 2026-11-29, during L1:
 - The main tree's `.env` needs `WORKTREE_N=0` by hand before its `make dev`, as `make worktree`
   writes only a worktree's, and `make setup` leaves an existing `.env` alone, so after the merge the
   main tree breaks on `make dev`; to settle before the PR merges — `kernel/config/config.ts:10` — open
-- `make dev INSPECT=<app>` starts Bun's inspector on its fixed port 6499, so two trees inspecting at
-  once collide; `--inspect=<port>` from `WORKTREE_N` if it bites — `deployment/alchemy.run.ts:48` — open
 - Alchemy's receive loop traces each long-poll and delete of every queue as a trace of its own, so
   X-Ray and floci-ui fill with poll traces (57 listed after a few minutes of `make dev`); drop them
   in the collector or ask upstream — `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:35-110`,

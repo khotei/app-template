@@ -2,7 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 import * as Docker from '@alchemy.run/docker'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
-import { Config, ConfigProvider, Effect, Layer, Option, Record } from 'effect'
+import { Array as Arr, Config, ConfigProvider, Effect, Layer, Option, Record, Schema } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { nodeEnv, worktreeN } from '@app-template/kernel/config'
@@ -21,8 +21,14 @@ import { WorkerProcess, WorkerRuntime } from '#deployment/worker/worker.runtime'
 /** Where the processes run: `host`, as processes on this machine under `alchemy dev`. */
 export const AppCompute = Config.Literals(['host'], 'APP_COMPUTE')
 
-/** The app whose process starts under Bun's inspector: `make dev INSPECT=<app>`. */
-export const Inspect = Config.Literals(['api', 'worker', 'web'], 'INSPECT').pipe(Config.option)
+/**
+ * The apps whose processes start under Bun's inspector, each on its own port:
+ * `make dev INSPECT=<app>`, a comma list (`INSPECT=api,worker`) or `INSPECT=all`.
+ */
+export const Inspect = Config.Array(
+  Schema.Literals(['api', 'worker', 'web', 'all']),
+  'INSPECT',
+).pipe(Config.option)
 
 /**
  * The processes' settings, which an init binds to its process. They win over the CLI's own
@@ -56,7 +62,10 @@ export default Alchemy.Stack(
     yield* AppCompute
     const ports = buildPorts(yield* worktreeN)
     const inspect = yield* Inspect
-    const bunFor = (app: string) => (Option.contains(inspect, app) ? 'bun --inspect' : 'bun')
+    const bunFor = (app: keyof typeof ports.inspect) =>
+      Option.exists(inspect, (apps) => Arr.contains(apps, app) || Arr.contains(apps, 'all'))
+        ? `bun --inspect=localhost:${ports.inspect[app]}`
+        : 'bun'
 
     const queues = yield* Effect.all(Queues)
     const attachments = yield* Attachments

@@ -67,8 +67,9 @@ DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 
 # A floci restart loses every resource the state still holds; the repair recreates them before
 # the deploy, until Alchemy's PR 2822 ships.
-# INSPECT=<app> starts that one process under Bun's inspector.
-dev: ## Deploy the dev stack into floci, run api, worker and web here and watch them: [INSPECT=<app>]
+# INSPECT=<app>, a comma list (api,worker) or all starts those processes under Bun's inspector,
+# each on its own port of the tree (docs/knowledge/tooling.md › Run and debug).
+dev: ## Deploy the dev stack into floci, run api, worker and web here and watch them: [INSPECT=<app>,…|all]
 	cd deployment && $(ALCHEMY_ENV) $(if $(INSPECT),INSPECT=$(INSPECT)) && \
 		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) --env-file ../.env && \
 		$(ALCHEMY) dev --stage $(DEV_STAGE) --env-file ../.env
