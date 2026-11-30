@@ -227,17 +227,20 @@ Today the whole `test-e2e` run takes 19.0 s in CI, containers included (run 4623
     - `Collector` and `FlociUi` move into the branch, because they take the tree's ports (`alchemy.run.ts:74-75`).
     - The stage's queues and bucket go unused.
     - `migrations` on `app_template` fail after a regenerated `init` until `make reset`.
+- [A] (a), 2026-11-30: "create different stack is good idea. maybe for e2e remove everything what we don't use. like floci ui we don't care about during tests." `E2eStack` holds the RDS instance alone: no collector, no floci-ui, no processes, no queues or bucket (each test makes its own).
 - [Q:ai] Q2: **What happens to the template after a regenerated `init`?** I assume drizzle replays a newer `init` onto the existing tables.
   - (a) **Rebuild it on every run** (recommended): `ALTER DATABASE … IS_TEMPLATE false`, then `DROP … WITH (FORCE)`. Postgres refuses to drop a template database, and the setup marks it as one (`e2e.test-setup.ts:32`).
     - Gains: two statements added to today's code, and the template is never stale. It costs about 0.3 s per run (I assume).
     - Cost: the intent called the template persistent; here only the instance persists, not the template's content.
   - (b) Keep it, and rebuild it only when a hash of `kernel/data/migrations` differs from its `COMMENT`.
     - Cost: a marker and about 10 lines of code.
+- [A] (a), 2026-11-30: "I don't care about template database or not." The test stage stays up between runs (a warm deploy is a no-op), only each test's database and queues go at its end, and the setup rebuilds `e2e_template` on every run, so a regenerated `init` (a new `<timestamp>_init` folder, `database.md:360-364`) never meets the old tables.
 
 - [Q:ai] Q3: **CI speed.** Today's job takes 1m41s, `test-e2e` 19.0 s of it (run 46234741757). The new e2e pulls floci `-jvm` (416 MB) and `postgres:18-alpine` (120 MB, floci's RDS container) on every run (`docker manifest inspect -v`). Options, each its own change:
   - (a) **The e2e as its own job, parallel to the other gates** (recommended): `make check` keeps running without it, so a red e2e no longer waits behind lint and types. Cost: a second job installs Bun again (cache, 7 s restore + 21 s install).
   - (b) **In that job, start floci and pull `postgres:18-alpine` in the background right after checkout, with `ALCHEMY_FLOCI_EXTERNAL=1`** (recommended): both pulls overlap `bun install`, and the harness never creates or recreates floci (`Floci.ts:460-475`). Cost: a wait-for-health line before the tests.
   - (c) Rejected by the research: caching images with `docker save`/`load` (slower than a pull in the reports found), caching `.alchemy` state (a fresh floci has none of its resources; secrets in the cache), service containers (pulled before any step, so they overlap nothing).
+- [A] (a), 2026-11-30: "ci should run parallel, everything which could be should be runned in parallel." (b) and image caching wait for the research on how other teams speed up such CI (the owner: "why we need to download images if we will cache it").
 
 The stops.md questions:
 
