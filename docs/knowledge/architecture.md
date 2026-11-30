@@ -154,7 +154,7 @@ import { buildApiChat } from '#api/chat/chat.mapper'          // this part
   (`@app-template/application/<module>/contract`), each with its test support's entries
   ([tooling.md › Tests](tooling.md#tests)). An entry only re-exports what other parts import,
   never what loads code they do not run (a process's entry, the migration runner,
-  testcontainers), so e2e support sits behind an entry of its own.
+  Alchemy's test harness), so e2e support sits behind an entry of its own.
 - **`#<part>/<path>`** reaches a file of the same part, through the `imports` map in its
   workspace's `package.json` (`"#chat/*": "./chat/*.ts"`, `"#api/*": "./*.ts"`); a kernel part,
   a package or a module reaches another through that one's entry, never its files. Each layer
@@ -203,7 +203,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's containers), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
 | test fake: the double of one service, port or leaf, a stateful one returning its handle with its layer | `application/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/db/__tests__/testing/transaction.test-fake.ts` | `recordChatAssistant()`; `TransactionTest` |
 | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's containers | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/db.test-layer.ts` | `layerChatTest(…)`; `DbTest` |
-| test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `deployment/__tests__/testing/e2e/e2e.test-setup.ts`; `kernel/data/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
+| test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `deployment/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The

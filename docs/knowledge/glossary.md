@@ -407,7 +407,7 @@ sender, the files), needing no process outside the test runner.
 _Avoid_: Fast test, isolated test, mock test
 
 **E2E test**:
-A test over the containers its test run starts (Postgres, MiniStack).
+A test over the test stage its run deploys into floci (Postgres) and floci's SQS and S3.
 _Avoid_: Integration test, system test, functional test
 
 **Leaf**:

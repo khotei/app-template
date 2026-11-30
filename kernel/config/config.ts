@@ -5,7 +5,7 @@ export const databaseUrl = Config.Redacted('DATABASE_URL')
 /** The tree's number, the main tree's 0, from which the dev stack derives its host ports. */
 export const worktreeN = Config.Int('WORKTREE_N')
 
-/** `endpoint` is set for MiniStack and absent on AWS; credentials stay with the SDK's own chain. */
+/** `endpoint` is set for floci and absent on AWS; credentials stay with the SDK's own chain. */
 export const awsConfig = Config.all({
   region: Config.String('AWS_REGION'),
   endpoint: Config.option(Config.URL('AWS_ENDPOINT_URL')),

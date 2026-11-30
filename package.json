@@ -25,7 +25,6 @@
     },
     "runtime": {
       "@types/bun": "1.4.5",
-      "testcontainers": "12.2.2",
       "type-fest": "6.0.3"
     },
     "typescript": {

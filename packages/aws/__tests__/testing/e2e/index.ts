@@ -1,2 +1,3 @@
 export { S3ClientTest, SqsClientTest } from '#testing/aws/e2e/aws.test-layer'
-export { generateStage, ministackRegion } from '#testing/aws/e2e/aws.test-util'
+export { e2eRegion, generateStage } from '#testing/aws/e2e/aws.test-util'
+export { deleteBucket } from '#testing/aws/e2e/bucket.test-util'

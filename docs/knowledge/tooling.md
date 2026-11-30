@@ -67,7 +67,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
   A unit test mocks each repository it calls with `Layer.mock`, in the test; the fake
   `FileRepositoryTest` lives in `kernel/data/__tests__/testing/`, and a module's fakes of its
   leaves ([which](../../application/CLAUDE.md)) in that module's. The shared `packages/testing`
-  holds only the support several parts use; a package's own (its Postgres or MiniStack clients)
+  holds only the support several parts use; a package's own (its Postgres or SQS and S3 clients)
   lives in that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
   the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
@@ -80,7 +80,7 @@ Which suite runs where:
 | Ring | Suite | Runs on |
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, the kernel's `FileRepositoryTest` (`@app-template/kernel/data/testing`), a module's fakes of its leaves (`@app-template/application/<module>/testing`), `TransactionTest` |
-| data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or MiniStack (`AwsTest`), in entities |
+| data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's containers; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's handlers (`WorkerHandlers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
@@ -98,12 +98,12 @@ Which suite runs where:
   shared `exclude` (`repos/**` and `.claude/worktrees/**` added to the default) and `sequence`
   itself, and the root sets no `globalSetup`, so a unit-test run starts no container. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
-- **One Postgres instance and one MiniStack per e2e run, a database and a stage per test.** The
-  e2e run has two `globalSetup`s. `deployment/`'s deploys the tree's test stage
+- **One Postgres instance and one floci per e2e run, a database and a stage per test.** The
+  e2e run's `globalSetup`, `deployment/`'s, deploys the tree's test stage
   (`deployment/alchemy.e2e.ts`, a Postgres instance alone) into floci through Alchemy's test
   harness, rebuilds a migrated template database on it each run and provides the master user's
-  URL; the stage stays up between runs, and `make test-e2e` first repairs it as `make dev` repairs
-  its own. The data layer's starts MiniStack. Each test provides `PgClientTest` from
+  URL and floci's endpoint; the stage stays up between runs, and `make test-e2e` first repairs it
+  as `make dev` repairs its own. Each test provides `PgClientTest` from
   `@app-template/packages/db/testing/e2e`, a fresh database copied from the template, and a test
   on S3 or SQS `AwsTest` from the kernel's `aws` e2e support, a stage of its own
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests

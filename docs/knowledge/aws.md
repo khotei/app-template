@@ -65,9 +65,9 @@ processes. In the e2e, physical names are `ResourceName.build(stage, name)`:
 `make dev` declares the inventory on the stack (`deployment/queue/queue.resource.ts`,
 `deployment/s3/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create each
 test's stage with `provision(resources, stage)` from the e2e support of
-`kernel/aws`, in milliseconds and on the e2e run's MiniStack: the provisioner names each resource by
+`kernel/aws`, in milliseconds and on floci: the provisioner names each resource by
 `ResourceName.build`. It creates the buckets and the queues, without the lifecycle rules
-(MiniStack never runs them), and is idempotent: `CreateBucket` on a bucket the account holds and
+(none would run in a test's life), and is idempotent: `CreateBucket` on a bucket the account holds and
 `CreateQueue` on an identical queue both succeed. `CreateQueue` compares a repeated
 `RedrivePolicy` as a string, so its JSON is built with a fixed key order. A queue whose
 `maxReceiveCount` changed in the inventory fails with `QueueNameExists`, because SQS never updates
@@ -153,14 +153,16 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
 
 ## Tests on Docker
 
-The e2e run's one MiniStack, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
+The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
 `AwsTest` gives each test a stage of its own (`e2e` and eight hex digits),
 provisions the inventory's bucket and queues under it and provides a `ConfigProvider` naming the
 region, the endpoint and that stage, so the kernel's clients build their names as in production; it
 publishes the SDK clients too, which the kernel's `*FromConfig` layers keep closed, and the
 stage's `S3Bucket`. The `s3` suite creates one bucket, named as a stage is, for its
-`S3Bucket`. Nothing cleans a stage up: the container goes with the e2e run.
+`S3Bucket`. floci, which every tree shares, outlives the run, so each stage goes with its test:
+`AwsTest` deletes its queues and its emptied bucket when the test's scope closes, and the `s3`
+suite its bucket when its block ends.
 
-MiniStack differs from AWS in what it never does: lifecycle rules never run, and the 5 MiB minimum
-part size is not enforced. What depends on those is checked on real AWS in the deploy ticket; on
-MiniStack, the `s3` suite's part counts (`TotalPartsCount`) prove where an upload cuts its parts.
+The e2e never sees a lifecycle rule run, and whether floci enforces the 5 MiB minimum part size
+is unchecked. What depends on those is checked on real AWS in the deploy ticket; on floci, the
+`s3` suite's part counts (`TotalPartsCount`) prove where an upload cuts its parts.

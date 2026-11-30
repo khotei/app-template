@@ -31,7 +31,6 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
-    "testcontainers": "catalog:runtime",
     "vitest": "catalog:tools"
   }
 }

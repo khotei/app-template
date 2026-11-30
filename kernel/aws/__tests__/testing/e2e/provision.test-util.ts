@@ -3,6 +3,7 @@ import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, pipe, Record as Rec } from 'effect'
 
 import type { Resources } from '@app-template/packages/aws'
+import { deleteBucket } from '@app-template/packages/aws/testing/e2e'
 
 import { ResourceName } from '#kernel/aws/resources/resources-naming'
 
@@ -64,4 +65,35 @@ export const provision = Effect.fn('provision')(({ buckets, queues }: Resources,
   Effect.all([provisionBuckets(buckets, stage), provisionQueues(queues, stage)], {
     discard: true,
   }),
+)
+
+const deprovisionBucket = (stage: string) => (bucket: BucketResource) =>
+  deleteBucket(ResourceName.build(stage, bucket.name))
+
+const deleteQueue = Effect.fnUntraced(function* (name: string) {
+  const sqs = yield* SQSService
+  const { QueueUrl } = yield* sqs.getQueueUrl({ QueueName: name })
+  yield* sqs.deleteQueue({ QueueUrl })
+})
+
+const deprovisionQueuePair = (stage: string) => (queue: QueueResource) => {
+  const name = ResourceName.build(stage, queue.name)
+  return Effect.forEach([name, ResourceName.buildDeadLetter(name)], deleteQueue, {
+    discard: true,
+  })
+}
+
+/**
+ * Deletes what `provision` made for `stage`, each bucket with its objects: floci outlives the
+ * run, so a stage left behind stays in it.
+ */
+export const deprovision = Effect.fn('deprovision')(
+  ({ buckets, queues }: Resources, stage: string) =>
+    Effect.all(
+      [
+        pipe(buckets, Rec.values, Effect.forEach(deprovisionBucket(stage), { discard: true })),
+        pipe(queues, Rec.values, Effect.forEach(deprovisionQueuePair(stage), { discard: true })),
+      ],
+      { discard: true },
+    ),
 )

@@ -13,7 +13,7 @@ Where each kind of test and its support live, and what a test may import:
 ## What to test
 
 - Our code: a rule, a query, a race, a rollback, a retry, an interrupt. Never the framework or a
-  library (Effect, Drizzle, vitest, the HTTP builder), AWS or MiniStack, what a type guarantees, or
+  library (Effect, Drizzle, vitest, the HTTP builder), AWS or floci, what a type guarantees, or
   test support itself (a fake, a test layer).
 - A rule once, at the lowest seam that owns it: a pure domain function before a domain service,
   a domain service before a use case, a use case before a handler. A handler test checks only what

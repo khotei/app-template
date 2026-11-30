@@ -1,12 +1,15 @@
 import { basename } from 'node:path'
 
 import * as AWS from '@alchemy.run/aws'
+import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
 import * as Core from '@alchemy.run/test/Core'
 import { PgClient } from '@effect/sql-pg'
 import { Effect, Redacted } from 'effect'
 import type { TestProject } from 'vitest/node'
 
 import { migrationsFolder } from '@app-template/kernel/data'
+// The clients' module, whose `ProvidedContext` declares the `awsEndpoint` this setup provides.
+import type {} from '@app-template/packages/aws/testing/e2e'
 import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
@@ -59,9 +62,13 @@ const rebuildTemplate = Effect.fn('rebuildTemplate')(
   (effect, address, port) => Effect.provide(effect, onDatabase(address, port, databaseName)),
 )
 
+/** The gateway of the floci the deploy starts, where each test makes its own queues and bucket. */
+const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
+
 /**
- * The e2e run's database: deploys the test stage's instance into floci, which stays up between
- * runs, rebuilds the template on it and hands each test file the master user's URL.
+ * The e2e run's database and AWS: deploys the test stage's instance into floci, which stays up
+ * between runs, rebuilds the template on it and hands each test file the master user's URL and
+ * floci's endpoint.
  */
 export default async function setup(project: TestProject) {
   const databaseUrl = await Effect.gen(function* () {
@@ -72,4 +79,5 @@ export default async function setup(project: TestProject) {
     return buildDatabaseUrl(address, port, databaseName)
   }).pipe(Effect.runPromise)
   project.provide('databaseUrl', databaseUrl)
+  project.provide('awsEndpoint', awsEndpoint)
 }
