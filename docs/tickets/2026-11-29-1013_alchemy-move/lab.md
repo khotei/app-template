@@ -22,7 +22,7 @@ in [brief.md](brief.md):
 | L1 | Answer the brief's L1 questions by runs: mode 1 host (A or B), RDS in floci, ECS on Bun in floci, the bundle, collector → floci, a resources-only stack's deploy and destroy, two stages on one floci, mode 2's command · visible: the step's Output table, each row a command and its output | minimal | learn | done |
 | L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | done |
 | L3 | Folded into L4 on the owner's word, 2026-11-30: `POST /events` can go only once the e2e deploys the stack (L3's Shape) | minimal | build | merged |
-| L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | todo |
+| L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | review |
 | L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, on the tree's dev stage and its data; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
 | L6 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -243,6 +243,15 @@ Today the whole `test-e2e` run takes 19.0 s in CI, containers included (run 4623
 - [A] (a), 2026-11-30: "ci should run parallel, everything which could be should be runned in parallel." (b) and image caching wait for the research on how other teams speed up such CI (the owner: "why we need to download images if we will cache it").
 - [A:ai] On a GitHub-hosted runner every job starts on a fresh VM with an empty Docker store, so a cache made with `actions/cache` and `docker save/load` is still downloaded and then unpacked: 11 s restore + 37 s `docker load` against a 42 s pull, measured on LocalStack's image (https://dev.classmethod.jp/articles/github-actions-cache-docker-images). Only a runner whose Docker disk persists skips the pull: Blacksmith measured a 3.34 GB pull falling from about 129 s to 0.9 s (https://www.blacksmith.sh/blog/the-physics-of-docker-build-caching). A registry mirror covers Docker Hub alone, not `ghcr.io`; Testcontainers' reuse is "not suited for CI usage" (https://java.testcontainers.org/features/reuse/).
 - [A] (b) and a Docker Hub login, 2026-11-30: "1,2 ok". The e2e job pulls floci and `postgres:18-alpine` in the background from its first step and logs how long the pull took; it logs in to Docker Hub, whose anonymous limit is 100 pulls per 6 hours per IP (https://docs.docker.com/docker-hub/usage/pulls/). Blacksmith runners and the floci image fix go to Later.
+- [N:ai] 2026-11-30, after this answer the owner moved the Docker Hub login to Later ("why you need this?"); piece 6 still added it (`ci.yml:59-68`), the review pass removes it.
+
+- [N:ai] Built as L4.5–L4.14, 2026-11-30, a fresh implementer per piece. Where the build left the Shape:
+  - the test stage's state sits in the root `.alchemy/`, not `deployment/.alchemy`: the harness ignores `dotAlchemy` (`repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`), so make runs that stage's CLI from the root (`ALCHEMY_AT_ROOT`);
+  - the url uses `sslmode=require`, as `@effect/sql-pg` refuses `no-verify`; the tests trust floci's CA through `NODE_EXTRA_CA_CERTS`, the setup's own client sets `rejectUnauthorized: false`;
+  - CI runs `check`'s gates as a matrix beside the e2e job, not `make check` whole;
+  - L4.8 fixes a `Layer.mergeAll` that only a cold typecheck caught (TS377035 at `deployment/alchemy.run.ts:48`, hidden since L2).
+- [N:ai] Stop (a direct CLI call): one implementer ran `alchemy drift` on the empty test stage by hand; nothing changed, floci's Id stayed `64a721e3…`. The brief's ban becomes guidance in `deployment/CLAUDE.md` on the owner's word.
+- [N:ai] CI run 46429555016 on c1e2c9eb39: the e2e job passed on Linux (70 s, the background pull 10 s); `typecheck` (TS377034 at `apps/e2e/api/chat.e2e.ts:41`, a clean install only) and `doc-lint` (`docs/knowledge/aws.md:24`, `deployment/.alchemy/` absent in a checkout) failed.
 
 The stops.md questions:
 
@@ -318,7 +327,8 @@ Settled by the owner on 2026-11-29, before the lab started (each with its reason
 - **Telemetry:** no Grafana; CloudWatch locally and in prod through an OTel collector; no alarms,
   dashboards or metrics goods.
 - **Local traces** run on `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm` through
-  `ALCHEMY_FLOCI_IMAGE` and on `floci-ui` 0.8.0 as a container of its own, until a regular image
+  `ALCHEMY_FLOCI_IMAGE`, which `FlociImage` adds to each stack's `secrets`
+  (`deployment/platform/floci-image.ts`), and on `floci-ui` 0.8.0 as a container of its own, until a regular image
   serves them (see Later): the pinned `2.4.0-alchemy.3` has no X-Ray, the native `alchemy.6`
   answers X-Ray with 500, and `alchemy dev` starts `floci-ui` 0.7.0, which shows no traces.
 
@@ -332,13 +342,13 @@ Settled by the owner on 2026-11-29, during L1:
   `make` passes as `--stage`.
 - **Both local modes run plain `alchemy dev`:** it holds the terminal, prints the logs and
   watches; no `ALCHEMY_DEV_ONCE`, local prod included.
-- **The e2e deploys through Alchemy's test harness** (`@alchemy.run/test`: `deploy(Stack)` and
-  `destroy(Stack)` in hooks, `dev: true`, the stage from `ALCHEMY_TEST_STAGE`, which `make test-e2e`
-  sets), never the CLI; its stage `test_<user>_<tree>` stays up between runs and goes on
+- **The e2e deploys through Alchemy's test harness** (`@alchemy.run/test`'s `Core.deploy` of
+  `E2eStack`, the RDS instance alone, once per run from vitest's `globalSetup`, `dev: true`, the
+  stage built by the setup as make builds it), never the CLI; its stage `test_<user>_<tree>` stays up between runs and goes on
   `make reset` — `repos/alchemy/website/src/content/docs/testing/test-harness.mdx:32-35,104-142`.
 - **Trace ids:** the collector rewrites them into X-Ray's shape, locally and in prod; the app keeps
   drawing its own.
-- **One stack, three modes:** a required config key `APP_COMPUTE=host|ecs`, with no default,
+- **One stack, three modes** (the e2e's database aside, in `E2eStack`): a required config key `APP_COMPUTE=host|ecs`, with no default,
   branches the compute alone (`host`: `Command.Dev` processes; `ecs`: the ECS services, ALB and
   network); the data resources are declared once; `host` and `ecs` share the tree's dev stage and
   its data (the owner, 2026-11-30: "i worked on dev, create some data. and now want to test on
@@ -522,7 +532,9 @@ Settled by the owner on 2026-11-29, during L1:
 - Any Alchemy run without the Makefile's `ALCHEMY_FLOCI_IMAGE` (a bare CLI call, another tree on an older
   Makefile, L4's test harness) recreates the shared `alchemy-floci` on the pinned `alchemy.3` image and every
   stage loses its resources, as a bare `alchemy drift` did in L2 —
-  `repos/alchemy/packages/aws/src/Local/Floci.ts:315-318,506-516` — open
+  `repos/alchemy/packages/aws/src/Local/Floci.ts:315-318,506-516` — done in L4.5: `FlociImage` in
+  each stack's `secrets`; still open for L5's ECS sidecar, which reads only the shell and
+  `--env-file` (`repos/alchemy/packages/alchemy/src/Local/RpcServerEnvironment.ts:55-65`)
 - `alchemy drift` reads the state and runs no stack program, so `make dev`'s repair passes without
   `APP_COMPUTE` and only the deploy refuses it; harmless while make sets it —
   `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:45-52` — open
@@ -575,3 +587,47 @@ Settled by the owner on 2026-11-29, during L1:
   `Inspect`) and noun-named functions (`Collector`, `FlociUi`, `WebDev`) need a naming.md row or a
   rename; `apps/CLAUDE.md:5-10` names live exports and its intro line passes 100 characters —
   `.claude/rules/naming.md` — open
+- A run killed mid-test (Ctrl-C, a crash) leaves its tests' `e2e<hex>` queues and buckets in floci;
+  no Alchemy state holds them, so `make reset` misses them too —
+  `kernel/aws/__tests__/testing/e2e/aws.test-layer.ts:20` — open
+- `deleteBucket` reads only the first 1,000 keys and aborts no open multipart upload; enough for
+  today's test buckets — `packages/aws/__tests__/testing/e2e/bucket.test-util.ts:8` — open
+- `PgClientFromConfig`, `S3BucketFromConfig` and `QueueSenderFromConfig` have no reader left;
+  removing them takes out `kernel/postgres`, `databaseUrl` and rewrites architecture.md › Add a
+  store's client — `kernel/postgres/postgres.client.ts:7`, `kernel/aws/aws.client.ts:44,55` — open
+- `make check` passes on a warm `tsc` cache that hides failures in projects it does not rebuild
+  (L4.8's TS377035, the TS377034 of CI run 46429555016); a cold typecheck before the PR or in a
+  hook would catch them — `Makefile:128` — open
+- CI's gate matrix lists `check`'s gates by hand, and its comment restates them: a gate added to
+  `check` and missed in CI fails nothing — `.github/workflows/ci.yml:15-32` — open
+- The e2e job's `wait` takes no PID, so a failed pull still logs "pulled in N s" and the test pulls
+  again; the job sets no `timeout-minutes` — `.github/workflows/ci.yml:73-97` — open
+- If CI gets 429 from Docker Hub (100 anonymous pulls per 6 hours per IP), log in through
+  `docker/login-action` — the owner, 2026-11-30 — `.github/workflows/ci.yml` — open
+- The tests verify floci's certificate through `NODE_EXTRA_CA_CERTS`, which Alchemy skips when the
+  caller already set it: with `NODE_EXTRA_CA_CERTS=/etc/ssl/cert.pem` (a company proxy) 65 of 86
+  tests fail on "self signed certificate in certificate chain" while the setup, which verifies
+  nothing, passes (the review's run); one TLS policy for both —
+  `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:47`,
+  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:41` — open
+- `WorkerTest`'s loop ends on one failed receive, delete or decode (`Effect.forever` then
+  `orDie`), and the test then waits out its timeout with no cause shown; Alchemy's loop skips the
+  batch by `Effect.exit` (claimed, not run) — `apps/worker/__tests__/testing/worker.test-layer.ts:57` — open
+- A message whose `traceparent` attribute holds no string decodes to `{ stringValue: undefined }`,
+  which `SqsEvent` refuses; `QueueSender` always sends one today —
+  `apps/worker/__tests__/testing/worker.test-layer.ts:28`, `deployment/queue/queue-consumer.layer.ts:15` — open
+- `DROP DATABASE e2e_template WITH (FORCE)` on every run: two `make test-e2e` in one tree at once
+  (or `make check` beside it) kill each other's template copies (claimed) —
+  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:52` — open
+- The setup builds the test stage from `process.env.USER` and `process.cwd()` and the Makefile
+  builds it again (`TEST_STAGE`): with `USER` unset they name different stages, and a change to one
+  formula misses the other; pass it from make as one value read through a `Config` —
+  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:25`, `Makefile:72` — open
+- `apps/api` does not declare `@effect/sql-pg`, which `ApiApp`'s emitted type names — `apps/api/package.json` — open
+- Naming, judgement: `deployment/platform/floci-image.ts` exports a `ConfigProvider` layer with no
+  role suffix; `apps/CLAUDE.md:5-14` narrates the apps' test wiring, which `tooling.md › Tests` owns —
+  `.claude/rules/naming.md`, `.claude/rules/claude-md.md` — open
+- This piece's first runs left a database named `template` on the test stage's instance (before
+  the `e2e_template` rename); it goes with `make reset` — `deployment/alchemy.e2e.ts` — open
+- Upstream: `@alchemy.run/test` ignores `MakeOptions.dotAlchemy` for the deploy's state —
+  `repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`, `repos/alchemy/packages/alchemy-test/src/Core.ts:364-374` — open
