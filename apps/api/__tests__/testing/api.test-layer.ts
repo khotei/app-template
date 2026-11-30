@@ -5,34 +5,27 @@ import { HttpApiClient } from 'effect/http-api'
 
 import { owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
-import { QueueSenderFromConfig } from '@app-template/kernel/aws'
-import { apiPort, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import {
   ChatRepository,
   MessageRepository,
   RunRepository,
   UserRepository,
 } from '@app-template/kernel/data'
-import { PgClientFromConfig } from '@app-template/kernel/postgres'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { TransactionTest } from '@app-template/packages/db/testing'
 import { epoch } from '@app-template/packages/testing'
 
 import { ApiApp, ApiRoutes } from '#api/layer'
 
-const BunHttpServerFromConfig = apiPort.pipe(
-  Effect.map((port) => BunHttpServer.layer({ port })),
-  Layer.unwrap,
-)
+/** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
+const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
+  HttpRouter.serve(app).pipe(Layer.provideMerge(BunHttpServer.layerTest))
 
 /**
- * The api served on its configured port over the clients its config builds, for the e2e journey
- * that runs it beside the worker.
+ * The api on an ephemeral TCP port over Postgres's repositories, leaving the database's client
+ * and the queue's sender to the e2e stand that runs it beside the worker.
  */
-export const ApiLayer = HttpRouter.serve(ApiApp).pipe(
-  Layer.provide([QueueSenderFromConfig, PgClientFromConfig, BunHttpServerFromConfig]),
-  Layer.provide(MinimumLogLevelFromConfig),
-)
+export const ApiServerTest = serveTest(ApiApp)
 
 /** The api's own client, decoding into the domain's models and errors, for its tests and the e2e. */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
@@ -103,7 +96,7 @@ export const layerApiServerTest = ({
   messages = {},
   runs = {},
 }: ApiRepositoryMocks = {}) =>
-  HttpRouter.serve(ApiRoutes).pipe(
+  serveTest(ApiRoutes).pipe(
     Layer.provide([
       TransactionTest,
       recordMessages().layer,
@@ -112,7 +105,6 @@ export const layerApiServerTest = ({
       Layer.mock(MessageRepository, messages),
       Layer.mock(RunRepository, runs),
     ]),
-    Layer.provideMerge(BunHttpServer.layerTest),
     Layer.provide([BunCrypto.layer, ConfigProvider.layer(ConfigProvider.fromUnknown({}))]),
   )
 

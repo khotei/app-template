@@ -1,7 +1,5 @@
 import { Config, Layer, References } from 'effect'
 
-export const apiPort = Config.Port('API_PORT')
-
 export const workerPort = Config.Port('WORKER_PORT')
 
 export const databaseUrl = Config.Redacted('DATABASE_URL')
