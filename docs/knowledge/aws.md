@@ -21,11 +21,14 @@ floci through the bindings their init makes: an IAM user, its key and a role per
 the grants of each binding. Alchemy names every resource after the stack, its logical id and the
 stage (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
-The stack's state lives under `deployment/.alchemy/`, gitignored, as a state file holds every
-setting an init read. A restart of floci, or of Docker, loses every resource of every stage while
-the states keep them: `make dev` first runs `alchemy drift --repair`, which recreates the lost
-ones under the same names and applies the migrations again (13 s after a restart, about 1.5 s on
-a healthy stage, measured in the lab `alchemy-move`). The stack pins floci's `-jvm` image,
+A stage's state lives in a gitignored .alchemy folder, as a state file holds every setting an
+init read: the dev stage's under deployment/, where its CLI runs, the test stage's at the root,
+where the e2e run's setup deploys it, since the harness keeps the folder in its working directory
+whatever its `dotAlchemy` option says. A restart of floci, or of Docker, loses every resource of
+every stage while the states keep them: `make dev` first runs `alchemy drift --repair`, which
+recreates the lost ones under the same names and applies the migrations again (13 s after a
+restart, about 1.5 s on a healthy stage, measured in the lab `alchemy-move`). The stack pins
+floci's `-jvm` image,
 the one that serves X-Ray ([observability.md](observability.md)), as config in its `secrets`
 (`deployment/platform/floci-image.ts`, the key `ALCHEMY_FLOCI_IMAGE`): Alchemy recreates the
 shared container when its image differs, so a stack without it wipes every stage, and `make`
