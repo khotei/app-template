@@ -28,11 +28,10 @@ whatever its `dotAlchemy` option says. A restart of floci, or of Docker, loses e
 every stage while the states keep them: `make dev` first runs `alchemy drift --repair`, which
 recreates the lost ones under the same names and applies the migrations again (13 s after a
 restart, about 1.5 s on a healthy stage, measured in the lab `alchemy-move`). The stack pins
-floci's `-jvm` image,
-the one that serves X-Ray ([observability.md](observability.md)), as config in its `secrets`
-(`deployment/platform/floci-image.ts`, the key `ALCHEMY_FLOCI_IMAGE`): Alchemy recreates the
-shared container when its image differs, so a stack without it wipes every stage, and `make`
-alone calls the CLI ([deployment/CLAUDE.md](../../deployment/CLAUDE.md)).
+floci's `-jvm` image, the one that serves X-Ray ([observability.md](observability.md)), as config
+in its `secrets` (`deployment/platform/floci-image.ts`, the key `ALCHEMY_FLOCI_IMAGE`): Alchemy
+recreates the shared container when its image differs, so a stack without it wipes every stage
+([deployment/CLAUDE.md](../../deployment/CLAUDE.md) says what to check before a run).
 
 | Target | Does |
 |---|---|
