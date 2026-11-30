@@ -37,9 +37,9 @@ Where each kind of test and its support live, and what a test may import:
   of the use case. Atomicity: the database refuses one write (a constraint the test adds) and no row
   and no job is kept. A race sends rival requests with `Effect.all(…, { concurrency: 'unbounded' })`
   and asserts an outcome that holds whichever wins; a probe that removes the guard turns it red.
-- An app's layer in a test's runtime ends in `Layer.fresh`
-  (`repos/effect/migration/layer-memoization.md`): it then shares no layer with the test's own,
-  builds its clients from its config, and keeps its writes in its own transaction.
+- An app's layer in a test ends in `Layer.fresh` (`repos/effect/migration/layer-memoization.md`),
+  sharing no layer with the test's; its clients go in past it, so app and test use the same ones:
+  `<App>Test.pipe(Layer.fresh, Layer.provideMerge(<Client>Test))`.
 
 ## Test support
 
