@@ -60,6 +60,53 @@ The commands are on the branch `wt/alchemy-move-L1-probe` (pushed, `c273170aba`)
 The review (Intent, Hunt, Rules) ran on L2.3–L2.19; its fixes are L2.20–L2.30, the owner's PR
 review L2.31–L2.37. The decisions L2 settled are in Knowledge.
 
+## L3 — `POST /events` goes; the e2e journey on the worker's queue reading
+
+### Shape
+
+A draft of 2026-11-30: every point is a [D:ai] until the owner settles it.
+
+What holds `POST /events` today:
+
+```
+make test-e2e ── StandTest ──▶ provisionWorker: a MiniStack Lambda per stage, whose invokes MiniStack
+                                 proxies to http://host.docker.internal:<port>/events
+MiniStack SQS ── event source mapping ──▶ that Lambda ──▶ POST /events (WorkerEvents)
+WorkerEvents ── ARN → queue name ──▶ WorkerHandlers[name] ──▶ QueueConsumer.consume
+```
+
+- `apps/e2e/testing/stand.test-layer.ts:73-78` provisions the proxy, and `apps/worker/__tests__/testing/worker.test-layer.ts:18-60` is the route and the process that serves it.
+- `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` maps each queue to the Lambda (`LambdaService`); `LambdaClientTest` and `@effect-aws/client-lambda` serve only this.
+- L2's queue reading (`deployment/worker/worker.runtime.ts`, Alchemy's `SQSQueueEventSource`) runs only inside an Alchemy runtime: its bindings read the queue URLs and the process key from the env a deploy binds.
+
+1. [D:ai] **L3 folds into L4.** The worker can read the e2e's queues the L2 way only once the e2e deploys the stack, which is L4's goal (`@alchemy.run/test`, `dev: true`). Before that, the e2e runs on MiniStack, where L2's reading has no runtime, so L3 alone needs one of the options of Q1. Without this point, the system gains a second way of reading queues that lives for one step. With it, the Map's L3 row is merged into L4 and L4's goal adds "`POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go".
+2. [D:ai] **What goes, in L4's piece that moves the journey:**
+   - `WorkerEvents`, `WorkerProcess` and `BunHttpServerFromConfig` in `apps/worker/__tests__/testing/worker.test-layer.ts`;
+   - `SqsEvent`'s router use, so `QueueConsumer.buildQueueName` goes if nothing else reads it;
+   - `provisionWorker` and the Lambda mapping in `provision.test-util.ts`, `LambdaClientTest`, and `@effect-aws/client-lambda` from the catalog;
+   - `workerPort` (`WORKER_PORT`), if the e2e was its last reader;
+   - the `aws.md:125-127` lines on `POST /events`.
+
+   Visible: `git grep -n "/events\|WorkerEvents\|LambdaClient"` outside `repos/` and `docs/tickets/` prints nothing, and the e2e journey message → reply passes in `make test-e2e`.
+3. [D:ai] **The e2e journey's check stays as it is** (`apps/e2e/api/chat.e2e.ts`: a message gets its scripted reply and title). Only how the worker gets its batches changes, so no new test, and the journey is the failing-then-green check of the move.
+
+- [Q:ai] Q1: fold L3 into L4 (point 1), or keep L3 before L4 with one of these?
+  - (a) **Fold** (recommended): no code lives for only one step; L4 grows by about the size of the deletions above.
+  - (b) **Alchemy's loop on MiniStack in the e2e:** the e2e fakes the env a deploy binds (queue URLs, `ALCHEMY_AWS_*`, `__ALCHEMY_RUNTIME__`) so `SQSQueueEventSource` runs in the test process. That is a test wrapper over Alchemy's internals, which L4 deletes.
+  - (c) **A poll loop of ours in the e2e,** `ReceiveMessage` and `DeleteMessageBatch` over `@effect-aws` into `QueueConsumer.consume`: a second queue reader for one step, which L4 deletes.
+
+The questions of stops.md asked of this draft:
+
+1. What breaks if removed: the e2e loses its only way to hand batches to the worker until L4 gives it the stack's.
+2. Already in Effect or the code: the reading is Alchemy's loop since L2; (b) and (c) would duplicate it.
+3. A rule as a pure function: no domain rule.
+4. Pass-through or a probe: (b) and (c) are both probes kept for one step.
+5. Test helpers: (b) would need a wrapper beside every e2e file that starts the worker.
+6. Who reads it: after L4, nothing reads `SqsEvent`'s ARN or `WORKER_PORT` in the e2e.
+7. Each unit its own: the worker's handlers stay as they are; only the transport changes.
+8. Top to bottom: unchanged.
+9. Neighbours' shape: with the fold, the e2e runs the worker as `make dev` does, through its runtime.
+
 ## Knowledge
 
 Settled by the owner on 2026-11-29, before the lab started (each with its reason in
