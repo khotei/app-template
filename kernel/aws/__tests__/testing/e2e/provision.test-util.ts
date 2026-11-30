@@ -1,4 +1,3 @@
-import { LambdaService } from '@effect-aws/client-lambda'
 import { S3Service } from '@effect-aws/client-s3'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, pipe, Record as Rec } from 'effect'
@@ -59,47 +58,6 @@ const provisionBuckets = Effect.fn('provisionBuckets')(
 const provisionQueues = Effect.fn('provisionQueues')((queues: Resources['queues'], stage: string) =>
   pipe(queues, Rec.values, Effect.forEach(provisionQueuePair(stage), { discard: true })),
 )
-
-const mapQueue = (stage: string, functionName: string) =>
-  Effect.fnUntraced(function* (queue: QueueResource) {
-    const sqs = yield* SQSService
-    const lambda = yield* LambdaService
-
-    const { QueueUrl } = yield* sqs.getQueueUrl({
-      QueueName: ResourceName.build(stage, queue.name),
-    })
-    const { Attributes } = yield* sqs.getQueueAttributes({ QueueUrl, AttributeNames: ['QueueArn'] })
-    yield* lambda.createEventSourceMapping({
-      EventSourceArn: yield* Effect.fromNullishOr(Attributes?.QueueArn),
-      FunctionName: functionName,
-      FunctionResponseTypes: ['ReportBatchItemFailures'],
-    })
-  })
-
-/**
- * Creates the worker's function named for `stage`, whose every invoke MiniStack hands to
- * `proxyUrl` instead of running its code, and one mapping per queue that invokes it; the queues
- * must exist.
- */
-export const provisionWorker = Effect.fn('provisionWorker')(function* (
-  { worker, queues }: Resources,
-  { stage, proxyUrl }: { readonly stage: string; readonly proxyUrl: string },
-) {
-  const lambda = yield* LambdaService
-  const functionName = ResourceName.build(stage, worker.name)
-
-  yield* lambda.createFunction({
-    FunctionName: functionName,
-    Runtime: 'provided.al2023',
-    Handler: 'bootstrap',
-    // MiniStack takes any role, and an empty archive: behind its proxy the code never runs.
-    Role: 'arn:aws:iam::000000000000:role/worker',
-    Code: { ZipFile: new Uint8Array() },
-    Timeout: worker.timeoutSeconds,
-    Environment: { Variables: { MINISTACK_LAMBDA_PROXY_URL: proxyUrl } },
-  })
-  yield* pipe(queues, Rec.values, Effect.forEach(mapQueue(stage, functionName), { discard: true }))
-})
 
 /** The whole inventory named for `stage` by `ResourceName.build`: the buckets and the queues. */
 export const provision = Effect.fn('provision')(({ buckets, queues }: Resources, stage: string) =>

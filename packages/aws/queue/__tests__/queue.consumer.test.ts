@@ -23,7 +23,6 @@ function buildRecord(
   return {
     messageId,
     body,
-    eventSourceARN: 'arn:aws:sqs:us-east-1:000000000000:stage-pings',
     messageAttributes,
   }
 }

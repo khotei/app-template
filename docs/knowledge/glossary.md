@@ -370,7 +370,7 @@ A queue message that states a fact a module's commit made true, named `<Object><
 and which the reply hears; `ChatInitialized`, below): a list of listeners, any module's handlers
 in the worker, each ending alone, none required but the reply, as the sender of its two events
 fails the Run on a refused send. Not a job, a command with one handler whose sender settles its
-refused send; not SQS's event (`SqsEvent`), the batch the worker is posted.
+refused send; not SQS's event (`SqsEvent`), the batch the worker receives.
 _Avoid_: Notification, signal, message (the chat's word)
 
 **Initialized**:

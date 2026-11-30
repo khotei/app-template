@@ -15,10 +15,9 @@ import { recordLogs } from '@app-template/packages/testing'
 
 import { WorkerHandlers } from '#worker/layer'
 
-const buildRecord = (queue: string, body: unknown) => ({
+const buildRecord = (body: unknown) => ({
   messageId: 'a',
   body: JSON.stringify(body),
-  eventSourceARN: `arn:aws:sqs:us-east-1:000000000000:${queue}`,
   messageAttributes: {},
 })
 
@@ -70,7 +69,7 @@ describe('WorkerHandlers', () => {
       const handlersLayer = WorkerHandlers.layer.pipe(Layer.provide(stores))
       return Effect.gen(function* () {
         const handlers = yield* WorkerHandlers
-        const record = buildRecord(queue, { chatId, userId: owner, messageId: firstMessage.id })
+        const record = buildRecord({ chatId, userId: owner, messageId: firstMessage.id })
 
         const response = yield* handlers[queue]({ Records: [record] })
 

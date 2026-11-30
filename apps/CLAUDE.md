@@ -9,9 +9,9 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (browser 
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
   request; `WorkerHandlers` is each queue's handler with the services its jobs read, over
-  `WorkerAssistant`. The app's unit tests run those two over mocks; its
-  `./testing` serves the app's layer over the kernel's clients for the e2e. Where those e2e
-  and the apps' unit suites live and what they run on:
+  `WorkerAssistant`. The app's unit tests run those two over mocks; its `./testing` runs the
+  app's layer for the e2e, the api on an ephemeral port, the worker under a receive loop. Where
+  those e2e and the apps' unit suites live and what they run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
 - **Apps never import each other.** Shared code moves down into `application` or `packages/*`.
 - **The web declares no workspace of the app but `packages`:** its client is generated from the

@@ -1,4 +1,5 @@
-import { Array as Arr, Cause, Effect, Option, Schema, String as Str } from 'effect'
+import type { Array as Arr } from 'effect'
+import { Cause, Effect, Option, Schema } from 'effect'
 import { Headers, HttpTraceContext } from 'effect/http'
 
 import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
@@ -6,7 +7,6 @@ import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
 const SqsRecord = Schema.Struct({
   messageId: Schema.String,
   body: Schema.String,
-  eventSourceARN: Schema.String,
   /** `traceparent` is the trace `QueueSender` sent the message in. */
   messageAttributes: Schema.Struct({
     traceparent: Schema.optionalKey(
@@ -28,9 +28,6 @@ export interface SqsBatchResponse {
 
 /** How the worker runs a queue's handlers on the records SQS invokes it with. */
 export class QueueConsumer {
-  /** The name of the queue an ARN names. */
-  static readonly buildQueueName = (arn: string): string => Arr.lastNonEmpty(Str.split(arn, ':'))
-
   /**
    * Runs every handler on each record's message and acknowledges every record, so a redelivery,
    * after the process died under one, runs every handler again. An interrupt returns no response.

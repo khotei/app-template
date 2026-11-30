@@ -36,7 +36,6 @@
     "vitest": "catalog:tools"
   },
   "devDependencies": {
-    "@effect-aws/client-lambda": "catalog:effect-aws",
     "@effect/platform-bun": "catalog:effect"
   }
 }

@@ -171,7 +171,7 @@ left.
   Search, the keys and the log group must exist first; nothing was sent to a real account), and
   getting an invocation's telemetry out before Lambda freezes (Effect's exporter batches on an
   interval and the server span closes after the response; the reliable patterns are a flush
-  before the response in the worker's `POST /events`, which `OtlpExporter.Flusher` gives in three
+  before the response to the worker's invoke, which `OtlpExporter.Flusher` gives in three
   lines, a flush after it held by an `INVOKE`-registered process, or the Collector extension
   copied into the image, since no ADOT layer exists for `provided.al2023`; the shutdown window is
   2 s with LWA, below the exporter's 3 s default).

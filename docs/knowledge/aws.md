@@ -123,9 +123,9 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
 - **The worker reads its queues.** Its runtime runs Alchemy's receive loop on each queue
   (`SQS.consumeQueueMessages`): it long-polls 20 s, hands a batch to the queue's handler and
   deletes the records the response leaves out of `batchItemFailures`. A queue of the inventory
-  with no handler fails typecheck. The e2e still runs the worker as an HTTP route, `POST /events`,
-  which MiniStack's mappings call in proxy mode and which picks a batch's handler by the queue
-  name in its records' `eventSourceARN`.
+  with no handler fails typecheck. Alchemy's loop runs only in a runtime, so the e2e feeds the
+  same handlers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as
+  Alchemy's does.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
@@ -158,9 +158,7 @@ The e2e run's one MiniStack, and where its harnesses live: [tooling.md › Tests
 provisions the inventory's bucket and queues under it and provides a `ConfigProvider` naming the
 region, the endpoint and that stage, so the kernel's clients build their names as in production; it
 publishes the SDK clients too, which the kernel's `*FromConfig` layers keep closed, and the
-stage's `S3Bucket`. The e2e
-through the api add the worker's function and its mappings with `provisionWorker`, its proxy on
-the stand's worker, and the `s3` suite creates one bucket, named as a stage is, for its
+stage's `S3Bucket`. The `s3` suite creates one bucket, named as a stage is, for its
 `S3Bucket`. Nothing cleans a stage up: the container goes with the e2e run.
 
 MiniStack differs from AWS in what it never does: lifecycle rules never run, and the 5 MiB minimum

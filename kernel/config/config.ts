@@ -1,7 +1,5 @@
 import { Config, Layer, References } from 'effect'
 
-export const workerPort = Config.Port('WORKER_PORT')
-
 export const databaseUrl = Config.Redacted('DATABASE_URL')
 
 /** The tree's number, the main tree's 0, from which the dev stack derives its host ports. */

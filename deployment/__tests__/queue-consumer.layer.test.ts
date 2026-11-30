@@ -43,7 +43,6 @@ describe('buildMessagesHandler', () => {
             {
               messageId: 'a',
               body: '{"ping":"ok"}',
-              eventSourceARN: 'arn:aws:sqs:us-east-1:000000000000:pings',
               messageAttributes: { traceparent: { stringValue: traceparent } },
             },
           ],

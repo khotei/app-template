@@ -1,57 +1,73 @@
-import { BunHttpServer } from '@effect/platform-bun'
-import { Array as Arr, Effect, Layer, Option, pipe, Record } from 'effect'
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+import { SQSService } from '@effect-aws/client-sqs'
+import { Array as Arr, Effect, Layer, pipe, Record, Schema } from 'effect'
 
-import { ResourceName } from '@app-template/kernel/aws'
-import { awsConfig, MinimumLogLevelFromConfig, workerPort } from '@app-template/kernel/config'
-import { PgClientFromConfig } from '@app-template/kernel/postgres'
-import { QueueConsumer, SqsEvent } from '@app-template/packages/aws/queue'
+import { type QueueName, ResourceName } from '@app-template/kernel/aws'
+import { awsConfig } from '@app-template/kernel/config'
+import { SqsEvent } from '@app-template/packages/aws/queue'
 
 import { WorkerApp, WorkerHandlers } from '#worker/layer'
 
+type Consume = WorkerHandlers['Service'][QueueName]
+
+const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
+
 /**
- * `POST /events`: the batch MiniStack's SQS mapping hands the worker, run by the handler of the
- * queue it came from; a batch of a queue with none is a defect.
+ * One receive of the queue as Alchemy's loop runs it: `consume` on the batch, if any, then a
+ * delete of each message its response leaves out of `batchItemFailures`.
  */
-export const WorkerEvents = HttpRouter.use(
-  Effect.fnUntraced(function* (router) {
-    const { stage } = yield* awsConfig
+const receiveBatch = Effect.fnUntraced(function* (queueUrl: string | undefined, consume: Consume) {
+  const sqs = yield* SQSService
+
+  const { Messages = [] } = yield* sqs.receiveMessage({
+    QueueUrl: queueUrl,
+    MaxNumberOfMessages: 10,
+    MessageAttributeNames: ['All'],
+    WaitTimeSeconds: 1,
+  })
+  if (Arr.isReadonlyArrayEmpty(Messages)) return
+  const event = yield* decodeEvent({
+    Records: Arr.map(Messages, (message) => ({
+      messageId: message.MessageId,
+      body: message.Body,
+      messageAttributes: Record.map(message.MessageAttributes ?? {}, (value) => ({
+        stringValue: value.StringValue,
+      })),
+    })),
+  }).pipe(Effect.orDie)
+
+  const { batchItemFailures } = yield* consume(event)
+  const failed = Arr.map(batchItemFailures, (failure) => failure.itemIdentifier)
+  const settled = Arr.filter(Messages, ({ MessageId }) => !Arr.contains(failed, MessageId))
+  if (Arr.isReadonlyArrayEmpty(settled)) return
+  yield* sqs.deleteMessageBatch({
+    QueueUrl: queueUrl,
+    Entries: Arr.map(settled, (message) => ({
+      Id: message.MessageId,
+      ReceiptHandle: message.ReceiptHandle,
+    })),
+  })
+})
+
+/** Runs `consume` on each batch of the stage's queue `name`, for as long as its scope lasts. */
+const pollQueue = Effect.fnUntraced(function* (name: QueueName, consume: Consume) {
+  const sqs = yield* SQSService
+  const { stage } = yield* awsConfig
+
+  const { QueueUrl } = yield* sqs.getQueueUrl({ QueueName: ResourceName.build(stage, name) })
+  yield* receiveBatch(QueueUrl, consume).pipe(Effect.forever, Effect.orDie, Effect.forkScoped)
+})
+
+/**
+ * `WorkerApp` fed by a receive loop per queue of the configured stage, as Alchemy's loop feeds it
+ * in a runtime, leaving its leaves to the e2e stand: the database's client, the assistant and the
+ * SQS client.
+ */
+export const WorkerTest = Layer.effectDiscard(
+  Effect.gen(function* () {
     const handlers = yield* WorkerHandlers
-    const consumers = Record.mapKeys(handlers, (name) => ResourceName.build(stage, name))
-
-    yield* router.add(
-      'POST',
-      '/events',
-      Effect.gen(function* () {
-        const event = yield* HttpServerRequest.schemaBodyJson(SqsEvent)
-        const consume = yield* pipe(
-          Arr.head(event.Records),
-          Option.flatMap((record) =>
-            Record.get(consumers, QueueConsumer.buildQueueName(record.eventSourceARN)),
-          ),
-          Effect.fromOption,
-          Effect.orDie,
-        )
-
-        const response = yield* consume(event)
-        return HttpServerResponse.jsonUnsafe(response)
-      }),
+    yield* pipe(
+      Record.toEntries(handlers),
+      Effect.forEach(([name, consume]) => pollQueue(name, consume), { discard: true }),
     )
   }),
-)
-
-const BunHttpServerFromConfig = workerPort.pipe(
-  Effect.map((port) => BunHttpServer.layer({ port })),
-  Layer.unwrap,
-)
-
-/**
- * The worker served on its configured port over the clients its config builds but its assistant,
- * which the e2e stand scripts, for the e2e journey that runs it beside the api.
- */
-export const WorkerProcess = HttpRouter.serve(WorkerEvents).pipe(
-  Layer.provide(WorkerApp),
-  Layer.provide(PgClientFromConfig),
-  Layer.provide(BunHttpServerFromConfig),
-  Layer.provide(MinimumLogLevelFromConfig),
-)
+).pipe(Layer.provide(WorkerApp))

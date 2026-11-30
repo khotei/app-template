@@ -15,9 +15,11 @@
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@effect/platform-bun": "catalog:effect",
+    "@effect/sql-pg": "catalog:effect",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/vitest": "catalog:effect"
   }
 }
