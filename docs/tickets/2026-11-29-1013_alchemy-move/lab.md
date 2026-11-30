@@ -23,7 +23,7 @@ in [brief.md](brief.md):
 | L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | done |
 | L3 | Folded into L4 on the owner's word, 2026-11-30: `POST /events` can go only once the e2e deploys the stack (L3's Shape) | minimal | build | merged |
 | L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | todo |
-| L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, once per machine; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
+| L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, on the tree's dev stage and its data; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
 | L6 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
@@ -340,8 +340,12 @@ Settled by the owner on 2026-11-29, during L1:
   drawing its own.
 - **One stack, three modes:** a required config key `APP_COMPUTE=host|ecs`, with no default,
   branches the compute alone (`host`: `Command.Dev` processes; `ecs`: the ECS services, ALB and
-  network); the data resources are declared once; each mode runs on its own stage, and `make`
-  sets the key in each target.
+  network); the data resources are declared once; `host` and `ecs` share the tree's dev stage and
+  its data (the owner, 2026-11-30: "i worked on dev, create some data. and now want to test on
+  local prod"), switching a mode deletes the other mode's app rows and keeps the data rows
+  (`repos/alchemy/packages/alchemy/src/Plan.ts:2570-2602`, not run yet), and `make local-prod`
+  refuses to start while `make dev` runs, as a deleted `Command.Dev` row leaves its process
+  alive (`Command/Dev.ts:170-172`); `make` sets the key in each target.
 - **A floci restart is repaired by `alchemy drift --repair`,** which `make dev` and
   `make test-e2e` run before the deploy, until PR 2822 ships in a release; no restart detector.
 - **Upstream issues and PRs are collected, not filed:** each stays a `Later` line with its draft in
@@ -363,7 +367,7 @@ Settled by the owner on 2026-11-29, during L1:
 
 - CI pulls about 536 MB of images on every e2e run (floci `-jvm` 416 MB, `postgres:18-alpine` 120 MB); if the pull logged by L4 still adds more than 20-30 s, run on Blacksmith runners (`runs-on: blacksmith-2vcpu-ubuntu-2404`, $0.004/min, a Docker store that persists between jobs; Alchemy's own `check.yml:22` runs there) — `.github/workflows/ci.yml` — open
 - floci's `-jvm` image ships its app twice (`COPY` then `chown -R`), 416 MB where about 308 MB would do; upstream draft `research/upstream/floci-jvm-image-double-layer.md` — open
-- Split the stack into a resources stack and app stacks only when the AWS prod ticket (roadmap 9) needs the apps redeployed or destroyed without the database; Alchemy's own advice is to start with one stack (`repos/alchemy/website/src/content/docs/project-structure/monorepo.mdx:46-52`) — `deployment/alchemy.run.ts` — open
+- Split the stack into a resources stack and app stacks only when the AWS prod ticket (roadmap 9) needs the apps redeployed or destroyed without the database (local prod shares dev's stage instead, Knowledge "One stack, three modes"); Alchemy's own advice is to start with one stack (`repos/alchemy/website/src/content/docs/project-structure/monorepo.mdx:46-52`) — `deployment/alchemy.run.ts` — open
 - An inspected worker's `Command.Dev` takes the inspector's URL as its own ("ready at
   https://debug.bun.sh/#localhost:6511/…"), as it has no port; nothing reads the worker's URL today —
   `deployment/alchemy.run.ts` (`worker-dev`) — open
