@@ -264,11 +264,14 @@ Settled by the owner on 2026-11-29, during L1:
   sets the key in each target.
 - **A floci restart is repaired by `alchemy drift --repair`,** which `make dev` and
   `make test-e2e` run before the deploy, until PR 2822 ships in a release; no restart detector.
+- **Upstream issues and PRs are collected, not filed:** each stays a `Later` line with its draft in
+  `research/upstream/`; we focus on them together near the lab's end, and only what we do not
+  resolve then goes to `alchemy-run/alchemy`. Settled by the owner on 2026-11-30.
 
 ## Later
 
 - The worker dies on one SQS receive or delete error and, in mode 1, stays down until the next
-  `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop —
+  `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop (draft: `research/upstream/sqs-consume-or-die.md`) —
   `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:30-115` — open
 - Lambda on Bun: an upstream issue for a Bun runtime for `main` Lambdas; an image Lambda gets no
   typed bindings — `repos/alchemy/packages/aws/src/Lambda/Function.ts:420,450-472` — open
