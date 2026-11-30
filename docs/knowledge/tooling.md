@@ -210,8 +210,9 @@ TCP ports, and the database's volume stays.
   `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare (`WORKTREE_N=1`).
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
-  process reads only the files its command names. `make dev` hands the CLI `--env-file ../.env`
-  (it runs inside `deployment/`); a process's init reads its settings there at deploy and Alchemy
+  process reads only the files its command names. The stack loads the root `.env` itself
+  (`Secrets.DotEnv` in its `secrets`; the CLI runs inside `deployment/`), the shell's variables
+  winning over the file's; a process's init reads its settings there at deploy and Alchemy
   passes them on in the process's env. The stack's own settings win over the file's and the
   shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
 - **A missing `.env`** is ignored by Bun without a warning. The process then fails at startup while
@@ -423,6 +424,6 @@ list and one CI run reports every red gate, on the Bun that `packageManager` pin
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
-| `make dev` fails planning with `ConfigError: SchemaError(… at ["WORKTREE_N"])` | `.env` is missing or lacks the variable; the CLI ignores a missing `--env-file` | `make setup` (in a worktree, `make worktree`), or add `WORKTREE_N=0` to the main tree's `.env` |
+| `make dev` fails planning with `ConfigError: SchemaError(… at ["WORKTREE_N"])` | `.env` lacks the variable (a missing `.env` fails earlier: `Failed to read dotenv file ../.env`) | `make setup` (in a worktree, `make worktree`), or add `WORKTREE_N=0` to the main tree's `.env` |
 | `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

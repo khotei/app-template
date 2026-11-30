@@ -23,7 +23,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 reset: ## Destroy the tree's dev stage
-	cd deployment && $(ALCHEMY_ENV) && $(ALCHEMY) destroy --stage $(DEV_STAGE) --env-file ../.env --yes
+	cd deployment && $(ALCHEMY_ENV) && $(ALCHEMY) destroy --stage $(DEV_STAGE) --yes
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: N=<n> NAME=<name> [KEEP=1, the branch stays]
@@ -58,10 +58,9 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 
 # The stack's CLI, which make alone calls (deployment/CLAUDE.md), run inside deployment/, where
-# its state lands (.alchemy/). The floci image Alchemy pins serves no X-Ray; its -jvm build does.
+# its state lands (.alchemy/). The stack loads ../.env and floci's image itself, as its secrets.
 ALCHEMY = bunx --bun --no-install alchemy
-FLOCI_IMAGE = ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm
-ALCHEMY_ENV = export ALCHEMY_FLOCI_IMAGE=$(FLOCI_IMAGE) APP_COMPUTE=host
+ALCHEMY_ENV = export APP_COMPUTE=host
 # One stage per user and tree, so the worktrees' dev stacks share no resource.
 DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 
@@ -71,8 +70,8 @@ DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
 # each on its own port of the tree (docs/knowledge/tooling.md › Run and debug).
 dev: ## Deploy the dev stack into floci, run api, worker and web here and watch them: [INSPECT=<app>,…|all]
 	cd deployment && $(ALCHEMY_ENV) $(if $(INSPECT),INSPECT=$(INSPECT)) && \
-		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) --env-file ../.env && \
-		$(ALCHEMY) dev --stage $(DEV_STAGE) --env-file ../.env
+		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) && \
+		$(ALCHEMY) dev --stage $(DEV_STAGE)
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 

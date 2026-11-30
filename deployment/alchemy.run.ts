@@ -2,6 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 import * as Docker from '@alchemy.run/docker'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
+import * as Secrets from 'alchemy/Secrets'
 import { Array as Arr, Config, ConfigProvider, Effect, Layer, Option, Record, Schema } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
@@ -9,6 +10,7 @@ import { nodeEnv, worktreeN } from '@app-template/kernel/config'
 
 import { ApiProcess, ApiRuntime } from '#deployment/api/api.runtime'
 import { buildPorts } from '#deployment/deployment-ports'
+import { FlociImage } from '#deployment/platform/floci-image'
 import { HostProcessProvider } from '#deployment/platform/host.resource'
 import { Database } from '#deployment/postgres/postgres.resource'
 import { Queues } from '#deployment/queue/queue.resource'
@@ -57,6 +59,8 @@ export default Alchemy.Stack(
       HostProcessProvider(),
     ),
     state: Alchemy.localState(),
+    // The CLI runs inside deployment/; the shell's variables still win over the file's.
+    secrets: [Secrets.DotEnv({ path: '../.env' }), FlociImage],
   },
   Effect.gen(function* () {
     yield* AppCompute
