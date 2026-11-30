@@ -45,7 +45,7 @@ const processConfig = ConfigProvider.fromUnknown({
 })
 
 /** The apps' processes, whose inits read `processConfig`, as the root does for the web's. */
-const Runtimes = Layer.mergeAll(ApiRuntime, WorkerRuntime).pipe(
+const Runtimes = Layer.merge(ApiRuntime, WorkerRuntime).pipe(
   Layer.provideMerge(ConfigProvider.layerAdd(processConfig, { asPrimary: true })),
 )
 
