@@ -174,6 +174,31 @@ The questions of stops.md asked of this draft:
   receive and delete on a schedule; (b) a restart loop around the worker's command; (c) leave it,
   rerun `make dev`, and file an upstream issue. Without a fix the system loses its replies until
   someone reruns `make dev`. Not implemented: a proposal for the owner.
+  [R] Research in the code, the docs and the issues: what Alchemy intends on a failed receive or
+  delete, and the supported way to keep consuming; the owner, 2026-11-30.
+  [A:ai] Intended to die, to be restarted by the host. The loop ends in `Effect.forever(...).pipe(Effect.orDie)`
+  and catches only the handler's result (`repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:30-115`,
+  `:98-100`); the runners run under `Effect.all` (`packages/alchemy/src/Runtime/Process.ts:104-120`), then
+  `process.exit(1)` (`Runtime/Bootstrap.ts:128-131`). Throttling, server and network errors are retried
+  first, up to 8 times (distilled `core/src/retry.ts:256-268`); `QueueDoesNotExist` is a bad request,
+  never retried (`aws/src/services/sqs.ts:306-317`). Hosts: ECS restarts the task (`ECS/Service.ts:700`,
+  one essential container, `ECS/Task.ts:991`; floci's scheduler too, `ECS/FlociServiceProvider.ts:23-25`);
+  under `Command.Dev` the instance is only invalidated until the next plan (`Command/Dev.ts:275-282`,
+  `Local/LocalProvider.ts:68-75`), and `bun --watch` exits with its child (a run in a temp folder:
+  `exit=1`). `main` at `449ba5c01d` still ends in `orDie`; no upstream issue exists (searched 6 terms;
+  #706 is unrelated). The docs' retry settings cover handler failures only (`website/.../event-sources.mdx:184-214`).
+  Cheapest own fix: retrying `ReceiveMessage` and `DeleteMessageBatch` in `deployment/queue/queue-consumer.layer.ts:11-13`,
+  about 10 lines, which also retries a missing queue forever.
+- [R] Does floci honour `publiclyAccessible`: can the host reach an RDS instance declared without it
+  (`deployment/postgres/postgres.resource.ts:18`)? If not, the line goes; the owner, 2026-11-30.
+  [A:ai] It does not: floci only stores the flag and returns it from Describe. At
+  `alchemy-run/floci@4bfeedbb9e` (the revision label of `2.4.0-alchemy.6-jvm`), its one reader is
+  `RdsQueryHandler.java:3399`; the endpoint is built before it is set (`RdsService.java:877-882`, set at
+  `:908`). Alchemy publishes 5432 on `alchemy-floci` for every instance (`repos/alchemy/packages/aws/src/Local/Floci.ts:87,498-525`;
+  `docker port alchemy-floci` → `5432/tcp -> 127.0.0.1:5432`). Without the flag floci reports `false`
+  (`RdsService.java:4264`), and the host still reaches the instance. Not run, the source settled it.
+- [D] The queue inventory stays keyed as it is; `Queues` keeps its re-keying
+  (`deployment/queue/queue.resource.ts:23-27`); the owner, 2026-11-30.
 
 Decisions of decisions.md this draft reverses:
 
