@@ -241,6 +241,8 @@ Today the whole `test-e2e` run takes 19.0 s in CI, containers included (run 4623
   - (b) **In that job, start floci and pull `postgres:18-alpine` in the background right after checkout, with `ALCHEMY_FLOCI_EXTERNAL=1`** (recommended): both pulls overlap `bun install`, and the harness never creates or recreates floci (`Floci.ts:460-475`). Cost: a wait-for-health line before the tests.
   - (c) Rejected by the research: caching images with `docker save`/`load` (slower than a pull in the reports found), caching `.alchemy` state (a fresh floci has none of its resources; secrets in the cache), service containers (pulled before any step, so they overlap nothing).
 - [A] (a), 2026-11-30: "ci should run parallel, everything which could be should be runned in parallel." (b) and image caching wait for the research on how other teams speed up such CI (the owner: "why we need to download images if we will cache it").
+- [A:ai] On a GitHub-hosted runner every job starts on a fresh VM with an empty Docker store, so a cache made with `actions/cache` and `docker save/load` is still downloaded and then unpacked: 11 s restore + 37 s `docker load` against a 42 s pull, measured on LocalStack's image (https://dev.classmethod.jp/articles/github-actions-cache-docker-images). Only a runner whose Docker disk persists skips the pull: Blacksmith measured a 3.34 GB pull falling from about 129 s to 0.9 s (https://www.blacksmith.sh/blog/the-physics-of-docker-build-caching). A registry mirror covers Docker Hub alone, not `ghcr.io`; Testcontainers' reuse is "not suited for CI usage" (https://java.testcontainers.org/features/reuse/).
+- [A] (b) and a Docker Hub login, 2026-11-30: "1,2 ok". The e2e job pulls floci and `postgres:18-alpine` in the background from its first step and logs how long the pull took; it logs in to Docker Hub, whose anonymous limit is 100 pulls per 6 hours per IP (https://docs.docker.com/docker-hub/usage/pulls/). Blacksmith runners and the floci image fix go to Later.
 
 The stops.md questions:
 
@@ -359,6 +361,9 @@ Settled by the owner on 2026-11-29, during L1:
 
 ## Later
 
+- CI pulls about 536 MB of images on every e2e run (floci `-jvm` 416 MB, `postgres:18-alpine` 120 MB); if the pull logged by L4 still adds more than 20-30 s, run on Blacksmith runners (`runs-on: blacksmith-2vcpu-ubuntu-2404`, $0.004/min, a Docker store that persists between jobs; Alchemy's own `check.yml:22` runs there) — `.github/workflows/ci.yml` — open
+- floci's `-jvm` image ships its app twice (`COPY` then `chown -R`), 416 MB where about 308 MB would do; upstream draft `research/upstream/floci-jvm-image-double-layer.md` — open
+- Split the stack into a resources stack and app stacks only when the AWS prod ticket (roadmap 9) needs the apps redeployed or destroyed without the database; Alchemy's own advice is to start with one stack (`repos/alchemy/website/src/content/docs/project-structure/monorepo.mdx:46-52`) — `deployment/alchemy.run.ts` — open
 - An inspected worker's `Command.Dev` takes the inspector's URL as its own ("ready at
   https://debug.bun.sh/#localhost:6511/…"), as it has no port; nothing reads the worker's URL today —
   `deployment/alchemy.run.ts` (`worker-dev`) — open
