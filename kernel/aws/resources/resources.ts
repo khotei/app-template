@@ -1,10 +1,10 @@
 import type { Resources } from '@app-template/packages/aws'
 
 /**
- * Above the slowest reply with its summary: a handling past it is killed, and its redelivery
- * fails the reply.
+ * Above the slowest reply with its summary: a message still handled past it is delivered again,
+ * and its redelivery fails the reply.
  */
-const workerTimeoutSeconds = 600
+const visibilityTimeoutSeconds = 600
 
 export const resources = {
   buckets: {
@@ -17,20 +17,19 @@ export const resources = {
     userMessageCreated: {
       name: 'user-message-created',
       maxReceiveCount: 3,
-      visibilityTimeoutSeconds: workerTimeoutSeconds,
+      visibilityTimeoutSeconds,
     },
     chatInitialized: {
       name: 'chat-initialized',
       maxReceiveCount: 3,
-      visibilityTimeoutSeconds: workerTimeoutSeconds,
+      visibilityTimeoutSeconds,
     },
     messageRetried: {
       name: 'message-retried',
       maxReceiveCount: 3,
-      visibilityTimeoutSeconds: workerTimeoutSeconds,
+      visibilityTimeoutSeconds,
     },
   },
-  worker: { name: 'worker', timeoutSeconds: workerTimeoutSeconds },
 } as const satisfies Resources
 
 /** The name of a queue of the inventory, which keys the worker's routes. */

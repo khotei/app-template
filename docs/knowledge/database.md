@@ -312,7 +312,7 @@ stateDiagram-v2
 ## Stuck Runs
 
 A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
-fails `ChatBusyError`. A worker that dies (a killed process, the function's timeout) is settled
+fails `ChatBusyError`. A worker that dies (a killed process) is settled
 by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
 and fails it. A store unavailable under a handling leaves it so: every repository dies on a store
 error, so the handler can neither start the Run nor write its `failed`, and the worker

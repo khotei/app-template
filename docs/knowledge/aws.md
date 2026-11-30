@@ -51,11 +51,11 @@ for it, which `processEnv` carries; floci accepts any.
 
 ## The inventory
 
-`kernel/aws/resources/resources.ts` lists every bucket and queue, and the worker's function, as
-plain data, keyed by an identifier and carrying its logical `name`. On the stack a resource's
-logical id is its `name` and Alchemy builds the physical name, which the bindings hand the
-processes. In the e2e, physical names are `ResourceName.build(stage, name)`:
-`app-template-<stage>-<name>`, so every e2e test holds its own set.
+`kernel/aws/resources/resources.ts` lists every bucket and queue as plain data, keyed by an
+identifier and carrying its logical `name`. On the stack a resource's logical id is its `name`
+and Alchemy builds the physical name, which the bindings hand the processes. In the e2e,
+physical names are `ResourceName.build(stage, name)`: `app-template-<stage>-<name>`, so every e2e
+test holds its own set.
 
 | Resource | Carries | Provisioned as |
 |---|---|---|
@@ -141,10 +141,9 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
   itself, and one that dies is logged (`queue message failed`) while the others run on. The
   worker acknowledges every record it saw to its end, so `batchItemFailures` stays empty. A
   record whose process died is not acknowledged; SQS delivers it again once the queue's
-  visibility timeout, the worker function's 600 s, has passed, and every handler of its queue
+  visibility timeout, 600 s, above the slowest reply, has passed, and every handler of its queue
   runs again, so each is safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to
-  `<queue>-dlq`. A delivery after the work settled skips it. AWS refuses a mapping on a queue that
-  hides a message less than its function's timeout.
+  `<queue>-dlq`. A delivery after the work settled skips it.
 - **Nothing consumes a dead-letter queue.** It fills only from records a process died under. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
