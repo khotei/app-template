@@ -414,9 +414,7 @@ gate and none waits behind another: `make test-e2e` in one, the rest by a matrix
 `check`'s gates (`lint` with `BIOME=ci`, `test-unit` for `test`), each after
 `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
 its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
-background from its first steps, while Bun installs, and logs how long the pull took; it logs in
-to Docker Hub when the repository has a `DOCKERHUB_TOKEN` secret (with `DOCKERHUB_USERNAME` as a
-variable), and pulls anonymously otherwise, as a fork does.
+background from its first steps, while Bun installs, and logs how long the pull took.
 
 ## Troubleshooting
 

@@ -55,17 +55,8 @@ jobs:
   e2e:
     name: make test-e2e
     runs-on: ubuntu-latest
-    env:
-      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-
-      # Docker Hub serves postgres:18-alpine, 100 anonymous pulls per 6 hours per IP. A secret
-      # never reaches an `if:` directly, hence the env; a fork has none and pulls anonymously.
-      - name: Log in to Docker Hub
-        if: env.DOCKERHUB_TOKEN != ''
-        run: printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
       # floci's image the stacks pin and the Postgres floci runs RDS on, pulled while Bun installs;
       # the runner keeps a step's background processes until the job ends.
