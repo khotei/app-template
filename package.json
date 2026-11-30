@@ -24,7 +24,6 @@
       "vitest": "5.1.0"
     },
     "runtime": {
-      "@testcontainers/postgresql": "12.2.2",
       "@types/bun": "1.4.5",
       "testcontainers": "12.2.2",
       "type-fest": "6.0.3"
@@ -54,6 +53,7 @@
       "@alchemy.run/aws": "2.0.0-beta.87",
       "@alchemy.run/docker": "2.0.0-beta.87",
       "@alchemy.run/sql": "2.0.0-beta.87",
+      "@alchemy.run/test": "2.0.0-beta.87",
       "alchemy": "2.0.0-beta.87",
       "pg": "8.23.1"
     }

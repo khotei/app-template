@@ -368,7 +368,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 - The apps neither migrate nor check the schema at startup. The stack's database applies them
   at each deploy (the RDS instance's `migrations` prop, from this machine), recording them in
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
-  applies them with `DbMigration.apply(folder)`.
+  applies them with `DbMigration.apply(folder)` to a template it rebuilds on every e2e run.
 - Biome skips `kernel/data/migrations/`: the files are drizzle-kit's output, and a
   reformatted snapshot would differ from the next one it writes.
 

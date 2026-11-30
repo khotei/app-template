@@ -98,13 +98,16 @@ Which suite runs where:
   shared `exclude` (`repos/**` and `.claude/worktrees/**` added to the default) and `sequence`
   itself, and the root sets no `globalSetup`, so a unit-test run starts no container. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
-- **One Postgres and one MiniStack per e2e run, a database and a stage per test.** The e2e run's
-  `globalSetup`, in the data layer's e2e support, starts both containers and migrates a template
-  database; each test provides `PgClientTest` from `@app-template/packages/db/testing/e2e`, a
-  fresh database copied from the template, and a test on S3 or SQS `AwsTest` from the kernel's
-  `aws` e2e support, a stage of its own ([aws.md › Tests on Docker](aws.md#tests-on-docker)).
-  The unit suites run on neither. E2e tests need Docker and nothing else: no `.env`, no
-  `make dev`, and two trees run them side by side.
+- **One Postgres instance and one MiniStack per e2e run, a database and a stage per test.** The
+  e2e run has two `globalSetup`s. `deployment/`'s deploys the tree's test stage
+  (`deployment/alchemy.e2e.ts`, a Postgres instance alone) into floci through Alchemy's test
+  harness, rebuilds a migrated template database on it each run and provides the master user's
+  URL; the stage stays up between runs, and `make test-e2e` first repairs it as `make dev` repairs
+  its own. The data layer's starts MiniStack. Each test provides `PgClientTest` from
+  `@app-template/packages/db/testing/e2e`, a fresh database copied from the template, and a test
+  on S3 or SQS `AwsTest` from the kernel's `aws` e2e support, a stage of its own
+  ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests
+  need Docker and nothing else: no `.env`, no `make dev`, and two trees run them side by side.
 - **The journey, in the `apps/e2e` test app.** `StandTest`, in the test app's support, runs the
   api's and the worker's layers in the test's runtime over a `PgClientTest` database, an
   `AwsTest` stage and the chat module's scripted assistant ([ai.md](ai.md)). The races share
