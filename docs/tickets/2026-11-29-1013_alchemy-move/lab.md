@@ -189,6 +189,7 @@ The questions of stops.md asked of this draft:
   #706 is unrelated). The docs' retry settings cover handler failures only (`website/.../event-sources.mdx:184-214`).
   Cheapest own fix: retrying `ReceiveMessage` and `DeleteMessageBatch` in `deployment/queue/queue-consumer.layer.ts:11-13`,
   about 10 lines, which also retries a missing queue forever.
+  [D] (c): left as it is, a Later line and an upstream issue; the owner, 2026-11-30.
 - [R] Does floci honour `publiclyAccessible`: can the host reach an RDS instance declared without it
   (`deployment/postgres/postgres.resource.ts:18`)? If not, the line goes; the owner, 2026-11-30.
   [A:ai] It does not: floci only stores the flag and returns it from Describe. At
@@ -266,6 +267,9 @@ Settled by the owner on 2026-11-29, during L1:
 
 ## Later
 
+- The worker dies on one SQS receive or delete error and, in mode 1, stays down until the next
+  `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop —
+  `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:30-115` — open
 - Lambda on Bun: an upstream issue for a Bun runtime for `main` Lambdas; an image Lambda gets no
   typed bindings — `repos/alchemy/packages/aws/src/Lambda/Function.ts:420,450-472` — open
 - One floci per worktree (port and container name per stack or stage): an upstream PR; until
