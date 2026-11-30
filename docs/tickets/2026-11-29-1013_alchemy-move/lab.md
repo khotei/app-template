@@ -270,6 +270,12 @@ Settled by the owner on 2026-11-29, during L1:
 
 ## Later
 
+- Run the api or the worker by hand (a terminal, an IDE) over the stack's resources: `make dev`
+  without that app's `Command.Dev` (`alchemy dev --exclude api-dev`, unchecked: the stack's
+  `apiUrl` output reads it, and an excluded dependency fails planning) and a target that hands the
+  process its `processEnv`, whose names, secret ARN and process key only Alchemy holds, without
+  printing it. Debugging is covered meanwhile by `make dev INSPECT=<app>` — `deployment/alchemy.run.ts:67-71`,
+  `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:142-145` — open
 - The worker dies on one SQS receive or delete error and, in mode 1, stays down until the next
   `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop (draft: `research/upstream/sqs-consume-or-die.md`) —
   `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:30-115` — open
