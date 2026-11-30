@@ -107,7 +107,7 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD): no 
 
 # A plugin that errors on a file is skipped there with a notice, `  i <plugin> errored: <reason>`,
 # and Biome still exits 0: that line stops the lint with 2. The pattern is anchored, as the output
-# also quotes source lines. CI runs `make -k check BIOME=ci`.
+# also quotes source lines. CI runs `make lint BIOME=ci`.
 BIOME = check
 
 lint: ## Lint and format-check with Biome and its plugins, failing on a plugin that errored
