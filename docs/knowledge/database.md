@@ -3,12 +3,11 @@
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
-the shared columns and the query helpers); the kernel's `postgres` part (`PgClientFromConfig`
-and the migrate program); the data layer, `kernel/data/` (the client `Db`, made by
-`DbClient.create(relations)` over the `PgClient` in the context, the tables, their entities, the
-migrations and the repositories over them); and a module's models, each the codec of its own
-row. Drizzle runs on `@effect/sql-pg` and is reached only through Effect: every query is an
-`Effect`, never a promise.
+the shared columns and the query helpers); the kernel's `postgres` part (`PgClientFromConfig`); the
+data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
+`PgClient` in the context, the tables, their entities, the migrations and the repositories over
+them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
+is reached only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
 
@@ -273,9 +272,9 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
 writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
 `Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Db.layer` takes
-from the context, `PgClientFromConfig` in the processes and `DbTest` in the e2e, so it runs on the
-connection `Db` uses), the one way to open a transaction. A `run` inside a `run` is a savepoint of
-the outer one: it rolls back alone on its own failure and commits with the outer
+from the context, `PgClientFromBindings` in the processes and `PgClientTest` in the e2e, so it runs
+on the connection `Db` uses), the one way to open a transaction. A `run` inside a `run` is a
+savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
 inside a longer flow: `IdentityService`'s

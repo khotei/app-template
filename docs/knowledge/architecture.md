@@ -124,7 +124,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 - **The kernel's parts are ordered.** `/config` and `/data` are at the bottom, and `/data`
   imports no other part. `/aws`, `/llm` and `/postgres` sit above them: each imports `/config`
   through its entry, `/postgres` `/data` too, and none of the three imports another. Only the
-  data's e2e reaches up, to the part whose containers it runs on (`/aws`'s inventory and
+  data's e2e reaches up, to the part whose stage it runs on (`/aws`'s inventory and
   `AwsTest`, through its entry and `/testing/e2e`). Biome refuses a part reaching another part's
   files (`biome-imports.grit`) and `kernel/data`'s source importing any part (its override); a
   part importing one beside it, `/aws` the `/llm` entry say, passes Biome unless the two form a
@@ -178,7 +178,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/infrastructure/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([repositories.md](../../.claude/rules/repositories.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
 | repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `Db`; `FileRepository` over `S3Bucket` |
-| database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts`; `kernel/postgres/` | `Db`; `PgClientFromConfig`, the e2e's ([database.md](database.md)) |
+| database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts`; `kernel/postgres/` | `Db`; `PgClientFromConfig` ([database.md](database.md)) |
 | database tools any app could use | `packages/db/` | `Transaction`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
 | the queue's two ends: the send of a definition's job with the current trace, the run of a queue's handlers on each job a batch delivers | `packages/aws/queue/queue.sender.ts`, `queue.consumer.ts` | `QueueSender`, its `make` over a `QueueTransport`, SQS by URL in its `layer`; `QueueConsumer.consume` ([aws.md](aws.md)) |
@@ -200,9 +200,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | browser feature | `apps/web/features/health/health-panel.ts` | `renderHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
-| test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's containers), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
+| test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
 | test fake: the double of one service, port or leaf, a stateful one returning its handle with its layer | `application/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/db/__tests__/testing/transaction.test-fake.ts` | `recordChatAssistant()`; `TransactionTest` |
-| test layer: a unit's real services over mocks and fakes, or a client on the e2e run's containers | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/db.test-layer.ts` | `layerChatTest(…)`; `DbTest` |
+| test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/db.test-layer.ts` | `layerChatTest(…)`; `DbTest` |
 | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `deployment/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and

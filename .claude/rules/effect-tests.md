@@ -26,14 +26,14 @@ Where each kind of test and its support live, and what a test may import:
   repository, `Layer.mock(<Name>Repository, { … })`, giving only the methods its flow may call (any
   other dies with `UnimplementedError`), and over the leaves a case may double, each defaulting to
   `Layer.mock(<Leaf>, {})`, the transaction to its own test layer, until a case passes a fake. It
-  starts no container and asserts the row or the `set` and `where` a write was handed, never a read
+  reaches no store and asserts the row or the `set` and `where` a write was handed, never a read
   back. A use case's unit test checks the order of its steps and the jobs it sends, not the rules.
 - Mock a leaf only, a repository or a leaf service (an assistant, the queue's sender): a layer
   that provides its own dependency ignores a double given from outside. What the database
   accepts, refuses, races or rolls back has its case on the repository's e2e or through the api,
   never a unit test: `TransactionTest` takes nothing back
   ([database.md › Tests](../../docs/knowledge/database.md#tests)).
-- An e2e test proves an adapter on the e2e run's containers, or a flow through the api, never a call
+- An e2e test proves an adapter on the e2e run's floci, or a flow through the api, never a call
   of the use case. Atomicity: the database refuses one write (a constraint the test adds) and no row
   and no job is kept. A race sends rival requests with `Effect.all(…, { concurrency: 'unbounded' })`
   and asserts an outcome that holds whichever wins; a probe that removes the guard turns it red.

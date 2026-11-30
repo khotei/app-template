@@ -977,8 +977,8 @@ One kernel workspace, `@app-template/kernel`, with one entry per part
 and the boundary's configured clients and no service rule; `packages/*` is configurable and knows
 no app.
 
-- **Why:** the AWS inventory, the pinned images and the clients' wiring are one kind of code: this
-  app's tools and data. One workspace keeps one manifest and one project.
+- **Why:** the AWS inventory and the clients' wiring are one kind of code: this app's tools and
+  data. One workspace keeps one manifest and one project.
 - **Sources:** the guide's "Keep the kernel tiny" and "shared 'domain' utilities are treated as a
   smell"
   ([integration-of-bounded-contexts](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/),
@@ -1333,11 +1333,12 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 ### Clients from the context
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
-needs `S3Bucket`. A process's runtime in `deployment/` builds them from Alchemy's bindings
-(`PgClientFromBindings`, `QueueSenderFromBindings`) and provides those its repositories need
-(none provides `S3Bucket` while no module stores files); `kernel/postgres` (`PgClientFromConfig`)
-and `kernel/aws` (`S3BucketFromConfig`) build them from config for the e2e,
-which runs on its own containers, and for the data's e2e `DbTest` and `AwsTest`.
+needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
+process's runtime in `deployment/` builds them from Alchemy's bindings (`PgClientFromBindings`,
+`QueueSenderFromBindings`) and provides those its repositories need (none provides `S3Bucket`
+while no module stores files). The e2e provides a test's leaves on floci instead: `PgClientTest`,
+a database of the test's own, and, over `AwsTest`'s stage, the kernel's `QueueSenderOfStage` and
+`S3BucketOfStage`, which build the clients from config.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
@@ -1345,8 +1346,8 @@ which runs on its own containers, and for the data's e2e `DbTest` and `AwsTest`.
 - **Rejected:** `PgClientFromConfig` in `kernel/data`: the centre would read
   the boundary's configuration.
 - **Cost:** each process's runtime names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements. While the e2e runs on its own containers, each client
-  is built two ways, from bindings and from config.
+  a type error in the init's requirements. Each client is built two ways: from bindings for a
+  process, from a test's leaves on floci for the e2e.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
   requirements in `tsc -b`.

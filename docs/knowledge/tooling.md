@@ -48,7 +48,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 
 - **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
   and use cases, and needs no process outside vitest. An e2e test proves an
-  adapter, a service's or use case's transaction or the journey on the e2e run's containers.
+  adapter, a service's or use case's transaction or the journey on the e2e run's floci.
   What each kind checks and how to write it: [effect-tests.md › Unit and e2e](../../.claude/rules/effect-tests.md#unit-and-e2e).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
@@ -60,7 +60,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
   ([naming.md › Files](../../.claude/rules/naming.md#files)), imported as
   `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
   of one part, as an app). The support only the e2e use, since it reads the e2e run's
-  containers, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in the data layer's),
+  floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `deployment/`'s),
   behind an `index.ts` of its own that `__tests__/testing/index.ts` does not re-export: imported as
   `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part
   alone reads keeps the alias and no entry. Suites compose these barrels instead of copying them.
@@ -81,7 +81,7 @@ Which suite runs where:
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, the kernel's `FileRepositoryTest` (`@app-template/kernel/data/testing`), a module's fakes of its leaves (`@app-template/application/<module>/testing`), `TransactionTest` |
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
-| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's containers; the assistant over a recording client |
+| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's handlers (`WorkerHandlers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
@@ -96,7 +96,7 @@ Which suite runs where:
   `__tests__/**/*.test.ts`; `e2e` runs `__e2e__/**/*.e2e.ts` and the test app's
   `apps/e2e/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the
   shared `exclude` (`repos/**` and `.claude/worktrees/**` added to the default) and `sequence`
-  itself, and the root sets no `globalSetup`, so a unit-test run starts no container. A new
+  itself, and the root sets no `globalSetup`, so a unit-test run deploys nothing. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
 - **One Postgres instance and one floci per e2e run, a database and a stage per test.** The
   e2e run's `globalSetup`, `deployment/`'s, deploys the tree's test stage
@@ -200,8 +200,8 @@ another live worktree's `.env` holds as its `WORKTREE_N`; a rerun with the same 
 the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,
 which stands on its ticket branch so accepted code needs no moving
 ([`/lab`](../../.claude/skills/lab/SKILL.md)).
-Run `make reset` in a worktree before it is removed, or its containers outlive it and keep their
-TCP ports, and the database's volume stays.
+Run `make reset` in a worktree before it is removed, or its dev and test stages outlive it in
+floci with their data.
 
 ## Environment
 

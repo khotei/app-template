@@ -40,7 +40,7 @@ select-only field ([models.md](models.md)) and names it back by id. Refuse too:
 - test support (`<folder>/testing`, `#testing/<part>/…`) in source, and e2e support
   (`<folder>/testing/e2e`) in a unit test;
 - of the kernel, in the data's tests more than its configuration and, in their e2e, the part whose
-  containers they run on, through its entry and its `/testing/e2e` (the inventory, `AwsTest`); in
+  stage they run on, through its entry and its `/testing/e2e` (the inventory, `AwsTest`); in
   `deployment` more than the configuration, the inventory, the files' key, the data's stores and
   migrations, and the api's and the worker's entries.
 
