@@ -468,6 +468,15 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   - A tree's stage is `<app name>_<tree name>` (`app-template_main` in the main tree,
     `app-template_<worktree>` in a worktree), written as `STAGE` into `.env` by `make setup` and
     `make worktree`; no `$USER`.
+- [A:ai] Owner, 2026-12-01, piece 10: the browser calls the api directly. The web's `/api/*`
+  forward and its floci gateway client (`FLOCI_ENDPOINT`, `Host` over `node:http`) go; the page's
+  server render puts `API_URL` into the HTML and the client's `baseUrl` reads it. The api allows
+  the web's origin by CORS from a setting, `*` locally and the web's known domain on AWS (not the
+  web function's output, which would make a cycle). This reverses "the web forwards `/api/*`".
+  The piece first measures, then changes, then measures again: cold and warm starts (10 each,
+  median and max) of `GET /health`, the chat list, one chat with its messages, and `POST` a
+  message (to `202` and to the worker's reply, fake assistant), through the forward and direct;
+  floci's `Init Duration` if it logs one; the api's bundle size.
 
 ### Notes
 
