@@ -353,20 +353,67 @@ research (worktree `wt/native-probe`, N=2), each with its source in Notes.
 - **Goes:** `HostProcess`, `provideForProcess`'s host, `Command.Dev` for api and worker,
   `APP_COMPUTE`, the ports helper, `QueueEventSourceFromBindings`, the telemetry layers, mode 2.
 
+### Shape after the design review
+
+Round L5.5, 2026-12-01: the design review against Alchemy's docs and examples, and the owner's
+answers to it. These lines amend the Shape above; where they differ, these hold.
+
+- **Workers.** `batchSize: 1` on every queue (Alchemy's default is 10, and a timeout retries the
+  whole batch: `SQS/QueueEventSource.ts:162-167`, `Lambda/QueueEventSource.ts:69`);
+  `timeout: Duration.minutes(14)`, `timeoutMargin: Duration.seconds(10)`, visibility 900 s.
+  The init is `Layer.build(WorkerLive)`, whose context the handlers get. The worker opens a
+  connection per invocation (`SQL.PostgresLayer`), as Alchemy advises for Event Functions
+  (`infrastructure-as-effects/runtime.mdx:340-365`): its sockets rarely survive a freeze and an open
+  one keeps Aurora awake. A failed reply's tail gets the 10 s margin.
+- **Api.** `HttpRouter.toHttpEffect` builds its layers on the environment's scope
+  (`effect/http/HttpRouter.ts:706-709`, `examples/aws-lambda-httpapi/src/JobFunction.ts:17-27`), so
+  no helper. `authType: 'ApplicationManaged'`, `timeout: Duration.seconds(60)`; one pool per
+  environment, its size per runtime, `connectTimeout` 45 s, no `select 1` in the init.
+- **Logs.** The bootstrap sets its own logger and level; ours go in the init's layers.
+- **Config.** `ANTHROPIC_API_KEY` and the model settings are `Config` read in a layer built in the
+  init, which is how Alchemy binds them into a Lambda (`environments/secrets.mdx:19-22`).
+- **Imports.** `deployment` is the runtime's root and may import a module's entry (no subpath):
+  `architecture.md`, `biome-imports.grit` and the decision change with it. The queue definitions
+  live in `application/chat` as `ChatQueues`.
+- **Web** is a `WebFunction` with its own Effect `HttpRouter` server, the seed of a full-stack
+  framework (Effect UI, foldkit) to come: `GET /` renders the page server-side, the client bundle
+  (built at deploy) hydrates it, `/api/*` is forwarded to the api. In dev no HMR; a save makes a new
+  revision in about 4 s.
+- **Aurora.** A VPC with public subnets and no NAT (Aurora needs `subnetIds` and
+  `securityGroupIds`, `RDS/Aurora.ts:119,123`), `publiclyAccessible: true`, TLS `verify-full`
+  (Connect's URL says `no-verify`, `ConnectHttp.ts:202,246`), `dataApi: false`,
+  `engineVersion: '18'` with `parameterGroup: { family: 'aurora-postgresql18' }`,
+  `MaxCapacity: 4`; `MinCapacity` 0.5 under `alchemy dev` and in tests (no sleep locally), 0 with
+  `SecondsUntilAutoPause` elsewhere. This reverses the Knowledge line "The database is private".
+- **Dev without sleep:** Aurora as above; floci's Lambda eviction after 300 s stays (Alchemy passes
+  floci no env; an upstream draft asks for it).
+- **Goes too:** `WORKTREE_N`, `INSPECT`, `ALCHEMY_ENV` and the ports; addresses come from the
+  stack's outputs, a debugger only in an in-process stand. This reverses the Knowledge line
+  "Worktrees at the deployment level".
+- **A deployed smoke test** (ask, then a reply from a fixture worker with a scripted assistant)
+  lands with the api, since the in-process e2e runs none of `deployment/`.
+
 ### Pieces
 
-Each piece opens with its failing test and goes to a fresh implementer, one after another.
+Each piece opens with its failing test, goes to a fresh implementer, one after another, and keeps
+`make check` green; docs change in the piece that changes what they describe.
 
-1. Queues and workers in the apps: the per-queue services, `QueueWorker` with handler objects, the
-   senders over them; `QueueSender`'s lookup and `traceparent` go. No Alchemy yet.
-2. Floci's defaults: `FlociImage`, `floci-ui`, the collector and the telemetry layers go.
-3. The worker Lambdas: the factory, one `main.ts` per queue, the pool built in init, the stack's loop;
-   the host worker goes.
-4. The api `WebFunction`; the host platform, ports and `APP_COMPUTE` go.
-5. Aurora Serverless v2 in place of the `DBInstance`, once its floci probe passes.
-6. The LLM wait on Node: `NodeHttpClient.layerUndici` on `WorkerAssistant` in the worker's root; the timeouts.
-7. The web as a `WebFunction`: its build and a static handler.
-8. The e2e as settled above; Makefile, docs and the decisions this reverses.
+1. Floci's defaults: `FlociImage`, `floci-ui`, the collector, the telemetry layers go
+   (`deployment/platform/floci-image.ts`, `deployment/telemetry/*`, both runtimes, both stacks,
+   `deployment-ports.ts` and its test, `ci.yml`).
+2. The import rule: `deployment` may import a module's entry.
+3. `QueueWorker.make(<Event>, { <handlerId>: handler })`, the handler's id in its failure log;
+   `WorkerHandlers` and `ChatHandler`'s string keys go (`packages/aws/queue`, `apps/worker`, the host
+   worker runtime, their tests).
+4. A service per queue and `ChatQueues`; the senders from `SQS.SendMessage` in `deployment`; the
+   e2e builds them by URL through a generic kernel factory; `QueueSender`'s lookup goes.
+5. The worker Lambdas: the init factory, three `main.ts`, the stack's loop typed by `QueueName`,
+   `layerUndici` on the assistant, `@effect/platform-node` in `deployment`; the host worker goes.
+6. The api `WebFunction`, its pool and timeouts, the deployed smoke test; the host platform, ports,
+   `APP_COMPUTE`, `WORKTREE_N`, `INSPECT`, `ALCHEMY_ENV` go.
+7. The web `WebFunction`: SSR, the client bundle and hydration, the `/api/*` forward.
+8. Aurora Serverless v2 and its network, as above.
+9. The test harness (`AwsTest` split over one stage), Makefile, docs and the decisions this reverses.
 
 ### Notes
 
@@ -717,3 +764,6 @@ Settled by the owner on 2026-11-29, during L1:
 - A deployed stack per journey stand, timed against the in-process stand, with a fixture worker faking the assistant — after L5 piece 3 — open
 - Aurora on floci needs `engineVersion: '18'` (floci's default image is postgres 16.3, our migrations call `uuidv7()`) and `parameterGroup: { family: 'aurora-postgresql18' }`; probe of 2026-12-01 passed with both, `direct` migrations, one pool pid per Lambda environment — L5 piece 5 — open
 - Aurora's sleep, when the owner takes it up: `@effect/sql-pg`'s `connectTimeout` defaults to 5 s (`repos/effect/packages/sql/pg/src/internal/config.ts:103`) against a 15-30 s resume, and a WebFunction's default timeout is 30 s (`WebFunction.ts:87`); options: min 0.5 ACU ($43.8/month, no wait), min 0 with early wake from the page, a longer `SecondsUntilAutoPause`; floci can simulate the delay with `FLOCI_SERVICES_RDS_AURORA_RESUME_DELAY_MILLIS` — open
+- Batch the title queue if titles ever come in volume; replies stay at `batchSize: 1` — open
+- Upstream draft: let a stack pass env to floci (`FlociServices.ts:60` calls `ensureFloci({ port })` only), e.g. `FLOCI_SERVICES_LAMBDA_CONTAINER_IDLE_TIMEOUT_SECONDS` to keep dev Lambdas warm — `research/upstream/` — open
+- Deploy-time migrations connect with a fixed 15 s (`RDS/MigrationConnection.ts:19`), about Aurora's resume time; a deploy on a paused cluster may fail — open
