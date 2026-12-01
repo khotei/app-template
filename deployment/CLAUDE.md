@@ -8,7 +8,7 @@ folder per concern. How it runs:
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
-  differs from the stack's, so every stack lists `FlociImage` in its `secrets`
+  differs from the run's, so never set `ALCHEMY_FLOCI_IMAGE`
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
   tree's stage and `APP_COMPUTE`; a direct `alchemy` call is fine once you know the stack, the
   stage and the plan it hits. `make reset` destroys this tree's dev stage, the owner's data with

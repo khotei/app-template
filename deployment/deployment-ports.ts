@@ -5,8 +5,6 @@
 export const buildPorts = (worktreeN: number) => ({
   api: 3000 + 10 * worktreeN,
   web: 3001 + 10 * worktreeN,
-  flociUi: 3003 + 10 * worktreeN,
-  otlp: 4318 + 10 * worktreeN,
   inspect: {
     api: 6500 + 10 * worktreeN,
     worker: 6501 + 10 * worktreeN,

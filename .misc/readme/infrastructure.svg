@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 701" role="img" aria-labelledby="title desc">
 <title id="title">The local stand</title>
-<desc id="desc">make dev deploys the tree's stage of the Alchemy stack into floci, the queues, the bucket and the database, runs the collector and floci's console, and runs apps/web, apps/api and apps/worker on the host. The worker alone reaches the language model.</desc>
+<desc id="desc">make dev deploys the tree's stage of the Alchemy stack into floci, the queues, the bucket and the database, and runs apps/web, apps/api and apps/worker on the host. The worker alone reaches the language model.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -34,14 +34,11 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
 <rect x="0.5" y="0.5" width="959" height="700" rx="12" class="panel"/>
-<text x="28" y="42" class="h" xml:space="preserve">The local stand: three processes, floci and the collector</text>
+<text x="28" y="42" class="h" xml:space="preserve">The local stand: three processes and floci</text>
 <text x="932" y="42" class="m" text-anchor="end" xml:space="preserve">ports of the main tree; a worktree adds 10·N</text>
 <rect x="28" y="76" width="150" height="64" rx="8" class="box k-neu"/>
 <text x="40" y="100" class="b a-neu" xml:space="preserve">browser</text>
 <text x="40" y="119" class="m" xml:space="preserve">or <tspan class="code">curl</tspan></text>
-<rect x="240" y="76" width="260" height="64" rx="8" class="box k-neu"/>
-<text x="252" y="100" class="b a-neu" xml:space="preserve">OTel collector</text>
-<text x="252" y="119" class="m" xml:space="preserve">OTLP :4318 · floci-ui :3003</text>
 <rect x="620" y="76" width="210" height="64" rx="8" class="box k-neu"/>
 <text x="632" y="100" class="b a-neu" xml:space="preserve">Anthropic API</text>
 <text x="632" y="119" class="m" xml:space="preserve">the language model</text>
@@ -65,14 +62,6 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="240,262 230,267 230,257" class="hd"/>
 <rect x="180.38" y="242.1" width="57.24" height="16.1" class="lbg"/>
 <text x="209" y="254" class="m" text-anchor="middle" xml:space="preserve"><tspan class="code">/api/*</tspan></text>
-<polyline points="355,214 355,149" class="ln"/>
-<polygon points="355,140 360,150 350,150" class="hd"/>
-<rect x="360" y="170.1" width="83.3086" height="16.1" class="lbg"/>
-<text x="363" y="182" class="m" xml:space="preserve">traces, logs</text>
-<polyline points="612,214 612,108 509,108" class="ln"/>
-<polygon points="500,108 510,103 510,113" class="hd"/>
-<rect x="514.346" y="90.1" width="83.3086" height="16.1" class="lbg"/>
-<text x="556" y="102" class="m" text-anchor="middle" xml:space="preserve">traces, logs</text>
 <polyline points="725,214 725,149" class="ln"/>
 <polygon points="725,140 730,150 720,150" class="hd"/>
 <rect x="730" y="170.1" width="70.6985" height="16.1" class="lbg"/>
@@ -92,11 +81,6 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="452" y="460" class="b a-dat" xml:space="preserve">RDS <tspan class="code">database</tspan></text>
 <text x="452" y="480" xml:space="preserve">a Postgres container</text>
 <text x="452" y="499" class="m" xml:space="preserve">host port 5432</text>
-<rect x="660" y="436" width="230" height="101" rx="8" class="box k-neu"/>
-<text x="672" y="460" class="b a-neu" xml:space="preserve">X-Ray, CloudWatch</text>
-<text x="672" y="481" class="b a-neu" xml:space="preserve">Logs</text>
-<text x="672" y="501" xml:space="preserve">the traces and logs</text>
-<text x="672" y="520" class="m" xml:space="preserve">from the collector</text>
 <polyline points="330,310 330,427" class="ln"/>
 <polygon points="330,436 325,426 335,426" class="hd"/>
 <rect x="220.857" y="340.1" width="104.143" height="16.1" class="lbg"/>
@@ -119,7 +103,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="768" y="371" class="m" xml:space="preserve">delete</text>
 <rect x="28" y="596" width="904" height="81" rx="8" class="box k-neu"/>
 <text x="40" y="620" class="b a-neu" xml:space="preserve">Alchemy: <tspan class="code">make dev</tspan> runs <tspan class="code">alchemy dev</tspan> on <tspan class="code">deployment/alchemy.run.ts</tspan></text>
-<text x="40" y="640" xml:space="preserve">declares the queues, the bucket and the database in floci and the collector in Docker,</text>
+<text x="40" y="640" xml:space="preserve">declares the queues, the bucket and the database in floci,</text>
 <text x="40" y="660" xml:space="preserve">then starts the three processes with their bindings</text>
 <polyline points="480,596 480,577" class="ln dash"/>
 <polygon points="480,568 485,578 475,578" class="hd"/>

@@ -324,15 +324,14 @@ def how_it_works():
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make dev deploys the tree's stage of the Alchemy stack into floci, the queues, the "
-            "bucket and the database, runs the collector and floci's console, and runs apps/web, "
-            "apps/api and apps/worker on the host. The worker alone reaches the language model.")
-    f.text(28, 42, "The local stand: three processes, floci and the collector", "h")
+            "bucket and the database, and runs apps/web, apps/api and apps/worker on the host. "
+            "The worker alone reaches the language model.")
+    f.text(28, 42, "The local stand: three processes and floci", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
 
     # row 1
     r1, h1 = 76, 64
     f.box(28, r1, 150, "neu", "browser", [("m", "or `curl`")], h=h1)
-    f.box(240, r1, 260, "neu", "OTel collector", [("m", "OTLP :4318 · floci-ui :3003")], h=h1)
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
@@ -344,10 +343,6 @@ def infrastructure():
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
     f.arrow([(178, r2 + 48), (240, r2 + 48)])
     f.label(209, r2 + 40, "`/api/*`")
-    f.arrow([(355, r2), (355, r1 + h1)])
-    f.label(363, (r1 + h1 + r2) / 2 + 5, "traces, logs", anchor="start")
-    f.arrow([(612, r2), (612, 108), (500, 108)])
-    f.label(556, 102, "traces, logs")
     f.arrow([(725, r2), (725, r1 + h1)])
     f.label(733, (r1 + h1 + r2) / 2 + 5, "reply, title", anchor="start")
 
@@ -360,7 +355,6 @@ def infrastructure():
     f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
     f.box(210, ra, 210, "dat", "SQS queues", ["`user-message-created`", "`message-retried`", "`chat-initialized`"], h=hA)
     f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
-    f.box(660, ra, 230, "neu", "X-Ray, CloudWatch Logs", ["the traces and logs", ("m", "from the collector")], h=hA)
     # host → floci
     f.arrow([(330, r2 + h2), (330, ra)])
     f.label(322, 352, "`SendMessage`,", anchor="end")
@@ -375,7 +369,7 @@ def infrastructure():
     # Alchemy
     py = 596
     f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `deployment/alchemy.run.ts`",
-          ["declares the queues, the bucket and the database in floci and the collector in Docker,", "then starts the three processes with their bindings"])
+          ["declares the queues, the bucket and the database in floci,", "then starts the three processes with their bindings"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")
     return f

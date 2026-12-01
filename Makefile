@@ -60,7 +60,7 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 
 # The stack's CLI, run inside deployment/, where its state lands (.alchemy/). The stack loads
-# ../.env and floci's image itself, as its secrets.
+# ../.env itself, as its secrets.
 ALCHEMY = bunx --bun --no-install alchemy
 # The test stage's CLI runs at the root, where the e2e run's setup writes its state: the harness
 # keeps .alchemy/ in its working directory, whatever its dotAlchemy option says.

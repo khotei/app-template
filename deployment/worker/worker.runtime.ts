@@ -8,7 +8,6 @@ import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platfo
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
 import { QueueEventSourceFromBindings } from '#deployment/queue/queue-consumer.layer'
-import { layerTelemetry } from '#deployment/telemetry/telemetry.layer'
 
 /** The worker's process: each queue's handler on the batches it receives, with no HTTP server. */
 export class WorkerProcess extends HostProcess<WorkerProcess>()('worker') {}
@@ -27,7 +26,7 @@ export const WorkerRuntime = WorkerProcess.make(
       }),
     )
   }).pipe(
-    // Built over the leaves, so the context its handlers keep holds the telemetry and log level.
+    // Built over the leaves, so the context its handlers keep holds the log level.
     provideForProcess(WorkerApp),
     provideForProcess(
       Layer.mergeAll(
@@ -35,7 +34,6 @@ export const WorkerRuntime = WorkerProcess.make(
         WorkerAssistant,
         QueueEventSourceFromBindings,
         MinimumLogLevelFromConfig,
-        layerTelemetry('worker'),
       ),
     ),
   ),

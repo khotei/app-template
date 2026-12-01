@@ -51,8 +51,8 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make dev     # the stack into floci (Postgres migrated, the bucket, the queues), the collector and
-             # floci's console, then api, worker and web on the host; Ctrl-C stops the processes
+make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then api, worker
+             # and web on the host, their logs in this terminal; Ctrl-C stops the processes
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY` beside `WORKTREE_N=0`; `.env.example` leaves the key empty.
@@ -61,8 +61,8 @@ The language models and the tokens a chat's context may hold are the stack's set
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev; floci
-  with the SQS queues, the S3 bucket and the RDS database; the OTel collector and floci's
-  console; the Anthropic API, reached by the worker alone"
+  with the SQS queues, the S3 bucket and the RDS database; the Anthropic API, reached by the
+  worker alone"
   width="830">
 
 `make dev` deploys the tree's stage of the Alchemy stack into floci and runs the three processes
@@ -73,7 +73,6 @@ on the host, which the stack starts and watches.
 | `apps/api` | <http://localhost:3000> | `/health` |
 | `apps/web` | <http://localhost:3001> | the health panel; `/api/*` is proxied to the api |
 | `apps/worker` | none | reads its queues; its reply shows in the chat's messages |
-| floci-ui | <http://localhost:3003> | X-Ray: one trace per request and per handling; `deployment/telemetry/find-trace.sh` prints one with its logs ([observability.md](docs/knowledge/observability.md)) |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
@@ -103,7 +102,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `askChat`, in `application/use-cases/<module>/` |
 | `kernel/` | the configured clients (`config`, `postgres`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `deployment/` | the Alchemy stack: the database, the bucket and the queues, the binding layers and runtimes the api and the worker run on, the web's dev server, the collector and floci's console |
+| `deployment/` | the Alchemy stack: the database, the bucket and the queues, the binding layers and runtimes the api and the worker run on, the web's dev server |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |

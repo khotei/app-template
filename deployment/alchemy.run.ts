@@ -1,5 +1,4 @@
 import * as AWS from '@alchemy.run/aws'
-import * as Docker from '@alchemy.run/docker'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Secrets from 'alchemy/Secrets'
@@ -10,13 +9,10 @@ import { nodeEnv, worktreeN } from '@app-template/kernel/config'
 
 import { ApiProcess, ApiRuntime } from '#deployment/api/api.runtime'
 import { buildPorts } from '#deployment/deployment-ports'
-import { FlociImage } from '#deployment/platform/floci-image'
 import { HostProcessProvider } from '#deployment/platform/host.resource'
 import { Database } from '#deployment/postgres/postgres.resource'
 import { Queues } from '#deployment/queue/queue.resource'
 import { Attachments } from '#deployment/s3/s3.resource'
-import { Collector } from '#deployment/telemetry/collector.resource'
-import { FlociUi } from '#deployment/telemetry/floci-ui.resource'
 import { WebDev } from '#deployment/web/web.resource'
 import { WorkerProcess, WorkerRuntime } from '#deployment/worker/worker.runtime'
 
@@ -52,15 +48,10 @@ const Runtimes = Layer.merge(ApiRuntime, WorkerRuntime).pipe(
 export default Alchemy.Stack(
   ResourceName.project,
   {
-    providers: Layer.mergeAll(
-      AWS.providers(),
-      Command.providers(),
-      Docker.providers(),
-      HostProcessProvider(),
-    ),
+    providers: Layer.mergeAll(AWS.providers(), Command.providers(), HostProcessProvider()),
     state: Alchemy.localState(),
     // The CLI runs inside deployment/; the shell's variables still win over the file's.
-    secrets: [Secrets.DotEnv({ path: '../.env' }), FlociImage],
+    secrets: [Secrets.DotEnv({ path: '../.env' })],
   },
   Effect.gen(function* () {
     yield* AppCompute
@@ -74,9 +65,6 @@ export default Alchemy.Stack(
     const queues = yield* Effect.all(Queues)
     const attachments = yield* Attachments
     const database = yield* Database
-    const stack = yield* Alchemy.Stack
-    yield* Collector({ otlpPort: ports.otlp, logGroup: `/${ResourceName.project}/${stack.stage}` })
-    yield* FlociUi(ports.flociUi)
     const api = yield* ApiProcess
     const apiDev = yield* Command.Dev('api-dev', {
       command: `${bunFor('api')} --watch platform/main.ts api`,
@@ -99,7 +87,6 @@ export default Alchemy.Stack(
     return {
       webUrl: webDev.url,
       apiUrl: apiDev.url,
-      flociUiUrl: `http://localhost:${ports.flociUi}`,
       queueUrls: Record.map(queues, (queue) => queue.queueUrl),
       bucketName: attachments.bucketName,
       databaseEndpoint: database.endpointAddress,

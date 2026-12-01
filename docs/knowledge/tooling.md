@@ -192,8 +192,6 @@ floci container. Its `.env` holds `WORKTREE_N=<N>` and the main tree's secrets
 |---|---|---|---|
 | the api | `3000 + 10N` | 3000 | 3010 |
 | the web | `3001 + 10N` | 3001 | 3011 |
-| floci-ui | `3003 + 10N` | 3003 | 3013 |
-| the collector's OTLP | `4318 + 10N` | 4318 | 4328 |
 
 `make worktree N=<n> NAME=<name>`, run inside the new worktree, writes it. It refuses an `N`
 another live worktree's `.env` holds as its `WORKTREE_N`; a rerun with the same `N` passes. It renames

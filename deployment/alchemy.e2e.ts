@@ -4,7 +4,6 @@ import { Effect, Redacted } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 
-import { FlociImage } from '#deployment/platform/floci-image'
 import { databaseProps } from '#deployment/postgres/postgres.resource'
 
 /** The instance's master password, fixed: this stack only ever runs on floci. */
@@ -16,7 +15,7 @@ export const e2eMasterUserPassword = Redacted.make('e2e-floci-only')
  */
 export default Alchemy.Stack(
   ResourceName.project,
-  { providers: AWS.providers(), state: Alchemy.localState(), secrets: [FlociImage] },
+  { providers: AWS.providers(), state: Alchemy.localState() },
   Effect.gen(function* () {
     const database = yield* AWS.RDS.DBInstance('database', {
       ...databaseProps,

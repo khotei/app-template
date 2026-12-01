@@ -7,7 +7,6 @@
   },
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",
-    "@alchemy.run/docker": "catalog:alchemy",
     "@alchemy.run/sql": "catalog:alchemy",
     "@app-template/api": "workspace:*",
     "@app-template/kernel": "workspace:*",

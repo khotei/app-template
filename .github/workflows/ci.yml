@@ -58,11 +58,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # floci's image the stacks pin and the Postgres floci runs RDS on, pulled while Bun installs;
-      # the runner keeps a step's background processes until the job ends.
+      # floci's image, the one Alchemy pins (the vendored source is at the catalog's version), and
+      # the Postgres floci runs RDS on, pulled while Bun installs; the runner keeps a step's
+      # background processes until the job ends.
       - name: Pull the e2e images in the background
         run: |
-          floci=$(grep -o "ghcr.io/[^']*" deployment/platform/floci-image.ts)
+          floci=$(grep -o 'ghcr.io/alchemy-run/floci:[^"]*' repos/alchemy/packages/aws/src/Local/Floci.ts)
           (
             start=$(date +%s)
             docker pull -q "$floci" & docker pull -q postgres:18-alpine & wait

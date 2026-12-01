@@ -447,6 +447,6 @@ language-model call.
 _Avoid_: Segment, step, event
 
 **Telemetry backend**:
-The service that receives telemetry and shows it: CloudWatch (X-Ray and CloudWatch Logs), locally
-floci's, which the OTel collector `make dev` runs feeds.
+The service that receives telemetry and shows it: CloudWatch (X-Ray and CloudWatch Logs) on AWS;
+locally none, the processes' logs going to the terminal of `make dev`.
 _Avoid_: Collector (it is one part), monitoring tool, APM

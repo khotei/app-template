@@ -27,10 +27,9 @@ where the e2e run's setup deploys it, since the harness keeps the folder in its 
 whatever its `dotAlchemy` option says. A restart of floci, or of Docker, loses every resource of
 every stage while the states keep them: `make dev` first runs `alchemy drift --repair`, which
 recreates the lost ones under the same names and applies the migrations again (13 s after a
-restart, about 1.5 s on a healthy stage, measured in the lab `alchemy-move`). The stack pins
-floci's `-jvm` image, the one that serves X-Ray ([observability.md](observability.md)), as config
-in its `secrets` (`deployment/platform/floci-image.ts`, the key `ALCHEMY_FLOCI_IMAGE`): Alchemy
-recreates the shared container when its image differs, so a stack without it wipes every stage
+restart, about 1.5 s on a healthy stage, measured in the lab `alchemy-move`). floci runs on the
+image Alchemy pins: Alchemy recreates the shared container when a run asks for another image
+(`ALCHEMY_FLOCI_IMAGE`), which wipes every stage
 ([deployment/CLAUDE.md](../../deployment/CLAUDE.md) says what to check before a run).
 
 | Target | Does |
@@ -47,7 +46,7 @@ for it, which `processEnv` carries; floci accepts any.
 |---|---|
 | Docker is not running | `make dev` fails starting floci; start Docker and run it again |
 | `.env` lacks `WORKTREE_N` | the deploy fails with a `ConfigError` naming it; add `WORKTREE_N=0` in the main tree |
-| a port of the tree is taken | its `Command.Dev` or container fails with the port; free it, or check `WORKTREE_N` |
+| a port of the tree is taken | its `Command.Dev` fails with the port; free it, or check `WORKTREE_N` |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
 | you want a clean slate | `make reset`, then `make dev`: a new database, queues and bucket |
 
