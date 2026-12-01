@@ -440,6 +440,15 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   `make reset` destroys this tree's leftover run stages found by prefix in `.alchemy/state`. Only a
   stage per tree (the measurement over ~20 s) passes the name from the Makefile as
   `ALCHEMY_TEST_STAGE`.
+- [A:ai] Owner, 2026-12-01, overrides the line above and the amended "a tree's stage is named
+  from its readable name (`WORKTREE_NAME`)": one stage per tree, `STAGE` in the tree's `.env`,
+  written by `make worktree` (and `make setup` in the main tree), read as an optional `Config`
+  (absent on a deploy, where the stage comes from the CLI). No `ALCHEMY_TEST_STAGE`, no
+  `WORKTREE_NAME`, no stage formula. The stacks differ by name instead (state is keyed by stack and
+  stage, `State/LocalState.ts:87-88`): the e2e stack becomes `<project>-e2e` beside
+  `<project>-smoke`. The Makefile passes `--stage $(STAGE)` when set; the e2e setup gives
+  `Test.make` the stage (with a hash per run if the measurement allows). Check against the
+  kernel's `STAGE` in `awsConfig` (`kernel/config/config.ts:9`), which a stand overrides.
 
 ### Notes
 
