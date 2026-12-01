@@ -36,7 +36,8 @@ export class QueueWorker<Name extends string, R> {
     H extends Record<string, (message: A) => Effect.Effect<unknown, never, unknown>>,
   >(
     message: QueueMessageClass<Name, A, I>,
-    handlers: H,
+    // An empty record would acknowledge every message unrun, so it does not typecheck.
+    handlers: H & (keyof H extends never ? never : unknown),
   ): QueueWorker<Name, Effect.Services<ReturnType<H[keyof H]>>>
   // One `R` infers only the first handler's services; the signature above takes their union.
   static make<Name extends string, A, I, R>(

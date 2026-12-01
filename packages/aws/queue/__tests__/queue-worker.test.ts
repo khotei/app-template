@@ -93,6 +93,11 @@ describe('QueueWorker.make', () => {
     },
   )
 
+  it('refuses a worker with no handler at compile time', () => {
+    // @ts-expect-error a worker with no handler would acknowledge every message unrun
+    QueueWorker.make(Pinged, {})
+  })
+
   it.effect('acknowledges a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queueMessageId')
     return Effect.gen(function* () {
