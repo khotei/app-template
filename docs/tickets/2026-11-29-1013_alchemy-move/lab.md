@@ -23,7 +23,7 @@ in [brief.md](brief.md):
 | L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | done |
 | L3 | Folded into L4 on the owner's word, 2026-11-30: `POST /events` can go only once the e2e deploys the stack (L3's Shape) | minimal | build | merged |
 | L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | review |
-| L5 | Mode 2: `APP_COMPUTE=ecs`, the api and the worker as ECS services in floci on plain `alchemy dev`, on the tree's dev stage and its data; a smoke suite outside `make check` · visible: `make local-prod`, then the smoke suite | minimal | build | todo |
+| L5 | Native Alchemy AWS, on the owner's word of 2026-12-01 (replaces mode 2, ECS on Bun and the host processes): the api as a `WebFunction`, a `Lambda.Function` per queue made by one factory, SQS, Aurora Serverless v2, Layers on each runtime's init, plain `alchemy dev` on floci's defaults · visible: `alchemy dev`, a message gets its reply; `make test-e2e`; `make check` | minimal | build | in progress |
 | L6 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
@@ -302,6 +302,75 @@ Not verified yet, with the run that checks each:
 - That floci runs RDS on Linux CI. Check: piece 6's CI run.
 - That `make dev`, `make test-e2e` and a second tree all start from a stopped floci; two entries may race to create `alchemy-floci`. Check: start all three at once.
 - The times. Check: `time make test-e2e` after `make reset`, then once more; in CI, the job's step times.
+
+## L5 — Native Alchemy AWS
+
+### Shape
+
+Round L5.1, 2026-12-01, from the owner's words of that day: "the simplest way is to inline everything",
+native Alchemy AWS as in the docs' examples; "use factory pattern ... to create queues and workers.
+remember each message on worker could be handled by multiple handlers"; "FlociImage, floci-ui - let's
+leave for now everything default"; "I better pick Aurora Serverless v2"; "let's build it like we plan
+and after will think about how to deal with sleep". Facts below are from the 2026-12-01 probes and
+research (worktree `wt/native-probe`, N=2), each with its source in Notes.
+
+- **Runtimes.** The api is a class-form `AWS.Lambda.WebFunction` whose init returns `{ fetch }` from
+  `ApiApp`; the worker is one `AWS.Lambda.Function` per queue (`functionUrl: false`). A Lambda in
+  Effect form starts only from its `main`'s default export (`Lambda/WebFunction.ts:603-608`), so each
+  has a `main.ts`; a factory builds the worker's init, the class stays in its `main.ts`, entries
+  export by name. Both run on Node 24; `BunCrypto` runs there unchanged.
+- **Layers on each runtime's init,** never at the stack's top level (`Platform.ts:159`). A layer
+  that holds a resource (the pg pool) is built once per environment with `Layer.build` in the init,
+  as `provideForProcess` does; `Effect.provide` there closes it when the init returns (probe: 500
+  `InterruptError` on every call).
+- **Queues and workers.** One list in the worker app, no Alchemy: `QueueWorker.make(<Event>,
+  { <handler>, ... })`, its key the handler's id, logged as `handler`; every handler runs on each
+  message. The queue definitions live below the apps, so the api's senders never import the worker.
+  `WorkerHandlers`, `ChatHandler`'s string keys and `QueueSender`'s lookup go.
+- **Sends.** One `Context.Service` per queue, which `<Model>Queue` yields; `deployment/` provides
+  each from a layer over `AWS.SQS.SendMessage(queue)`. `traceparent` goes: no collector reads it.
+- **Database.** Aurora Serverless v2 PostgreSQL through `AWS.RDS.Connect` and one `@effect/sql-pg`
+  pool per environment; no Data API (the reply's transaction lives minutes). Sleep and wake are
+  settled later.
+- **Floci on Alchemy's defaults:** no `FlociImage`, no `floci-ui` 0.8.0 container, no collector;
+  locally, logs on stdout.
+- **Web** is `AWS.Website.StaticSite` with a `Router` sending `/api/*` to the api; in dev its
+  `dev.command` runs `bun --hot`.
+- **e2e.** Repository tests keep the database-only stack and a database per test; `AwsTest` splits
+  into a bucket and a queue layer over one shared stage. Journey tests stay in-process stands over
+  URL-built leaves, with `Layer.mock(ChatAssistant)`; a deployed stack per stand is measured
+  against them once the Lambdas exist, and a deployed stack fakes the assistant with a fixture
+  worker.
+- **Goes:** `HostProcess`, `provideForProcess`'s host, `Command.Dev` for api and worker,
+  `APP_COMPUTE`, the ports helper, `QueueEventSourceFromBindings`, the telemetry layers, mode 2.
+
+### Pieces
+
+Each piece opens with its failing test and goes to a fresh implementer, one after another.
+
+1. Queues and workers in the apps: the per-queue services, `QueueWorker` with handler objects, the
+   senders over them; `QueueSender`'s lookup and `traceparent` go. No Alchemy yet.
+2. Floci's defaults: `FlociImage`, `floci-ui`, the collector and the telemetry layers go.
+3. The worker Lambdas: the factory, one `main.ts` per queue, the pool built in init, the stack's loop;
+   the host worker goes.
+4. The api `WebFunction`; the host platform, ports and `APP_COMPUTE` go.
+5. Aurora Serverless v2 in place of the `DBInstance`, once its floci probe passes.
+6. The LLM wait on Node, from the running research (an `HttpClient` given at the worker's root).
+7. The web as `StaticSite` and `Router`.
+8. The e2e as settled above; Makefile, docs and the decisions this reverses.
+
+### Notes
+
+- [N:ai] 2026-12-01 Stop (my brief): a probe stack without the floci image pin recreated the
+  shared `alchemy-floci` and wiped every stage; the owner allowed a reset and chose floci's
+  defaults, which removes the pin. Probe briefs now say: external APIs only through a localhost fake.
+- [N:ai] Probes of 2026-12-01: a Lambda on floci reaches its RDS through floci's DNS (5 pids per 5
+  calls with the per-execution `SQL.PostgresLayer`, one pid with a pool built in init, 11-12 ms
+  against 33-37 ms); a class-form `WebFunction` with an SQS binding runs on floci, reloads about
+  4 s after a save; a `Lambda.Function` reloads in 1.3-3.4 s; Node 24's fetch cuts a silent answer
+  at 301 s, `NodeHttpClient.layerUndici` waits past 330 s; three handlers on one message all run.
+- [N:ai] One Lambda consuming several queues sends every batch to its first listener
+  (`Lambda/QueueEventSource.ts:65-72`, `Function.ts:1482-1484`), hence one Lambda per queue.
 
 ## Knowledge
 
@@ -631,3 +700,9 @@ Settled by the owner on 2026-11-29, during L1:
   the `e2e_template` rename); it goes with `make reset` — `deployment/alchemy.e2e.ts` — open
 - Upstream: `@alchemy.run/test` ignores `MakeOptions.dotAlchemy` for the deploy's state —
   `repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`, `repos/alchemy/packages/alchemy-test/src/Core.ts:364-374` — open
+- Aurora's sleep and wake: the 15-30 s resume from 0 ACU, whether a Lambda's pool keeps it awake, warm-up options; the owner settles it after L5 — research of 2026-12-01 — open
+- Connection caps for AWS: api `maxConnections` and `maxEnvironments`, a `MaximumConcurrency` per queue (`consumeQueueMessages` passes only `batchSize`, `Lambda/QueueEventSource.ts:54-60`), the network (public instance or VPC with NAT) — for the AWS deployment ticket — open
+- The reply's transaction stays open across the model's calls (`reply-chat.service.ts:98`); closing it before the call is what lets RDS Proxy help replies — open
+- Stream the reply (`streamText`) so no idle cut applies on any runtime — open
+- Upstream drafts: `Lambda.QueueEventSource` filters no ARN (`QueueEventSource.ts:65-72`, Kinesis does at `StreamEventSource.ts:91`); `SQS.SendMessage` writes no `traceparent` though the consumer reads it; floci is recreated silently on an image mismatch, wiping every stage (`Local/Floci.ts:547-574`) — `research/upstream/` — open
+- A deployed stack per journey stand, timed against the in-process stand, with a fixture worker faking the assistant — after L5 piece 3 — open
