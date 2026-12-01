@@ -434,6 +434,12 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   it and no test deletes it. Whether e2e takes a stage per run (parallel runs in one tree) or keeps
   one per tree (a doc line "one `make test-e2e` per tree at a time") is decided by a measured
   deploy from scratch: up to ~20 s, a stage per run.
+- [A:ai] Owner, 2026-12-01, overrides the brief's `ALCHEMY_TEST_STAGE` line for piece 9: with a
+  stage per run, the setup names it once, `Test.make({ dev: true, stage: <tree + hash> })`, deploys,
+  runs and destroys it; no `ALCHEMY_TEST_STAGE`, no `drift --repair` for the test stage, and
+  `make reset` destroys this tree's leftover run stages found by prefix in `.alchemy/state`. Only a
+  stage per tree (the measurement over ~20 s) passes the name from the Makefile as
+  `ALCHEMY_TEST_STAGE`.
 
 ### Notes
 
