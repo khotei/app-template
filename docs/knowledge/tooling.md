@@ -140,76 +140,47 @@ Which suite runs where:
 
 ## Run and debug
 
-- **One command.** `make dev` deploys the tree's dev stack into floci, the worker as a Lambda per
-  queue there, and runs the api and the web on this machine, each a `Command.Dev` of the stack that
-  `alchemy dev` watches and Ctrl-C stops; the api's and the web's ports come from `WORKTREE_N`
-  ([Worktrees](#worktrees)). The web server proxies `/api/*` to the api's port, so the browser stays
-  same-origin and the api needs no CORS.
-- **Debugging.** `make dev INSPECT=<app>` (`api` or `web`), a comma list (`INSPECT=api,web`) or
-  `INSPECT=all` starts those processes under Bun's inspector, each on a port of its own,
-  `6500 + 10N` for the api and `6502 + 10N` for the web, so apps and trees never share one. Each
-  prints a block:
+- **One command.** `make dev` deploys the tree's dev stack into floci, the api as a Lambda
+  `WebFunction` and the worker as a Lambda per queue, and runs the web's dev server on this
+  machine, a `Command.Dev` of the stack that `alchemy dev` watches and Ctrl-C stops. It prints the
+  stack's outputs: `apiUrl`, the api's URL on floci (`https://<id>.001.lambda-web.<region>.localhost:4566`,
+  signed by `~/.floci/ca.pem`), and `webUrl`, the web's server on a free port it picks. The web
+  server proxies `/api/*` to `apiUrl`, so the browser stays same-origin and the api needs no CORS.
+- **Debugging.** The api and the worker run inside floci, where no debugger reaches them; a
+  breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
+  ([Tests](#tests)), run under the editor's debugger.
 
-  ```text
-  Inspect in browser:
-    https://debug.bun.sh/#localhost:6500/<session>
-  ```
+### Why the web runs under `--hot`
 
-  Open the link to get breakpoints, the console and profiling. Editors attach to the
-  `ws://localhost:<port>/<session>` address printed under it. The process keeps its reload mode.
-
-### `--hot` vs `--watch`, and why there is no `--dev`
-
-| | `--hot` (`web`) | `--watch` (`api`) |
-|---|---|---|
-| On change | re-evaluates the changed files inside the running process | re-executes the process into a fresh runtime |
-| PID | the same | may stay the same: Bun restarts by `exec` |
-| `globalThis` | survives | reset |
-| Top-level state of a file (a cache, a counter) | rebuilt, so data is lost | rebuilt |
-| Timers and open connections | survive the reload | gone |
-
-Under `--hot`, `Bun.serve` swaps its routes in place, which is all `web` needs. An Effect runtime
-is not swapped: each edit re-evaluates `effect` itself and starts a new `runMain` beside the old
-one. So the api runs under `--watch`: a re-exec leaves nothing to stop, and
-`deployment/platform/main.ts` runs one bootstrap. While the api re-execs its port is closed, and
-a request the web proxies then responds with `500`.
-
-Bun has no `--dev` flag. "Development" means two things here: the reload flag in a process's
-`Command.Dev`, and `NODE_ENV="development"`, which turns on HMR and browser console forwarding in
-the web server's `Bun.serve({ development })`.
+`--hot` re-evaluates the changed files inside the running process, and `Bun.serve` swaps its
+routes in place, which is all `web` needs. Bun has no `--dev` flag. "Development" means
+`NODE_ENV="development"` in the web server's `Command.Dev`, which turns on HMR and browser
+console forwarding in its `Bun.serve({ development })`.
 
 ### Worktrees
 
 A worktree is a full copy of the environment with a stage of its own, and two stages run on the one
 floci side by side (a run of two showed it); two trees under `make dev` at once were not run yet.
-Each gets a number `N`, the main tree 0, and owns its `node_modules` (`bun install`) and its dev
-stage, `dev_<user>_<tree folder>`, whose resources Alchemy names after it; every tree shares the one
-floci container. Its `.env` holds `WORKTREE_N=<N>` and the main tree's secrets
-(`ANTHROPIC_API_KEY`), and the stack derives each host port from the number
-(`deployment/deployment-ports.ts`):
+Each owns its `node_modules` (`bun install`) and its dev stage, `dev_<user>_<tree folder>`, whose
+resources, the api's URL included, Alchemy names after it; every tree shares the one floci
+container, and the web's dev server picks a free port. Its `.env` holds the main tree's secrets
+(`ANTHROPIC_API_KEY`).
 
-| Port | Value | Main tree | `N=1` |
-|---|---|---|---|
-| the api | `3000 + 10N` | 3000 | 3010 |
-| the web | `3001 + 10N` | 3001 | 3011 |
-
-`make worktree N=<n> NAME=<name>`, run inside the new worktree, writes it. It refuses an `N`
-another live worktree's `.env` holds as its `WORKTREE_N`; a rerun with the same `N` passes. It renames
-the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,
-which stands on its ticket branch so accepted code needs no moving
-([`/lab`](../../.claude/skills/lab/SKILL.md)).
+`make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
+branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
+its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 Run `make reset` in a worktree before it is removed, or its dev and test stages outlive it in
 floci with their data.
 
 ## Environment
 
 - **One root `.env`**, gitignored: `make setup` creates it from `.env.example` and you edit it
-  by hand, while a worktree's is written by `make worktree`: `WORKTREE_N` and the secrets alone.
+  by hand, while a worktree's is written by `make worktree`: the secrets alone.
   `.env.example` is the template of `.env`
   and lists what the code reads from it, plus the variables a client SDK reads from the
   environment itself, such as the AWS credentials, which never pass through
   `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
-- **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare (`WORKTREE_N=1`).
+- **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. The stack loads the root `.env` itself
   (`Secrets.DotEnv` in its `secrets`; the CLI runs inside `deployment/`), the shell's variables
@@ -221,12 +192,11 @@ floci with their data.
   missing or invalid variable. Variables exported in the shell work without a file, which is how
   CI runs.
 - **Reading settings.** Only `@app-template/kernel/config` reads the environment: a setting is a
-  `Config` value of `effect/Config` (`API_PORT` a `Config.Port`), settings read together one
+  `Config` value of `effect/Config` (`LOG_LEVEL` a `Config.LogLevel`), settings read together one
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
   `layerConfig` (`PgClientFromConfig`). The exceptions are the web
-  server, `apps/web/main.ts`, which declares its three settings itself, since the web declares no
-  kernel, and the stack's own keys, `APP_COMPUTE` and `INSPECT`, which its root
-  `deployment/alchemy.run.ts` declares and reads, as Alchemy's examples declare a stack's target.
+  server, `apps/web/main.ts`, which declares its two settings itself, since the web declares no
+  kernel.
   Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
   reads no `.env` either, so a test without its object fails with a `ConfigError`.
 
@@ -429,6 +399,7 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
-| `make dev` fails planning with `ConfigError: SchemaError(… at ["WORKTREE_N"])` | `.env` lacks the variable (a missing `.env` fails earlier: `Failed to read dotenv file ../.env`) | `make setup` (in a worktree, `make worktree`), or add `WORKTREE_N=0` to the main tree's `.env` |
+| `make dev` fails with `Failed to read dotenv file ../.env` | the tree has no `.env` | `make setup` (in a worktree, `make worktree`) |
+| `make dev` fails with `Provider not found for AppTemplate.HostProcess` | the dev stage still holds the api's host process, from before the api ran as a Lambda | once: `cd deployment && bunx --bun --no-install alchemy state rm app-template/<dev stage>/api`, which removes the row alone; that process held no cloud resource |
 | `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

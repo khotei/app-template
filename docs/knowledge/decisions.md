@@ -1338,7 +1338,7 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
-process's runtime in `deployment/` builds them from Alchemy's bindings (`PgClientFromBindings`,
+process's runtime in `deployment/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
 `ChatQueuesFromBindings`) and provides those its repositories need (none provides `S3Bucket`
 while no module stores files). The e2e provides a test's leaves on floci instead: `PgClientTest`,
 a database of the test's own, and, over `AwsTest`'s stage, the kernel's `StageQueueSender.layer`

@@ -306,8 +306,8 @@ A contract the domain declares for what it needs from outside the process, in th
 words, with no layer of its own, for a need with several implementations or a domain service
 that reaches out; a store's repository is the data layer's, and a service in `infrastructure/`
 with one implementation (the assistant) is its own contract, so neither is a port. Not a TCP
-port, which the code names for its process (`apiPort`, `API_PORT`) or by its library
-(`Config.Port`, `url.port`) and prose calls *a TCP port*.
+port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a TCP
+port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:

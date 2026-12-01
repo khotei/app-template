@@ -17,11 +17,13 @@ instance, Postgres 18 in a container of floci's own, which `RDS.Connect` reaches
 5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`). The worker runs in floci as a Lambda
 per queue (`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
-api and the web run on the host as `Command.Dev` processes the deploy starts and `alchemy dev`
-watches; the api runs its init through `deployment/platform/main.ts`, as an ECS task would, so it
-reaches floci through the bindings its init makes: an IAM user, its key and a role, with the
-grants of each binding. Alchemy names every resource after the stack, its logical id and the
-stage (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
+api runs in floci as a Lambda `WebFunction` (`deployment/api/main.ts`) on its own URL, the
+stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
+on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
+(`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
+The web's dev server runs on the host as a `Command.Dev` the deploy starts and `alchemy dev`
+watches. Alchemy names every resource after the stack, its logical id and the stage
+(`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 A stage's state lives in a gitignored .alchemy folder, as a state file holds every setting an
 init read: the dev stage's under deployment/, where its CLI runs, the test stage's at the root,
@@ -36,19 +38,18 @@ image Alchemy pins: Alchemy recreates the shared container when a run asks for a
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the worker's Lambdas included, starts the processes, and watches; Ctrl-C stops the processes, the resources stay. A second `make dev` plans no change. |
+| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's and the worker's Lambdas included, starts the web's dev server, and watches; Ctrl-C stops the server, the resources stay. A second `make dev` plans no change. |
 | `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it. floci stays: it holds every tree's stage. |
 
-Credentials never pass through the configuration: a process signs with the key its binding made
-for it, which `processEnv` carries; floci accepts any.
+Credentials never pass through the configuration: a Lambda signs as the role its bindings
+grant; floci accepts any.
 
 ### When the stand fails
 
 | When | Then |
 |---|---|
 | Docker is not running | `make dev` fails starting floci; start Docker and run it again |
-| `.env` lacks `WORKTREE_N` | the deploy fails with a `ConfigError` naming it; add `WORKTREE_N=0` in the main tree |
-| a port of the tree is taken | its `Command.Dev` fails with the port; free it, or check `WORKTREE_N` |
+| a request to `apiUrl` gets `502` | the api's Lambda failed to start: its log group in floci, `/aws/lambda/web/<function>`, names the error |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
 | you want a clean slate | `make reset`, then `make dev`: a new database, queues and bucket |
 

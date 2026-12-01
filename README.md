@@ -51,11 +51,11 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make dev     # the stack into floci (Postgres migrated, the bucket, the queues, the worker's
-             # Lambdas), then api and web on the host, their logs in this terminal; Ctrl-C stops them
+make dev     # the stack into floci (Postgres migrated, the bucket, the queues, the api's and
+             # the worker's Lambdas), then the web on the host; prints apiUrl and webUrl
 ```
 
-`.env` needs your `ANTHROPIC_API_KEY` beside `WORKTREE_N=0`; `.env.example` leaves the key empty.
+`.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models and the tokens a chat's context may hold are the stack's settings, in
 `deployment/alchemy.run.ts`.
 
@@ -181,13 +181,13 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its processes | `make dev`, `make dev INSPECT=api` (or `web`, a comma list, `all`) | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make dev`; a breakpoint in the e2e's in-process stand | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
 | start over with an empty database | `make reset && make dev` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
-| work on two branches at once | a worktree with its own TCP ports and stages | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
+| work on two branches at once | a worktree with its own stages | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
 | learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |
 | write a test | the kinds, where each goes, and time in `it.effect` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |

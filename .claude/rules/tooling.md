@@ -12,8 +12,7 @@ paths:
 # Tooling
 
 - Settings are read only through the `Config` values of `@app-template/kernel/config`, save the web
-  server's, which its entry declares, since the web declares no kernel, and the stack's own keys,
-  `APP_COMPUTE` and `INSPECT`, which its root declares.
+  server's, which its entry declares, since the web declares no kernel.
 - A change to a guard (a Biome override or plugin, a manifest's `exports` or dependencies, a
   `tsconfig` reference, a check script) is first seen red on one probe per ban it adds, changes or
   removes, and per ban of every override matching the same files, since a later Biome override

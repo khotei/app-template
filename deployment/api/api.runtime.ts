@@ -1,27 +1,44 @@
 import * as Http from 'alchemy/Http'
-import { Effect, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platform/host.resource'
-import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
+import { layerPgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { ChatQueuesFromBindings } from '#deployment/queue/queue-sender.layer'
 
-/** The api's process: its routes served on `PORT`, over the stores and sends its bindings grant. */
-export class ApiProcess extends HostProcess<ApiProcess>()('api') {}
+/**
+ * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
+ * wait for a database that wakes.
+ */
+export const apiFunctionProps = {
+  authType: 'ApplicationManaged',
+  timeout: Duration.seconds(60),
+} as const
 
-export const ApiRuntime = ApiProcess.make(
-  {},
-  Effect.gen(function* () {
-    yield* logLifecycle('api')
-    const routes = yield* HttpRouter.toHttpEffect(ApiApp.pipe(Layer.provide(Http.Platform)))
-    // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
-    return { fetch: HttpMiddleware.logger(routes) }
-  }).pipe(
-    provideForProcess(
-      Layer.mergeAll(PgClientFromBindings, ChatQueuesFromBindings, MinimumLogLevelFromConfig),
-    ),
+/** The connections one environment of the api holds, which serves many requests at once. */
+const apiPoolSize = 10
+
+/** The api's routes over their leaves: a pool per environment, the queue senders, the log level. */
+const ApiLive = Layer.mergeAll(
+  ApiApp.pipe(
+    Layer.provide([
+      layerPgClientFromBindings(apiPoolSize),
+      ChatQueuesFromBindings,
+      // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
+      Http.Platform,
+    ]),
   ),
+  MinimumLogLevelFromConfig,
 )
+
+/**
+ * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
+ * environment on its scope, served as one `fetch`.
+ */
+export const apiInit = Effect.gen(function* () {
+  const routes = yield* HttpRouter.toHttpEffect(ApiLive)
+  // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
+  return { fetch: HttpMiddleware.logger(routes) }
+})

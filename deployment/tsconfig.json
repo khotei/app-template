@@ -21,6 +21,5 @@
     {
       "path": "../packages"
     }
-  ],
-  "exclude": ["platform/main.ts"]
+  ]
 }

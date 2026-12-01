@@ -24,12 +24,12 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 # Each stage goes through the stack that declares it.
 reset: ## Destroy the tree's dev and test stages
-	cd deployment && $(ALCHEMY_ENV) && $(ALCHEMY) destroy --stage $(DEV_STAGE) --yes
+	cd deployment && $(ALCHEMY) destroy --stage $(DEV_STAGE) --yes
 	$(ALCHEMY_AT_ROOT) destroy -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE) --yes
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
-worktree: ## Name a worktree, install it, write its .env: N=<n> NAME=<name> [KEEP=1, the branch stays]
-	@sh .claude/skills/lab/worktree.sh "$$N" "$$NAME" "$$KEEP"
+worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
+	@sh .claude/skills/lab/worktree.sh "$$NAME" "$$KEEP"
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
@@ -65,7 +65,6 @@ ALCHEMY = bunx --bun --no-install alchemy
 # The test stage's CLI runs at the root, where the e2e run's setup writes its state: the harness
 # keeps .alchemy/ in its working directory, whatever its dotAlchemy option says.
 ALCHEMY_AT_ROOT = bun --bun deployment/node_modules/.bin/alchemy
-ALCHEMY_ENV = export APP_COMPUTE=host
 # One stage per user and tree, so the worktrees' dev stacks share no resource. The e2e run's
 # setup names its stage the same way (deployment/__tests__/testing/e2e/e2e.test-setup.ts).
 DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
@@ -73,11 +72,8 @@ TEST_STAGE = test_$(USER)_$(notdir $(CURDIR))
 
 # A floci restart loses every resource the state still holds; the repair recreates them before
 # the deploy, until Alchemy's PR 2822 ships.
-# INSPECT=<app>, a comma list (api,web) or all starts those processes under Bun's inspector,
-# each on its own port of the tree (docs/knowledge/tooling.md › Run and debug).
-dev: ## Deploy the dev stack and the worker's Lambdas into floci, run api and web here, watch them: [INSPECT=<app>,…|all]
-	cd deployment && $(ALCHEMY_ENV) $(if $(INSPECT),INSPECT=$(INSPECT)) && \
-		$(ALCHEMY) drift --repair --stage $(DEV_STAGE) && \
+dev: ## Deploy the dev stack and the api's and worker's Lambdas into floci, run the web here, watch them
+	cd deployment && $(ALCHEMY) drift --repair --stage $(DEV_STAGE) && \
 		$(ALCHEMY) dev --stage $(DEV_STAGE)
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first

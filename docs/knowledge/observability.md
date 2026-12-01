@@ -16,9 +16,10 @@ response, `Sent HTTP response`; the apps send no metrics of their own.
 
 ## Where to look
 
-Locally the processes log to stdout, which `make dev` prints in its terminal, each line under its
-process's name (`[api-dev]`); the worker's Lambdas log to floci's CloudWatch Logs, a group per
-Lambda (`/aws/lambda/<function>`). No exporter is wired, so the spans reach no backend.
+Locally the web's dev server logs to stdout, which `make dev` prints in its terminal under its
+name (`[web-dev]`); the api's and the worker's Lambdas log to floci's CloudWatch Logs, a group
+per Lambda: `/aws/lambda/<function>`, the api's `/aws/lambda/web/<function>`. No exporter is
+wired, so the spans reach no backend.
 
 ## How it is wired
 

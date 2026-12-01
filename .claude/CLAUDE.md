@@ -12,7 +12,7 @@ entity or a store's client: [architecture.md](../docs/knowledge/architecture.md)
 
 - Run everything through `make <target>` (`make help`), from the one root `Makefile`.
   `make check` passes before work is reported. Tests: `make test-unit` (no Docker),
-  `make test-e2e` (Docker running). Debug: `make dev INSPECT=<app>,…|all`.
+  `make test-e2e` (Docker running). Debug: in the e2e's in-process stand.
 - Add a dependency with `bun add [-d] --catalog=<namespace> <pkg>@<exact>`, never a version in a
   workspace nor the unnamed `catalog:`
   ([tooling.md › Add a dependency](../docs/knowledge/tooling.md#add-a-dependency)).

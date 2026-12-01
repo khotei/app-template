@@ -272,7 +272,7 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
 writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
 `Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Db.layer` takes
-from the context, `PgClientFromBindings` in the processes and `PgClientTest` in the e2e, so it runs
+from the context, `layerPgClientFromBindings` in the api and `PgClientTest` in the e2e, so it runs
 on the connection `Db` uses), the one way to open a transaction. A `run` inside a `run` is a
 savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together

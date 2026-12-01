@@ -106,7 +106,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   `refactor`, `chore`, `docs`) the kind of change. Cut `<type>/<slug>` from `main` once
   `git status --short` is empty (a micro's branch stays as it is); with `worktree`,
   `git worktree add -b <type>/<slug> .claude/worktrees/<slug> main`, then
-  `make worktree N=<n> NAME=<slug> KEEP=1` inside it, and `cd` into it for the rest of the session.
+  `make worktree NAME=<slug> KEEP=1` inside it, and `cd` into it for the rest of the session.
   A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
   status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
   for the Intent. While the Intent leaves the first step's goal open, grill with
@@ -129,7 +129,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
 - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs the owner's
   Shape; without one, ask, or draft it on a `[DO]`. A learn step's draft lives in its own
   worktree (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then
-  `make worktree N=<n> NAME=<name>` inside it) and never reaches the ticket branch; only its
+  `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
   answer and proof come back, a command or a snippet of at most 20 lines. A build step goes one
   piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
   leaves; show the diff and wait for the word.
