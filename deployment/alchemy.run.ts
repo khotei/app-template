@@ -1,7 +1,8 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Secrets from 'alchemy/Secrets'
-import { ConfigProvider, Effect, Record } from 'effect'
+import { Stage } from 'alchemy/Stage'
+import { ConfigProvider, Effect, Layer, Record } from 'effect'
 
 import { type QueueName, ResourceName } from '@app-template/kernel/aws'
 
@@ -36,11 +37,23 @@ const WorkerFunctions = {
   'chat-initialized': ChatInitializedWorker,
 } satisfies Record<QueueName, Effect.Effect<AWS.Lambda.Function, never, AWS.Providers>>
 
+/**
+ * Where a stage's state lives: AWS's store for the stages CI deploys there, `prod` and a pull
+ * request's `pr-<n>`; this tree's `.alchemy/` for every other, a stage on floci. The stage tells
+ * them apart, not dev mode: the CLI's `destroy` and `drift` run a floci stage in live mode.
+ */
+const StateByStage = Layer.unwrap(
+  Effect.gen(function* () {
+    const stage = yield* Stage
+    return /^(prod|pr-\d+)$/.test(stage) ? AWS.state() : Alchemy.localState()
+  }),
+)
+
 export default Alchemy.Stack(
   ResourceName.project,
   {
     providers: AWS.providers(),
-    state: Alchemy.localState(),
+    state: StateByStage,
     // The CLI runs inside deployment/; the shell's variables still win over the file's.
     secrets: [Secrets.DotEnv({ path: '../.env' })],
   },
