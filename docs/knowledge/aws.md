@@ -125,7 +125,8 @@ gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`)
 queue by URL, `ResourceName.build(STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **SQS invokes the worker.** Each queue has its Lambda, whose init (`createWorkerInit` in
-  `deployment/worker/worker.runtime.ts`) builds the worker's services once per environment and
+  `deployment/worker/worker.runtime.ts`) builds the worker's services over the assistant it is
+  given (Anthropic's, or the smoke test's scripted one) once per environment and
   subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
   source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
   timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda
