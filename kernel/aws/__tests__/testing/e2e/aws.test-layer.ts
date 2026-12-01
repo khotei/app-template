@@ -30,7 +30,7 @@ export const AwsTest = Layer.unwrap(
           ConfigProvider.fromUnknown({
             AWS_REGION: e2eRegion,
             AWS_ENDPOINT_URL: inject('awsEndpoint'),
-            STAGE: stage,
+            RESOURCE_STAGE: stage,
           }),
         ),
       ),

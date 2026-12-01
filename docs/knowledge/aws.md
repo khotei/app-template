@@ -133,7 +133,7 @@ gone.
 encodes a message by its definition's schema ([database.md › The sends](database.md#the-sends)), the
 second decodes each body by it. A module declares a sender per queue (`ChatQueues`); a runtime
 gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`), the e2e its
-queue by URL, `ResourceName.build(STAGE, definition.name)` (`StageQueueSender.layer`).
+queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **SQS invokes the worker.** Each queue has its Lambda, whose init (`createWorkerInit` in
   `deployment/worker/worker.runtime.ts`) builds the worker's services once per environment and

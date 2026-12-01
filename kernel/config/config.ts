@@ -2,11 +2,15 @@ import { Config, Layer, References } from 'effect'
 
 export const databaseUrl = Config.Redacted('DATABASE_URL')
 
-/** `endpoint` is set for floci and absent on AWS; credentials stay with the SDK's own chain. */
+/**
+ * `endpoint` is set for floci and absent on AWS; credentials stay with the SDK's own chain.
+ * `stage` prefixes the names `ResourceName.build` gives the kernel's clients, an e2e test's own;
+ * it is not the tree's Alchemy stage, `STAGE`, which Alchemy names its resources after.
+ */
 export const awsConfig = Config.all({
   region: Config.String('AWS_REGION'),
   endpoint: Config.option(Config.URL('AWS_ENDPOINT_URL')),
-  stage: Config.String('STAGE'),
+  stage: Config.String('RESOURCE_STAGE'),
 })
 export type AwsConfig = Config.Success<typeof awsConfig>
 
