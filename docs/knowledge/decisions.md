@@ -1894,7 +1894,7 @@ what a test may import: [tooling.md › Tests](tooling.md#tests).
   passes on a row Postgres would refuse, and each rule the database enforces needs its own case on
   the repository's e2e. The kernel declares an alias per part's support, and an export where another
   part reads it. The e2e run's `globalSetup` sits in `deployment/`'s e2e support, as it deploys
-  the test stage every workspace's e2e uses. No tool refuses an import of e2e support a unit test never
+  the e2e stack every workspace's e2e uses. No tool refuses an import of e2e support a unit test never
   builds, nor test support in source: review does.
 - **Guarded by:** `make test-unit`: its vitest project has no `globalSetup`, so a unit test that
   builds e2e support finds no database and fails; `.claude/rules/modules.md` refuses e2e support

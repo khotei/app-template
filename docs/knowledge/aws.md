@@ -9,12 +9,13 @@ the api's process and the worker's Lambdas); the e2e support, [tooling.md › Te
 
 ## The local stand-in
 
-`make dev` runs `alchemy dev` on the tree's stage, `dev_<user>_<tree folder>`
-([tooling.md › Worktrees](tooling.md#worktrees)). Under `alchemy dev` every AWS resource of the
-stack has a local provider over floci, the AWS emulator Alchemy starts once per machine as the
-container `alchemy-floci` on port 4566, shared by every tree: the queues, the bucket and the Aurora
-Serverless v2 cluster with its network, Postgres 18 in a container of floci's own, which
-`RDS.Connect` reaches on the host's 5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`).
+`make dev` runs `alchemy dev` on the tree's stage, `<app name>_<tree name>`
+([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too. Under
+`alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
+Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
+tree: the queues, the bucket and the Aurora Serverless v2 cluster with its network, Postgres 18
+in a container of floci's own, which `RDS.Connect` reaches on the host's 5432 with floci's CA (the
+CLI sets `NODE_EXTRA_CA_CERTS`).
 The cluster sits in a public VPC without NAT and opens 5432 to any address, as the Lambdas run
 outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
 runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
@@ -50,7 +51,7 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 | Target | Does |
 |---|---|
 | `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` plans no change. |
-| `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it: the dev stack and the e2e run's database. floci stays: it holds every tree's stage. |
+| `make reset` | `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any.

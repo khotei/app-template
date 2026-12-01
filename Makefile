@@ -8,6 +8,13 @@
 
 DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
+# The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
+# make worktree write into .env; every stack of the tree deploys to it, each under its own name.
+# Without it, Alchemy names the stage.
+APP_NAME = app-template
+STAGE := $(shell sed -n 's/^STAGE="\{0,1\}\([^"]*\)"\{0,1\}$$/\1/p' .env 2>/dev/null)
+STAGE_FLAG = $(if $(STAGE),--stage $(STAGE))
+
 help: ## List all targets
 	@echo 'App Template: make <target>'
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) \
@@ -20,16 +27,19 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 	@if command -v claude >/dev/null; then \
 		claude plugin install mattpocock-skills@claude-plugins-official --scope project; fi
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
+	@[ "$$(git rev-parse --git-dir)" != "$$(git rev-parse --git-common-dir)" ] || \
+		grep -q '^STAGE=' .env || \
+		{ echo 'STAGE="$(APP_NAME)_main"' >> .env && echo 'wrote STAGE="$(APP_NAME)_main" into .env'; }
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 # Each stage goes through the stack that declares it.
-reset: ## Destroy the tree's dev and test stages
-	$(ALCHEMY) destroy -c deployment/alchemy.run.ts --stage $(DEV_STAGE) --yes
-	$(ALCHEMY) destroy -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE) --yes
+reset: ## Destroy the tree's stage: its dev and e2e stacks
+	$(ALCHEMY) destroy -c deployment/alchemy.run.ts $(STAGE_FLAG) --yes
+	$(ALCHEMY) destroy -c deployment/alchemy.e2e.ts $(STAGE_FLAG) --yes
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
-	@sh .claude/skills/lab/worktree.sh "$$NAME" "$$KEEP"
+	@sh .claude/skills/lab/worktree.sh "$$NAME" "$$KEEP" "$(APP_NAME)"
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
@@ -63,16 +73,12 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # e2e run's setup keeps its own; it loads the root .env itself; and `alchemy dev` reloads on a save
 # of any file the stack imports under it, apps/ included.
 ALCHEMY = bun --bun deployment/node_modules/.bin/alchemy
-# One stage per user and tree, so the worktrees' dev stacks share no resource. The e2e run's
-# setup names its stage the same way (deployment/__tests__/testing/e2e/e2e.test-setup.ts).
-DEV_STAGE = dev_$(USER)_$(notdir $(CURDIR))
-TEST_STAGE = test_$(USER)_$(notdir $(CURDIR))
 
 # A floci restart loses every resource the state still holds; the repair recreates them before
 # the deploy, until Alchemy's PR 2822 ships.
 dev: ## Deploy the dev stack, the api's, the web's and the worker's Lambdas included, into floci; watch it
-	$(ALCHEMY) drift --repair -c deployment/alchemy.run.ts --stage $(DEV_STAGE) && \
-		$(ALCHEMY) dev -c deployment/alchemy.run.ts --stage $(DEV_STAGE)
+	$(ALCHEMY) drift --repair -c deployment/alchemy.run.ts $(STAGE_FLAG) && \
+		$(ALCHEMY) dev -c deployment/alchemy.run.ts $(STAGE_FLAG)
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 
@@ -126,11 +132,11 @@ test: test-unit test-e2e ## Run the unit and the e2e tests
 test-unit: ## Run the unit tests under __tests__/ (no Docker)
 	bun --bun vitest run --project unit
 
-# The run's setup deploys the test stage, which stays up between runs; the repair, as in dev,
-# recreates what a floci restart lost.
-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the test stage in floci (Docker running)
-	$(ALCHEMY) drift --repair -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE)
-	bun --bun vitest run --project e2e
+# The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs; the
+# repair, as in dev, recreates what a floci restart lost. One run per tree at a time.
+test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
+	$(ALCHEMY) drift --repair -c deployment/alchemy.e2e.ts $(STAGE_FLAG)
+	$(if $(STAGE),STAGE=$(STAGE)) bun --bun vitest run --project e2e
 
 outdated: ## List outdated dependencies in every workspace
 	bun outdated --recursive

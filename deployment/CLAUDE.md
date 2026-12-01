@@ -11,8 +11,8 @@ Lambdas (`<app>/…/main.ts`), a folder per concern. How it runs:
   differs from the run's, so never set `ALCHEMY_FLOCI_IMAGE`
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
   tree's stage; a direct `alchemy` call is fine once you know the stack, the
-  stage and the plan it hits. `make reset` destroys this tree's dev stage, the owner's data with
-  it, and its test stage.
+  stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
+  owner's data and its e2e stack.
 - Before a command destroys, recreates or wipes anything this session did not create, stop and
   ask the owner.
 - Never give a resource a physical name: its logical id is the inventory's `name`

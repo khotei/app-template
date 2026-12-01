@@ -26,12 +26,16 @@ Biome resolves a `plugins` path of the extended config from the root, so it read
 would load a second one as a nested config. Markdown is markdownlint's alone: Biome's Markdown
 formatter is off, since Biome 2.6 rewrites a file's frontmatter into YAML that no longer parses.
 
-One file, or the tests whose name matches, through vitest itself (`--project e2e` for an e2e
-file, Docker running; `vitest` without `run` watches):
+One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
+watches):
 
 ```sh
 bun --bun vitest run --project unit <workspace>/__tests__/<path>.test.ts -t <name>
 ```
+
+The e2e run through `make test-e2e` alone, one at a time per tree: it hands the run the tree's
+stage and repairs it first, and two runs in one tree rebuild each other's template database. A
+bare `vitest --project e2e` deploys to Alchemy's own `test_<user>` stage instead.
 
 `bun --bun vitest run` runs both projects at once; `bun test` would instead start Bun's own test
 runner, which ignores the vitest projects and their setup.
@@ -99,11 +103,12 @@ Which suite runs where:
   itself, and the root sets no `globalSetup`, so a unit-test run deploys nothing. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
 - **One Postgres cluster and one floci per e2e run, a database and a stage per test.** The
-  e2e run's `globalSetup`, `deployment/`'s, deploys the tree's test stage
+  e2e run's `globalSetup`, `deployment/`'s, deploys the e2e stack
   (`deployment/alchemy.e2e.ts`, the stack `app-template-e2e`, the app's Aurora cluster and its
-  network) into floci through Alchemy's test harness, rebuilds a migrated template database on it
-  each run and provides the master user's URL and floci's endpoint; the stage stays up between
-  runs, and `make test-e2e` first repairs it as `make dev` repairs its own. Each test provides
+  network) to the tree's stage in floci through Alchemy's test harness, rebuilds a migrated
+  template database on it each run and provides the master user's URL and floci's endpoint; the
+  stack stays up between runs, and `make test-e2e` first repairs it as `make dev` repairs its
+  own. Each test provides
   `PgClientTest` from `@app-template/packages/db/testing/e2e`, a fresh database copied from the
   template, and a test on S3 or SQS `AwsTest` from the kernel's `aws` e2e support, a stage of its own
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests
@@ -154,21 +159,24 @@ Which suite runs where:
 
 A worktree is a full copy of the environment with a stage of its own, and two stages run on the one
 floci side by side (a run of two showed it); two trees under `make dev` at once were not run yet.
-Each owns its `node_modules` (`bun install`) and its dev stage, `dev_<user>_<tree folder>`, whose
-resources, the api's URL included, Alchemy names after it; every tree shares the one floci
-container. Its `.env` holds the main tree's secrets
-(`ANTHROPIC_API_KEY`).
+Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree name>`
+(`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
+api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
+the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
+in the tree's `.env`, which `make` passes as `--stage`; `make setup` writes the main tree's. A
+worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
 branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
 its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
-Run `make reset` in a worktree before it is removed, or its dev and test stages outlive it in
-floci with their data.
+Run `make reset` in a worktree before it is removed, or its stage outlives it in floci with its
+data.
 
 ## Environment
 
 - **One root `.env`**, gitignored: `make setup` creates it from `.env.example` and you edit it
-  by hand, while a worktree's is written by `make worktree`: the secrets alone.
+  by hand, and writes the main tree's stage into it, while a worktree's is written by
+  `make worktree`: the secrets and its stage.
   `.env.example` is the template of `.env`
   and lists what the code reads from it, plus the variables a client SDK reads from the
   environment itself, such as the AWS credentials, which never pass through
