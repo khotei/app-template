@@ -481,6 +481,11 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   - [A:ai] Owner, 2026-12-01: "yes" to B — the smoke test lands in piece 6, through the
     deployed api. Same day the probe worktree `wt/native-probe` (pinned to the `-jvm` image)
     was removed without `make reset`, which would have recreated `alchemy-floci`.
+- [N:ai] Piece 6's review: the smoke test reads the reply by a bounded `Effect.repeat`, not
+  through `getWhenReady` as the amended piece 6 says; `getWhenReady` retries only 404 and 5xx
+  (`repos/alchemy/website/src/content/docs/testing/testing-a-stack.mdx:130`), and a chat not yet
+  answered lists its messages with 200. It still rides out the api's cold start on `/health`
+  (`deployment/__e2e__/smoke.e2e.ts:41,51-58`).
 
 ## Knowledge
 
@@ -854,3 +859,15 @@ Settled by the owner on 2026-11-29, during L1:
   no longer covers this path (piece 5's review, `claimed`); a timeout on the answer call itself
   (`Effect.timeout`), not a client setting — `kernel/llm/llm.client.ts:7-13`,
   `deployment/worker/worker.runtime.ts:30-32` — open
+- `make worktree` writes an empty `.env` when the main tree has none: `grep … || true` also
+  swallows grep's exit 2 for a missing file, and the first sign is a `ConfigError` for
+  `ANTHROPIC_API_KEY` at deploy (piece 6's review, `claimed`) — `.claude/skills/lab/worktree.sh:17` — open
+- The smoke test names the test stage a second time, as the e2e run's setup does; piece 9's stage
+  named once by the setup removes the copy (piece 6's review, rules, judgement) —
+  `deployment/__e2e__/smoke.e2e.ts:16`, `deployment/__tests__/testing/e2e/e2e.test-setup.ts:25` — open
+- Naming, judgement (piece 6's review): `AnthropicAssistant` → `ChatAssistantAnthropic`
+  (`<Service><Variant>`); `layerPgClientFromBindings`, a module function, not a static, beside
+  `<Service>FromBindings` constants; `createAppStack` returns the app's resources and outputs, not
+  a stack; `deployment/CLAUDE.md:3-6` lists files the folder shows —
+  `deployment/worker/worker.runtime.ts:36`, `deployment/postgres/pg-client.layer.ts:24`,
+  `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
