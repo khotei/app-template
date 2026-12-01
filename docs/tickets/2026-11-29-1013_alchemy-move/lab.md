@@ -449,6 +449,10 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   `<project>-smoke`. The Makefile passes `--stage $(STAGE)` when set; the e2e setup gives
   `Test.make` the stage (with a hash per run if the measurement allows). Check against the
   kernel's `STAGE` in `awsConfig` (`kernel/config/config.ts:9`), which a stand overrides.
+- [A:ai] Owner, 2026-12-01, the stages: deployed ones are `prod` and `pr-<n>` (a PR's preview),
+  named by the CLI in CI (`alchemy deploy --stage …`), on AWS with `AWS.state()`; local ones are
+  the main tree's, each worktree's and the e2e's, on floci, from `.env`'s `STAGE`. The CI side
+  (deploy on merge, preview per PR, destroy on close) belongs to `aws-deployment`, not this lab.
 
 ### Notes
 
