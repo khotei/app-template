@@ -1,9 +1,9 @@
 # deployment
 
-The Alchemy stacks: `alchemy.run.ts`, the composition root of `make dev`'s, over
-`deployment-stack.ts`, and `alchemy.e2e.ts`, the e2e run's database; the files beside them are
-their resources (`.resource`), the app contracts' layers over Alchemy's bindings (`.layer`), the
-apps' runtimes (`.runtime`) and the Lambdas (`<app>/…/main.ts`), a folder per concern. How it runs:
+The Alchemy stacks: `alchemy.run.ts`, the composition root of `make dev`'s, and `alchemy.e2e.ts`,
+the e2e run's database; the files beside them are their resources (`.resource`), the app
+contracts' layers over Alchemy's bindings (`.layer`), the apps' runtimes (`.runtime`) and the
+Lambdas (`<app>/…/main.ts`), a folder per concern. How it runs:
 [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
