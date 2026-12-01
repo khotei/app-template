@@ -42,7 +42,7 @@ select-only field ([models.md](models.md)) and names it back by id. Refuse too:
 - of the kernel, in the data's tests more than its configuration and, in their e2e, the part whose
   stage they run on, through its entry and its `/testing/e2e` (the inventory, `AwsTest`); in
   `deployment` more than the configuration, the inventory, the files' key, the data's stores and
-  migrations, and the api's and the worker's entries.
+  migrations, and the api's, the worker's and a module's entries.
 
 Decisions: [Module contracts](../../docs/knowledge/decisions.md#module-contracts),
 [Guards are configuration](../../docs/knowledge/decisions.md#guards-are-configuration),

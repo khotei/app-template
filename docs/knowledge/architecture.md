@@ -86,7 +86,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `deployment`; review, the data |
 | `apps/web` client | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
 | `apps/web/main.ts` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `biome-imports.grit`, another app and `deployment`; TS2307, any workspace but `packages`; review, a package but `ui` |
-| `deployment` | ✗ | ✗ | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part and an app's subpath; review, the kernel's names |
+| `deployment` | its entry only | ✗ | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 
 - **Inside a module** the layers point inward too: `domain/` imports neither
@@ -102,8 +102,9 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   entry its other layers take only the names of its contract, which review holds
   ([modules.md](../../.claude/rules/modules.md)).
 - **The apps** never import each other or `deployment`:
-  [Independent apps](decisions.md#independent-apps). `deployment` imports the api's and the
-  worker's entries, which its runtimes run ([One kernel](decisions.md#one-kernel)). What a
+  [Independent apps](decisions.md#independent-apps). `deployment`, the runtime's root, imports the
+  api's and the worker's entries, which its runtimes run, and a module's entry, whose services it
+  provides ([One kernel](decisions.md#one-kernel)). What a
   handler may call and import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`

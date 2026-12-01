@@ -88,6 +88,7 @@
         "@alchemy.run/aws": "catalog:alchemy",
         "@alchemy.run/sql": "catalog:alchemy",
         "@app-template/api": "workspace:*",
+        "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
         "@app-template/worker": "workspace:*",

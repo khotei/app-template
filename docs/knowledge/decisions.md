@@ -992,10 +992,14 @@ no app.
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
   only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
-  `deployment` runs the processes: it imports the entries of `apps/api` and `apps/worker` (their
-  `layer.ts`) and the data's stores, so the CLI loads both apps' layers at plan and an app that
-  fails to load fails the deploy; the plugin admits those two entries alone, never an app's
-  subpath, and the apps never import `deployment`.
+  `deployment` is the runtime's root: it imports the entries of `apps/api` and `apps/worker`
+  (their `layer.ts`), a module's entry, whose services it provides from Alchemy's bindings (a
+  queue's sender), and the data's stores, so the CLI loads both apps' layers at plan and an app
+  that fails to load fails the deploy. The plugin admits those entries alone, never an app's or a
+  module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
+  never import `deployment`. Rejected: a module's services re-exported by an app's entry for
+  `deployment`, so it would import no module: the app's entry would carry names the app itself
+  never uses.
 - **Guarded by:** the kernel's, `packages/*`'s and `deployment`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
   leaves to review held by `.claude/rules/modules.md`, which also refuses a service rule or a
