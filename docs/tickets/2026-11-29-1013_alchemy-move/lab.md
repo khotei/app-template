@@ -452,6 +452,9 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   and deploy; B) in piece 6 as the Shape says, the ask through the deployed api, one stage for
   both, the worker untested deployed until then. Recommendation: B, as one stage then covers
   both Lambdas and the owner's answer is kept by landing it in the same PR; the owner decides.
+  - [A:ai] Owner, 2026-12-01: "yes" to B — the smoke test lands in piece 6, through the
+    deployed api. Same day the probe worktree `wt/native-probe` (pinned to the `-jvm` image)
+    was removed without `make reset`, which would have recreated `alchemy-floci`.
 
 ## Knowledge
 
