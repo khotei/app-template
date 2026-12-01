@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree dev check doc-lint sh-lint link-check review-rules lint fmt \
+.PHONY: help setup reset worktree worktree-remove dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -40,6 +40,10 @@ reset: ## Destroy the tree's stage: its dev and e2e stacks
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
 	@sh .claude/skills/lab/worktree.sh "$$NAME" "$$KEEP" "$(APP_NAME)"
+
+# Run from the main tree; it asks before it destroys the worktree's stage.
+worktree-remove: ## Destroy a worktree's stage, remove it and its symlink, keep its branch: DIR=<path>
+	@sh .claude/skills/lab/worktree-remove.sh "$(DIR)"
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
