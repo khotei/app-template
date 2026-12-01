@@ -7,17 +7,17 @@ import { Duration, Effect, Layer } from 'effect'
 
 import { Database, databaseName } from '#deployment/postgres/postgres.resource'
 
-/** The database's URL over an `RDS.Connect` binding, read where it runs, with its managed password. */
+/** The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's password. */
 const bindDatabaseUrl = Effect.gen(function* () {
-  const database = yield* Database
-  const connection = yield* AWS.RDS.Connect(database, { database: databaseName })
+  const { cluster, secret } = yield* Database
+  const connection = yield* AWS.RDS.Connect(cluster, { secret, database: databaseName })
   return Effect.map(connection, (info) => info.url)
 })
 
 /**
  * `PgClient` and `SqlClient` over an `RDS.Connect` binding, one pool of `maxConnections` for the
- * environment's life. At runtime the binding's URL, with the password the instance's managed
- * secret holds, is read once; the pool connects on the first statement, which waits up to 45 s
+ * environment's life. At runtime the binding's URL, with the password the cluster's secret
+ * holds, is read once; the pool connects on the first statement, which waits up to 45 s
  * for a database that wakes. At the deploy the init only binds, and the client it gets never
  * connects.
  */

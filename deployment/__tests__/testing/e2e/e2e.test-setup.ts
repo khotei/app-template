@@ -13,8 +13,8 @@ import type {} from '@app-template/packages/aws/testing/e2e'
 import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
-import E2eStack, { e2eMasterUserPassword } from '#deployment/alchemy.e2e'
-import { databaseName, databaseProps } from '#deployment/postgres/postgres.resource'
+import E2eStack, { e2eMasterUser } from '#deployment/alchemy.e2e'
+import { databaseName } from '#deployment/postgres/postgres.resource'
 
 const options: Core.MakeOptions = {
   providers: AWS.providers(),
@@ -25,11 +25,11 @@ const options: Core.MakeOptions = {
   stage: `test_${process.env.USER}_${basename(process.cwd())}`,
 }
 
-/** The master user's URL of a database on the instance; floci serves its Postgres over TLS. */
+/** The master user's URL of a database on the cluster; floci serves its Postgres over TLS. */
 function buildDatabaseUrl(address: string, port: number, database: string) {
   const url = new URL(`postgres://${address}:${port}/${database}?sslmode=require`)
-  url.username = databaseProps.masterUsername
-  url.password = Redacted.value(e2eMasterUserPassword)
+  url.username = e2eMasterUser.username
+  url.password = Redacted.value(e2eMasterUser.password)
   return url.href
 }
 
@@ -66,7 +66,7 @@ const rebuildTemplate = Effect.fn('rebuildTemplate')(
 const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
 
 /**
- * The e2e run's database and AWS: deploys the test stage's instance into floci, which stays up
+ * The e2e run's database and AWS: deploys the test stage's cluster into floci, which stays up
  * between runs, rebuilds the template on it and hands each test file the master user's URL and
  * floci's endpoint.
  */

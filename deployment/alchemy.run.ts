@@ -58,7 +58,7 @@ export default Alchemy.Stack(
       queueUrls: Record.map(queues, (queue) => queue.queueUrl),
       workerFunctions: Record.map(workers, (worker) => worker.functionName),
       bucketName: attachments.bucketName,
-      databaseEndpoint: database.endpointAddress,
+      databaseEndpoint: database.cluster.endpoint,
     }
   }).pipe(Effect.provide(AppConfig)),
 )

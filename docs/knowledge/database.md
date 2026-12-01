@@ -366,7 +366,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   regenerate once more. The first deployed database ends this:
   from then on a committed migration is never edited.
 - The apps neither migrate nor check the schema at startup. The stack's database applies them
-  at each deploy (the RDS instance's `migrations` prop, from this machine), recording them in
+  at each deploy (the Aurora cluster's `migrations` prop, from this machine), recording them in
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
   applies them with `DbMigration.apply(folder)` to a template it rebuilds on every e2e run.
 - Biome skips `kernel/data/migrations/`: the files are drizzle-kit's output, and a
@@ -374,8 +374,9 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 ## The local database
 
-`make dev` deploys it as the stack's RDS instance in floci, Postgres 18, its master password a
-secret RDS manages, which the processes' `RDS.Connect` bindings read:
+`make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
+master password in a secret the cluster's helper generates, which the Lambdas' `RDS.Connect`
+bindings read:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests

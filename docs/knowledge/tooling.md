@@ -98,9 +98,9 @@ Which suite runs where:
   shared `exclude` (`repos/**` and `.claude/worktrees/**` added to the default) and `sequence`
   itself, and the root sets no `globalSetup`, so a unit-test run deploys nothing. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
-- **One Postgres instance and one floci per e2e run, a database and a stage per test.** The
+- **One Postgres cluster and one floci per e2e run, a database and a stage per test.** The
   e2e run's `globalSetup`, `deployment/`'s, deploys the tree's test stage
-  (`deployment/alchemy.e2e.ts`, the stack `app-template-e2e`, a Postgres instance alone) into
+  (`deployment/alchemy.e2e.ts`, the stack `app-template-e2e`, the app's Aurora cluster alone) into
   floci through Alchemy's test harness, rebuilds a migrated template database on it each run and
   provides the master user's URL and floci's endpoint; the stage stays up between runs, and
   `make test-e2e` first repairs it as `make dev` repairs its own. Each test provides

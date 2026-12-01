@@ -12,10 +12,13 @@ the api's process and the worker's Lambdas); the e2e support, [tooling.md › Te
 `make dev` runs `alchemy dev` on the tree's stage, `dev_<user>_<tree folder>`
 ([tooling.md › Worktrees](tooling.md#worktrees)). Under `alchemy dev` every AWS resource of the
 stack has a local provider over floci, the AWS emulator Alchemy starts once per machine as the
-container `alchemy-floci` on port 4566, shared by every tree: the queues, the bucket and the RDS
-instance, Postgres 18 in a container of floci's own, which `RDS.Connect` reaches on the host's
-5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`). The worker runs in floci as a Lambda
-per queue (`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
+container `alchemy-floci` on port 4566, shared by every tree: the queues, the bucket and the Aurora
+Serverless v2 cluster with its network, Postgres 18 in a container of floci's own, which
+`RDS.Connect` reaches on the host's 5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`).
+The cluster sits in a public VPC without NAT and opens 5432 to any address, as the Lambdas run
+outside any VPC. It never pauses on floci (0.5 ACU at least) and pauses after five idle minutes
+on AWS (`deployment/postgres/postgres.resource.ts`). The worker runs in floci as a Lambda per
+queue (`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
 api runs in floci as a Lambda `WebFunction` (`deployment/api/main.ts`) on its own URL, the
 stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
