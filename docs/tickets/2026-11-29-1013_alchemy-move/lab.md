@@ -667,6 +667,41 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   preflight first, 13 / 23 ms warm. The api's bundle: 1 295 046 bytes before, 1 297 030 after;
   the web's 1 856 687 before, 1 851 969 after. The forward costs about 1 ms warm and about
   630 ms cold, the web's own cold start in front of the api's.
+- [D:ai] **`CORS_ORIGIN: '*'` reaches a stage on AWS.** The owner's piece 10 asks for "`*` locally
+  and the web's known domain on AWS", but the stack's settings give every stage `*`, primary over
+  the CLI's environment, and `prod` and `pr-<n>` go to AWS (`deployment/alchemy.run.ts:26,46`);
+  `alchemy deploy --stage prod` would let any origin call the api (piece 10's review, intent
+  pass, `claimed`: no AWS deploy here). Only the Later line on `CORS_ORIGIN` defers it, and the
+  owner's word moves CI to `aws-deployment`, not this value. No web domain exists yet, and the
+  stage pattern it would reuse waits on the owner's answer to "Piece 8's AWS-only choices have no
+  test". Without the change the system loses nothing it runs today: no stage deploys to AWS in
+  this lab. Options: A) the settings by stage, `*` only on a floci stage, an AWS stage taking
+  `CORS_ORIGIN` from the deployer's environment, so a deploy without it fails at plan; about 10
+  lines in `alchemy.run.ts`, no unit test, as the stack file has no seam; B) leave it to
+  `aws-deployment` with `NODE_ENV`, which also holds `development` for every stage, as the Later
+  line says. Recommendation: B, as both values are the deploy's settings and the domain comes
+  with that ticket; the owner decides.
+- [N:ai] Piece 10's review: fixed `aws.md`'s wrap (L5.64, intent and rules); the stale Later lines
+  on the forward and on `FLOCI_ENDPOINT` in the web's init closed, the one on `deployment/`'s
+  inits repointed (L5.65, intent). Run 2026-12-01 on this tree's dev stage under `make dev`, the
+  code at `8423bf2e4a`: the api answered `GET /health` with the web's `Origin` by 200 and
+  `access-control-allow-origin: *`, and the page, opened in headless Chrome
+  (`--ignore-certificate-errors` on a throwaway profile, floci's CA being untrusted), showed
+  "API status: ok" after its cross-origin call. Rejected: the hunt's "CORS headers only on
+  preflights", as that path, `makeFunctionHttpHandler`, serves an `AWS.Lambda.Function`'s URL
+  (`repos/alchemy/packages/aws/src/Lambda/Function.ts:1459`), while a `WebFunction` runs Effect's
+  Node server (`repos/alchemy/packages/aws/src/Bootstrap/LambdaWeb.ts:77`,
+  `repos/alchemy/packages/alchemy/src/Http.ts:197-220`), whose `serve` is a request root
+  (`@effect/platform-node`'s `NodeHttpServer.ts:365`); the run above shows the header, and so did
+  a probe that wrapped the api's `fetch` in `HttpEffect.toHandled` and one without it, each
+  reverted; the hunt's "the CORS test's stand-in differs", as `toWebHandler` is a request root as
+  that server is; the page's 500 on a missing `API_URL`, a defect as `effect.md › Failures` asks
+  for a setting, which the stack binds from the api's URL (`deployment/web/main.ts:13`); the rules'
+  "drop the preflight case" (judgement), as it is the one proof the setting reaches a
+  preflight's `access-control-allow-origin`, which a browser checks before each JSON `POST`;
+  `@effect/platform-node` in `apps/web`, a peer dependency of `@effect/openapi-generator`, which
+  `make api-client-check` runs; the cookie across origins, already a Later line. Later: the
+  missing `<meta>`, `API_URL` as a URL.
 
 ## Knowledge
 
@@ -1076,11 +1111,16 @@ Settled by the owner on 2026-11-29, during L1:
   Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:193-202`)
 - The forward dies on every failure (`Effect.orDie`), so an api it cannot reach answers 500, not
   502, and only the logger's line records why (piece 7's review, `claimed`); transport errors
-  mapped to a 502 — `apps/web/server/api-forward-route.ts:31` — open
+  mapped to a 502 — `apps/web/server/api-forward-route.ts:31` — done: moot, the forward and its
+  file went in L5.62
 - `FLOCI_ENDPOINT` is read through `Config` in the web's init, so a deployer whose shell or
   `.env` sets it binds that value at plan, and it wins over floci's inside the Lambda
   (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`); nothing sets it today (piece 7's
-  review, `claimed`); a read Alchemy does not bind — `deployment/web/web.runtime.ts:77` — open
+  review, `claimed`); a read Alchemy does not bind — `deployment/web/web.runtime.ts:77` — done:
+  moot, the web's read went with the forward in L5.62; the one left,
+  `deployment/postgres/pg-client.layer.ts:29`, runs inside the binding's connection at runtime,
+  which a plan does not run (`claimed`), and its choice has the Later line "The certificate is
+  verified unless `FLOCI_ENDPOINT` is set"
 - `roadmap.md › security-hardening` and the entries before it still name what pieces 1-7 removed
   (`BunHttpServer.layer` in the apps' `layer.ts`, `deployment/local`, "the three dev servers");
   piece 9's docs pass — `docs/knowledge/roadmap.md:136,150,351,361,376` — open
@@ -1096,8 +1136,8 @@ Settled by the owner on 2026-11-29, during L1:
   got 502) and a Lambda init that fails on floci (`createWorkerInit`, `PgClientPerInvocation`,
   `webInit`) show only in a manual `make dev` (the smoke removal's review, `claimed`); a deployed
   smoke test again, or a check that the api's built bundle imports no `@aws-sdk` —
-  `deployment/api/api.runtime.ts:42`, `deployment/worker/worker.runtime.ts:47`,
-  `deployment/postgres/pg-client.layer.ts:67`, `deployment/web/web.runtime.ts:97` — open
+  `deployment/api/api.runtime.ts:61`, `deployment/worker/worker.runtime.ts:48`,
+  `deployment/postgres/pg-client.layer.ts:67`, `deployment/web/web.runtime.ts:56` — open
 - The stages on AWS are named by a pattern, `prod` and `pr-<n>`: a new deployed stage (a
   `staging`) left out of it deploys with its state on the deploying machine's disk, which CI
   discards, and its next deploy finds no state — `deployment/alchemy.run.ts:48` — open
@@ -1187,6 +1227,15 @@ Settled by the owner on 2026-11-29, during L1:
 - `CORS_ORIGIN: '*'` sits in the stack's settings for every stage, primary over the CLI's env;
   a stage on AWS needs the web's domain there, with `NODE_ENV` beside it, in `aws-deployment` —
   `deployment/alchemy.run.ts:26` — open
+- A page without `<meta name="api-url">` calls the api on its own origin, as `baseUrl` is then
+  `undefined`, and the panel says only "API unavailable"; the server always renders it under the
+  name both share (piece 10's review, `claimed`); the layer dies naming the missing `<meta>`, as
+  `apps/web/app/main.ts:7` does for the panel, once a unit test has a DOM (the root
+  `vitest.config.ts` has none) — `apps/web/shared/api.client.ts:20` — open
+- `API_URL` is read as `Config.String`, where the forward read `Config.URL`, so a malformed value
+  reaches the page unchecked; the stack binds it from the api's URL
+  (`deployment/web/main.ts:13`) (piece 10's review, `claimed`); `Config.URL`, rendering its
+  `href` — `apps/web/layer.ts:16` — open
 - Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
   no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
 - The README's table and its picture still show `apps/api` and `apps/web` as host processes on
