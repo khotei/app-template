@@ -1545,8 +1545,8 @@ its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md
   until the Run is repaired by hand.
 - **Guarded by:** the `StageQueueSender` e2e; `QueueWorker.make`'s unit tests; the unit tests of the
   sends, of `AskChatService` and of the create flow; the ask service's Biome override, which
-  admits of its infrastructure only
-  `#*/infrastructure/*.queue` and nothing of `@app-template/packages/aws/queue`; the
+  admits of its infrastructure only `ChatQueue` of `#*/infrastructure/*.queue`, none of its
+  queues' own senders, and nothing of `@app-template/packages/aws/queue`; the
   `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.

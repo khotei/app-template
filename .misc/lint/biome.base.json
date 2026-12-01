@@ -368,6 +368,12 @@
                     "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue file, whose ChatQueue it calls after the commit (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
+                    "group": ["#*/infrastructure/*.queue"],
+                    "importNamePattern": "ChatQueue",
+                    "invertImportNamePattern": true,
+                    "message": "of its queue file the chat's ask service takes only ChatQueue, whose sends log a refused event; a queue's own sender skips that log (decisions.md › Jobs as queue messages)"
+                  },
+                  {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"

@@ -437,9 +437,6 @@ them:
   (`application/<module>/__tests__/testing/`) serves several layers and keeps no list, and the
   data layer's tests and e2e sit outside its override, so `@app-template/kernel/llm` passes
   there; `tsc -b` too, as the folder's manifest declares the kernel.
-- **A name of an admitted file.** The ask service's guard admits the whole
-  `#*/infrastructure/*.queue` file, so its queues' senders (`<Event>Queue`) pass too, and a send
-  past `<Model>Queue` and its log with them.
 - **A specifier the plugin cannot read.** `biome-imports.grit` reads a literal in the forms
   [Boundary guards](#boundary-guards) lists; one built at runtime (`import(name)`, a string
   joined at runtime) or handed to another loader passes it. In `packages/` it then reaches any
