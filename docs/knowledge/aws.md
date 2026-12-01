@@ -30,9 +30,8 @@ on the Node of its own container, which holds no AWS SDK, so the api's bundle mu
 The web runs in floci as a Lambda `WebFunction` too (`deployment/web/main.ts`), the stack's output
 `webUrl`: it renders the page, which names the api's URL, bound into its environment as
 `API_URL`, and serves the client's bundle, built into its own bundle at deploy; the browser calls
-the api on that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci). Alchemy
-names every
-resource after the stack, its logical id and the stage
+the api on that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci).
+Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
