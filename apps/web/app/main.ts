@@ -1,11 +1,9 @@
 import { Effect } from 'effect'
 
-import { renderHealthPanel } from '#web/features/health/health-panel'
+import { healthPanelId, hydrateHealthPanel } from '#web/features/health/health-panel'
 import { ApiClient } from '#web/shared/api.client'
 
-const root = document.getElementById('root')
-if (root === null) throw new Error('#root element is missing from index.html')
+const panel = document.getElementById(healthPanelId)
+if (panel === null) throw new Error(`#${healthPanelId} is missing from the server-rendered page`)
 
-renderHealthPanel(root).pipe(Effect.provide(ApiClient.layer), Effect.runFork)
-
-if (import.meta.hot) import.meta.hot.accept()
+hydrateHealthPanel(panel).pipe(Effect.provide(ApiClient.layer), Effect.runFork)

@@ -73,7 +73,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/**", "!apps/web/main.ts"],
+      "includes": ["apps/web/**"],
       "linter": {
         "rules": {
           "style": {

@@ -73,7 +73,7 @@ TEST_STAGE = test_$(USER)_$(notdir $(CURDIR))
 
 # A floci restart loses every resource the state still holds; the repair recreates them before
 # the deploy, until Alchemy's PR 2822 ships.
-dev: ## Deploy the dev stack and the api's and worker's Lambdas into floci, run the web here, watch them
+dev: ## Deploy the dev stack, the api's, the web's and the worker's Lambdas included, into floci; watch it
 	cd deployment && $(ALCHEMY) drift --repair --stage $(DEV_STAGE) && \
 		$(ALCHEMY) dev --stage $(DEV_STAGE)
 

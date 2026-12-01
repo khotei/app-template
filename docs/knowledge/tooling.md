@@ -118,9 +118,10 @@ Which suite runs where:
 - **The smoke test, on the deployed stack.** The stand runs none of `deployment/`, so
   `deployment/__e2e__/smoke.e2e.ts` deploys the app's stack definition (`createAppStack`) as
   `deployment/alchemy.smoke.ts`, its workers built by the same factory over a scripted assistant
-  (`deployment/__tests__/testing/e2e/`), with no web server and no secret, once per file through
+  (`deployment/__tests__/testing/e2e/`), with no secret, once per file through
   Alchemy's harness (`@alchemy.run/test/Vitest`, `dev: true`) on the tree's test stage. It posts a
-  message to the stack's `apiUrl` and polls for the reply. The stack stays up between local runs,
+  message to the stack's `apiUrl` and polls for the reply, and reads the page, the client bundle and
+  `/api/health` from its `webUrl`. The stack stays up between local runs,
   and CI destroys it (`afterAll.skipIf`).
 - **Concurrent within a file.** Both projects set `sequence: { concurrent: true }`; since every
   test owns its database and its stage, nothing is shared between tests. The journey's block
@@ -148,22 +149,15 @@ Which suite runs where:
 
 ## Run and debug
 
-- **One command.** `make dev` deploys the tree's dev stack into floci, the api as a Lambda
-  `WebFunction` and the worker as a Lambda per queue, and runs the web's dev server on this
-  machine, a `Command.Dev` of the stack that `alchemy dev` watches and Ctrl-C stops. It prints the
-  stack's outputs: `apiUrl`, the api's URL on floci (`https://<id>.001.lambda-web.<region>.localhost:4566`,
-  signed by `~/.floci/ca.pem`), and `webUrl`, the web's server on a free port it picks. The web
-  server proxies `/api/*` to `apiUrl`, so the browser stays same-origin and the api needs no CORS.
+- **One command.** `make dev` deploys the tree's dev stack into floci, the api and the web each as
+  a Lambda `WebFunction` and the worker as a Lambda per queue, and watches; Ctrl-C stops the watch.
+  It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
+  (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
+  renders the page on the server and forwards `/api/*` to `apiUrl`, so the browser stays
+  same-origin and the api needs no CORS. There is no hot reload: a save makes a new revision.
 - **Debugging.** The api and the worker run inside floci, where no debugger reaches them; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
   ([Tests](#tests)), run under the editor's debugger.
-
-### Why the web runs under `--hot`
-
-`--hot` re-evaluates the changed files inside the running process, and `Bun.serve` swaps its
-routes in place, which is all `web` needs. Bun has no `--dev` flag. "Development" means
-`NODE_ENV="development"` in the web server's `Command.Dev`, which turns on HMR and browser
-console forwarding in its `Bun.serve({ development })`.
 
 ### Worktrees
 
@@ -171,7 +165,7 @@ A worktree is a full copy of the environment with a stage of its own, and two st
 floci side by side (a run of two showed it); two trees under `make dev` at once were not run yet.
 Each owns its `node_modules` (`bun install`) and its dev stage, `dev_<user>_<tree folder>`, whose
 resources, the api's URL included, Alchemy names after it; every tree shares the one floci
-container, and the web's dev server picks a free port. Its `.env` holds the main tree's secrets
+container. Its `.env` holds the main tree's secrets
 (`ANTHROPIC_API_KEY`).
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
@@ -202,9 +196,8 @@ floci with their data.
 - **Reading settings.** Only `@app-template/kernel/config` reads the environment: a setting is a
   `Config` value of `effect/Config` (`LOG_LEVEL` a `Config.LogLevel`), settings read together one
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
-  `layerConfig` (`PgClientFromConfig`). The exceptions are the web
-  server, `apps/web/main.ts`, which declares its two settings itself, since the web declares no
-  kernel.
+  `layerConfig` (`PgClientFromConfig`). The exception is the web,
+  whose forward reads `API_URL` itself, per request, since the web declares no kernel.
   Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
   reads no `.env` either, so a test without its object fails with a `ConfigError`.
 

@@ -65,6 +65,7 @@
       "devDependencies": {
         "@effect/openapi-generator": "catalog:effect",
         "@effect/platform-node": "catalog:effect",
+        "@effect/vitest": "catalog:effect",
       },
     },
     "apps/worker": {
@@ -91,6 +92,7 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/web": "workspace:*",
         "@app-template/worker": "workspace:*",
         "@effect/platform-bun": "catalog:effect",
         "@effect/platform-node": "catalog:effect",

@@ -10,8 +10,8 @@ import { UserMessageCreatedWorkerTest } from '#deployment/__tests__/testing/e2e/
 import { AppConfig, createAppStack } from '#deployment/deployment-stack'
 
 /**
- * The app's stack with workers whose assistant is scripted, deployed by the smoke test: no web
- * server and no secret.
+ * The app's stack with workers whose assistant is scripted, deployed by the smoke test: no
+ * secret.
  */
 export default Alchemy.Stack(
   `${ResourceName.project}-smoke`,

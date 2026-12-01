@@ -15,9 +15,15 @@ const failureMessages = {
   SchemaError: 'API status unknown: the api answered in an unexpected shape.',
 } as const satisfies Record<Effect.Error<typeof getHealth>['_tag'], string>
 
-export const renderHealthPanel = Effect.fn('renderHealthPanel')(function* (root: HTMLElement) {
-  const panel = document.createElement('p')
-  root.replaceChildren(panel)
+/** The panel's id, by which the client finds the one the server rendered. */
+export const healthPanelId = 'health'
+
+/** The panel as the server renders it, before the browser asks the api. */
+export const renderHealthPanel = (): string =>
+  `<p id="${healthPanelId}" class="health">API status: checking…</p>`
+
+/** Shows on the server-rendered `panel` what the api's health check answers. */
+export const hydrateHealthPanel = Effect.fn('hydrateHealthPanel')(function* (panel: HTMLElement) {
   const view = yield* getHealth.pipe(
     Effect.match({
       onSuccess: (health) => ({ modifier: 'health--ok', text: `API status: ${health.status}` }),

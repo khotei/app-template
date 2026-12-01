@@ -21,8 +21,12 @@ api runs in floci as a Lambda `WebFunction` (`deployment/api/main.ts`) on its ow
 stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
 on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
 (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
-The web's dev server runs on the host as a `Command.Dev` the deploy starts and `alchemy dev`
-watches. Alchemy names every resource after the stack, its logical id and the stage
+The web runs in floci as a Lambda `WebFunction` too (`deployment/web/main.ts`), the stack's output
+`webUrl`: it renders the page, serves the client's bundle, built into its own bundle at deploy, and
+forwards `/api/*` to the api's URL, which the stack binds into its environment as `API_URL`. Inside
+floci that URL, a `*.localhost` name, resolves nowhere, so the web reaches it through floci's
+gateway (`FLOCI_ENDPOINT`) under its `Host`, as Alchemy's own tests do. Alchemy names every
+resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 A stage's state lives in a gitignored .alchemy folder, as a state file holds every setting an
@@ -38,7 +42,7 @@ image Alchemy pins: Alchemy recreates the shared container when a run asks for a
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's and the worker's Lambdas included, starts the web's dev server, and watches; Ctrl-C stops the server, the resources stay. A second `make dev` plans no change. |
+| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` plans no change. |
 | `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it: the dev stack, the e2e run's database and the smoke test's stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings

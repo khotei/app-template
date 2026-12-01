@@ -1,6 +1,7 @@
 # apps
 
-The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (browser UI plus its dev server).
+The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (a page the server renders
+and the browser hydrates).
 
 - `api` and `worker` hold no process: `layer.ts` exports the app's one open layer, `ApiApp` or
   `WorkerApp`, which a runtime of `deployment/` and the e2e run: the app over Postgres's

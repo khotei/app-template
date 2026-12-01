@@ -7,6 +7,7 @@ import { ApiFunction } from '#deployment/api/main'
 import { Database } from '#deployment/postgres/postgres.resource'
 import { Queues } from '#deployment/queue/queue.resource'
 import { Attachments } from '#deployment/s3/s3.resource'
+import { WebFunction } from '#deployment/web/main'
 
 /**
  * The apps' settings, which an init binds to its Lambda. They win over the CLI's own environment,
@@ -30,8 +31,8 @@ export type WorkerFunctions = Record<
 >
 
 /**
- * The app's resources and its api, with `workers` running each queue's handlers; its outputs
- * are where each is reached. A stack provides `AppConfig` to it.
+ * The app's resources, its api and its web, with `workers` running each queue's handlers; its
+ * outputs are where each is reached. A stack provides `AppConfig` to it.
  */
 export const createAppStack = (workers: WorkerFunctions) =>
   Effect.gen(function* () {
@@ -40,8 +41,10 @@ export const createAppStack = (workers: WorkerFunctions) =>
     const attachments = yield* Attachments
     const database = yield* Database
     const api = yield* ApiFunction
+    const web = yield* WebFunction
 
     return {
+      webUrl: web.url,
       apiUrl: api.url,
       queueUrls: Record.map(queues, (queue) => queue.queueUrl),
       workerFunctions: Record.map(workerFunctions, (worker) => worker.functionName),

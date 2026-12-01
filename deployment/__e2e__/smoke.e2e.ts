@@ -16,11 +16,34 @@ const { test, beforeAll, afterAll, deploy, destroy } = Test.make({
   stage: `test_${process.env.USER}_${basename(process.cwd())}`,
 })
 
-// A first deploy bundles four Lambdas and makes a database instance, past the default 120 s.
+// A first deploy bundles five Lambdas and makes a database instance, past the default 120 s.
 const stack = beforeAll(deploy(SmokeStack), { timeout: 300_000 })
 
 // The stack stays up between local runs, as the docs advise; CI destroys it.
 afterAll.skipIf(!process.env.CI)(destroy(SmokeStack))
+
+test(
+  'the deployed web renders the page and reaches the api under /api',
+  Effect.gen(function* () {
+    const { webUrl } = yield* stack
+
+    // The first request rides out the web's cold start.
+    const page = yield* Test.getWhenReady(webUrl).pipe(Effect.flatMap((response) => response.text))
+    const client = yield* Test.getWhenReady(`${webUrl}/client.js`).pipe(
+      Effect.flatMap((response) => response.text),
+    )
+    const health = yield* Test.getWhenReady(`${webUrl}/api/health`).pipe(
+      Effect.flatMap((response) => response.json),
+    )
+
+    assert.include(page, '<p id="health" class="health">API status: checking…</p>')
+    assert.include(page, '<script type="module" src="/client.js"></script>')
+    // A message of the health panel's, which only the bundle of the client's own code holds.
+    assert.include(client, 'API unavailable: it could not be reached')
+    assert.deepStrictEqual(health, { status: 'ok' })
+  }),
+  60_000,
+)
 
 const Chat = Schema.Struct({ id: Schema.String })
 const Messages = Schema.Array(Schema.Struct({ author: Schema.String, text: Schema.String }))

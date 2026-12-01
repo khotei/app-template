@@ -2,8 +2,10 @@
   "name": "@app-template/web",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./layer.ts"
+  },
   "imports": {
-    "#web/index.html": "./index.html",
     "#web/*": "./*.ts"
   },
   "dependencies": {
@@ -12,6 +14,7 @@
   },
   "devDependencies": {
     "@effect/openapi-generator": "catalog:effect",
-    "@effect/platform-node": "catalog:effect"
+    "@effect/platform-node": "catalog:effect",
+    "@effect/vitest": "catalog:effect"
   }
 }
