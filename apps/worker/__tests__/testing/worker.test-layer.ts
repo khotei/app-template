@@ -57,7 +57,7 @@ const pollQueue = Effect.fnUntraced(function* (worker: Worker) {
 })
 
 /**
- * Each queue's worker fed by a receive loop on its queue of the configured stage, as Alchemy's
+ * Each queue's `QueueWorker` fed by a receive loop on its queue of the configured stage, as Alchemy's
  * loop feeds it in a runtime, over `WorkerApp`, leaving its leaves to the e2e stand: the
  * database's client, the assistant and the SQS client.
  */

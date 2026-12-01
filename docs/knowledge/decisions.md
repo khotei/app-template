@@ -939,9 +939,9 @@ then `done` (or `failed`), and a client polling it sees only `queued`, `generati
 - **Cost:** the start's read and write hold off an interrupt, so a shutdown waits for them. The
   start fails a dead worker's Run itself, a second place beside the tail that fails a Run. A Run
   settled or deleted under the reply makes the tail's write die, so an assistant's error on a Run
-  whose chat was deleted meanwhile ends the job as a defect, which the queue's worker logs, not as
-  the handler's warning; a dead worker's Run settled between its read and its failure dies the same
-  way. `update` takes two Runs a caller could mismatch: a `to` made from another Run than `from`
+  whose chat was deleted meanwhile ends the job as a defect, which the queue's `QueueWorker` logs,
+  not as the handler's warning; a dead worker's Run settled between its read and its failure dies
+  the same way. `update` takes two Runs a caller could mismatch: a `to` made from another Run than `from`
   writes that Run's status, failure and reply onto `from`'s row, and the Run it returns carries
   `to`'s id; only the call's form (`runs.update(run, yield* RunMove.<move>(run, …))`), the line of
   `.claude/rules/layering.md` and review hold it. `RunService.update`'s form departs from the other
@@ -1587,7 +1587,7 @@ message not found fails `MessageNotFoundError`, and a chat found titled or gone 
 ends its work in one tail: the reply's skips a Run settled or gone, ends on a started Run and on the
 assistant's error, which the Run already holds, logging each end once with its cause, an interrupt
 included; the title's skips a message not found and a chat gone or titled, each under its own log
-line, and logs the assistant's error; a defect, a refused move's included, is the queue consumer's
+line, and logs the assistant's error; a defect, a refused move's included, is the queue's `QueueWorker`'s
 to log. `ReplyChatService` takes `Transaction`, the chat's assistant and the services of the
 module's other models, for the records the reply writes, and reads from the config the tokens limit
 of a chat's context, as `ContextChatService` does, each where it uses it, so no instance carries a

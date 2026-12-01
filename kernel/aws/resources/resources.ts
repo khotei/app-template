@@ -32,5 +32,5 @@ export const resources = {
   },
 } as const satisfies Resources
 
-/** The name of a queue of the inventory, which keys the worker's routes. */
+/** The name of a queue of the inventory, which keys `Queues`, the deployment's queues by name. */
 export type QueueName = (typeof resources.queues)[keyof typeof resources.queues]['name']

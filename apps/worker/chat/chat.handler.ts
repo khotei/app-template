@@ -12,7 +12,7 @@ const logFailed = (cause: Cause.Cause<unknown>) => Effect.logWarning('reply fail
 
 /**
  * Replies to the event's user message, stored or retried, and ends its handling on any outcome but
- * a bug, logging each end but a defect, which the queue's worker logs.
+ * a bug, logging each end but a defect, which the queue's `QueueWorker` logs.
  */
 export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
   function* (event: UserMessageCreated | MessageRetried) {
@@ -28,7 +28,7 @@ export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
   ),
   // The Run holds these failures now, so the handling ends.
   Effect.catchTag(['RunStartedError', 'LlmError'], (error) => logFailed(Cause.fail(error))),
-  // An interrupt skips every catch and tap, the consumer's log too; this handler still runs.
+  // An interrupt skips every catch and tap, the `QueueWorker`'s log too; this handler still runs.
   Effect.onErrorIf(Cause.hasInterrupts, (cause) => logFailed(cause)),
   (reply, event) =>
     Effect.annotateLogs(reply, {

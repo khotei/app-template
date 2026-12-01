@@ -9,7 +9,7 @@ import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
 import { QueueEventSourceFromBindings } from '#deployment/queue/queue-consumer.layer'
 
-/** The worker's process: each queue's worker on the batches it receives, with no HTTP server. */
+/** The worker's process: each queue's `QueueWorker` on the batches it receives, with no HTTP server. */
 export class WorkerProcess extends HostProcess<WorkerProcess>()('worker') {}
 
 export const WorkerRuntime = WorkerProcess.make(

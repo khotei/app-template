@@ -22,7 +22,7 @@ export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatSe
 type Inventory = typeof resources.queues
 
 /**
- * Each queue's worker, by the queue's key in the inventory, over the services `WorkerServices`
+ * Each queue's `QueueWorker`, by the queue's key in the inventory, over the services `WorkerServices`
  * gives: a queue with none, or a handler reading another service, fails typecheck.
  */
 export const queueWorkers: {

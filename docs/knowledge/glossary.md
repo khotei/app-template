@@ -336,9 +336,10 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 **Handler**:
 The function that serves one request or one queue message in an app: an HTTP group's
 (`<Name>Handler`) or, in the worker, a job's or an event's listener's (`<Name>Handler.<work>`),
-which ends its work in one tail; a queue lists its handlers, and each runs on every message of
-it. Not a Lambda's `handler` setting, AWS's field.
-_Avoid_: Controller, consumer (the function that runs a queue's handlers), processor, endpoint
+which ends its work in one tail; a queue's `QueueWorker`, one per queue and not the worker
+process, lists its handlers by id and runs each on every message of it. Not a Lambda's
+`handler` setting, AWS's field.
+_Avoid_: Controller, consumer (a queue's `QueueWorker`, which runs its handlers), processor, endpoint
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`

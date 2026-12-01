@@ -137,15 +137,15 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **Only a dead process returns a record to the queue.** A queue's worker lists its handlers by id
-  (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on each record, their
-  logs annotated `handler=<id>`. A handler has no error channel: it settles its work's failure
-  itself, and one that dies is logged (`queue message failed`) while the others run on. The
-  worker acknowledges every record it saw to its end, as its handler returns no failures. A
-  record whose process died is not acknowledged; SQS delivers it again once the queue's
-  visibility timeout, 600 s, above the slowest reply, has passed, and every handler of its queue
-  runs again, so each is safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to
-  `<queue>-dlq`. A delivery after the work settled skips it.
+- **Only a dead process returns a record to the queue.** A queue's `QueueWorker` lists its handlers
+  by id (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on each record,
+  their logs annotated `handler=<id>`. A handler has no error channel: it settles its work's failure
+  itself, and one that dies is logged (`queue message failed`) while the others run on. The worker
+  acknowledges every record it saw to its end, as its handler returns no failures. A record whose
+  process died is not acknowledged; SQS delivers it again once the queue's visibility timeout,
+  600 s, above the slowest reply, has passed, and every handler of its queue runs again, so each is
+  safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery
+  after the work settled skips it.
 - **Nothing consumes a dead-letter queue.** It fills only from records a process died under. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
