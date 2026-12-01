@@ -150,7 +150,8 @@ Which suite runs where:
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server and forwards `/api/*` to `apiUrl`, so the browser stays
-  same-origin and the api needs no CORS. There is no hot reload: a save makes a new revision.
+  same-origin; the api answers another origin by CORS, the one `CORS_ORIGIN` names (`*` on
+  floci, from the stack's settings). There is no hot reload: a save makes a new revision.
 - **Debugging.** The api and the worker run inside floci, where no debugger reaches them; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
   ([Tests](#tests)), run under the editor's debugger.

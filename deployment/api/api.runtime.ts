@@ -3,7 +3,7 @@ import { Duration, Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
-import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+import { CorsFromConfig, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { databaseCaEnv, layerPgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { ChatQueuesFromBindings } from '#deployment/queue/queue-sender.layer'
@@ -22,7 +22,8 @@ export const apiFunctionProps = {
 const apiPoolSize = 10
 
 /**
- * The api's routes over their leaves: a pool per environment, the queue senders, the log level.
+ * The api's routes over their leaves: a pool per environment, the queue senders, the log level,
+ * and the CORS headers that let the web's page, on another origin, call it.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
  */
@@ -33,6 +34,7 @@ const ApiLive = ApiApp.pipe(
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
     MinimumLogLevelFromConfig,
+    CorsFromConfig,
   ]),
 )
 

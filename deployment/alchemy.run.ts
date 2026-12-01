@@ -22,6 +22,8 @@ const AppConfig = ConfigProvider.layerAdd(
   ConfigProvider.fromUnknown({
     NODE_ENV: 'development',
     LOG_LEVEL: 'Info',
+    // Any origin may call the api on floci; a stage on AWS names the web's domain.
+    CORS_ORIGIN: '*',
     LLM_REPLY_MODEL: 'claude-sonnet-5-5',
     LLM_TITLE_MODEL: 'claude-haiku-5-5',
     LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
