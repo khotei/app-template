@@ -624,6 +624,18 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   Makefile, the two writers, the setup's `Config` and the docs; B) keep `STAGE`, as the owner
   named it. Recommendation: A, as it is Alchemy's documented way and drops our parsing; the owner
   decides.
+- [N:ai] Piece 9's review (L5.57, L5.58): fixed `make worktree-remove`, which reset a tree before
+  `git worktree remove` refused it (the main tree, uncommitted work), so the stage went and the
+  tree stayed; it now refuses both before its prompt, and the skill commits a learn draft on its
+  branch first (L5.57, intent and hunt); the stale `reset` comment (L5.58, intent). Later: a tree
+  without `STAGE` under the removal, `ALCHEMY_FLOCI_IMAGE` in a tree's `.env` (added to the image
+  line), `awsConfig.stage`'s name, the stage format restated (rules, judgement). Rejected: `git
+  grep --untracked`, as L5.57's refusal stops a tree with an untracked file first (its probe: a
+  dirty tree with an untracked `-jvm` pin, "refused: dirty has uncommitted work"); `STAGE=""`
+  giving the setup stage `''`, refuted by a run: `env STAGE= bun -e …` printed `treeStage` as
+  `none()`, `STAGE=x` as `some("x")`, as Effect's env provider reads an empty string as missing
+  (`repos/effect/packages/effect/src/ConfigProvider.ts:912-913,1005`); `aws.md`'s second
+  `make dev` line, as its run, date and open cause are the Later line on the worker Lambdas.
 
 ## Knowledge
 
@@ -1120,7 +1132,20 @@ Settled by the owner on 2026-11-29, during L1:
   `.misc/readme/infrastructure.svg` the old stand; pieces 6 and 7 moved both into floci's
   `WebFunction`s, whose URLs are the stack's outputs — `README.md:52-92` — open
 - `make worktree-remove` reads a tree's floci image from a pin in its `deployment/*.ts` or its
-  installed Alchemy's default; an image set elsewhere (the shell's `ALCHEMY_FLOCI_IMAGE`, a pin
-  outside `deployment/`) passes unseen — `.claude/skills/lab/worktree-remove.sh:11-15` — open
+  installed Alchemy's default; an image set elsewhere (`ALCHEMY_FLOCI_IMAGE` in the shell or the
+  tree's `.env`, which Alchemy reads first, `repos/alchemy/packages/aws/src/Local/Floci.ts:314-323`;
+  a pin outside `deployment/`) passes unseen — `.claude/skills/lab/worktree-remove.sh:18-22` — open
+- `make worktree-remove` on a tree whose `.env` has no `STAGE` (or a tree made before L5.52, its
+  state in `deployment/.alchemy`) resets a default stage, then removes the folder with the real
+  stage's state, so its resources stay in `alchemy-floci` with nothing to destroy them; no tree
+  in `git worktree list` is such on 2026-12-01; goes with the `ALCHEMY_STAGE` `[D:ai]`, else a
+  refusal when `.env` has no `STAGE` — `.claude/skills/lab/worktree-remove.sh:31` — open
+- `awsConfig.stage` keeps the word of the tree's Alchemy stage for the kernel's resource prefix,
+  read from `RESOURCE_STAGE`, so its doc comment tells the two apart; `resourceStage` drops the
+  pun (four callers) — `kernel/config/config.ts:7-13` — open
+- The tree's stage format, `<app name>_<tree name>`, is restated beside its author
+  (`docs/knowledge/tooling.md › Worktrees`) in `Makefile:11-13`, `.env.example:3-4`,
+  `.claude/skills/lab/worktree.sh:3-5`, `kernel/config/config.ts:17-20` and
+  `docs/knowledge/aws.md:12`; each could link it instead — open
 - L5.54's body cites the recreate on an image mismatch as `Floci.ts:536-574`; it is
   `repos/alchemy/packages/aws/src/Local/Floci.ts:547-579`; the PR's squash body replaces it — open
