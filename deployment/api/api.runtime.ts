@@ -20,17 +20,19 @@ export const apiFunctionProps = {
 /** The connections one environment of the api holds, which serves many requests at once. */
 const apiPoolSize = 10
 
-/** The api's routes over their leaves: a pool per environment, the queue senders, the log level. */
-const ApiLive = Layer.mergeAll(
-  ApiApp.pipe(
-    Layer.provide([
-      layerPgClientFromBindings(apiPoolSize),
-      ChatQueuesFromBindings,
-      // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
-      Http.Platform,
-    ]),
-  ),
-  MinimumLogLevelFromConfig,
+/**
+ * The api's routes over their leaves: a pool per environment, the queue senders, the log level.
+ * The level is provided, not merged beside: a handler group keeps the context it is built in, and
+ * `toHttpEffect` keeps only the router of what it builds.
+ */
+const ApiLive = ApiApp.pipe(
+  Layer.provide([
+    layerPgClientFromBindings(apiPoolSize),
+    ChatQueuesFromBindings,
+    // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
+    Http.Platform,
+    MinimumLogLevelFromConfig,
+  ]),
 )
 
 /**
