@@ -572,6 +572,35 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   live mode; the line is `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:108`, and the
   PR's squash body replaces it.
 
+- [D:ai] **Piece 8's AWS-only choices have no test.** The pieces' line "each piece opens with its
+  failing test" is unmet for the two choices floci never takes (piece 8's review, intent pass,
+  `shown`: `git diff --stat 71ea125b57 7a4f24e6f0` lists no test file but the e2e setup): the
+  URL's `sslmode=verify-full` when `FLOCI_ENDPOINT` is absent
+  (`deployment/postgres/pg-client.layer.ts:28-35`) and the pattern that keeps `prod` and
+  `pr-<n>` in `AWS.state()` (`deployment/alchemy.run.ts:48`). A typo such as `pr_\d+`, or a
+  flipped `Option.isSome`, passes `make check` and every floci run; the floci side runs in every
+  `make test-e2e`. Neither has a seam the Shape names: a test needs each exported for it, the URL
+  step out of `bindDatabaseUrl`'s pipe again (L5.48 inlined it as a step used once) and the
+  pattern out of the stack file, whose import evaluates every Lambda's module. Without a test the
+  system loses nothing it runs today; a broken choice shows at the first deploy to AWS. Options:
+  A) both exported (the URL step beside `bindDatabaseUrl`, the pattern in a file of its own),
+  one unit test each under `deployment/__tests__/`, about 40 lines; B) left to `aws-deployment`'s
+  first deploy, which runs both on AWS, as it must for the Later lines on the CA path and the
+  engine version, which no unit test reaches. Recommendation: B, as both are stack settings
+  whose real check is that deploy; the owner decides.
+- [N:ai] Piece 8's review (L5.47-L5.50): fixed `DatabaseNetwork` inlined into `databaseProps`
+  (L5.47, rules, hard); `verifyOnAws` inlined into `bindDatabaseUrl`'s pipe as
+  `requireVerifiedCertificateOnAws` (L5.48, rules, hard; the inline set the name, so the
+  judgement on its name went with it); the e2e stage named "the cluster and its network" in
+  `tooling.md` and `alchemy.e2e.ts` (L5.49, intent). Later: the worker's connect timeout, the CA
+  path on a `WebFunction`, the choice by `FLOCI_ENDPOINT`, `engineVersion: '18'`, the CA `env`
+  apart from the layer, `databaseProps`'s name. Rejected (rules, judgement): `databaseCaEnv` in a
+  `.resource` file, as it is no resource and belongs beside the layer whose `verify-full` needs
+  it; the stage pattern as a table, as the set is open (`pr-<n>`) and the Later line at
+  `alchemy.run.ts:48` holds its cost; `aws.md`'s 0.5 ACU and five minutes, as the paragraph
+  tells a reader of the stand-in what floci and AWS do and names `postgres.resource.ts`, which
+  owns the values. Not run: no AWS deploy here, so every Later line below stays `claimed`.
+
 ## Knowledge
 
 Settled by the owner on 2026-11-29, before the lab started (each with its reason in
@@ -955,7 +984,7 @@ Settled by the owner on 2026-11-29, during L1:
   (`<Service><Variant>`); `layerPgClientFromBindings`, a module function, not a static, beside
   `<Service>FromBindings` constants; `createAppStack` returns the app's resources and outputs, not
   a stack; `deployment/CLAUDE.md:3-6` lists files the folder shows —
-  `deployment/worker/worker.runtime.ts:36`, `deployment/postgres/pg-client.layer.ts:24`,
+  `deployment/worker/worker.runtime.ts:36`, `deployment/postgres/pg-client.layer.ts:47`,
   `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
 - Under `make dev` a save of the web's client (`apps/web/app/main.ts`, or a module only it
   imports) rebuilds no `/client.js`: the plugin builds it in a separate `Bundle.build` and calls
@@ -991,4 +1020,42 @@ Settled by the owner on 2026-11-29, during L1:
   discards, and its next deploy finds no state — `deployment/alchemy.run.ts:48` — open
 - `SecondsUntilAutoPause` is 300 s, AWS's minimum and default, picked without a measure; the
   owner's sleep question (the Later line on Aurora's sleep) sets it —
-  `deployment/postgres/postgres.resource.ts:29` — open
+  `deployment/postgres/postgres.resource.ts:16` — open
+- The worker's connection waits `@effect/sql-pg`'s default 5 s
+  (`repos/effect/packages/sql/pg/src/internal/config.ts:103`), as `PgClientPerInvocation` gives
+  `SQL.PostgresLayer` no `connectTimeout`, while the api's pool waits 45 s; on AWS the cluster
+  pauses after 300 idle s (`deployment/postgres/postgres.resource.ts:16`), so the first message
+  after an idle spell may fail its connect and, as the Later line on the worker's missing
+  database check says, be deleted with its Run `queued` (piece 8's review, `claimed`);
+  `SQL.PostgresLayer` takes the pool's options beside `url`
+  (`repos/alchemy/packages/sql/src/Postgres.ts:16-18`); part of the owner's sleep question —
+  `deployment/postgres/pg-client.layer.ts:68` — open
+- `NODE_EXTRA_CA_CERTS=/var/runtime/ca-cert.pem` is documented for managed Lambda Node runtimes
+  (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:93`); the api and the web
+  are `WebFunction`s, built on `lambda-web`
+  (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:4`), where no source shows the file;
+  when it is missing Node only warns, and `verify-full` fails every api query on AWS (piece 8's
+  review, `claimed`); a check on a deployed `WebFunction`, or the RDS bundle shipped —
+  `deployment/postgres/pg-client.layer.ts:14`, `deployment/api/api.runtime.ts:18` — open
+- The certificate is verified unless `FLOCI_ENDPOINT` is set, a variable the emulator owns: a
+  Lambda on AWS given it by any env source drops to `no-verify` and nothing says so. Nothing binds
+  it today: the URL, and the read with it, resolves only on connect
+  (`repos/alchemy/packages/sql/src/Postgres.ts:49-50,68`), never at plan, where Alchemy binds a
+  `Config` read (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`) (piece 8's review,
+  `claimed`); a setting the stack binds on its AWS stages —
+  `deployment/postgres/pg-client.layer.ts:29` — open
+- `engineVersion: '18'` reaches `ModifyDBCluster` on each update of a cluster that reports a full
+  version (`18.7` in piece 8's probe), as reconcile sends it whenever it differs from the observed
+  one (`repos/alchemy/packages/aws/src/RDS/DBCluster.ts:795`); AWS may refuse a version below the
+  running minor, which fails the deploy (piece 8's review, `claimed`); Alchemy's guides pin a
+  full version (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:29`); a full
+  version that floci and AWS both serve — `deployment/postgres/postgres.resource.ts:41` — open
+- `verify-full` holds only where the function also spreads `databaseCaEnv`: a new Lambda that
+  binds `Database` without that `env` typechecks and runs on floci, and on AWS fails its first
+  query (piece 8's review, `claimed`); the `env` given with the layer as one value its runtimes
+  spread — `deployment/postgres/pg-client.layer.ts:14`, `deployment/api/api.runtime.ts:18`,
+  `deployment/worker/worker.runtime.ts:23` — open
+- Naming, judgement (piece 8's review): `databaseProps` reads as plain props while it declares the
+  network and the security group (name-and-body.md 3); a name for what is true after it, or the
+  network taken out — `deployment/postgres/postgres.resource.ts:26`,
+  `deployment/alchemy.e2e.ts:20` — open
