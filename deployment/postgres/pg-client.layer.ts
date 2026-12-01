@@ -14,26 +14,26 @@ import { Database, databaseName } from '#deployment/postgres/postgres.resource'
 export const databaseCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
 
 /**
- * The binding's URL with the certificate verified on AWS. `RDS.Connect` asks for `no-verify`;
- * floci, which sets `FLOCI_ENDPOINT` inside its Lambdas, keeps it, as its Postgres certificate
- * chains to its own CA.
+ * The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's
+ * password. On AWS it asks for the certificate verified: `RDS.Connect` asks for `no-verify`, which
+ * floci, setting `FLOCI_ENDPOINT` inside its Lambdas, keeps, as its Postgres certificate chains to
+ * its own CA.
  */
-const verifyOnAws = Effect.fn('verifyOnAws')(function* (url: Redacted.Redacted<string>) {
-  const floci = yield* Config.option(Config.String('FLOCI_ENDPOINT')).pipe(Effect.orDie)
-  if (Option.isSome(floci)) return url
-
-  const verified = new URL(Redacted.value(url))
-  verified.searchParams.set('sslmode', 'verify-full')
-  return Redacted.make(verified.href)
-})
-
-/** The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's password. */
 const bindDatabaseUrl = Effect.gen(function* () {
   const { cluster, secret } = yield* Database
   const connection = yield* AWS.RDS.Connect(cluster, { secret, database: databaseName })
   return connection.pipe(
     Effect.map((info) => info.url),
-    Effect.flatMap(verifyOnAws),
+    Effect.flatMap(
+      Effect.fn('requireVerifiedCertificateOnAws')(function* (url: Redacted.Redacted<string>) {
+        const floci = yield* Config.option(Config.String('FLOCI_ENDPOINT')).pipe(Effect.orDie)
+        if (Option.isSome(floci)) return url
+
+        const verified = new URL(Redacted.value(url))
+        verified.searchParams.set('sslmode', 'verify-full')
+        return Redacted.make(verified.href)
+      }),
+    ),
   )
 })
 
