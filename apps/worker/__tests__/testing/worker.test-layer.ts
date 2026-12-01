@@ -12,7 +12,7 @@ type Worker = (typeof queueWorkers)[keyof typeof queueWorkers]
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
 
 /**
- * One receive of the queue as Alchemy's loop runs it: `consume` on the batch, if any, then a
+ * One receive of the queue as an SQS event source runs it: `consume` on the batch, if any, then a
  * delete of each message, as `consume` acknowledges every record it ran.
  */
 const receiveBatch = Effect.fnUntraced(function* (
@@ -57,8 +57,8 @@ const pollQueue = Effect.fnUntraced(function* (worker: Worker) {
 })
 
 /**
- * Each queue's `QueueWorker` fed by a receive loop on its queue of the configured stage, as Alchemy's
- * loop feeds it in a runtime, over `WorkerApp`, leaving its leaves to the e2e stand: the
+ * Each queue's `QueueWorker` fed by a receive loop on its queue of the configured stage, as the
+ * event source feeds its Lambda, over `WorkerApp`, leaving its leaves to the e2e stand: the
  * database's client, the assistant and the SQS client.
  */
 export const WorkerTest = Layer.effectDiscard(

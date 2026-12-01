@@ -9,7 +9,7 @@ describe('buildPorts', () => {
       ports: {
         api: 3000,
         web: 3001,
-        inspect: { api: 6500, worker: 6501, web: 6502 },
+        inspect: { api: 6500, web: 6502 },
       },
     },
     {
@@ -17,7 +17,7 @@ describe('buildPorts', () => {
       ports: {
         api: 3020,
         web: 3021,
-        inspect: { api: 6520, worker: 6521, web: 6522 },
+        inspect: { api: 6520, web: 6522 },
       },
     },
   ])('gives tree $worktreeN its own host ports, ten apart', ({ worktreeN, ports }) => {

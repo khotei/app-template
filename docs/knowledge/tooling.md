@@ -140,15 +140,15 @@ Which suite runs where:
 
 ## Run and debug
 
-- **One command.** `make dev` deploys the tree's dev stack into floci and runs the api, the
-  worker and the web on this machine, each a `Command.Dev` of the stack that `alchemy dev` watches
-  and Ctrl-C stops; the api's and the web's ports come from `WORKTREE_N` ([Worktrees](#worktrees)).
-  The web server proxies `/api/*` to the api's port, so the browser stays same-origin and the api
-  needs no CORS.
-- **Debugging.** `make dev INSPECT=<app>` (`api`, `worker` or `web`), a comma list
-  (`INSPECT=api,worker`) or `INSPECT=all` starts those processes under Bun's inspector, each on a
-  port of its own, `6500 + 10N` for the api, `6501 + 10N` for the worker and `6502 + 10N` for the
-  web, so apps and trees never share one. Each prints a block:
+- **One command.** `make dev` deploys the tree's dev stack into floci, the worker as a Lambda per
+  queue there, and runs the api and the web on this machine, each a `Command.Dev` of the stack that
+  `alchemy dev` watches and Ctrl-C stops; the api's and the web's ports come from `WORKTREE_N`
+  ([Worktrees](#worktrees)). The web server proxies `/api/*` to the api's port, so the browser stays
+  same-origin and the api needs no CORS.
+- **Debugging.** `make dev INSPECT=<app>` (`api` or `web`), a comma list (`INSPECT=api,web`) or
+  `INSPECT=all` starts those processes under Bun's inspector, each on a port of its own,
+  `6500 + 10N` for the api and `6502 + 10N` for the web, so apps and trees never share one. Each
+  prints a block:
 
   ```text
   Inspect in browser:
@@ -160,7 +160,7 @@ Which suite runs where:
 
 ### `--hot` vs `--watch`, and why there is no `--dev`
 
-| | `--hot` (`web`) | `--watch` (`api`, `worker`) |
+| | `--hot` (`web`) | `--watch` (`api`) |
 |---|---|---|
 | On change | re-evaluates the changed files inside the running process | re-executes the process into a fresh runtime |
 | PID | the same | may stay the same: Bun restarts by `exec` |
@@ -170,7 +170,7 @@ Which suite runs where:
 
 Under `--hot`, `Bun.serve` swaps its routes in place, which is all `web` needs. An Effect runtime
 is not swapped: each edit re-evaluates `effect` itself and starts a new `runMain` beside the old
-one. So the api and the worker run under `--watch`: a re-exec leaves nothing to stop, and
+one. So the api runs under `--watch`: a re-exec leaves nothing to stop, and
 `deployment/platform/main.ts` runs one bootstrap. While the api re-execs its port is closed, and
 a request the web proxies then responds with `500`.
 

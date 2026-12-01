@@ -4,7 +4,7 @@ import * as Command from 'alchemy/Command'
 import * as Secrets from 'alchemy/Secrets'
 import { Array as Arr, Config, ConfigProvider, Effect, Layer, Option, Record, Schema } from 'effect'
 
-import { ResourceName } from '@app-template/kernel/aws'
+import { type QueueName, ResourceName } from '@app-template/kernel/aws'
 import { nodeEnv, worktreeN } from '@app-template/kernel/config'
 
 import { ApiProcess, ApiRuntime } from '#deployment/api/api.runtime'
@@ -14,22 +14,23 @@ import { Database } from '#deployment/postgres/postgres.resource'
 import { Queues } from '#deployment/queue/queue.resource'
 import { Attachments } from '#deployment/s3/s3.resource'
 import { WebDev } from '#deployment/web/web.resource'
-import { WorkerProcess, WorkerRuntime } from '#deployment/worker/worker.runtime'
+import { ChatInitializedWorker } from '#deployment/worker/chat-initialized/main'
+import { MessageRetriedWorker } from '#deployment/worker/message-retried/main'
+import { UserMessageCreatedWorker } from '#deployment/worker/user-message-created/main'
 
 /** Where the processes run: `host`, as processes on this machine under `alchemy dev`. */
 export const AppCompute = Config.Literals(['host'], 'APP_COMPUTE')
 
 /**
  * The apps whose processes start under Bun's inspector, each on its own port:
- * `make dev INSPECT=<app>`, a comma list (`INSPECT=api,worker`) or `INSPECT=all`.
+ * `make dev INSPECT=<app>`, a comma list (`INSPECT=api,web`) or `INSPECT=all`.
  */
-export const Inspect = Config.Array(
-  Schema.Literals(['api', 'worker', 'web', 'all']),
-  'INSPECT',
-).pipe(Config.option)
+export const Inspect = Config.Array(Schema.Literals(['api', 'web', 'all']), 'INSPECT').pipe(
+  Config.option,
+)
 
 /**
- * The processes' settings, which an init binds to its process. They win over the CLI's own
+ * The apps' settings, which an init binds to its process or Lambda. They win over the CLI's own
  * environment, where Alchemy sets `NODE_ENV=production` on itself.
  */
 const processConfig = ConfigProvider.fromUnknown({
@@ -40,8 +41,15 @@ const processConfig = ConfigProvider.fromUnknown({
   LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
 })
 
-/** The apps' processes, whose inits read `processConfig`, as the root does for the web's. */
-const Runtimes = Layer.merge(ApiRuntime, WorkerRuntime).pipe(
+/** Each queue's worker Lambda, by the queue's name: a queue with none fails typecheck. */
+const WorkerFunctions = {
+  'user-message-created': UserMessageCreatedWorker,
+  'message-retried': MessageRetriedWorker,
+  'chat-initialized': ChatInitializedWorker,
+} satisfies Record<QueueName, Effect.Effect<AWS.Lambda.Function, never, AWS.Providers>>
+
+/** The apps' runtimes, whose inits read `processConfig`, as the root does for the web's. */
+const Runtimes = ApiRuntime.pipe(
   Layer.provideMerge(ConfigProvider.layerAdd(processConfig, { asPrimary: true })),
 )
 
@@ -63,6 +71,7 @@ export default Alchemy.Stack(
         : 'bun'
 
     const queues = yield* Effect.all(Queues)
+    const workers = yield* Effect.all(WorkerFunctions)
     const attachments = yield* Attachments
     const database = yield* Database
     const api = yield* ApiProcess
@@ -70,11 +79,6 @@ export default Alchemy.Stack(
       command: `${bunFor('api')} --watch platform/main.ts api`,
       env: api.processEnv,
       port: ports.api,
-    })
-    const worker = yield* WorkerProcess
-    yield* Command.Dev('worker-dev', {
-      command: `${bunFor('worker')} --watch platform/main.ts worker`,
-      env: worker.processEnv,
     })
     const webNodeEnv = yield* nodeEnv
     const webDev = yield* WebDev({
@@ -88,6 +92,7 @@ export default Alchemy.Stack(
       webUrl: webDev.url,
       apiUrl: apiDev.url,
       queueUrls: Record.map(queues, (queue) => queue.queueUrl),
+      workerFunctions: Record.map(workers, (worker) => worker.functionName),
       bucketName: attachments.bucketName,
       databaseEndpoint: database.endpointAddress,
     }

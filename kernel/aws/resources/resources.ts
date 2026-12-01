@@ -1,10 +1,10 @@
 import type { Resources } from '@app-template/packages/aws'
 
 /**
- * Above the slowest reply with its summary: a message still handled past it is delivered again,
- * and its redelivery fails the reply.
+ * Lambda's ceiling, above a worker Lambda's timeout and its margin (`deployment/worker`): a
+ * message still handled past it is delivered again, and its redelivery fails the reply.
  */
-const visibilityTimeoutSeconds = 600
+const visibilityTimeoutSeconds = 900
 
 export const resources = {
   buckets: {

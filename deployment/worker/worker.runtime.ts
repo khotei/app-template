@@ -1,45 +1,60 @@
 import * as AWS from '@alchemy.run/aws'
-import { Effect, flow, Layer, pipe, Record } from 'effect'
+import { NodeHttpClient } from '@effect/platform-node'
+import { Duration, Effect, flow, Layer } from 'effect'
+import { FetchHttpClient } from 'effect/http'
 
+import type { QueueName } from '@app-template/kernel/aws'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { queueWorkers, WorkerApp, WorkerAssistant, type WorkerServices } from '@app-template/worker'
+import type { QueueWorker } from '@app-template/packages/aws/queue'
+import { WorkerApp, WorkerAssistant, type WorkerServices } from '@app-template/worker'
 
-import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platform/host.resource'
-import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
+import { PgClientPerInvocation } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
-import { QueueEventSourceFromBindings } from '#deployment/queue/queue-consumer.layer'
 
-/** The worker's process: each queue's `QueueWorker` on the batches it receives, with no HTTP server. */
-export class WorkerProcess extends HostProcess<WorkerProcess>()('worker') {}
+/**
+ * A worker Lambda's limits: an invocation is interrupted at `timeout`, and a failed reply's tail
+ * runs in the margin; the queue's visibility (`resources.ts`) holds a message past both.
+ */
+export const workerFunctionProps = {
+  functionUrl: false,
+  memorySize: 256,
+  timeout: Duration.minutes(14),
+  timeoutMargin: Duration.seconds(10),
+} as const
 
-export const WorkerRuntime = WorkerProcess.make(
-  {},
-  Effect.gen(function* () {
-    yield* logLifecycle('worker')
-    // Alchemy's loop drops a handler's services from its type, so each consume gets them here.
-    const services = yield* Effect.context<Layer.Success<typeof WorkerServices>>()
+/**
+ * The assistant's `HttpClient`: undici's in the Lambda, which waits out a long answer that Node's
+ * `fetch` cuts at 300 s. The deploy runs the init on Bun, whose undici cannot close its `Agent`,
+ * and asks no model, so there it is `fetch`'s.
+ */
+const AnswerHttpClient = Effect.sync(() =>
+  globalThis.__ALCHEMY_RUNTIME__ ? NodeHttpClient.layerUndici : FetchHttpClient.layer,
+).pipe(Layer.unwrap)
 
-    yield* pipe(
-      Record.values(queueWorkers),
-      Effect.forEach(
-        (worker) =>
-          AWS.SQS.consumeQueueMessages(
-            Queues[worker.queue],
-            flow(worker.consume, Effect.provideContext(services)),
-          ),
-        { discard: true },
-      ),
-    )
-  }).pipe(
-    // Built over the leaves, so the context its handlers keep holds the log level.
-    provideForProcess(WorkerApp),
-    provideForProcess(
-      Layer.mergeAll(
-        PgClientFromBindings,
-        WorkerAssistant,
-        QueueEventSourceFromBindings,
-        MinimumLogLevelFromConfig,
-      ),
-    ),
+/** The worker's services over their leaves: a database pool per invocation, the assistant, the log level. */
+const WorkerLive = Layer.mergeAll(
+  WorkerApp.pipe(
+    Layer.provide([PgClientPerInvocation, WorkerAssistant.pipe(Layer.provide(AnswerHttpClient))]),
   ),
+  MinimumLogLevelFromConfig,
 )
+
+/**
+ * The init of `worker`'s Lambda: it builds the worker's services once per environment and runs
+ * the queue's handlers on each message SQS delivers, one per invocation, as a timeout retries
+ * the whole batch.
+ */
+export const createWorkerInit = <Name extends QueueName>(
+  worker: QueueWorker<Name, Layer.Success<typeof WorkerServices>>,
+) =>
+  Effect.gen(function* () {
+    // Built on the environment's scope: `Effect.provide` would close undici's client as the init
+    // returns.
+    const services = yield* Layer.build(WorkerLive)
+
+    yield* AWS.SQS.consumeQueueMessages(
+      Queues[worker.queue],
+      { batchSize: 1 },
+      flow(worker.consume, Effect.provideContext(services)),
+    )
+  }).pipe(Effect.provide(AWS.Lambda.QueueEventSource))

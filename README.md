@@ -51,8 +51,8 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then api, worker
-             # and web on the host, their logs in this terminal; Ctrl-C stops the processes
+make dev     # the stack into floci (Postgres migrated, the bucket, the queues, the worker's
+             # Lambdas), then api and web on the host, their logs in this terminal; Ctrl-C stops them
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY` beside `WORKTREE_N=0`; `.env.example` leaves the key empty.
@@ -60,19 +60,19 @@ The language models and the tokens a chat's context may hold are the stack's set
 `deployment/alchemy.run.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev; floci
-  with the SQS queues, the S3 bucket and the RDS database; the Anthropic API, reached by the
-  worker alone"
+  alt="The local stand: apps/web and apps/api on the host under alchemy dev; floci with the SQS
+  queues, the S3 bucket, the RDS database and a Lambda of apps/worker per queue; the Anthropic
+  API, reached by the worker alone"
   width="830">
 
-`make dev` deploys the tree's stage of the Alchemy stack into floci and runs the three processes
-on the host, which the stack starts and watches.
+`make dev` deploys the tree's stage of the Alchemy stack into floci, the worker as a Lambda per
+queue there, and runs the api and the web on the host, which the stack starts and watches.
 
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
 | `apps/web` | <http://localhost:3001> | the health panel; `/api/*` is proxied to the api |
-| `apps/worker` | none | reads its queues; its reply shows in the chat's messages |
+| `apps/worker` | none, a Lambda per queue in floci | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
@@ -102,7 +102,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `askChat`, in `application/use-cases/<module>/` |
 | `kernel/` | the configured clients (`config`, `postgres`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `deployment/` | the Alchemy stack: the database, the bucket and the queues, the binding layers and runtimes the api and the worker run on, the web's dev server |
+| `deployment/` | the Alchemy stack: the database, the bucket and the queues, the binding layers and runtimes the api and the worker's Lambdas run on, the web's dev server |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
@@ -181,7 +181,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its processes | `make dev`, `make dev INSPECT=api` (or `worker`, `web`, a comma list, `all`) | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its processes | `make dev`, `make dev INSPECT=api` (or `web`, a comma list, `all`) | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |

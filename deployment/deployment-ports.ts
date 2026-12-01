@@ -7,7 +7,6 @@ export const buildPorts = (worktreeN: number) => ({
   web: 3001 + 10 * worktreeN,
   inspect: {
     api: 6500 + 10 * worktreeN,
-    worker: 6501 + 10 * worktreeN,
     web: 6502 + 10 * worktreeN,
   },
 })

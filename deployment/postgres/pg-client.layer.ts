@@ -8,6 +8,13 @@ import { SqlClient } from 'effect/sql'
 
 import { Database, databaseName } from '#deployment/postgres/postgres.resource'
 
+/** The database's URL over an `RDS.Connect` binding, read where it runs, with its managed password. */
+const bindDatabaseUrl = Effect.gen(function* () {
+  const database = yield* Database
+  const connection = yield* AWS.RDS.Connect(database, { database: databaseName })
+  return Effect.map(connection, (info) => info.url)
+})
+
 /**
  * `PgClient` and `SqlClient` over an `RDS.Connect` binding. At runtime the binding's URL, with
  * the password the instance's managed secret holds, is read once and opens one pool for the
@@ -16,9 +23,7 @@ import { Database, databaseName } from '#deployment/postgres/postgres.resource'
  */
 export const PgClientFromBindings = Layer.unwrap(
   Effect.gen(function* () {
-    const database = yield* Database
-    const connection = yield* AWS.RDS.Connect(database, { database: databaseName })
-    const url = Effect.map(connection, (info) => info.url)
+    const url = yield* bindDatabaseUrl
 
     if (!globalThis.__ALCHEMY_RUNTIME__) return SQL.PostgresLayer({ url })
     // The init runs in its process's runtime context, which the binding's read needs.
@@ -31,3 +36,14 @@ export const PgClientFromBindings = Layer.unwrap(
     )
   }),
 ).pipe(Layer.provide(AWS.RDS.ConnectHttp))
+
+/**
+ * `PgClient` and `SqlClient` over an `RDS.Connect` binding, whose pool Alchemy opens on an
+ * invocation's first statement and closes when the invocation settles: a frozen Lambda keeps no
+ * socket, and none keeps the database awake.
+ */
+export const PgClientPerInvocation = bindDatabaseUrl.pipe(
+  Effect.map((url) => SQL.PostgresLayer({ url })),
+  Layer.unwrap,
+  Layer.provide(AWS.RDS.ConnectHttp),
+)

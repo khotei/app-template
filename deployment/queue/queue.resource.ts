@@ -12,8 +12,6 @@ const Queue = ({ name, maxReceiveCount, visibilityTimeoutSeconds }: Resources['q
   Effect.gen(function* () {
     const deadLetter = yield* AWS.SQS.Queue(ResourceName.buildDeadLetter(name), {})
     return yield* AWS.SQS.Queue(name, {
-      // Alchemy's consume loop polls with the queue's own wait, which defaults to none.
-      receiveMessageWaitTime: '20 seconds',
       visibilityTimeout: Duration.seconds(visibilityTimeoutSeconds),
       redrivePolicy: { deadLetterTargetArn: deadLetter.queueArn, maxReceiveCount },
     })

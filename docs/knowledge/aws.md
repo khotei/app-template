@@ -4,8 +4,8 @@ How the app reaches S3 and SQS, locally and on AWS, and how the resources it nee
 created and tested. The code: the kernel's `aws` part (the inventory, the naming rule with the
 dead-letter suffix, the e2e's S3 and SQS clients and, in its e2e support, the provisioner),
 `packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the clients over SQS
-and S3) and `deployment/` (the Alchemy stack, its resources, the binding layers the processes run
-on and the processes themselves); the e2e support, [tooling.md › Tests](tooling.md#tests).
+and S3) and `deployment/` (the Alchemy stack, its resources, the binding layers the apps run on,
+the api's process and the worker's Lambdas); the e2e support, [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
 
@@ -14,11 +14,13 @@ on and the processes themselves); the e2e support, [tooling.md › Tests](toolin
 stack has a local provider over floci, the AWS emulator Alchemy starts once per machine as the
 container `alchemy-floci` on port 4566, shared by every tree: the queues, the bucket and the RDS
 instance, Postgres 18 in a container of floci's own, which `RDS.Connect` reaches on the host's
-5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`). The api, the worker and the web run on
-the host as `Command.Dev` processes the deploy starts and `alchemy dev` watches; the api and the
-worker run their init through `deployment/platform/main.ts`, as an ECS task would, so they reach
-floci through the bindings their init makes: an IAM user, its key and a role per process, with
-the grants of each binding. Alchemy names every resource after the stack, its logical id and the
+5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`). The worker runs in floci as a Lambda
+per queue (`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
+`nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
+api and the web run on the host as `Command.Dev` processes the deploy starts and `alchemy dev`
+watches; the api runs its init through `deployment/platform/main.ts`, as an ECS task would, so it
+reaches floci through the bindings its init makes: an IAM user, its key and a role, with the
+grants of each binding. Alchemy names every resource after the stack, its logical id and the
 stage (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 A stage's state lives in a gitignored .alchemy folder, as a state file holds every setting an
@@ -34,7 +36,7 @@ image Alchemy pins: Alchemy recreates the shared container when a run asks for a
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, starts the processes, and watches; Ctrl-C stops the processes, the resources stay. A second `make dev` plans no change. |
+| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the worker's Lambdas included, starts the processes, and watches; Ctrl-C stops the processes, the resources stay. A second `make dev` plans no change. |
 | `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a process signs with the key its binding made
@@ -121,12 +123,16 @@ second decodes each body by it. A module declares a sender per queue (`ChatQueue
 gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`), the e2e its
 queue by URL, `ResourceName.build(STAGE, definition.name)` (`StageQueueSender.layer`).
 
-- **The worker reads its queues.** Its runtime runs Alchemy's receive loop on each queue
-  (`SQS.consumeQueueMessages`): it long-polls 20 s, hands a batch to the queue's `QueueWorker`
-  (`queueWorkers` in `apps/worker/layer.ts`) and deletes the batch once it succeeds. A queue of the
-  inventory with no worker fails typecheck. Alchemy's loop runs only in a runtime, so the e2e feeds
-  the same workers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as
-  Alchemy's does.
+- **SQS invokes the worker.** Each queue has its Lambda, whose init (`createWorkerInit` in
+  `deployment/worker/worker.runtime.ts`) builds the worker's services once per environment and
+  subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
+  source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
+  timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda
+  per queue, as one consuming several hands every batch to its first listener. A queue of the
+  inventory with no Lambda fails typecheck (the stack's `WorkerFunctions`). The Lambda opens a
+  database pool per invocation, so a frozen environment keeps no socket. The e2e feeds the same
+  workers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as the event
+  source does.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
@@ -137,16 +143,16 @@ queue by URL, `ResourceName.build(STAGE, definition.name)` (`StageQueueSender.la
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **Only a dead process returns a record to the queue.** A queue's `QueueWorker` lists its handlers
-  by id (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on each record,
-  their logs annotated `handler=<id>`. A handler has no error channel: it settles its work's failure
-  itself, and one that dies is logged (`queue message failed`) while the others run on. The worker
-  acknowledges every record it saw to its end, as its handler returns no failures. A record whose
-  process died is not acknowledged; SQS delivers it again once the queue's visibility timeout,
-  600 s, above the slowest reply, has passed, and every handler of its queue runs again, so each is
-  safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery
-  after the work settled skips it.
-- **Nothing consumes a dead-letter queue.** It fills only from records a process died under. A
+- **Only a dead or timed-out Lambda returns a record to the queue.** A queue's `QueueWorker` lists
+  its handlers by id (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on
+  each record, their logs annotated `handler=<id>`. A handler has no error channel: it settles its
+  work's failure itself, and one that dies is logged (`queue message failed`) while the others run
+  on. The worker acknowledges every record it saw to its end, as its handler returns no failures. A
+  record whose Lambda died or timed out (at 14 min, its tail given 10 s more) is not acknowledged;
+  SQS delivers it again once the queue's visibility timeout, 900 s, Lambda's ceiling, has passed,
+  and every handler of its queue runs again, so each is safe to run twice; after `maxReceiveCount`,
+  3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips it.
+- **Nothing consumes a dead-letter queue.** It fills only from records a Lambda died under. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 
