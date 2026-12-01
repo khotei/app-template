@@ -415,6 +415,26 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
 8. Aurora Serverless v2 and its network, as above.
 9. The test harness (`AwsTest` split over one stage), Makefile, docs and the decisions this reverses.
 
+**Amended after the review against Alchemy's worktree and testing docs** (owner "ok",
+2026-12-01; each item verified against Alchemy beta.87's source):
+
+- Piece 6: the smoke test deploys one stack definition with inputs (the fixture worker in place of
+  the assistant, no host process, no `.env` secret) as the stack `<project>-smoke` on the tree's
+  test stage, once per file, the reply read through `getWhenReady`, `afterAll.skipIf`, a deploy
+  `timeout` above 120 s. Its first check: floci serves a `WebFunction`'s URL. Ports, `WORKTREE_N`
+  and the inspector go everywhere they are named (also `README.md`, `.env.example`, `aws.md`,
+  `architecture.md`, `tooling.md`, `deployment-ports.test.ts`); addresses come from the outputs.
+- Piece 8: first a run of `CREATE DATABASE … TEMPLATE` and `DROP DATABASE … WITH (FORCE)` on
+  Aurora in floci; the e2e database follows the app's resource only if both pass. Stages on AWS
+  keep their state in `AWS.state()`; floci's stages keep `Alchemy.localState()`.
+- Piece 9: the test stage is passed once as `ALCHEMY_TEST_STAGE`; a tree's stage is named from
+  its readable name (`WORKTREE_NAME` in `.env`); `make worktree-remove DIR=` refuses when DIR's
+  floci image differs from the running `alchemy-floci`, then asks and runs DIR's reset and
+  `git worktree remove`; queues keep a stage per stand, a bucket is shared only if the stack owns
+  it and no test deletes it. Whether e2e takes a stage per run (parallel runs in one tree) or keeps
+  one per tree (a doc line "one `make test-e2e` per tree at a time") is decided by a measured
+  deploy from scratch: up to ~20 s, a stage per run.
+
 ### Notes
 
 - [N:ai] 2026-12-01 Stop (my brief): a probe stack without the floci image pin recreated the
