@@ -1,6 +1,5 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
-import * as Secrets from 'alchemy/Secrets'
 import { Stage } from 'alchemy/Stage'
 import { ConfigProvider, Effect, Layer, Record } from 'effect'
 
@@ -54,8 +53,6 @@ export default Alchemy.Stack(
   {
     providers: AWS.providers(),
     state: StateByStage,
-    // The CLI runs inside deployment/; the shell's variables still win over the file's.
-    secrets: [Secrets.DotEnv({ path: '../.env' })],
   },
   Effect.gen(function* () {
     const queues = yield* Effect.all(Queues)

@@ -34,10 +34,10 @@ gateway (`FLOCI_ENDPOINT`) under its `Host`, as Alchemy's own tests do. Alchemy 
 resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
-A stage on floci keeps its state in a gitignored .alchemy folder, as a state file holds every
-setting an init read: the dev stage's under deployment/, where its CLI runs, the test stage's at
-the root, where the e2e run's setup deploys it, since the harness keeps the folder in its working
-directory whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
+A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
+every setting an init read: `make` runs the CLI at the root (`-c deployment/alchemy.run.ts`), and
+the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
+whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
 request's `pr-<n>`) keeps it in `AWS.state()`. The stack tells them apart by the stage's name, not
 by dev mode, as the CLI's `destroy` and `drift` run a floci stage in live mode. A restart of
 floci, or of Docker, loses every resource of every stage while the states keep them: `make dev`

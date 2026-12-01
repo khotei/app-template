@@ -175,15 +175,14 @@ floci with their data.
   `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
-  process reads only the files its command names. The stack loads the root `.env` itself
-  (`Secrets.DotEnv` in its `secrets`; the CLI runs inside `deployment/`), the shell's variables
-  winning over the file's; a process's init reads its settings there at deploy and Alchemy
-  passes them on in the process's env. The stack's own settings win over the file's and the
-  shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
-- **A missing `.env`** is ignored by Bun without a warning. The process then fails at startup while
-  building the first layer that reads a setting, with Effect's `ConfigError` naming the first
-  missing or invalid variable. Variables exported in the shell work without a file, which is how
-  CI runs.
+  process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
+  loads the root `.env` itself, the shell's variables winning over the file's; a process's init
+  reads its settings there at deploy and Alchemy passes them on in the process's env. The
+  stack's own settings win over the file's and the shell's, as Alchemy's CLI sets
+  `NODE_ENV=production` on itself.
+- **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
+  the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
+  Variables exported in the shell work without a file, which is how CI runs.
 - **Reading settings.** Only `@app-template/kernel/config` reads the environment: a setting is a
   `Config` value of `effect/Config` (`LOG_LEVEL` a `Config.LogLevel`), settings read together one
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
@@ -393,6 +392,6 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
-| `make dev` fails with `Failed to read dotenv file ../.env` | the tree has no `.env` | `make setup` (in a worktree, `make worktree`) |
+| `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid | `make setup` (in a worktree, `make worktree`) |
 | `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |
