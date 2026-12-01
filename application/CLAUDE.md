@@ -24,9 +24,9 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
 - **A module's `infrastructure/` holds what connects to the environment**
   ([decision](../docs/knowledge/decisions.md#a-modules-layers)). An adapter of a port, or a
   service its module calls there, keeps its client and prompts inside, so callers never see them.
-- A `<model>.queue.ts` in `infrastructure/` holds the module's queue definitions and its
-  `<Model>Queue`, which holds each job's `send<Job>` and each event's `send<Event>`; no adapter
-  wraps the worker.
+- A `<model>.queue.ts` in `infrastructure/` holds the module's queue definitions, a sender per
+  queue (`<Event>Queue`, listed in `<Model>Queues`) and `<Model>Queue` over them, with each job's
+  `send<Job>` and each event's `send<Event>`; no adapter wraps the worker.
 - **`http-api/` is the API contract,** which the api implements, a folder per resource as the api
   has, the request's own included (`naming.md`), never a folder named as a module's layer: a
   `domain/` or `services/` there would fall under the modules' Biome overrides. A group takes the
