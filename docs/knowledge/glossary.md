@@ -387,7 +387,7 @@ _Avoid_: Message (the chat's word), envelope
 
 **Send**:
 A job or an event put on its queue after the commit of what it reads: `<Model>Queue.send<Name>`
-in its module's `<model>.queue` file, over `QueueSender.send`, which encodes it by its definition.
+in its module's `<model>.queue` file, over its queue's `QueueSender`, which encodes it by its definition.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)

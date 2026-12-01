@@ -1,8 +1,13 @@
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
-import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
-import { QueueSenderOfStage } from '@app-template/kernel/aws'
+import {
+  AssistantReply,
+  ChatAssistant,
+  ChatQueues,
+  ChatTitle,
+} from '@app-template/application/chat'
+import { StageQueueSender } from '@app-template/kernel/aws'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
@@ -37,9 +42,12 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
   proposeTitle: () => Effect.succeed(scriptedAnswers.title),
 })
 
+/** Each of the chat's queue senders on its queue of the test's stage. */
+const ChatQueuesTest = Layer.mergeAll(...Arr.map(ChatQueues, StageQueueSender.layer))
+
 /** Fresh, so the apps share no layer with the test but the database's client and the SDK's. */
 const Apps = Layer.merge(ApiServerTest, WorkerTest).pipe(
-  Layer.provide([ChatAssistantTest, QueueSenderOfStage]),
+  Layer.provide([ChatAssistantTest, ChatQueuesTest]),
   Layer.provide(MinimumLogLevelFromConfig),
   Layer.fresh,
 )

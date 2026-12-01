@@ -1,9 +1,9 @@
 import { S3Service } from '@effect-aws/client-s3'
-import { SQSService } from '@effect-aws/client-sqs'
-import { type Config, Effect, Layer, Option } from 'effect'
+import type { SQSService } from '@effect-aws/client-sqs'
+import { type Config, type Context, Effect, Layer, Option } from 'effect'
 
 import { type AwsConfig, awsConfig } from '@app-template/kernel/config'
-import { QueueSender } from '@app-template/packages/aws/queue'
+import { QueueSender, type QueueSenderKey } from '@app-template/packages/aws/queue'
 import { S3Bucket } from '@app-template/packages/aws/s3'
 
 import { resources } from '#kernel/aws/resources/resources'
@@ -28,11 +28,6 @@ const S3ServiceFromConfig: Layer.Layer<S3Service, Config.ConfigError> = awsConfi
   Layer.unwrap,
 )
 
-const SQSServiceFromConfig: Layer.Layer<SQSService, Config.ConfigError> = awsConfig.pipe(
-  Effect.map((config) => SQSService.layer(buildClientOptions(config))),
-  Layer.unwrap,
-)
-
 /** `S3Bucket` on the attachments bucket of the configured stage, over the `S3Service` in context. */
 export const S3BucketOfStage: Layer.Layer<S3Bucket, Config.ConfigError, S3Service> = awsConfig.pipe(
   Effect.map(({ stage }) =>
@@ -45,12 +40,16 @@ export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError> = S3B
   Layer.provide(S3ServiceFromConfig),
 )
 
-/** `QueueSender` on the queues of the configured stage, over the `SQSService` in context. */
-export const QueueSenderOfStage: Layer.Layer<QueueSender, Config.ConfigError, SQSService> =
-  awsConfig.pipe(
-    Effect.map(({ stage }) => QueueSender.layer((name) => ResourceName.build(stage, name))),
-    Layer.unwrap,
-  )
-
-export const QueueSenderFromConfig: Layer.Layer<QueueSender, Config.ConfigError> =
-  QueueSenderOfStage.pipe(Layer.provide(SQSServiceFromConfig))
+/** A module's queue senders over SQS, each to its queue of the configured stage, by its URL. */
+export class StageQueueSender {
+  /** `key`'s service, over the `SQSService` in context. */
+  static readonly layer = <Key extends QueueSenderKey>(
+    key: Key & Context.Key<unknown, QueueSender<never>>,
+  ): Layer.Layer<Context.Service.Identifier<Key>, Config.ConfigError, SQSService> =>
+    awsConfig.pipe(
+      Effect.map(({ stage }) =>
+        QueueSender.layerSqs(key, ResourceName.build(stage, key.queue.name)),
+      ),
+      Layer.unwrap,
+    )
+}

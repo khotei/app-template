@@ -117,9 +117,9 @@ gone.
 
 `QueueSender` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first
 encodes a message by its definition's schema ([database.md › The sends](database.md#the-sends)), the
-second decodes each body by it. A definition's queue is
-the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`), in the e2e
-`ResourceName.build(STAGE, definition.name)`.
+second decodes each body by it. A module declares a sender per queue (`ChatQueues`); a runtime
+gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`), the e2e its
+queue by URL, `ResourceName.build(STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **The worker reads its queues.** Its runtime runs Alchemy's receive loop on each queue
   (`SQS.consumeQueueMessages`): it long-polls 20 s, hands a batch to the queue's `QueueWorker`

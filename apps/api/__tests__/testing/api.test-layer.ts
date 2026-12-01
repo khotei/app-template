@@ -3,6 +3,7 @@ import { Clock, ConfigProvider, Context, DateTime, Effect, Layer, Option, Ref } 
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
+import { ChatQueues } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import {
@@ -99,7 +100,7 @@ export const layerApiServerTest = ({
   serveTest(ApiRoutes).pipe(
     Layer.provide([
       TransactionTest,
-      recordMessages().layer,
+      recordMessages(ChatQueues).layer,
       Layer.mock(UserRepository, users),
       Layer.mock(ChatRepository, chats),
       Layer.mock(MessageRepository, messages),

@@ -1,5 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Context, Effect, Layer, type Schema } from 'effect'
+import { type Context, Effect, Layer, type Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -12,46 +12,54 @@ export interface QueueSendRequest {
   readonly MessageBody: string
 }
 
-/** How a message reaches the queue a definition names, by SQS's URL or by a binding. */
-export type QueueTransport = (
-  queue: string,
-  request: QueueSendRequest,
-) => Effect.Effect<unknown, QueueError>
+/** How a message reaches its queue: by SQS's URL, or by a binding to the queue. */
+export type QueueTransport = (request: QueueSendRequest) => Effect.Effect<unknown, QueueError>
 
-export class QueueSender extends Context.Service<
-  QueueSender,
-  {
-    /** Sends `message`, encoded by the definition's schema, to the definition's queue. */
-    readonly send: <A, I>(
-      definition: QueueDefinition<Schema.Codec<A, I>>,
-      message: A,
-    ) => Effect.Effect<void, QueueError>
-  }
->()('@app-template/packages/aws/queue/QueueSender', {
-  make: (transport: QueueTransport) =>
-    Effect.succeed({
-      send: Effect.fn('QueueSender.send')(function* <A, I>(
-        definition: QueueDefinition<Schema.Codec<A, I>>,
-        message: A,
-      ) {
-        const body = yield* SchemaCodec.encode(QueueMessage.buildCodec(definition))(message)
-        yield* transport(definition.name, { MessageBody: body })
+/**
+ * What a layer reads of the key of a module's service that sends one queue's messages, beside
+ * the key itself: that queue's definition, as the key's static `queue`. The definition's schema
+ * is the one of the messages the service's shape takes, which the key's declaration keeps, as a
+ * type over the module's keys cannot.
+ */
+export interface QueueSenderKey<Name extends string = string> {
+  readonly queue: QueueDefinition<Schema.Codec<unknown>> & { readonly name: Name }
+}
+
+/** The send of one queue's messages, the shape of a module's service per queue. */
+export class QueueSender<A> {
+  private constructor(
+    /** Sends `message`, encoded by its queue's schema, to that queue. */
+    readonly send: (message: A) => Effect.Effect<void, QueueError>,
+  ) {}
+
+  /** The sender of `definition`'s messages, each encoded body handed to `transport`. */
+  static make<A, I>(
+    definition: QueueDefinition<Schema.Codec<A, I>>,
+    transport: QueueTransport,
+  ): QueueSender<A> {
+    const encode = SchemaCodec.encode(QueueMessage.buildCodec(definition))
+    return new QueueSender(
+      Effect.fn('QueueSender.send')(function* (message: A) {
+        const body = yield* encode(message)
+        yield* transport({ MessageBody: body })
       }),
-    }),
-}) {
-  /** Over SQS by queue URL; `buildName` turns a definition's name into its queue's. */
-  static readonly layer = (
-    buildName: (name: string) => string,
-  ): Layer.Layer<QueueSender, never, SQSService> =>
-    Layer.effect(
-      this,
+    )
+  }
+
+  /** `key`'s service over SQS, to the queue named `queue`, by its URL. */
+  static layerSqs<Key extends QueueSenderKey>(
+    key: Key & Context.Key<unknown, QueueSender<never>>,
+    queue: string,
+  ): Layer.Layer<Context.Service.Identifier<Key>, never, SQSService> {
+    return Layer.effect(
+      key,
       Effect.gen(function* () {
         const sqs = yield* SQSService
         const client = yield* QueueClient
 
-        return yield* QueueSender.make((queue, request) =>
+        return QueueSender.make(key.queue, (request) =>
           client
-            .getUrl(buildName(queue))
+            .getUrl(queue)
             .pipe(
               Effect.flatMap((QueueUrl) =>
                 sqs
@@ -62,4 +70,5 @@ export class QueueSender extends Context.Service<
         )
       }),
     ).pipe(Layer.provide(QueueClient.layer))
+  }
 }

@@ -9,18 +9,14 @@ const pingQueue = {
 }
 
 describe('QueueSender.make', () => {
-  it.effect("hands its transport the definition's queue and the encoded body alone", () =>
+  it.effect("sends each message encoded by its definition's schema, through its transport", () =>
     Effect.gen(function* () {
-      const sent = yield* Ref.make<ReadonlyArray<readonly [string, QueueSendRequest]>>([])
-      const sender = yield* QueueSender.make((queue, request) =>
-        Ref.update(sent, Arr.append([queue, request] as const)),
-      )
+      const sent = yield* Ref.make<ReadonlyArray<QueueSendRequest>>([])
+      const sender = QueueSender.make(pingQueue, (request) => Ref.update(sent, Arr.append(request)))
 
-      yield* sender.send(pingQueue, { ping: 'ok', count: 2 }).pipe(Effect.withSpan('caller'))
+      yield* sender.send({ ping: 'ok', count: 2 })
 
-      assert.deepStrictEqual(yield* Ref.get(sent), [
-        ['pings', { MessageBody: '{"ping":"ok","count":"2"}' }],
-      ])
+      assert.deepStrictEqual(yield* Ref.get(sent), [{ MessageBody: '{"ping":"ok","count":"2"}' }])
     }),
   )
 })

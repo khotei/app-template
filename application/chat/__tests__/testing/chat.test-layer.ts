@@ -1,11 +1,11 @@
-import { ConfigProvider, Layer } from 'effect'
+import { ConfigProvider, type Context, Effect, Layer } from 'effect'
 
 import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
-import { QueueSender } from '@app-template/packages/aws/queue'
+import { layerQueuesTest } from '@app-template/packages/aws/queue/testing'
 import type { Transaction } from '@app-template/packages/db'
 import { layerTransactionAround, TransactionTest } from '@app-template/packages/db/testing'
 
-import { ChatQueue } from '#chat/infrastructure/chat.queue'
+import { ChatQueue, ChatQueues } from '#chat/infrastructure/chat.queue'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
@@ -29,11 +29,11 @@ export interface ChatRepositoryMocks {
 }
 
 /**
- * The leaves the services take in their `make`, each a case's double: `recordMessages()`,
+ * The leaves the services take in their `make`, each a case's double: `recordMessages(ChatQueues)`,
  * `recordChatAssistant()`; one a case leaves out dies on its first call.
  */
 export interface ChatLeaves {
-  readonly queue?: Layer.Layer<QueueSender>
+  readonly queue?: Layer.Layer<Context.Service.Identifier<(typeof ChatQueues)[number]>>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly transaction?: Layer.Layer<Transaction>
   /** The setting's value: none of a case's contexts reaches it unless the case sets it. */
@@ -47,7 +47,7 @@ export interface ChatLeaves {
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
   {
-    queue = Layer.mock(QueueSender, {}),
+    queue = layerQueuesTest(ChatQueues, () => Effect.die(new Error('the case sends no event'))),
     assistant = Layer.mock(ChatAssistant, {}),
     transaction = TransactionTest,
     chatContextTokensLimit = 1_000_000,

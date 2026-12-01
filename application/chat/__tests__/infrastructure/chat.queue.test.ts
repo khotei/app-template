@@ -2,13 +2,14 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Effect, Layer } from 'effect'
 
-import { QueueError, QueueSender } from '@app-template/packages/aws/queue'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
+import { QueueError } from '@app-template/packages/aws/queue'
+import { layerQueuesTest, recordMessages } from '@app-template/packages/aws/queue/testing'
 import { recordLogs } from '@app-template/packages/testing'
 
 import {
   ChatInitialized,
   ChatQueue,
+  ChatQueues,
   MessageRetried,
   UserMessageCreated,
 } from '#chat/infrastructure/chat.queue'
@@ -16,9 +17,9 @@ import { firstMessage } from '#testing/chat/chat.test-fixture'
 
 const refused = new QueueError({ cause: new Error('SQS is unavailable') })
 
-/** `ChatQueue` over a `QueueSender` that SQS refuses. */
+/** `ChatQueue` over queue senders that SQS refuses. */
 const RefusingQueueTest = ChatQueue.layer.pipe(
-  Layer.provide(Layer.mock(QueueSender, { send: () => Effect.fail(refused) })),
+  Layer.provide(layerQueuesTest(ChatQueues, () => Effect.fail(refused))),
 )
 
 const ids = { chatId: firstMessage.chatId, userId: firstMessage.userId, messageId: firstMessage.id }
@@ -45,7 +46,7 @@ describe('ChatQueue', () => {
       sent: { queue: 'chat-initialized', message: new ChatInitialized(ids) },
     },
   ])('$name sends the event naming the message, its chat and its user', ({ send, sent }) => {
-    const events = recordMessages()
+    const events = recordMessages(ChatQueues)
     const layer = ChatQueue.layer.pipe(Layer.provide(events.layer))
     return Effect.gen(function* () {
       yield* send(yield* ChatQueue)

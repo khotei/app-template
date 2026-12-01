@@ -1,12 +1,14 @@
-import { Effect, Layer } from 'effect'
+import { Effect } from 'effect'
 
-import { QueueError, QueueSender } from '@app-template/packages/aws/queue'
+import { QueueError } from '@app-template/packages/aws/queue'
+import { layerQueuesTest } from '@app-template/packages/aws/queue/testing'
 
-/** A `QueueSender` that SQS refuses with "SQS is unavailable", once `before` has run. */
+import { ChatQueues } from '#chat/infrastructure/chat.queue'
+
+/** The chat's queue senders, which SQS refuses with "SQS is unavailable", once `before` has run. */
 export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
-  Layer.mock(QueueSender, {
-    send: () =>
-      before.pipe(
-        Effect.andThen(Effect.fail(new QueueError({ cause: new Error('SQS is unavailable') }))),
-      ),
-  })
+  layerQueuesTest(ChatQueues, () =>
+    before.pipe(
+      Effect.andThen(Effect.fail(new QueueError({ cause: new Error('SQS is unavailable') }))),
+    ),
+  )

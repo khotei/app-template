@@ -1339,10 +1339,10 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
 process's runtime in `deployment/` builds them from Alchemy's bindings (`PgClientFromBindings`,
-`QueueSenderFromBindings`) and provides those its repositories need (none provides `S3Bucket`
+`ChatQueuesFromBindings`) and provides those its repositories need (none provides `S3Bucket`
 while no module stores files). The e2e provides a test's leaves on floci instead: `PgClientTest`,
-a database of the test's own, and, over `AwsTest`'s stage, the kernel's `QueueSenderOfStage` and
-`S3BucketOfStage`, which build the clients from config.
+a database of the test's own, and, over `AwsTest`'s stage, the kernel's `StageQueueSender.layer`
+over each of `ChatQueues` and `S3BucketOfStage`, which build the clients from config.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
@@ -1422,41 +1422,41 @@ without renaming provisioned resources. No app wires the files today.
 A job is a queue message, and no table holds it: the work it hands over keeps its own record, the
 Run, which the worker reads to handle it once, to settle a Run whose worker died and to write a
 failure. An event is a queue message too, and each listener's work keeps its own record (the chat's
-title). `QueueSender.send` encodes the job by its definition; the `<Verb><Model>Service` that writes
-its record sends it after its commit, so every delivery finds its record. Each job goes through its
-`send<Job>`, a method of its module's `<Model>Queue` in its module's infrastructure, in the file of
-its queue's definition, which takes `QueueSender` in its `make`, only sends the job and logs a send
-SQS refuses. A job hands its worker one piece of work, as a command message does in messaging, and
-is named as one: `<Verb><Object>` in the glossary's words for the work it hands over, never after a
-method, its queue or one step of the work; its queue, its `send<Job>` and the worker's handler that
-ends it take its name. An event states a fact its sender's commit made true, as an event message
-does in messaging, for a list of listeners, none required: named `<Object><PastVerb>`, its queue and
-its `send<Event>` take its name, and each listener is named for its own work. Unheard, does the
-system break, and does the sender settle a refused send? Yes to either makes it a job, save the
-reply's two events below, which the owner made events. The chat's queue messages are three events,
-each `{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, on `user-message-created`,
-sent by `ChatQueue.sendUserMessageCreated` for each user message an ask stores, and
-`MessageRetried`, on `message-retried`, sent by `ChatQueue.sendMessageRetried` for a retry, both
-heard by `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`, sent by
-`ChatQueue.sendChatInitialized`, from `askChat`, when a chat gets its first user message and heard
-by `ChatHandler.titleChat`. The reply reads the user's message with its chat and user and starts its
-active Run, read by all three, so an event naming another chat's or user's ids finds none; the
-unique index on a chat's active Run keeps it to one; what an event that names no one Run costs: [A
-Run's job on interrupt and on two deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The
-title reads the first message `ChatInitialized` names. The reply's two sends return their
-`QueueError`, and `AskChatService`, the api's half, sends `UserMessageCreated` from `ask` and
-`MessageRetried` from `retry` after their commit and fails the Run through `RunService.update` and
-the Run's `fail`, with the error's full text as its failure; the request responds with `202` and
-that failed Run, an ask's inside its message; what a client's abort leaves: [A Run's job on
-interrupt and on two deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries).
-`ChatInitialized`'s send only logs its refusal, as its sender settles nothing. Which services a Run
-has and over which: [layering.md › Ports and domain
-services](../../.claude/rules/layering.md#ports-and-domain-services); who does the work of each job
-and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The worker's
-`QueueWorker` lists a queue's handlers by id and runs each on every message of it, all of one
-message concurrently, each under its own exit: one that dies is logged (`queue message failed`,
-under its `handler` id) and leaves the others running, and every record the worker saw to its end
-is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
+title). Its queue's `QueueSender` encodes the job by its definition; the `<Verb><Model>Service` that
+writes its record sends it after its commit, so every delivery finds its record. Each job goes
+through its `send<Job>`, a method of its module's `<Model>Queue` in its module's infrastructure, in
+the file of its queue's definition, which takes its queue's sender in its `make`, only sends the job
+and logs a send SQS refuses. A job hands its worker one piece of work, as a command message does in
+messaging, and is named as one: `<Verb><Object>` in the glossary's words for the work it hands over,
+never after a method, its queue or one step of the work; its queue, its `send<Job>` and the worker's
+handler that ends it take its name. An event states a fact its sender's commit made true, as an
+event message does in messaging, for a list of listeners, none required: named `<Object><PastVerb>`,
+its queue and its `send<Event>` take its name, and each listener is named for its own work. Unheard,
+does the system break, and does the sender settle a refused send? Yes to either makes it a job, save
+the reply's two events below, which the owner made events. The chat's queue messages are three
+events, each `{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, on
+`user-message-created`, sent by `ChatQueue.sendUserMessageCreated` for each user message an ask
+stores, and `MessageRetried`, on `message-retried`, sent by `ChatQueue.sendMessageRetried` for a
+retry, both heard by `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`,
+sent by `ChatQueue.sendChatInitialized`, from `askChat`, when a chat gets its first user message and
+heard by `ChatHandler.titleChat`. The reply reads the user's message with its chat and user and
+starts its active Run, read by all three, so an event naming another chat's or user's ids finds
+none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
+costs: [A Run's job on interrupt and on two
+deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
+`ChatInitialized` names. The reply's two sends return their `QueueError`, and `AskChatService`, the
+api's half, sends `UserMessageCreated` from `ask` and `MessageRetried` from `retry` after their
+commit and fails the Run through `RunService.update` and the Run's `fail`, with the error's full
+text as its failure; the request responds with `202` and that failed Run, an ask's inside its
+message; what a client's abort leaves: [A Run's job on interrupt and on two
+deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `ChatInitialized`'s send only logs its
+refusal, as its sender settles nothing. Which services a Run has and over which: [layering.md ›
+Ports and domain services](../../.claude/rules/layering.md#ports-and-domain-services); who does the
+work of each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services).
+The worker's `QueueWorker` lists a queue's handlers by id and runs each on every message of it, all
+of one message concurrently, each under its own exit: one that dies is logged (`queue message
+failed`, under its `handler` id) and leaves the others running, and every record the worker saw to
+its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
   second status for one piece of work. The send after the commit needs no relay and no sweep, and
@@ -1469,7 +1469,7 @@ is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues)
   ([Composition: wrap or compose](#composition-wrap-or-compose)), as a use case never calls
   another. A port for the sends would add a declaration in the domain and an adapter in front of
   their one implementation. The sends
-  are a service's methods, not functions with `QueueSender` in their requirements, so a caller
+  are a service's methods, not functions with the queues' senders in their requirements, so a caller
   takes `ChatQueue` in its `make` and no method carries a service in its `R`. A command's name
   belongs to its receiver's vocabulary of the work (NServiceBus: "verb-noun sequence,
   following the tell style"), here the glossary's, so a job and the service method
@@ -1501,8 +1501,8 @@ is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues)
   by time, and a Run that reads queued while it is lost. A callback into the send that settles its
   refusal: infrastructure would decide the refusal's outcome and depend on the Run. The settlement
   as a `RunService` method: the Run's records would know the queue. Each send a function that reads
-  `QueueSender` itself: its caller took the sender in its `make` only to provide it to each call. A
-  function beside the use cases that both call: a use case calling another. A port the service
+  its queue's sender itself: its caller took the sender in its `make` only to provide it to each
+  call. A function beside the use cases that both call: a use case calling another. A port the service
   calls, adapted in infrastructure: a declaration in the domain and an adapter in front of one
   implementation. The settlement copied into each use case that sends the reply: one step in two
   places, where a fix must land in both. A sweep resending unsent work: a schedule and a route of
@@ -1543,7 +1543,7 @@ is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues)
   store error, so while the store is unavailable a reply's handler can neither run nor write the
   Run's failure: its record is acknowledged and the Run stays active, its chat refusing every ask,
   until the Run is repaired by hand.
-- **Guarded by:** the `QueueSender` e2e; `QueueWorker.make`'s unit tests; the unit tests of the
+- **Guarded by:** the `StageQueueSender` e2e; `QueueWorker.make`'s unit tests; the unit tests of the
   sends, of `AskChatService` and of the create flow; the ask service's Biome override, which
   admits of its infrastructure only
   `#*/infrastructure/*.queue` and nothing of `@app-template/packages/aws/queue`; the
@@ -1917,9 +1917,9 @@ that go through a changed interface, and the setup of a moved client.
 
 ### Leaf doubles without a contract suite
 
-The leaf doubles, `recordChatAssistant` for `ChatAssistant`, `recordMessages` for `QueueSender`
-and `FileRepositoryTest` for `FileRepository`, have no contract suite: no set of cases runs on
-both a double and the leaf's real layer.
+The leaf doubles, `recordChatAssistant` for `ChatAssistant`, `recordMessages` for a module's
+`QueueSender`s and `FileRepositoryTest` for `FileRepository`, have no contract suite: no set of
+cases runs on both a double and the leaf's real layer.
 
 - **Why:** a suite run on a double tests test support, which `.claude/rules/effect-tests.md`
   › What to test refuses; each leaf has one real layer.
@@ -1929,7 +1929,7 @@ both a double and the leaf's real layer.
 - **Rejected:** one suite per leaf, run on the double and on the real layer: a test of test
   support.
 - **Cost:** a double can drift from its real layer unseen. One drift stands: `recordMessages`
-  keeps the message as given, while `QueueSender.layer` encodes it by its definition's schema,
+  keeps the message as given, while `QueueSender.make` encodes it by its definition's schema,
   so a unit test passes a message the real sender cannot encode.
 - **Guarded by:** review alone; nothing compares a double with its real layer.
 - **If reversed:** each leaf gains a suite of cases run on both, and the rule line against testing
