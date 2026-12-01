@@ -783,3 +783,8 @@ Settled by the owner on 2026-11-29, during L1:
   `Decision:` says to run `make reset` before pulling it. A troubleshooting row in
   `docs/knowledge/aws.md` once a run shows what `make dev` prints on such a stage (not run) —
   `deployment/alchemy.run.ts:51` — open
+- `deployment`'s guard admits any one-segment `@app-template/application/<name>` but `http-api`
+  and `use-cases`, so a new top-level entry of `application` that is no module (a `./shared`)
+  passes unrefused (the L5.9 review's probe); an allow-list of the modules by name, or the
+  deny-list's update as a line in `application/CLAUDE.md`, when such an entry is added —
+  `.misc/lint/biome-imports.grit:72-80` — open
