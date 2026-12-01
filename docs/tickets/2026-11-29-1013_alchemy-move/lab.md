@@ -561,6 +561,16 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   command for the 502 (rules, hard); its source is L5.25's body (`d978102226`, the run with
   `"sideEffects": false` removed), and rewording a committed body needs a history rewrite, which
   this pass may not do; the PR's squash body replaces it.
+- [N:ai] Piece 8's probe, 2026-12-01: an Aurora Serverless v2 cluster on floci (`engineVersion:
+  '18'`, parameter group family `aurora-postgresql18`, `dataApi: false`, writer
+  `publiclyAccessible`, in an `AWS.EC2.Network` without NAT; PostgreSQL 18.7, deployed in
+  12.6 s) ran `CREATE DATABASE … TEMPLATE` and `DROP DATABASE … WITH (FORCE)`, both passed, so
+  the e2e database follows the app's resource (L5.43); the probe stage was destroyed. The first
+  `make test-e2e` after the cluster's create repaired one drift on `database/Cluster` (98 ms),
+  none after; a warm run took 8.3 s. The Later line "Aurora on floci needs `engineVersion:
+  '18'`…" is settled by L5.43. Not fixed: L5.45's body cites `drift.ts:121-122` for the CLI's
+  live mode; the line is `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:108`, and the
+  PR's squash body replaces it.
 
 ## Knowledge
 
@@ -925,7 +935,7 @@ Settled by the owner on 2026-11-29, during L1:
   failed secret read or RDS down every message is deleted after one "queue message failed" log
   and its Run stays `queued`, unredelivered (piece 5's review, `claimed`); a connection failure
   that fails the invocation so the message reaches the dead-letter queue, or a probe in the init
-  — `deployment/postgres/pg-client.layer.ts:45`, `packages/aws/queue/queue-worker.ts:22-26`,
+  — `deployment/postgres/pg-client.layer.ts:67`, `packages/aws/queue/queue-worker.ts:22-26`,
   `application/chat/services/reply-chat.service.ts:63-65` — open
 - On undici the assistant's 10-minute idle limit is not read (`waitForAnswer`'s
   `FetchHttpClient.RequestInit`), and `layerUndici` sets `bodyTimeout: 0`, so a silent Anthropic
@@ -975,4 +985,10 @@ Settled by the owner on 2026-11-29, during L1:
   `webInit`) show only in a manual `make dev` (the smoke removal's review, `claimed`); a deployed
   smoke test again, or a check that the api's built bundle imports no `@aws-sdk` —
   `deployment/api/api.runtime.ts:42`, `deployment/worker/worker.runtime.ts:47`,
-  `deployment/postgres/pg-client.layer.ts:44`, `deployment/web/web.runtime.ts:97` — open
+  `deployment/postgres/pg-client.layer.ts:67`, `deployment/web/web.runtime.ts:97` — open
+- The stages on AWS are named by a pattern, `prod` and `pr-<n>`: a new deployed stage (a
+  `staging`) left out of it deploys with its state on the deploying machine's disk, which CI
+  discards, and its next deploy finds no state — `deployment/alchemy.run.ts:48` — open
+- `SecondsUntilAutoPause` is 300 s, AWS's minimum and default, picked without a measure; the
+  owner's sleep question (the Later line on Aurora's sleep) sets it —
+  `deployment/postgres/postgres.resource.ts:29` — open
