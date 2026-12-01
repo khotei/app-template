@@ -187,7 +187,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
 | start over with an empty database | `make reset && make dev` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
-| work on two branches at once | a worktree with its own stages | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
+| work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
 | learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |
 | write a test | the kinds, where each goes, and time in `it.effect` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |

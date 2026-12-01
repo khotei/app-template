@@ -50,7 +50,7 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` plans no change. |
+| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` updates the three worker Lambdas, though nothing of theirs changed. |
 | `make reset` | `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
@@ -175,13 +175,13 @@ queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueue
 
 The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
 `AwsTest` gives each test a stage of its own (`e2e` and eight hex digits),
-provisions the inventory's bucket and queues under it and provides a `ConfigProvider` naming the
-region, the endpoint and that stage, so the kernel's clients build their names as in production; it
-publishes the SDK clients too, which the kernel's `*FromConfig` layers keep closed, and the
-stage's `S3Bucket`. The `s3` suite creates one bucket, named as a stage is, for its
-`S3Bucket`. floci, which every tree shares, outlives the run, so each stage goes with its test:
-`AwsTest` deletes its queues and its emptied bucket when the test's scope closes, and the `s3`
-suite its bucket when its block ends.
+provisions the inventory's bucket and queues under it (the bucket too, as the e2e stack owns
+none) and provides a `ConfigProvider` naming the region, the endpoint and that stage, so the
+kernel's clients build their names as in production; it publishes the SDK clients too, which
+the kernel's `*FromConfig` layers keep closed, and the stage's `S3Bucket`. The `s3` suite
+creates one bucket, named as a stage is, for its `S3Bucket`. floci, which every tree shares,
+outlives the run, so each stage goes with its test: `AwsTest` deletes its queues and its emptied
+bucket when the test's scope closes, and the `s3` suite its bucket when its block ends.
 
 The e2e never sees a lifecycle rule run, and whether floci enforces the 5 MiB minimum part size
 is unchecked. What depends on those is checked on real AWS in the deploy ticket; on floci, the
