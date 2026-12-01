@@ -13,7 +13,7 @@ const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
 
 /**
  * One receive of the queue as Alchemy's loop runs it: `consume` on the batch, if any, then a
- * delete of each message its response leaves out of `batchItemFailures`.
+ * delete of each message, as `consume` acknowledges every record it ran.
  */
 const receiveBatch = Effect.fnUntraced(function* (queueUrl: string | undefined, consume: Consume) {
   const sqs = yield* SQSService
@@ -21,27 +21,17 @@ const receiveBatch = Effect.fnUntraced(function* (queueUrl: string | undefined, 
   const { Messages = [] } = yield* sqs.receiveMessage({
     QueueUrl: queueUrl,
     MaxNumberOfMessages: 10,
-    MessageAttributeNames: ['All'],
     WaitTimeSeconds: 1,
   })
   if (Arr.isReadonlyArrayEmpty(Messages)) return
   const event = yield* decodeEvent({
-    Records: Arr.map(Messages, (message) => ({
-      messageId: message.MessageId,
-      body: message.Body,
-      messageAttributes: Record.map(message.MessageAttributes ?? {}, (value) => ({
-        stringValue: value.StringValue,
-      })),
-    })),
+    Records: Arr.map(Messages, (message) => ({ messageId: message.MessageId, body: message.Body })),
   }).pipe(Effect.orDie)
 
-  const { batchItemFailures } = yield* consume(event)
-  const failed = Arr.map(batchItemFailures, (failure) => failure.itemIdentifier)
-  const settled = Arr.filter(Messages, ({ MessageId }) => !Arr.contains(failed, MessageId))
-  if (Arr.isReadonlyArrayEmpty(settled)) return
+  yield* consume(event)
   yield* sqs.deleteMessageBatch({
     QueueUrl: queueUrl,
-    Entries: Arr.map(settled, (message) => ({
+    Entries: Arr.map(Messages, (message) => ({
       Id: message.MessageId,
       ReceiptHandle: message.ReceiptHandle,
     })),

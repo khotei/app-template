@@ -1,6 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
 import { Context, Effect, Layer, type Schema } from 'effect'
-import { HttpTraceContext } from 'effect/http'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -8,12 +7,9 @@ import { QueueClient } from '#aws/queue/queue.client'
 import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
 import { QueueError } from '#aws/queue/queue-error'
 
-/** A message as SQS takes it, but its queue: the encoded body and the sender's trace. */
+/** A message as SQS takes it, but its queue: the encoded body. */
 export interface QueueSendRequest {
   readonly MessageBody: string
-  readonly MessageAttributes: {
-    readonly traceparent: { readonly DataType: 'String'; readonly StringValue: string | undefined }
-  }
 }
 
 /** How a message reaches the queue a definition names, by SQS's URL or by a binding. */
@@ -25,10 +21,7 @@ export type QueueTransport = (
 export class QueueSender extends Context.Service<
   QueueSender,
   {
-    /**
-     * Sends `message`, encoded by the definition's schema, to the definition's queue, with the
-     * current trace as its `traceparent` attribute, so its consumer runs in the same trace.
-     */
+    /** Sends `message`, encoded by the definition's schema, to the definition's queue. */
     readonly send: <A, I>(
       definition: QueueDefinition<Schema.Codec<A, I>>,
       message: A,
@@ -42,12 +35,7 @@ export class QueueSender extends Context.Service<
         message: A,
       ) {
         const body = yield* SchemaCodec.encode(QueueMessage.buildCodec(definition))(message)
-        const span = yield* Effect.currentSpan.pipe(Effect.orDie)
-        const { traceparent } = HttpTraceContext.toHeaders(span)
-        yield* transport(definition.name, {
-          MessageBody: body,
-          MessageAttributes: { traceparent: { DataType: 'String', StringValue: traceparent } },
-        })
+        yield* transport(definition.name, { MessageBody: body })
       }),
     }),
 }) {

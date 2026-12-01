@@ -15,11 +15,7 @@ import { recordLogs } from '@app-template/packages/testing'
 
 import { WorkerHandlers } from '#worker/layer'
 
-const buildRecord = (body: unknown) => ({
-  messageId: 'a',
-  body: JSON.stringify(body),
-  messageAttributes: {},
-})
+const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
 describe('WorkerHandlers', () => {
   it.effect.each([
@@ -71,9 +67,8 @@ describe('WorkerHandlers', () => {
         const handlers = yield* WorkerHandlers
         const record = buildRecord({ chatId, userId: owner, messageId: firstMessage.id })
 
-        const response = yield* handlers[queue]({ Records: [record] })
+        yield* handlers[queue]({ Records: [record] })
 
-        assert.deepStrictEqual(response, { batchItemFailures: [] })
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),
           [store],

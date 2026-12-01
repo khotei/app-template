@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Context, Deferred, Effect, Order, Record as Rec, Ref, Schema } from 'effect'
+import { Array as Arr, Context, Deferred, Effect, Order, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
-import { QueueConsumer, SqsEvent } from '#aws/queue/queue.consumer'
+import { QueueConsumer, type SqsEvent } from '#aws/queue/queue.consumer'
 
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Replies',
@@ -15,17 +15,7 @@ class Titles extends Context.Service<Titles, { readonly label: string }>()(
 
 const pingQueue = { name: 'pings', schema: Schema.Struct({ ping: Schema.String }) }
 
-function buildRecord(
-  messageId: string,
-  body: string,
-  messageAttributes: SqsEvent['Records'][number]['messageAttributes'] = {},
-) {
-  return {
-    messageId,
-    body,
-    messageAttributes,
-  }
-}
+const buildRecord = (messageId: string, body: string) => ({ messageId, body })
 
 describe('QueueConsumer.consume', () => {
   it.effect('runs each decoded message and acknowledges each, one whose handler died too', () =>
@@ -42,7 +32,7 @@ describe('QueueConsumer.consume', () => {
           ),
       ])(event)
 
-      assert.deepStrictEqual(response, { batchItemFailures: [] })
+      assert.isUndefined(response)
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
     }),
   )
@@ -100,48 +90,6 @@ describe('QueueConsumer.consume', () => {
     },
   )
 
-  it.effect("runs a message in its sender's trace, and one sent outside a trace in its own", () =>
-    Effect.gen(function* () {
-      const traceIds = yield* Ref.make<Record<string, string>>({})
-      const traceId = '0af7651916cd43dd8448eb211c80319c'
-
-      const response = yield* QueueConsumer.consume(pingQueue, [
-        ({ ping }) =>
-          Effect.currentSpan.pipe(
-            Effect.orDie,
-            Effect.flatMap((span) => Ref.update(traceIds, Rec.set(ping, span.traceId))),
-          ),
-      ])({
-        Records: [
-          buildRecord('a', '{"ping":"traced"}', {
-            traceparent: { stringValue: `00-${traceId}-b7ad6b7169203331-01` },
-          }),
-          buildRecord('b', '{"ping":"untraced"}'),
-        ],
-      })
-
-      const { traced, untraced } = yield* Ref.get(traceIds)
-      assert.deepStrictEqual(response, { batchItemFailures: [] })
-      assert.strictEqual(traced, traceId)
-      assert.notStrictEqual(untraced, traceId)
-    }),
-  )
-
-  it.effect('decodes an event whose traceparent attribute holds no string', () =>
-    Effect.gen(function* () {
-      const event = yield* Schema.decodeUnknownEffect(SqsEvent)({
-        Records: [
-          {
-            ...buildRecord('a', '{"ping":"ok"}'),
-            messageAttributes: { traceparent: { dataType: 'Binary', binaryValue: 'AA==' } },
-          },
-        ],
-      })
-
-      assert.strictEqual(event.Records.length, 1)
-    }),
-  )
-
   it.effect('acknowledges a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queueMessageId')
     return Effect.gen(function* () {
@@ -149,7 +97,7 @@ describe('QueueConsumer.consume', () => {
         Records: [buildRecord('a', '{"ping":1}')],
       })
 
-      assert.deepStrictEqual(response, { batchItemFailures: [] })
+      assert.isUndefined(response)
       assert.deepStrictEqual(
         Arr.map(logs, ([level, message, queueMessageId, error]) => [
           level,

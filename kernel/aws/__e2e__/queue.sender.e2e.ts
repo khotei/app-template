@@ -40,7 +40,7 @@ const queueUrl = Effect.gen(function* () {
     .pipe(Effect.flatMap(({ QueueUrl }) => Effect.fromNullishOr(QueueUrl)))
 })
 
-/** The messages on the sample queue within `waitSeconds`: each body parsed, beside its traceparent. */
+/** The messages on the sample queue within `waitSeconds`, each body parsed. */
 const receive = (waitSeconds: number) =>
   Effect.gen(function* () {
     const sqs = yield* SQSService
@@ -48,32 +48,23 @@ const receive = (waitSeconds: number) =>
 
     const { Messages } = yield* sqs.receiveMessage({
       QueueUrl: url,
-      MessageAttributeNames: ['All'],
       WaitTimeSeconds: waitSeconds,
     })
     return UndefinedOr.match(Messages, {
       onUndefined: () => [],
-      onDefined: Arr.map((message) => ({
-        body: JSON.parse(UndefinedOr.getOrThrow(message.Body)),
-        traceparent: message.MessageAttributes?.traceparent?.StringValue,
-      })),
+      onDefined: Arr.map((message) => JSON.parse(UndefinedOr.getOrThrow(message.Body))),
     })
   })
 
 // Live: SQS long-polls in real time.
 describe('QueueSender', { concurrent: false }, () => {
-  it.live("a sent queue message reaches the stage's queue with the trace it was sent in", () =>
+  it.live("a sent queue message reaches the stage's queue", () =>
     Effect.gen(function* () {
-      const { traceId } = yield* Effect.currentSpan.pipe(Effect.orDie)
       yield* send
       const received = yield* receive(10)
 
-      assert.deepStrictEqual(
-        Arr.map(received, ({ body }) => body),
-        [{ chatId: '0192d4e0-7b3a-7c00-8000-000000000030' }],
-      )
-      assert.match(String(received[0]?.traceparent), new RegExp(`^00-${traceId}-[0-9a-f]{16}-01$`))
-    }).pipe(Effect.withSpan('test'), Effect.provide(QueueSenderTest)),
+      assert.deepStrictEqual(received, [{ chatId: '0192d4e0-7b3a-7c00-8000-000000000030' }])
+    }).pipe(Effect.provide(QueueSenderTest)),
   )
 
   it.live('a send SQS refuses fails with one QueueError, and the next looks the URL up again', () =>

@@ -380,19 +380,19 @@ _Avoid_: Started, first message created
 
 **Queue message**:
 A message on a queue as `packages/aws/queue` sends and consumes it: a body its definition's schema
-encodes, with the sender's `traceparent`. Every job and event is one; SQS's own names stay
-(`MessageBody`, `messageId`, `messageAttributes`), and a log names its id `queueMessageId`.
+encodes. Every job and event is one; SQS's own names stay (`MessageBody`, `messageId`), and a log
+names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
 **Send**:
 A job or an event put on its queue after the commit of what it reads: `<Model>Queue.send<Name>`
-in its module's `<model>.queue` file, over `QueueSender.send`, which encodes it by its definition
-and carries the current trace. A send SQS refuses is logged, and fails the Run whose reply the
+in its module's `<model>.queue` file, over `QueueSender.send`, which encodes it by its definition.
+A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)
 
 **Handling**:
-The worker's work on one delivery: the queue's handler under the consumer's span. A Run is the
+The worker's work on one delivery: the queue's handlers on its message. A Run is the
 work of answering, whichever handling does it.
 _Avoid_: Run (the domain's), execution, processing
 
@@ -438,7 +438,7 @@ _Avoid_: Monitoring data, diagnostics, instrumentation
 
 **Trace**:
 The tree of spans that follows one request in the `api`, or one queue message's handling in the
-`worker`; one trace id joins them.
+`worker`, each a trace of its own.
 _Avoid_: Request log, transaction, flow
 
 **Span**:

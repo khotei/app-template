@@ -4,17 +4,16 @@ import { ChatAssistant, ReplyChatService, TitleChatService } from '@app-template
 import type { QueueName } from '@app-template/kernel/aws'
 import { Db, PostgresRepositories } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import type { SqsBatchResponse, SqsEvent } from '@app-template/packages/aws/queue'
+import type { SqsEvent } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatHandler } from '#worker/chat/chat.handler'
 
 type JobServices = Effect.Services<ReturnType<(typeof ChatHandler)[keyof typeof ChatHandler]>>
 
-const routes: Record<
-  QueueName,
-  (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, JobServices>
-> = { ...ChatHandler }
+const routes: Record<QueueName, (event: SqsEvent) => Effect.Effect<void, never, JobServices>> = {
+  ...ChatHandler,
+}
 
 /**
  * Each queue's handler by the queue's name, with the services its jobs read, over the
@@ -22,7 +21,7 @@ const routes: Record<
  */
 export class WorkerHandlers extends Context.Service<
   WorkerHandlers,
-  Record<QueueName, (event: SqsEvent) => Effect.Effect<SqsBatchResponse>>
+  Record<QueueName, (event: SqsEvent) => Effect.Effect<void>>
 >()('@app-template/apps/worker/WorkerHandlers', {
   make: Effect.gen(function* () {
     const services = yield* Effect.context<JobServices>()

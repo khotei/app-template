@@ -73,7 +73,7 @@ on the host, which the stack starts and watches.
 | `apps/api` | <http://localhost:3000> | `/health` |
 | `apps/web` | <http://localhost:3001> | the health panel; `/api/*` is proxied to the api |
 | `apps/worker` | none | reads its queues; its reply shows in the chat's messages |
-| floci-ui | <http://localhost:3003> | X-Ray: one trace per message; `deployment/telemetry/find-trace.sh` prints one with its logs ([observability.md](docs/knowledge/observability.md)) |
+| floci-ui | <http://localhost:3003> | X-Ray: one trace per request and per handling; `deployment/telemetry/find-trace.sh` prints one with its logs ([observability.md](docs/knowledge/observability.md)) |
 
 A whole chat from the shell, with the cookie kept in a jar:
 

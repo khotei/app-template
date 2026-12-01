@@ -626,9 +626,8 @@ moves it into its own `Later` and deletes it here.
   under it (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh dropping the
   queues against a consumer of them.
 - (2026-11-27) `QueueConsumer.consume` (`packages/aws/queue/queue.consumer.ts`): no test that an
-  interrupt of the worker ends the handling with no response, which a probe showed; the `process <queue>`
-  span ends successful when a handler died, its own span alone failing; a handler that interrupts
-  itself is acknowledged.
+  interrupt of the worker ends the handling with no response, which a probe showed; a handler that
+  interrupts itself is acknowledged.
 - (2026-11-27) The worker's handler test (`apps/worker/__tests__/chat/chat.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
 - (2026-11-27) `.claude/rules/layering.md` › Handlers gives a handler's span as

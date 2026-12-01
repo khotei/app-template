@@ -7,10 +7,7 @@ import { WorkerApp, WorkerAssistant, WorkerHandlers } from '@app-template/worker
 import { HostProcess, logLifecycle, provideForProcess } from '#deployment/platform/host.resource'
 import { PgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
-import {
-  buildMessagesHandler,
-  QueueEventSourceFromBindings,
-} from '#deployment/queue/queue-consumer.layer'
+import { QueueEventSourceFromBindings } from '#deployment/queue/queue-consumer.layer'
 import { layerTelemetry } from '#deployment/telemetry/telemetry.layer'
 
 /** The worker's process: each queue's handler on the batches it receives, with no HTTP server. */
@@ -25,11 +22,9 @@ export const WorkerRuntime = WorkerProcess.make(
     yield* pipe(
       Queues,
       Record.toEntries,
-      Effect.forEach(
-        ([name, queue]) =>
-          AWS.SQS.consumeQueueMessages(queue, buildMessagesHandler(handlers[name])),
-        { discard: true },
-      ),
+      Effect.forEach(([name, queue]) => AWS.SQS.consumeQueueMessages(queue, handlers[name]), {
+        discard: true,
+      }),
     )
   }).pipe(
     // Built over the leaves, so the context its handlers keep holds the telemetry and log level.

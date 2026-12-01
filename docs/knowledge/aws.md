@@ -124,7 +124,7 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
 
 - **The worker reads its queues.** Its runtime runs Alchemy's receive loop on each queue
   (`SQS.consumeQueueMessages`): it long-polls 20 s, hands a batch to the queue's handler and
-  deletes the records the response leaves out of `batchItemFailures`. A queue of the inventory
+  deletes the batch once the handler succeeds. A queue of the inventory
   with no handler fails typecheck. Alchemy's loop runs only in a runtime, so the e2e feeds the
   same handlers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as
   Alchemy's does.
@@ -141,7 +141,7 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
 - **Only a dead process returns a record to the queue.** A queue lists its handlers, which run
   concurrently on each record. A handler has no error channel: it settles its work's failure
   itself, and one that dies is logged (`queue message failed`) while the others run on. The
-  worker acknowledges every record it saw to its end, so `batchItemFailures` stays empty. A
+  worker acknowledges every record it saw to its end, as its handler returns no failures. A
   record whose process died is not acknowledged; SQS delivers it again once the queue's
   visibility timeout, 600 s, above the slowest reply, has passed, and every handler of its queue
   runs again, so each is safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to
