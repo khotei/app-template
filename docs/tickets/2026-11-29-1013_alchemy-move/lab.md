@@ -514,6 +514,36 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   (`repos/alchemy/website/src/content/docs/testing/testing-a-stack.mdx:130`), and a chat not yet
   answered lists its messages with 200. It still rides out the api's cold start on `/health`
   (`deployment/__e2e__/smoke.e2e.ts:41,51-58`).
+- [N:ai] Piece 7's review (L5.33): the forward's open host and the stale docs are fixed (L5.35,
+  L5.36). The guard change, first seen red after the fact on 2026-12-01, each probe reverted: an
+  import of `@app-template/web/server/client-bundle` in `deployment/web` is refused by the grit
+  ("deployment imports no workspace but …") and by `tsc` (TS2307, the manifest's `exports`);
+  without `"web"` in the grit's admission, `deployment/web/web.runtime.ts:15` is refused; an
+  import of `@app-template/kernel/config` in `apps/web` is refused by the override that now holds
+  every web file ("web client code may import only …"). Rejected: `ClientBundle` as a
+  `Context.Service` stays, as a test and the deploy each provide their own bundle
+  (`effect-services.md › Services`, the first kind); the comments on `healthPanelId` and
+  `clientBundlePath` stay, as each names who reads the value (the client, the page's script
+  tag); a check that `API_URL` parses at init is refused, as a read in the init is bound at plan
+  (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`) and the deployer's value would win
+  over the api's URL.
+- [D:ai] **The web names the api by its whole class, not by a tag.** `deployment/web/main.ts:4,13`
+  imports `ApiFunction` with its init, so the web's bundle carries the api's modules (1.8 MB
+  against the api's 1.3 MB, L5.33's body) and evaluates them at each cold start; a
+  `globalThis.__ALCHEMY_RUNTIME__` guard keeps the props from building the api's init at the
+  web's start. Alchemy documents a tag for naming a Function without its runtime,
+  `class X extends AWS.Lambda.WebFunction<X>()('X') {}` and `export default X.make(props, init)`,
+  the stack providing the layers
+  (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/circular-bindings.mdx:36-38,
+  144-167`, `aws/compute/effect-workflows.mdx:153-155`), but keeps the one-expression form for a
+  graph without cycles (`circular-bindings.mdx:203-217`), which web → api is. `claimed`: no run
+  showed whether the tag, yielded in the web's props at its start where no layer provides it,
+  avoids the guard. Without the change the system loses about 0.5 MB and the api modules'
+  evaluation per web cold start, nothing else. Options: A) the tag form for the api (its
+  `main.ts` split into the class and a default `.make`, the stack providing its layer), after a
+  probe that the web starts without the guard, about 30 lines; B) keep the class import and its
+  guard. Recommendation: B until the web's cold start or bundle is measured as a cost; the owner
+  decides.
 
 ## Knowledge
 
@@ -899,3 +929,20 @@ Settled by the owner on 2026-11-29, during L1:
   a stack; `deployment/CLAUDE.md:3-6` lists files the folder shows —
   `deployment/worker/worker.runtime.ts:36`, `deployment/postgres/pg-client.layer.ts:24`,
   `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
+- Under `make dev` a save of the web's client (`apps/web/app/main.ts`, or a module only it
+  imports) rebuilds no `/client.js`: the plugin builds it in a separate `Bundle.build` and calls
+  no `this.addWatchFile`, and floci's dev mode watches the Lambda's own module graph
+  (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:224`), so the Shape's "a save
+  makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
+  `claimed`); `this.addWatchFile` on each module the client build reads, checked under piece 9's
+  `make dev` from the root — `deployment/web/web.runtime.ts:34-43` — open
+- The forward dies on every failure (`Effect.orDie`), so an api it cannot reach answers 500, not
+  502, and only the logger's line records why (piece 7's review, `claimed`); transport errors
+  mapped to a 502 — `apps/web/server/api-forward-route.ts:31` — open
+- `FLOCI_ENDPOINT` is read through `Config` in the web's init, so a deployer whose shell or
+  `.env` sets it binds that value at plan, and it wins over floci's inside the Lambda
+  (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`); nothing sets it today (piece 7's
+  review, `claimed`); a read Alchemy does not bind — `deployment/web/web.runtime.ts:77` — open
+- `roadmap.md › security-hardening` and the entries before it still name what pieces 1-7 removed
+  (`BunHttpServer.layer` in the apps' `layer.ts`, `deployment/local`, "the three dev servers");
+  piece 9's docs pass — `docs/knowledge/roadmap.md:136,150,351,361,376` — open
