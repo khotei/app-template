@@ -551,6 +551,16 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   `ProviderMode.ts:162-168`). `.alchemy/state` now lists `app-template-e2e` alone.
   `createWorkerInit` takes no assistant again, so the Later naming line's `AnthropicAssistant`
   is gone; `createAppStack` keeps its `workers` argument, as the brief kept its shape for dev.
+- [N:ai] Smoke removal's review (L5.41): `createAppStack`, its `workers` argument and
+  `deployment/deployment-stack.ts`, which L5.25 built only for the smoke stack's fixture workers,
+  went back into `deployment/alchemy.run.ts`, the stack inline as Alchemy writes it
+  (`repos/alchemy/website/src/content/docs/getting-started.mdx:43-56`); a queue with no worker
+  still fails typecheck through `satisfies Record<QueueName, …>` (TS2741 with one key removed).
+  So the Later naming line's `createAppStack` item is gone, and the Later `WorkerFunctions` line
+  now points at `deployment/alchemy.run.ts:33-37`. Not fixed: L5.38's second `Decision:` names no
+  command for the 502 (rules, hard); its source is L5.25's body (`d978102226`, the run with
+  `"sideEffects": false` removed), and rewording a committed body needs a history rewrite, which
+  this pass may not do; the PR's squash body replaces it.
 
 ## Knowledge
 
@@ -959,3 +969,10 @@ Settled by the owner on 2026-11-29, during L1:
   row's stamped mode picks its provider, `ProviderMode.ts:15-19,109-112`) or build the real AWS
   chain first was not run — `Makefile:27-28,134`,
   `repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:247-271` — open
+- No test runs `deployment/` since the smoke test went (L5.38): the api's bundle importing no AWS
+  SDK (`docs/knowledge/aws.md:22`; L5.25's run: with `"sideEffects": false` removed every request
+  got 502) and a Lambda init that fails on floci (`createWorkerInit`, `PgClientPerInvocation`,
+  `webInit`) show only in a manual `make dev` (the smoke removal's review, `claimed`); a deployed
+  smoke test again, or a check that the api's built bundle imports no `@aws-sdk` —
+  `deployment/api/api.runtime.ts:42`, `deployment/worker/worker.runtime.ts:47`,
+  `deployment/postgres/pg-client.layer.ts:44`, `deployment/web/web.runtime.ts:97` — open
