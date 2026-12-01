@@ -544,6 +544,13 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   probe that the web starts without the guard, about 30 lines; B) keep the class import and its
   guard. Recommendation: B until the web's cold start or bundle is measured as a cost; the owner
   decides.
+- [N:ai] Smoke removal (L5.38, L5.39): the smoke stack and the e2e stack under its old name
+  were destroyed on `test_v_alchemy-move` through `@alchemy.run/test`'s `Core.destroy` with
+  `dev: true` (16 and 1 rows deleted "(local)"), not by `make reset`: the CLI's `destroy` and
+  `drift` resolve live mode (`repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:247-271`,
+  `ProviderMode.ts:162-168`). `.alchemy/state` now lists `app-template-e2e` alone.
+  `createWorkerInit` takes no assistant again, so the Later naming line's `AnthropicAssistant`
+  is gone; `createAppStack` keeps its `workers` argument, as the brief kept its shape for dev.
 
 ## Knowledge
 
@@ -922,7 +929,8 @@ Settled by the owner on 2026-11-29, during L1:
   `ANTHROPIC_API_KEY` at deploy (piece 6's review, `claimed`) — `.claude/skills/lab/worktree.sh:17` — open
 - The smoke test names the test stage a second time, as the e2e run's setup does; piece 9's stage
   named once by the setup removes the copy (piece 6's review, rules, judgement) —
-  `deployment/__e2e__/smoke.e2e.ts:16`, `deployment/__tests__/testing/e2e/e2e.test-setup.ts:25` — open
+  `deployment/__e2e__/smoke.e2e.ts:16`, `deployment/__tests__/testing/e2e/e2e.test-setup.ts:25` —
+  done: the smoke test went (L5.38)
 - Naming, judgement (piece 6's review): `AnthropicAssistant` → `ChatAssistantAnthropic`
   (`<Service><Variant>`); `layerPgClientFromBindings`, a module function, not a static, beside
   `<Service>FromBindings` constants; `createAppStack` returns the app's resources and outputs, not
@@ -946,3 +954,8 @@ Settled by the owner on 2026-11-29, during L1:
 - `roadmap.md › security-hardening` and the entries before it still name what pieces 1-7 removed
   (`BunHttpServer.layer` in the apps' `layer.ts`, `deployment/local`, "the three dev servers");
   piece 9's docs pass — `docs/knowledge/roadmap.md:136,150,351,361,376` — open
+- `make reset` and `make test-e2e` run `alchemy destroy` and `alchemy drift --repair`, which
+  resolve live mode, on stages whose rows are stamped `local`; whether they reach only floci (the
+  row's stamped mode picks its provider, `ProviderMode.ts:15-19,109-112`) or build the real AWS
+  chain first was not run — `Makefile:27-28,134`,
+  `repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:247-271` — open
