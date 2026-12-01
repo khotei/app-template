@@ -39,7 +39,7 @@ image Alchemy pins: Alchemy recreates the shared container when a run asks for a
 | Target | Does |
 |---|---|
 | `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's and the worker's Lambdas included, starts the web's dev server, and watches; Ctrl-C stops the server, the resources stay. A second `make dev` plans no change. |
-| `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it. floci stays: it holds every tree's stage. |
+| `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it: the dev stack, the e2e run's database and the smoke test's stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any.

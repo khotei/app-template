@@ -26,6 +26,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 reset: ## Destroy the tree's dev and test stages
 	cd deployment && $(ALCHEMY) destroy --stage $(DEV_STAGE) --yes
 	$(ALCHEMY_AT_ROOT) destroy -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE) --yes
+	$(ALCHEMY_AT_ROOT) destroy -c deployment/alchemy.smoke.ts --stage $(TEST_STAGE) --yes
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
