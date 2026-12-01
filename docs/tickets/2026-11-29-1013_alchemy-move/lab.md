@@ -453,6 +453,21 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   named by the CLI in CI (`alchemy deploy --stage …`), on AWS with `AWS.state()`; local ones are
   the main tree's, each worktree's and the e2e's, on floci, from `.env`'s `STAGE`. The CI side
   (deploy on merge, preview per PR, destroy on close) belongs to `aws-deployment`, not this lab.
+- [A:ai] Owner, 2026-12-01, after piece 7 and the measurement (a stage per run would take
+  `make test-e2e` from 21 s to about 45-50 s, over the ~20 s bar: the stage stays per tree, one
+  `make test-e2e` per tree at a time):
+  - The deployed smoke test goes for now ("don't think we need it"): `alchemy.smoke.ts`,
+    `deployment/__e2e__/smoke.e2e.ts`, its Makefile repair and reset lines, and the scripted
+    fixture worker if nothing else uses it. This reverses the owner's earlier yes to it; what goes
+    with it is the only run of the deployed bundles and bindings in `make check` (it caught the
+    api's 502 on floci's Node 22). The e2e stack keeps its own name, `<project>-e2e`.
+  - `make dev` runs from the repository root with `-c deployment/alchemy.run.ts` (piece 9), so a
+    save under `apps/` reloads the stack: Alchemy's Bun watcher tracks only files under the CLI's
+    cwd (`repos/alchemy/packages/alchemy/src/Cli/exec.ts:201`). The dev stage's state moves from
+    `deployment/.alchemy` to `.alchemy`.
+  - A tree's stage is `<app name>_<tree name>` (`app-template_main` in the main tree,
+    `app-template_<worktree>` in a worktree), written as `STAGE` into `.env` by `make setup` and
+    `make worktree`; no `$USER`.
 
 ### Notes
 
