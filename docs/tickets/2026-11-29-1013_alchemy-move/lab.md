@@ -427,6 +427,13 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   at 301 s, `NodeHttpClient.layerUndici` waits past 330 s; three handlers on one message all run.
 - [N:ai] One Lambda consuming several queues sends every batch to its first listener
   (`Lambda/QueueEventSource.ts:65-72`, `Function.ts:1482-1484`), hence one Lambda per queue.
+- [N:ai] Floci on Alchemy's defaults (L5.6) reverses the Knowledge lines "Telemetry" (its
+  collector), "Local traces" and "Trace ids", and ends the `Later` items on the `-jvm` image,
+  `floci-ui` and the collector; piece 9 rewrites them. Until then, no `ALCHEMY_FLOCI_IMAGE` pin.
+- [N:ai] The learn worktree `wt/native-probe` still pins the `-jvm` image in both stacks
+  (`.claude/worktrees/native-probe/deployment/platform/floci-image.ts:9`); a `make dev` or
+  `make test-e2e` there recreates the shared `alchemy-floci` and empties every stage, as L5.6's
+  first run did here, so it goes before it runs again.
 
 ## Knowledge
 
@@ -767,3 +774,12 @@ Settled by the owner on 2026-11-29, during L1:
 - Batch the title queue if titles ever come in volume; replies stay at `batchSize: 1` — open
 - Upstream draft: let a stack pass env to floci (`FlociServices.ts:60` calls `ensureFloci({ port })` only), e.g. `FLOCI_SERVICES_LAMBDA_CONTAINER_IDLE_TIMEOUT_SECONDS` to keep dev Lambdas warm — `research/upstream/` — open
 - Deploy-time migrations connect with a fixed 15 s (`RDS/MigrationConnection.ts:19`), about Aurora's resume time; a deploy on a paused cluster may fail — open
+- CI's e2e pull reads floci's image from `repos/alchemy`: a catalog bump without a new vendor
+  pulls the old tag, and the step's bare `wait` passes a failed or empty pull, so the e2e pulls
+  the image inside its timeout unseen; fail the wait step on an error in `pull.log`, or compare
+  the vendored version with the catalog's — `.github/workflows/ci.yml:66-71` — open
+- A dev stage deployed before L5.6 still holds the collector's and `floci-ui`'s
+  `Docker.Container` rows, which the stack, without the Docker provider, cannot delete; L5.6's
+  `Decision:` says to run `make reset` before pulling it. A troubleshooting row in
+  `docs/knowledge/aws.md` once a run shows what `make dev` prints on such a stage (not run) —
+  `deployment/alchemy.run.ts:51` — open
