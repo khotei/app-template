@@ -100,10 +100,10 @@ Which suite runs where:
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
 - **One Postgres cluster and one floci per e2e run, a database and a stage per test.** The
   e2e run's `globalSetup`, `deployment/`'s, deploys the tree's test stage
-  (`deployment/alchemy.e2e.ts`, the stack `app-template-e2e`, the app's Aurora cluster alone) into
-  floci through Alchemy's test harness, rebuilds a migrated template database on it each run and
-  provides the master user's URL and floci's endpoint; the stage stays up between runs, and
-  `make test-e2e` first repairs it as `make dev` repairs its own. Each test provides
+  (`deployment/alchemy.e2e.ts`, the stack `app-template-e2e`, the app's Aurora cluster and its
+  network) into floci through Alchemy's test harness, rebuilds a migrated template database on it
+  each run and provides the master user's URL and floci's endpoint; the stage stays up between
+  runs, and `make test-e2e` first repairs it as `make dev` repairs its own. Each test provides
   `PgClientTest` from `@app-template/packages/db/testing/e2e`, a fresh database copied from the
   template, and a test on S3 or SQS `AwsTest` from the kernel's `aws` e2e support, a stage of its own
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests

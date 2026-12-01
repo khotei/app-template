@@ -10,8 +10,8 @@ import { databaseProps } from '#deployment/postgres/postgres.resource'
 export const e2eMasterUser = { username: 'app', password: Redacted.make('e2e-floci-only') }
 
 /**
- * The e2e run's stage: the app's database cluster alone, which each test copies its own
- * database from. Its queues and bucket are each test's own.
+ * The e2e run's stage: the app's database cluster and its network, which each test copies its
+ * own database from. Its queues and bucket are each test's own.
  */
 export default Alchemy.Stack(
   `${ResourceName.project}-e2e`,
