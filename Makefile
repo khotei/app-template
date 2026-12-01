@@ -129,10 +129,11 @@ test: test-unit test-e2e ## Run the unit and the e2e tests
 test-unit: ## Run the unit tests under __tests__/ (no Docker)
 	bun --bun vitest run --project unit
 
-# The run's setup deploys the test stage, which stays up between runs; the repair, as in dev,
-# recreates what a floci restart lost.
+# The run's setup and the smoke test deploy the test stage's two stacks, which stay up between
+# runs; the repair of each, as in dev, recreates what a floci restart lost.
 test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the test stage in floci (Docker running)
 	$(ALCHEMY_AT_ROOT) drift --repair -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE)
+	$(ALCHEMY_AT_ROOT) drift --repair -c deployment/alchemy.smoke.ts --stage $(TEST_STAGE)
 	bun --bun vitest run --project e2e
 
 outdated: ## List outdated dependencies in every workspace
