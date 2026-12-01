@@ -14,7 +14,7 @@ export const e2eMasterUserPassword = Redacted.make('e2e-floci-only')
  * from. Its queues and bucket are each test's own.
  */
 export default Alchemy.Stack(
-  ResourceName.project,
+  `${ResourceName.project}-e2e`,
   { providers: AWS.providers(), state: Alchemy.localState() },
   Effect.gen(function* () {
     const database = yield* AWS.RDS.DBInstance('database', {
