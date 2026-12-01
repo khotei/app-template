@@ -334,8 +334,17 @@ research (worktree `wt/native-probe`, N=2), each with its source in Notes.
   settled later.
 - **Floci on Alchemy's defaults:** no `FlociImage`, no `floci-ui` 0.8.0 container, no collector;
   locally, logs on stdout.
-- **Web** is `AWS.Website.StaticSite` with a `Router` sending `/api/*` to the api; in dev its
-  `dev.command` runs `bun --hot`.
+- **Web** is a `WebFunction` too, on the owner's word ("web,api -> web lambda"): the page built to
+  `dist`, served by a small Node handler that forwards `/api/*` to the api. `Bun.serve` with HTML
+  imports does not run on Node (`apps/web/main.ts:3,20`).
+- **The stack for now** costs about $0 when idle: SQS, Lambda and `WebFunction` billed per request,
+  Aurora at 0 ACU, no VPC and no NAT (a public Aurora, Lambdas outside a VPC).
+- **The LLM wait on Node:** the worker's root gives `WorkerAssistant` `NodeHttpClient.layerUndici`
+  by `Layer.provide` on that leaf; no app code changes. Node's fetch cuts a silent answer at 301 s;
+  this client waited 400 s in a rolldown bundle on Node 24; through `Effect.provide` on the init
+  the client is destroyed when the init returns.
+- **Worker timeouts:** a worker Lambda's `timeout` is 14 min and its queue's visibility 15 min (900 s,
+  Lambda's ceiling); Alchemy's default timeout is 3 s.
 - **e2e.** Repository tests keep the database-only stack and a database per test; `AwsTest` splits
   into a bucket and a queue layer over one shared stage. Journey tests stay in-process stands over
   URL-built leaves, with `Layer.mock(ChatAssistant)`; a deployed stack per stand is measured
@@ -355,8 +364,8 @@ Each piece opens with its failing test and goes to a fresh implementer, one afte
    the host worker goes.
 4. The api `WebFunction`; the host platform, ports and `APP_COMPUTE` go.
 5. Aurora Serverless v2 in place of the `DBInstance`, once its floci probe passes.
-6. The LLM wait on Node, from the running research (an `HttpClient` given at the worker's root).
-7. The web as `StaticSite` and `Router`.
+6. The LLM wait on Node: `NodeHttpClient.layerUndici` on `WorkerAssistant` in the worker's root; the timeouts.
+7. The web as a `WebFunction`: its build and a static handler.
 8. The e2e as settled above; Makefile, docs and the decisions this reverses.
 
 ### Notes
@@ -701,7 +710,7 @@ Settled by the owner on 2026-11-29, during L1:
 - Upstream: `@alchemy.run/test` ignores `MakeOptions.dotAlchemy` for the deploy's state —
   `repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`, `repos/alchemy/packages/alchemy-test/src/Core.ts:364-374` — open
 - Aurora's sleep and wake: the 15-30 s resume from 0 ACU, whether a Lambda's pool keeps it awake, warm-up options; the owner settles it after L5 — research of 2026-12-01 — open
-- Connection caps for AWS: api `maxConnections` and `maxEnvironments`, a `MaximumConcurrency` per queue (`consumeQueueMessages` passes only `batchSize`, `Lambda/QueueEventSource.ts:54-60`), the network (public instance or VPC with NAT) — for the AWS deployment ticket — open
+- Connection caps for AWS: api `maxConnections` and `maxEnvironments`, a `MaximumConcurrency` per queue (`consumeQueueMessages` passes only `batchSize`, `Lambda/QueueEventSource.ts:54-60`); the network stays public, no VPC or NAT, on the owner's word of 2026-12-01 — for the AWS deployment ticket — open
 - The reply's transaction stays open across the model's calls (`reply-chat.service.ts:98`); closing it before the call is what lets RDS Proxy help replies — open
 - Stream the reply (`streamText`) so no idle cut applies on any runtime — open
 - Upstream drafts: `Lambda.QueueEventSource` filters no ARN (`QueueEventSource.ts:65-72`, Kinesis does at `StreamEventSource.ts:91`); `SQS.SendMessage` writes no `traceparent` though the consumer reads it; floci is recreated silently on an image mismatch, wiping every stage (`Local/Floci.ts:547-574`) — `research/upstream/` — open
