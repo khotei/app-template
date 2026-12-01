@@ -189,8 +189,9 @@ left.
     client to send the SHA-256 of a POST's body in `x-amz-content-sha256`, which a REST API as the
     origin does not. The api accepts requests through the edge alone, so the viewer's address it
     reads (`CloudFront-Viewer-Address`) is the edge's word.
-  - **The web without the hand-written proxy.** Static files from S3 and `/api/*` as a cache
-    behaviour replace `apps/web/main.ts`'s proxy outside development.
+  - **The web without the hand-written forward.** The client bundle from S3 and `/api/*` as a
+    cache behaviour replace the web `WebFunction`'s `/client.js` and its `/api/*` forward
+    (`apps/web/server/api-forward-route.ts`) outside development.
   - **The worker with no public listener.** A Lambda on its SQS mappings, no function URL of
     `AuthType NONE`; `scalingConfig.maximumConcurrency` on each mapping and an explicit pool size,
     as a reply holds a connection for its model's call
@@ -342,10 +343,6 @@ left.
   each with a test that fails before its fix: none waits for the AWS stack, and
   [sdd.md](./sdd.md) defers no security hole.
 - **Scope.**
-  - **The web's proxy targets the api alone.** `proxyToApi` (`apps/web/main.ts`) builds its target
-    from the request's path against the api's origin, so a path can name another host: the
-    request, its cookie included, goes there and the answer comes back on the web's origin. The
-    target is built from the fixed origin, its path and query set after.
   - **A title is asked for an untitled chat alone.** `TitleChatService.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
