@@ -149,12 +149,13 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   [stops.md](stops.md). On the owner's yes, collapse the step to its heading and Output, set its
   Map row `done`, add its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
   the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
-  `make worktree-remove DIR=<its path>` from the main tree, then `git branch -D wt/<name>`. The
-  whole lab, once every step is `done`: run every Map row's visible check and show the output,
-  `review all`, propose what of Knowledge moves to `docs/knowledge/` (terms to the glossary, a
-  binding rule to a decision of `docs/knowledge/decisions.md`), ask each open `Later` item's fate,
-  mark the slug's roadmap row done with a link to the folder and cut its entry's section, propose
-  the lessons, and commit as the next `L0` round.
+  its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
+  `make worktree-remove DIR=<its path>` from the main tree, and `git branch -D wt/<name>`, which
+  drops the draft. The whole lab, once every step is `done`: run every Map row's visible check and
+  show the output, `review all`, propose what of Knowledge moves to `docs/knowledge/` (terms to the
+  glossary, a binding rule to a decision of `docs/knowledge/decisions.md`), ask each open `Later`
+  item's fate, mark the slug's roadmap row done with a link to the folder and cut its entry's
+  section, propose the lessons, and commit as the next `L0` round.
 
 Each spawn names its model and effort; choose `fable` instead where a wrong answer would pass
 every later check, and say so.

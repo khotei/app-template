@@ -1,13 +1,20 @@
 #!/bin/sh
 # Removes a worktree, run from the main tree by `make worktree-remove DIR=<path>`: destroys its
 # stage by its own `make reset`, removes it and the symlink naming it, and keeps its branch.
-# Refuses a tree whose floci image differs from the running alchemy-floci's: Alchemy would
-# recreate the shared container for its reset, which empties every tree's stage
+# Refuses, before its reset, a tree git would not remove (the main tree, uncommitted work), and a
+# tree whose floci image differs from the running alchemy-floci's: Alchemy would recreate the
+# shared container for its reset, which empties every tree's stage
 # (docs/knowledge/tooling.md › Worktrees).
 set -eu
 refuse() { printf 'refused: %s\n' "$1" >&2; exit 1; }
 [ -n "${1:-}" ] || refuse 'usage: make worktree-remove DIR=<worktree path>'
 dir=$(cd "$1" && pwd -P)
+own=$(git -C "$dir" rev-parse --path-format=absolute --git-dir)
+common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)
+[ "$own" != "$common" ] || refuse "$dir is the main tree, which git worktree remove keeps"
+changes=$(git -C "$dir" status --porcelain)
+[ -z "$changes" ] ||
+  refuse "$dir has uncommitted work, which git worktree remove keeps: commit or drop it first"
 # The image its reset asks for: a pin in its stacks' code, else its Alchemy's default.
 pin=$(git -C "$dir" grep -hoE 'ghcr\.io/alchemy-run/floci:[^"'\'' ]+' -- 'deployment/*.ts' | head -n 1)
 default=$(grep -hoE 'ghcr\.io/alchemy-run/floci:[^"]+' \

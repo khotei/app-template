@@ -171,7 +171,8 @@ branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktre
 its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 `make worktree-remove DIR=<path>`, run from the main tree, removes one: it asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
-deletes the symlink naming it; the branch stays, for `git branch -D`. It refuses a worktree whose
+deletes the symlink naming it; the branch stays, for `git branch -D`. Before the reset it refuses
+a tree `git worktree remove` would keep (the main tree, uncommitted work), and a worktree whose
 floci image (a pin in its `deployment/`, else its Alchemy's default) differs from the running
 `alchemy-floci`'s, as its reset would recreate the shared container and empty every tree's
 stage.
