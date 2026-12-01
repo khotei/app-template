@@ -3,7 +3,11 @@ import type { SQSService } from '@effect-aws/client-sqs'
 import { type Config, type Context, Effect, Layer, Option } from 'effect'
 
 import { type AwsConfig, awsConfig } from '@app-template/kernel/config'
-import { QueueSender, type QueueSenderKey } from '@app-template/packages/aws/queue'
+import {
+  type QueueSender,
+  type QueueSenderKey,
+  SqsQueueSender,
+} from '@app-template/packages/aws/queue'
 import { S3Bucket } from '@app-template/packages/aws/s3'
 
 import { type QueueName, resources } from '#kernel/aws/resources/resources'
@@ -48,7 +52,7 @@ export class StageQueueSender {
   ): Layer.Layer<Context.Service.Identifier<Key>, Config.ConfigError, SQSService> =>
     awsConfig.pipe(
       Effect.map(({ stage }) =>
-        QueueSender.layerSqs(key, ResourceName.build(stage, key.queue.name)),
+        SqsQueueSender.layer(key, ResourceName.build(stage, key.queue.name)),
       ),
       Layer.unwrap,
     )

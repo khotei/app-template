@@ -2,6 +2,7 @@
   "name": "@app-template/packages",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./aws": "./aws/index.ts",
     "./aws/queue": "./aws/queue/index.ts",

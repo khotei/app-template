@@ -1,11 +1,9 @@
-import { SQSService } from '@effect-aws/client-sqs'
-import { type Context, Effect, Layer, type Schema } from 'effect'
+import { Effect, type Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
-import { QueueClient } from '#aws/queue/queue.client'
 import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
-import { QueueError } from '#aws/queue/queue-error'
+import type { QueueError } from '#aws/queue/queue-error'
 
 /** A message as SQS takes it, but its queue: the encoded body. */
 export interface QueueSendRequest {
@@ -44,31 +42,5 @@ export class QueueSender<A> {
         yield* transport({ MessageBody: body })
       }),
     )
-  }
-
-  /** `key`'s service over SQS, to the queue named `queue`, by its URL. */
-  static layerSqs<Key extends QueueSenderKey>(
-    key: Key & Context.Key<unknown, QueueSender<never>>,
-    queue: string,
-  ): Layer.Layer<Context.Service.Identifier<Key>, never, SQSService> {
-    return Layer.effect(
-      key,
-      Effect.gen(function* () {
-        const sqs = yield* SQSService
-        const client = yield* QueueClient
-
-        return QueueSender.make(key.queue, (request) =>
-          client
-            .getUrl(queue)
-            .pipe(
-              Effect.flatMap((QueueUrl) =>
-                sqs
-                  .sendMessage({ QueueUrl, ...request })
-                  .pipe(Effect.mapError((cause) => new QueueError({ cause }))),
-              ),
-            ),
-        )
-      }),
-    ).pipe(Layer.provide(QueueClient.layer))
   }
 }
