@@ -1,16 +1,9 @@
 import { fileURLToPath } from 'node:url'
 
 import type * as AWS from '@alchemy.run/aws'
-import { NodeHttpClient } from '@effect/platform-node'
 import * as Bundle from 'alchemy/Bundle'
-import { Config, Effect, Layer, Option } from 'effect'
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientRequest,
-  HttpMiddleware,
-  HttpRouter,
-} from 'effect/http'
+import { Effect, Layer } from 'effect'
+import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ClientBundle, WebApp } from '@app-template/web'
 
@@ -56,42 +49,8 @@ const ClientBundleFromBuild = Layer.effect(
     : Effect.succeed(''),
 )
 
-/** `request` sent to floci's `gateway`, under the host its URL names. */
-const sendThroughGateway = (request: HttpClientRequest.HttpClientRequest, gateway: URL) => {
-  const url = new URL(request.url)
-  // A string keeps the request's query, which `setUrl` holds apart from its URL.
-  return request.pipe(
-    HttpClientRequest.setUrl(gateway.origin + url.pathname),
-    HttpClientRequest.setHeader('host', url.host),
-  )
-}
-
-/**
- * The `HttpClient` the web reaches the api with. Floci serves a web function's URL, a
- * `*.localhost` name only the host machine resolves, on its gateway by the `Host` header; inside
- * floci, which sets `FLOCI_ENDPOINT`, each request goes to the gateway under that header, over
- * `node:http`, as `fetch` drops a `Host` it is given.
- */
-const ApiHttpClient = Layer.unwrap(
-  Effect.gen(function* () {
-    const gateway = yield* Config.option(Config.URL('FLOCI_ENDPOINT'))
-
-    return Option.match(gateway, {
-      onNone: () => FetchHttpClient.layer,
-      onSome: (gateway) =>
-        Layer.effect(
-          HttpClient.HttpClient,
-          Effect.gen(function* () {
-            const http = yield* HttpClient.HttpClient
-            return HttpClient.mapRequest(http, (request) => sendThroughGateway(request, gateway))
-          }),
-        ).pipe(Layer.provide(NodeHttpClient.layerNodeHttp)),
-    })
-  }),
-)
-
-/** The web's routes over the client bundle and the `HttpClient` that reaches the api. */
-const WebLive = WebApp.pipe(Layer.provide([ClientBundleFromBuild, ApiHttpClient]))
+/** The web's routes over the client bundle. */
+const WebLive = WebApp.pipe(Layer.provide(ClientBundleFromBuild))
 
 /** The init of the web's Lambda: its routes, built once per environment, served as one `fetch`. */
 export const webInit = Effect.gen(function* () {

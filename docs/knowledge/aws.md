@@ -28,10 +28,10 @@ stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`
 on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
 (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
 The web runs in floci as a Lambda `WebFunction` too (`deployment/web/main.ts`), the stack's output
-`webUrl`: it renders the page, serves the client's bundle, built into its own bundle at deploy, and
-forwards `/api/*` to the api's URL, which the stack binds into its environment as `API_URL`. Inside
-floci that URL, a `*.localhost` name, resolves nowhere, so the web reaches it through floci's
-gateway (`FLOCI_ENDPOINT`) under its `Host`, as Alchemy's own tests do. Alchemy names every
+`webUrl`: it renders the page, which names the api's URL, bound into its environment as
+`API_URL`, and serves the client's bundle, built into its own bundle at deploy; the browser calls
+the api on that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci). Alchemy
+names every
 resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 

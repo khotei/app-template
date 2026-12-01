@@ -335,14 +335,14 @@ def infrastructure():
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies `/api/*`"], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "names the api"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["routes, handlers", "and the ask's sends"], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/worker` in floci", ["a Lambda per queue", "runs its handlers"], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
-    f.arrow([(178, r2 + 48), (240, r2 + 48)])
-    f.label(209, r2 + 40, "`/api/*`")
+    f.arrow([(178, r1 + 32), (355, r1 + 32), (355, r2)])
+    f.label(363, (r1 + h1 + r2) / 2 + 5, "HTTP, CORS", anchor="start")
     f.arrow([(725, r2), (725, r1 + h1)])
     f.label(733, (r1 + h1 + r2) / 2 + 5, "reply, title", anchor="start")
 

@@ -149,9 +149,9 @@ Which suite runs where:
   a Lambda `WebFunction` and the worker as a Lambda per queue, and watches; Ctrl-C stops the watch.
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
-  renders the page on the server and forwards `/api/*` to `apiUrl`, so the browser stays
-  same-origin; the api answers another origin by CORS, the one `CORS_ORIGIN` names (`*` on
-  floci, from the stack's settings). There is no hot reload: a save makes a new revision.
+  renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
+  api allows the origin `CORS_ORIGIN` names by CORS (`*` on floci, from the stack's settings).
+  There is no hot reload: a save makes a new revision.
 - **Debugging.** The api and the worker run inside floci, where no debugger reaches them; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
   ([Tests](#tests)), run under the editor's debugger.
@@ -201,8 +201,8 @@ stage.
   `Config` value of `effect/Config` (`LOG_LEVEL` a `Config.LogLevel`), settings read together one
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
   `layerConfig` (`PgClientFromConfig`). The exceptions are what a Lambda's environment holds for
-  it and no deployer sets: the web's forward reads `API_URL` itself, per request, since the web
-  declares no kernel, and the web's runtime reads `FLOCI_ENDPOINT`, which floci sets inside its
+  it and no deployer sets: the web's page reads `API_URL` itself, per request, since the web
+  declares no kernel, and the database's layer reads `FLOCI_ENDPOINT`, which floci sets inside its
   Lambdas.
   Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
   reads no `.env` either, so a test without its object fails with a `ConfigError`.

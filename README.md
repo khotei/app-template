@@ -71,7 +71,7 @@ queue there, and runs the api and the web on the host, which the stack starts an
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
-| `apps/web` | <http://localhost:3001> | the health panel; `/api/*` is proxied to the api |
+| `apps/web` | <http://localhost:3001> | the health panel, whose page calls the api directly |
 | `apps/worker` | none, a Lambda per queue in floci | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:

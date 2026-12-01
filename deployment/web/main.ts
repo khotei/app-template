@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { ApiFunction } from '#deployment/api/main'
 import { clientBundlePlugin, webInit } from '#deployment/web/web.runtime'
 
-/** The Lambda that serves the web's page, its client bundle and the api's routes under `/api`. */
+/** The Lambda that serves the web's page, which names the api's URL, and its client bundle. */
 export class WebFunction extends AWS.Lambda.WebFunction<WebFunction>()(
   'web',
   Effect.gen(function* () {

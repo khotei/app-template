@@ -1,13 +1,23 @@
-import { Effect, Layer } from 'effect'
+import { Config, Effect, Layer } from 'effect'
 import { HttpRouter, HttpServerResponse } from 'effect/http'
 
 import { clientBundlePath, renderPage } from '#web/app/web-page'
-import { ApiForwardRoute } from '#web/server/api-forward-route'
 import { ClientBundle } from '#web/server/client-bundle'
 
 export { ClientBundle } from '#web/server/client-bundle'
 
-const PageRoute = HttpRouter.add('GET', '/', HttpServerResponse.html(renderPage()))
+/**
+ * The page, naming the api's address, `API_URL`, which is read per request: the deploy binds
+ * every setting an init reads, and the api's URL is no setting of the deployer's.
+ */
+const PageRoute = HttpRouter.add(
+  'GET',
+  '/',
+  Config.String('API_URL').pipe(
+    Effect.map((apiUrl) => HttpServerResponse.html(renderPage(apiUrl))),
+    Effect.orDie,
+  ),
+)
 
 const ClientBundleRoute = HttpRouter.use(
   Effect.fnUntraced(function* (router) {
@@ -22,7 +32,7 @@ const ClientBundleRoute = HttpRouter.use(
 )
 
 /**
- * The web's routes: the page rendered on the server, the client bundle that hydrates it, and the
- * api's routes under `/api`; its root provides the bundle and the `HttpClient`.
+ * The web's routes: the page rendered on the server and the client bundle that hydrates it; its
+ * root provides the bundle.
  */
-export const WebApp = Layer.mergeAll(PageRoute, ClientBundleRoute, ApiForwardRoute)
+export const WebApp = Layer.mergeAll(PageRoute, ClientBundleRoute)

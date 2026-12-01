@@ -7,8 +7,8 @@ and the browser hydrates).
   `deployment/` runs. `ApiApp` and `WorkerApp`, which the e2e run too, are the app over
   Postgres's repositories and the transaction, its leaves (the clients, the HTTP platform, the
   assistant) left to its root; it reads no setting of a store. `WebApp` is the page the server
-  renders, its client bundle and the `/api/*` forward, the bundle (`ClientBundle`) and the
-  `HttpClient` left to its root.
+  renders, which names the api's URL for the browser to call, and its client bundle, the bundle
+  (`ClientBundle`) left to its root.
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
   request; `queueWorkers` is each queue's `QueueWorker`, over the services `WorkerServices` gives
