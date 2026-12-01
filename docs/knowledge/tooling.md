@@ -85,7 +85,6 @@ Which suite runs where:
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's queue workers (`queueWorkers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
-| deployed | `deployment/__e2e__/smoke.e2e.ts`: one message asked of the deployed api and answered by a deployed worker | the stack `app-template-smoke` on the tree's test stage in floci |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
   `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DbTest`; `flipSqlError`, which reads
@@ -115,14 +114,6 @@ Which suite runs where:
   its stand, and each rollback takes a stand of its own, since it alters the schema
   to make Postgres refuse a write. The journey proves the wiring; every rule keeps its lower
   seam.
-- **The smoke test, on the deployed stack.** The stand runs none of `deployment/`, so
-  `deployment/__e2e__/smoke.e2e.ts` deploys the app's stack definition (`createAppStack`) as
-  `deployment/alchemy.smoke.ts`, its workers built by the same factory over a scripted assistant
-  (`deployment/__tests__/testing/e2e/`), with no secret, once per file through
-  Alchemy's harness (`@alchemy.run/test/Vitest`, `dev: true`) on the tree's test stage. It posts a
-  message to the stack's `apiUrl` and polls for the reply, and reads the page, the client bundle and
-  `/api/health` from its `webUrl`. The stack stays up between local runs,
-  and CI destroys it (`afterAll.skipIf`).
 - **Concurrent within a file.** Both projects set `sequence: { concurrent: true }`; since every
   test owns its database and its stage, nothing is shared between tests. The journey's block
   opts out, since its tests share one stand.

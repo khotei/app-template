@@ -43,7 +43,7 @@ image Alchemy pins: Alchemy recreates the shared container when a run asks for a
 | Target | Does |
 |---|---|
 | `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` plans no change. |
-| `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it: the dev stack, the e2e run's database and the smoke test's stack. floci stays: it holds every tree's stage. |
+| `make reset` | `alchemy destroy` of the tree's dev and test stages, each by the stack that declares it: the dev stack and the e2e run's database. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any.
@@ -129,8 +129,7 @@ gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`)
 queue by URL, `ResourceName.build(STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **SQS invokes the worker.** Each queue has its Lambda, whose init (`createWorkerInit` in
-  `deployment/worker/worker.runtime.ts`) builds the worker's services over the assistant it is
-  given (Anthropic's, or the smoke test's scripted one) once per environment and
+  `deployment/worker/worker.runtime.ts`) builds the worker's services once per environment and
   subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
   source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
   timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda

@@ -3,7 +3,6 @@ import { NodeHttpClient } from '@effect/platform-node'
 import { Duration, Effect, flow, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import type { ChatAssistant } from '@app-template/application/chat'
 import type { QueueName } from '@app-template/kernel/aws'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import type { QueueWorker } from '@app-template/packages/aws/queue'
@@ -32,29 +31,26 @@ const AnswerHttpClient = Effect.sync(() =>
   globalThis.__ALCHEMY_RUNTIME__ ? NodeHttpClient.layerUndici : FetchHttpClient.layer,
 ).pipe(Layer.unwrap)
 
-/** The assistant a worker Lambda asks: Anthropic's, over the client that waits out a long answer. */
-export const AnthropicAssistant = WorkerAssistant.pipe(Layer.provide(AnswerHttpClient))
-
-/** The worker's services over their leaves: a database pool per invocation, `assistant`, the log level. */
-const buildWorkerLive = <E>(assistant: Layer.Layer<ChatAssistant, E>) =>
-  Layer.mergeAll(
-    WorkerApp.pipe(Layer.provide([PgClientPerInvocation, assistant])),
-    MinimumLogLevelFromConfig,
-  )
+/** The worker's services over their leaves: a database pool per invocation, the assistant, the log level. */
+const WorkerLive = Layer.mergeAll(
+  WorkerApp.pipe(
+    Layer.provide([PgClientPerInvocation, WorkerAssistant.pipe(Layer.provide(AnswerHttpClient))]),
+  ),
+  MinimumLogLevelFromConfig,
+)
 
 /**
- * The init of `worker`'s Lambda: it builds the worker's services over `assistant` once per
- * environment and runs the queue's handlers on each message SQS delivers, one per invocation, as
- * a timeout retries the whole batch.
+ * The init of `worker`'s Lambda: it builds the worker's services once per environment and runs
+ * the queue's handlers on each message SQS delivers, one per invocation, as a timeout retries
+ * the whole batch.
  */
-export const createWorkerInit = <Name extends QueueName, E>(
+export const createWorkerInit = <Name extends QueueName>(
   worker: QueueWorker<Name, Layer.Success<typeof WorkerServices>>,
-  assistant: Layer.Layer<ChatAssistant, E>,
 ) =>
   Effect.gen(function* () {
     // Built on the environment's scope: `Effect.provide` would close undici's client as the init
     // returns.
-    const services = yield* buildWorkerLive(assistant).pipe(Layer.build)
+    const services = yield* Layer.build(WorkerLive)
 
     yield* AWS.SQS.consumeQueueMessages(
       Queues[worker.queue],

@@ -26,7 +26,6 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 reset: ## Destroy the tree's dev and test stages
 	cd deployment && $(ALCHEMY) destroy --stage $(DEV_STAGE) --yes
 	$(ALCHEMY_AT_ROOT) destroy -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE) --yes
-	$(ALCHEMY_AT_ROOT) destroy -c deployment/alchemy.smoke.ts --stage $(TEST_STAGE) --yes
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
@@ -129,11 +128,10 @@ test: test-unit test-e2e ## Run the unit and the e2e tests
 test-unit: ## Run the unit tests under __tests__/ (no Docker)
 	bun --bun vitest run --project unit
 
-# The run's setup and the smoke test deploy the test stage's two stacks, which stay up between
-# runs; the repair of each, as in dev, recreates what a floci restart lost.
+# The run's setup deploys the test stage, which stays up between runs; the repair, as in dev,
+# recreates what a floci restart lost.
 test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the test stage in floci (Docker running)
 	$(ALCHEMY_AT_ROOT) drift --repair -c deployment/alchemy.e2e.ts --stage $(TEST_STAGE)
-	$(ALCHEMY_AT_ROOT) drift --repair -c deployment/alchemy.smoke.ts --stage $(TEST_STAGE)
 	bun --bun vitest run --project e2e
 
 outdated: ## List outdated dependencies in every workspace
