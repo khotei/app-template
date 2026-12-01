@@ -81,4 +81,19 @@ describe('WebApp', () => {
       assert.isUndefined(sent[0]?.headers.host)
     }),
   )
+
+  it.effect('forwards a path that names another host to the api still', () =>
+    Effect.gen(function* () {
+      const sent: Array<HttpClientRequest.HttpClientRequest> = []
+      const api = HttpClient.make((request) =>
+        Effect.sync(() => sent.push(request)).pipe(
+          Effect.as(HttpClientResponse.fromWeb(request, Response.json({}))),
+        ),
+      )
+
+      yield* respond(new Request('http://web.test/api//evil.example/steal'), api)
+
+      assert.strictEqual(sent[0]?.url, 'http://api.test//evil.example/steal')
+    }),
+  )
 })

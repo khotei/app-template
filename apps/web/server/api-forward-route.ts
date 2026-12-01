@@ -21,7 +21,8 @@ export const ApiForwardRoute = HttpRouter.use(
         const apiUrl = yield* Config.URL('API_URL')
         const response = yield* http.execute(
           HttpServerRequest.toClientRequest(request).pipe(
-            HttpClientRequest.setUrl(new URL(request.url.replace(/^\/api/, ''), apiUrl)),
+            // On the api's origin: resolved against it, a path that opens `//` would name its own host.
+            HttpClientRequest.setUrl(new URL(apiUrl.origin + request.url.replace(/^\/api/, ''))),
             // The api's URL is served by its host name, which the browser's `Host` would override.
             HttpClientRequest.removeHeader('host'),
           ),

@@ -61,7 +61,7 @@ const sendThroughGateway = (request: HttpClientRequest.HttpClientRequest, gatewa
   const url = new URL(request.url)
   // A string keeps the request's query, which `setUrl` holds apart from its URL.
   return request.pipe(
-    HttpClientRequest.setUrl(new URL(url.pathname, gateway).href),
+    HttpClientRequest.setUrl(gateway.origin + url.pathname),
     HttpClientRequest.setHeader('host', url.host),
   )
 }
