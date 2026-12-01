@@ -86,7 +86,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `deployment`; review, the data |
 | `apps/web` client | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
 | `apps/web/main.ts` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `biome-imports.grit`, another app and `deployment`; TS2307, any workspace but `packages`; review, a package but `ui` |
-| `deployment` | its entry only | ✗ | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
+| `deployment` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 
 - **Inside a module** the layers point inward too: `domain/` imports neither
