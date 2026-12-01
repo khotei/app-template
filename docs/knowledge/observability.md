@@ -23,8 +23,8 @@ process's name (`[api-dev]`, `[worker-dev]`); no exporter is wired, so the spans
 
 - No module, service or repository holds telemetry code, and there is no telemetry workspace: the
   runtimes in `deployment/` own where telemetry goes.
-- The trace stops at SQS: a message carries its body alone, no `traceparent`, as no collector
-  of the native AWS move reads one, so the api's request and the worker's handling are two traces.
+- The trace stops at SQS: a message carries its body alone, no `traceparent`, as nothing reads
+  one, so the api's request and the worker's handling are two traces.
 
 ## On AWS
 

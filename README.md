@@ -10,8 +10,8 @@ the worked example; what a new project inherits is around it:
   processes (`api`, `worker`, `web`) over one domain, the code cut in three rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
-  Alchemy and emulated locally by floci, traces and logs in CloudWatch, a language model behind a
-  service of the module that uses it. An S3
+  Alchemy and emulated locally by floci, a language model behind a service of the module that
+  uses it. An S3
   bucket and the data layer's `FileRepository` over it are provisioned and tested, but no app
   wires them since attachments were removed
   ([Attachments removed](docs/knowledge/decisions.md#attachments-removed)).
