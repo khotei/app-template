@@ -434,6 +434,24 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   (`.claude/worktrees/native-probe/deployment/platform/floci-image.ts:9`); a `make dev` or
   `make test-e2e` there recreates the shared `alchemy-floci` and empties every stage, as L5.6's
   first run did here, so it goes before it runs again.
+- [D:ai] **The deployed smoke test: with the worker (piece 5) or with the api (piece 6)?** The
+  owner answered "YES" to "Один короткий тест развёрнутого стека (вопрос → ответ от тестовой
+  обёртки worker'а) — в изменении с worker'ом?", but the Shape after the design review puts it
+  with the api, and L5.19 left it out (piece 5's review, intent pass, `claimed`). Without it, a
+  broken `createWorkerInit`, `PgClientPerInvocation` or `AnswerHttpClient` (an init that dies on
+  floci) passes `make check`: the in-process `WorkerTest` runs no part of `deployment/worker`
+  (`deployment/worker/worker.runtime.ts:49-60`); one curl run in L5.19's body is all that ran it.
+  It is no fix within the Shape, as it needs choices the Shape does not make: a fixture worker's
+  entry and how `createWorkerInit` takes its scripted assistant (a second argument, the layer);
+  a stage of its own with the queues and the worker Lambdas, since each e2e test copies its own
+  database and makes its own queues, which a deployed Lambda's bindings cannot follow
+  (`deployment/alchemy.e2e.ts:14-25`); who asks while the api is still a host process (the
+  in-process api over the deployed queue's URL, or wait for the `WebFunction`). Options: A) now,
+  in its own piece before piece 6: the fixture worker and a smoke stage, the ask from the
+  in-process api, about 150-250 lines, and every `make test-e2e` waits for the Lambdas' bundle
+  and deploy; B) in piece 6 as the Shape says, the ask through the deployed api, one stage for
+  both, the worker untested deployed until then. Recommendation: B, as one stage then covers
+  both Lambdas and the owner's answer is kept by landing it in the same PR; the owner decides.
 
 ## Knowledge
 
@@ -788,3 +806,22 @@ Settled by the owner on 2026-11-29, during L1:
   passes unrefused (the L5.9 review's probe); an allow-list of the modules by name, or the
   deny-list's update as a line in `application/CLAUDE.md`, when such an entry is added —
   `.misc/lint/biome-imports.grit:72-80` — open
+- `WorkerFunctions` checks that each queue has a key, not that the key's Lambda reads that queue:
+  `'chat-initialized'` mapped to `MessageRetriedWorker`, or a `main.ts` passing another queue's
+  `queueWorkers` entry, typechecks, and that queue's messages go unread to its dead-letter queue
+  (piece 5's review, `claimed`); a key derived from `worker.queue`, or a Lambda type that carries
+  its queue — `deployment/alchemy.run.ts:45-49`, `deployment/worker/<queue>/main.ts` — open
+- The worker Lambda has no startup database check (`PgClientPerInvocation` drops the host pool's
+  `select 1`), and `QueueWorker.consume` acknowledges a failed handler, so with a wrong URL, a
+  failed secret read or RDS down every message is deleted after one "queue message failed" log
+  and its Run stays `queued`, unredelivered (piece 5's review, `claimed`); a connection failure
+  that fails the invocation so the message reaches the dead-letter queue, or a probe in the init
+  — `deployment/postgres/pg-client.layer.ts:45`, `packages/aws/queue/queue-worker.ts:22-26`,
+  `application/chat/services/reply-chat.service.ts:63-65` — open
+- On undici the assistant's 10-minute idle limit is not read (`waitForAnswer`'s
+  `FetchHttpClient.RequestInit`), and `layerUndici` sets `bodyTimeout: 0`, so a silent Anthropic
+  connection holds the call until the 14-minute interrupt; the Lambda then times out, the message
+  returns after the 900 s visibility and logs `RunNotFoundError`, and `llm.client.ts`'s comment
+  no longer covers this path (piece 5's review, `claimed`); a timeout on the answer call itself
+  (`Effect.timeout`), not a client setting — `kernel/llm/llm.client.ts:7-13`,
+  `deployment/worker/worker.runtime.ts:30-32` — open
