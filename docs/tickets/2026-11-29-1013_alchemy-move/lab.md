@@ -600,6 +600,30 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   `alchemy.run.ts:48` holds its cost; `aws.md`'s 0.5 ACU and five minutes, as the paragraph
   tells a reader of the stand-in what floci and AWS do and names `postgres.resource.ts`, which
   owns the values. Not run: no AWS deploy here, so every Later line below stays `claimed`.
+- [N:ai] Piece 9 (L5.51-L5.56): the kernel's `STAGE` became `RESOURCE_STAGE`, as it prefixes an
+  e2e test's own names, not the tree's Alchemy stage (L5.51); the CLI runs at the root, the dev
+  state in `.alchemy/`, the stack's `secrets` left to the CLI's `.env` (L5.52); one `STAGE` per
+  tree from `.env`, `app-template_main` and `app-template_<name>` (L5.53); `make
+  worktree-remove DIR=` (L5.54); `aws.md`'s second `make dev` corrected (L5.55). `AwsTest` is
+  unchanged: the e2e stack owns no bucket, so the bucket stays per stand. `decisions.md` records
+  none of the choices L5 reverses; they are Knowledge lines, which the close rewrites: "Hosting
+  v1", "What reaches the apps how" (ECS `secrets`, the runtime's telemetry), "Telemetry", "Local
+  traces", "Worktrees at the deployment level", "Both local modes", "The e2e deploys through
+  Alchemy's test harness" (its stage `test_<user>_<tree>`), "Trace ids", "One stack, three
+  modes", "Mode 1", "The database is private", "A dead consume loop is restarted by its host".
+  This tree's old stages `dev_v_alchemy-move` and `test_v_alchemy-move` were destroyed, and
+  `deployment/.alchemy` removed.
+- [D:ai] **`STAGE` or Alchemy's own `ALCHEMY_STAGE` in `.env`?** Alchemy's CLI reads
+  `ALCHEMY_STAGE` from the shell or the cwd's `.env` when no `--stage` is given, and does not read
+  `STAGE` (`repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:60-90`,
+  `website/src/content/docs/environments/stages.mdx:48`). Under that name the Makefile's
+  `sed` of `.env` and its `STAGE_FLAG` go, every command gets the tree's stage even run by hand
+  (the Later line on a tree without `STAGE` goes too), and the kernel's key could have kept its
+  name; the e2e setup still reads it, as `@alchemy.run/test` does not
+  (`alchemy-test/src/Core.ts:69`). Options: A) rename to `ALCHEMY_STAGE`, about 15 lines in the
+  Makefile, the two writers, the setup's `Config` and the docs; B) keep `STAGE`, as the owner
+  named it. Recommendation: A, as it is Alchemy's documented way and drops our parsing; the owner
+  decides.
 
 ## Knowledge
 
@@ -674,7 +698,7 @@ Settled by the owner on 2026-11-29, during L1:
 ## Later
 
 - CI pulls about 536 MB of images on every e2e run (floci `-jvm` 416 MB, `postgres:18-alpine` 120 MB); if the pull logged by L4 still adds more than 20-30 s, run on Blacksmith runners (`runs-on: blacksmith-2vcpu-ubuntu-2404`, $0.004/min, a Docker store that persists between jobs; Alchemy's own `check.yml:22` runs there) — `.github/workflows/ci.yml` — open
-- floci's `-jvm` image ships its app twice (`COPY` then `chown -R`), 416 MB where about 308 MB would do; upstream draft `research/upstream/floci-jvm-image-double-layer.md` — open
+- floci's `-jvm` image ships its app twice (`COPY` then `chown -R`), 416 MB where about 308 MB would do; upstream draft `research/upstream/floci-jvm-image-double-layer.md` — done: moot, no `-jvm` image since L5.6, floci runs on Alchemy's default
 - Split the stack into a resources stack and app stacks only when the AWS prod ticket (roadmap 9) needs the apps redeployed or destroyed without the database (local prod shares dev's stage instead, Knowledge "One stack, three modes"); Alchemy's own advice is to start with one stack (`repos/alchemy/website/src/content/docs/project-structure/monorepo.mdx:46-52`) — `deployment/alchemy.run.ts` — open
 - An inspected worker's `Command.Dev` takes the inspector's URL as its own ("ready at
   https://debug.bun.sh/#localhost:6511/…"), as it has no port; nothing reads the worker's URL today —
@@ -697,7 +721,7 @@ Settled by the owner on 2026-11-29, during L1:
 - The local CloudWatch images: on each Alchemy or floci release, check whether the floci image
   Alchemy pins serves X-Ray and its `floci-ui` shows traces; then drop the `-jvm` override and the
   separate `floci-ui` container — `repos/alchemy/packages/aws/src/Local/Floci.ts:47`,
-  `FlociServices.ts:60` — open
+  `FlociServices.ts:60` — done: moot, floci runs on Alchemy's default image with no `floci-ui` or collector since L5.6
 - CloudWatch alarms, dashboards and app metrics — dropped: the owner, 2026-11-29
 - Mode 2's api in bridge mode binds its `port` on the host as is, so two trees' local-prod
   stages (or mode 1's api on the same port) collide —
@@ -717,10 +741,10 @@ Settled by the owner on 2026-11-29, during L1:
 - `collector.yaml`'s trace-id rewrite takes the hour of each span's own start, so the spans and
   logs of one request that straddles an hour boundary get two ids and the trace splits; use the
   trace's root time or drop the rounding — `probe/L1-5/collector.yaml` (the `transform/xray_trace_id`
-  block) — open
+  block) — done: moot, floci runs on Alchemy's default image with no `floci-ui` or collector since L5.6
 - The collector and floci-ui reach floci at `host.docker.internal:4566`, which Docker Desktop
   resolves; a Linux CI runner needs `extra_hosts: host-gateway` or the bridge address (I assume,
-  not run) — `probe/L1-5/alchemy.run.ts:7` — open
+  not run) — `probe/L1-5/alchemy.run.ts:7` — done: moot, floci runs on Alchemy's default image with no `floci-ui` or collector since L5.6
 - An RDS create in floci waits one whole 10 s poll though Postgres is ready in about 1 s (L1
   question 6): an upstream issue or PR for a shorter poll when the provider runs on floci —
   `repos/alchemy/packages/aws/src/RDS/DBInstance.ts:1700` — open
@@ -730,14 +754,14 @@ Settled by the owner on 2026-11-29, during L1:
   `repos/alchemy/packages/alchemy/src/Action.ts:17-18`, `probe/L1-6/src/resources.ts` — open
 - The log group and stream are fixed in `collector.yaml` (`/app-template/probe-l15/otel`, `otel`);
   per stage and per service names, and who creates the group in prod (the exporter did it here) —
-  `probe/L1-5/collector.yaml` (`awscloudwatchlogs`) — open: the group is `/app-template/<stage>`
-  since L2 (`deployment/telemetry/collector.yaml:32`); the stream stays `otel`, and prod's creator is open
+  `probe/L1-5/collector.yaml` (`awscloudwatchlogs`) — done: moot, floci runs on Alchemy's default image with no `floci-ui` or collector since L5.6; the logs go to stdout
+  locally, and prod's log groups are the deployment ticket's
 - `alchemy dev` starts its own `floci-ui` 0.7.0 beside the 0.8.0 container; how the two coexist
   (ports, a second console) was not run — `repos/alchemy/packages/aws/src/Local/FlociServices.ts:60`
-  — open: under L2's `make dev`, `docker ps` listed only our 0.8.0 container
+  — done: moot, floci runs on Alchemy's default image with no `floci-ui` or collector since L5.6
 - Whether floci-ui 0.8.0 shows a span tree and a trace-to-log link: not shown, `probe/L1-5/ui.sh`
   prints one trace row; if it shows neither, a Logs Insights query by trace id as a documented step
-  instead — `probe/L1-5/ui.sh` — open
+  instead — `probe/L1-5/ui.sh` — done: moot, floci runs on Alchemy's default image with no `floci-ui` or collector since L5.6
 - A host process gets an IAM User, AccessKey and Role in floci per app (6 of the probe's 12
   resources), since no host type of ours runs as a role; upstream, a host type for local
   processes in `runsAsRole` would drop them — `repos/alchemy/packages/aws/src/AWSBindings.ts:133-150`
@@ -832,7 +856,9 @@ Settled by the owner on 2026-11-29, during L1:
   stage loses its resources, as a bare `alchemy drift` did in L2 —
   `repos/alchemy/packages/aws/src/Local/Floci.ts:315-318,506-516` — done in L4.5: `FlociImage` in
   each stack's `secrets`; still open for L5's ECS sidecar, which reads only the shell and
-  `--env-file` (`repos/alchemy/packages/alchemy/src/Local/RpcServerEnvironment.ts:55-65`)
+  `--env-file` (`repos/alchemy/packages/alchemy/src/Local/RpcServerEnvironment.ts:55-65`) — done:
+  moot, no image pin since L5.6 and no ECS since L5's Shape; `make worktree-remove` refuses a tree
+  that pins another image (L5.54)
 - `alchemy drift` reads the state and runs no stack program, so `make dev`'s repair passes without
   `APP_COMPUTE` and only the deploy refuses it; harmless while make sets it —
   `repos/alchemy/packages/alchemy/src/Cli/commands/drift.ts:45-52` — open
@@ -842,11 +868,14 @@ Settled by the owner on 2026-11-29, during L1:
   `lib/` types — `deployment/tsconfig.json:22`, the package's `exports["./Bootstrap/*"]` — open
 - The main tree's `.env` needs `WORKTREE_N=0` by hand before its `make dev`, as `make worktree`
   writes only a worktree's, and `make setup` leaves an existing `.env` alone, so after the merge the
-  main tree breaks on `make dev`; to settle before the PR merges — `kernel/config/config.ts:10` — open
+  main tree breaks on `make dev`; to settle before the PR merges — `kernel/config/config.ts:10` —
+  done: moot, `WORKTREE_N` went in piece 6; `make setup` writes the main tree's `STAGE` into an
+  existing `.env` too (L5.53)
 - Alchemy's receive loop traces each long-poll and delete of every queue as a trace of its own, so
   X-Ray and floci-ui fill with poll traces (57 listed after a few minutes of `make dev`); drop them
   in the collector or ask upstream — `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:35-110`,
-  `deployment/telemetry/collector.yaml` — open
+  `deployment/telemetry/collector.yaml` — done: moot, no collector since L5.6 and no receive loop
+  since the worker became a Lambda per queue (piece 5)
 - The worker logs nothing on a job that succeeds, so a message's trace holds the api's
   "Sent HTTP response" alone as its log line — `apps/worker/chat/chat.handler.ts` — open
 - A reload of the stack under `alchemy dev` (an edit of `alchemy.run.ts`) planned `web-dev` an update
@@ -873,7 +902,9 @@ Settled by the owner on 2026-11-29, during L1:
 - Two trees under `make dev` at once were not run; L1 question 7 ran two stages on one floci —
   `docs/knowledge/tooling.md:177-178` — open
 - `find-trace.sh` keeps its own copies of the api's port and the stage, which can drift from
-  `deployment/deployment-ports.ts` and the Makefile's `DEV_STAGE` — `deployment/telemetry/find-trace.sh:6-10` — open
+  `deployment/deployment-ports.ts` and the Makefile's `DEV_STAGE` — `deployment/telemetry/find-trace.sh:6-10` —
+  done: moot, `find-trace.sh` went with the collector (L5.6), the ports in piece 6, `DEV_STAGE`
+  in L5.53
 - Shape point 17.6's test checks the adapter through a stub handler; `WorkerHandlers` itself never
   runs behind it (L3) — `deployment/__tests__/queue-consumer.layer.test.ts:31` — open
 - `make reset` no longer removes the old stand's `app-template-local-*` containers and volumes,
@@ -916,17 +947,21 @@ Settled by the owner on 2026-11-29, during L1:
   `apps/worker/__tests__/testing/worker.test-layer.ts:28`, `deployment/queue/queue-consumer.layer.ts:15` — open
 - `DROP DATABASE e2e_template WITH (FORCE)` on every run: two `make test-e2e` in one tree at once
   (or `make check` beside it) kill each other's template copies (claimed) —
-  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:52` — open
+  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:52` — done: settled by the owner's stage
+  per tree, one `make test-e2e` per tree at a time, which `tooling.md` says (L5.53)
 - The setup builds the test stage from `process.env.USER` and `process.cwd()` and the Makefile
   builds it again (`TEST_STAGE`): with `USER` unset they name different stages, and a change to one
   formula misses the other; pass it from make as one value read through a `Config` —
-  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:25`, `Makefile:72` — open
+  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:25`, `Makefile:72` — done: no stage
+  formula; `make` passes the tree's `STAGE` from `.env`, the setup reads it through the kernel's
+  `treeStage` (L5.53)
 - `apps/api` does not declare `@effect/sql-pg`, which `ApiApp`'s emitted type names — `apps/api/package.json` — open
 - Naming, judgement: `deployment/platform/floci-image.ts` exports a `ConfigProvider` layer with no
   role suffix; `apps/CLAUDE.md:5-14` narrates the apps' test wiring, which `tooling.md › Tests` owns —
   `.claude/rules/naming.md`, `.claude/rules/claude-md.md` — open
 - This piece's first runs left a database named `template` on the test stage's instance (before
-  the `e2e_template` rename); it goes with `make reset` — `deployment/alchemy.e2e.ts` — open
+  the `e2e_template` rename); it goes with `make reset` — `deployment/alchemy.e2e.ts` — done: the
+  old test stage was destroyed by `make reset` (L5.52, L5.53)
 - Upstream: `@alchemy.run/test` ignores `MakeOptions.dotAlchemy` for the deploy's state —
   `repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`, `repos/alchemy/packages/alchemy-test/src/Core.ts:364-374` — open
 - Aurora's sleep and wake: the 15-30 s resume from 0 ACU, whether a Lambda's pool keeps it awake, warm-up options; the owner settles it after L5 — research of 2026-12-01 — open
@@ -992,7 +1027,10 @@ Settled by the owner on 2026-11-29, during L1:
   (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:224`), so the Shape's "a save
   makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
   `claimed`); `this.addWatchFile` on each module the client build reads, checked under piece 9's
-  `make dev` from the root — `deployment/web/web.runtime.ts:34-43` — open
+  `make dev` from the root — `deployment/web/web.runtime.ts:34-43` — open: from the root an edit
+  of `apps/web/app/main.ts` logged no reload in 30 s, while one of
+  `apps/api/health/health.handler.ts` reloaded the api and the web (2026-12-01, L5.52); Alchemy's
+  Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:193-202`)
 - The forward dies on every failure (`Effect.orDie`), so an api it cannot reach answers 500, not
   502, and only the logger's line records why (piece 7's review, `claimed`); transport errors
   mapped to a 502 — `apps/web/server/api-forward-route.ts:31` — open
@@ -1007,7 +1045,9 @@ Settled by the owner on 2026-11-29, during L1:
   resolve live mode, on stages whose rows are stamped `local`; whether they reach only floci (the
   row's stamped mode picks its provider, `ProviderMode.ts:15-19,109-112`) or build the real AWS
   chain first was not run — `Makefile:27-28,134`,
-  `repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:247-271` — open
+  `repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:247-271` — open: on a machine with
+  no AWS credentials (no `~/.aws`, no `AWS_*` variable) `make reset` deleted every row "(local)"
+  (2026-12-01, L5.52, L5.53); with credentials present it was not run
 - No test runs `deployment/` since the smoke test went (L5.38): the api's bundle importing no AWS
   SDK (`docs/knowledge/aws.md:22`; L5.25's run: with `"sideEffects": false` removed every request
   got 502) and a Lambda init that fails on floci (`createWorkerInit`, `PgClientPerInvocation`,
@@ -1059,3 +1099,28 @@ Settled by the owner on 2026-11-29, during L1:
   network and the security group (name-and-body.md 3); a name for what is true after it, or the
   network taken out — `deployment/postgres/postgres.resource.ts:26`,
   `deployment/alchemy.e2e.ts:20` — open
+- Probe `@alchemy.run/test`'s own runner (`alchemy-test`, which names the run's stage itself,
+  `repos/alchemy/packages/alchemy-test/src/cli.ts:205-235`) against our vitest `globalSetup`
+  and `Core.deploy`: whether it would replace the setup and the Makefile's stage passing —
+  `deployment/__tests__/testing/e2e/e2e.test-setup.ts` — open
+- The worker Lambdas update on every deploy with no code change: a second `make dev` on
+  `app-template_alchemy-move`, nothing changed since the first, logged "Plan: 3 to update", the
+  three workers ("Done: 3 succeeded (4.5s)", 2026-12-01); a reload after an api edit planned only
+  the api and the web, so it is the fresh process's plan, not every plan — `deployment/worker/` —
+  open
+- A tree whose `.env` has no `STAGE` gets Alchemy's defaults, which differ per command:
+  `dev_<user>` for `alchemy dev`, `live_<user>` for `drift` and `destroy`, `test_<user>` for the
+  e2e setup, so its `make dev` repairs and its `make reset` destroys no stage it deployed (as the
+  owner asked, `--stage` only when set) — `Makefile` (`STAGE_FLAG`),
+  `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:42-58` — open
+- One e2e file runs only by a bare vitest, which deploys to `test_<user>`, not the tree's stage:
+  `make test-e2e` takes no file — `Makefile` (`test-e2e`), `docs/knowledge/tooling.md` — open
+- `README.md`'s quick start still shows the api and the web on the host (`localhost:3000`,
+  `localhost:3001`, the curl session against them, "then the web on the host"), and
+  `.misc/readme/infrastructure.svg` the old stand; pieces 6 and 7 moved both into floci's
+  `WebFunction`s, whose URLs are the stack's outputs — `README.md:52-92` — open
+- `make worktree-remove` reads a tree's floci image from a pin in its `deployment/*.ts` or its
+  installed Alchemy's default; an image set elsewhere (the shell's `ALCHEMY_FLOCI_IMAGE`, a pin
+  outside `deployment/`) passes unseen — `.claude/skills/lab/worktree-remove.sh:11-15` — open
+- L5.54's body cites the recreate on an image mismatch as `Floci.ts:536-574`; it is
+  `repos/alchemy/packages/aws/src/Local/Floci.ts:547-579`; the PR's squash body replaces it — open
