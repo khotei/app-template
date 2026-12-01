@@ -6,7 +6,7 @@ import { type AwsConfig, awsConfig } from '@app-template/kernel/config'
 import { QueueSender, type QueueSenderKey } from '@app-template/packages/aws/queue'
 import { S3Bucket } from '@app-template/packages/aws/s3'
 
-import { resources } from '#kernel/aws/resources/resources'
+import { type QueueName, resources } from '#kernel/aws/resources/resources'
 import { ResourceName } from '#kernel/aws/resources/resources-naming'
 
 const buildClientOptions = ({ region, endpoint }: AwsConfig) => ({
@@ -43,7 +43,7 @@ export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError> = S3B
 /** A module's queue senders over SQS, each to its queue of the configured stage, by its URL. */
 export class StageQueueSender {
   /** `key`'s service, over the `SQSService` in context. */
-  static readonly layer = <Key extends QueueSenderKey>(
+  static readonly layer = <Key extends QueueSenderKey<QueueName>>(
     key: Key & Context.Key<unknown, QueueSender<never>>,
   ): Layer.Layer<Context.Service.Identifier<Key>, Config.ConfigError, SQSService> =>
     awsConfig.pipe(
