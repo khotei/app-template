@@ -645,6 +645,28 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   `none()`, `STAGE=x` as `some("x")`, as Effect's env provider reads an empty string as missing
   (`repos/effect/packages/effect/src/ConfigProvider.ts:912-913,1005`); `aws.md`'s second
   `make dev` line, as its run, date and open cause are the Later line on the worker Lambdas.
+- [N:ai] Piece 10 (L5.61, L5.62), measured on this tree's dev stage under `make dev`, a fake
+  Anthropic on the host (`host.docker.internal`) through an uncommitted edit of
+  `kernel/llm/llm.client.ts`, reverted after; each request a new `curl` with floci's CA, 10 warm
+  and 10 cold samples, median / max in ms. Cold: the case's setup runs warm, then `docker rm -f`
+  of the api's Lambda container (and the web's, for the forward), so floci starts a new
+  environment on the next request. "Chat" is `GET /chats/:id` then its messages; "reply" runs
+  from the `POST` until an `assistant` message lists, polled every 100 ms. Floci logs no `Init
+  Duration`; "init" is the api container's `bootstrap starting` to its first response.
+
+  | Case | Forward, before: warm | cold | Direct, before: warm | cold | Direct, after: warm | cold |
+  |---|---|---|---|---|---|---|
+  | `GET /health` | 13 / 14 | 1530 / 1690 | 10 / 13 | 901 / 934 | 14 / 76 | 898 / 976 |
+  | `GET /chats` | 16 / 16 | 1557 / 1628 | 13 / 15 | 936 / 987 | 13 / 15 | 921 / 995 |
+  | chat | 30 / 37 | 1582 / 1619 | 26 / 71 | 949 / 1132 | 30 / 141 | 956 / 1000 |
+  | `POST` to 202 | 21 / 32 | 1586 / 1653 | 19 / 20 | 938 / 973 | 19 / 23 | 948 / 981 |
+  | `POST` to reply | 964 / 1112 | 2671 / 2753 | 921 / 1071 | 1715 / 1851 | 940 / 1065 | 1722 / 1834 |
+  | init | | 364-417 | | 362-418 | | 366-415 |
+
+  The direct path after sends the web's `Origin`; a browser's `POST` with JSON also sends a
+  preflight first, 13 / 23 ms warm. The api's bundle: 1 295 046 bytes before, 1 297 030 after;
+  the web's 1 856 687 before, 1 851 969 after. The forward costs about 1 ms warm and about
+  630 ms cold, the web's own cold start in front of the api's.
 
 ## Knowledge
 
@@ -1158,3 +1180,15 @@ Settled by the owner on 2026-11-29, during L1:
   `docs/knowledge/aws.md:12`; each could link it instead — open
 - L5.54's body cites the recreate on an image mismatch as `Floci.ts:536-574`; it is
   `repos/alchemy/packages/aws/src/Local/Floci.ts:547-579`; the PR's squash body replaces it — open
+- The page calls only `/health`; a call of a route behind the identity cookie from the page
+  needs `credentials: 'include'` in its fetch, `HttpRouter.cors({ credentials: true })` with a
+  named origin (never `*`), and the cookie `SameSite=None; Secure`, as the web and the api are two
+  sites — `apps/api/identity/identity.handler.ts:24-26`, `kernel/config/config.ts:52` — open
+- `CORS_ORIGIN: '*'` sits in the stack's settings for every stage, primary over the CLI's env;
+  a stage on AWS needs the web's domain there, with `NODE_ENV` beside it, in `aws-deployment` —
+  `deployment/alchemy.run.ts:26` — open
+- Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
+  no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
+- The README's table and its picture still show `apps/api` and `apps/web` as host processes on
+  :3000 and :3001; L6 rewrites both for the Lambdas — `README.md:66-80`,
+  `.misc/readme/build.py:322-345` — open
