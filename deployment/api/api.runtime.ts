@@ -5,7 +5,7 @@ import { HttpMiddleware, HttpRouter } from 'effect/http'
 import { ApiApp } from '@app-template/api'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { layerPgClientFromBindings } from '#deployment/postgres/pg-client.layer'
+import { databaseCaEnv, layerPgClientFromBindings } from '#deployment/postgres/pg-client.layer'
 import { ChatQueuesFromBindings } from '#deployment/queue/queue-sender.layer'
 
 /**
@@ -15,6 +15,7 @@ import { ChatQueuesFromBindings } from '#deployment/queue/queue-sender.layer'
 export const apiFunctionProps = {
   authType: 'ApplicationManaged',
   timeout: Duration.seconds(60),
+  env: databaseCaEnv,
 } as const
 
 /** The connections one environment of the api holds, which serves many requests at once. */

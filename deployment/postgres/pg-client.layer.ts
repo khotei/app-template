@@ -3,15 +3,38 @@ import * as SQL from '@alchemy.run/sql/Postgres'
 import { resolvePoolConfig } from '@alchemy.run/sql/PostgresTls'
 import { PgClient } from '@effect/sql-pg'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
-import { Duration, Effect, Layer } from 'effect'
+import { Config, Duration, Effect, Layer, Option, Redacted } from 'effect'
 
 import { Database, databaseName } from '#deployment/postgres/postgres.resource'
+
+/**
+ * The CAs a Lambda that connects trusts: the Lambda Node runtime's own bundle, which holds RDS's,
+ * as Node 20 and later load none of it by default.
+ */
+export const databaseCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
+
+/**
+ * The binding's URL with the certificate verified on AWS. `RDS.Connect` asks for `no-verify`;
+ * floci, which sets `FLOCI_ENDPOINT` inside its Lambdas, keeps it, as its Postgres certificate
+ * chains to its own CA.
+ */
+const verifyOnAws = Effect.fn('verifyOnAws')(function* (url: Redacted.Redacted<string>) {
+  const floci = yield* Config.option(Config.String('FLOCI_ENDPOINT')).pipe(Effect.orDie)
+  if (Option.isSome(floci)) return url
+
+  const verified = new URL(Redacted.value(url))
+  verified.searchParams.set('sslmode', 'verify-full')
+  return Redacted.make(verified.href)
+})
 
 /** The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's password. */
 const bindDatabaseUrl = Effect.gen(function* () {
   const { cluster, secret } = yield* Database
   const connection = yield* AWS.RDS.Connect(cluster, { secret, database: databaseName })
-  return Effect.map(connection, (info) => info.url)
+  return connection.pipe(
+    Effect.map((info) => info.url),
+    Effect.flatMap(verifyOnAws),
+  )
 })
 
 /**

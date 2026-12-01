@@ -8,7 +8,7 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import type { QueueWorker } from '@app-template/packages/aws/queue'
 import { WorkerApp, WorkerAssistant, type WorkerServices } from '@app-template/worker'
 
-import { PgClientPerInvocation } from '#deployment/postgres/pg-client.layer'
+import { databaseCaEnv, PgClientPerInvocation } from '#deployment/postgres/pg-client.layer'
 import { Queues } from '#deployment/queue/queue.resource'
 
 /**
@@ -20,6 +20,7 @@ export const workerFunctionProps = {
   memorySize: 256,
   timeout: Duration.minutes(14),
   timeoutMargin: Duration.seconds(10),
+  env: databaseCaEnv,
 } as const
 
 /**

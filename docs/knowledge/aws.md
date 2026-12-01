@@ -16,9 +16,11 @@ container `alchemy-floci` on port 4566, shared by every tree: the queues, the bu
 Serverless v2 cluster with its network, Postgres 18 in a container of floci's own, which
 `RDS.Connect` reaches on the host's 5432 with floci's CA (the CLI sets `NODE_EXTRA_CA_CERTS`).
 The cluster sits in a public VPC without NAT and opens 5432 to any address, as the Lambdas run
-outside any VPC. It never pauses on floci (0.5 ACU at least) and pauses after five idle minutes
-on AWS (`deployment/postgres/postgres.resource.ts`). The worker runs in floci as a Lambda per
-queue (`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
+outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
+runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
+(0.5 ACU at least) and pauses after five idle minutes on AWS
+(`deployment/postgres/postgres.resource.ts`). The worker runs in floci as a Lambda per queue
+(`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
 api runs in floci as a Lambda `WebFunction` (`deployment/api/main.ts`) on its own URL, the
 stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
