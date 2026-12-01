@@ -182,7 +182,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts`; `kernel/postgres/` | `Db`; `PgClientFromConfig` ([database.md](database.md)) |
 | database tools any app could use | `packages/db/` | `Transaction`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
-| the queue's two ends: the send of a definition's job, the run of a queue's handlers on each job a batch delivers | `packages/aws/queue/queue.sender.ts`, `queue.consumer.ts` | `QueueSender`, its `make` over a `QueueTransport`, SQS by URL in its `layer`; `QueueConsumer.consume` ([aws.md](aws.md)) |
+| the queue's two ends: the send of a definition's job, the run of a queue's handlers on each job a batch delivers | `packages/aws/queue/queue.sender.ts`, `queue-worker.ts` | `QueueSender`, its `make` over a `QueueTransport`, SQS by URL in its `layer`; `QueueWorker.make`, a queue's handlers by id ([aws.md](aws.md)) |
 | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema | `packages/schema/` | `SchemaCodec`, `RowCodec`, `SchemaId.build` |
 | HTTP group | `application/http-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
 | a resource's wire shapes | `application/http-api/chat/api-chat.model.ts`, `request/api-request.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
@@ -190,13 +190,13 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
 | use case: an order over modules, or the owner's `askChat` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `askChat`, over `ChatService`, `AskChatService` and `ChatQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
-| worker handler: each job's or event's handling ended in one tail, what it skips and logs, run through `QueueConsumer.consume` per queue | `apps/worker/chat/chat.handler.ts` | `ChatHandler`, its routes keyed by queue name, over `replyToMessage` and `titleChat` |
+| worker handler: each job's or event's handling ended in one tail, what it skips and logs, run by its queue's `QueueWorker` | `apps/worker/chat/chat.handler.ts` | `replyToMessage` and `titleChat`, spanned `ChatHandler.<work>` |
 | the stack's resources, a file per concern, and its composition root, the one file the CLI loads | `deployment/queue/queue.resource.ts`, `deployment/s3/s3.resource.ts`, `deployment/postgres/postgres.resource.ts`; `deployment/alchemy.run.ts` | `Queues`, each queue of the inventory with its dead-letter queue, `Attachments`, `Database`; the stack `app-template`, `AppCompute` |
 | a process's platform and its entry; an app's runtime, its platform resource with the init that provides its stores and clients to what the app exports | `deployment/platform/host.resource.ts`, `deployment/platform/main.ts`; `deployment/api/api.runtime.ts`, `deployment/worker/worker.runtime.ts` | `HostProcess`, a process on this machine that runs an init as an ECS task does, its `processEnv` for the `Command.Dev` that starts `main.ts <app>`; `ApiProcess` and `ApiRuntime`, `WorkerProcess` and `WorkerRuntime` |
 | the web's dev server, a `Command.Dev` | `deployment/web/web.resource.ts` | `WebDev` |
 | the tree's host ports, from `WORKTREE_N` | `deployment/deployment-ports.ts` | `buildPorts` |
 | an app contract's layer over Alchemy's bindings, which grant the process what it calls; the queues' receive loop | `deployment/queue/queue-sender.layer.ts`, `deployment/postgres/pg-client.layer.ts`; `deployment/queue/queue-consumer.layer.ts` | `QueueSenderFromBindings`, an `SQS.SendMessage` binding per queue under `QueueSender.make`; `PgClientFromBindings`, Alchemy's `SQL.PostgresLayer` over `RDS.Connect`; `QueueEventSourceFromBindings`, Alchemy's loop |
-| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a runtime and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerHandlers`, each queue's handler by the queue's name, with the services its jobs read; `WorkerAssistant`, the assistant over Anthropic's client |
+| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/worker/layer.ts` | `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a runtime and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerServices`, the services the worker's handlers read; `queueWorkers`, each queue's `QueueWorker` by the inventory's key; `WorkerAssistant`, the assistant over Anthropic's client |
 | browser feature | `apps/web/features/health/health-panel.ts` | `renderHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
@@ -252,9 +252,9 @@ export const placeOrder = Effect.fn('placeOrder')(function* (
 
 - **Its type is inferred, its services its process's.** A handler calls it as it calls a service
   method, and what the handler hands it to checks what it fails with: an endpoint's error list,
-  or the worker's `QueueConsumer.consume`, whose `never` makes a queue's handler end every failure;
+  or the worker's `QueueWorker.make`, whose `never` makes a queue's handler end every failure;
   the api provides the services it reads in `ApiRoutes`, per request as at build, the worker in
-  `WorkerHandlers`, and a unit test from its mocks. Decision: [Use cases as
+  `WorkerServices`, and a unit test from its mocks. Decision: [Use cases as
   functions](decisions.md#use-cases-as-functions).
 - **A rule another module owns is called, never copied.** The order module may read the
   customer's row itself, but whether a customer may order is the customer module's rule, so the

@@ -1,0 +1,74 @@
+import { Cause, Effect, Record, Schema } from 'effect'
+
+import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
+
+const SqsRecord = Schema.Struct({ messageId: Schema.String, body: Schema.String })
+
+type SqsRecord = typeof SqsRecord.Type
+
+/** The event an SQS event source mapping invokes a function with, as far as the worker reads it. */
+export const SqsEvent = Schema.Struct({ Records: Schema.Array(SqsRecord) })
+
+export type SqsEvent = typeof SqsEvent.Type
+
+/** A message's definition on its queue, as an event or a job carries it. */
+interface QueueMessageClass<Name extends string, A, I> {
+  readonly queue: QueueDefinition<Schema.Codec<A, I>> & { readonly name: Name }
+}
+
+/** A queue's handlers, by their ids, which run on every message of the queue. */
+export class QueueWorker<Name extends string, R> {
+  private constructor(
+    /** The name of the queue it reads. */
+    readonly queue: Name,
+    /**
+     * Runs every handler on each record's message and succeeds, which acknowledges every record,
+     * so a redelivery, after the process died under one, runs every handler again.
+     */
+    readonly consume: (event: SqsEvent) => Effect.Effect<void, never, R>,
+  ) {}
+
+  /** The worker of the queue `message` is defined on; a handler's logs carry its id as `handler`. */
+  static make<
+    Name extends string,
+    A,
+    I,
+    H extends Record<string, (message: A) => Effect.Effect<unknown, never, unknown>>,
+  >(
+    message: QueueMessageClass<Name, A, I>,
+    handlers: H,
+  ): QueueWorker<Name, Effect.Services<ReturnType<H[keyof H]>>>
+  // One `R` infers only the first handler's services; the signature above takes their union.
+  static make<Name extends string, A, I, R>(
+    message: QueueMessageClass<Name, A, I>,
+    handlers: Record<string, (message: A) => Effect.Effect<unknown, never, R>>,
+  ): QueueWorker<Name, R> {
+    const decode = Schema.decodeEffect(QueueMessage.buildCodec(message.queue))
+    const handlersById = Record.toEntries(handlers)
+
+    const runHandlers = (body: A) =>
+      Effect.forEach(
+        handlersById,
+        ([id, handle]) =>
+          handle(body).pipe(
+            Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
+            Effect.exit,
+            Effect.annotateLogs({ handler: id }),
+          ),
+        { concurrency: 'unbounded', discard: true },
+      )
+
+    const run = (record: SqsRecord) =>
+      decode(record.body).pipe(
+        Effect.matchEffect({
+          onFailure: (error) => Effect.logError('queue message does not decode', Cause.fail(error)),
+          onSuccess: runHandlers,
+        }),
+        Effect.annotateLogs({ queueMessageId: record.messageId }),
+      )
+
+    return new QueueWorker(message.queue.name, (event) =>
+      Effect.forEach(event.Records, run, { concurrency: 'unbounded', discard: true }),
+    )
+  }
+}

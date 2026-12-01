@@ -83,7 +83,7 @@ Which suite runs where:
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's handlers (`WorkerHandlers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's queue workers (`queueWorkers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's

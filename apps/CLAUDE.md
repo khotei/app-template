@@ -8,8 +8,8 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (browser 
   left to its root; it reads no setting of a store.
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
-  request; `WorkerHandlers` is each queue's handler with the services its jobs read, over
-  `WorkerAssistant`. The app's unit tests run those two over mocks; its `./testing` runs the
+  request; `queueWorkers` is each queue's `QueueWorker`, over the services `WorkerServices` gives
+  its handlers. The app's unit tests run those two over mocks; its `./testing` runs the
   app's layer for the e2e, the api on an ephemeral port, the worker under a receive loop. Where
   those e2e and the apps' unit suites live and what they run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).

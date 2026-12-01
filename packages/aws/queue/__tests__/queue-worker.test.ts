@@ -3,7 +3,7 @@ import { Array as Arr, Context, Deferred, Effect, Order, Ref, Schema } from 'eff
 
 import { recordLogs } from '@app-template/packages/testing'
 
-import { QueueConsumer, type SqsEvent } from '#aws/queue/queue.consumer'
+import { QueueWorker, type SqsEvent } from '#aws/queue/queue-worker'
 
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Replies',
@@ -13,11 +13,13 @@ class Titles extends Context.Service<Titles, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Titles',
 ) {}
 
-const pingQueue = { name: 'pings', schema: Schema.Struct({ ping: Schema.String }) }
+class Pinged extends Schema.Class<Pinged>('Pinged')({ ping: Schema.String }) {
+  static readonly queue = { name: 'pinged', schema: this }
+}
 
 const buildRecord = (messageId: string, body: string) => ({ messageId, body })
 
-describe('QueueConsumer.consume', () => {
+describe('QueueWorker.make', () => {
   it.effect('runs each decoded message and acknowledges each, one whose handler died too', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
@@ -25,12 +27,12 @@ describe('QueueConsumer.consume', () => {
         Records: [buildRecord('a', '{"ping":"ok"}'), buildRecord('b', '{"ping":"boom"}')],
       }
 
-      const response = yield* QueueConsumer.consume(pingQueue, [
-        ({ ping }) =>
+      const response = yield* QueueWorker.make(Pinged, {
+        record: ({ ping }) =>
           Ref.update(seen, Arr.append(ping)).pipe(
             Effect.andThen(ping === 'boom' ? Effect.die('boom') : Effect.void),
           ),
-      ])(event)
+      }).consume(event)
 
       assert.isUndefined(response)
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
@@ -41,16 +43,16 @@ describe('QueueConsumer.consume', () => {
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
 
-      yield* QueueConsumer.consume(pingQueue, [
-        Effect.fnUntraced(function* ({ ping }: { readonly ping: string }) {
+      yield* QueueWorker.make(Pinged, {
+        reply: Effect.fnUntraced(function* ({ ping }: Pinged) {
           const { label } = yield* Replies
           yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
         }),
-        Effect.fnUntraced(function* ({ ping }: { readonly ping: string }) {
+        title: Effect.fnUntraced(function* ({ ping }: Pinged) {
           const { label } = yield* Titles
           yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
         }),
-      ])({ Records: [buildRecord('a', '{"ping":"ok"}')] })
+      }).consume({ Records: [buildRecord('a', '{"ping":"ok"}')] })
 
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['reply ok', 'title ok'])
     }).pipe(
@@ -63,29 +65,30 @@ describe('QueueConsumer.consume', () => {
     Effect.gen(function* () {
       const titled = yield* Deferred.make<void>()
 
-      yield* QueueConsumer.consume(pingQueue, [
-        () => Deferred.await(titled),
-        () => Deferred.succeed(titled, undefined),
-      ])({ Records: [buildRecord('a', '{"ping":"ok"}')] })
+      yield* QueueWorker.make(Pinged, {
+        reply: () => Deferred.await(titled),
+        title: () => Deferred.succeed(titled, undefined),
+      }).consume({ Records: [buildRecord('a', '{"ping":"ok"}')] })
 
       assert.isTrue(yield* Deferred.isDone(titled))
     }),
   )
 
   it.effect(
-    "runs a message's other handlers to their end when one dies, and logs its defect",
+    "runs a message's other handlers to their end when one dies, and logs the defect under its id",
     () => {
-      const { logs, layer: logger } = recordLogs('queueMessageId')
+      const { logs, layer: logger } = recordLogs('queueMessageId', 'handler')
       return Effect.gen(function* () {
         const seen = yield* Ref.make<ReadonlyArray<string>>([])
 
-        yield* QueueConsumer.consume(pingQueue, [
-          () => Effect.die('boom'),
-          ({ ping }) => Effect.yieldNow.pipe(Effect.andThen(Ref.update(seen, Arr.append(ping)))),
-        ])({ Records: [buildRecord('a', '{"ping":"ok"}')] })
+        yield* QueueWorker.make(Pinged, {
+          reply: () => Effect.die('boom'),
+          title: ({ ping }) =>
+            Effect.yieldNow.pipe(Effect.andThen(Ref.update(seen, Arr.append(ping)))),
+        }).consume({ Records: [buildRecord('a', '{"ping":"ok"}')] })
 
         assert.deepStrictEqual(yield* Ref.get(seen), ['ok'])
-        assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'a']])
+        assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'a', 'reply']])
       }).pipe(Effect.provide(logger))
     },
   )
@@ -93,9 +96,9 @@ describe('QueueConsumer.consume', () => {
   it.effect('acknowledges a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queueMessageId')
     return Effect.gen(function* () {
-      const response = yield* QueueConsumer.consume(pingQueue, [() => Effect.die('handler ran')])({
-        Records: [buildRecord('a', '{"ping":1}')],
-      })
+      const response = yield* QueueWorker.make(Pinged, {
+        reply: () => Effect.die('handler ran'),
+      }).consume({ Records: [buildRecord('a', '{"ping":1}')] })
 
       assert.isUndefined(response)
       assert.deepStrictEqual(

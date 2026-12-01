@@ -1,44 +1,46 @@
-import { Context, Effect, flow, Layer, Record } from 'effect'
+import { Layer } from 'effect'
 
-import { ChatAssistant, ReplyChatService, TitleChatService } from '@app-template/application/chat'
-import type { QueueName } from '@app-template/kernel/aws'
+import {
+  ChatAssistant,
+  ChatInitialized,
+  MessageRetried,
+  ReplyChatService,
+  TitleChatService,
+  UserMessageCreated,
+} from '@app-template/application/chat'
+import type { resources } from '@app-template/kernel/aws'
 import { Db, PostgresRepositories } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import type { SqsEvent } from '@app-template/packages/aws/queue'
+import { QueueWorker } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
-import { ChatHandler } from '#worker/chat/chat.handler'
+import { replyToMessage, titleChat } from '#worker/chat/chat.handler'
 
-type JobServices = Effect.Services<ReturnType<(typeof ChatHandler)[keyof typeof ChatHandler]>>
+/** The services the worker's handlers read, leaving open the repositories, transaction, assistant. */
+export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)
 
-const routes: Record<QueueName, (event: SqsEvent) => Effect.Effect<void, never, JobServices>> = {
-  ...ChatHandler,
+type Inventory = typeof resources.queues
+
+/**
+ * Each queue's worker, by the queue's key in the inventory, over the services `WorkerServices`
+ * gives: a queue with none, or a handler reading another service, fails typecheck.
+ */
+export const queueWorkers: {
+  readonly [K in keyof Inventory]: QueueWorker<
+    Inventory[K]['name'],
+    Layer.Success<typeof WorkerServices>
+  >
+} = {
+  userMessageCreated: QueueWorker.make(UserMessageCreated, { replyToMessage }),
+  messageRetried: QueueWorker.make(MessageRetried, { replyToMessage }),
+  chatInitialized: QueueWorker.make(ChatInitialized, { titleChat }),
 }
 
 /**
- * Each queue's handler by the queue's name, with the services its jobs read, over the
- * repositories, the transaction and the assistant its root provides.
+ * The services of the worker's handlers over Postgres's repositories and the transaction, leaving
+ * the leaves to its root: the database's client and the assistant.
  */
-export class WorkerHandlers extends Context.Service<
-  WorkerHandlers,
-  Record<QueueName, (event: SqsEvent) => Effect.Effect<void>>
->()('@app-template/apps/worker/WorkerHandlers', {
-  make: Effect.gen(function* () {
-    const services = yield* Effect.context<JobServices>()
-    return Record.map(routes, (consume) => flow(consume, Effect.provideContext(services)))
-  }),
-}) {
-  static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ReplyChatService.layer, TitleChatService.layer]),
-  )
-}
-
-/**
- * The worker's handlers over Postgres's repositories and the transaction, leaving the leaves to
- * its root: the database's client and the assistant.
- */
-export const WorkerApp = WorkerHandlers.layer.pipe(
+export const WorkerApp = WorkerServices.pipe(
   Layer.provide([PostgresRepositories, Transaction.layer]),
   Layer.provide(Db.layer),
 )

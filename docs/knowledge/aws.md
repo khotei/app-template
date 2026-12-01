@@ -115,17 +115,17 @@ gone.
 
 ## Queues
 
-`QueueSender` and `QueueConsumer.consume` (`packages/aws/queue`) are the two sides of SQS: the first
+`QueueSender` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first
 encodes a message by its definition's schema ([database.md › The sends](database.md#the-sends)), the
 second decodes each body by it. A definition's queue is
 the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`), in the e2e
 `ResourceName.build(STAGE, definition.name)`.
 
 - **The worker reads its queues.** Its runtime runs Alchemy's receive loop on each queue
-  (`SQS.consumeQueueMessages`): it long-polls 20 s, hands a batch to the queue's handler and
-  deletes the batch once the handler succeeds. A queue of the inventory
-  with no handler fails typecheck. Alchemy's loop runs only in a runtime, so the e2e feeds the
-  same handlers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as
+  (`SQS.consumeQueueMessages`): it long-polls 20 s, hands a batch to the queue's `QueueWorker`
+  (`queueWorkers` in `apps/worker/layer.ts`) and deletes the batch once it succeeds. A queue of the
+  inventory with no worker fails typecheck. Alchemy's loop runs only in a runtime, so the e2e feeds
+  the same workers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as
   Alchemy's does.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
@@ -137,8 +137,9 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **Only a dead process returns a record to the queue.** A queue lists its handlers, which run
-  concurrently on each record. A handler has no error channel: it settles its work's failure
+- **Only a dead process returns a record to the queue.** A queue's worker lists its handlers by id
+  (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on each record, their
+  logs annotated `handler=<id>`. A handler has no error channel: it settles its work's failure
   itself, and one that dies is logged (`queue message failed`) while the others run on. The
   worker acknowledges every record it saw to its end, as its handler returns no failures. A
   record whose process died is not acknowledged; SQS delivers it again once the queue's
@@ -149,7 +150,7 @@ the queue an `SQS.SendMessage` binding names for it (`QueueSenderFromBindings`),
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 
-`QueueConsumer.consume` calls no SQS, so its suite needs none.
+`QueueWorker` calls no SQS, so its suite needs none.
 
 ## Tests on Docker
 

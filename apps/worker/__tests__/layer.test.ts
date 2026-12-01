@@ -13,24 +13,24 @@ import {
 import { TransactionTest } from '@app-template/packages/db/testing'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { WorkerHandlers } from '#worker/layer'
+import { queueWorkers, WorkerServices } from '#worker/layer'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('WorkerHandlers', () => {
+describe('queueWorkers', () => {
   it.effect.each([
     {
-      queue: 'chat-initialized' as const,
+      queue: 'chatInitialized' as const,
       store: 'messages',
       where: { id: firstMessage.id, chatId, userId: owner },
     },
     {
-      queue: 'user-message-created' as const,
+      queue: 'userMessageCreated' as const,
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
     {
-      queue: 'message-retried' as const,
+      queue: 'messageRetried' as const,
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
@@ -40,7 +40,7 @@ describe('WorkerHandlers', () => {
       const reads: Array<readonly [string, MessageEntityWhere | RunEntitySelectWhere]> = []
       const { logs, layer: logger } = recordLogs()
       // Only the first read of each handler returns, empty: any other store call dies, which the
-      // consumer logs.
+      // worker logs.
       const stores = Layer.mergeAll(
         Layer.mock(MessageRepository, {
           selectOne: (read) =>
@@ -60,14 +60,12 @@ describe('WorkerHandlers', () => {
         ConfigProvider.layer(
           ConfigProvider.fromUnknown({ LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000 }),
         ),
-        logger,
       )
-      const handlersLayer = WorkerHandlers.layer.pipe(Layer.provide(stores))
+      const services = WorkerServices.pipe(Layer.provide(stores))
       return Effect.gen(function* () {
-        const handlers = yield* WorkerHandlers
         const record = buildRecord({ chatId, userId: owner, messageId: firstMessage.id })
 
-        yield* handlers[queue]({ Records: [record] })
+        yield* queueWorkers[queue].consume({ Records: [record] })
 
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),
@@ -75,7 +73,7 @@ describe('WorkerHandlers', () => {
         )
         assert.deepInclude(reads[0]?.[1], where)
         assert.isFalse(Arr.some(logs, ([, message]) => message === 'queue message failed'))
-      }).pipe(Effect.provide(handlersLayer))
+      }).pipe(Effect.provide([services, logger]))
     },
   )
 })

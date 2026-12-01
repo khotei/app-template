@@ -1,20 +1,18 @@
 import { Cause, Effect } from 'effect'
 
 import {
-  ChatInitialized,
-  MessageRetried,
+  type ChatInitialized,
+  type MessageRetried,
   ReplyChatService,
   TitleChatService,
-  UserMessageCreated,
+  type UserMessageCreated,
 } from '@app-template/application/chat'
-import type { QueueName } from '@app-template/kernel/aws'
-import { QueueConsumer, type SqsEvent } from '@app-template/packages/aws/queue'
 
 const logFailed = (cause: Cause.Cause<unknown>) => Effect.logWarning('reply failed', cause)
 
 /**
  * Replies to the event's user message, stored or retried, and ends its handling on any outcome but
- * a bug, logging each end but a defect, which the queue's consumer logs.
+ * a bug, logging each end but a defect, which the queue's worker logs.
  */
 export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
   function* (event: UserMessageCreated | MessageRetried) {
@@ -62,12 +60,3 @@ export const titleChat = Effect.fn('ChatHandler.titleChat')(
       userId: event.userId,
     }),
 )
-
-/** The chat's events, each consumed from its queue by its handlers, keyed by the queue's name. */
-export const ChatHandler = {
-  [UserMessageCreated.queue.name]: QueueConsumer.consume(UserMessageCreated.queue, [
-    replyToMessage,
-  ]),
-  [MessageRetried.queue.name]: QueueConsumer.consume(MessageRetried.queue, [replyToMessage]),
-  [ChatInitialized.queue.name]: QueueConsumer.consume(ChatInitialized.queue, [titleChat]),
-} satisfies Partial<Record<QueueName, (event: SqsEvent) => Effect.Effect<unknown, never, unknown>>>
