@@ -136,7 +136,7 @@ gone.
 
 `QueueSender` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first
 encodes a message by its definition's schema ([database.md › The sends](database.md#the-sends)), the
-second decodes each body by it. A module declares a sender per queue (`ChatQueues`); a runtime
+second decodes each body by it. A module declares a sender per queue (`ChatQueues`); a Lambda's init
 gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`), the e2e its
 queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`).
 

@@ -1338,7 +1338,7 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
-process's runtime in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
+Lambda's init in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
 `ChatQueuesFromBindings`) and provides those its repositories need (none provides `S3Bucket`
 while no module stores files). The e2e provides a test's leaves on floci instead: `PgClientTest`,
 a database of the test's own, and, over `AwsTest`'s stage, the kernel's `StageQueueSender.layer`
@@ -1349,7 +1349,7 @@ over each of `ChatQueues` and `S3BucketOfStage`, which build the clients from co
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
 - **Rejected:** `PgClientFromConfig` in `kernel/data`: the centre would read
   the boundary's configuration.
-- **Cost:** each process's runtime names every client, not the app's `layer.ts`; a missing one is
+- **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
   a type error in the init's requirements. Each client is built two ways: from bindings for a
   process, from a test's leaves on floci for the e2e.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of

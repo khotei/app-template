@@ -105,9 +105,9 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   ([modules.md](../../.claude/rules/modules.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
-  api's and the worker's entries, which its runtimes run, and a module's entry, whose services it
-  provides ([One kernel](decisions.md#one-kernel)). What a
-  handler may call and import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
+  api's and the worker's entries, which its Lambdas' inits run, and a module's entry, whose
+  services it provides ([One kernel](decisions.md#one-kernel)). What a handler may call and
+  import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -199,7 +199,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a stage's kind, which the stack's state store and the scripts' `run` read | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage |
 | the scripts' CLI: its root, and a file per subcommand with its flags and handler | `scripts/main.ts`; `scripts/run.command.ts` | the root command `scripts`; `run`, which runs a stage: Alchemy's deploy for a `deploy` stage, its repair then its dev for a `dev` one |
 | a step the scripts' commands compose | `scripts/scripts-stage.ts`, `scripts/scripts-foreground.ts`, `scripts/scripts-alchemy.ts` | `resolveStage`, the flag's stage or the tree's `.env`'s, checked as Alchemy checks a name; `runInForeground`, a program in the foreground, its exit code the script's; `runAlchemy`, one command of Alchemy's CLI through it |
-| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/web/layer.ts`, `apps/worker/layer.ts` | `WebApp`, the page, which names `API_URL` for the browser to call, and the client bundle, over the `ClientBundle` its root gives; `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a runtime and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerServices`, the services the worker's handlers read; `queueWorkers`, each queue's `QueueWorker` by the inventory's key; `WorkerAssistant`, the assistant over Anthropic's client |
+| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/web/layer.ts`, `apps/worker/layer.ts` | `WebApp`, the page, which names `API_URL` for the browser to call, and the client bundle, over the `ClientBundle` its root gives; `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a Lambda's init and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerServices`, the services the worker's handlers read; `queueWorkers`, each queue's `QueueWorker` by the inventory's key; `WorkerAssistant`, the assistant over Anthropic's client |
 | the page, rendered on the server; a browser feature, its markup rendered on the server and hydrated in the browser | `apps/web/app/web-page.ts`; `apps/web/features/health/health-panel.ts` | `renderPage`; `renderHealthPanel`, `hydrateHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
@@ -336,7 +336,7 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 ## Add a store's client
 
 The data layer names the client it needs, `runtime/` builds it from Alchemy's bindings and the
-kernel from config for the e2e, the process's runtime provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
+kernel from config for the e2e, the Lambda's init provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
 // kernel/data: the repository asks the context for the client
@@ -345,7 +345,7 @@ make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } }
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
 // runtime/s3.resource.ts: the process's client, over the bucket's bindings
 export const S3BucketFromBindings: Layer.Layer<S3Bucket>
-// what a runtime that serves files adds: the repository its init reads, over the client
+// what the init of a Lambda that serves files adds: the repository it reads, over the client
 Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBindings))
 ```
 
