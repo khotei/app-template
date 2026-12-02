@@ -1247,6 +1247,49 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   the main tree, whose `main` has no `worktree-remove` target yet; its branch deleted. L8.62's
   body says "POST /chats 201": the run printed the chat's JSON, not its status. This tree's
   `.env` still lacks `PORT_BASE` (Later).
+- [N:ai] The review of piece 8 (`754bb10c1d..515bdb65de`, intent, hunt, rules, design). L8.64
+  makes every run of the app stack's program name its shape (intent 1-3, hunt 1, design 1):
+  `make dev` passes `APP_COMPUTE=processes`, `make preview` and `make deploy` `lambdas`, and
+  `appCompute` loses its `lambdas` default, so a hand-run `alchemy dev` or `deploy` names it
+  too; before, a `processes` in the shell or the root `.env`, which Alchemy's CLI reads
+  (`repos/alchemy/packages/alchemy/src/Util/ConfigProvider.ts:126-145`), would have made a
+  deploy plan no Lambda. The StageCommand tests asserted the new `env` first, red 3 of 6.
+  `reset` names none: a destroy builds the stack without its program
+  (`repos/alchemy/packages/alchemy/src/Alchemist/Operations.ts:272-273`). L8.65 types
+  `appsByCompute`'s `E` and `R` (rules, hard), a probe without `Region` red (TS2375). L8.66
+  refuses another tree's `PORT_BASE` that is no port with `WorktreeEnvInvalidError` (hunt 2,
+  `shown`), its test red first on the raw `ConfigError`. Rejected: a stage-kind guard in the
+  stack, `processes` on a dev stage alone (intent 1), as `make dev` and `make preview` both run
+  dev stages, so it cannot tell them apart, while the required variable covers both; `apiSettings`
+  → `apiSettingValues` (rules, judgement), as the record and its `ConfigProvider` layer are
+  one concept in the two spellings `naming.md` asks for, a camelCase constant and a PascalCase
+  `Layer`, and a new word would name no new concept. The race of two `make worktree` runs is a
+  Later line. `make check` green after each round.
+- [D:ai] **The dev ports' rule sits in three places** (design 2, strong, `claimed`; rules,
+  judgement; `scripts/worktree/worktree-setup.ts:7-10`, `Makefile:19`,
+  `runtime/resources/process.resource.ts:71`): the main tree's base 3000 in the Makefile and in
+  `WorktreeSetup`, the step of 10 between trees in `WorktreeSetup`, sized for the per-app offsets
+  in `process.resource.ts`. A change to one, or an app at offset 10, gives two trees one port,
+  and no test links them. Option A: a `DevPort` group in `kernel/config` beside `portBase`
+  (`main`, `step`, `offset`, `build(base, app)`), tested alone, which `WorktreeSetup` and
+  `AppProcesses` import, the Makefile keeping its number with a comment to the group; cost, a
+  new kernel export read by two workspaces. Option B: `buildPortBase` takes the main tree's base
+  from its `.env`, already read, and refuses a main `.env` without one; cost, the main tree must
+  run `make setup` before its first `make worktree`, and the step stays apart from the offsets.
+  Without either, the system loses nothing today: the numbers agree. Recommendation: A, with the
+  first change to a port. Take A then?
+- [D:ai] **The processes' database URL is built inside an effect, untested** (design 3, worth
+  exploring, `claimed`; `runtime/resources/process.resource.ts:57-61`): host, port, user,
+  password and `sslmode=require` form the URL in the secret's read. Option: a
+  `DatabaseUrl.build({ host, port, username, password })` static, tested alone, the effect only
+  reading the secret; cost, a new group for four lines, and the Lambdas' URL stays Alchemy's
+  (`RDS.Connect`, `database.resource.ts:80`), so no second builder of ours exists to drift from.
+  Recommendation: leave it until a second reader of the URL appears.
+- [D:ai] **The Lambdas' composition sits in the stack** (design 4, speculative, `claimed`;
+  `runtime/app.stack.ts:46`): `AppProcesses` has its own file, `AppFunctions` is written in the
+  composition root. Option: move it beside `WorkerFunctions` in `functions/`; cost, a file for a
+  unit one caller reads. Recommendation: leave it; only a third compute or a second stack reading
+  it would pay for the move.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2038,3 +2081,6 @@ Settled by the owner on 2026-11-29, during L1:
 - `MAIN_PORT_BASE` in the Makefile and `mainPortBase` in `WorktreeSetup` hold the same 3000,
   each pointing at the other by a comment — `Makefile:19`, `scripts/worktree/worktree-setup.ts:7`
   — open
+- Two `make worktree` runs at once read the other trees' `.env` before either writes its own, so
+  both may take one `PORT_BASE`; the second `make dev` then fails `Busy` (hunt, `claimed`) —
+  `scripts/worktree/worktree.service.ts:139-149` — open
