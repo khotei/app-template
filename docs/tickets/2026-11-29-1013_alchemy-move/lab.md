@@ -1174,6 +1174,54 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   exits with its script; L8.51's "2 of 3 runs", where the loop after an edit failed 1 of 3, two
   earlier runs failing the same way. `make check` green after each round, unit 332 of 332 at the
   end, e2e 87 of 87.
+- [N:ai] The review of piece 7 (`4480e46662..428e464b7e`, intent, hunt, rules, design): L8.53
+  tests the bundle read per request, two requests over a `Ref` (intent), red on a probe reading
+  it once at the router's build; L8.54 admits `kernel/postgres` under `runtime/dev/` alone, as
+  L8.48 admitted it in all of `runtime/` (intent), a `runtime/functions/` probe refused; L8.55
+  moves the worker entry's receive to `StageQueueReceiver.pollUrl` in `kernel/aws` (intent,
+  judgement; rules' "a step used once" with it), L8.56 the web entry's bundle with the reload
+  script to `BundleReload.layerBundle(key, path)` (intent, judgement), each red first; L8.57
+  says in aws.md that the web's server render stays the code the process started with (hunt,
+  `shown`); L8.58 keeps `PgClientFromConfig` off the Later line that would remove it (intent).
+  The two bodies rules marks hard, L8.49's and L8.51's, stay as committed; the note above
+  corrects them. Run on L8.56 (intent, the reload in a browser): `PORT=48733
+  API_URL=http://localhost:1 bun runtime/dev/web.dev.ts` in headless Chrome over CDP; a save of
+  the panel's text under `apps/web` reloaded the page (a load event, a `window` marker gone);
+  after the process was killed and started again, the page reloaded, but its `/reload` came at
+  23:30:45, 19 s after the server logged "Listening" at 23:30:26, not 250 ms (Later). Rejected:
+  `layerWatch(entry, folder)` positional (rules, judgement), as two unbranded strings would
+  swap unseen by `tsc`; `layerUrl` on a class of its own (design 5, speculative), as it pays
+  off only with a third way of getting a queue's URL. `make check` green after each round, unit
+  334 of 334, e2e 87 of 87.
+- [D:ai] **`runtime/dev/` imports `kernel/postgres`, a guard widened and One kernel rewritten
+  on L8.48's own `Decision:`** (intent, `claimed`; `.misc/lint/biome-imports.grit:90`,
+  `docs/knowledge/decisions.md:1000`): `.claude/CLAUDE.md` asks the owner's word first. L8.54
+  narrowed it to `runtime/dev/`. Options: A, keep it: one client built from `DATABASE_URL`,
+  `PgClientFromConfig`, read by the dev entries as by the e2e; cost, `runtime/` reaches one more
+  kernel part, held to a folder by a path in the plugin. B, the entries build their client from
+  `packages/db`'s `DbClient` and `kernel/config`'s `databaseUrl`, which the plugin admits today;
+  cost, a second builder of the same client, and the guard and decision go back as they were.
+  Recommendation: A. Keep A?
+- [D:ai] **A build between the page's `/client.js` and its `/reload` goes unheard** (hunt,
+  `claimed`; `packages/bundle/bundle-reload.ts:52`): the route subscribes to `rebuilds` only
+  after its `retry` event, so a save while the page loads leaves the old bundle until the next
+  save. Option: a build number on each event, the first carrying the current one, and the
+  script reloading when it differs from the number it loaded with; cost, `BundleClient`'s
+  `rebuilds` and `buildScript` change shape. Recommendation: leave it to Later; the next save
+  shows the change.
+- [D:ai] **Two receive loops over the same workers** (design 1, strong, `claimed`;
+  `apps/worker/__tests__/testing/worker.test-layer.ts:13`, `kernel/aws/aws.client.ts:95`): the
+  e2e's `WorkerTest` looks each queue up by the stage's name, the dev entry reads its URL, and
+  each repeats `QueueReceiver.poll(url, worker.consume)`, so a span or a concurrency limit added
+  to one misses the other. Option: a `StageQueueReceiver.poll` beside `pollUrl`, by the queue's
+  name in the stage, which `WorkerTest` calls; cost, piece 6 kept the e2e unchanged.
+  Recommendation: take it with the first change to the loop.
+- [D:ai] **The client is built by two bundlers** (design 2, worth exploring, `claimed`;
+  `packages/bundle/bundle.client.ts:4`, `runtime/functions/web.function.ts:38`): `Bun.build` in
+  dev, `alchemy/Bundle` (esm, minify) in the Lambda, so a construct one handles and the other
+  does not breaks only on deploy. Option: a `BundleClient.build` the Lambda's plugin also calls,
+  since `runtime/dev/` imports nothing of Alchemy; cost, the plugin's build leaves Alchemy's
+  bundler. Recommendation: decide with piece 8, which settles how `make dev` builds the client.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -1932,3 +1980,14 @@ Settled by the owner on 2026-11-29, during L1:
 - Three processes of the deleted tree `web-dev-watch-client` (nested in this tree before
   2026-12-02) still run, `bun --env-file=.env runtime/dev/web-dev.ts` and two `vite` (PIDs 43907,
   46416, 49166 on 2026-12-02), their folder gone; not this session's, so left to the owner — open
+- The dev page reconnects to `/reload` about 19 s after the web process restarts, not the 250 ms
+  its `retry` asks (headless Chrome, L8's review run); cause not found —
+  `packages/bundle/bundle-reload.ts:8` — open
+- `BundleClient.layerWatch` logs a failed build, but a failed watch stream ends its fiber
+  unlogged, so no save rebuilds and nothing says so (hunt, `claimed`); `Effect.tapCause` where
+  the stream ends — `packages/bundle/bundle.client.ts:50` — open
+- `awsConfig` repeats `region` and `endpoint` beside `awsClientConfig`, while its readers take
+  `stage` alone (design 3) — `kernel/config/config.ts:22` — open
+- `runtime/dev/web.dev.ts` and `runtime/functions/web.function.ts` each compute the path of
+  `apps/web/app/main.ts`; the web could export its client's entry (design 4) —
+  `runtime/dev/web.dev.ts:17` — open
