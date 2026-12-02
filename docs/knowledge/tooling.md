@@ -155,6 +155,10 @@ Which suite runs where:
   make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
+- **The preview stage.** `make preview` runs the same repair and dev on the tree's second stage,
+  `<stage>-preview` (`app-template_main-preview`), with its own resources, so the stack runs on
+  floci as a deploy runs it on AWS; it refuses `prod` and `pr-<n>` as `make dev` does. The two
+  stages run the same Lambdas today. `make reset` destroys both.
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
@@ -172,10 +176,10 @@ Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree na
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
 api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
-in the tree's `.env`, which the scripts that `make dev`, `make reset` and `make test-e2e` call
-read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's command line winning;
-`make setup` writes the main tree's. A
-worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
+in the tree's `.env`, which the scripts that `make dev`, `make preview`, `make reset` and
+`make test-e2e` call read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
+command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
+tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
 branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on

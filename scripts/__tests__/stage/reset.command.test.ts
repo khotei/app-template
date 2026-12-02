@@ -17,7 +17,7 @@ const stage = '--stage=app-template_main'
 const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
 
 describe('reset', () => {
-  it.effect("destroys the stage's dev stack, then its e2e stack", () =>
+  it.effect("destroys the stage's dev stack, then its e2e stack, then its preview stage's", () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
@@ -26,6 +26,14 @@ describe('reset', () => {
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
         [...alchemy, 'destroy', '-c', 'runtime/e2e.stack.ts', '--yes', stage],
+        [
+          ...alchemy,
+          'destroy',
+          '-c',
+          'runtime/app.stack.ts',
+          '--yes',
+          '--stage=app-template_main-preview',
+        ],
       ])
     }),
   )

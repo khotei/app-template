@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove dev deploy check doc-lint sh-lint link-check review-rules lint fmt \
+.PHONY: help setup reset worktree worktree-remove dev preview deploy check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -33,7 +33,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		{ echo 'STAGE="$(APP_NAME)_main"' >> .env && echo 'wrote STAGE="$(APP_NAME)_main" into .env'; }
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
-reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks
+reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks, then its preview stage
 	$(SCRIPTS) reset $(STAGE_ARG)
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
@@ -83,6 +83,9 @@ SCRIPTS = bun scripts/main.ts
 
 dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it; prod and pr-<n> refused
 	$(SCRIPTS) dev $(STAGE_ARG)
+
+preview: ## Deploy the tree's preview stage, <stage>-preview, into floci and watch it; prod and pr-<n> refused
+	$(SCRIPTS) preview $(STAGE_ARG)
 
 # Without YES Alchemy asks a terminal to approve the plan, and fails without one. YES counts only
 # on make's command line, as STAGE does: one exported in the shell would approve a deploy unasked.

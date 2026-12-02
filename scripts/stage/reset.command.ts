@@ -13,6 +13,6 @@ export const reset = Command.make('reset', { stage }, (flags) =>
   }),
 ).pipe(
   Command.withDescription(
-    "Destroy the stage: its dev stack, then the e2e run's database; floci, every tree's, stays",
+    "Destroy the tree's stage, its dev stack then the e2e run's database, then its preview stage; floci, every tree's, stays",
   ),
 )

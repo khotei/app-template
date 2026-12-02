@@ -16,3 +16,9 @@ describe('AlchemyStage.buildKind', () => {
     assert.strictEqual(AlchemyStage.buildKind(stage), kind)
   })
 })
+
+describe('AlchemyStage.buildPreview', () => {
+  it("names a tree's preview stage after it", () => {
+    assert.strictEqual(AlchemyStage.buildPreview('app-template_main'), 'app-template_main-preview')
+  })
+})
