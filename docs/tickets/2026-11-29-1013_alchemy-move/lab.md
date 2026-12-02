@@ -1052,10 +1052,15 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   line range, as `alchemy.md` asks the source quoted as `path:line` (rules, judgement);
   `tooling.md` restating the hook's why, as its lines say where the settings live and link
   `runtime/CLAUDE.md`, never the hook (rules, judgement).
-- [A:ai] Owner, 2026-12-02: the worker Lambdas' registry `worker-functions.ts` renamed
-  "worker.function". It holds no Lambda, no class and no default export, only `WorkerFunctions`
-  and its type check; `naming.md`'s `.function` row now names a folder's registry of its Lambdas,
-  `<app>.function.ts` with no default export, as well (L7.30).
+- [A:ai] Owner, 2026-12-02, asked to join the worker Lambdas into one file: "worker.function".
+  One file cannot hold them (an Effect Lambda starts from its `main`'s default export,
+  `repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:195-200`), so the registry
+  `worker-functions.ts` takes that name (L7.30).
+- [N:ai] L7.30 widened `naming.md`'s `.function` row and `runtime/CLAUDE.md` to a folder's
+  registry, `<app>.function.ts` with no default export; L7.31 excepts it from the ban on importing
+  another Lambda's class. Its review (intent, rules): rejected the `<queue>.function.ts` pattern
+  matching the registry, as `architecture.md:198` names it the next row (intent, judgement); the
+  suffix's two roles, as no tooling globs it (rules, judgement).
 
 ### Pieces
 
