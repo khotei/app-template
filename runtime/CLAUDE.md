@@ -20,9 +20,10 @@ How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-
   owner's data and its e2e stack.
 - Before a command destroys, recreates or wipes anything this session did not create, stop and
   ask the owner.
-- A Lambda's file never imports another Lambda's class: yielding it builds that Lambda's init into
-  this one's bundle. The stack yields both and binds one's URL into the other's environment, in
-  one direction only, as a `WebFunction` cannot join a cycle
+- A Lambda's file never imports another Lambda's class (their folder's registry does, holding
+  none): yielding it builds that Lambda's init into this one's bundle. The stack yields both and
+  binds one's URL into the other's environment, in one direction only, as a `WebFunction` cannot
+  join a cycle
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)):
   ``<host>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``.
 - A Lambda's settings are a `ConfigProvider` layer its file exports, which the stack provides where
