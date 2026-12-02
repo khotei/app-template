@@ -895,6 +895,16 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   `app.stack.ts` and `e2e.stack.ts`, which `scripts` names with `-c`. `naming.md` gains
   `.function`, `.init`, `.stack`; `.runtime` and `deployment/`'s `.layer` go.
 - [N:ai] Open: whether `web-client-bundle.d.ts` can go; a research runs (2026-12-02).
+- [N:ai] Piece 1 (L7.2): `make check` green; `make dev` on this tree's stage planned "5 to
+  update, 1 binding changes", no replace, and `/health` answered `{"status":"ok"}`;
+  `make test-e2e` passed 86 of 86; a probe import across the guard each way failed lint with its
+  message. Its review (`cc10bd1630..837b9c142e`, intent, hunt, rules): fixed `QueueName`'s doc
+  still calling `Queues` "the deployment's queues" (L7.3, rules). Later: the `runtime` ring
+  taking a nested `runtime/` folder; the paths to `runtime/` files in the docs and the open
+  Later lines, which piece 2 moves again. Rejected: `remove-worktree` skipping the floci check
+  on a tree still on `deployment/`, as no such tree can exist: the layout lived only on this
+  unmerged branch, and `git worktree list` shows main, which has no Alchemy, and this tree,
+  whose pin sits under `runtime/` (hunt, `claimed`).
 
 ### Pieces
 
@@ -1502,3 +1512,15 @@ Settled by the owner on 2026-11-29, during L1:
   the wrong folder's `.env` or refuses with `WorktreeEnvMissingError`; the deleted script did the
   same. The first `worktree` line of `git worktree list --porcelain` names it (piece 4's review,
   hunt, `claimed`) — `scripts/scripts-git.ts:49` — open
+- The import guard's ring is the last ring folder on the absolute path, so a nested folder named
+  `runtime` (`apps/api/src/runtime/`, `kernel/llm/runtime/`) would be judged as the runtime ring
+  and could import the apps; none exists today (`find . -type d -name runtime` outside
+  `node_modules` and `repos/` finds only `./runtime`), and `packages`, `kernel` and `application`
+  have the same reach. Anchor the ring at the repository's root (L7 piece 1's review, hunt,
+  `claimed`) — `.misc/lint/biome-imports.grit:26` — open
+- The docs name `runtime/` files by path (`docs/knowledge/aws.md:23-30,42,85-86,144`,
+  `docs/knowledge/architecture.md:196-199,210,347`, `kernel/aws/resources/resources.ts:4`), which
+  `claude-md.md` bars ("a rename forces a doc edit: delete the line"), and the open Later lines
+  still point at `deployment/` paths; piece 2 moves those files again: drop each path the
+  sentence stands without, and refresh the Later pointers once the layout lands (L7 piece 1's
+  review, rules and intent, judgement) — `docs/knowledge/aws.md:23` — open
