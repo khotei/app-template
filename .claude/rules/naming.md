@@ -19,7 +19,7 @@ keep theirs. What each role holds and may import, with this app's files of each:
 
 | Suffix | Holds | Where |
 |---|---|---|
-| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([models.md](models.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
+| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([models.md](models.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
 | `.util` | `<model>.util.ts`: the model's branded id and the utils its module shares, importing only `effect`, `packages/schema` and other utils | `domain/` |
 | `.port` | a service the domain declares to reach outside, with the values it takes and returns | `domain/` |
 | `.service` | `<model>.service.ts`, `<aspect>-<model>.service.ts` composed over it, `<operation>.service.ts` for one of no model | `services/`; a package's or kernel part's takes its role's (`.client`, `.sender`) |

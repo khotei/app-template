@@ -1,0 +1,55 @@
+import { Data, Schema } from 'effect'
+import { CliError } from 'effect/cli'
+
+/** A stage's name as Alchemy's CLI takes it: its own pattern, which it does not export. */
+export const StageName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+([-_a-z0-9]+)*$/i))
+
+export class StageInvalidError extends Data.TaggedError('StageInvalidError')<{
+  readonly stage: string
+}> {
+  override get [CliError.userMessage]() {
+    return `Invalid stage '${this.stage}': Alchemy takes letters, digits, - and _, starting with a letter or a digit.`
+  }
+}
+
+export class WorktreeEnvMissingError extends Data.TaggedError('WorktreeEnvMissingError')<{
+  readonly main: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.main} has no .env to copy the key from: run make setup there first.`
+  }
+}
+
+export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenError')<{
+  readonly path: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.path} exists and is not a link: move it away, or pick another name.`
+  }
+}
+
+export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
+  readonly dir: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.dir} is the main tree, not a linked worktree: git worktree list names those.`
+  }
+}
+
+export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
+  readonly dir: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.dir} has uncommitted work, which git worktree remove keeps: commit or drop it first.`
+  }
+}
+
+export class FlociImageMismatchError extends Data.TaggedError('FlociImageMismatchError')<{
+  readonly dir: string
+  readonly image: string
+  readonly running: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.dir} runs floci on ${this.image}, alchemy-floci on ${this.running}: its reset would recreate alchemy-floci and empty every tree's stage.`
+  }
+}

@@ -1,38 +1,11 @@
-import { Array as Arr, Data, Effect, FileSystem, flow, Path, Schema, String as Str } from 'effect'
-import { CliError, Command, Flag, Prompt } from 'effect/cli'
+import { Effect, FileSystem, Path } from 'effect'
+import { Command, Flag, Prompt } from 'effect/cli'
 
 import { runInForeground } from '#scripts/scripts-foreground'
 import { mainTreeOf, readGit } from '#scripts/worktree/git'
-
-/** A stage's name as Alchemy's CLI takes it: its own pattern, which it does not export. */
-const StageName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+([-_a-z0-9]+)*$/i))
-
-export class StageInvalidError extends Data.TaggedError('StageInvalidError')<{
-  readonly stage: string
-}> {
-  override get [CliError.userMessage]() {
-    return `Invalid stage '${this.stage}': Alchemy takes letters, digits, - and _, starting with a letter or a digit.`
-  }
-}
-
-export class WorktreeEnvMissingError extends Data.TaggedError('WorktreeEnvMissingError')<{
-  readonly main: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.main} has no .env to copy the key from: run make setup there first.`
-  }
-}
-
-export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenError')<{
-  readonly path: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.path} exists and is not a link: move it away, or pick another name.`
-  }
-}
-
-/** The main tree's secret a worktree's `.env` copies, by its whole line. */
-const isSecret = Str.startsWith('ANTHROPIC_API_KEY=')
+import { WorktreeEnvMissingError, WorktreeNameTakenError } from '#scripts/worktree/worktree.model'
+import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
 
 const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
@@ -57,17 +30,17 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
 
-    const stage = `${flags.app}_${flags.name}`
-    if (!Schema.is(StageName)(stage)) return yield* new StageInvalidError({ stage })
+    const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(flags.app, flags.name))
 
     const tree = yield* readGit(['rev-parse', '--show-toplevel'])
     const main = yield* mainTreeOf(tree)
-    const copied = yield* fs.readFileString(path.join(main, '.env')).pipe(
-      Effect.map(flow(Str.split('\n'), Arr.filter(isSecret))),
-      Effect.catchReason('PlatformError', 'NotFound', () =>
-        Effect.fail(new WorktreeEnvMissingError({ main })),
-      ),
-    )
+    const mainDotEnv = yield* fs
+      .readFileString(path.join(main, '.env'))
+      .pipe(
+        Effect.catchReason('PlatformError', 'NotFound', () =>
+          Effect.fail(new WorktreeEnvMissingError({ main })),
+        ),
+      )
 
     const here = path.basename(tree)
     const link = path.join(path.dirname(tree), flags.name)
@@ -82,10 +55,10 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
           ),
         )
 
-    if (!flags.keep) yield* runInForeground('git', ['branch', '-m', `wt/${flags.name}`])
+    if (!flags.keep)
+      yield* runInForeground('git', ['branch', '-m', WorktreeSetup.buildBranch(flags.name)])
 
-    const line = `STAGE="${stage}"`
-    yield* fs.writeFileString(path.join(tree, '.env'), `${Arr.join([...copied, line], '\n')}\n`)
+    yield* fs.writeFileString(path.join(tree, '.env'), WorktreeSetup.buildDotEnv(mainDotEnv, stage))
   }),
 ).pipe(
   Command.withDescription(

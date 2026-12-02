@@ -1,16 +1,8 @@
-import { Data, Effect, Path, String as Str, Stream } from 'effect'
-import { CliError } from 'effect/cli'
+import { Effect, Path, String as Str, Stream } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
 import { ChildExitError, isSuccess } from '#scripts/scripts-foreground'
-
-export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
-  readonly dir: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.dir} is the main tree, not a linked worktree: git worktree list names those.`
-  }
-}
+import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 
 /**
  * What git prints on its stdout, trimmed; its stderr reaches ours, and a non-zero exit fails with
@@ -29,22 +21,18 @@ export const readGit = Effect.fnUntraced(function* (args: ReadonlyArray<string>)
   return Str.trim(printed)
 }, Effect.scoped)
 
-const isLinkedWorktree = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
-
 /** The main tree of the linked worktree `tree`; `tree` being the main tree itself is refused. */
 export const mainTreeOf = Effect.fnUntraced(function* (tree: string) {
   const path = yield* Path.Path
 
-  const [, commonDir = ''] = yield* readGit([
+  const dirs = yield* readGit([
     '-C',
     tree,
     'rev-parse',
     '--path-format=absolute',
     '--git-dir',
     '--git-common-dir',
-  ]).pipe(
-    Effect.map(Str.split('\n')),
-    Effect.filterOrFail(isLinkedWorktree, () => new WorktreeMainError({ dir: tree })),
-  )
+  ]).pipe(Effect.map(Str.split('\n')))
+  const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
   return path.dirname(commonDir)
 })

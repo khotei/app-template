@@ -1,40 +1,12 @@
-import {
-  Array as Arr,
-  Console,
-  Data,
-  Effect,
-  FileSystem,
-  Filter,
-  flow,
-  Option,
-  Path,
-  Predicate,
-  String as Str,
-} from 'effect'
-import { CliError, Command, Flag, Prompt } from 'effect/cli'
+import { Array as Arr, Console, Effect, FileSystem, Option, Path, String as Str } from 'effect'
+import { Command, Flag, Prompt } from 'effect/cli'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
 import { confirmOrFail, yes } from '#scripts/scripts-confirm'
 import { runInForeground } from '#scripts/scripts-foreground'
 import { mainTreeOf, readGit } from '#scripts/worktree/git'
-
-export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
-  readonly dir: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.dir} has uncommitted work, which git worktree remove keeps: commit or drop it first.`
-  }
-}
-
-export class FlociImageMismatchError extends Data.TaggedError('FlociImageMismatchError')<{
-  readonly dir: string
-  readonly image: string
-  readonly running: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.dir} runs floci on ${this.image}, alchemy-floci on ${this.running}: its reset would recreate alchemy-floci and empty every tree's stage.`
-  }
-}
+import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+import { WorktreeState } from '#scripts/worktree/worktree-state'
 
 /** What a program prints on its stdout, trimmed; its stderr and exit code are dropped. */
 const output = Effect.fnUntraced(function* (command: string, args: ReadonlyArray<string>) {
@@ -43,20 +15,11 @@ const output = Effect.fnUntraced(function* (command: string, args: ReadonlyArray
   return Str.trim(printed)
 })
 
-/**
- * A tree's floci image, as its installed Alchemy pins it; no stack of ours pins another. A tree
- * with no Alchemy installed, or no pin found, has none, and its image goes unchecked.
- */
+/** The source that pins a tree's floci image, in its installed Alchemy. */
 const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
-const flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
 
-const worktreePath = Filter.fromPredicateOption(
-  flow(Str.match(/^worktree (.+)$/), Option.flatMap(Arr.get(1))),
-)
-
-/** git lists the main tree first, which no removal takes. */
 const pickWorktree = readGit(['worktree', 'list', '--porcelain']).pipe(
-  Effect.map(flow(Str.split('\n'), Arr.filterMap(worktreePath), Arr.drop(1))),
+  Effect.map(WorktreeState.buildLinkedPaths),
   Effect.map((paths) =>
     Prompt.Select({
       message: 'Worktree to remove',
@@ -80,22 +43,18 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
     const git = (...args: ReadonlyArray<string>) => readGit(['-C', tree, ...args])
 
     yield* mainTreeOf(tree)
-    yield* git('status', '--porcelain').pipe(
-      Effect.filterOrFail(Str.isEmpty, () => new WorktreeDirtyError({ dir: tree })),
-    )
+    const status = yield* git('status', '--porcelain')
+    yield* WorktreePolicy.ensureClean(tree, status)
 
     const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
-      Effect.map(flow(Str.match(flociImage), Option.flatMap(Arr.get(1)))),
+      Effect.map(WorktreeState.buildFlociImage),
       Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
     )
     yield* Option.match(image, {
       onNone: () => Effect.void,
       onSome: (pinned) =>
         output('docker', ['inspect', '--format', '{{.Config.Image}}', 'alchemy-floci']).pipe(
-          Effect.filterOrFail(
-            Predicate.or(Str.isEmpty, (running) => running === pinned),
-            (running) => new FlociImageMismatchError({ dir: tree, image: pinned, running }),
-          ),
+          Effect.flatMap((running) => WorktreePolicy.ensureFlociImage(tree, { pinned, running })),
         ),
     })
     const branch = yield* git('branch', '--show-current')

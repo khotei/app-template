@@ -3,12 +3,12 @@ import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
+import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import {
-  createWorktree,
   StageInvalidError,
   WorktreeEnvMissingError,
   WorktreeNameTakenError,
-} from '#scripts/worktree/create-worktree.command'
+} from '#scripts/worktree/worktree.model'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
