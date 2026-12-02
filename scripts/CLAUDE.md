@@ -1,0 +1,22 @@
+# scripts
+
+The task layer's logic, one Effect CLI the root `Makefile` calls (`bun scripts/main.ts <command>`):
+`main.ts` lists the subcommands under one runtime, each in its `<command>.command.ts`. Make stays
+the one entry: a target maps its variables to flags and leaves an empty one out. Decision:
+[Scripts as one CLI](../docs/knowledge/decisions.md#scripts-as-one-cli).
+
+- **It imports `@app-template/kernel/config` and `packages/*` only, and nothing imports it.**
+  Never `deployment`, which loads every app's layer: a script runs Alchemy's CLI as a child
+  process, as the `Makefile` did. Its manifest and TS2307 hold this; no Biome override does.
+- **A setting comes from a `Config` of the kernel's config**, read from the tree's `.env` with
+  `ConfigProvider.fromDotEnv` where the script needs it; a flag given wins over it.
+- **A child that holds the terminal** (`alchemy dev`) runs in the foreground: `detached: false`,
+  so Ctrl+C reaches it, and `killSignal: 'SIGINT'` when the script is interrupted; its non-zero
+  exit code becomes the script's, its output already on the terminal.
+- **A refusal is a `Data.TaggedError` with a `CliError.userMessage`** that says how to fix it:
+  the CLI prints the message alone, without a stack trace.
+- **A prompt only where a flag is missing on a terminal:** a flag's fallback prompt, or a confirm
+  in the handler behind `--yes` that fails without a TTY. Never a bare `Prompt.run`, which answers
+  its default without a TTY, and never `--wizard` from Make, which exits 0 without one.
+- **A test runs the command through `Command.runWith`,** doubling only the spawner
+  (`recordSpawner`) and the file system, so no test runs Alchemy.

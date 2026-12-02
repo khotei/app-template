@@ -138,6 +138,18 @@
         "@effect/platform-bun": "catalog:effect",
       },
     },
+    "scripts": {
+      "name": "@app-template/scripts",
+      "dependencies": {
+        "@app-template/kernel": "workspace:*",
+        "@effect/platform-bun": "catalog:effect",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+        "vitest": "catalog:tools",
+      },
+    },
   },
   "catalogs": {
     "alchemy": {
@@ -205,6 +217,8 @@
     "@app-template/kernel": ["@app-template/kernel@workspace:kernel"],
 
     "@app-template/packages": ["@app-template/packages@workspace:packages"],
+
+    "@app-template/scripts": ["@app-template/scripts@workspace:scripts"],
 
     "@app-template/web": ["@app-template/web@workspace:apps/web"],
 

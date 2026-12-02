@@ -11,7 +11,8 @@
     "kernel",
     "packages",
     "apps/*",
-    "deployment"
+    "deployment",
+    "scripts"
   ],
   "scripts": {
     "prepare": "husky && effect-tsgo patch"

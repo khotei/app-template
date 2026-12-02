@@ -35,7 +35,9 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   reaches the browser.
 
 `packages/*` holds generic tools, configured by their caller, that know no app. `deployment/`
-is the Alchemy stack: the stores, and the processes it runs over them ([aws.md](aws.md)). What
+is the Alchemy stack: the stores, and the processes it runs over them ([aws.md](aws.md)).
+`scripts/` is the task layer, one Effect CLI the `Makefile` calls, which runs Alchemy's CLI as a
+child process ([Scripts as one CLI](decisions.md#scripts-as-one-cli)). What
 each ring and layer may import: [Dependency rules](#dependency-rules). The decisions:
 [Modules by capability](decisions.md#modules-by-capability),
 [A module's layers](decisions.md#a-modules-layers), [One kernel](decisions.md#one-kernel),
@@ -87,6 +89,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
 | `deployment` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api`, `apps/web` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
+| `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 
 - **Inside a module** the layers point inward too: `domain/` imports neither
   `#<module>/services/*` nor `#<module>/infrastructure/*`, `services/` not
@@ -194,6 +197,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | an app's runtime: the init of its Lambda, which provides its stores and clients to what the app exports, or the factory of such inits, with the Lambda's limits | `deployment/api/api.runtime.ts`, `deployment/web/web.runtime.ts`, `deployment/worker/worker.runtime.ts` | `apiInit` and `apiFunctionProps`; `webInit`, over the client bundle `clientBundlePlugin` builds into the web's Lambda; `createWorkerInit`, a queue worker's Lambda init, and `workerFunctionProps` |
 | a Lambda, its class the default export of its entry | `deployment/api/main.ts`, `deployment/web/main.ts`, `deployment/worker/<queue>/main.ts` | `ApiFunction`, a `Lambda.WebFunction` over `apiInit`; `WebFunction`, one over `webInit`, the api's URL in its environment, which the stack binds; `<Event>Worker`, a `Lambda.Function` over `createWorkerInit` of its queue's `QueueWorker` |
 | an app contract's layer over Alchemy's bindings, which grant the process what it calls | `deployment/queue/queue-sender.layer.ts`, `deployment/postgres/pg-client.layer.ts` | `ChatQueuesFromBindings`, each of `ChatQueues` over an `SQS.SendMessage` binding to its queue; `layerPgClientFromBindings`, a pool per environment over `RDS.Connect`, sized by its runtime, and `PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`, a pool per invocation |
+| a stage's kind, which the stack's state store and the scripts' `run` read | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage |
+| the scripts' CLI: its root, and a file per subcommand with its flags and handler | `scripts/main.ts`; `scripts/run.command.ts` | the root command `scripts`; `run`, which runs a stage: Alchemy's deploy for a `deploy` stage, its repair then its dev for a `dev` one |
+| a step the scripts' commands compose | `scripts/scripts-stage.ts`, `scripts/scripts-alchemy.ts` | `resolveStage`, the flag's stage or the tree's `.env`'s, checked as Alchemy checks a name; `runAlchemy`, one command of Alchemy's CLI in the foreground, its exit code the script's |
 | what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/web/layer.ts`, `apps/worker/layer.ts` | `WebApp`, the page, which names `API_URL` for the browser to call, and the client bundle, over the `ClientBundle` its root gives; `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a runtime and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerServices`, the services the worker's handlers read; `queueWorkers`, each queue's `QueueWorker` by the inventory's key; `WorkerAssistant`, the assistant over Anthropic's client |
 | the page, rendered on the server; a browser feature, its markup rendered on the server and hydrated in the browser | `apps/web/app/web-page.ts`; `apps/web/features/health/health-panel.ts` | `renderPage`; `renderHealthPanel`, `hydrateHealthPanel` |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
