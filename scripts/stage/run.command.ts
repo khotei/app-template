@@ -12,15 +12,12 @@ import { resolveStage, stage } from '#scripts/stage/stage'
  * The repair first recreates what a floci restart lost, until a release carries Alchemy's PR 2822.
  */
 const alchemyCommandsByKind = {
-  deploy: (flags) => [['deploy', ...alchemyStacks.app, ...(flags.yes ? ['--yes'] : [])]],
+  deploy: (yes) => [['deploy', ...alchemyStacks.app, ...(yes ? ['--yes'] : [])]],
   dev: () => [
     ['drift', '--repair', ...alchemyStacks.app],
     ['dev', ...alchemyStacks.app],
   ],
-} as const satisfies Record<
-  StageKind,
-  (flags: { readonly yes: boolean }) => ReadonlyArray<ReadonlyArray<string>>
->
+} as const satisfies Record<StageKind, (yes: boolean) => ReadonlyArray<ReadonlyArray<string>>>
 
 const runStage = stage.pipe(
   Flag.withDescription(
@@ -38,7 +35,7 @@ export const run = Command.make('run', { stage: runStage, yes: approveDeploy }, 
   Effect.gen(function* () {
     const name = yield* resolveStage(flags.stage)
     yield* Effect.forEach(
-      alchemyCommandsByKind[AlchemyStage.buildKind(name)](flags),
+      alchemyCommandsByKind[AlchemyStage.buildKind(name)](flags.yes),
       (args) => runAlchemy(args, name),
       {
         discard: true,
