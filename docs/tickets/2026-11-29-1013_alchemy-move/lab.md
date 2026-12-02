@@ -779,11 +779,13 @@ run under bun 1.4.5 and `effect@4.1.5`
   with `aws-deployment`'s workflow. The owner decides.
 - [D:ai] **`run` checks a stage's name, which piece 1 does not ask.** `StageName` and
   `StageInvalidError` refuse a name Alchemy's CLI would refuse before anything is spawned
-  (`scripts/scripts-stage.ts:7-24`, tested at `scripts/__tests__/run.command.test.ts:91-101`;
-  piece 1's review, intent, `claimed` as not asked). Without it Alchemy refuses the same name
-  itself, after the spawn, with its own message. Options: A) drop the check and the brand, about
-  20 lines and one test case less, `runAlchemy` taking a `string`; B) keep it and add it to piece
-  1's line in Pieces. Recommendation: A, as the goal names no such guard and Alchemy already
+  (`scripts/scripts-stage.ts:7-24`, tested at `scripts/__tests__/run.command.test.ts:80-90`;
+  piece 1's review, intent, `claimed` as not asked). Since piece 2 `reset` and `test-e2e` resolve
+  their stage through the same `resolveStage`, so the check covers three commands (piece 2's
+  review, intent, `claimed`); A still removes it in one place. Without it Alchemy refuses the same
+  name itself, after the spawn, with its own message. Options: A) drop the check and the brand,
+  about 20 lines and one test case less, `runAlchemy` taking a `string`; B) keep it and add it to
+  piece 1's line in Pieces. Recommendation: A, as the goal names no such guard and Alchemy already
   refuses the name; the owner decides.
 - [N:ai] Piece 1 (L6.3-L6.6): `bun --bun vitest run scripts/__tests__
   kernel/config/__tests__/config-stage.test.ts` passed 16 of 16, the name and exit-code checks
@@ -801,6 +803,26 @@ run under bun 1.4.5 and `effect@4.1.5`
   stage is a dev stage, on which `make dev` still runs drift then `alchemy dev`, and `make reset`
   and `make test-e2e` still pass `--stage`; a test for `stateByKind`, as `buildKind` is tested and
   the stack file has no seam.
+- [N:ai] Piece 2 (L6.11-L6.13): `make reset` on this tree's stage destroyed the dev stack, then
+  the e2e stack, and a second one planned "no resources"; `bun scripts/main.ts test-e2e` repaired
+  the e2e stack and 86 e2e tests passed; after the reset `make dev` deployed 34 resources and the
+  api answered `/health`. Its review (`510e2d4fc2..893791f860`): fixed CI's e2e job, which has no
+  `.env` and so no stage (L6.15, intent and hunt, `shown`: "No stage …", exit 1; it now runs
+  `make test-e2e STAGE=app-template_ci`, not a fallback to Alchemy's own stage, as the owner's
+  order ends in an error); a `STAGE` from the shell's environment passed as `-s`, so a shell that
+  loaded the main tree's `.env` would reset the main tree's stage from `make worktree-remove`
+  (L6.14, intent and hunt, `shown` by `make -n`; `-s` only from make's command line now); the
+  blank lines in the commands' short bodies (L6.16, rules `hard`); no test of a failure stopping
+  `reset` and `test-e2e` (L6.17, each new case seen red with the step's failure ignored). The
+  name check now covering three commands is in its `[D:ai]` above. Later: `reset` on a deploy
+  stage with no prompt, `stage` naming a flag and a string, an unreadable `.env`. Rejected:
+  `run`'s deploy without `--yes`, already the first `[D:ai]` above; the child killed by a signal,
+  already in Later (its path updated); the flag beating `.env` tested per command, as
+  `resolveStage` is one unit, tested once by `run`; the facts in L6.11's and L6.12's `Decision:`
+  paragraphs, as a commit is never amended and the PR's squash body replaces both;
+  `e2e.test-setup.ts:71`'s "absent, Alchemy's `test_<user>`", still true of a bare vitest run;
+  `reset` and `test-e2e` as commands beside `run`, as the owner's "one command" is `run` choosing
+  deploy or dev by the stage, and Pieces 2-4 name the others.
 
 ### Pieces
 
@@ -1304,7 +1326,8 @@ Settled by the owner on 2026-11-29, during L1:
   `dev_<user>` for `alchemy dev`, `live_<user>` for `drift` and `destroy`, `test_<user>` for the
   e2e setup, so its `make dev` repairs and its `make reset` destroys no stage it deployed (as the
   owner asked, `--stage` only when set) — `Makefile` (`STAGE_FLAG`),
-  `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:42-58` — open
+  `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:42-58` — done: moot, the scripts
+  refuse a tree with no `STAGE` since L6.11 and L6.12, and CI names its own (L6.15)
 - One e2e file runs only by a bare vitest, which deploys to `test_<user>`, not the tree's stage:
   `make test-e2e` takes no file — `Makefile` (`test-e2e`), `docs/knowledge/tooling.md` — open
 - `README.md`'s quick start still shows the api and the web on the host (`localhost:3000`,
@@ -1319,7 +1342,9 @@ Settled by the owner on 2026-11-29, during L1:
   state in `deployment/.alchemy`) resets a default stage, then removes the folder with the real
   stage's state, so its resources stay in `alchemy-floci` with nothing to destroy them; no tree
   in `git worktree list` is such on 2026-12-01; goes with the `ALCHEMY_STAGE` `[D:ai]`, else a
-  refusal when `.env` has no `STAGE` — `.claude/skills/lab/worktree-remove.sh:31` — open
+  refusal when `.env` has no `STAGE`; a tree with no `STAGE` now stops at its `make reset`, which
+  refuses it since L6.11, before the removal (`set -eu`) — `.claude/skills/lab/worktree-remove.sh:31`
+  — open
 - `awsConfig.stage` keeps the word of the tree's Alchemy stage for the kernel's resource prefix,
   read from `RESOURCE_STAGE`, so its doc comment tells the two apart; `resourceStage` drops the
   pun (four callers) — `kernel/config/config.ts:7-13` — open
@@ -1353,20 +1378,31 @@ Settled by the owner on 2026-11-29, during L1:
 - Upstream draft: `AWS.Lambda.WebFunction` has no `precreate`, so the stack cannot also pass the
   web's URL to the api as `CORS_ORIGIN` (a fresh stage refuses the cycle); with it, `*` goes —
   `research/upstream/webfunction-precreate.md` — open
-- A child killed by a signal (SIGTERM, SIGKILL, the OOM killer) ends `run` with exit 1 and a stack
+- A child killed by a signal (SIGTERM, SIGKILL, the OOM killer) ends a command with exit 1 and a stack
   trace, not 128 plus the signal, against `scripts/CLAUDE.md`'s "its exit code becomes the
   script's"; Effect's spawner fails `exitCode` with a `PlatformError` whose message alone names the
   signal (`repos/effect/packages/platform/node-shared/src/NodeChildProcessSpawner.ts:755`); a
-  Ctrl+C is fine, as Alchemy exits 130 itself (piece 1's review, hunt, `shown`) —
-  `scripts/scripts-alchemy.ts:25` — open
+  Ctrl+C is fine, as Alchemy exits 130 itself (piece 1's review, hunt, `shown`; piece 2's, for
+  vitest under `make test-e2e`) — `scripts/scripts-foreground.ts:43` — open
 - `make dev STAGE=` passes `-s` with no value, and `STAGE=pr-12 make dev` runs the tree's `.env`
   stage, as the Makefile's `STAGE :=` parse makes `STAGE`'s origin `file` (piece 1's review, hunt,
   `shown` by `make -n`); piece 2 removes that parse, and then `$(if $(STAGE),-s $(STAGE))` covers
-  both — `Makefile:87` — open
+  both — `Makefile:87` — done: L6.14, `-s` only for a non-empty `STAGE` on make's command line
 - `runAlchemy`'s exit check is a bare `if` where `effect-style.md` asks for `Effect.filterOrFail`
   with a named predicate, and its doc ends in history ("as the Makefile ran it"); fix with the next
   piece that edits the file (piece 1's review, rules, judgement) — `scripts/scripts-alchemy.ts:34,37`
-  — open
+  — done: L6.12, `Effect.filterOrFail(isSuccess, …)` in `scripts/scripts-foreground.ts`
 - `runInForeground` has one caller, `runAlchemy`; inline it after pieces 3 and 4 unless one of
   them spawns another program through it (piece 1's review, rules, judgement) —
-  `scripts/scripts-alchemy.ts:23` — open
+  `scripts/scripts-alchemy.ts:23` — done: moot, `test-e2e` runs vitest through it since L6.12
+- `reset -s prod` or `-s pr-<n>` (`make reset STAGE=prod`) destroys a deploy stage on AWS with
+  `--yes` and no prompt, as the Makefile's `destroy` did before; a refusal of the deploy kind, or
+  a confirm behind `--yes` as piece 3 gives `remove-worktree`, with `aws-deployment`, before any
+  such stage exists (piece 2's review, hunt `claimed`, rules judgement) —
+  `scripts/reset.command.ts:12` — open
+- `stage` names the `-s` flag and, in `resolveStage`, the resolved string, which the commands
+  call `name`; `stageFlag` for the flag, or `name` for the local (piece 2's review, rules,
+  judgement) — `scripts/scripts-stage.ts:34,42` — open
+- A `.env` that exists but cannot be read (its permissions) fails with the raw `PlatformError`,
+  not `StageMissingError`'s hint, as only `NotFound` is caught (piece 2's review, hunt,
+  `claimed`) — `scripts/scripts-stage.ts:31` — open
