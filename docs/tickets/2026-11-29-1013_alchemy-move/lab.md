@@ -1275,7 +1275,7 @@ Settled by the owner on 2026-11-29, during L1:
   back, whether migrations run again, and its cost on a healthy stage, by a run before L2 —
   `repos/alchemy/packages/alchemy/src/Drift.ts:195-198,300-316` — done: all 8 back under the
   same names with the migrations, 13.3 s; about 1.5 s on a healthy stage (L1 floci repair)
-- On a release with PR 2822, drop the `drift --repair` call from `scripts/run.command.ts` and `make test-e2e` —
+- On a release with PR 2822, drop the `drift --repair` call from `scripts/stage/run.command.ts:17` and `make test-e2e` —
   https://github.com/alchemy-run/alchemy/pull/2822 — open
 - Upstream: the S3 bucket's reconcile skips its create when state holds an output, against
   Alchemy's own reconciler doctrine — `repos/alchemy/packages/aws/src/S3/Bucket.ts:2110` — open
@@ -1629,37 +1629,37 @@ Settled by the owner on 2026-11-29, during L1:
   `--yes` and no prompt, as the Makefile's `destroy` did before; a refusal of the deploy kind, or
   a confirm behind `--yes` as piece 3 gives `remove-worktree`, with `aws-deployment`, before any
   such stage exists (piece 2's review, hunt `claimed`, rules judgement) —
-  `scripts/reset.command.ts:12` — open
+  `scripts/stage/reset.command.ts:12` — open
 - `stage` names the `-s` flag and, in `resolveStage`, the resolved string, which the commands
   call `name`; `stageFlag` for the flag, or `name` for the local (piece 2's review, rules,
-  judgement) — `scripts/scripts-stage.ts:34,42` — open
+  judgement) — `scripts/stage/stage.ts:20,28` — open
 - A `.env` that exists but cannot be read (its permissions) fails with the raw `PlatformError`,
   not `StageMissingError`'s hint, as only `NotFound` is caught (piece 2's review, hunt,
-  `claimed`) — `scripts/scripts-stage.ts:31` — open
+  `claimed`) — `scripts/stage/stage.ts:17` — open
 - `make worktree-remove DIR=<tree> STAGE=<x>` passes `STAGE` in `MAKEFLAGS` to the tree's
   `make -C <tree> reset`, which then resets `<x>`, the main tree's stage if named, and the tree is
   removed; the deleted script leaked the same. Run the child with `MAKEFLAGS` and `MAKEOVERRIDES`
   emptied, or refuse `STAGE` in the target (piece 3's review, hunt, `shown` by a two-Makefile
-  copy) — `scripts/remove-worktree.command.ts:134`, `Makefile:46-48` — open
+  copy) — `scripts/worktree/remove-worktree.command.ts:104`, `Makefile:49-51` — open
 - The image check compares Alchemy's `DEFAULT_FLOCI_IMAGE` alone, while Alchemy also reads
   `ALCHEMY_FLOCI_IMAGE`, which the child `make reset` inherits; no `.env` of ours sets it today
-  (piece 3's review, hunt, `claimed`) — `scripts/remove-worktree.command.ts:75`,
+  (piece 3's review, hunt, `claimed`) — `scripts/worktree/remove-worktree.command.ts:51,87`,
   `repos/alchemy/packages/aws/src/Local/Floci.ts:19,313-323` — open
 - With no linked worktree, `remove-worktree` on a terminal without `--dir` offers an empty
   `Prompt.Select`, whose Enter reads `choices[0]` of nothing, a `TypeError` (piece 3's review,
-  hunt, `claimed`, not run); fail before asking instead — `scripts/remove-worktree.command.ts:83-91`,
+  hunt, `claimed`, not run); fail before asking instead — `scripts/worktree/remove-worktree.command.ts:58-67`,
   `repos/effect/packages/effect/src/cli/Prompt.ts:3655-3656` — open
 - `pickWorktree` ends in `Effect.orDie`, so a failing `git worktree list` is a defect with a stack
   trace after git's own message, not a refusal (piece 3's review, rules, judgement) —
-  `scripts/remove-worktree.command.ts:91` — open
+  `scripts/worktree/remove-worktree.command.ts:66` — open
 - `output` is a noun where `naming.md` asks verb-first (`readStdout`), and `pickWorktree` builds
   the prompt the flag's fallback runs (`worktreePrompt`) (piece 3's review, rules, judgement) —
-  `scripts/remove-worktree.command.ts:48,83` — open
+  `scripts/worktree/remove-worktree.command.ts:40,58` — open
 - `mainTreeOf` takes the main tree as the parent of git's common dir, true only where the main
   tree holds its `.git`; with a bare repository or `--separate-git-dir`, `create-worktree` reads
   the wrong folder's `.env` or refuses with `WorktreeEnvMissingError`; the deleted script did the
   same. The first `worktree` line of `git worktree list --porcelain` names it (piece 4's review,
-  hunt, `claimed`) — `scripts/scripts-git.ts:49` — open
+  hunt, `claimed`) — `scripts/worktree/git.ts:49` — open
 - The import guard's ring is the last ring folder on the absolute path, so a nested folder named
   `runtime` (`apps/api/src/runtime/`, `kernel/llm/runtime/`) would be judged as the runtime ring
   and could import the apps; none exists today (`find . -type d -name runtime` outside
