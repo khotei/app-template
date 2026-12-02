@@ -480,14 +480,23 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
 - [A:ai] Owner, 2026-12-02, piece 11: "it should be in some way independent. We just build it, got
   urls and pass them where needed, without injecting resources", and CORS "should act in similar
   way". The web's bundle holds the api's code today: `deployment/web/main.ts:4` imports
-  `ApiFunction` with its init, and the bundle's source map lists 70 files of `application/` and
-  `@effect/ai-anthropic`, `drizzle-orm`, `@effect/sql-pg`. Neither function's file imports the
+  `ApiFunction` with its init, and the bundle's source map lists 37 files of `application/`, 7 of
+  `apps/api` and `@effect/ai-anthropic`, `drizzle-orm`, `@effect/sql-pg`. Neither function's file imports the
   other's; the stack builds both, takes their URLs and passes them on: the web's `API_URL` from
   the api's URL, the api's `CORS_ORIGIN` from the web's URL, on every stage, so `*` goes. The two
   make a cycle, which Alchemy resolves by pre-creating functions
   (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/circular-bindings.mdx`); a
   run on floci shows whether it does for `WebFunction`. Measured before and after: the web's
   bundle size and the api's sources in it.
+- [A:ai] Owner, 2026-12-02, piece 11 narrowed (option A): a run on floci refused the cycle on a
+  fresh stage, `UnsatisfiedResourceCycle ... Resources lacking a precreate handler: [a, b]`
+  (`repos/alchemy/packages/alchemy/src/Plan.ts:2429`), as `AWS.Lambda.WebFunction` has no
+  `precreate` (`AWS.Lambda.Function` has, `repos/alchemy/packages/aws/src/Lambda/Function.ts:3051`).
+  So only the web's `API_URL` comes from the stack, through `web.bind(..., { env })`
+  (`repos/alchemy/packages/alchemy/src/Resource.ts:518-531`), and the web's file imports nothing
+  of the api; `CORS_ORIGIN` stays a setting by stage. A Later line and an upstream draft in
+  `research/upstream/` ask for `precreate` on `WebFunction`, which would let the stack pass the
+  web's URL to the api too.
 
 ### Notes
 
