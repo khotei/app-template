@@ -1156,6 +1156,24 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   helper the lab's review replaces with a plainer test. Runs: the hunt's `make test-e2e` on
   L8.45 passed 87 of 87; `make check` on L8.46 passed (unit 329 of 329, e2e 87 of 87).
 
+- [N:ai] Piece 7 (L8.48-L8.51): `runtime/dev/api.dev.ts`, `worker.dev.ts` and `web.dev.ts`, each
+  over the leaves and settings its environment holds, run by hand against the preview stage
+  `app-template_alchemy-move-preview` (its database, its secret read from floci; three queues of
+  the run's own on floci, `l8-probe-<queue>`, so the stage's worker Lambdas never got a message,
+  deleted after). The api answered `GET /health` 200 `{"status":"ok"}`; a message through it (202)
+  was received from SQS by the worker entry's `replyToMessage` and `titleChat`, which logged
+  "reply failed LlmError" and "title skipped", as `ANTHROPIC_API_KEY` was a placeholder and
+  `HTTPS_PROXY` a closed local port, so no request left the machine; the web served the page and
+  a save of the panel's text reached `/client.js` after 0.17 s, `/reload` sending
+  `retry: 250` then `data: built`. Not run: the page's reload in a browser. Found on the way: the
+  floci CA must be in the process's real environment, as with it only in `--env-file` Postgres
+  refused "self signed certificate in certificate chain"; `make lint` refused
+  `@app-template/kernel/postgres` in `runtime/`, which L8.48 admits (its `Decision:`). Two
+  commit bodies say more than their runs: L8.49's "bun --watch starts it again on the next save",
+  which a probe (`bun --watch` of a script that exits 1, then a save) refutes, as `bun --watch`
+  exits with its script; L8.51's "2 of 3 runs", where the loop after an edit failed 1 of 3, two
+  earlier runs failing the same way. `make check` green after each round, unit 332 of 332 at the
+  end, e2e 87 of 87.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -1898,3 +1916,19 @@ Settled by the owner on 2026-11-29, during L1:
   destroys, and a tree named `<name>-preview` gets the stage of tree `<name>`'s preview, each in
   its own tree's `.alchemy/` state (L8's review of L8.39-L8.40, hunt, `claimed`); refuse a stage
   ending in `-preview` in `StagePolicy` — `kernel/config/config-stage.ts:20` — open
+- A dev process that exits ends its `bun --watch` too (a probe: `bun --watch` of a script that
+  exits 1 reran nothing on the next save), so the worker entry, which ends when a receive fails,
+  stays down until `make dev` runs again, as the Knowledge's "mode 1 waits for the next
+  `make dev`" (piece 8) — `runtime/dev/worker.dev.ts:16` — open
+- The dev entries read their settings (`CORS_ORIGIN`, `LOG_LEVEL`, `LLM_*`) from the environment,
+  not from `ApiSettings` and `WorkerSettings`, which sit in the Lambdas' files; piece 8 passes
+  them to each `Command.Dev`, from one place both read — `runtime/dev/api.dev.ts:20` — open
+- A failed client build logs only "AggregateError: Bundle failed", not Bun's message for the
+  line; `Bun.build({ throw: false })` returns its `logs` — `packages/bundle/bundle.client.ts:4` —
+  open
+- The web's dev process rebuilds its client on a save under `apps/web` alone, so a save in
+  `packages/ui`, which the client imports, rebuilds nothing until the process restarts —
+  `runtime/dev/web.dev.ts:15` — open
+- Three processes of the deleted tree `web-dev-watch-client` (nested in this tree before
+  2026-12-02) still run, `bun --env-file=.env runtime/dev/web-dev.ts` and two `vite` (PIDs 43907,
+  46416, 49166 on 2026-12-02), their folder gone; not this session's, so left to the owner — open
