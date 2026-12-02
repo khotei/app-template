@@ -30,7 +30,10 @@ export class StageService extends Context.Service<
     readonly resolve: (
       flag: Option.Option<string>,
     ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
-    /** Repairs a tree's stage on floci, then deploys and watches it; refuses `prod` and `pr-<n>`. */
+    /**
+     * Repairs a tree's stage on floci, then deploys and watches it, the apps as processes;
+     * refuses `prod` and `pr-<n>`.
+     */
     readonly dev: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
     /**
      * Repairs the preview stage of `stage`, a tree's, on floci, then deploys and watches it;
@@ -71,7 +74,7 @@ export class StageService extends Context.Service<
     )
 
     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
-      Effect.forEach(commands, ({ args, stage }) => alchemy.run(args, stage), { discard: true })
+      Effect.forEach(commands, alchemy.run, { discard: true })
 
     const dev = Effect.fn('StageService.dev')(function* (stage: string) {
       yield* StagePolicy.ensureKind(stage, 'dev')

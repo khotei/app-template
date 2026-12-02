@@ -38,6 +38,16 @@ export const queueUrl = (queue: string) => Config.String(`${Str.constantCase(que
  */
 export const treeStage = Config.option(Config.String('STAGE'))
 
+/**
+ * How the app stack runs the apps: `lambdas`, as a deploy does, or `processes`, each app a
+ * `bun --watch` process on this machine, which `make dev` asks for; the stage's name alone cannot
+ * tell them apart, as `make dev` and `make preview` both run a tree's stage on floci.
+ */
+export const appCompute = Config.Literals(['lambdas', 'processes'], 'APP_COMPUTE').pipe(
+  Config.withDefault('lambdas'),
+)
+export type AppCompute = Config.Success<typeof appCompute>
+
 /** The port a process's HTTP server listens on, which `make dev` gives each app's. */
 export const httpPort = Config.Port('PORT')
 
