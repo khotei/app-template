@@ -1073,6 +1073,26 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `Decision:`, and its body not naming the generated client's new `description: "<No Content>"`
   on `chats.delete`'s `204` (`apps/web/shared/api.generated.ts:286`, written by the generator,
   read by nothing), as the history is not rewritten (rules, judgement; intent).
+- [N:ai] Piece 2 (L8.6): `make check` green, unit 281 of 281, e2e 86 of 86; `make dev` on this
+  tree's stage planned "4 to update", no replace or delete; headless Chrome's dumped DOM held
+  `<p class="health health--ok">API status: ok</p>`. Its review (`43044f8ed0..376cc77d5e`,
+  intent, hunt, rules): fixed the panel's `onDefect` branch, which showed the network text for
+  any defect and never runs, as the query cache stores typed failures alone (L8.7, intent, hunt,
+  rules); the page test's widened assertion and its title (L8.8, intent); roadmap entry 7 still
+  planning the web on React (L8.10, intent); the Map's `todo` (L8.11, intent). Found in the fix
+  pass: the server renders a `{ server: false }` panel's view from its `init`, not the fallback,
+  as `apps/CLAUDE.md` and the panel's doc said (L8.9, a probe of `renderToHtml`). Later: a fetch
+  defect leaving "checking…" for good, `GET /` answering 200 on a failed root (hunt). Rejected:
+  `renderPage`'s doc listing three parts, as the api's address, the state and the script are what
+  the document adds to `rendered`, which neither the name nor the types say (rules, judgement);
+  `HealthPanelNoDeps`, as the suffix names what sets it apart from `HealthPanel` beside it, its
+  layer not yet provided (rules, judgement); one shared "checking" node, as the panel's
+  `onInitial` renders before any answer and the fallback after a failure (L8.9), two parts the
+  Later line on the fallback's text will split (rules, design, speculative); the state test's
+  `"~query":{}`, as the state the browser hydrates from is what that test asserts, and checking
+  that no `ApiClient` call ran needs a fake of it (rules, test note). After L8.7, `make dev` and
+  headless Chrome showed "API status: ok" again; `make check` green after each round, unit 281 of
+  281, e2e 86 of 86.
 
 ### Pieces
 
@@ -1722,3 +1742,13 @@ Settled by the owner on 2026-11-29, during L1:
   default export, so that queue's messages meet the other queue's handlers and fail to decode
   (L7 piece 5's review, hunt, `claimed`); `main` derived from what the class is, not passed beside
   it — `runtime/functions/worker/worker.init.ts:54-58` — open
+- A defect in the panel's browser fetch (a bug in the generated client, `ApiClient.layer` dying
+  while it builds) fails the panel, which then shows `WebPage`'s fallback, "API status:
+  checking…", with no `health--down` class, for the rest of the page's life; only the browser's
+  console logs it (L8 piece 2's review, hunt, `claimed` from effect 4.2.0's `src/ui/Query.ts:5853`
+  and `internal/kernel.ts:581`; it held before L8.6 too); a fallback that says the check failed —
+  `apps/web/app/web-page.ts:25` — open
+- `GET /` reads `rendered.html` and `rendered.state` and ignores `rendered.model`, `undefined`
+  when the root failed: a defect in `WebPage`'s `init` or `view` answers 200 with an empty
+  `<main id="root">`, logged only by `effect/ui`'s `Effect.logError` (L8 piece 2's review, hunt,
+  `claimed`); a 500 when `rendered.model` is `undefined` — `apps/web/layer.ts:19` — open
