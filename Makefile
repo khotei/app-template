@@ -44,7 +44,7 @@ worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, t
 # stage: both on a terminal only, else it fails. YES counts only on make's command line, as STAGE
 # does: one exported in the shell would destroy a stage unasked.
 worktree-remove: ## Destroy a worktree's stage, remove it and its symlink, keep its branch: DIR=<path> [YES=1]
-	@$(SCRIPTS) remove-worktree $(if $(DIR),--dir $(DIR)) \
+	@$(SCRIPTS) remove-worktree $(if $(DIR),--dir "$(DIR)") \
 		$(if $(filter command line,$(origin YES)),$(if $(YES),--yes))
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
