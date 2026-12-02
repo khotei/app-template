@@ -20,4 +20,4 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
   in the handler behind `--yes` that fails without a TTY. Never a bare `Prompt.run`, which answers
   its default without a TTY, and never `--wizard` from Make, which exits 0 without one.
 - **A test runs the command through `Command.runWith`,** doubling only the spawner
-  (`recordSpawner`) and the file system, so no test runs Alchemy.
+  (`recordSpawner`), the terminal and the file system, so no test runs Alchemy, git or docker.

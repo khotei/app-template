@@ -3,38 +3,45 @@ import { ChildProcessSpawner } from 'effect/process'
 
 /**
  * A spawner that runs nothing: it records each command's argv, in order, after the variables it
- * sets as a shell line writes them (`STAGE=<stage>`), and ends every child with `exitCode`.
+ * sets as a shell line writes them (`STAGE=<stage>`), prints on its stdout what `stdout` holds
+ * under its argv joined by spaces (nothing when it holds none), and ends every child with
+ * `exitCode`.
  */
-export const recordSpawner = Effect.fnUntraced(function* (exitCode = 0) {
+export const recordSpawner = Effect.fnUntraced(function* (
+  exitCode = 0,
+  stdout: Readonly<Record<string, string>> = {},
+) {
   const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([])
 
-  const spawn: ChildProcessSpawner.ChildProcessSpawner['Service']['spawn'] = (command) =>
-    command._tag === 'StandardCommand'
-      ? Ref.update(calls, (argv) => [
-          ...argv,
-          [
-            ...Object.entries(command.options.env ?? {}).map(([name, value]) => `${name}=${value}`),
-            command.command,
-            ...command.args.map(String),
-          ],
-        ]).pipe(
-          Effect.as(
-            ChildProcessSpawner.makeHandle({
-              pid: ChildProcessSpawner.ProcessId(1),
-              exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
-              isRunning: Effect.succeed(false),
-              kill: () => Effect.void,
-              stdin: Sink.drain,
-              stdout: Stream.empty,
-              stderr: Stream.empty,
-              all: Stream.empty,
-              getInputFd: () => Sink.drain,
-              getOutputFd: () => Stream.empty,
-              unref: Effect.succeed(Effect.void),
-            }),
-          ),
-        )
-      : Effect.die('a piped command')
+  const spawn: ChildProcessSpawner.ChildProcessSpawner['Service']['spawn'] = (command) => {
+    if (command._tag !== 'StandardCommand') return Effect.die('a piped command')
+    const argv = [command.command, ...command.args.map(String)]
+    const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
+
+    return Ref.update(calls, (recorded) => [
+      ...recorded,
+      [
+        ...Object.entries(command.options.env ?? {}).map(([name, value]) => `${name}=${value}`),
+        ...argv,
+      ],
+    ]).pipe(
+      Effect.as(
+        ChildProcessSpawner.makeHandle({
+          pid: ChildProcessSpawner.ProcessId(1),
+          exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+          isRunning: Effect.succeed(false),
+          kill: () => Effect.void,
+          stdin: Sink.drain,
+          stdout: printed,
+          stderr: Stream.empty,
+          all: printed,
+          getInputFd: () => Sink.drain,
+          getOutputFd: () => Stream.empty,
+          unref: Effect.succeed(Effect.void),
+        }),
+      ),
+    )
+  }
 
   return {
     calls: Ref.get(calls),

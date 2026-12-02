@@ -40,9 +40,10 @@ reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
 	@sh .claude/skills/lab/worktree.sh "$$NAME" "$$KEEP" "$(APP_NAME)"
 
-# Run from the main tree; it asks before it destroys the worktree's stage.
-worktree-remove: ## Destroy a worktree's stage, remove it and its symlink, keep its branch: DIR=<path>
-	@sh .claude/skills/lab/worktree-remove.sh "$(DIR)"
+# Without DIR it offers a pick of the worktrees, and without YES it asks before it destroys the
+# stage: both on a terminal only, else it fails.
+worktree-remove: ## Destroy a worktree's stage, remove it and its symlink, keep its branch: DIR=<path> [YES=1]
+	@$(SCRIPTS) remove-worktree $(if $(DIR),--dir $(DIR)) $(if $(YES),--yes)
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
