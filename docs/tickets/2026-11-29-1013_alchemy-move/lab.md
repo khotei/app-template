@@ -1022,6 +1022,21 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   web into that loop would lose the plugin's hooks, as functions in props serialize to `null` on
   the way to the sidecar (`packages/alchemy/src/Local/RpcSerialization.ts:353-354`). The draft's
   repro is not run on Alchemy alone; L5.52's run in this repo is the one on record.
+- [A:ai] Owner, 2026-12-02, replacing option A above: "we need that watch (dev mode) works same
+  as on during simple workflow of development"; then "yes, we should support worktrees+parallel
+  e2e. So for dev we should span api web workers in Command.Dev without span lambdas. But for
+  deploy it should run them inside lambdas. api,web WebFunction, workers in Lambda. In same time
+  we should remain option to do dev with all lambdas to test prod on local. maybe we could remain
+  stages in CLI scripts prod,pr -> deploy local,hash -> dev with Command.Dev." The api is a
+  `WebFunction` too (`runtime/functions/api.function.ts:67`), so only the workers had a dev watch.
+  Probes on throwaway worktrees, each re-run by a second agent: today a save of the api or the
+  web's server shows after 12-17 s (the whole stack reruns) and one of the client-only entry
+  never; a dev watch patched into `WebFunction` brings the client to 1.6-2.8 s, the server stays
+  ~12 s; the apps as `bun --watch` processes under Alchemy's `Command.Dev`, whose `env` took the
+  stack's outputs, show a save in 1.2-1.6 s, the page reloading itself. Upstream already holds
+  the issue (#3427) and a PR for a `WebFunction` dev watch (#3516, open), so the draft
+  `research/upstream/webfunction-dev-rebuild.md` is not filed. The design (how the shape is
+  picked, ports per tree, the production shape on floci) waits on a research run.
 
 ### Pieces
 
@@ -1449,7 +1464,8 @@ Settled by the owner on 2026-11-29, during L1:
   makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
   `claimed`); a dev rebuild of a `WebFunction` that honours a plugin's `this.addWatchFile`, asked
   of Alchemy by the draft `research/upstream/webfunction-dev-rebuild.md` (the owner's option A,
-  L8.22); until then, restart `make dev` — `runtime/functions/web.function.ts:32-52` — open: from
+  L8.22), which upstream's issue #3427 and open PR #3516 already cover, so it is not filed; the
+  owner's later word moves dev to `Command.Dev` processes (L8's Notes); until then, restart `make dev` — `runtime/functions/web.function.ts:32-52` — open: from
   the root an edit of `apps/web/app/main.ts` logged no reload in 30 s, while one of
   `apps/api/health/health.handler.ts` reloaded the api and the web (2026-12-01, L5.52); Alchemy's
   Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:196-201`)
