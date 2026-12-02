@@ -26,18 +26,16 @@ const respond = (request: Request) =>
   )
 
 describe('WebApp', () => {
-  it.effect(
-    'renders the health panel as checking, with the state it hydrates from and the script',
-    () =>
-      Effect.gen(function* () {
-        const response = yield* respond(new Request('http://web.test/'))
-        const html = yield* Effect.promise(() => response.text())
+  it.effect('renders the health panel as checking, with the script that hydrates it', () =>
+    Effect.gen(function* () {
+      const response = yield* respond(new Request('http://web.test/'))
+      const html = yield* Effect.promise(() => response.text())
 
-        assert.strictEqual(response.status, 200)
-        assert.match(response.headers.get('content-type') ?? '', /^text\/html/)
-        assert.include(html, 'API status: checking…')
-        assert.include(html, '<script type="module" src="/client.js"></script>')
-      }),
+      assert.strictEqual(response.status, 200)
+      assert.match(response.headers.get('content-type') ?? '', /^text\/html/)
+      assert.include(html, '<p class="health">API status: checking…</p>')
+      assert.include(html, '<script type="module" src="/client.js"></script>')
+    }),
   )
 
   it.effect('asks the api nothing on the server, leaving the health check to the browser', () =>
