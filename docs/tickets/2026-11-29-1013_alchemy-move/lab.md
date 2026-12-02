@@ -1062,6 +1062,17 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   workaround, and adds about seven AWS resources a stage). The client bundle is typed by a real
   module the plugin fills, `web-client-bundle.ts`, not a `.d.ts`; the `__ALCHEMY_RUNTIME__`
   branch goes with it.
+- [N:ai] Piece 1 (L8.2): `make check` green, unit 280 of 280, e2e 86 of 86; `make dev` on this
+  tree's stage planned "5 to update, 1 binding changes", no replace or delete; `/health` answered
+  `{"status":"ok"}` with the CORS header and the web's page 200. Its review
+  (`4997c0eb48..639c6b6eb1`, intent, hunt, rules; hunt found no bug): fixed the transaction
+  decision's Sources citing effect 4.1.5's `SqlClient.ts` (L8.3, intent, hunt, rules) and the Jose
+  entry's "catalog's `4.1.5`" (L8.4, intent, rules). Rejected: L8.2 lacking `Refs:`, as its
+  message ends with `Refs: docs/tickets/2026-11-29-1013_alchemy-move/` (`git log -1 639c6b6eb1`)
+  (rules, hard); L8.2 keeping `@effect/tsgo` at 0.73.2 and its two fixes in prose without a
+  `Decision:`, and its body not naming the generated client's new `description: "<No Content>"`
+  on `chats.delete`'s `204` (`apps/web/shared/api.generated.ts:286`, written by the generator,
+  read by nothing), as the history is not rewritten (rules, judgement; intent).
 
 ### Pieces
 
