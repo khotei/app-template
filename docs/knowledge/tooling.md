@@ -89,7 +89,7 @@ Which suite runs where:
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's queue workers (`queueWorkers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
-| task layer | `scripts/__tests__/` | memory only: each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
@@ -179,12 +179,14 @@ branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktre
 its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 `make worktree-remove DIR=<path>`, run from the main tree, removes one: it asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
-deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` confirms without
-asking, as an agent or CI must, and without `DIR` it offers a pick of `git worktree list`; both
-prompts need a terminal, and without one the command fails instead. Before the reset it refuses
-a tree `git worktree remove` would keep (the main tree, uncommitted work), and a worktree whose
+deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command
+line confirms without asking, as an agent or CI must (one from the shell's environment does not),
+and without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and
+without one the command fails instead. Before the reset it refuses a tree `git worktree remove`
+would keep (the main tree, uncommitted work), stops where git fails, and refuses a worktree whose
 floci image, its installed Alchemy's default, differs from the running `alchemy-floci`'s, as its
-reset would recreate the shared container and empty every tree's stage.
+reset would recreate the shared container and empty every tree's stage; a worktree with no
+Alchemy installed has no image to compare.
 
 ## Environment
 
