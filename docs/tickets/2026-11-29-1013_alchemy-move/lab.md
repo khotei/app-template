@@ -1094,6 +1094,19 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   that no `ApiClient` call ran needs a fake of it (rules, test note). After L8.7, `make dev` and
   headless Chrome showed "API status: ok" again; `make check` green after each round, unit 281 of
   281, e2e 86 of 86.
+- [N:ai] Piece 3 (L8.13): `make dev` on this tree's stage planned "1 to update" (`web`);
+  `GET /client.js` answered 200, `text/javascript`, 432222 bytes, the same
+  bytes as before (`cmp`); headless Chrome's dumped DOM held "API status: ok". Its review
+  (`7759f3d4fa..8136654dbb`, intent, hunt, rules): fixed L7's note still asking whether
+  `web-client-bundle.d.ts` can go (L8.14, intent, rules). Later: the plugin spelling the module's
+  path a second time, so a move that updates only the import serves an empty client bundle
+  without a word (intent, hunt, rules). Rejected: the same miss through a symlinked tree path or
+  a query suffix, as a probe that bundled `web.function.ts` through a symlink to this tree (the
+  plugin's own `Bundle.build`) handed `load` the id
+  `/Users/v/lab/app-template/.claude/worktrees/alchemy-move/runtime/functions/web-client-bundle.ts`,
+  the path Bun's `import.meta.url` gave the same file, and the import carries no query (intent,
+  hunt, `claimed`); L8.13's `Decision:` not naming that miss, as the history is not rewritten
+  (intent). `make check` green after each round, unit 281 of 281, e2e 86 of 86.
 
 ### Pieces
 
@@ -1753,3 +1766,10 @@ Settled by the owner on 2026-11-29, during L1:
   when the root failed: a defect in `WebPage`'s `init` or `view` answers 200 with an empty
   `<main id="root">`, logged only by `effect/ui`'s `Effect.logError` (L8 piece 2's review, hunt,
   `claimed`); a 500 when `rendered.model` is `undefined` — `apps/web/layer.ts:19` — open
+- The web Lambda's build plugin names `web-client-bundle.ts` a second time, as a URL beside the
+  import `#runtime/functions/web-client-bundle` that tsc does not check: a move or rename that
+  updates only the import makes `load` miss, the Lambda bundles the file's own `''`, and
+  `GET /client.js` answers 200 with an empty body, so the page never hydrates and nothing reports
+  it (L8 piece 3's review, intent, hunt, rules, `claimed`; before L8.13 the unresolved virtual id
+  failed loudly); one spelling of the path, or the build failing when `load` never matched —
+  `runtime/functions/web.function.ts:18` — open
