@@ -1,6 +1,9 @@
 import { Schema } from 'effect'
 
-/** What a stage runs: `deploy`, to AWS, or `dev`, on floci. */
+/**
+ * What a stage runs: `deploy`, to AWS, or `dev`, on floci, the kind `dev`, `preview` and `reset`
+ * take.
+ */
 export const StageKind = Schema.Literals(['deploy', 'dev'])
 export type StageKind = typeof StageKind.Type
 

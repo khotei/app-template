@@ -42,8 +42,11 @@ export class StageService extends Context.Service<
       stage: string,
       options: { readonly yes: boolean },
     ) => Effect.Effect<void, StageKindError | ProgramError>
-    /** Destroys the tree's stage, its dev stack then the e2e run's database, then its preview's. */
-    readonly reset: (stage: string) => Effect.Effect<void, ProgramError>
+    /**
+     * Destroys a tree's stage, its dev stack then the e2e run's database, then its preview's;
+     * refuses `prod` and `pr-<n>`.
+     */
+    readonly reset: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
     /**
      * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
      * themselves (their `globalSetup`), reading the stage from `STAGE`.
@@ -88,9 +91,10 @@ export class StageService extends Context.Service<
       yield* runAll(StageCommand.buildDeploy(stage, { yes }))
     })
 
-    const reset = Effect.fn('StageService.reset')((stage: string) =>
-      runAll(StageCommand.buildReset(stage)),
-    )
+    const reset = Effect.fn('StageService.reset')(function* (stage: string) {
+      yield* StagePolicy.ensureKind(stage, 'dev')
+      yield* runAll(StageCommand.buildReset(stage))
+    })
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
       yield* runAll(StageCommand.buildRepairE2e(stage))

@@ -12,9 +12,9 @@ export class StageMissingError extends Data.TaggedError('StageMissingError') {
 /** How to fix a stage of another kind than a command's, by the kind the command takes. */
 const refusalByKind = {
   deploy: (stage) =>
-    `${stage} is a tree's stage, which make dev and make preview run on floci: make deploy takes STAGE=prod or STAGE=pr-<n>.`,
+    `${stage} is a tree's stage, which make dev, make preview and make reset run on floci: make deploy takes STAGE=prod or STAGE=pr-<n>.`,
   dev: (stage) =>
-    `${stage} deploys to AWS, which make deploy runs: make dev and make preview take a tree's stage.`,
+    `${stage} deploys to AWS, which make deploy runs: make dev, make preview and make reset take a tree's stage.`,
 } as const satisfies Record<StageKind, (stage: string) => string>
 
 /** `stage` is of another kind than `kind`, the one the command runs. */

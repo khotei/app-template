@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer, Runtime } from 'effect'
-import { Command } from 'effect/cli'
+import { CliError, Command } from 'effect/cli'
 
 import { ChildExitError } from '#scripts/scripts-program.service'
 import { reset } from '#scripts/stage/reset.command'
+import { StageKindError } from '#scripts/stage/stage.model'
 import { StageService } from '#scripts/stage/stage.service'
-import { layerCliTest, layerDotEnvTest } from '#testing/cli.test-layer'
+import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 /** Runs `reset` with `argv` over the real services, each over the leaves a case provides. */
@@ -48,6 +49,23 @@ describe('reset', () => {
       const [destroyApp] = yield* spawner.calls
       assert.strictEqual(destroyApp?.at(-1), '--stage=-h')
     }),
+  )
+
+  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
+    'refuses $stage, naming make deploy, and destroys nothing',
+    ({ stage }) =>
+      Effect.gen(function* () {
+        const spawner = yield* recordSpawner()
+
+        const error = yield* runCli(['-s', stage]).pipe(
+          Effect.provide(Layer.merge(spawner.layer, layerCliTest(NoDotEnvTest))),
+          Effect.flip,
+        )
+
+        assert.instanceOf(error, StageKindError)
+        assert.include(CliError.getUserMessage(error), 'make deploy')
+        assert.deepStrictEqual(yield* spawner.calls, [])
+      }),
   )
 
   it.effect("ends with a failed destroy's exit code and destroys nothing after it", () =>
