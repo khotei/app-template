@@ -882,6 +882,21 @@ run under bun 1.4.5 and `effect@4.1.5`
   out" is the invariant that keeps `--yes` out of `make dev`, which no code shows; the prompt
   bullet's `--yes` read as a confirm in the handler, as the `run --yes` bullet right below it
   names the one flag that passes it on.
+- [N:ai] Piece 6 (L6.36): `bun --bun vitest run --project unit scripts/__tests__/` passed 33 of
+  33, `create-worktree`'s refusal case seen red with its check disabled; the second `[D:ai]` above
+  is done. Its review (`09b1b68e90..bdd2ac3329`): fixed a stage that reads as a flag, `-h`,
+  `--help` or `--version`, which Alchemy's parser took as its own help or version flag, so
+  `reset` destroyed nothing and exited 0 and `remove-worktree` then removed the tree, leaving its
+  stage in floci (L6.37, hunt, `shown`: `alchemy plan --stage -h` exited 0; `test-e2e`'s case,
+  `claimed`, ends at its repair's failure the same way); `runAlchemy` now passes one
+  `--stage=<stage>` token, and `alchemy plan -c runtime/app.stack.ts --stage=<v>` exited 1 for
+  `-h`, `--help`, `--version`, `Bad name` and an empty value, the first with "Invalid value for
+  flag --stage"; reset's new case failed first. The same run backs L6.36's body's "Alchemy's CLI
+  refuses a bad name itself" (rules, `hard`), now shown in L6.37's body, as a commit is never
+  amended. `make check` green after. Later: none. Rejected: `architecture.md:201`'s "whose name
+  Alchemy checks" and `resolveStage`'s doc (rules, judgement), as the run above shows Alchemy
+  checks it; `StageInvalidError` in `create-worktree.command.ts` (rules, none), as it is that
+  handler's refusal, beside `WorktreeNameTakenError` and `WorktreeEnvMissingError`.
 
 ### Pieces
 
