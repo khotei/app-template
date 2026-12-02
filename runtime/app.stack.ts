@@ -1,10 +1,20 @@
 import * as AWS from '@alchemy.run/aws'
+import type { Credentials } from '@distilled.cloud/aws/Credentials'
+import type { Region } from '@distilled.cloud/aws/Region'
 import * as Alchemy from 'alchemy'
+import type * as Command from 'alchemy/Command'
+import type { Provider } from 'alchemy/Provider'
 import { Stage } from 'alchemy/Stage'
-import { Effect, Layer, Record } from 'effect'
+import { type Config, Effect, Layer, Record } from 'effect'
+import type { HttpClient } from 'effect/http'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import { AlchemyStage, appCompute, type StageKind } from '@app-template/kernel/config'
+import {
+  AlchemyStage,
+  type AppCompute,
+  appCompute,
+  type StageKind,
+} from '@app-template/kernel/config'
 
 import ApiFunction, { ApiSettings } from '#runtime/functions/api.function'
 import WebFunction from '#runtime/functions/web.function'
@@ -49,13 +59,21 @@ const AppFunctions = Effect.gen(function* () {
 })
 
 /**
- * How the stack runs the apps, by the compute `make` asks for; a compute without a row fails
- * typecheck where the stack indexes the table.
+ * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, and the AWS
+ * client the processes read the database's secret with when the stack plans.
  */
+type AppsServices =
+  | AWS.Providers
+  | Provider<Command.Dev>
+  | Credentials
+  | Region
+  | HttpClient.HttpClient
+
+/** How the stack runs the apps, by the compute `make` asks for. */
 const appsByCompute = {
   lambdas: AppFunctions,
   processes: AppProcesses,
-} as const
+} as const satisfies Record<AppCompute, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
 
 export default Alchemy.Stack(
   ResourceName.project,
