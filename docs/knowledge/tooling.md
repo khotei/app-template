@@ -146,8 +146,11 @@ Which suite runs where:
 
 ## Run and debug
 
-- **One command.** `make dev` deploys the tree's dev stack into floci, the api and the web each as
-  a Lambda `WebFunction` and the worker as a Lambda per queue, and watches; Ctrl-C stops the watch.
+- **One command.** `make dev` runs the scripts' `run` on the tree's stage: it deploys the tree's
+  dev stack into floci, the api and the web each as a Lambda `WebFunction` and the worker as a
+  Lambda per queue, and watches; Ctrl-C stops the watch. `make dev STAGE=<name>` runs another
+  stage: `prod` and a pull request's `pr-<n>` run `alchemy deploy` to AWS instead, which CI runs
+  ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
@@ -165,7 +168,8 @@ Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree na
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
 api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
-in the tree's `.env`, which `make` passes as `--stage`; `make setup` writes the main tree's. A
+in the tree's `.env`, which `make` passes as `--stage` and the scripts' `run` reads itself, a
+`STAGE=<name>` on make's command line winning; `make setup` writes the main tree's. A
 worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's

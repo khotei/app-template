@@ -10,7 +10,8 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
 # The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
 # make worktree write into .env; every stack of the tree deploys to it, each under its own name.
-# Without it, Alchemy names the stage.
+# reset and test-e2e pass it from here, and without it Alchemy names the stage; dev's `run` reads
+# it from .env itself and fails without it.
 APP_NAME = app-template
 STAGE := $(shell sed -n 's/^STAGE="\{0,1\}\([^"]*\)"\{0,1\}$$/\1/p' .env 2>/dev/null)
 STAGE_FLAG = $(if $(STAGE),--stage $(STAGE))
@@ -78,11 +79,12 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # of any file the stack imports under it, apps/ included.
 ALCHEMY = bun --bun deployment/node_modules/.bin/alchemy
 
-# A floci restart loses every resource the state still holds; the repair recreates them before
-# the deploy, until Alchemy's PR 2822 ships.
-dev: ## Deploy the dev stack, the api's, the web's and the worker's Lambdas included, into floci; watch it
-	$(ALCHEMY) drift --repair -c deployment/alchemy.run.ts $(STAGE_FLAG) && \
-		$(ALCHEMY) dev -c deployment/alchemy.run.ts $(STAGE_FLAG)
+# The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
+SCRIPTS = bun scripts/main.ts
+
+# `run` reads the tree's stage from .env itself; a STAGE given on make's command line wins.
+dev: ## Run the tree's stage, or STAGE=<name>: a tree's deploys into floci and watches; prod and pr-<n> deploy to AWS
+	$(SCRIPTS) run $(if $(filter command line,$(origin STAGE)),-s $(STAGE))
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 
