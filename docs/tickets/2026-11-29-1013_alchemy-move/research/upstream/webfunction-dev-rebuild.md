@@ -35,6 +35,10 @@ bundle, so a save of the client's code never reaches the page under `alchemy dev
 
 ## Repro
 
+Not run as written. The run on record is our app's: under `alchemy dev` on floci, a save of the
+client's entry logged no reload in 30 s, while a save of an api handler reloaded the api and the
+web.
+
 1. A stack with one `WebFunction` whose `build.input.plugins` holds a plugin that resolves
    `virtual:client` and, in `load`, reads `client.ts` from disk (by `Bundle.build`, or plain
    `fs.readFile`) and returns `export default <its text as a string>`; the handler answers
