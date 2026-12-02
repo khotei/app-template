@@ -1,3 +1,4 @@
+import * as AWS from '@alchemy.run/aws'
 import * as Http from 'alchemy/Http'
 import { Duration, Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
@@ -12,7 +13,7 @@ import { ChatQueuesFromBindings } from '#runtime/queue.resource'
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
  * wait for a database that wakes.
  */
-export const apiFunctionProps = {
+const apiFunctionProps = {
   authType: 'ApplicationManaged',
   timeout: Duration.seconds(60),
   env: databaseCaEnv,
@@ -42,8 +43,15 @@ const ApiLive = ApiApp.pipe(
  * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
  * environment on its scope, served as one `fetch`.
  */
-export const apiInit = Effect.gen(function* () {
+const apiInit = Effect.gen(function* () {
   const routes = yield* HttpRouter.toHttpEffect(ApiLive)
   // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
   return { fetch: HttpMiddleware.logger(routes) }
 })
+
+/** The Lambda that serves the api's routes on its URL. */
+export default class ApiFunction extends AWS.Lambda.WebFunction<ApiFunction>()(
+  'api',
+  { main: import.meta.url, ...apiFunctionProps },
+  apiInit,
+) {}

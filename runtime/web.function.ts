@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import type * as AWS from '@alchemy.run/aws'
+import * as AWS from '@alchemy.run/aws'
 import * as Bundle from 'alchemy/Bundle'
 import { Effect, Layer } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
@@ -15,13 +15,13 @@ type BundlePlugin = Extract<
 /** The module the web Lambda's bundle imports the client bundle from; no file holds it. */
 const clientBundleModule = 'virtual:web-client-bundle'
 
-const clientEntry = fileURLToPath(new URL('../../apps/web/app/main.ts', import.meta.url))
+const clientEntry = fileURLToPath(new URL('../apps/web/app/main.ts', import.meta.url))
 
 /**
  * Builds the browser's bundle of the web's client while the deploy bundles the web Lambda, as
  * the default export of `virtual:web-client-bundle`: the Lambda serves it from memory.
  */
-export const clientBundlePlugin: BundlePlugin = {
+const clientBundlePlugin: BundlePlugin = {
   name: 'app-template:web-client-bundle',
   resolveId: (id) => (id === clientBundleModule ? id : null),
   load: async (id) => {
@@ -53,8 +53,22 @@ const ClientBundleFromBuild = Layer.effect(
 const WebLive = WebApp.pipe(Layer.provide(ClientBundleFromBuild))
 
 /** The init of the web's Lambda: its routes, built once per environment, served as one `fetch`. */
-export const webInit = Effect.gen(function* () {
+const webInit = Effect.gen(function* () {
   const routes = yield* HttpRouter.toHttpEffect(WebLive)
   // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
   return { fetch: HttpMiddleware.logger(routes) }
 })
+
+/**
+ * The Lambda that serves the web's page and its client bundle; the stack binds the api's URL into
+ * its environment as `API_URL`, so its bundle holds nothing of the api.
+ */
+export default class WebFunction extends AWS.Lambda.WebFunction<WebFunction>()(
+  'web',
+  {
+    main: import.meta.url,
+    authType: 'ApplicationManaged',
+    build: { plugins: [clientBundlePlugin] },
+  },
+  webInit,
+) {}

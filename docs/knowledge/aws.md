@@ -21,13 +21,13 @@ outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` again
 runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
 (`runtime/database.resource.ts`). The worker runs in floci as a Lambda per queue
-(`runtime/worker/<queue>/main.ts`), which floci starts in a container on the
+(`runtime/worker/<queue>.function.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
-api runs in floci as a Lambda `WebFunction` (`runtime/api/main.ts`) on its own URL, the
+api runs in floci as a Lambda `WebFunction` (`runtime/api.function.ts`) on its own URL, the
 stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
 on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
 (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
-The web runs in floci as a Lambda `WebFunction` too (`runtime/web/main.ts`), the stack's output
+The web runs in floci as a Lambda `WebFunction` too (`runtime/web.function.ts`), the stack's output
 `webUrl`: it renders the page, which names the api's URL, and serves the client's bundle, built
 into its own bundle at deploy. The stack binds the api's URL into the web's environment as
 `API_URL` (`web.bind`), so the web's file imports nothing of the api and its bundle holds none of
@@ -141,7 +141,7 @@ gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`)
 queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **SQS invokes the worker.** Each queue has its Lambda, whose init (`createWorkerInit` in
-  `runtime/worker/worker.runtime.ts`) builds the worker's services once per environment and
+  `runtime/worker/worker.init.ts`) builds the worker's services once per environment and
   subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
   source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
   timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda
