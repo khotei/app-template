@@ -21,15 +21,21 @@ export const yes = Flag.Boolean('yes').pipe(
   Flag.withDescription('Confirm without asking, as Make and CI must. Default: ask on a terminal'),
 )
 
-/**
- * Asks `question` on a terminal unless `--yes` confirmed it, failing when it is refused or when
- * there is no terminal to ask: a bare `Prompt.run` answers its default without one.
- */
-export const confirmOrFail = Effect.fnUntraced(function* (question: string, confirmed: boolean) {
-  if (confirmed) return
-  const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities
-  if (!canPrompt) return yield* new ConfirmationRequiredError({ question })
+/** The confirmation of a command's destructive step. */
+export class Confirmation {
+  /**
+   * Asks `question` on a terminal unless `--yes` `confirmed` it, failing when it is refused or
+   * when there is no terminal to ask: a bare `Prompt.run` answers its default without one.
+   */
+  static readonly ask = Effect.fnUntraced(function* (
+    question: string,
+    { confirmed }: { readonly confirmed: boolean },
+  ) {
+    if (confirmed) return
+    const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities
+    if (!canPrompt) return yield* new ConfirmationRequiredError({ question })
 
-  const answer = yield* Prompt.run(Prompt.Confirm({ message: question, initial: false }))
-  if (!answer) return yield* new ConfirmationRefusedError()
-})
+    const answer = yield* Prompt.run(Prompt.Confirm({ message: question, initial: false }))
+    if (!answer) return yield* new ConfirmationRefusedError()
+  })
+}

@@ -3,13 +3,13 @@ import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
-import { ProgramService } from '#scripts/scripts-program.service'
 import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import {
   StageInvalidError,
   WorktreeEnvMissingError,
   WorktreeNameTakenError,
 } from '#scripts/worktree/worktree.model'
+import { WorktreeService } from '#scripts/worktree/worktree.service'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
@@ -17,7 +17,7 @@ import { layerTerminalTest } from '#testing/terminal.test-fake'
 /** Runs `createWorktree` with `argv` over the real services, each over the leaves a case provides. */
 const runCli = (argv: ReadonlyArray<string>) =>
   Command.runWith(createWorktree, { version: '0.0.0' })(argv).pipe(
-    Effect.provide(ProgramService.layer),
+    Effect.provide(WorktreeService.layer),
   )
 
 /**

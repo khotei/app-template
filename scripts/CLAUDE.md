@@ -6,6 +6,11 @@ of what it acts on (`stage/`, `worktree/`), its tests mirrored under `__tests__/
 the one entry: a target maps its variables to flags and leaves an empty one out. Decision:
 [Scripts as one CLI](../docs/knowledge/decisions.md#scripts-as-one-cli).
 
+- **A command reads its flags, calls a service and reports**, as a handler does: the values and
+  the refusals they raise sit in `<topic>.model.ts`, their rules in a class of statics per kind
+  beside them, each piece tested alone, and every effect (Alchemy, git, docker, make, the files)
+  behind a service whose layer `main.ts` provides
+  ([architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live)).
 - **It imports `@app-template/kernel/config` and `packages/*` only, and nothing imports it.**
   Never `runtime`, which loads every app's layer: a script runs Alchemy's CLI as a child
   process. Its manifest and TS2307 refuse another workspace; review alone keeps the kernel to

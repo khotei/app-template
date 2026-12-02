@@ -2,13 +2,13 @@ import { BunRuntime, BunServices } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { Command } from 'effect/cli'
 
-import { ProgramService } from '#scripts/scripts-program.service'
 import { reset } from '#scripts/stage/reset.command'
 import { run } from '#scripts/stage/run.command'
 import { StageService } from '#scripts/stage/stage.service'
 import { testE2e } from '#scripts/stage/test-e2e.command'
 import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
+import { WorktreeService } from '#scripts/worktree/worktree.service'
 
 const scripts = Command.make('scripts').pipe(
   Command.withDescription('The project scripts, which the Makefile calls'),
@@ -16,7 +16,7 @@ const scripts = Command.make('scripts').pipe(
 )
 
 /** The scripts' services over Bun's, which the CLI reads too. */
-const ScriptsLayer = Layer.mergeAll(ProgramService.layer, StageService.layer).pipe(
+const ScriptsLayer = Layer.mergeAll(StageService.layer, WorktreeService.layer).pipe(
   Layer.provideMerge(BunServices.layer),
 )
 

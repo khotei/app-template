@@ -1,13 +1,7 @@
-import { Effect, FileSystem, Path } from 'effect'
+import { Effect } from 'effect'
 import { Command, Flag, Prompt } from 'effect/cli'
 
-import { ProgramService } from '#scripts/scripts-program.service'
-import { mainTreeOf, readGit } from '#scripts/worktree/git'
-import { WorktreeEnvMissingError, WorktreeNameTakenError } from '#scripts/worktree/worktree.model'
-import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
-import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
-
-const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
+import { WorktreeService } from '#scripts/worktree/worktree.service'
 
 const app = Flag.String('app').pipe(
   Flag.withDescription('The app name, the first part of the stage <app>_<name>'),
@@ -27,39 +21,8 @@ const keep = Flag.Boolean('keep').pipe(
 
 export const createWorktree = Command.make('create-worktree', { app, name, keep }, (flags) =>
   Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem
-    const path = yield* Path.Path
-    const programs = yield* ProgramService
-
-    const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(flags.app, flags.name))
-
-    const tree = yield* readGit(['rev-parse', '--show-toplevel'])
-    const main = yield* mainTreeOf(tree)
-    const mainDotEnv = yield* fs
-      .readFileString(path.join(main, '.env'))
-      .pipe(
-        Effect.catchReason('PlatformError', 'NotFound', () =>
-          Effect.fail(new WorktreeEnvMissingError({ main })),
-        ),
-      )
-
-    const here = path.basename(tree)
-    const link = path.join(path.dirname(tree), flags.name)
-    if (here !== flags.name)
-      yield* fs
-        .symlink(here, link)
-        .pipe(
-          Effect.catchReason('PlatformError', 'AlreadyExists', () =>
-            fs
-              .lstat(link)
-              .pipe(Effect.filterOrFail(isLink, () => new WorktreeNameTakenError({ path: link }))),
-          ),
-        )
-
-    if (!flags.keep)
-      yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(flags.name)])
-
-    yield* fs.writeFileString(path.join(tree, '.env'), WorktreeSetup.buildDotEnv(mainDotEnv, stage))
+    const worktrees = yield* WorktreeService
+    yield* worktrees.create(flags)
   }),
 ).pipe(
   Command.withDescription(

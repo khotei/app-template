@@ -1,0 +1,190 @@
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  type PlatformError,
+  String as Str,
+} from 'effect'
+
+import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+import {
+  type FlociImageMismatchError,
+  type StageInvalidError,
+  Worktree,
+  type WorktreeDirtyError,
+  WorktreeEnvMissingError,
+  type WorktreeMainError,
+  WorktreeNameTakenError,
+} from '#scripts/worktree/worktree.model'
+import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+import { WorktreeState } from '#scripts/worktree/worktree-state'
+
+type ProgramError = ChildExitError | PlatformError.PlatformError
+
+/** A new worktree's app, its name and whether it keeps its branch. */
+export interface WorktreeCreate {
+  readonly app: string
+  readonly name: string
+  readonly keep: boolean
+}
+
+/** The source that pins a tree's floci image, in its installed Alchemy. */
+const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
+
+const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
+
+/** The linked worktrees of this repository, as the scripts set them up and remove them. */
+export class WorktreeService extends Context.Service<
+  WorktreeService,
+  {
+    /** The linked worktrees' paths, git's list without the main tree, which no removal takes. */
+    readonly list: () => Effect.Effect<ReadonlyArray<string>, ProgramError>
+    /**
+     * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
+     * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
+     * key and its stage `<app>_<name>`; every check comes before the first change.
+     */
+    readonly create: (
+      worktree: WorktreeCreate,
+    ) => Effect.Effect<
+      void,
+      | StageInvalidError
+      | WorktreeMainError
+      | WorktreeEnvMissingError
+      | WorktreeNameTakenError
+      | ProgramError
+    >
+    /**
+     * The linked worktree at `dir`, a removal may take: clean, and its reset recreating no floci
+     * of another image.
+     */
+    readonly getRemovable: (
+      dir: string,
+    ) => Effect.Effect<
+      Worktree,
+      WorktreeMainError | WorktreeDirtyError | FlociImageMismatchError | ProgramError
+    >
+    /** Destroys the worktree's stage, removes it and the symlinks naming it; its branch stays. */
+    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
+  }
+>()('@app-template/scripts/worktree/WorktreeService', {
+  make: Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const programs = yield* ProgramService
+
+    const readGit = (tree: string, ...args: ReadonlyArray<string>) =>
+      programs.read('git', ['-C', tree, ...args])
+
+    /** The main tree of the linked worktree `tree`, refusing the main tree itself. */
+    const getMain = Effect.fnUntraced(function* (tree: string) {
+      const dirs = yield* readGit(
+        tree,
+        'rev-parse',
+        '--path-format=absolute',
+        '--git-dir',
+        '--git-common-dir',
+      ).pipe(Effect.map(Str.split('\n')))
+      const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
+      return path.dirname(commonDir)
+    })
+
+    const list = Effect.fn('WorktreeService.list')(
+      () => programs.read('git', ['worktree', 'list', '--porcelain']),
+      Effect.map(WorktreeState.buildLinkedPaths),
+    )
+
+    const create = Effect.fn('WorktreeService.create')(function* ({
+      app,
+      name,
+      keep,
+    }: WorktreeCreate) {
+      const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(app, name))
+
+      const tree = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+      const main = yield* getMain(tree)
+      const mainDotEnv = yield* fs
+        .readFileString(path.join(main, '.env'))
+        .pipe(
+          Effect.catchReason('PlatformError', 'NotFound', () =>
+            Effect.fail(new WorktreeEnvMissingError({ main })),
+          ),
+        )
+
+      const here = path.basename(tree)
+      const link = path.join(path.dirname(tree), name)
+      if (here !== name)
+        yield* fs
+          .symlink(here, link)
+          .pipe(
+            Effect.catchReason('PlatformError', 'AlreadyExists', () =>
+              fs
+                .lstat(link)
+                .pipe(
+                  Effect.filterOrFail(isLink, () => new WorktreeNameTakenError({ path: link })),
+                ),
+            ),
+          )
+
+      if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
+
+      yield* fs.writeFileString(
+        path.join(tree, '.env'),
+        WorktreeSetup.buildDotEnv(mainDotEnv, stage),
+      )
+    })
+
+    const getRemovable = Effect.fn('WorktreeService.getRemovable')(function* (dir: string) {
+      const tree = yield* fs.realPath(dir)
+
+      yield* getMain(tree)
+      const status = yield* readGit(tree, 'status', '--porcelain')
+      yield* WorktreePolicy.ensureClean(tree, status)
+
+      const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
+        Effect.map(WorktreeState.buildFlociImage),
+        Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
+      )
+      if (Option.isSome(image)) {
+        const running = yield* programs.readUnchecked('docker', [
+          'inspect',
+          '--format',
+          '{{.Config.Image}}',
+          'alchemy-floci',
+        ])
+        yield* WorktreePolicy.ensureFlociImage(tree, { pinned: image.value, running })
+      }
+      const branch = yield* readGit(tree, 'branch', '--show-current')
+
+      return new Worktree({ tree, branch })
+    })
+
+    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+      yield* programs.run('make', ['-C', tree, 'reset'])
+      yield* programs.run('git', ['worktree', 'remove', tree])
+
+      const folder = path.dirname(tree)
+      const entries = yield* fs.readDirectory(folder)
+      const links = yield* Effect.filter(
+        Arr.map(entries, (entry) => path.join(folder, entry)),
+        Effect.fnUntraced(function* isLinkToTree(entry: string) {
+          const info = yield* fs.lstat(entry)
+          if (!isLink(info)) return false
+          const target = yield* fs.readLink(entry)
+          return target === path.basename(tree)
+        }),
+      )
+      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+    })
+
+    return { list, create, getRemovable, remove }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(ProgramService.layer))
+}
