@@ -4,9 +4,11 @@ import { queueWorkers } from '@app-template/worker'
 
 import { createWorkerInit, workerFunctionProps } from '#runtime/worker/worker.init'
 
-/** The Lambda that runs the `chat-initialized` queue's handlers. */
+const worker = queueWorkers.chatInitialized
+
+/** The Lambda that runs the `chat-initialized` queue's handlers; its id carries the queue's name. */
 export default class ChatInitializedWorker extends AWS.Lambda.Function<ChatInitializedWorker>()(
-  'chat-initialized-worker',
+  `${worker.queue}-worker`,
   { main: import.meta.url, ...workerFunctionProps },
-  createWorkerInit(queueWorkers.chatInitialized),
+  createWorkerInit(worker),
 ) {}

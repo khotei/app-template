@@ -4,9 +4,11 @@ import { queueWorkers } from '@app-template/worker'
 
 import { createWorkerInit, workerFunctionProps } from '#runtime/worker/worker.init'
 
-/** The Lambda that runs the `message-retried` queue's handlers. */
+const worker = queueWorkers.messageRetried
+
+/** The Lambda that runs the `message-retried` queue's handlers; its id carries the queue's name. */
 export default class MessageRetriedWorker extends AWS.Lambda.Function<MessageRetriedWorker>()(
-  'message-retried-worker',
+  `${worker.queue}-worker`,
   { main: import.meta.url, ...workerFunctionProps },
-  createWorkerInit(queueWorkers.messageRetried),
+  createWorkerInit(worker),
 ) {}

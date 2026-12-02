@@ -1,5 +1,6 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
+import type { PlatformIdentity } from 'alchemy/Platform'
 import { Stage } from 'alchemy/Stage'
 import { ConfigProvider, Effect, Layer, Record } from 'effect'
 
@@ -32,12 +33,18 @@ const AppConfig = ConfigProvider.layerAdd(
   { asPrimary: true },
 )
 
-/** Each queue's worker Lambda, by the queue's name: a queue with none fails typecheck. */
+/**
+ * Each queue's worker Lambda, by the queue's name, which the Lambda's id carries: a queue with
+ * none, or with another queue's Lambda, fails typecheck.
+ */
 const WorkerFunctions = {
   'user-message-created': UserMessageCreatedWorker,
   'message-retried': MessageRetriedWorker,
   'chat-initialized': ChatInitializedWorker,
-} satisfies Record<QueueName, Effect.Effect<AWS.Lambda.Function, never, AWS.Providers>>
+} satisfies {
+  readonly [Name in QueueName]: Effect.Effect<AWS.Lambda.Function, never, AWS.Providers> &
+    PlatformIdentity<`${Name}-worker`>
+}
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {

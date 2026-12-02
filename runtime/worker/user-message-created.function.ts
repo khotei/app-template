@@ -4,9 +4,11 @@ import { queueWorkers } from '@app-template/worker'
 
 import { createWorkerInit, workerFunctionProps } from '#runtime/worker/worker.init'
 
-/** The Lambda that runs the `user-message-created` queue's handlers. */
+const worker = queueWorkers.userMessageCreated
+
+/** The Lambda that runs the `user-message-created` queue's handlers; its id carries the queue's name. */
 export default class UserMessageCreatedWorker extends AWS.Lambda.Function<UserMessageCreatedWorker>()(
-  'user-message-created-worker',
+  `${worker.queue}-worker`,
   { main: import.meta.url, ...workerFunctionProps },
-  createWorkerInit(queueWorkers.userMessageCreated),
+  createWorkerInit(worker),
 ) {}

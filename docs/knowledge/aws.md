@@ -145,8 +145,9 @@ queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueue
   subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
   source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
   timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda
-  per queue, as one consuming several hands every batch to its first listener. A queue of the
-  inventory with no Lambda fails typecheck (the stack's `WorkerFunctions`). The Lambda opens a
+  per queue, as one consuming several hands every batch to its first listener. A Lambda's id is
+  its worker's queue with `-worker`, so a queue of the inventory with no Lambda, or with another
+  queue's, fails typecheck (the stack's `WorkerFunctions`). The Lambda opens a
   database pool per invocation, so a frozen environment keeps no socket. The e2e feeds the same
   workers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as the event
   source does.
