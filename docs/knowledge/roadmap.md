@@ -114,8 +114,8 @@ left.
   owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
 - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
   fallback. The web already renders on it, since `alchemy-move` (36): its Lambda renders the
-  page with `HtmlServer.renderToHtml`, the browser hydrates it with `HtmlHydrate` and asks the
-  api itself (`apps/web/app/web-page.ts`).
+  page (`apps/web/app/web-page.ts`) with `HtmlServer.renderToHtml` (`apps/web/layer.ts`), the
+  browser hydrates it with `HtmlHydrate` (`apps/web/app/main.ts`) and asks the api itself.
 - **Facts (2026-12-02), `effect/ui` in `effect` 4.2.0**, read in its source; only the health
   panel was run.
   - Every module is `@stability unstable`, new in 4.2.0. It renders its own virtual DOM on a
