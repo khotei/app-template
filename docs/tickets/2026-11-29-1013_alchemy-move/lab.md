@@ -1036,6 +1036,22 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   its settings beside its default class, and the stack provides them where it yields that Lambda
   (`yield* ApiFunction.pipe(Effect.provide(ApiSettings))`); `AppConfig` leaves
   `runtime/app.stack.ts`.
+- [N:ai] Piece 6 (L7.26): `make check` green, unit 281 of 281, e2e 86 of 86; by L7.26's body,
+  `make dev` on this tree's stage planned "5 to update, 1 binding changes", no replace or delete,
+  each Lambda's env keys in the `.alchemy` state matched those before the change (the api
+  `CORS_ORIGIN`, `LOG_LEVEL`, `NODE_ENV`; each worker `LOG_LEVEL` and the `LLM_*`, no
+  `CORS_ORIGIN`; the web none, its `API_URL` bound), and `/health` answered with
+  `access-control-allow-origin: *`. Its review (`ed57887fa0..c503c5d7d9`, intent, hunt, rules;
+  no correctness finding): fixed the docs placing a Lambda's settings in its own file alone, while
+  the worker Lambdas' sit in their shared init and are provided once over the group, with
+  `naming.md`'s `.function` row calling the class the file's one export (L7.27, intent; rules,
+  judgement), and the settings' TSDocs giving "so they land in its environment alone" as the
+  reason, as Alchemy's config hook binds into a Lambda's env only the keys its init reads (L7.28,
+  hunt). Later: a setting read with a default and given only to another Lambda's settings deploying
+  without an error (hunt, `claimed`). Rejected: `runtime/CLAUDE.md` citing the vendored hook by
+  line range, as `alchemy.md` asks the source quoted as `path:line` (rules, judgement);
+  `tooling.md` restating the hook's why, as its lines say where the settings live and link
+  `runtime/CLAUDE.md`, never the hook (rules, judgement).
 
 ### Pieces
 
@@ -1768,6 +1784,13 @@ Settled by the owner on 2026-11-29, during L1:
   default export, so that queue's messages meet the other queue's handlers and fail to decode
   (L7 piece 5's review, hunt, `claimed`); `main` derived from what the class is, not passed beside
   it — `runtime/functions/worker/worker.init.ts:54-58` — open
+- A setting a Lambda reads with `Config.withDefault` (`NODE_ENV`, `LOG_LEVEL`,
+  `kernel/config/config.ts:24-28`) but given only in another Lambda's settings deploys without an
+  error: the plan's load finds no value of ours, so the Lambda takes the CLI's environment or the
+  default, and no plan or log shows it; a required one (`CORS_ORIGIN`, the `LLM_*`) still fails the
+  plan. Each setting sits with the Lambda that reads it today (L7 piece 6's review, hunt,
+  `claimed`); a test that pins the keys each Lambda's env holds —
+  `runtime/app.stack.ts:42,45` — open
 - A defect in the panel's browser fetch (a bug in the generated client, `ApiClient.layer` dying
   while it builds) fails the panel, which then shows `WebPage`'s fallback, "API status:
   checking…", with no `health--down` class, for the rest of the page's life; only the browser's
