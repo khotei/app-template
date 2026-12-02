@@ -60,7 +60,7 @@ const HealthPanelNoDeps = Html.component({
 
 /**
  * The api's health, asked by the browser only: the server never builds the api's client, so it
- * renders the panel's fallback and the browser builds the panel fresh.
+ * renders the panel as still checking and the browser builds the panel fresh.
  */
 export const HealthPanel = Component.provide(
   HealthPanelNoDeps,

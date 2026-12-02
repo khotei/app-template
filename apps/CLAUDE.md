@@ -10,8 +10,8 @@ server renders and the browser hydrates).
   renders, which names the api's URL for the browser to call, and its client bundle, the bundle
   (`ClientBundle`) left to its root.
   A web feature that asks the api is a component provided with `{ server: false }`: the server
-  never builds `ApiClient`, which reads the page, and renders the feature's `fallback`; the
-  browser builds it fresh and asks.
+  never builds `ApiClient`, which reads the page, and renders the feature's view from its `init`,
+  its queries still initial; the browser builds it fresh and asks.
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
   request; `queueWorkers` is each queue's `QueueWorker`, over the services `WorkerServices` gives
