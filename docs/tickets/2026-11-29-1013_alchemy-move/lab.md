@@ -1135,6 +1135,26 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   one concept, a tree's stage, from the command line and from the `.env`, which
   `StageService.resolve` joins. The kind named `dev` stays, its doc naming the commands that take
   it (rules). Later: a stage already ending in `-preview`.
+- [D:ai] **The mapping of SQS messages to `SqsEvent`'s input is a rule inside an effect** (design
+  2, worth exploring, `claimed`; `packages/aws/queue/queue-receiver.ts:27-32`): only the e2e
+  test on floci reaches it, and the `traceparent` line of Later grows it at this line. Option: a
+  pure static beside `SqsEvent` in `queue-worker.ts` (an `SqsEventRecord.build(messages)`, a new
+  exported group and a unit test), so a missing `Body` or a message attribute is a unit case.
+  Without it the mapping stays three lines tested only through a stage; recommendation: take it
+  with the `traceparent` fix, the first change that adds a case to it.
+- [N:ai] The review of L8.45 (`f5fe4fcc60..9327865d2b`, intent, hunt, rules, design): L8.46
+  makes `poll` one `Effect.fnUntraced` with `Effect.forever` as its pipeable (design 1, strong;
+  `effect-services.md › Functions`), `receiveBatch` folded in as it had no caller but `poll`;
+  `make typecheck` refused the bare `Effect.forever` (its second parameter is options), and a
+  probe showed the generic `R` kept. Kept as they are (intent): `fromNullishOr` on the
+  `QueueUrl` in `WorkerTest`, a louder failure than an `undefined` URL, and the receiver's e2e,
+  which does not prove the delete runs after `consume`, which matters only when `consume` dies.
+  Later: the delete's `Failed` and the duplicate `Id` (hunt); the loop's silent end (hunt) is the
+  `WorkerTest` line already in Later. Rejected: a layer for the receiver's test queue (rules,
+  judgement), as the queue is acquired in the test's scope with its release, so the test owns
+  it, and no stage gives a queue of 0 s visibility; a layer for this test alone is the test
+  helper the lab's review replaces with a plainer test. Runs: the hunt's `make test-e2e` on
+  L8.45 passed 87 of 87; `make check` on L8.46 passed (unit 329 of 329, e2e 87 of 87).
 
 ### Pieces
 
@@ -1493,7 +1513,17 @@ Settled by the owner on 2026-11-29, during L1:
   batch by `Effect.exit` (claimed, not run) — `packages/aws/queue/queue-receiver.ts:43` (L8.46) — open
 - A message whose `traceparent` attribute holds no string decodes to `{ stringValue: undefined }`,
   which `SqsEvent` refuses; `QueueSender` always sends one today —
-  `packages/aws/queue/queue-receiver.ts:29` (L8.46), `deployment/queue/queue-consumer.layer.ts:15` — open
+  `packages/aws/queue/queue-receiver.ts:28` (L8.46), `deployment/queue/queue-consumer.layer.ts:15` — open
+- `QueueReceiver.poll` drops `deleteMessageBatch`'s `Failed`: SQS answers a refused entry (a
+  stale receipt handle) with success, the message returns after its visibility timeout and
+  `consume` runs on it again, unseen (hunt, claimed, not run; it predates L8.45). Option: fail
+  when `Failed` is not empty, which ends the loop as its doc says —
+  `packages/aws/queue/queue-receiver.ts:35` (L8.47) — open
+- `QueueReceiver.poll` gives each delete entry its `MessageId` as `Id`: a standard queue may
+  return one message twice in one receive, SQS then refuses the batch with
+  `BatchEntryIdsNotDistinct` and the loop ends as the `WorkerTest` line above says (hunt,
+  claimed, rare, not reproducible on floci). Option: the index as `Id` —
+  `packages/aws/queue/queue-receiver.ts:38` (L8.47) — open
 - `DROP DATABASE e2e_template WITH (FORCE)` on every run: two `make test-e2e` in one tree at once
   (or `make check` beside it) kill each other's template copies (claimed) —
   `deployment/__tests__/testing/e2e/e2e.test-setup.ts:52` — done: settled by the owner's stage
