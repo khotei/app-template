@@ -986,6 +986,20 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   type beside the factory. `AppConfig` leaves the stack: each Lambda provides the settings it
   reads to its own init (the api `CORS_ORIGIN`, the worker the `LLM_*`), as a setting is read by
   the unit that uses it. Pieces 5 and 6.
+- [N:ai] Piece 5 (L7.22): `make check` green, unit 280 of 280, e2e 86 of 86; `worker-functions.ts`
+  with two queues' Lambdas swapped failed typecheck (TS2375), and `make dev` on this tree's stage
+  planned "3 to update", the worker Lambdas' code, no replace or delete; `/health` answered
+  `{"status":"ok"}` and the web's page 200. Its review (`592d6563f9..6dce36fa30`, intent, hunt,
+  rules; hunt found no bug): fixed the open Later lines' pointers that the move shifted, and the
+  one still naming `createWorkerInit` (L7.23, intent). Later: `WorkerFunction` checking a worker's
+  id but not its `main` (hunt, `claimed`). Rejected: `runtime/CLAUDE.md:8-10` not naming
+  `worker-functions.ts`, as `:22` already keeps a Lambda's file from importing the classes it
+  holds and the open naming Later line questions that passage's file list (intent, judgement); a
+  second `.function.ts` for one queue never deploying, as no stack yields it and no Lambda changes
+  (hunt); L7.22 folding `createWorkerInit` without a `Decision:`, as the owner's line above names
+  that fold and the history is not rewritten (rules, judgement); `createWorkerFunction`'s doc
+  taking a second sentence, as it says why the init takes one message per invocation, the why
+  `name-and-body.md` lets a TSDoc add (rules, judgement).
 
 ### Pieces
 
@@ -1634,3 +1648,9 @@ Settled by the owner on 2026-11-29, during L1:
   piece 5's review, hunt, `claimed`); `aws-deployment`'s workflow picks its entry, a `YES`
   forwarded as `worktree-remove` does or a deploy target, while `make dev`'s help stays floci
   only — `Makefile:85` — open
+- `WorkerFunction` checks a worker Lambda's id, not its `main`: a `<queue>.function.ts` copied
+  from another worker that keeps its own `QueueWorker` but passes the other file's path as `main`
+  typechecks, its event source maps the right queue, and the Lambda starts from the other file's
+  default export, so that queue's messages meet the other queue's handlers and fail to decode
+  (L7 piece 5's review, hunt, `claimed`); `main` derived from what the class is, not passed beside
+  it — `runtime/functions/worker/worker.init.ts:54-58` — open
