@@ -47,17 +47,15 @@ const HealthPanelNoDeps = Html.component({
   init: () => ({}),
   update: ($) => $.model,
   view: (h) =>
-    AsyncResult.matchWithError(h.queries.health, {
-      onInitial: () => h.p.attr('class', 'health').children(checkingText),
-      onError: (message) =>
+    AsyncResult.builder(h.queries.health)
+      .onInitial(() => h.p.attr('class', 'health').children(checkingText))
+      .onError((message) =>
         h.p.attr('class', ClassName.join('health', 'health--down')).children(message),
-      onDefect: () =>
-        h.p
-          .attr('class', ClassName.join('health', 'health--down'))
-          .children(failureMessages.HttpClientError),
-      onSuccess: ({ value }) =>
+      )
+      .onSuccess((value) =>
         h.p.attr('class', ClassName.join('health', 'health--ok')).children(`API status: ${value}`),
-    }),
+      )
+      .render(),
 })
 
 /**
