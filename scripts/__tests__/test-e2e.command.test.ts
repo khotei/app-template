@@ -26,8 +26,7 @@ describe('test-e2e', () => {
           '--repair',
           '-c',
           'runtime/e2e.stack.ts',
-          '--stage',
-          'app-template_main',
+          '--stage=app-template_main',
         ],
         ['STAGE=app-template_main', 'bun', '--bun', 'vitest', 'run', '--project', 'e2e'],
       ])
@@ -55,8 +54,7 @@ describe('test-e2e', () => {
           '--repair',
           '-c',
           'runtime/e2e.stack.ts',
-          '--stage',
-          'app-template_main',
+          '--stage=app-template_main',
         ],
       ])
     }),

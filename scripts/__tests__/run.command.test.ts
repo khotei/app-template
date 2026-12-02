@@ -30,8 +30,8 @@ describe('run', () => {
       yield* runIn(spawner, ['-s', 'app-template_flag'], treeDotEnv)
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', ...stack, '--stage', 'app-template_flag'],
-        [...alchemy, 'dev', ...stack, '--stage', 'app-template_flag'],
+        [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_flag'],
+        [...alchemy, 'dev', ...stack, '--stage=app-template_flag'],
       ])
     }),
   )
@@ -43,8 +43,8 @@ describe('run', () => {
       yield* runIn(spawner, [], treeDotEnv)
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', ...stack, '--stage', 'app-template_main'],
-        [...alchemy, 'dev', ...stack, '--stage', 'app-template_main'],
+        [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_main'],
+        [...alchemy, 'dev', ...stack, '--stage=app-template_main'],
       ])
     }),
   )
@@ -56,7 +56,7 @@ describe('run', () => {
       yield* runIn(spawner, ['--stage', stage], NoDotEnvTest)
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'deploy', ...stack, '--stage', stage],
+        [...alchemy, 'deploy', ...stack, `--stage=${stage}`],
       ])
     }),
   )
@@ -68,7 +68,7 @@ describe('run', () => {
       yield* runIn(spawner, ['-s', 'prod', '--yes'], NoDotEnvTest)
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'deploy', ...stack, '--yes', '--stage', 'prod'],
+        [...alchemy, 'deploy', ...stack, '--yes', '--stage=prod'],
       ])
     }),
   )
@@ -80,8 +80,8 @@ describe('run', () => {
       yield* runIn(spawner, ['--yes'], treeDotEnv)
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', ...stack, '--stage', 'app-template_main'],
-        [...alchemy, 'dev', ...stack, '--stage', 'app-template_main'],
+        [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_main'],
+        [...alchemy, 'dev', ...stack, '--stage=app-template_main'],
       ])
     }),
   )
@@ -111,7 +111,7 @@ describe('run', () => {
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', ...stack, '--stage', 'app-template_main'],
+        [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_main'],
       ])
     }),
   )

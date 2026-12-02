@@ -20,25 +20,21 @@ describe('reset', () => {
       yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [
-          ...alchemy,
-          'destroy',
-          '-c',
-          'runtime/app.stack.ts',
-          '--yes',
-          '--stage',
-          'app-template_main',
-        ],
-        [
-          ...alchemy,
-          'destroy',
-          '-c',
-          'runtime/e2e.stack.ts',
-          '--yes',
-          '--stage',
-          'app-template_main',
-        ],
+        [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', '--stage=app-template_main'],
+        [...alchemy, 'destroy', '-c', 'runtime/e2e.stack.ts', '--yes', '--stage=app-template_main'],
       ])
+    }),
+  )
+
+  it.effect('hands Alchemy a stage that reads as a flag as the stage, for it to refuse', () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
+      const tree = layerDotEnvTest('STAGE="-h"\n')
+
+      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+
+      const [destroyApp] = yield* spawner.calls
+      assert.strictEqual(destroyApp?.at(-1), '--stage=-h')
     }),
   )
 
@@ -55,15 +51,7 @@ describe('reset', () => {
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
       assert.deepStrictEqual(yield* spawner.calls, [
-        [
-          ...alchemy,
-          'destroy',
-          '-c',
-          'runtime/app.stack.ts',
-          '--yes',
-          '--stage',
-          'app-template_main',
-        ],
+        [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', '--stage=app-template_main'],
       ])
     }),
   )
