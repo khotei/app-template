@@ -36,9 +36,12 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks
 	$(SCRIPTS) reset $(STAGE_ARG)
 
-# Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
+# Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
+# comes first, as a fresh worktree has no node_modules to run the scripts with; without NAME the
+# command asks for it on a terminal, else it fails.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
-	@sh .claude/skills/lab/worktree.sh "$$NAME" "$$KEEP" "$(APP_NAME)"
+	bun install
+	@$(SCRIPTS) create-worktree --app $(APP_NAME) $(if $(NAME),--name "$(NAME)") $(if $(KEEP),--keep)
 
 # Without DIR it offers a pick of the worktrees, and without YES it asks before it destroys the
 # stage: both on a terminal only, else it fails. YES counts only on make's command line, as STAGE
