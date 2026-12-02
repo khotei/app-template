@@ -83,7 +83,7 @@ ALCHEMY = bun --bun deployment/node_modules/.bin/alchemy
 SCRIPTS = bun scripts/main.ts
 
 # `run` reads the tree's stage from .env itself; a STAGE given on make's command line wins.
-dev: ## Run the tree's stage, or STAGE=<name>: a tree's deploys into floci and watches; prod and pr-<n> deploy to AWS
+dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it
 	$(SCRIPTS) run $(if $(filter command line,$(origin STAGE)),-s $(STAGE))
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first

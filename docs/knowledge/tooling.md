@@ -149,7 +149,7 @@ Which suite runs where:
 - **One command.** `make dev` runs the scripts' `run` on the tree's stage: it deploys the tree's
   dev stack into floci, the api and the web each as a Lambda `WebFunction` and the worker as a
   Lambda per queue, and watches; Ctrl-C stops the watch. `make dev STAGE=<name>` runs another
-  stage: `prod` and a pull request's `pr-<n>` run `alchemy deploy` to AWS instead, which CI runs
+  stage on floci; `prod` and a pull request's `pr-<n>` are CI's, where `run` deploys them to AWS
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
