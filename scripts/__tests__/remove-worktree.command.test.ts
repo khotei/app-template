@@ -6,6 +6,7 @@ import { TestConsole } from 'effect/testing'
 
 import { removeWorktree } from '#scripts/remove-worktree.command'
 import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
+import { ChildExitError } from '#scripts/scripts-foreground'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest, NoTerminalTest } from '#testing/terminal.test-fake'
@@ -110,6 +111,21 @@ describe('remove-worktree', () => {
       assert.strictEqual(failure._tag, tag)
       assert.deepStrictEqual(changes(yield* spawner.calls), [])
       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+  )
+
+  it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
+    Effect.gen(function* () {
+      const { a } = yield* makeWorktrees
+      const spawner = yield* recordSpawner(128, { [dockerInspect]: `${image}\n` })
+
+      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, ChildExitError)
+      assert.deepStrictEqual(changes(yield* spawner.calls), [])
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )
 

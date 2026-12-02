@@ -11,12 +11,13 @@ import {
   Predicate,
   pipe,
   String as Str,
+  Stream,
 } from 'effect'
 import { CliError, Command, Flag, Prompt } from 'effect/cli'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
 import { confirmOrFail, yes } from '#scripts/scripts-confirm'
-import { runInForeground } from '#scripts/scripts-foreground'
+import { ChildExitError, isSuccess, runInForeground } from '#scripts/scripts-foreground'
 
 export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
   readonly dir: string
@@ -51,6 +52,23 @@ const output = Effect.fnUntraced(function* (command: string, args: ReadonlyArray
   return Str.trim(printed)
 })
 
+/**
+ * What git prints on its stdout, trimmed; its stderr reaches ours, and a non-zero exit fails with
+ * its code, where a shell's `set -e` stops: an empty stdout would pass every refusal.
+ */
+const readGit = Effect.fnUntraced(function* (args: ReadonlyArray<string>) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const child = yield* spawner.spawn(ChildProcess.make('git', args, { stderr: 'inherit' }))
+  const [printed] = yield* Effect.all(
+    [
+      Stream.mkString(Stream.decodeText(child.stdout)),
+      child.exitCode.pipe(Effect.filterOrFail(isSuccess, (code) => new ChildExitError({ code }))),
+    ],
+    { concurrency: 'unbounded' },
+  )
+  return Str.trim(printed)
+}, Effect.scoped)
+
 /** A tree's floci image, as its installed Alchemy pins it; no stack of ours pins another. */
 const flociImageSource = 'deployment/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
 const flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
@@ -60,7 +78,7 @@ const worktreePath = Filter.fromPredicateOption(
 )
 
 /** git lists the main tree first, which no removal takes. */
-const pickWorktree = output('git', ['worktree', 'list', '--porcelain']).pipe(
+const pickWorktree = readGit(['worktree', 'list', '--porcelain']).pipe(
   Effect.map(flow(Str.split('\n'), Arr.filterMap(worktreePath), Arr.drop(1))),
   Effect.map((paths) =>
     Prompt.Select({
@@ -84,7 +102,7 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
     const path = yield* Path.Path
 
     const tree = yield* fs.realPath(flags.dir)
-    const git = (...args: ReadonlyArray<string>) => output('git', ['-C', tree, ...args])
+    const git = (...args: ReadonlyArray<string>) => readGit(['-C', tree, ...args])
 
     yield* git('rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir').pipe(
       Effect.map(Str.split('\n')),

@@ -14,7 +14,7 @@ export class ChildExitError extends Data.TaggedError('ChildExitError')<{
   }
 }
 
-const isSuccess = (code: ChildProcessSpawner.ExitCode) => code === 0
+export const isSuccess = (code: ChildProcessSpawner.ExitCode) => code === 0
 
 /**
  * Runs a program in the foreground, with `env` over this process's variables. It stays in this
