@@ -929,6 +929,8 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   doc, true again. Closed the `WorkerFunctions` Later line. Rejected: a queue's rename replacing
   its Lambda, as the queue and its event source mapping are replaced with it already and the id
   keeps naming the queue the Lambda reads (hunt, `claimed`).
+- [A:ai] Owner, 2026-12-02, after L7's piece 3: "wrap them into sub folder, like functions": the
+  Lambdas go to `runtime/functions/`, the resources to `runtime/resources/` (piece 4).
 
 ### Pieces
 
@@ -939,6 +941,10 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
    replaces no resource.
 3. A queue's Lambda is keyed by its worker's queue, so a Lambda on another queue's key fails
    typecheck (`deployment/alchemy.run.ts:36-40` today), test first.
+4. The Lambdas move into `runtime/functions/` (`api.function.ts`, `web.function.ts` with
+   `web-client-bundle.d.ts`, `worker/`) and the resources into `runtime/resources/`; the stacks
+   stay at `runtime/`'s root; suffixes stay; docs and rules follow. The plan of `make dev`
+   replaces no resource.
 
 ## Knowledge
 
