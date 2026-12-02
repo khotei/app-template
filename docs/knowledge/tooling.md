@@ -170,7 +170,7 @@ Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree na
 api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
 in the tree's `.env`, which the scripts that `make dev`, `make reset` and `make test-e2e` call
-read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` given to make winning;
+read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's command line winning;
 `make setup` writes the main tree's. A
 worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
 

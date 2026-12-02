@@ -10,9 +10,11 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
 # The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
 # make worktree write into .env; every stack of the tree deploys to it, each under its own name.
-# The scripts read it from .env themselves and fail without it; a STAGE given to make, on its
-# command line or in the environment, is passed as -s and wins.
+# The scripts read it from .env themselves and fail without it; a STAGE on make's command line is
+# passed as -s and wins. One from the environment is not: a shell that loaded another tree's .env
+# would reset, or run, that tree's stage.
 APP_NAME = app-template
+STAGE_ARG = $(if $(filter command line,$(origin STAGE)),$(if $(STAGE),-s $(STAGE)))
 
 help: ## List all targets
 	@echo 'App Template: make <target>'
@@ -32,7 +34,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks
-	$(SCRIPTS) reset $(if $(STAGE),-s $(STAGE))
+	$(SCRIPTS) reset $(STAGE_ARG)
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
@@ -74,7 +76,7 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 SCRIPTS = bun scripts/main.ts
 
 dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it
-	$(SCRIPTS) run $(if $(STAGE),-s $(STAGE))
+	$(SCRIPTS) run $(STAGE_ARG)
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 
@@ -131,7 +133,7 @@ test-unit: ## Run the unit tests under __tests__/ (no Docker)
 # The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
 # run per tree at a time.
 test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
-	$(SCRIPTS) test-e2e $(if $(STAGE),-s $(STAGE))
+	$(SCRIPTS) test-e2e $(STAGE_ARG)
 
 outdated: ## List outdated dependencies in every workspace
 	bun outdated --recursive
