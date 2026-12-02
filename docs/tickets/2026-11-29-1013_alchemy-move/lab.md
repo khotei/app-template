@@ -477,6 +477,17 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   median and max) of `GET /health`, the chat list, one chat with its messages, and `POST` a
   message (to `202` and to the worker's reply, fake assistant), through the forward and direct;
   floci's `Init Duration` if it logs one; the api's bundle size.
+- [A:ai] Owner, 2026-12-02, piece 11: "it should be in some way independent. We just build it, got
+  urls and pass them where needed, without injecting resources", and CORS "should act in similar
+  way". The web's bundle holds the api's code today: `deployment/web/main.ts:4` imports
+  `ApiFunction` with its init, and the bundle's source map lists 70 files of `application/` and
+  `@effect/ai-anthropic`, `drizzle-orm`, `@effect/sql-pg`. Neither function's file imports the
+  other's; the stack builds both, takes their URLs and passes them on: the web's `API_URL` from
+  the api's URL, the api's `CORS_ORIGIN` from the web's URL, on every stage, so `*` goes. The two
+  make a cycle, which Alchemy resolves by pre-creating functions
+  (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/circular-bindings.mdx`); a
+  run on floci shows whether it does for `WebFunction`. Measured before and after: the web's
+  bundle size and the api's sources in it.
 
 ### Notes
 
