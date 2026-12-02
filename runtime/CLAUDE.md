@@ -7,8 +7,9 @@ per role are ours, as Alchemy keeps its files flat in `src/`. In `resources/`, a
 resources with the app contracts' layers over their bindings (`<concern>.resource.ts`);
 in `functions/`, a Lambda's class with its init, props and settings (`<name>.function.ts`), the
 class its `export default`, as Alchemy starts a Lambda from its entry's default export; the init
-several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`). How it runs:
-[aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
+several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`), and so does their
+registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`).
+How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image

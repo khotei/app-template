@@ -1052,6 +1052,10 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   line range, as `alchemy.md` asks the source quoted as `path:line` (rules, judgement);
   `tooling.md` restating the hook's why, as its lines say where the settings live and link
   `runtime/CLAUDE.md`, never the hook (rules, judgement).
+- [A:ai] Owner, 2026-12-02: the worker Lambdas' registry `worker-functions.ts` renamed
+  "worker.function". It holds no Lambda, no class and no default export, only `WorkerFunctions`
+  and its type check; `naming.md`'s `.function` row now names a folder's registry of its Lambdas,
+  `<app>.function.ts` with no default export, as well (L7.30).
 
 ### Pieces
 
