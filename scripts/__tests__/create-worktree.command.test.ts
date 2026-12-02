@@ -4,6 +4,7 @@ import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
 import { createWorktree } from '#scripts/create-worktree.command'
+import { StageInvalidError } from '#scripts/scripts-stage'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest, NoTerminalTest } from '#testing/terminal.test-fake'
@@ -143,6 +144,25 @@ describe('create-worktree', () => {
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.include(yield* fs.readFileString(`${main}/.env`), 'STAGE="app_main"')
+    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+  )
+
+  it.effect('refuses a name that makes no stage, before it changes anything', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, tree, stdout } = yield* makeWorktree
+      const spawner = yield* recordSpawner(0, stdout)
+
+      const failure = yield* runCli(['--app', 'app', '--name', 'my.feature']).pipe(
+        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, StageInvalidError)
+      assert.strictEqual(failure.stage, 'app_my.feature')
+      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.isFalse(yield* fs.exists(`${folder}/my.feature`))
+      assert.isFalse(yield* fs.exists(`${tree}/.env`))
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )
 

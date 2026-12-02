@@ -1,8 +1,9 @@
-import { Array as Arr, Effect, FileSystem, flow, Path, String as Str } from 'effect'
+import { Array as Arr, Effect, FileSystem, flow, Path, Schema, String as Str } from 'effect'
 import { Command, Flag, Prompt } from 'effect/cli'
 
 import { runInForeground } from '#scripts/scripts-foreground'
 import { mainTreeOf, readGit } from '#scripts/scripts-git'
+import { StageInvalidError, StageName } from '#scripts/scripts-stage'
 
 /** The main tree's secret a worktree's `.env` copies, by its whole line. */
 const isSecret = Str.startsWith('ANTHROPIC_API_KEY=')
@@ -28,6 +29,9 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
 
+    const stage = `${flags.app}_${flags.name}`
+    if (!Schema.is(StageName)(stage)) return yield* new StageInvalidError({ stage })
+
     const tree = yield* readGit(['rev-parse', '--show-toplevel'])
     const main = yield* mainTreeOf(tree)
 
@@ -46,8 +50,8 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
     const copied = yield* fs
       .readFileString(path.join(main, '.env'))
       .pipe(Effect.map(flow(Str.split('\n'), Arr.filter(isSecret))))
-    const stage = `STAGE="${flags.app}_${flags.name}"`
-    yield* fs.writeFileString(path.join(tree, '.env'), `${Arr.join([...copied, stage], '\n')}\n`)
+    const line = `STAGE="${stage}"`
+    yield* fs.writeFileString(path.join(tree, '.env'), `${Arr.join([...copied, line], '\n')}\n`)
   }),
 ).pipe(
   Command.withDescription(

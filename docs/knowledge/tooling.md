@@ -178,7 +178,8 @@ worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`) and its st
 branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
 its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
-that name, and refuses the main tree; without `NAME` it asks on a terminal, and fails without one.
+that name, and refuses the main tree, and before any change a name that makes no stage Alchemy
+takes (a `.`, a `/`); without `NAME` it asks on a terminal, and fails without one.
 Every step is safe to repeat, so a rerun finishes a run that stopped midway; a step that fails
 stops it with its error, such as a main tree with no `.env` or a folder already named `<name>`.
 `make worktree-remove DIR=<path>`, run from the main tree, removes one: it asks, runs the
