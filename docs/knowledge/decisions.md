@@ -996,7 +996,9 @@ no app.
   `runtime` is where the apps run: it imports the entries of `apps/api`, `apps/web` and
   `apps/worker` (their `layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
-  and an app that fails to load fails the deploy. The plugin admits those entries alone, never an
+  and an app that fails to load fails the deploy; an app run as a process of its own
+  (`runtime/dev/`) takes `kernel/postgres`'s client, built from its environment, where a Lambda
+  takes Alchemy's binding, which review holds apart. The plugin admits those entries alone, never an
   app's or a module's subpath (a contract, a `/testing`), the API contract or the use cases, and
   the apps never import `runtime`. Rejected: a module's services re-exported by an app's entry for
   `runtime`, so it would import no module: the app's entry would carry names the app itself

@@ -1,25 +1,45 @@
-import { Config, Effect, Layer, References } from 'effect'
+import { Config, Effect, Layer, References, String as Str } from 'effect'
 import { HttpRouter } from 'effect/http'
 
 export const databaseUrl = Config.Redacted('DATABASE_URL')
 
+const awsRegion = Config.String('AWS_REGION')
+
+const awsEndpoint = Config.option(Config.URL('AWS_ENDPOINT_URL'))
+
 /**
- * `endpoint` is set for floci and absent on AWS; credentials stay with the SDK's own chain.
- * `stage` prefixes the names `ResourceName.build` gives the kernel's clients, an e2e test's own;
- * it is not the tree's Alchemy stage, `STAGE`, which Alchemy names its resources after.
+ * What the AWS SDK's clients are built with: `endpoint` is set for floci and absent on AWS;
+ * credentials stay with the SDK's own chain.
+ */
+export const awsClientConfig = Config.all({ region: awsRegion, endpoint: awsEndpoint })
+export type AwsClientConfig = Config.Success<typeof awsClientConfig>
+
+/**
+ * The clients' settings with `stage`, which prefixes the names `ResourceName.build` gives the
+ * kernel's clients, an e2e test's own; it is not the tree's Alchemy stage, `STAGE`, which Alchemy
+ * names its resources after.
  */
 export const awsConfig = Config.all({
-  region: Config.String('AWS_REGION'),
-  endpoint: Config.option(Config.URL('AWS_ENDPOINT_URL')),
+  region: awsRegion,
+  endpoint: awsEndpoint,
   stage: Config.String('RESOURCE_STAGE'),
 })
-export type AwsConfig = Config.Success<typeof awsConfig>
+
+/**
+ * The URL of the queue named `queue`, `<QUEUE>_QUEUE_URL` (`user-message-created` reads
+ * `USER_MESSAGE_CREATED_QUEUE_URL`), which a process outside the stack's Lambdas is given, as
+ * Alchemy names each queue after its stack and stage.
+ */
+export const queueUrl = (queue: string) => Config.String(`${Str.constantCase(queue)}_QUEUE_URL`)
 
 /**
  * The tree's Alchemy stage, `<app name>_<tree name>`, which the scripts read from the tree's `.env`
  * and hand the e2e run; absent on a deploy, where the CLI names the stage.
  */
 export const treeStage = Config.option(Config.String('STAGE'))
+
+/** The port a process's HTTP server listens on, which `make dev` gives each app's. */
+export const httpPort = Config.Port('PORT')
 
 export const nodeEnv = Config.Literals(['development', 'test', 'production'], 'NODE_ENV').pipe(
   Config.withDefault('development'),

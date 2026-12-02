@@ -8,7 +8,9 @@ resources with the app contracts' layers over their bindings (`<concern>.resourc
 in `functions/`, a Lambda's class with its init, props and settings (`<name>.function.ts`), the
 class its `export default`, as Alchemy starts a Lambda from its entry's default export; the init
 several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`), and so does their
-registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`).
+registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`);
+in `dev/`, an app run as a process of its own (`<app>.dev.ts`), over the leaves and settings its
+environment holds, never a binding, so it imports nothing of Alchemy.
 How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every

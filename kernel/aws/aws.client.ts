@@ -1,8 +1,13 @@
 import { S3Service } from '@effect-aws/client-s3'
-import type { SQSService } from '@effect-aws/client-sqs'
+import { SQSService } from '@effect-aws/client-sqs'
 import { type Config, type Context, Effect, Layer, Option } from 'effect'
 
-import { type AwsConfig, awsConfig } from '@app-template/kernel/config'
+import {
+  type AwsClientConfig,
+  awsClientConfig,
+  awsConfig,
+  queueUrl,
+} from '@app-template/kernel/config'
 import {
   type QueueSender,
   type QueueSenderKey,
@@ -13,7 +18,7 @@ import { S3Bucket } from '@app-template/packages/aws/s3'
 import { type QueueName, resources } from '#kernel/aws/resources/resources'
 import { ResourceName } from '#kernel/aws/resources/resources-naming'
 
-const buildClientOptions = ({ region, endpoint }: AwsConfig) => ({
+const buildClientOptions = ({ region, endpoint }: AwsClientConfig) => ({
   region,
   ...Option.match(endpoint, {
     onNone: () => ({}),
@@ -22,7 +27,7 @@ const buildClientOptions = ({ region, endpoint }: AwsConfig) => ({
 })
 
 /** With an endpoint set, addresses buckets by path, so presigned URLs carry that endpoint's host. */
-const S3ServiceFromConfig: Layer.Layer<S3Service, Config.ConfigError> = awsConfig.pipe(
+const S3ServiceFromConfig: Layer.Layer<S3Service, Config.ConfigError> = awsClientConfig.pipe(
   Effect.map((config) =>
     S3Service.layer({
       ...buildClientOptions(config),
@@ -31,6 +36,13 @@ const S3ServiceFromConfig: Layer.Layer<S3Service, Config.ConfigError> = awsConfi
   ),
   Layer.unwrap,
 )
+
+/** The SQS client of the configured region and endpoint. */
+export const SqsServiceFromConfig: Layer.Layer<SQSService, Config.ConfigError> =
+  awsClientConfig.pipe(
+    Effect.map((config) => SQSService.layer(buildClientOptions(config))),
+    Layer.unwrap,
+  )
 
 /** `S3Bucket` on the attachments bucket of the configured stage, over the `S3Service` in context. */
 export const S3BucketOfStage: Layer.Layer<S3Bucket, Config.ConfigError, S3Service> = awsConfig.pipe(
@@ -54,6 +66,19 @@ export class StageQueueSender {
       Effect.map(({ stage }) =>
         SqsQueueSender.layer(key, ResourceName.build(stage, key.queue.name)),
       ),
+      Layer.unwrap,
+    )
+
+  /**
+   * `key`'s service, to the queue at the URL its setting names (`queueUrl`), over the `SQSService`
+   * in context: a process the stack runs outside its Lambdas is given the URL of each queue
+   * Alchemy named.
+   */
+  static readonly layerUrl = <Key extends QueueSenderKey<QueueName>>(
+    key: Key & Context.Key<unknown, QueueSender<never>>,
+  ): Layer.Layer<Context.Service.Identifier<Key>, Config.ConfigError, SQSService> =>
+    queueUrl(key.queue.name).pipe(
+      Effect.map((url) => SqsQueueSender.layerUrl(key, url)),
       Layer.unwrap,
     )
 }

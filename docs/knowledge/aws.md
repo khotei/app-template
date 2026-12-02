@@ -39,6 +39,15 @@ as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
+An app also runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`, which reads its
+leaves and settings from its environment: the api serves its routes on `PORT` over the database at
+`DATABASE_URL` (a `Config.Redacted`, `sslmode=require`, floci's CA in `NODE_EXTRA_CA_CERTS`) and
+the queues at their URLs, with `CORS_ORIGIN` and `LOG_LEVEL`; the AWS SDK's client reads
+`AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand against a stage, its values come
+from the stage's outputs (`.alchemy/state/<stack>/<stage>/__stack_output__.json`) and its database's
+secret: `bun --env-file=<file> runtime/dev/api.dev.ts`, `NODE_EXTRA_CA_CERTS` in the shell's own
+environment, as Bun reads it before the file.
+
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
 every setting an init read: `make` runs the CLI at the root (`-c runtime/app.stack.ts`), and
 the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
@@ -140,7 +149,9 @@ gone.
 encodes a message by its definition's schema ([database.md › The sends](database.md#the-sends)), the
 second decodes each body by it. A module declares a sender per queue (`ChatQueues`); a Lambda's init
 gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`), the e2e its
-queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`).
+queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`), and
+an app run as a process of its own the URL of its queue in Alchemy's name, which its environment
+holds as `<QUEUE>_QUEUE_URL` (`StageQueueSender.layerUrl`, `queueUrl` of `kernel/config`).
 
 - **SQS invokes the worker.** Each queue has its Lambda (`createWorkerFunction` in
   `runtime/functions/worker/worker.init.ts`), whose init builds the worker's services once per
