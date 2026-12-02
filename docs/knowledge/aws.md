@@ -42,7 +42,9 @@ Alchemy names every resource after the stack, its logical id and the stage
 An app also runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`, which reads its
 leaves and settings from its environment: the api serves its routes on `PORT` over the database at
 `DATABASE_URL` (a `Config.Redacted`, `sslmode=require`, floci's CA in `NODE_EXTRA_CA_CERTS`) and
-the queues at their URLs, with `CORS_ORIGIN` and `LOG_LEVEL`; the AWS SDK's client reads
+the queues at their URLs, with `CORS_ORIGIN` and `LOG_LEVEL`; the worker runs each queue's
+`QueueWorker` under `QueueReceiver.poll` on the queue at its URL, over the same database and the
+assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails; the AWS SDK's client reads
 `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand against a stage, its values come
 from the stage's outputs (`.alchemy/state/<stack>/<stage>/__stack_output__.json`) and its database's
 secret: `bun --env-file=<file> runtime/dev/api.dev.ts`, `NODE_EXTRA_CA_CERTS` in the shell's own
@@ -165,7 +167,7 @@ holds as `<QUEUE>_QUEUE_URL` (`StageQueueSender.layerUrl`, `queueUrl` of `kernel
   invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
   process feeds a worker by `QueueReceiver.poll` (`packages/aws/queue`), the queue given by URL,
   which receives 1 s at a time and deletes as the event source does; the e2e's `WorkerTest` runs
-  it on each queue of the test's stage.
+  it on each queue of the test's stage, and `runtime/dev/worker.dev.ts` on each queue at its URL.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
