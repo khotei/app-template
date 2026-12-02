@@ -823,6 +823,22 @@ run under bun 1.4.5 and `effect@4.1.5`
   `e2e.test-setup.ts:71`'s "absent, Alchemy's `test_<user>`", still true of a bare vitest run;
   `reset` and `test-e2e` as commands beside `run`, as the owner's "one command" is `run` choosing
   deploy or dev by the stage, and Pieces 2-4 name the others.
+- [N:ai] Piece 3 (L6.19): `bun --bun vitest run --project unit
+  scripts/__tests__/remove-worktree.command.test.ts` passed 8 of 8, each case seen red with its
+  check broken; on a throwaway worktree `make worktree-remove` refused the main tree and
+  uncommitted work, failed with no `YES` under `</dev/null`, and with `YES=1` destroyed the stage
+  and removed the tree and its symlink. Its review (`7cf41e6dff..9dacf01bdc`): fixed git's reads,
+  which dropped the exit code, so a failing `git rev-parse` or `git status` passed both git
+  refusals and `--yes` reached the reset (L6.20, intent and hunt, `shown`; a new case, git exiting
+  128, seen red with `make -C <tree> reset` among the calls); a tree with no Alchemy installed
+  failing with a raw `PlatformError`, now unchecked as the script's `|| true` left it (L6.21,
+  intent `shown`, rules judgement; such a tree, I assume, still stops at its own `make reset`,
+  as the script's did, not run); `YES` from the shell's environment confirming (L6.22, intent and hunt, `shown`
+  by `make -n`); `DIR` unquoted (L6.23, hunt `shown`); tooling.md's "memory only" (L6.24, intent).
+  `make check` green after each. Later: `STAGE` leaking into the tree's `make reset`, the
+  `ALCHEMY_FLOCI_IMAGE` override, the empty pick, `pickWorktree`'s defect, two names. Rejected:
+  `YES=0` confirming, as `KEEP` takes any value the same way and `[YES=1]` is the documented
+  form; a tagged error for the unknown image, as L6.21 leaves no such failure.
 
 ### Pieces
 
@@ -1406,3 +1422,22 @@ Settled by the owner on 2026-11-29, during L1:
 - A `.env` that exists but cannot be read (its permissions) fails with the raw `PlatformError`,
   not `StageMissingError`'s hint, as only `NotFound` is caught (piece 2's review, hunt,
   `claimed`) — `scripts/scripts-stage.ts:31` — open
+- `make worktree-remove DIR=<tree> STAGE=<x>` passes `STAGE` in `MAKEFLAGS` to the tree's
+  `make -C <tree> reset`, which then resets `<x>`, the main tree's stage if named, and the tree is
+  removed; the deleted script leaked the same. Run the child with `MAKEFLAGS` and `MAKEOVERRIDES`
+  emptied, or refuse `STAGE` in the target (piece 3's review, hunt, `shown` by a two-Makefile
+  copy) — `scripts/remove-worktree.command.ts:134`, `Makefile:46-48` — open
+- The image check compares Alchemy's `DEFAULT_FLOCI_IMAGE` alone, while Alchemy also reads
+  `ALCHEMY_FLOCI_IMAGE`, which the child `make reset` inherits; no `.env` of ours sets it today
+  (piece 3's review, hunt, `claimed`) — `scripts/remove-worktree.command.ts:75`,
+  `repos/alchemy/packages/aws/src/Local/Floci.ts:19,313-323` — open
+- With no linked worktree, `remove-worktree` on a terminal without `--dir` offers an empty
+  `Prompt.Select`, whose Enter reads `choices[0]` of nothing, a `TypeError` (piece 3's review,
+  hunt, `claimed`, not run); fail before asking instead — `scripts/remove-worktree.command.ts:83-91`,
+  `repos/effect/packages/effect/src/cli/Prompt.ts:3655-3656` — open
+- `pickWorktree` ends in `Effect.orDie`, so a failing `git worktree list` is a defect with a stack
+  trace after git's own message, not a refusal (piece 3's review, rules, judgement) —
+  `scripts/remove-worktree.command.ts:91` — open
+- `output` is a noun where `naming.md` asks verb-first (`readStdout`), and `pickWorktree` builds
+  the prompt the flag's fallback runs (`worktreePrompt`) (piece 3's review, rules, judgement) —
+  `scripts/remove-worktree.command.ts:48,83` — open
