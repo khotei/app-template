@@ -23,8 +23,8 @@ graph: a save of it changes nothing until `alchemy dev` restarts.
 
 Moving the WebFunction into the sidecar's watch loop as it stands would not help either: props
 cross the RPC to the sidecar, where functions serialize to `null`
-(`packages/aws/src/Local/DevWatchProvider.ts:298-300`), so `build.input.plugins` would arrive
-empty.
+(`packages/alchemy/src/Local/RpcSerialization.ts:353-354`), so each plugin in
+`build.input.plugins` would arrive with its hooks (`resolveId`, `load`) set to `null`.
 
 ## Where it hurts
 
