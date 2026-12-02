@@ -20,7 +20,7 @@ const runIn = (
   tree: Layer.Layer<FileSystem.FileSystem>,
 ) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+const alchemy = ['APP_COMPUTE=lambdas', 'bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stack = ['-c', 'runtime/app.stack.ts']
 
 describe('preview', () => {

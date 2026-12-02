@@ -13,8 +13,10 @@ the api's process and the worker's Lambdas); the e2e support, [tooling.md › Te
 ([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, with the apps as
 processes on this machine; `make preview` runs it on the tree's preview stage with the apps as
 Lambdas in floci, as a deploy runs them on AWS. The stack picks the apps' shape by `APP_COMPUTE`,
-`processes` or `lambdas`, which only `make dev` sets, as Alchemy's dev flag is true under both
-commands; the stage's name still picks floci or AWS. Under
+`processes` or `lambdas`, as Alchemy's dev flag is true under both commands: `make dev` passes
+`processes`, `make preview` and `make deploy` pass `lambdas`, and the variable has no default, so
+an `alchemy dev` or `alchemy deploy` run by hand names it too; the stage's name still picks floci
+or AWS. Under
 `alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
 Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
 tree: the queues, the bucket and the Aurora Serverless v2 cluster with its network, Postgres 18
@@ -96,7 +98,7 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 | Target | Does |
 |---|---|
 | `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_COMPUTE=processes`: deploys what changed, starts the api, the web and the worker as processes, and watches; Ctrl-C stops the watch and the processes, the resources stay. |
-| `make preview` | the same on the tree's preview stage, `<stage>-preview`, its own resources beside the tree's stage, the apps as Lambdas in floci. A second `make preview` updates the three worker Lambdas, though nothing of theirs changed. |
+| `make preview` | the same on the tree's preview stage, `<stage>-preview`, with `APP_COMPUTE=lambdas`: its own resources beside the tree's stage, the apps as Lambdas in floci. A second `make preview` updates the three worker Lambdas, though nothing of theirs changed. |
 | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database; then of its preview stage's dev stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings

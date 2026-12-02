@@ -18,12 +18,13 @@ describe('StageCommand.buildDev', () => {
 })
 
 describe('StageCommand.buildPreview', () => {
-  it("repairs the preview stage's drift, then runs dev on it", () => {
+  it("repairs the preview stage's drift, then runs dev on it, each asking for the apps as Lambdas", () => {
     const preview = 'app-template_main-preview'
+    const env = { APP_COMPUTE: 'lambdas' }
 
     assert.deepStrictEqual(StageCommand.buildPreview(stage), [
-      { args: ['drift', '--repair', ...appStack], stage: preview },
-      { args: ['dev', ...appStack], stage: preview },
+      { args: ['drift', '--repair', ...appStack], stage: preview, env },
+      { args: ['dev', ...appStack], stage: preview, env },
     ])
   })
 })
@@ -32,8 +33,10 @@ describe('StageCommand.buildDeploy', () => {
   it.each([
     { yes: false, args: ['deploy', ...appStack] },
     { yes: true, args: ['deploy', ...appStack, '--yes'] },
-  ])('deploys, --yes $yes, as $args', ({ yes, args }) => {
-    assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [{ args, stage: 'prod' }])
+  ])('deploys the apps as Lambdas, --yes $yes, as $args', ({ yes, args }) => {
+    assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [
+      { args, stage: 'prod', env: { APP_COMPUTE: 'lambdas' } },
+    ])
   })
 })
 

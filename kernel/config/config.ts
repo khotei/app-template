@@ -44,11 +44,11 @@ export const treeStage = Config.option(Config.String('STAGE'))
 /**
  * How the app stack runs the apps: `lambdas`, as a deploy does, or `processes`, each app a
  * `bun --watch` process on this machine, which `make dev` asks for; the stage's name alone cannot
- * tell them apart, as `make dev` and `make preview` both run a tree's stage on floci.
+ * tell them apart, as `make dev` and `make preview` both run a tree's stage on floci. It has no
+ * default, so every run of the stack's program names it, as each `make` command does: one left to
+ * a default would plan the other shape on a stage that holds this one's apps, and delete them.
  */
-export const appCompute = Config.Literals(['lambdas', 'processes'], 'APP_COMPUTE').pipe(
-  Config.withDefault('lambdas'),
-)
+export const appCompute = Config.Literals(['lambdas', 'processes'], 'APP_COMPUTE')
 export type AppCompute = Config.Success<typeof appCompute>
 
 /**

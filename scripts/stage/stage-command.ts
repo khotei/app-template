@@ -1,5 +1,3 @@
-import { Array as Arr, pipe } from 'effect'
-
 import { AlchemyStage, type AppCompute } from '@app-template/kernel/config'
 
 /** A stage's stacks, each by the file that declares it, as Alchemy's CLI takes it. */
@@ -18,39 +16,47 @@ export type AlchemyCommand = {
   readonly env?: Record<string, string>
 }
 
+/** The variable that tells the app stack how to run the apps, which every run of its program names. */
+const buildComputeEnv = (compute: AppCompute) => ({ APP_COMPUTE: compute })
+
 /**
- * A watched run of the app stack on `stage`: the repair first recreates what a floci restart
- * lost, until a release carries Alchemy's PR 2822; then the dev run, which deploys and watches.
+ * A watched run of the app stack on `stage`, the apps run as `compute`: the repair first recreates
+ * what a floci restart lost, until a release carries Alchemy's PR 2822; then the dev run, which
+ * deploys and watches.
  */
-const buildWatch = (stage: string): ReadonlyArray<AlchemyCommand> => [
-  { args: ['drift', '--repair', ...stacks.app], stage },
-  { args: ['dev', ...stacks.app], stage },
-]
+const buildWatch = (stage: string, compute: AppCompute): ReadonlyArray<AlchemyCommand> => {
+  const env = buildComputeEnv(compute)
+  return [
+    { args: ['drift', '--repair', ...stacks.app], stage, env },
+    { args: ['dev', ...stacks.app], stage, env },
+  ]
+}
 
 /** The Alchemy commands a script runs, in order, each on its stage. */
 export class StageCommand {
   /** `dev`'s: a watched run of a tree's stage, the stack running the apps as processes. */
-  static readonly buildDev = (stage: string) =>
-    pipe(
-      buildWatch(stage),
-      Arr.map((command) => ({
-        ...command,
-        env: { APP_COMPUTE: 'processes' satisfies AppCompute },
-      })),
-    )
+  static readonly buildDev = (stage: string) => buildWatch(stage, 'processes')
 
   /** `preview`'s: a watched run of the tree's preview stage, the apps as Lambdas, as deployed. */
-  static readonly buildPreview = (stage: string) => buildWatch(AlchemyStage.buildPreview(stage))
+  static readonly buildPreview = (stage: string) =>
+    buildWatch(AlchemyStage.buildPreview(stage), 'lambdas')
 
-  /** `deploy`'s, on `prod` or `pr-<n>`: `yes` approves its plan. */
+  /** `deploy`'s, on `prod` or `pr-<n>`, the apps as Lambdas: `yes` approves its plan. */
   static readonly buildDeploy = (
     stage: string,
     { yes }: { readonly yes: boolean },
   ): ReadonlyArray<AlchemyCommand> => [
-    { args: ['deploy', ...stacks.app, ...(yes ? ['--yes'] : [])], stage },
+    {
+      args: ['deploy', ...stacks.app, ...(yes ? ['--yes'] : [])],
+      stage,
+      env: buildComputeEnv('lambdas'),
+    },
   ]
 
-  /** `reset`'s: the tree's stage, its dev stack then the e2e run's database, then its preview's. */
+  /**
+   * `reset`'s: the tree's stage, its dev stack then the e2e run's database, then its preview's. A
+   * destroy runs no stack program, so it names no compute.
+   */
   static readonly buildReset = (stage: string): ReadonlyArray<AlchemyCommand> => [
     { args: ['destroy', ...stacks.app, '--yes'], stage },
     { args: ['destroy', ...stacks.e2e, '--yes'], stage },
