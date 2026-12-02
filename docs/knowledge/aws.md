@@ -42,8 +42,9 @@ A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a stat
 every setting an init read: `make` runs the CLI at the root (`-c deployment/alchemy.run.ts`), and
 the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
 whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
-request's `pr-<n>`) keeps it in `AWS.state()`. The stack tells them apart by the stage's name, not
-by dev mode, as the CLI's `destroy` and `drift` run a floci stage in live mode. A restart of
+request's `pr-<n>`, in lower case) keeps it in `AWS.state()`. The stack tells them apart by the
+stage's kind, `AlchemyStage.buildKind` of `@app-template/kernel/config`, not by dev mode, as the
+CLI's `destroy` and `drift` run a floci stage in live mode. A restart of
 floci, or of Docker, loses every resource of every stage while the states keep them: `make dev`
 first runs `alchemy drift --repair`, which recreates the lost ones under the same names and
 applies the migrations again (13 s after a restart, about 1.5 s on a healthy stage, measured in

@@ -4,6 +4,7 @@ import { Stage } from 'alchemy/Stage'
 import { ConfigProvider, Effect, Layer, Record } from 'effect'
 
 import { type QueueName, ResourceName } from '@app-template/kernel/aws'
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 import { ApiFunction } from '#deployment/api/main'
 import { Database } from '#deployment/postgres/postgres.resource'
@@ -38,15 +39,20 @@ const WorkerFunctions = {
   'chat-initialized': ChatInitializedWorker,
 } satisfies Record<QueueName, Effect.Effect<AWS.Lambda.Function, never, AWS.Providers>>
 
+/** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
+const stateByKind = {
+  deploy: () => AWS.state(),
+  dev: () => Alchemy.localState(),
+} as const satisfies Record<StageKind, () => Layer.Any>
+
 /**
- * Where a stage's state lives: AWS's store for the stages CI deploys there, `prod` and a pull
- * request's `pr-<n>`; this tree's `.alchemy/` for every other, a stage on floci. The stage tells
- * them apart, not dev mode: the CLI's `destroy` and `drift` run a floci stage in live mode.
+ * The stage's state store. The stage's kind tells them apart, not dev mode: the CLI's `destroy`
+ * and `drift` run a floci stage in live mode.
  */
 const StateByStage = Layer.unwrap(
   Effect.gen(function* () {
     const stage = yield* Stage
-    return /^(prod|pr-\d+)$/.test(stage) ? AWS.state() : Alchemy.localState()
+    return stateByKind[AlchemyStage.buildKind(stage)]()
   }),
 )
 
