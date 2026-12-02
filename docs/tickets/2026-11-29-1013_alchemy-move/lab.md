@@ -1037,6 +1037,20 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   the issue (#3427) and a PR for a `WebFunction` dev watch (#3516, open), so the draft
   `research/upstream/webfunction-dev-rebuild.md` is not filed. The design (how the shape is
   picked, ports per tree, the production shape on floci) waits on a research run.
+- [A:ai] Owner, 2026-12-02, on the research run's four designs: "d2 ok, but I don't like command
+  name. want one word. like dev -> dev, make <word> local prod, deploy -> deploy to prod,or pr";
+  the word picked: `preview`. So `make dev` runs the apps as `Command.Dev` processes on the tree's
+  stage, `make preview` runs every Lambda on floci on `<stage>-preview`, `make deploy` deploys
+  `prod` or `pr-<n>` to AWS; the stage's name still picks deploy against floci alone
+  (`kernel/config/config-stage.ts:13-14`). The research's facts: `alchemy dev` already runs
+  `Lambda.Function`, `WebFunction` and the queue mappings on floci
+  (`repos/alchemy/packages/aws/src/Providers.ts:1386-1404`), and no flag points `alchemy deploy`
+  at floci; `Command.Dev` is a no-op on deploy (`packages/alchemy/src/Command/Dev.ts:148-153`);
+  Alchemy's dev flag is true in both local shapes, so the stack reads a shape of its own; with a
+  `port` Alchemy fails `Busy` on a taken port and gives no port per stage (`Dev.ts:173-186`).
+  Taken by me, the owner told: a port base per tree in `.env`, written by `make worktree`; the
+  worker in dev asks the real assistant, as `make dev` does today; no keep-alive after a dev
+  process fails at start (a `Later` line).
 
 ### Pieces
 
@@ -1057,6 +1071,23 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
    page shows "API status: ok". The second defect is left to Alchemy, by the owner's option A in
   the Notes (L8.22): its `Later` line stays open, with an upstream draft, and so does the run "an
   edit of the client's visible text reaches `/client.js`".
+5. Three commands, by the owner's D2: `make dev` runs a tree's stage alone and refuses `prod` and
+   `pr-<n>`; `make deploy` runs `prod` or `pr-<n>` alone and refuses a tree's; `make preview`
+   runs today's `alchemy dev` on `<stage>-preview`; `make reset` destroys both of a tree's stages.
+   The stack keeps its one shape here, so `make dev` and `make preview` still run the same
+   Lambdas. Visible: `make preview` answers `/health`; `make deploy` on a tree's stage refuses.
+6. The worker's receive loop leaves `apps/worker/__tests__/testing` for a module a process may
+   import, its queue given by URL; the e2e use it unchanged. Visible: `make test-e2e`.
+7. The dev processes: an entry per app in `runtime/dev/` serves `ApiApp`, runs `WorkerApp` under
+   the receive loop and serves `WebApp` with its client bundle rebuilt on save and the page
+   reloading itself, each over leaves read from its environment (the database's secret
+   `Redacted`, the queues' URLs). Visible: each entry run by hand against a `make preview` stage.
+8. The shape: under `make dev` the stack yields `Command.Dev` for the api, the web and the worker
+   on ports from the tree's port base, and no Lambdas; under `make preview` and a deploy, the
+   Lambdas as today. Visible: a save of the api, the web's server and its client shows in a few
+   seconds; `make dev` in two trees at once; `make test-e2e` in two trees at once.
+9. Docs and rules the change crosses: `docs/knowledge/tooling.md`, `aws.md`, `runtime/CLAUDE.md`,
+   the decisions it reverses.
 
 ## Knowledge
 
