@@ -61,6 +61,31 @@ describe('run', () => {
     }),
   )
 
+  it.effect("approves a deploy's plan with --yes", () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
+
+      yield* runIn(spawner, ['-s', 'prod', '--yes'], NoDotEnvTest)
+
+      assert.deepStrictEqual(yield* spawner.calls, [
+        [...alchemy, 'deploy', ...stack, '--yes', '--stage', 'prod'],
+      ])
+    }),
+  )
+
+  it.effect('passes --yes to neither drift nor dev', () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
+
+      yield* runIn(spawner, ['--yes'], treeDotEnv)
+
+      assert.deepStrictEqual(yield* spawner.calls, [
+        [...alchemy, 'drift', '--repair', ...stack, '--stage', 'app-template_main'],
+        [...alchemy, 'dev', ...stack, '--stage', 'app-template_main'],
+      ])
+    }),
+  )
+
   it.effect.each([
     { name: 'no .env', tree: NoDotEnvTest },
     { name: 'a .env without STAGE', tree: layerDotEnvTest('ANTHROPIC_API_KEY=""\n') },
