@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 import * as AWS from '@alchemy.run/aws'
 import * as Bundle from 'alchemy/Bundle'
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Predicate } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ClientBundle, WebApp } from '@app-template/web'
@@ -14,19 +14,26 @@ type BundlePlugin = Extract<
   { name: string }
 >
 
-/** The module the plugin fills with the client bundle in the web Lambda's bundle. */
-const clientBundleModule = fileURLToPath(new URL('./web-client-bundle.ts', import.meta.url))
+/**
+ * The specifier the web imports its client bundle by, above: the plugin resolves it to a module
+ * of its own, which it fills.
+ */
+const clientBundleSpecifier = '#runtime/functions/web-client-bundle'
+
+const clientBundleId = `\0${clientBundleSpecifier}`
 
 const clientEntry = fileURLToPath(new URL('../../apps/web/app/main.ts', import.meta.url))
 
 /**
  * Builds the browser's bundle of the web's client while the deploy bundles the web Lambda, as
- * the default export of `web-client-bundle.ts`: the Lambda serves it from memory.
+ * the default export of `clientBundleSpecifier`: the Lambda serves it from memory. The build
+ * fails when the Lambda never imported the specifier, as it would ship the stub's empty bundle.
  */
 const clientBundlePlugin: BundlePlugin = {
   name: 'app-template:web-client-bundle',
+  resolveId: (source) => (source === clientBundleSpecifier ? clientBundleId : null),
   load: async (id) => {
-    if (id !== clientBundleModule) return null
+    if (id !== clientBundleId) return null
     const bundle = await Effect.runPromise(
       Bundle.build(
         { input: clientEntry, platform: 'browser' },
@@ -34,6 +41,13 @@ const clientBundlePlugin: BundlePlugin = {
       ),
     )
     return `export default ${JSON.stringify(bundle.files[0].content)}`
+  },
+  buildEnd(error) {
+    // A build that already failed keeps its own error, which this one would hide.
+    if (Predicate.isUndefined(error) && ![...this.getModuleIds()].includes(clientBundleId))
+      this.error(
+        `The web Lambda never imported '${clientBundleSpecifier}', so its client bundle would be empty: import it by this specifier, or rename the constant with the module`,
+      )
   },
 }
 

@@ -1830,4 +1830,6 @@ Settled by the owner on 2026-11-29, during L1:
   `GET /client.js` answers 200 with an empty body, so the page never hydrates and nothing reports
   it (L8 piece 3's review, intent, hunt, rules, `claimed`; before L8.13 the unresolved virtual id
   failed loudly); one spelling of the path, or the build failing when `load` never matched —
-  `runtime/functions/web.function.ts:18` — open
+  `runtime/functions/web.function.ts:18` — done in L8.17: the plugin resolves the import's
+  specifier to a module of its own, and the web Lambda's build fails, naming the specifier, when
+  its module graph lacks that module
