@@ -1,36 +1,26 @@
-import { BunTerminal } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, FileSystem, Layer, Path, Runtime, Stdio } from 'effect'
+import { Effect, type FileSystem, Layer, Runtime } from 'effect'
 import { CliError, Command } from 'effect/cli'
 import type { ChildProcessSpawner } from 'effect/process'
 
 import { run } from '#scripts/run.command'
 import { AlchemyExitError } from '#scripts/scripts-alchemy'
 import { StageInvalidError, StageMissingError } from '#scripts/scripts-stage'
+import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 const runCli = Command.runWith(run, { version: '0.0.0' })
-
-/** A tree without a `.env`, and one whose `.env` holds `content`. */
-const noDotEnv = FileSystem.layerNoop({})
-const dotEnv = (content: string) =>
-  FileSystem.layerNoop({ readFileString: () => Effect.succeed(content) })
 
 /** Runs `run` with `argv` in `tree`, spawning through `spawner`. */
 const runIn = (
   spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
   argv: ReadonlyArray<string>,
   tree: Layer.Layer<FileSystem.FileSystem>,
-) =>
-  runCli(argv).pipe(
-    Effect.provide(
-      Layer.mergeAll(spawner.layer, tree, Path.layer, Stdio.layerTest({}), BunTerminal.layer),
-    ),
-  )
+) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
 const alchemy = ['bun', '--bun', 'deployment/node_modules/.bin/alchemy']
 const stack = ['-c', 'deployment/alchemy.run.ts']
-const treeDotEnv = dotEnv('ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n')
+const treeDotEnv = layerDotEnvTest('ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n')
 
 describe('run', () => {
   it.effect('takes the flag over the .env and runs a tree stage as drift then dev', () =>
@@ -63,7 +53,7 @@ describe('run', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runIn(spawner, ['--stage', stage], noDotEnv)
+      yield* runIn(spawner, ['--stage', stage], NoDotEnvTest)
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'deploy', ...stack, '--stage', stage],
@@ -72,8 +62,8 @@ describe('run', () => {
   )
 
   it.effect.each([
-    { name: 'no .env', tree: noDotEnv },
-    { name: 'a .env without STAGE', tree: dotEnv('ANTHROPIC_API_KEY=""\n') },
+    { name: 'no .env', tree: NoDotEnvTest },
+    { name: 'a .env without STAGE', tree: layerDotEnvTest('ANTHROPIC_API_KEY=""\n') },
   ])('fails naming how to set a stage, given no flag and $name', ({ tree }) =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()

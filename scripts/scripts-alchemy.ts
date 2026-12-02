@@ -34,6 +34,12 @@ const runInForeground = Effect.fnUntraced(function* (command: string, args: Read
   if (code !== 0) return yield* new AlchemyExitError({ code })
 })
 
+/** A stage's stacks, each by the file that declares it, as Alchemy's CLI takes it. */
+export const alchemyStacks = {
+  app: ['-c', 'deployment/alchemy.run.ts'],
+  e2e: ['-c', 'deployment/alchemy.e2e.ts'],
+} as const
+
 /** Runs one command of Alchemy's CLI on `stage`, at the root, as the Makefile ran it. */
 export const runAlchemy = (args: ReadonlyArray<string>, stage: StageName) =>
   runInForeground('bun', [

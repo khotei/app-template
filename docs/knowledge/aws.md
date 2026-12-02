@@ -55,7 +55,7 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 | Target | Does |
 |---|---|
 | `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` updates the three worker Lambdas, though nothing of theirs changed. |
-| `make reset` | `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database. floci stays: it holds every tree's stage. |
+| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any.

@@ -10,8 +10,8 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
 # The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
 # make worktree write into .env; every stack of the tree deploys to it, each under its own name.
-# reset and test-e2e pass it from here, and without it Alchemy names the stage; dev's `run` reads
-# it from .env itself and fails without it.
+# test-e2e passes it from here, and without it Alchemy names the stage; the scripts' `run` and
+# `reset` read it from .env themselves and fail without it.
 APP_NAME = app-template
 STAGE := $(shell sed -n 's/^STAGE="\{0,1\}\([^"]*\)"\{0,1\}$$/\1/p' .env 2>/dev/null)
 STAGE_FLAG = $(if $(STAGE),--stage $(STAGE))
@@ -33,10 +33,8 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		{ echo 'STAGE="$(APP_NAME)_main"' >> .env && echo 'wrote STAGE="$(APP_NAME)_main" into .env'; }
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
-# Each stack of the tree's stage goes through the file that declares it.
-reset: ## Destroy the tree's stage: its dev and e2e stacks
-	$(ALCHEMY) destroy -c deployment/alchemy.run.ts $(STAGE_FLAG) --yes
-	$(ALCHEMY) destroy -c deployment/alchemy.e2e.ts $(STAGE_FLAG) --yes
+reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks
+	$(SCRIPTS) reset $(if $(filter command line,$(origin STAGE)),-s $(STAGE))
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
@@ -82,7 +80,7 @@ ALCHEMY = bun --bun deployment/node_modules/.bin/alchemy
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
-# `run` reads the tree's stage from .env itself; a STAGE given on make's command line wins.
+# The scripts read the tree's stage from .env themselves; a STAGE given on make's command line wins.
 dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it
 	$(SCRIPTS) run $(if $(filter command line,$(origin STAGE)),-s $(STAGE))
 

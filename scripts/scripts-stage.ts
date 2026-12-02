@@ -1,5 +1,5 @@
 import { ConfigProvider, Data, Effect, Option, Schema } from 'effect'
-import { CliError } from 'effect/cli'
+import { CliError, Flag } from 'effect/cli'
 
 import { treeStage } from '@app-template/kernel/config'
 
@@ -29,6 +29,13 @@ const readTreeStage = Effect.gen(function* () {
   const stage = yield* treeStage.parse(dotEnv)
   return yield* Effect.fromOption(stage, () => new StageMissingError())
 }).pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new StageMissingError())))
+
+/** The `-s` flag naming the stage a command runs on, else the tree's `.env`'s. */
+export const stage = Flag.String('stage').pipe(
+  Flag.withAlias('s'),
+  Flag.withDescription("The Alchemy stage. Default: STAGE in the tree's .env"),
+  Flag.optional,
+)
 
 /** The stage a script runs on: the flag's, else the tree's `.env`'s, as Alchemy checks a name. */
 export const resolveStage = Effect.fn('resolveStage')(function* (flag: Option.Option<string>) {
