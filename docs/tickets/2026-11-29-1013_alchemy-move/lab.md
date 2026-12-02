@@ -1269,7 +1269,7 @@ Settled by the owner on 2026-11-29, during L1:
   `vitest.config.ts` has none) — `apps/web/shared/api.client.ts:20` — open
 - `API_URL` is read as `Config.String`, where the forward read `Config.URL`, so a malformed value
   reaches the page unchecked; the stack binds it from the api's URL
-  (`deployment/web/main.ts:13`) (piece 10's review, `claimed`); `Config.URL`, rendering its
+  (`deployment/alchemy.run.ts:68`) (piece 10's review, `claimed`); `Config.URL`, rendering its
   `href` — `apps/web/layer.ts:16` — open
 - Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
   no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
