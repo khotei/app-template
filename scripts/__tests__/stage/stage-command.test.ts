@@ -29,3 +29,23 @@ describe('StageCommand.buildRun', () => {
     assert.deepStrictEqual(StageCommand.buildRun(stage, { yes }), commands)
   })
 })
+
+describe('StageCommand.reset', () => {
+  it("destroys the stage's dev stack, then the e2e run's database", () => {
+    assert.deepStrictEqual(StageCommand.reset, [
+      ['destroy', '-c', 'runtime/app.stack.ts', '--yes'],
+      ['destroy', '-c', 'runtime/e2e.stack.ts', '--yes'],
+    ])
+  })
+})
+
+describe('StageCommand.repairE2e', () => {
+  it("repairs the e2e stack's drift", () => {
+    assert.deepStrictEqual(StageCommand.repairE2e, [
+      'drift',
+      '--repair',
+      '-c',
+      'runtime/e2e.stack.ts',
+    ])
+  })
+})
