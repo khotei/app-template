@@ -993,6 +993,11 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   the import; the doc's "above" (rules, judgement), as an import sits at its file's top; the
   specifier written twice (rules, judgement), as L8.17's `Decision:` records it and the build fails
   when the two drift. `make check` green, unit 281 of 281, e2e 86 of 86.
+- [A:ai] Owner, 2026-12-02, "yes" to rewriting the roadmap's chat UI entry (`web-app`, 7) onto
+  `effect/ui`, as the web now renders on it, with TanStack Start kept as the fallback should
+  `effect/ui` (every module `@stability unstable`) fall short, and to dropping the entry's stale
+  "nothing is called 'Effect UI'". The entry's Scope, Open questions and Facts were read from
+  `effect` 4.2.0's `src/ui` (L8.19).
 
 ### Pieces
 

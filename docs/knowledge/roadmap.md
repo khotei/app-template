@@ -69,45 +69,80 @@ left.
 
 ### 7. `web-app`
 
-- **Goal.** The chat UI a user uses: TanStack Start on React 19, `@effect/atom-react` for
-  state over the typed client, Chakra UI v3 for components, streaming replies, inline
-  placeholders, a chat list, all server-rendered and hydrated.
-- **Scope.** `apps/web` rebuilt on TanStack Start (Vite 8, Nitro `bun` preset in dev); TanStack
-  Router, Query and DB where they fit (intent recorded; see the open question); `effect/reactivity`
-  atoms with `AtomHttpApi` over the web's generated client and `HydrationBoundary` for SSR; Chakra
-  UI v3 theme in `packages/ui`; a nested `biome.json` (`"root": false, "extends": "//"`) with the
-  `react` domain; the user cookie flowing through the Start server; the web `Dockerfile` or
-  Nitro output for 9.
-- **Out of scope.** Authentication; mobile; i18n.
-- **Open questions for its feature phase.** TanStack Query and TanStack DB overlap with
-  `AtomHttpApi` and atoms: which owns server state, which owns client state, or whether atoms alone
-  suffice and Query/DB stay out; whether web client code may now import `effect` (today it is
-  banned by Biome and must change for atoms); SSR of streams.
-- **Re-read against `chat-core` (2026-10-20).** "Streaming replies" means, today, polling the
-  assistant message until its status is terminal, since the api streams nothing and the worker
-  writes snapshots; an SSE tail is `llm-providers`' (6) open question, so this ticket depends on
-  3 alone for the reply, and on 6 only for assistant attachments and placeholders.
-- **Re-read against `llm-providers` (2026-10-29).** The reply now arrives whole: no snapshots, so
-  the client polls until the message is terminal and shows its text at once. The
-  SSE tail is this ticket's to decide, if it still earns its place. Assistant attachments and
-  placeholders moved to `assistant-files` (18).
-  The web's cookie is the user cookie the api's `IdentityMiddleware` reads to provide the request's
+- **Goal.** The chat UI a user uses, on `effect/ui` as the web's page already is: a chat list,
+  a chat's messages, an ask, a retry and a delete, a reply shown once it settles, each page
+  rendered by the web's Lambda and hydrated in the browser. Check: each route in a browser under
+  `make dev`, and its server HTML in a unit test.
+- **Scope.** `apps/web` grown from its one page, with no framework beside `effect/ui`:
+  - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
+    `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
+  - the api's reads as `Query` services over the web's generated client, a reply's message
+    polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
+    `Command`s that invalidate or write the queries they change;
+  - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
+  - components from `effect/ui/kit`, which ships them unstyled, with the app's styles in
+    `packages/ui`;
+  - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
+- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over the generated client and
+  Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of the
+  Goal, and on the owner's word: every module of `effect/ui` is `@stability unstable`.
+- **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
+  ([`aws-deployment`](#9-aws-deployment), 9).
+- **Open questions for its feature phase.**
+  - What the server renders: a component provided with `{ server: false }` renders its loading
+    state there and asks the api from the browser, as the health panel does; rendering a user's
+    chats on the server needs their cookie sent on from the web's Lambda to the api, and a
+    render `budget`.
+  - How the user cookie reaches the api from a page on another origin: the browser's request
+    with its credentials under the api's CORS, or the web's server in front of the api.
+  - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`
+    for what components share; whether any `effect/reactivity` atom is needed at all.
+  - The styles: the kit draws no style and Chakra UI is React's; plain CSS from `packages/ui` or
+    a CSS library with no runtime.
+  - A long chat: `VirtualList` from the kit, the api's pagination
+    ([Later › From `pure-models`](#from-pure-models)), or both.
+  - How an `unstable` release is taken: what a bump of `effect` runs before it lands, beyond
+    `make check`.
+- **Inherits from `chat-core` and `llm-providers` (2026-10-29).** The api streams nothing and a
+  reply arrives whole, so the client polls the assistant message until its status is terminal
+  and shows its text at once; an SSE tail is this ticket's to decide, if it earns its place.
+  Assistant attachments and placeholders belong to `assistant-files` (18). The web's cookie is
+  the user cookie the api's `IdentityMiddleware` reads to provide the request's
   `IdentityClaims` under `Identity`.
-- **What the browser's bundle holds** is this ticket's to check, on the new bundler: `make check`
-  reads no bundle, and only the `apps/web/**` override and the web's manifest hold the browser's
-  imports (the owner's word, 2026-11-25:
-  [Later › From `pure-models`](#from-pure-models)).
-- **Re-read against `alchemy-move` (2026-12-02).** The web now renders on `effect/ui`, in
-  `effect` 4.2.0 (every module `@stability unstable`), the owner's choice of 2026-12-02: the
-  web's Lambda renders the page, the browser hydrates it and asks the api itself
-  (`apps/web/app/web-page.ts`). The TanStack Start and React plan above predates it, and the Facts'
-  "nothing is called 'Effect UI'" no longer holds; this ticket's feature phase weighs the plan
-  against `effect/ui`.
-- **Facts (2026-10-17).** `@tanstack/react-start@1.169.3` (router 1.170, Vite ≥ 8, React 19 for
-  the Bun preset, `aws_lambda` preset with streaming); `@chakra-ui/react@3.37.0`; Effect v4 atoms
-  are `effect/reactivity/*` in core plus `@effect/atom-react@4.0.5` (React ≥ 19 only) with
-  `ReactHydration.HydrationBoundary`; `@effect-atom/*` is the v3 line; no official TanStack bridge
-  exists; nothing is called "Effect UI".
+- **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
+  and only the `apps/web/**` override and the web's manifest hold the browser's imports (the
+  owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
+- **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
+  fallback. The web already renders on it, since `alchemy-move` (36): its Lambda renders the
+  page with `HtmlServer.renderToHtml`, the browser hydrates it with `HtmlHydrate` and asks the
+  api itself (`apps/web/app/web-page.ts`).
+- **Facts (2026-12-02), `effect/ui` in `effect` 4.2.0**, read in its source; only the health
+  panel was run.
+  - Every module is `@stability unstable`, new in 4.2.0. It renders its own virtual DOM on a
+    host, `effect/ui/html` for the browser, with no React.
+  - A component is Schemas with a pure `init`, `update` and `view`; its side effects are
+    `Command`s and its streams `Subscription`s; a feature is a component swapped by a Layer.
+  - `Query`: a keyed cache with `staleTime`, `refetchInterval` (a function of the result, which
+    can stop the polling), `StreamService` (an entry that follows a Stream), `InfiniteService`
+    and `persist`; the server's state leaves out an entry whose Schema holds a
+    `Schema.Redacted`. A `Command` declares the queries it `invalidates`, its `optimistic`
+    patches and its `writes`.
+  - `HtmlServer.renderToHtml` renders until nothing is in flight or its `budget` is spent and
+    runs no Command; a Layer provided with `{ server: false }` is never built on the server.
+    `HtmlServerHttp.layerHttp` serves a routed app through `HttpRouter`; `HtmlServerVite` is a
+    Vite plugin for development and prerendering.
+  - `Route`, `Router`, `RouterStack` and `BrowserRouter`; `Validation` for forms; `Markdown`
+    with `MarkdownParser`, which has no dependency, runs in a browser and takes no raw HTML;
+    `UiAtom` shares `effect/reactivity` atoms with components.
+  - `effect/ui/kit`: unstyled components, such as `Dialog`, `Menu`, `Toast`, `Tooltip` and
+    `VirtualList`.
+  - `effect/ui/testing` (`Story`, `Scene`, `TestQuery`) and `effect/ui/html/testing` (`Ssr`,
+    `BrowserCase`).
+- **Facts of the fallback (2026-10-17).** `@tanstack/react-start@1.169.3` (router 1.170,
+  Vite ≥ 8, React 19 for the Bun preset, `aws_lambda` preset with streaming);
+  `@chakra-ui/react@3.37.0`; Effect v4 atoms are `effect/reactivity/*` in core plus
+  `@effect/atom-react@4.0.5` (React ≥ 19 only) with `ReactHydration.HydrationBoundary`;
+  `@effect-atom/*` is the v3 line; no official TanStack bridge exists.
 - **To weigh.** [Ideas to weigh › Smaller fits](#smaller-fits): `Sse`, and why not `eventlog`.
 
 ### 9. `aws-deployment`
