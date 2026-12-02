@@ -343,7 +343,7 @@ kernel from config for the e2e, the Lambda's init provides it. Decision: [Client
 make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } })
 // kernel/aws/aws.client.ts: the boundary builds it from config
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
-// runtime/s3.resource.ts: the process's client, over the bucket's bindings
+// runtime/<concern>.resource.ts, beside the bucket: the client to add, over its bindings
 export const S3BucketFromBindings: Layer.Layer<S3Bucket>
 // what the init of a Lambda that serves files adds: the repository it reads, over the client
 Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBindings))
