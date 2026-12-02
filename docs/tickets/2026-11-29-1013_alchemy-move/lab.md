@@ -766,6 +766,41 @@ run under bun 1.4.5 and `effect@4.1.5`
   and the stack's `StateByStage` reads the same one. The CI workflow that runs `prod` on a merge
   and `pr-<n>` by hand belongs to `aws-deployment`; here the deploy branch is shown by a test with
   a fake spawner, no AWS run.
+- [D:ai] **`run -s prod` and `run -s pr-<n>` cannot deploy from CI.** `run` spawns
+  `alchemy deploy` without `--yes` (`scripts/run.command.ts:16`); without a terminal Alchemy
+  cannot ask for the plan's approval, prints "re-run with --yes", changes nothing and exits 1
+  (`repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:203-214`), so a merge's or a manual
+  action's deploy fails (piece 1's review, hunt, `claimed`: no deploy ran). The system loses
+  nothing it runs today: no CI workflow exists until `aws-deployment`. Options: A) `--yes` in the
+  `deploy` row of `alchemyCommandsByKind`, one token, as only CI deploys; a `run -s prod` on a
+  laptop then deploys to AWS with no approval; B) a `--yes` flag on `run`, passed to `deploy`
+  alone, which CI sets, about 5 lines and a test case; the same word piece 3 gives
+  `remove-worktree`. Recommendation: B, as a laptop keeps Alchemy's approval before AWS; now or
+  with `aws-deployment`'s workflow. The owner decides.
+- [D:ai] **`run` checks a stage's name, which piece 1 does not ask.** `StageName` and
+  `StageInvalidError` refuse a name Alchemy's CLI would refuse before anything is spawned
+  (`scripts/scripts-stage.ts:7-24`, tested at `scripts/__tests__/run.command.test.ts:91-101`;
+  piece 1's review, intent, `claimed` as not asked). Without it Alchemy refuses the same name
+  itself, after the spawn, with its own message. Options: A) drop the check and the brand, about
+  20 lines and one test case less, `runAlchemy` taking a `string`; B) keep it and add it to piece
+  1's line in Pieces. Recommendation: A, as the goal names no such guard and Alchemy already
+  refuses the name; the owner decides.
+- [N:ai] Piece 1 (L6.3-L6.6): `bun --bun vitest run scripts/__tests__
+  kernel/config/__tests__/config-stage.test.ts` passed 16 of 16, the name and exit-code checks
+  each seen red when removed (L6.5); `make dev` on this tree's stage ran drift, then dev, and the
+  api answered `/health` (L6.6). Its review (`58a64a9c26..a943aa551e`): fixed the lost "until PR
+  2822" (L6.7, intent), `make dev`'s help offering a local prod deploy (L6.8, intent), and
+  `scripts/CLAUDE.md`'s guard claim (L6.9, rules `hard`: a probe in `scripts/` showed TS2307 on
+  `@app-template/deployment` and `@app-template/kernel/data` resolving, so review alone keeps the
+  kernel to `/config`). Two `[D:ai]` above. Later: a child killed by a signal, `make dev`'s
+  `STAGE` from the environment or empty, `scripts-alchemy.ts`'s exit check and doc,
+  `runInForeground`'s one caller. Rejected: the prompt line in `scripts/CLAUDE.md`, as the owner
+  accepted it with the research (Notes above); `readTreeStage` inlined, as its `NotFound`
+  recovery is piped on the step it serves (`effect-style.md › Composition`), which inlining would
+  move onto the flag's branch; `aws.md:12,57` and `deployment/CLAUDE.md:12` stale, as the tree's
+  stage is a dev stage, on which `make dev` still runs drift then `alchemy dev`, and `make reset`
+  and `make test-e2e` still pass `--stage`; a test for `stateByKind`, as `buildKind` is tested and
+  the stack file has no seam.
 
 ### Pieces
 
@@ -1318,3 +1353,20 @@ Settled by the owner on 2026-11-29, during L1:
 - Upstream draft: `AWS.Lambda.WebFunction` has no `precreate`, so the stack cannot also pass the
   web's URL to the api as `CORS_ORIGIN` (a fresh stage refuses the cycle); with it, `*` goes —
   `research/upstream/webfunction-precreate.md` — open
+- A child killed by a signal (SIGTERM, SIGKILL, the OOM killer) ends `run` with exit 1 and a stack
+  trace, not 128 plus the signal, against `scripts/CLAUDE.md`'s "its exit code becomes the
+  script's"; Effect's spawner fails `exitCode` with a `PlatformError` whose message alone names the
+  signal (`repos/effect/packages/platform/node-shared/src/NodeChildProcessSpawner.ts:755`); a
+  Ctrl+C is fine, as Alchemy exits 130 itself (piece 1's review, hunt, `shown`) —
+  `scripts/scripts-alchemy.ts:25` — open
+- `make dev STAGE=` passes `-s` with no value, and `STAGE=pr-12 make dev` runs the tree's `.env`
+  stage, as the Makefile's `STAGE :=` parse makes `STAGE`'s origin `file` (piece 1's review, hunt,
+  `shown` by `make -n`); piece 2 removes that parse, and then `$(if $(STAGE),-s $(STAGE))` covers
+  both — `Makefile:87` — open
+- `runAlchemy`'s exit check is a bare `if` where `effect-style.md` asks for `Effect.filterOrFail`
+  with a named predicate, and its doc ends in history ("as the Makefile ran it"); fix with the next
+  piece that edits the file (piece 1's review, rules, judgement) — `scripts/scripts-alchemy.ts:34,37`
+  — open
+- `runInForeground` has one caller, `runAlchemy`; inline it after pieces 3 and 4 unless one of
+  them spawns another program through it (piece 1's review, rules, judgement) —
+  `scripts/scripts-alchemy.ts:23` — open
