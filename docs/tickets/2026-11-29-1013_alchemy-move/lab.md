@@ -1144,6 +1144,13 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   the path Bun's `import.meta.url` gave the same file, and the import carries no query (intent,
   hunt, `claimed`); L8.13's `Decision:` not naming that miss, as the history is not rewritten
   (intent). `make check` green after each round, unit 281 of 281, e2e 86 of 86.
+- [A:ai] Owner, 2026-12-02, "yes" to option A for the client bundle. A research found
+  `clientBundlePlugin` (`runtime/functions/web.function.ts`) a standard rolldown `load` hook, as
+  Alchemy's own `rawPlugin` is (`repos/alchemy/packages/alchemy/src/Bundle/RawPlugin.ts:39-45`),
+  placed unusually: Alchemy's AWS sites ship the client's JS from S3 behind CloudFront
+  (`repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:252-254`). Option A fixes the
+  plugin's two defects now (piece 4); S3 and CloudFront wait for the roadmap's "bundle from S3"
+  entry.
 
 ### Pieces
 
@@ -1155,6 +1162,13 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
    page in headless Chrome shows "API status: ok".
 3. The client bundle typed by `runtime/functions/web-client-bundle.ts`, which the plugin fills;
    the `.d.ts` and the `__ALCHEMY_RUNTIME__` branch go.
+4. The plugin's two defects of `Later`, by the Notes' option A: it finds the module it fills from
+   the import's own specifier, and the web Lambda's build fails with a clear error when the
+   module was never filled, instead of shipping an empty `/client.js`; and it registers the
+   client's modules with `this.addWatchFile`, so under `make dev` a save of the web's client
+   rebuilds `/client.js`. Shown by runs: the broken match first silent, then loud; an edit of the
+   client's visible text reaches `/client.js` under `make dev`; the plan replaces nothing; the
+   page shows "API status: ok".
 
 ## Knowledge
 
