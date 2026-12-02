@@ -1490,10 +1490,10 @@ Settled by the owner on 2026-11-29, during L1:
   `runtime/__tests__/testing/e2e/e2e.test-setup.ts:41` — open
 - `WorkerTest`'s loop ends on one failed receive, delete or decode (`Effect.forever` then
   `orDie`), and the test then waits out its timeout with no cause shown; Alchemy's loop skips the
-  batch by `Effect.exit` (claimed, not run) — `apps/worker/__tests__/testing/worker.test-layer.ts:57` — open
+  batch by `Effect.exit` (claimed, not run) — `packages/aws/queue/queue-receiver.ts:47` (L8.45) — open
 - A message whose `traceparent` attribute holds no string decodes to `{ stringValue: undefined }`,
   which `SqsEvent` refuses; `QueueSender` always sends one today —
-  `apps/worker/__tests__/testing/worker.test-layer.ts:28`, `deployment/queue/queue-consumer.layer.ts:15` — open
+  `packages/aws/queue/queue-receiver.ts:25` (L8.45), `deployment/queue/queue-consumer.layer.ts:15` — open
 - `DROP DATABASE e2e_template WITH (FORCE)` on every run: two `make test-e2e` in one tree at once
   (or `make check` beside it) kill each other's template copies (claimed) —
   `deployment/__tests__/testing/e2e/e2e.test-setup.ts:52` — done: settled by the owner's stage

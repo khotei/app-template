@@ -6,5 +6,6 @@ export {
 } from '#aws/queue/queue.sender'
 export type { QueueDefinition } from '#aws/queue/queue-definition'
 export { QueueError } from '#aws/queue/queue-error'
+export { QueueReceiver } from '#aws/queue/queue-receiver'
 export { SqsQueueSender } from '#aws/queue/queue-sqs.sender'
 export { QueueWorker, SqsEvent } from '#aws/queue/queue-worker'

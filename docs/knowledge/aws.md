@@ -151,8 +151,10 @@ queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueue
   listener. A Lambda's id and init come from one worker, the id its queue with `-worker`, so a queue
   of the inventory with no Lambda, or with another queue's, fails typecheck (`WorkerFunctions`
   in `runtime/functions/worker/worker.function.ts`). The Lambda opens a database pool per
-  invocation, so a frozen environment keeps no socket. The e2e feeds the same workers by a loop of
-  its own, `WorkerTest`, which receives 1 s at a time and deletes as the event source does.
+  invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
+  process feeds a worker by `QueueReceiver.poll` (`packages/aws/queue`), the queue given by URL,
+  which receives 1 s at a time and deletes as the event source does; the e2e's `WorkerTest` runs
+  it on each queue of the test's stage.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
