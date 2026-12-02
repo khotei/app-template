@@ -1009,6 +1009,17 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   (rules, judgement), as they are the 2026-10-17 facts the fallback was weighed on, carried
   unchanged from the entry before L8.19. `make check` green after each round, unit 281 of 281,
   e2e 86 of 86.
+- [A:ai] Owner, 2026-12-02, "ok" to option A for piece 4's second defect (a save of the web's
+  client under `make dev` rebuilds no `/client.js`): its `Later` line stays open and an upstream
+  draft, `research/upstream/webfunction-dev-rebuild.md`, asks Alchemy for a dev rebuild of a
+  `WebFunction`; no watcher of ours (B), no move of the client to S3 now (C) (L8.22). The reason
+  found: a `WebFunction` bundles once per plan, in its `diff` and `reconcile`
+  (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:640-650`, `:1136`, `:1240`), so a
+  `this.addWatchFile` in our plugin has no watch to reach; only `Lambda.Function` has a dev watch
+  loop, as the sidecar serves `FlociFunctionProvider` and no `WebFunction` provider
+  (`packages/aws/src/Local/Local.ts:19-24`); and moving the web into that loop would lose the
+  plugin, as functions in props serialize to `null` on the way to the sidecar
+  (`packages/aws/src/Local/DevWatchProvider.ts:298-300`).
 
 ### Pieces
 
@@ -1026,7 +1037,9 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
    client's modules with `this.addWatchFile`, so under `make dev` a save of the web's client
    rebuilds `/client.js`. Shown by runs: the broken match first silent, then loud; an edit of the
    client's visible text reaches `/client.js` under `make dev`; the plan replaces nothing; the
-   page shows "API status: ok".
+   page shows "API status: ok". The second defect is left to Alchemy, by the owner's option A in
+  the Notes (L8.22): its `Later` line stays open, with an upstream draft, and so does the run "an
+  edit of the client's visible text reaches `/client.js`".
 
 ## Knowledge
 
@@ -1432,11 +1445,12 @@ Settled by the owner on 2026-11-29, during L1:
   no `this.addWatchFile`, and floci's dev mode watches the Lambda's own module graph
   (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:224`), so the Shape's "a save
   makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
-  `claimed`); `this.addWatchFile` on each module the client build reads, checked under piece 9's
-  `make dev` from the root — `runtime/functions/web.function.ts:24-37` — open: from the root an
-  edit of `apps/web/app/main.ts` logged no reload in 30 s, while one of
+  `claimed`); a dev rebuild of a `WebFunction` that honours a plugin's `this.addWatchFile`, asked
+  of Alchemy by the draft `research/upstream/webfunction-dev-rebuild.md` (the owner's option A,
+  L8.22); until then, restart `make dev` — `runtime/functions/web.function.ts:32-52` — open: from
+  the root an edit of `apps/web/app/main.ts` logged no reload in 30 s, while one of
   `apps/api/health/health.handler.ts` reloaded the api and the web (2026-12-01, L5.52); Alchemy's
-  Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:193-202`)
+  Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:196-201`)
 - The forward dies on every failure (`Effect.orDie`), so an api it cannot reach answers 500, not
   502, and only the logger's line records why (piece 7's review, `claimed`); transport errors
   mapped to a 502 — `apps/web/server/api-forward-route.ts:31` — done: moot, the forward and its
