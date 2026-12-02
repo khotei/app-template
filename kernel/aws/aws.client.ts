@@ -9,8 +9,10 @@ import {
   queueUrl,
 } from '@app-template/kernel/config'
 import {
+  QueueReceiver,
   type QueueSender,
   type QueueSenderKey,
+  type QueueWorker,
   SqsQueueSender,
 } from '@app-template/packages/aws/queue'
 import { S3Bucket } from '@app-template/packages/aws/s3'
@@ -81,4 +83,15 @@ export class StageQueueSender {
       Effect.map((url) => SqsQueueSender.layerUrl(key, url)),
       Layer.unwrap,
     )
+}
+
+/** A process's queue workers, each fed by `QueueReceiver.poll` on its queue of the stage. */
+export class StageQueueReceiver {
+  /**
+   * Runs `worker` on each batch of its queue at the URL its setting names (`queueUrl`), over the
+   * `SQSService` in context, until a receive fails: a process the stack runs outside its Lambdas
+   * is given the URL of each queue Alchemy named.
+   */
+  static readonly pollUrl = <R>(worker: QueueWorker<QueueName, R>) =>
+    queueUrl(worker.queue).pipe(Effect.flatMap((url) => QueueReceiver.poll(url, worker.consume)))
 }
