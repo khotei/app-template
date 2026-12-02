@@ -1,9 +1,10 @@
 # runtime
 
 The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of `make dev`'s,
-and `e2e.stack.ts`, the e2e run's database. Each file names its role by suffix, after Alchemy's
-file layout (`repos/alchemy/website/src/content/docs/project-structure/`): in `resources/`, a
-concern's resources with the app contracts' layers over their bindings (`<concern>.resource.ts`);
+and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy's file layout
+(`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder
+per role are ours, as Alchemy keeps its files flat in `src/`. In `resources/`, a concern's
+resources with the app contracts' layers over their bindings (`<concern>.resource.ts`);
 in `functions/`, a Lambda's class with its init and props (`<name>.function.ts`), the class its
 `export default`, as Alchemy starts a Lambda from its entry's default export; the init several
 Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`). How it runs:
