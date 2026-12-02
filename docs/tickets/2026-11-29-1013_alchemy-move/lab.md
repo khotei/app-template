@@ -1013,13 +1013,15 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   client under `make dev` rebuilds no `/client.js`): its `Later` line stays open and an upstream
   draft, `research/upstream/webfunction-dev-rebuild.md`, asks Alchemy for a dev rebuild of a
   `WebFunction`; no watcher of ours (B), no move of the client to S3 now (C) (L8.22). The reason
-  found: a `WebFunction` bundles once per plan, in its `diff` and `reconcile`
-  (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:640-650`, `:1136`, `:1240`), so a
-  `this.addWatchFile` in our plugin has no watch to reach; only `Lambda.Function` has a dev watch
-  loop, as the sidecar serves `FlociFunctionProvider` and no `WebFunction` provider
-  (`packages/aws/src/Local/Local.ts:19-24`); and moving the web into that loop would lose the
-  plugin, as functions in props serialize to `null` on the way to the sidecar
-  (`packages/aws/src/Local/DevWatchProvider.ts:298-300`).
+  found: a `WebFunction` bundles only when the stack plans or applies, in its `diff` and
+  `reconcile` (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:649`, `:1136`, `:1240`), so
+  a `this.addWatchFile` in our plugin has no watch to reach; of the Lambda resources only
+  `Lambda.Function` has a dev watch loop, as the sidecar serves `FlociFunctionProvider`
+  (`packages/aws/src/Local/Local.ts:19-24`) while a `WebFunction`'s local side is the live
+  provider pointed at floci (`Providers.ts:1416`, `Local/FlociServices.ts:94-96`); and moving the
+  web into that loop would lose the plugin's hooks, as functions in props serialize to `null` on
+  the way to the sidecar (`packages/alchemy/src/Local/RpcSerialization.ts:353-354`). The draft's
+  repro is not run on Alchemy alone; L5.52's run in this repo is the one on record.
 
 ### Pieces
 
@@ -1442,8 +1444,8 @@ Settled by the owner on 2026-11-29, during L1:
   `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
 - Under `make dev` a save of the web's client (`apps/web/app/main.ts`, or a module only it
   imports) rebuilds no `/client.js`: the plugin builds it in a separate `Bundle.build` and calls
-  no `this.addWatchFile`, and floci's dev mode watches the Lambda's own module graph
-  (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:224`), so the Shape's "a save
+  no `this.addWatchFile`, and no dev watch runs over a `WebFunction` at all
+  (`repos/alchemy/packages/aws/src/Providers.ts:1416`, `Local/FlociServices.ts:94-96`), so the Shape's "a save
   makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
   `claimed`); a dev rebuild of a `WebFunction` that honours a plugin's `this.addWatchFile`, asked
   of Alchemy by the draft `research/upstream/webfunction-dev-rebuild.md` (the owner's option A,
