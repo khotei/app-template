@@ -9,25 +9,19 @@ import { recordSpawner } from '#testing/spawner.test-fake'
 
 const runCli = Command.runWith(testE2e, { version: '0.0.0' })
 
+const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+const stage = '--stage=app-template_main'
+const tree = layerDotEnvTest('STAGE="app-template_main"\n')
+
 describe('test-e2e', () => {
   it.effect("repairs the stage's e2e stack, then runs the e2e tests with STAGE set to it", () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
-      const tree = layerDotEnvTest('STAGE="app-template_main"\n')
 
       yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [
-          'bun',
-          '--bun',
-          'runtime/node_modules/.bin/alchemy',
-          'drift',
-          '--repair',
-          '-c',
-          'runtime/e2e.stack.ts',
-          '--stage=app-template_main',
-        ],
+        [...alchemy, 'drift', '--repair', '-c', 'runtime/e2e.stack.ts', stage],
         ['STAGE=app-template_main', 'bun', '--bun', 'vitest', 'run', '--project', 'e2e'],
       ])
     }),
@@ -36,7 +30,6 @@ describe('test-e2e', () => {
   it.effect("ends with a failed repair's exit code and runs no tests", () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner(3)
-      const tree = layerDotEnvTest('STAGE="app-template_main"\n')
 
       const error = yield* runCli([]).pipe(
         Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))),
@@ -46,16 +39,7 @@ describe('test-e2e', () => {
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
       assert.deepStrictEqual(yield* spawner.calls, [
-        [
-          'bun',
-          '--bun',
-          'runtime/node_modules/.bin/alchemy',
-          'drift',
-          '--repair',
-          '-c',
-          'runtime/e2e.stack.ts',
-          '--stage=app-template_main',
-        ],
+        [...alchemy, 'drift', '--repair', '-c', 'runtime/e2e.stack.ts', stage],
       ])
     }),
   )
