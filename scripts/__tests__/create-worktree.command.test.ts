@@ -3,7 +3,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
-import { createWorktree } from '#scripts/create-worktree.command'
+import { createWorktree, WorktreeNameTakenError } from '#scripts/create-worktree.command'
 import { StageInvalidError } from '#scripts/scripts-stage'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
@@ -166,18 +166,37 @@ describe('create-worktree', () => {
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )
 
-  it.effect('fails where a directory takes the name, writing nothing into it', () =>
+  it.effect('keeps a link that already holds the name, wherever it points', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, tree, stdout } = yield* makeWorktree
+      yield* fs.symlink('agent-2', `${folder}/x`)
+      const spawner = yield* recordSpawner(0, stdout)
+
+      yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+      )
+
+      assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-2')
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE="app_x"')
+    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+  )
+
+  it.effect('refuses a directory that takes the name, before it changes anything', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const { folder, stdout } = yield* makeWorktree
       yield* fs.makeDirectory(`${folder}/x`)
       const spawner = yield* recordSpawner(0, stdout)
 
-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
         Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
         Effect.flip,
       )
 
+      assert.instanceOf(failure, WorktreeNameTakenError)
+      assert.strictEqual(failure.path, `${folder}/x`)
+      assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.deepStrictEqual(yield* fs.readDirectory(`${folder}/x`), [])
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )

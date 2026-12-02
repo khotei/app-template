@@ -1,12 +1,22 @@
-import { Array as Arr, Effect, FileSystem, flow, Path, Schema, String as Str } from 'effect'
-import { Command, Flag, Prompt } from 'effect/cli'
+import { Array as Arr, Data, Effect, FileSystem, flow, Path, Schema, String as Str } from 'effect'
+import { CliError, Command, Flag, Prompt } from 'effect/cli'
 
 import { runInForeground } from '#scripts/scripts-foreground'
 import { mainTreeOf, readGit } from '#scripts/scripts-git'
 import { StageInvalidError, StageName } from '#scripts/scripts-stage'
 
+export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenError')<{
+  readonly path: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.path} exists and is not a link: move it away, or pick another name.`
+  }
+}
+
 /** The main tree's secret a worktree's `.env` copies, by its whole line. */
 const isSecret = Str.startsWith('ANTHROPIC_API_KEY=')
+
+const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
 const app = Flag.String('app').pipe(
   Flag.withDescription('The app name, the first part of the stage <app>_<name>'),
@@ -35,17 +45,20 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
     const tree = yield* readGit(['rev-parse', '--show-toplevel'])
     const main = yield* mainTreeOf(tree)
 
-    if (!flags.keep) yield* runInForeground('git', ['branch', '-m', `wt/${flags.name}`])
-
     const here = path.basename(tree)
     const link = path.join(path.dirname(tree), flags.name)
-    const linked =
-      here === flags.name ||
-      (yield* fs.readLink(link).pipe(
-        Effect.map((target) => target === here),
-        Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(false)),
-      ))
-    if (!linked) yield* fs.symlink(here, link)
+    if (here !== flags.name)
+      yield* fs
+        .symlink(here, link)
+        .pipe(
+          Effect.catchReason('PlatformError', 'AlreadyExists', () =>
+            fs
+              .lstat(link)
+              .pipe(Effect.filterOrFail(isLink, () => new WorktreeNameTakenError({ path: link }))),
+          ),
+        )
+
+    if (!flags.keep) yield* runInForeground('git', ['branch', '-m', `wt/${flags.name}`])
 
     const copied = yield* fs
       .readFileString(path.join(main, '.env'))
