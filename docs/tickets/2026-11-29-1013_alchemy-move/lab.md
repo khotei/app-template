@@ -998,6 +998,17 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `effect/ui` (every module `@stability unstable`) fall short, and to dropping the entry's stale
   "nothing is called 'Effect UI'". The entry's Scope, Open questions and Facts were read from
   `effect` 4.2.0's `src/ui` (L8.19).
+- [N:ai] L8.19's review (`890f26d5d8..7e07a35d02`, intent, rules; docs alone, so no hunt): the
+  intent pass found the entry's `effect/ui` facts true in `effect` 4.2.0's `src/ui`. Fixed: the
+  "Decided by the owner" bullet citing `apps/web/app/web-page.ts` for `renderToHtml`, which
+  `git grep` finds only in `apps/web/layer.ts` (L8.20, intent). Later: entry 9 still deploying
+  the web on Nitro's output, added to the open `Later` line on the roadmap's stale entries, whose
+  line numbers L8.19 had shifted (intent). Rejected: the Facts naming `effect/ui`'s modules a
+  listing gives back (rules, judgement), as they are dated to the 4.2.0 read the owner's decision
+  rests on, as the roadmap's other `Facts (<date>)` blocks are; the fallback's pinned versions
+  (rules, judgement), as they are the 2026-10-17 facts the fallback was weighed on, carried
+  unchanged from the entry before L8.19. `make check` green after each round, unit 281 of 281,
+  e2e 86 of 86.
 
 ### Pieces
 
@@ -1439,8 +1450,10 @@ Settled by the owner on 2026-11-29, during L1:
   which a plan does not run (`claimed`), and its choice has the Later line "The certificate is
   verified unless `FLOCI_ENDPOINT` is set"
 - `roadmap.md › security-hardening` and the entries before it still name what pieces 1-7 removed
-  (`BunHttpServer.layer` in the apps' `layer.ts`, `deployment/local`, "the three dev servers");
-  piece 9's docs pass — `docs/knowledge/roadmap.md:136,150,351,361,376` — open
+  (`BunHttpServer.layer` in the apps' `layer.ts`, `deployment/local`, "the three dev servers"),
+  and `aws-deployment` (9) still deploys the web on Nitro's `aws_lambda` output, which only entry
+  7's fallback keeps since L8.19 (L8.19's review); piece 9's docs pass —
+  `docs/knowledge/roadmap.md:155,177,191,391,401,416` — open
 - `make reset` and `make test-e2e` run `alchemy destroy` and `alchemy drift --repair`, which
   resolve live mode, on stages whose rows are stamped `local`; whether they reach only floci (the
   row's stamped mode picks its provider, `ProviderMode.ts:15-19,109-112`) or build the real AWS
