@@ -151,7 +151,8 @@ Which suite runs where:
   dev stack into floci, the api and the web each as a Lambda `WebFunction` and the worker as a
   Lambda per queue, and watches; Ctrl-C stops the watch. `make dev STAGE=<name>` runs another
   stage on floci; `prod` and a pull request's `pr-<n>` are CI's, where `run --yes` deploys them
-  to AWS, `--yes` approving the plan Alchemy asks a terminal for and refuses without one
+  to AWS, `--yes` approving what Alchemy asks a terminal for and refuses without one: the plan,
+  and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web

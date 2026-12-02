@@ -8,7 +8,7 @@ import { yes } from '#scripts/scripts-confirm'
 import { resolveStage, stage } from '#scripts/scripts-stage'
 
 /**
- * The Alchemy commands each kind of stage runs, in order; `--yes` approves a deploy's plan alone.
+ * The Alchemy commands each kind of stage runs, in order; `--yes` reaches the deploy alone.
  * The repair first recreates what a floci restart lost, until a release carries Alchemy's PR 2822.
  */
 const alchemyCommandsByKind = {
@@ -30,7 +30,7 @@ const runStage = stage.pipe(
 
 const approveDeploy = yes.pipe(
   Flag.withDescription(
-    "Approve a deploy's plan without asking: CI passes it; dev ignores it. Default: Alchemy asks on a terminal and fails without one",
+    "Approve a deploy's plan, and a missing or outdated state store's bootstrap or upgrade, without asking: CI passes it; dev ignores it. Default: Alchemy asks on a terminal and fails without one",
   ),
 )
 
