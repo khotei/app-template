@@ -39,15 +39,23 @@ as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
-An app also runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`, which reads its
-leaves and settings from its environment: the api serves its routes on `PORT` over the database at
-`DATABASE_URL` (a `Config.Redacted`, `sslmode=require`, floci's CA in `NODE_EXTRA_CA_CERTS`) and
-the queues at their URLs, with `CORS_ORIGIN` and `LOG_LEVEL`; the worker runs each queue's
-`QueueWorker` under `QueueReceiver.poll` on the queue at its URL, over the same database and the
-assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails; the AWS SDK's client reads
-`AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand against a stage, its values come
-from the stage's outputs (`.alchemy/state/<stack>/<stage>/__stack_output__.json`) and its database's
-secret: `bun --env-file=<file> runtime/dev/api.dev.ts`, `NODE_EXTRA_CA_CERTS` in the shell's own
+An app also runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`, over the leaves
+and settings its environment holds, never a binding:
+
+- the api serves its routes on `PORT` over the database at `DATABASE_URL` (a `Config.Redacted`,
+  `sslmode=require`, floci's CA in `NODE_EXTRA_CA_CERTS`) and the queues at their URLs, with
+  `CORS_ORIGIN` and `LOG_LEVEL`;
+- the worker runs each queue's `QueueWorker` under `QueueReceiver.poll` on the queue at its URL,
+  over the same database and the assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails;
+- the web serves its page on `PORT`, naming `API_URL`, and its client, which `packages/bundle`
+  builds again on each save under `apps/web`, a failed build logged and the last good one served,
+  with a script that reloads the page on each build, through the Server-Sent Events of `/reload`,
+  and once those events come back after the process restarted.
+
+The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
+against a stage, the values come from the stage's outputs
+(`.alchemy/state/<stack>/<stage>/__stack_output__.json`) and its database's secret:
+`bun --env-file=<file> runtime/dev/<app>.dev.ts`, with `NODE_EXTRA_CA_CERTS` in the shell's own
 environment, as Bun reads it before the file.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
