@@ -931,6 +931,16 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   keeps naming the queue the Lambda reads (hunt, `claimed`).
 - [A:ai] Owner, 2026-12-02, after L7's piece 3: "wrap them into sub folder, like functions": the
   Lambdas go to `runtime/functions/`, the resources to `runtime/resources/` (piece 4).
+- [N:ai] Piece 4 (L7.17): `make check` green, unit 278 of 278, e2e 86 of 86; `make dev` on this
+  tree's stage planned "5 to update, 1 binding changes", no replace or delete, `/health`
+  answered `{"status":"ok"}` and the web's page 200. Its review (`65ca219509..3dac87b572`,
+  intent, hunt, rules; hunt found none): fixed `runtime/CLAUDE.md` crediting the two folders to
+  Alchemy's layout, which keeps its files flat in `src/` (L7.18, intent; rules, judgement), and
+  the open Later lines' paths from before the move (L7.19, intent). Rejected: L7.17's body naming
+  "tooling.md's neighbours" among the edited docs, as the history is not rewritten; marking the
+  first layout note as superseded, as the Notes are a dated log and the owner line just above
+  names piece 4 (intent, judgement); `runtime/CLAUDE.md:3-10` restating `naming.md`'s rows, as piece
+  2's review rejected it already (rules, judgement).
 
 ### Pieces
 
