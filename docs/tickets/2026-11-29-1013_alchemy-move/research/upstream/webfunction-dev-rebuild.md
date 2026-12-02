@@ -8,10 +8,13 @@ Title: AWS.Lambda.WebFunction under `alchemy dev` rebuilds only when the stack's
 
 In `2.0.0-beta.87` (not checked on `main`), `AWS.Lambda.WebFunction` bundles its code only when
 the stack plans or applies: its provider's `bundle` (`packages/aws/src/Lambda/WebFunction.ts:649`)
-runs in `diff` (`:1136`) and `reconcile` (`:1240`), and nothing watches the files it read. Only
-`AWS.Lambda.Function` has a dev watch loop: the sidecar serves `FlociFunctionProvider` and no
-WebFunction provider (`packages/aws/src/Local/Local.ts:19-24`), whose `Bundle.watch` rebuilds the
-function from the deploy's own rolldown config (`packages/aws/src/Lambda/FlociFunctionProvider.ts:223-224`).
+runs in `diff` (`:1136`) and `reconcile` (`:1240`), and nothing watches the files it read. Of the
+Lambda resources, only `AWS.Lambda.Function` has a dev watch loop: the sidecar serves
+`FlociFunctionProvider` and no WebFunction provider (`packages/aws/src/Local/Local.ts:19-24`);
+the WebFunction's local side is its live provider pointed at floci
+(`packages/aws/src/Providers.ts:1416`, `packages/aws/src/Local/FlociServices.ts:94-96`).
+`FlociFunctionProvider`'s `Bundle.watch` rebuilds the function from the deploy's own rolldown
+config (`packages/aws/src/Lambda/FlociFunctionProvider.ts:223-224`).
 
 So under `alchemy dev` a WebFunction rebuilds only when the Bun watcher reloads the stack, and that
 watcher tracks only the modules the stack's process imports
