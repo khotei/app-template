@@ -3,7 +3,17 @@ import { CliError, Command, Flag, Prompt } from 'effect/cli'
 
 import { runInForeground } from '#scripts/scripts-foreground'
 import { mainTreeOf, readGit } from '#scripts/scripts-git'
-import { StageInvalidError, StageName } from '#scripts/scripts-stage'
+
+/** A stage's name as Alchemy's CLI takes it: its own pattern, which it does not export. */
+const StageName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+([-_a-z0-9]+)*$/i))
+
+export class StageInvalidError extends Data.TaggedError('StageInvalidError')<{
+  readonly stage: string
+}> {
+  override get [CliError.userMessage]() {
+    return `Invalid stage '${this.stage}': Alchemy takes letters, digits, - and _, starting with a letter or a digit.`
+  }
+}
 
 export class WorktreeEnvMissingError extends Data.TaggedError('WorktreeEnvMissingError')<{
   readonly main: string

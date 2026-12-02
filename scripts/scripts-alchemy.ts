@@ -1,5 +1,4 @@
 import { runInForeground } from '#scripts/scripts-foreground'
-import type { StageName } from '#scripts/scripts-stage'
 
 /** A stage's stacks, each by the file that declares it, as Alchemy's CLI takes it. */
 export const alchemyStacks = {
@@ -12,5 +11,5 @@ export const alchemyStacks = {
  * stage lands in `.alchemy/`, the CLI loads the root `.env` itself, and `alchemy dev` reloads on a
  * save of any file the stack imports, `apps/` included.
  */
-export const runAlchemy = (args: ReadonlyArray<string>, stage: StageName) =>
+export const runAlchemy = (args: ReadonlyArray<string>, stage: string) =>
   runInForeground('bun', ['--bun', 'runtime/node_modules/.bin/alchemy', ...args, '--stage', stage])

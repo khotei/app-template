@@ -5,10 +5,10 @@ import { Command } from 'effect/cli'
 
 import {
   createWorktree,
+  StageInvalidError,
   WorktreeEnvMissingError,
   WorktreeNameTakenError,
 } from '#scripts/create-worktree.command'
-import { StageInvalidError } from '#scripts/scripts-stage'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest, NoTerminalTest } from '#testing/terminal.test-fake'

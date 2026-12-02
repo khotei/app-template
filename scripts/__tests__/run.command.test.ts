@@ -5,7 +5,7 @@ import type { ChildProcessSpawner } from 'effect/process'
 
 import { run } from '#scripts/run.command'
 import { ChildExitError } from '#scripts/scripts-foreground'
-import { StageInvalidError, StageMissingError } from '#scripts/scripts-stage'
+import { StageMissingError } from '#scripts/scripts-stage'
 import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
@@ -98,18 +98,6 @@ describe('run', () => {
       assert.instanceOf(error, StageMissingError)
       assert.include(CliError.getUserMessage(error), '-s <stage>')
       assert.include(CliError.getUserMessage(error), 'STAGE')
-      assert.deepStrictEqual(yield* spawner.calls, [])
-    }),
-  )
-
-  it.effect('refuses a name Alchemy refuses, before any spawn', () =>
-    Effect.gen(function* () {
-      const spawner = yield* recordSpawner()
-
-      const error = yield* runIn(spawner, ['-s', 'Bad name'], treeDotEnv).pipe(Effect.flip)
-
-      assert.instanceOf(error, StageInvalidError)
-      assert.strictEqual(error.stage, 'Bad name')
       assert.deepStrictEqual(yield* spawner.calls, [])
     }),
   )
