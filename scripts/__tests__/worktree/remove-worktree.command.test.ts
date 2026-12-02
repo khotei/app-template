@@ -1,5 +1,5 @@
 import { BunFileSystem } from '@effect/platform-bun'
-import { assert, describe, it } from '@effect/vitest'
+import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 import { TestConsole } from 'effect/testing'
@@ -9,7 +9,7 @@ import { ChildExitError } from '#scripts/scripts-foreground'
 import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
-import { layerTerminalTest, NoTerminalTest } from '#testing/terminal.test-fake'
+import { layerTerminalTest } from '#testing/terminal.test-fake'
 
 const runCli = Command.runWith(removeWorktree, { version: '0.0.0' })
 
@@ -52,7 +52,7 @@ const makeWorktrees = Effect.gen(function* () {
 const changes = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
   Arr.filter(calls, (argv) => argv[0] === 'make' || argv.includes('remove'))
 
-describe('remove-worktree', () => {
+layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
   it.effect.each([
     { floci: 'on the image its Alchemy pins', running: `${image}\n` },
     { floci: 'not running', running: '' },
@@ -64,9 +64,7 @@ describe('remove-worktree', () => {
         const { folder, a, stdout } = yield* makeWorktrees
         const spawner = yield* recordSpawner(0, { ...stdout, [dockerInspect]: running })
 
-        yield* runCli(['--dir', `${folder}/a-name`, '--yes']).pipe(
-          Effect.provide(Layer.mergeAll(spawner.layer, NoTerminalTest, TestConsole.layer)),
-        )
+        yield* runCli(['--dir', `${folder}/a-name`, '--yes']).pipe(Effect.provide(spawner.layer))
 
         assert.deepStrictEqual(changes(yield* spawner.calls), [
           ['make', '-C', a, 'reset'],
@@ -75,7 +73,7 @@ describe('remove-worktree', () => {
         const left = yield* fs.readDirectory(folder)
         assert.sameMembers(left, ['a', 'b', 'b-name'])
         assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
-      }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+      }),
   )
 
   it.effect.each([
@@ -104,14 +102,14 @@ describe('remove-worktree', () => {
       const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
 
       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.provide(spawner.layer),
         Effect.flip,
       )
 
       assert.strictEqual(failure._tag, tag)
       assert.deepStrictEqual(changes(yield* spawner.calls), [])
       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('removes a tree with no Alchemy installed, whose floci image is unknown', () =>
@@ -123,15 +121,13 @@ describe('remove-worktree', () => {
         [`git -C ${b} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/b\n/repo/.git\n`,
       })
 
-      yield* runCli(['--dir', b, '--yes']).pipe(
-        Effect.provide(Layer.mergeAll(spawner.layer, NoTerminalTest, TestConsole.layer)),
-      )
+      yield* runCli(['--dir', b, '--yes']).pipe(Effect.provide(spawner.layer))
 
       assert.deepStrictEqual(changes(yield* spawner.calls), [
         ['make', '-C', b, 'reset'],
         ['git', 'worktree', 'remove', b],
       ])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
@@ -140,13 +136,13 @@ describe('remove-worktree', () => {
       const spawner = yield* recordSpawner(128, { [dockerInspect]: `${image}\n` })
 
       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.provide(spawner.layer),
         Effect.flip,
       )
 
       assert.instanceOf(failure, ChildExitError)
       assert.deepStrictEqual(changes(yield* spawner.calls), [])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
@@ -154,14 +150,11 @@ describe('remove-worktree', () => {
       const { a, stdout } = yield* makeWorktrees
       const spawner = yield* recordSpawner(0, stdout)
 
-      const failure = yield* runCli(['--dir', a]).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
-        Effect.flip,
-      )
+      const failure = yield* runCli(['--dir', a]).pipe(Effect.provide(spawner.layer), Effect.flip)
 
       assert.instanceOf(failure, ConfirmationRequiredError)
       assert.deepStrictEqual(changes(yield* spawner.calls), [])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('stops at a no on a terminal, before its reset', () =>
@@ -176,7 +169,7 @@ describe('remove-worktree', () => {
 
       assert.instanceOf(failure, ConfirmationRefusedError)
       assert.deepStrictEqual(changes(yield* spawner.calls), [])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('removes the worktree picked from git worktree list and confirmed on a terminal', () =>
@@ -185,15 +178,13 @@ describe('remove-worktree', () => {
       const spawner = yield* recordSpawner(0, stdout)
 
       yield* runCli([]).pipe(
-        Effect.provide(
-          Layer.mergeAll(spawner.layer, layerTerminalTest(['return', 'y']), TestConsole.layer),
-        ),
+        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['return', 'y']))),
       )
 
       assert.deepStrictEqual(changes(yield* spawner.calls), [
         ['make', '-C', a, 'reset'],
         ['git', 'worktree', 'remove', a],
       ])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 })

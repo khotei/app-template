@@ -1,5 +1,5 @@
 import { BunFileSystem } from '@effect/platform-bun'
-import { assert, describe, it } from '@effect/vitest'
+import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
@@ -11,7 +11,7 @@ import {
 } from '#scripts/worktree/create-worktree.command'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
-import { layerTerminalTest, NoTerminalTest } from '#testing/terminal.test-fake'
+import { layerTerminalTest } from '#testing/terminal.test-fake'
 
 const runCli = Command.runWith(createWorktree, { version: '0.0.0' })
 
@@ -45,7 +45,7 @@ const makeWorktree = Effect.gen(function* () {
 const renames = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
   Arr.filter(calls, (argv) => argv.includes('-m'))
 
-describe('create-worktree', () => {
+layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
   it.effect(
     "renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key and its stage",
     () =>
@@ -54,9 +54,7 @@ describe('create-worktree', () => {
         const { folder, tree, stdout } = yield* makeWorktree
         const spawner = yield* recordSpawner(0, stdout)
 
-        yield* runCli(['--app', 'app', '--name', 'x']).pipe(
-          Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
-        )
+        yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
 
         assert.deepStrictEqual(renames(yield* spawner.calls), [['git', 'branch', '-m', 'wt/x']])
         assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
@@ -64,7 +62,7 @@ describe('create-worktree', () => {
           yield* fs.readFileString(`${tree}/.env`),
           'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\n',
         )
-      }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+      }),
   )
 
   it.effect('finishes on a second run as on the first', () =>
@@ -72,9 +70,7 @@ describe('create-worktree', () => {
       const fs = yield* FileSystem.FileSystem
       const { folder, tree, stdout } = yield* makeWorktree
       const spawner = yield* recordSpawner(0, stdout)
-      const create = runCli(['--app', 'app', '--name', 'x']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
-      )
+      const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
 
       yield* create
       yield* create
@@ -84,7 +80,7 @@ describe('create-worktree', () => {
         yield* fs.readFileString(`${tree}/.env`),
         'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\n',
       )
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('links nothing beside a tree whose folder already has the name', () =>
@@ -93,13 +89,11 @@ describe('create-worktree', () => {
       const { folder, tree, stdout } = yield* makeWorktree
       const spawner = yield* recordSpawner(0, stdout)
 
-      yield* runCli(['--app', 'app', '--name', 'agent-1']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
-      )
+      yield* runCli(['--app', 'app', '--name', 'agent-1']).pipe(Effect.provide(spawner.layer))
 
       assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
       assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE="app_agent-1"')
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('keeps the branch with --keep', () =>
@@ -107,12 +101,10 @@ describe('create-worktree', () => {
       const { stdout } = yield* makeWorktree
       const spawner = yield* recordSpawner(0, stdout)
 
-      yield* runCli(['--app', 'app', '--name', 'x', '--keep']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
-      )
+      yield* runCli(['--app', 'app', '--name', 'x', '--keep']).pipe(Effect.provide(spawner.layer))
 
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('asks for the name on a terminal when none is given', () =>
@@ -127,7 +119,7 @@ describe('create-worktree', () => {
 
       assert.deepStrictEqual(renames(yield* spawner.calls), [['git', 'branch', '-m', 'wt/x']])
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('refuses the main tree, the source of every .env, before it changes anything', () =>
@@ -140,7 +132,7 @@ describe('create-worktree', () => {
       })
 
       const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.provide(spawner.layer),
         Effect.flip,
       )
 
@@ -148,7 +140,7 @@ describe('create-worktree', () => {
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.include(yield* fs.readFileString(`${main}/.env`), 'STAGE="app_main"')
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('refuses a name that makes no stage, before it changes anything', () =>
@@ -158,7 +150,7 @@ describe('create-worktree', () => {
       const spawner = yield* recordSpawner(0, stdout)
 
       const failure = yield* runCli(['--app', 'app', '--name', 'my.feature']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.provide(spawner.layer),
         Effect.flip,
       )
 
@@ -167,7 +159,7 @@ describe('create-worktree', () => {
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/my.feature`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('keeps a link that already holds the name, wherever it points', () =>
@@ -177,13 +169,11 @@ describe('create-worktree', () => {
       yield* fs.symlink('agent-2', `${folder}/x`)
       const spawner = yield* recordSpawner(0, stdout)
 
-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
-      )
+      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
 
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-2')
       assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE="app_x"')
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('refuses a directory that takes the name, before it changes anything', () =>
@@ -194,7 +184,7 @@ describe('create-worktree', () => {
       const spawner = yield* recordSpawner(0, stdout)
 
       const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.provide(spawner.layer),
         Effect.flip,
       )
 
@@ -202,7 +192,7 @@ describe('create-worktree', () => {
       assert.strictEqual(failure.path, `${folder}/x`)
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.deepStrictEqual(yield* fs.readDirectory(`${folder}/x`), [])
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 
   it.effect('refuses a main tree with no .env, before it changes anything', () =>
@@ -213,7 +203,7 @@ describe('create-worktree', () => {
       const spawner = yield* recordSpawner(0, stdout)
 
       const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
-        Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
+        Effect.provide(spawner.layer),
         Effect.flip,
       )
 
@@ -222,6 +212,6 @@ describe('create-worktree', () => {
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))
-    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+    }),
   )
 })
