@@ -128,7 +128,8 @@
         "application/*/domain/**",
         "application/*/infrastructure/*.llm.ts",
         "packages/**",
-        "kernel/**"
+        "kernel/**",
+        "scripts/**"
       ],
       "linter": {
         "rules": {

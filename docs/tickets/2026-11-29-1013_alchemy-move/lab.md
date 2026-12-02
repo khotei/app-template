@@ -1051,6 +1051,17 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   Taken by me, the owner told: a port base per tree in `.env`, written by `make worktree`; the
   worker in dev asks the real assistant, as `make dev` does today; no keep-alive after a dev
   process fails at start (a `Later` line).
+- [N:ai] The scripts in the application's design, on the owner's word of 2026-12-02 ("Do same
+  with our scripts"), no behaviour changed. Values: a stage's name (a string, its kind the
+  kernel's `AlchemyStage.buildKind`), `StageName`, `Worktree` (its folder and branch), with
+  their errors in `stage.model.ts` and `worktree.model.ts`. Rules, each piece tested alone:
+  `StageCommand` (the Alchemy commands `run`, `reset` and `test-e2e` run), `WorktreeSetup`
+  (a new worktree's stage, branch and `.env`), `WorktreeState` (linked or not, git's list of
+  linked trees, the floci image a tree pins), `WorktreePolicy` (the stage's name, a linked tree,
+  a clean tree, floci's image). Services, which `main.ts` provides: `ProgramService` (a program
+  in the foreground, or read for its output), `AlchemyClient` (one command of Alchemy's CLI on
+  a stage), `StageService` (the stage a script runs on, and its `run`, `reset`, `test-e2e`),
+  `WorktreeService` (create, the removable tree, remove); a command parses, calls and reports.
 
 ### Pieces
 

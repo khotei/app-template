@@ -1,23 +1,10 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
-
 import { yes } from '#scripts/scripts-confirm'
-import { alchemyStacks, runAlchemy } from '#scripts/stage/alchemy'
+import { runAlchemy } from '#scripts/stage/alchemy'
 import { resolveStage, stage } from '#scripts/stage/stage'
-
-/**
- * The Alchemy commands each kind of stage runs, in order; `--yes` reaches the deploy alone.
- * The repair first recreates what a floci restart lost, until a release carries Alchemy's PR 2822.
- */
-const alchemyCommandsByKind = {
-  deploy: (yes) => [['deploy', ...alchemyStacks.app, ...(yes ? ['--yes'] : [])]],
-  dev: () => [
-    ['drift', '--repair', ...alchemyStacks.app],
-    ['dev', ...alchemyStacks.app],
-  ],
-} as const satisfies Record<StageKind, (yes: boolean) => ReadonlyArray<ReadonlyArray<string>>>
+import { StageCommand } from '#scripts/stage/stage-command'
 
 const runStage = stage.pipe(
   Flag.withDescription(
@@ -35,7 +22,7 @@ export const run = Command.make('run', { stage: runStage, yes: approveDeploy }, 
   Effect.gen(function* () {
     const name = yield* resolveStage(flags.stage)
     yield* Effect.forEach(
-      alchemyCommandsByKind[AlchemyStage.buildKind(name)](flags.yes),
+      StageCommand.buildRun(name, flags.yes),
       (args) => runAlchemy(args, name),
       {
         discard: true,
