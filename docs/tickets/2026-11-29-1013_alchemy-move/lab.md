@@ -1089,7 +1089,7 @@ Settled by the owner on 2026-11-29, during L1:
   without that app's `Command.Dev` (`alchemy dev --exclude api-dev`, unchecked: the stack's
   `apiUrl` output reads it, and an excluded dependency fails planning) and a target that hands the
   process its `processEnv`, whose names, secret ARN and process key only Alchemy holds, without
-  printing it. Debugging is covered meanwhile by `make dev INSPECT=<app>` — `runtime/app.stack.ts:67-71`,
+  printing it. Debugging is covered meanwhile by `make dev INSPECT=<app>` — `runtime/app.stack.ts:67-74`,
   `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:142-145` — open
 - The worker dies on one SQS receive or delete error and, in mode 1, stays down until the next
   `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop (draft: `research/upstream/sqs-consume-or-die.md`) —
@@ -1392,7 +1392,7 @@ Settled by the owner on 2026-11-29, during L1:
   returns after the 900 s visibility and logs `RunNotFoundError`, and `llm.client.ts`'s comment
   no longer covers this path (piece 5's review, `claimed`); a timeout on the answer call itself
   (`Effect.timeout`), not a client setting — `kernel/llm/llm.client.ts:7-13`,
-  `runtime/functions/worker/worker.init.ts:31-33` — open
+  `runtime/functions/worker/worker.init.ts:32-34` — open
 - `make worktree` writes an empty `.env` when the main tree has none: `grep … || true` also
   swallows grep's exit 2 for a missing file, and the first sign is a `ConfigError` for
   `ANTHROPIC_API_KEY` at deploy (piece 6's review, `claimed`) — `.claude/skills/lab/worktree.sh:17` — open
@@ -1404,7 +1404,7 @@ Settled by the owner on 2026-11-29, during L1:
   (`<Service><Variant>`); `layerPgClientFromBindings`, a module function, not a static, beside
   `<Service>FromBindings` constants; `createAppStack` returns the app's resources and outputs, not
   a stack; `runtime/CLAUDE.md:3-9` lists files the folder shows —
-  `runtime/functions/worker/worker.init.ts:38`, `runtime/resources/database.resource.ts:103`,
+  `runtime/functions/worker/worker.init.ts:39`, `runtime/resources/database.resource.ts:103`,
   `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
 - Under `make dev` a save of the web's client (`apps/web/app/main.ts`, or a module only it
   imports) rebuilds no `/client.js`: the plugin builds it in a separate `Bundle.build` and calls
@@ -1440,10 +1440,11 @@ Settled by the owner on 2026-11-29, during L1:
   (2026-12-01, L5.52, L5.53); with credentials present it was not run
 - No test runs `runtime/` since the smoke test went (L5.38): the api's bundle importing no AWS
   SDK (`docs/knowledge/aws.md:22`; L5.25's run: with `"sideEffects": false` removed every request
-  got 502) and a Lambda init that fails on floci (`createWorkerInit`, `PgClientPerInvocation`,
-  `webInit`) show only in a manual `make dev` (the smoke removal's review, `claimed`); a deployed
-  smoke test again, or a check that the api's built bundle imports no `@aws-sdk` —
-  `runtime/functions/api.function.ts:53`, `runtime/functions/worker/worker.init.ts:48`,
+  got 502) and a Lambda init that fails on floci (`createWorkerFunction`'s init,
+  `PgClientPerInvocation`, `webInit`) show only in a manual `make dev` (the smoke removal's
+  review, `claimed`); a deployed smoke test again, or a check that the api's built bundle imports
+  no `@aws-sdk` —
+  `runtime/functions/api.function.ts:53`, `runtime/functions/worker/worker.init.ts:59-69`,
   `runtime/resources/database.resource.ts:123`, `runtime/functions/web.function.ts:56` — open
 - The stages on AWS are named by a pattern, `prod` and `pr-<n>`: a new deployed stage (a
   `staging`) left out of it deploys with its state on the deploying machine's disk, which CI
@@ -1484,7 +1485,7 @@ Settled by the owner on 2026-11-29, during L1:
   binds `Database` without that `env` typechecks and runs on floci, and on AWS fails its first
   query (piece 8's review, `claimed`); the `env` given with the layer as one value its runtimes
   spread — `runtime/resources/database.resource.ts:70`, `runtime/functions/api.function.ts:19`,
-  `runtime/functions/worker/worker.init.ts:23` — open
+  `runtime/functions/worker/worker.init.ts:24` — open
 - Naming, judgement (piece 8's review): `databaseProps` reads as plain props while it declares the
   network and the security group (name-and-body.md 3); a name for what is true after it, or the
   network taken out — `runtime/resources/database.resource.ts:30`,
@@ -1536,7 +1537,7 @@ Settled by the owner on 2026-11-29, during L1:
   sites — `apps/api/identity/identity.handler.ts:24-26`, `kernel/config/config.ts:52` — open
 - `CORS_ORIGIN: '*'` sits in the stack's settings for every stage, primary over the CLI's env;
   a stage on AWS needs the web's domain there, with `NODE_ENV` beside it, in `aws-deployment` —
-  `runtime/app.stack.ts:27` — open
+  `runtime/app.stack.ts:24-25` — open
 - A page without `<meta name="api-url">` calls the api on its own origin, as `baseUrl` is then
   `undefined`, and the panel says only "API unavailable"; the server always renders it under the
   name both share (piece 10's review, `claimed`); the layer dies naming the missing `<meta>`, as
@@ -1544,7 +1545,7 @@ Settled by the owner on 2026-11-29, during L1:
   `vitest.config.ts` has none) — `apps/web/shared/api.client.ts:20` — open
 - `API_URL` is read as `Config.String`, where the forward read `Config.URL`, so a malformed value
   reaches the page unchecked; the stack binds it from the api's URL
-  (`runtime/app.stack.ts:74`) (piece 10's review, `claimed`); `Config.URL`, rendering its
+  (`runtime/app.stack.ts:65`) (piece 10's review, `claimed`); `Config.URL`, rendering its
   `href` — `apps/web/layer.ts:16` — open
 - Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
   no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
@@ -1626,7 +1627,7 @@ Settled by the owner on 2026-11-29, during L1:
   5,470,932 bytes, the api's and the web's did not (L7 piece 2's review, hunt, `shown`; rules,
   judgement, on the stacks' declarations the Lambdas import with their layers); a
   `/* @__PURE__ */` on the call (not tried) — `runtime/resources/queue.resource.ts:46`,
-  `runtime/functions/worker/worker.init.ts:12` — open
+  `runtime/functions/worker/worker.init.ts:13` — open
 
 - No Make target forwards `--yes` to `run`: `make dev` passes only `-s`, so CI deploying `prod`
   or `pr-<n>` through Make would stop at Alchemy's refusal, exit 1 with nothing changed (L6
