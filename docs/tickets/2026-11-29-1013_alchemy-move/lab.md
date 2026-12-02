@@ -905,6 +905,20 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   on a tree still on `deployment/`, as no such tree can exist: the layout lived only on this
   unmerged branch, and `git worktree list` shows main, which has no Alchemy, and this tree,
   whose pin sits under `runtime/` (hunt, `claimed`).
+- [N:ai] Piece 2 (L7.5-L7.7): `make check` green, unit 278 of 278, e2e 86 of 86; `make dev` on
+  this tree's stage planned "5 to update, 1 binding changes", no replace or delete, `/health`
+  answered `{"status":"ok"}` and the web's page 200. Its review (`5387be3fb4..fb3e9f8b4a`,
+  intent, hunt, rules): fixed the README's `runtime/` row naming the dropped runtimes (L7.8,
+  intent), "a runtime" for a Lambda's init across the docs (L7.9, intent), the snippet naming
+  `runtime/s3.resource.ts` for a `S3BucketFromBindings` no file holds (L7.10, rules, hard), and
+  the open Later lines' `deployment/` pointers (L7.11, intent). Later: the worker bundles carrying
+  the queues' senders (hunt, `shown`; rules, judgement). Rejected: a resource file holding both
+  the declarations and the layers over their bindings, which the owner's layout above settles
+  (rules, judgement); `runtime/CLAUDE.md:3-9` restating the suffixes and `layerPgClientFromBindings`
+  fitting no row, as the open naming Later line of piece 6's review holds both (rules,
+  judgement); `worker/<queue>.function.ts` not singular like its folder, as the owner's layout
+  names it (rules, judgement); `naming.md`'s exemption for `main.ts` entries, as `scripts/main.ts`
+  and `apps/web/app/main.ts` still take it (rules, judgement).
 
 ### Pieces
 
@@ -1524,3 +1538,12 @@ Settled by the owner on 2026-11-29, during L1:
   sentence stands without (L7 piece 1's review, rules and intent, judgement) —
   `docs/knowledge/aws.md:23` — open; the open Later lines' pointers to files piece 2 moved name
   their `runtime/` files since L7.11, those to files gone before L7 stay as written
+
+- The worker Lambdas' bundles carry `ChatQueuesFromBindings` and Alchemy's
+  `lib/SQS/SendMessageHttp.js`, which no worker sends with, and build that layer's value at cold
+  start: `worker.init.ts` imports `Queues` from `queue.resource.ts`, whose module-level
+  `Layer.mergeAll` no bundler drops; the unminified worker bundle grew from 5,455,406 to
+  5,470,932 bytes, the api's and the web's did not (L7 piece 2's review, hunt, `shown`; rules,
+  judgement, on the stacks' declarations the Lambdas import with their layers); a
+  `/* @__PURE__ */` on the call (not tried) — `runtime/queue.resource.ts:46`,
+  `runtime/worker/worker.init.ts:12` — open
