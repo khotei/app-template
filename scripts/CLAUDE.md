@@ -7,7 +7,8 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
 
 - **It imports `@app-template/kernel/config` and `packages/*` only, and nothing imports it.**
   Never `deployment`, which loads every app's layer: a script runs Alchemy's CLI as a child
-  process, as the `Makefile` did. Its manifest and TS2307 hold this; no Biome override does.
+  process. Its manifest and TS2307 refuse another workspace; review alone keeps the kernel to
+  `/config`, as any part of a listed workspace resolves. No Biome override holds either.
 - **A setting comes from a `Config` of the kernel's config**, read from the tree's `.env` with
   `ConfigProvider.fromDotEnv` where the script needs it; a flag given wins over it.
 - **A child that holds the terminal** (`alchemy dev`) runs in the foreground: `detached: false`,
