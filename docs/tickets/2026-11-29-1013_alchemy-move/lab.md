@@ -722,6 +722,21 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   `@effect/platform-node` in `apps/web`, a peer dependency of `@effect/openapi-generator`, which
   `make api-client-check` runs; the cookie across origins, already a Later line. Later: the
   missing `<meta>`, `API_URL` as a URL.
+- [N:ai] Piece 11's review (`c9e7508bb6..3eee22cc7b`; no hunt bug, no `hard` rule finding): the
+  Later line for the `precreate` draft that option A asks for (L5.70, intent); the cycle is
+  refused only on a deploy that creates or replaces both Lambdas, as on a fresh stage
+  (`repos/alchemy/packages/alchemy/src/Plan.ts:2397-2404`), in the stack's comment and `aws.md`
+  (L5.71, hunt); `deployment/CLAUDE.md`'s bind line says one direction only and links `aws.md`
+  (L5.72, intent). The owner confirms or drops that line, which option A did not ask for.
+  Rejected: the example's nested backticks, as markdown-it renders the double-backtick span as
+  one `<code>`; the facts restated in four files, as each says its own part (the rule in
+  `CLAUDE.md`, the system in `aws.md`, the class's props in its docblock, the file's row in
+  `architecture.md`) and the `CLAUDE.md` line now links the why; a stack yielding `WebFunction`
+  without the bind, as `deployment/alchemy.run.ts` alone yields it and `deployment/CLAUDE.md`
+  says to bind; the web updated on every api update, as `url` is not among the web's stable
+  attributes (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:1121`), which the range did
+  not change; "no api code in the web's bundle" unshown, as the hunt's `grep -c` over both web
+  bundles printed 0.
 
 ## Knowledge
 
