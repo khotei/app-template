@@ -21,6 +21,7 @@ import {
   Worktree,
   type WorktreeCurrentError,
   type WorktreeDirtyError,
+  WorktreeEnvInvalidError,
   WorktreeEnvMissingError,
   type WorktreeMainError,
   WorktreeNameTakenError,
@@ -44,9 +45,11 @@ const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.
 
 const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
-/** The port base a tree's `.env` holds, if any. */
-const parsePortBase = (dotEnv: string) =>
-  Config.option(portBase).parse(ConfigProvider.fromDotEnvContents(dotEnv))
+/** The port base the `.env` at `path`, holding `dotEnv`, sets, if any; one that is no port fails. */
+const parsePortBase = (dotEnv: string, path: string) =>
+  Config.option(portBase)
+    .parse(ConfigProvider.fromDotEnvContents(dotEnv))
+    .pipe(Effect.mapError(() => new WorktreeEnvInvalidError({ path })))
 
 /** The linked worktrees of this repository, as the scripts set them up and remove them. */
 export class WorktreeService extends Context.Service<
@@ -64,10 +67,10 @@ export class WorktreeService extends Context.Service<
       worktree: WorktreeCreate,
     ) => Effect.Effect<
       void,
-      | Config.ConfigError
       | StageInvalidError
       | WorktreeMainError
       | WorktreeEnvMissingError
+      | WorktreeEnvInvalidError
       | WorktreeNameTakenError
       | ProgramError
     >
@@ -139,7 +142,10 @@ export class WorktreeService extends Context.Service<
           .readFileString(path.join(other, '.env'))
           .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
       )
-      const taken = yield* Effect.forEach([mainDotEnv, ...otherDotEnvs], parsePortBase)
+      const dotEnvs = Arr.zip([main, ...others], [mainDotEnv, ...otherDotEnvs])
+      const taken = yield* Effect.forEach(dotEnvs, ([dir, dotEnv]) =>
+        parsePortBase(dotEnv, path.join(dir, '.env')),
+      )
       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
 
       const here = path.basename(tree)

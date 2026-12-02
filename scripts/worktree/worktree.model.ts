@@ -20,6 +20,14 @@ export class WorktreeEnvMissingError extends Data.TaggedError('WorktreeEnvMissin
   }
 }
 
+export class WorktreeEnvInvalidError extends Data.TaggedError('WorktreeEnvInvalidError')<{
+  readonly path: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.path} holds a PORT_BASE that is no port, so the tree's ports are unknown: set it to the port its make dev starts from.`
+  }
+}
+
 export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenError')<{
   readonly path: string
 }> {

@@ -6,6 +6,7 @@ import { Command } from 'effect/cli'
 import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import {
   StageInvalidError,
+  WorktreeEnvInvalidError,
   WorktreeEnvMissingError,
   WorktreeNameTakenError,
 } from '#scripts/worktree/worktree.model'
@@ -104,6 +105,33 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3020')
     }),
+  )
+
+  it.effect(
+    "refuses another tree's .env whose port base is no port, before it changes anything",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const { folder, main, tree, stdout } = yield* makeWorktree
+        const other = `${folder}/agent-2`
+        yield* fs.makeDirectory(other)
+        yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=abc\n')
+        const spawner = yield* recordSpawner(0, {
+          ...stdout,
+          'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
+        })
+
+        const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+          Effect.provide(spawner.layer),
+          Effect.flip,
+        )
+
+        assert.instanceOf(failure, WorktreeEnvInvalidError)
+        assert.strictEqual(failure.path, `${other}/.env`)
+        assert.deepStrictEqual(renames(yield* spawner.calls), [])
+        assert.isFalse(yield* fs.exists(`${folder}/x`))
+        assert.isFalse(yield* fs.exists(`${tree}/.env`))
+      }),
   )
 
   it.effect('links nothing beside a tree whose folder already has the name', () =>
