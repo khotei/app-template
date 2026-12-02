@@ -7,23 +7,24 @@ import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ClientBundle, WebApp } from '@app-template/web'
 
+import clientBundle from '#runtime/functions/web-client-bundle'
+
 type BundlePlugin = Extract<
   NonNullable<AWS.Lambda.FunctionBuildOptions['plugins']>,
   { name: string }
 >
 
-/** The module the web Lambda's bundle imports the client bundle from; no file holds it. */
-const clientBundleModule = 'virtual:web-client-bundle'
+/** The module the plugin fills with the client bundle in the web Lambda's bundle. */
+const clientBundleModule = fileURLToPath(new URL('./web-client-bundle.ts', import.meta.url))
 
 const clientEntry = fileURLToPath(new URL('../../apps/web/app/main.ts', import.meta.url))
 
 /**
  * Builds the browser's bundle of the web's client while the deploy bundles the web Lambda, as
- * the default export of `virtual:web-client-bundle`: the Lambda serves it from memory.
+ * the default export of `web-client-bundle.ts`: the Lambda serves it from memory.
  */
 const clientBundlePlugin: BundlePlugin = {
   name: 'app-template:web-client-bundle',
-  resolveId: (id) => (id === clientBundleModule ? id : null),
   load: async (id) => {
     if (id !== clientBundleModule) return null
     const bundle = await Effect.runPromise(
@@ -36,21 +37,8 @@ const clientBundlePlugin: BundlePlugin = {
   },
 }
 
-/**
- * The client bundle the plugin built into the Lambda. The deploy runs the init too, on Bun,
- * where no plugin resolves the module and nothing is served, so there it is empty.
- */
-const ClientBundleFromBuild = Layer.effect(
-  ClientBundle,
-  globalThis.__ALCHEMY_RUNTIME__
-    ? Effect.promise(() => import('virtual:web-client-bundle')).pipe(
-        Effect.map((module) => module.default),
-      )
-    : Effect.succeed(''),
-)
-
 /** The web's routes over the client bundle. */
-const WebLive = WebApp.pipe(Layer.provide(ClientBundleFromBuild))
+const WebLive = WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, clientBundle)))
 
 /** The init of the web's Lambda: its routes, built once per environment, served as one `fetch`. */
 const webInit = Effect.gen(function* () {
