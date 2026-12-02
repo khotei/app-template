@@ -1395,7 +1395,7 @@ the data layer's `attachments` table with its entity, repository and relations, 
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
 and `FileObject` in `kernel/data/file`, its `FileRepositoryTest` fake; the kernel's AWS clients
 with `S3BucketFromConfig`; the bucket in `kernel/aws/resources`, its declaration in
-`runtime/s3/s3.resource.ts`; `packages/aws` with its `s3`. The bucket keeps its
+`runtime/s3.resource.ts`; `packages/aws` with its `s3`. The bucket keeps its
 name `attachments` and the key prefix `attachments/`, so a redesign starts from a store that works
 without renaming provisioned resources. No app wires the files today.
 

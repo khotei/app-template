@@ -20,7 +20,7 @@ The cluster sits in a public VPC without NAT and opens 5432 to any address, as t
 outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
 runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
-(`runtime/postgres/postgres.resource.ts`). The worker runs in floci as a Lambda per queue
+(`runtime/database.resource.ts`). The worker runs in floci as a Lambda per queue
 (`runtime/worker/<queue>/main.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
 api runs in floci as a Lambda `WebFunction` (`runtime/api/main.ts`) on its own URL, the
@@ -82,8 +82,8 @@ test holds its own set.
 | a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
 | a queue | `maxReceiveCount`, `visibilityTimeoutSeconds` | its dead-letter queue first, named by `ResourceName.buildDeadLetter` from the physical name (`app-template-<stage>-<name>-dlq`), then the queue with a `RedrivePolicy` to it. A queue definition in a module's `infrastructure/` reads its `name` from here, so the two cannot disagree. |
 
-`make dev` declares the inventory on the stack (`runtime/queue/queue.resource.ts`,
-`runtime/s3/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create each
+`make dev` declares the inventory on the stack (`runtime/queue.resource.ts`,
+`runtime/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create each
 test's stage with `provision(resources, stage)` from the e2e support of
 `kernel/aws`, in milliseconds and on floci: the provisioner names each resource by
 `ResourceName.build`. It creates the buckets and the queues, without the lifecycle rules
