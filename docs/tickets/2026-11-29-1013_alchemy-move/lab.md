@@ -992,7 +992,7 @@ Settled by the owner on 2026-11-29, during L1:
   back, whether migrations run again, and its cost on a healthy stage, by a run before L2 —
   `repos/alchemy/packages/alchemy/src/Drift.ts:195-198,300-316` — done: all 8 back under the
   same names with the migrations, 13.3 s; about 1.5 s on a healthy stage (L1 floci repair)
-- On a release with PR 2822, drop the `drift --repair` call from `make dev` and `make test-e2e` —
+- On a release with PR 2822, drop the `drift --repair` call from `scripts/run.command.ts` and `make test-e2e` —
   https://github.com/alchemy-run/alchemy/pull/2822 — open
 - Upstream: the S3 bucket's reconcile skips its create when state holds an output, against
   Alchemy's own reconciler doctrine — `repos/alchemy/packages/aws/src/S3/Bucket.ts:2110` — open

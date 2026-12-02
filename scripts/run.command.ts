@@ -8,7 +8,10 @@ import { resolveStage } from '#scripts/scripts-stage'
 
 const stack = ['-c', 'deployment/alchemy.run.ts']
 
-/** The Alchemy commands each kind of stage runs, in order; the repair first recreates what a floci restart lost. */
+/**
+ * The Alchemy commands each kind of stage runs, in order; the repair first recreates what a floci
+ * restart lost, until a release carries Alchemy's PR 2822.
+ */
 const alchemyCommandsByKind = {
   deploy: [['deploy', ...stack]],
   dev: [
