@@ -864,6 +864,11 @@ run under bun 1.4.5 and `effect@4.1.5`
   `WorktreeMainError`'s message, which names where the linked worktrees are; `renames`, used by
   six cases.
 
+- [A:ai] Owner, 2026-12-02, on the two `[D:ai]` above: yes to both recommendations. `run` gains a
+  `--yes` flag, passed to `deploy` alone, which CI sets (option B); the stage-name check leaves
+  `run`, `reset` and `test-e2e`, and stays in `create-worktree`, where the name becomes the stage
+  before anything is created (option A). Pieces 5 and 6.
+
 ### Pieces
 
 1. The workspace and `run`: `scripts/` (`@app-template/scripts`, `main.ts`, the `.command.ts`
@@ -873,6 +878,10 @@ run under bun 1.4.5 and `effect@4.1.5`
 2. `reset` and the e2e's drift through `scripts`; the Makefile's `sed` and `STAGE_FLAG` go.
 3. `remove-worktree`, keeping its three refusals; `--yes` or a confirm on a terminal.
 4. `create-worktree`, its errors surfaced instead of `|| true`.
+5. `run --yes`: passed to `alchemy deploy` alone; without it, a deploy off a terminal still fails
+   as Alchemy's own refusal; test first with the fake spawner.
+6. The stage-name check (`StageName`, `StageInvalidError`) leaves `run`, `reset` and `test-e2e`,
+   which pass the name to Alchemy as a string; `create-worktree` keeps its check.
 
 ## L7 — `runtime/`, laid out by Alchemy's patterns
 
