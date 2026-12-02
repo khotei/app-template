@@ -25,9 +25,8 @@ const workerFunctionProps = {
 } as const
 
 /**
- * The settings the worker reads, which the stack provides where it yields the worker Lambdas, so
- * they land in their environments alone. They win over the CLI's own environment, as the api's
- * do; Anthropic's key comes from there.
+ * The settings the worker reads, which the stack provides where it yields the worker Lambdas. They
+ * win over the CLI's own environment, as the api's do; Anthropic's key comes from there.
  */
 export const WorkerSettings = ConfigProvider.layerAdd(
   ConfigProvider.fromUnknown({

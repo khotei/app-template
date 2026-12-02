@@ -20,9 +20,8 @@ const apiFunctionProps = {
 } as const
 
 /**
- * The settings the api reads, which the stack provides where it yields this Lambda, so they land
- * in its environment alone. They win over the CLI's own environment, where Alchemy sets
- * `NODE_ENV=production` on itself.
+ * The settings the api reads, which the stack provides where it yields this Lambda. They win over
+ * the CLI's own environment, where Alchemy sets `NODE_ENV=production` on itself.
  */
 export const ApiSettings = ConfigProvider.layerAdd(
   ConfigProvider.fromUnknown({
