@@ -24,8 +24,9 @@ in [brief.md](brief.md):
 | L3 | Folded into L4 on the owner's word, 2026-11-30: `POST /events` can go only once the e2e deploys the stack (L3's Shape) | minimal | build | merged |
 | L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | review |
 | L5 | Native Alchemy AWS, on the owner's word of 2026-12-01 (replaces mode 2, ECS on Bun and the host processes): the api as a `WebFunction`, a `Lambda.Function` per queue made by one factory, SQS, Aurora Serverless v2, Layers on each runtime's init, plain `alchemy dev` on floci's defaults · visible: `alchemy dev`, a message gets its reply; `make test-e2e`; `make check` | minimal | build | in progress |
-| L6 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
-| L7 | Later: the items of the open list the owner picks | hard | build | todo |
+| L6 | A `scripts/` workspace, one Effect CLI the Makefile calls, where the task layer's logic moves from bash and `sed`; prompts only when a flag is missing on a terminal · visible: `make worktree-remove DIR=…` through it, `bun scripts/main.ts --help`, `make check` | minimal | build | todo |
+| L7 | The whole feature played from one script; docs, rules and the decisions it crossed · visible: the script, `make check` | minimal | build | todo |
+| L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## L1 — Answer the move's open questions by runs
 
@@ -738,6 +739,26 @@ Each piece opens with its failing test, goes to a fresh implementer, one after a
   not change; "no api code in the web's bundle" unshown, as the hunt's `grep -c` over both web
   bundles printed 0.
 
+## L6 — The `scripts/` workspace
+
+Reference: [research/scripts-workspace.md](research/scripts-workspace.md), with its experiments
+run under bun 1.4.5 and `effect@4.1.5`
+
+### Notes
+
+- [A:ai] Owner, 2026-12-02: "I'd move to scripts and call them from Make file. Like create new
+  workspace/module, maybe 'scripts' or something, and write research about how to build this in
+  an effect way + our design. To easy support and extend. We even could add interactive mode,
+  which I think interesting options for some scripts." The work is a step of this lab (option B),
+  not its own ticket. The research's five design recommendations are accepted: the folder
+  `scripts/`; it imports `kernel/config` and `packages/*` only and runs Alchemy as a child
+  process; no Biome ring, its manifest and TS2307 hold its imports; the suffix `.command.ts`, a
+  `naming.md` row first; prompts only through a flag's fallback prompt and `confirmOrFail`,
+  `--wizard` never called from Make.
+- [A:ai] Owner, 2026-12-02, the stage: `--stage` when passed, else the tree's stage from `.env`,
+  else an error; the variable keeps its name `STAGE`. The owner asks whether the stage could also
+  pick the command: `prod` and `pr-<n>` deploy, any other stage runs dev. Open: the stage kinds.
+
 ## Knowledge
 
 Settled by the owner on 2026-11-29, before the lab started (each with its reason in
@@ -801,7 +822,7 @@ Settled by the owner on 2026-11-29, during L1:
   running `bun --watch deployment/platform/main.ts <app>`; the processes' settings are the stack's
   `processConfig`, primary over the env (`ConfigProvider.layerAdd(…, { asPrimary: true })`), as
   Alchemy's CLI sets `NODE_ENV=production` on itself; `make dev INSPECT=<app,…|all>` gives each app its
-  inspector port from `buildPorts`; the Postgres MCP is off until L6.
+  inspector port from `buildPorts`; the Postgres MCP is off until L7.
 - **The database is private:** no `publiclyAccessible`; floci only stores the flag, and the host
   reaches the instance without it. On AWS, a subnet group and a security group come with the network in L5.
 - **A dead consume loop is restarted by its host:** Alchemy's SQS loop dies on a receive or delete error
@@ -943,7 +964,7 @@ Settled by the owner on 2026-11-29, during L1:
   pass; no step of ours needs it since both local modes watch (Knowledge) —
   `repos/alchemy/packages/alchemy/src/Cli/DevOptions.ts:4-11`, `Cli/exec.ts:65-69` — open
 - A failed apply keeps `alchemy dev` alive ("keeping dev alive so healthy resources keep
-  serving"), so a script that waits for the stack (L5's smoke run, L6's play) must stop on
+  serving"), so a script that waits for the stack (L5's smoke run, L7's play) must stop on
   `run failed` in the log, not on the process's exit: L1 question 1 waited 300 s twice so —
   `repos/alchemy/packages/alchemy/src/Cli/exec.ts:97-101`, `probe/L1-1/run.sh:20-21` — open
 - Mode 1's edit loop: an edit of `apps/api` restarts its `bun --watch` process and replans the
@@ -961,7 +982,7 @@ Settled by the owner on 2026-11-29, during L1:
   runs park nothing" — `repos/alchemy/packages/alchemy/src/Cli/exec.ts:235-240,259-260` — open
 - How the worker reads `ANTHROPIC_API_KEY` so it never lands in `.alchemy/state` (Alchemy records every `Config` read of a runtime's init, `repos/alchemy/packages/alchemy/src/Platform.ts:572-577`); ECS `secrets` in L5 — the owner, 2026-11-29 — open
 - A GitHub Actions workflow that runs the migrations of a chosen branch or main against a stage (the owner, 2026-11-29); with the RDS `migrations` prop that is a deploy of the database resource, e.g. `alchemy deploy --stage <s> --include <the Db's FQN>` (I assume, not run; `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:140-143`); belongs to roadmap ticket aws-deployment (9) — open
-- The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L6 — the owner, 2026-11-29 — open
+- The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L7 — the owner, 2026-11-29 — open
 - A stage on AWS must not keep the bucket's local-only `forceDestroy: true` (a destroy would empty
   it); the branch by `APP_COMPUTE` in L5, or by stage — `deployment/s3/s3.resource.ts:9` — open
 - Any Alchemy run without the Makefile's `ALCHEMY_FLOCI_IMAGE` (a bare CLI call, another tree on an older
@@ -1274,7 +1295,7 @@ Settled by the owner on 2026-11-29, during L1:
 - Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
   no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
 - The README's table and its picture still show `apps/api` and `apps/web` as host processes on
-  :3000 and :3001; L6 rewrites both for the Lambdas — `README.md:66-80`,
+  :3000 and :3001; L7 rewrites both for the Lambdas — `README.md:66-80`,
   `.misc/readme/build.py:322-345` — open
 - Upstream draft: `AWS.Lambda.WebFunction` has no `precreate`, so the stack cannot also pass the
   web's URL to the api as `CORS_ORIGIN` (a fresh stage refuses the cycle); with it, `*` goes —
