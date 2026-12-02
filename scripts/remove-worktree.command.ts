@@ -9,7 +9,6 @@ import {
   Option,
   Path,
   Predicate,
-  pipe,
   String as Str,
   Stream,
 } from 'effect'
@@ -69,7 +68,10 @@ const readGit = Effect.fnUntraced(function* (args: ReadonlyArray<string>) {
   return Str.trim(printed)
 }, Effect.scoped)
 
-/** A tree's floci image, as its installed Alchemy pins it; no stack of ours pins another. */
+/**
+ * A tree's floci image, as its installed Alchemy pins it; no stack of ours pins another. A tree
+ * with no Alchemy installed, or no pin found, has none, and its image goes unchecked.
+ */
 const flociImageSource = 'deployment/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
 const flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
 
@@ -112,20 +114,20 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
       Effect.filterOrFail(Str.isEmpty, () => new WorktreeDirtyError({ dir: tree })),
     )
 
-    const source = yield* fs.readFileString(path.join(tree, flociImageSource))
-    const image = yield* pipe(
-      source,
-      Str.match(flociImage),
-      Option.flatMap(Arr.get(1)),
-      Effect.fromOption,
-      Effect.orDie,
+    const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
+      Effect.map(flow(Str.match(flociImage), Option.flatMap(Arr.get(1)))),
+      Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
     )
-    yield* output('docker', ['inspect', '--format', '{{.Config.Image}}', 'alchemy-floci']).pipe(
-      Effect.filterOrFail(
-        Predicate.or(Str.isEmpty, (running) => running === image),
-        (running) => new FlociImageMismatchError({ dir: tree, image, running }),
-      ),
-    )
+    yield* Option.match(image, {
+      onNone: () => Effect.void,
+      onSome: (pinned) =>
+        output('docker', ['inspect', '--format', '{{.Config.Image}}', 'alchemy-floci']).pipe(
+          Effect.filterOrFail(
+            Predicate.or(Str.isEmpty, (running) => running === pinned),
+            (running) => new FlociImageMismatchError({ dir: tree, image: pinned, running }),
+          ),
+        ),
+    })
     const branch = yield* git('branch', '--show-current')
 
     yield* confirmOrFail(`Remove ${tree} and destroy its stage, its dev data with it?`, flags.yes)

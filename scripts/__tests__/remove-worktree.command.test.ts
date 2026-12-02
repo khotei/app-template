@@ -114,6 +114,26 @@ describe('remove-worktree', () => {
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )
 
+  it.effect('removes a tree with no Alchemy installed, whose floci image is unknown', () =>
+    Effect.gen(function* () {
+      const { folder, stdout } = yield* makeWorktrees
+      const b = `${folder}/b`
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        [`git -C ${b} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/b\n/repo/.git\n`,
+      })
+
+      yield* runCli(['--dir', b, '--yes']).pipe(
+        Effect.provide(Layer.mergeAll(spawner.layer, NoTerminalTest, TestConsole.layer)),
+      )
+
+      assert.deepStrictEqual(changes(yield* spawner.calls), [
+        ['make', '-C', b, 'reset'],
+        ['git', 'worktree', 'remove', b],
+      ])
+    }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
+  )
+
   it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
     Effect.gen(function* () {
       const { a } = yield* makeWorktrees
