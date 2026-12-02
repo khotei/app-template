@@ -25,7 +25,8 @@ several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`). Ho
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)):
   ``<host>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``.
 - A Lambda's settings are a `ConfigProvider` layer its file exports, which the stack provides where
-  it yields that Lambda: `yield* <Name>Function.pipe(Effect.provide(<Name>Settings))`. Provided
+  it yields that Lambda: `yield* <Name>Function.pipe(Effect.provide(<Name>Settings))`; settings
+  several Lambdas share sit in their shared init and are provided once over the group. Provided
   inside the init, they never reach its environment, as Alchemy's config hook sits below the init
   (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`).
 - Never give a resource a physical name: its logical id is the inventory's `name`
