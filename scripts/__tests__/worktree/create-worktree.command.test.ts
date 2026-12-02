@@ -36,7 +36,7 @@ const makeWorktree = Effect.gen(function* () {
   yield* fs.makeDirectory(tree)
   yield* fs.writeFileString(
     path.join(main, '.env'),
-    'OTHER_SECRET="other"\nANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\n',
+    'OTHER_SECRET="other"\nANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\nPORT_BASE=3000\n',
   )
 
   const stdout = {
@@ -52,7 +52,7 @@ const renames = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
 
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
   it.effect(
-    "renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key and its stage",
+    "renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -65,7 +65,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
         assert.strictEqual(
           yield* fs.readFileString(`${tree}/.env`),
-          'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\n',
+          'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\nPORT_BASE=3010\n',
         )
       }),
   )
@@ -83,8 +83,26 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
       assert.strictEqual(
         yield* fs.readFileString(`${tree}/.env`),
-        'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\n',
+        'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\nPORT_BASE=3010\n',
       )
+    }),
+  )
+
+  it.effect("gives the tree a port base no other linked tree's .env holds", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, main, tree, stdout } = yield* makeWorktree
+      const other = `${folder}/agent-2`
+      yield* fs.makeDirectory(other)
+      yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=3010\n')
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
+      })
+
+      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3020')
     }),
   )
 

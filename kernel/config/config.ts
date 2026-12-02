@@ -48,6 +48,12 @@ export const appCompute = Config.Literals(['lambdas', 'processes'], 'APP_COMPUTE
 )
 export type AppCompute = Config.Success<typeof appCompute>
 
+/**
+ * The first of the ports a tree's processes listen on under `make dev`, from the tree's `.env`:
+ * `make setup` writes the main tree's, `make worktree` one no other tree holds.
+ */
+export const portBase = Config.Port('PORT_BASE')
+
 /** The port a process's HTTP server listens on, which `make dev` gives each app's. */
 export const httpPort = Config.Port('PORT')
 

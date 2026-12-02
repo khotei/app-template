@@ -14,6 +14,9 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 # passed as -s and wins. One from the environment is not: a shell that loaded another tree's .env
 # would reset, or run, that tree's stage.
 APP_NAME = app-template
+# The main tree's first port under make dev; make worktree gives each worktree one a step of 10
+# past it that no other tree's .env holds (scripts/worktree/worktree-setup.ts).
+MAIN_PORT_BASE = 3000
 STAGE_ARG = $(if $(filter command line,$(origin STAGE)),$(if $(STAGE),-s $(STAGE)))
 
 help: ## List all targets
@@ -23,7 +26,7 @@ help: ## List all targets
 
 # Claude Code fetches a plugin from an outside source only when user settings enable it, so setup
 # installs mattpocock-skills, whose skills /lab calls; a machine without claude skips it.
-setup: ## Install dependencies and the Claude Code plugins, create .env from .env.example if missing
+setup: ## Install dependencies and the Claude Code plugins, create .env from .env.example if missing, with the main tree's stage and port base
 	bun install
 	@if command -v claude >/dev/null; then \
 		claude plugin install mattpocock-skills@claude-plugins-official --scope project; fi
@@ -31,6 +34,9 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 	@[ "$$(git rev-parse --git-dir)" != "$$(git rev-parse --git-common-dir)" ] || \
 		grep -q '^STAGE=' .env || \
 		{ echo 'STAGE="$(APP_NAME)_main"' >> .env && echo 'wrote STAGE="$(APP_NAME)_main" into .env'; }
+	@[ "$$(git rev-parse --git-dir)" != "$$(git rev-parse --git-common-dir)" ] || \
+		grep -q '^PORT_BASE=' .env || \
+		{ echo 'PORT_BASE=$(MAIN_PORT_BASE)' >> .env && echo 'wrote PORT_BASE=$(MAIN_PORT_BASE) into .env'; }
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks, then its preview stage; prod and pr-<n> refused

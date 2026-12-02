@@ -179,7 +179,10 @@ the stage and differ by name, and every tree shares the one floci container. The
 in the tree's `.env`, which the scripts that `make dev`, `make preview`, `make reset` and
 `make test-e2e` call read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
 command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
-tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
+tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
+its processes listen on under `make dev`: `make setup` writes the main tree's, 3000, and
+`make worktree` the first a step of 10 past it that no other tree's `.env` holds, so two trees
+run `make dev` at once.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
 branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
@@ -204,8 +207,8 @@ Alchemy installed has no image to compare.
 ## Environment
 
 - **One root `.env`**, gitignored: `make setup` creates it from `.env.example` and you edit it
-  by hand, and writes the main tree's stage into it, while a worktree's is written by
-  `make worktree`: the secrets and its stage.
+  by hand, and writes the main tree's stage and port base into it, while a worktree's is written
+  by `make worktree`: the secrets, its stage and its port base.
   `.env.example` is the template of `.env`
   and lists what the code reads from it, plus the variables a client SDK reads from the
   environment itself, such as the AWS credentials, which never pass through

@@ -26,6 +26,6 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
   }),
 ).pipe(
   Command.withDescription(
-    "Set up a linked worktree: its branch wt/<name>, a symlink <name> beside it, its .env with the main tree's key and its stage",
+    "Set up a linked worktree: its branch wt/<name>, a symlink <name> beside it, its .env with the main tree's key, its stage and a port base no other tree holds",
   ),
 )

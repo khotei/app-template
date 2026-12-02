@@ -1,5 +1,7 @@
 import {
   Array as Arr,
+  Config,
+  ConfigProvider,
   Context,
   Effect,
   FileSystem,
@@ -9,6 +11,8 @@ import {
   type PlatformError,
   String as Str,
 } from 'effect'
+
+import { portBase } from '@app-template/kernel/config'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import {
@@ -40,6 +44,10 @@ const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.
 
 const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
+/** The port base a tree's `.env` holds, if any. */
+const parsePortBase = (dotEnv: string) =>
+  Config.option(portBase).parse(ConfigProvider.fromDotEnvContents(dotEnv))
+
 /** The linked worktrees of this repository, as the scripts set them up and remove them. */
 export class WorktreeService extends Context.Service<
   WorktreeService,
@@ -49,12 +57,14 @@ export class WorktreeService extends Context.Service<
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
-     * key and its stage `<app>_<name>`; every check comes before the first change.
+     * key, its stage `<app>_<name>` and a port base no other tree's `.env` holds; every check
+     * comes before the first change.
      */
     readonly create: (
       worktree: WorktreeCreate,
     ) => Effect.Effect<
       void,
+      | Config.ConfigError
       | StageInvalidError
       | WorktreeMainError
       | WorktreeEnvMissingError
@@ -123,6 +133,15 @@ export class WorktreeService extends Context.Service<
           ),
         )
 
+      const others = Arr.filter(yield* list(), (other) => other !== tree)
+      const otherDotEnvs = yield* Effect.forEach(others, (other) =>
+        fs
+          .readFileString(path.join(other, '.env'))
+          .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+      )
+      const taken = yield* Effect.forEach([mainDotEnv, ...otherDotEnvs], parsePortBase)
+      const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
+
       const here = path.basename(tree)
       const link = path.join(path.dirname(tree), name)
       if (here !== name)
@@ -142,7 +161,7 @@ export class WorktreeService extends Context.Service<
 
       yield* fs.writeFileString(
         path.join(tree, '.env'),
-        WorktreeSetup.buildDotEnv(mainDotEnv, stage),
+        WorktreeSetup.buildDotEnv(mainDotEnv, { stage, portBase }),
       )
     })
 
