@@ -2,14 +2,15 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer, Runtime } from 'effect'
 import { Command } from 'effect/cli'
 
-import { ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+import { ChildExitError } from '#scripts/scripts-program.service'
+import { StageService } from '#scripts/stage/stage.service'
 import { testE2e } from '#scripts/stage/test-e2e.command'
 import { layerCliTest, layerDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 /** Runs `testE2e` with `argv` over the real services, each over the leaves a case provides. */
 const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(testE2e, { version: '0.0.0' })(argv).pipe(Effect.provide(ProgramService.layer))
+  Command.runWith(testE2e, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
 
 const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stage = '--stage=app-template_main'

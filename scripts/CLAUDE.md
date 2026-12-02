@@ -10,8 +10,8 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
   Never `runtime`, which loads every app's layer: a script runs Alchemy's CLI as a child
   process. Its manifest and TS2307 refuse another workspace; review alone keeps the kernel to
   `/config`, as any part of a listed workspace resolves. No Biome override holds either.
-- **A setting comes from a `Config` of the kernel's config**, read from the tree's `.env` with
-  `ConfigProvider.fromDotEnv` where the script needs it; a flag given wins over it.
+- **A setting comes from a `Config` of the kernel's config**, read from the tree's `.env`
+  through `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
 - **A child that holds the terminal** (`alchemy dev`) runs in the foreground: `detached: false`,
   so Ctrl+C reaches it, and `killSignal: 'SIGINT'` when the script is interrupted; its non-zero
   exit code becomes the script's, its output already on the terminal.

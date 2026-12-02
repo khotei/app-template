@@ -1,14 +1,15 @@
 import { Effect } from 'effect'
 import { Command } from 'effect/cli'
 
-import { runAlchemy } from '#scripts/stage/alchemy'
-import { resolveStage, stage } from '#scripts/stage/stage'
-import { StageCommand } from '#scripts/stage/stage-command'
+import { stage } from '#scripts/stage/stage'
+import { StageService } from '#scripts/stage/stage.service'
 
 export const reset = Command.make('reset', { stage }, (flags) =>
   Effect.gen(function* () {
-    const name = yield* resolveStage(flags.stage)
-    yield* Effect.forEach(StageCommand.reset, (args) => runAlchemy(args, name), { discard: true })
+    const stages = yield* StageService
+
+    const name = yield* stages.resolve(flags.stage)
+    yield* stages.reset(name)
   }),
 ).pipe(
   Command.withDescription(
