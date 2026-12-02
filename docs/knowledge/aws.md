@@ -33,7 +33,8 @@ into its own bundle at deploy. The stack binds the api's URL into the web's envi
 `API_URL` (`web.bind`), so the web's file imports nothing of the api and its bundle holds none of
 the api's code. The browser calls the api on that URL, which allows the page's origin by CORS
 (`CORS_ORIGIN`, `*` on floci): a setting, not the web's URL, as Alchemy refuses the cycle of the
-two URLs, a `WebFunction` having no `precreate`.
+two URLs on a deploy that creates or replaces both, as a fresh stage does, a `WebFunction` having
+no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 

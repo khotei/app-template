@@ -64,7 +64,7 @@ export default Alchemy.Stack(
     const api = yield* ApiFunction
     const web = yield* WebFunction
     // The web's URL cannot reach the api the same way: a `WebFunction` has no `precreate`, so
-    // Alchemy refuses the cycle.
+    // Alchemy refuses the cycle on a deploy that creates or replaces both, as a fresh stage does.
     yield* web.bind`Env(${api})`({ env: { API_URL: api.url } })
 
     return {
