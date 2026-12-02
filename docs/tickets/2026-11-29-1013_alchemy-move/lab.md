@@ -977,6 +977,22 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   (`repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:252-254`). Option A fixes the
   plugin's two defects now (piece 4); S3 and CloudFront wait for the roadmap's "bundle from S3"
   entry.
+- [N:ai] Piece 4's first defect (L8.17), the module matched by the import's specifier and the
+  build failing loudly when it was never filled; the second, `this.addWatchFile` so a save of the
+  client rebuilds `/client.js` under `make dev`, waits for the owner's choice, its `Later` line
+  open, and with it the run "an edit of the client's visible text reaches `/client.js`". On the
+  restored tree `make dev` planned "3 to update" (the three workers), `web` `noop`, no replace or
+  delete; `GET /client.js` answered 200, `text/javascript`, 432222 bytes; headless Chrome's
+  dumped DOM held `<p class="health health--ok">API status: ok</p>`. Its review
+  (`867934b445..a0841f0e3a`, intent, hunt, rules; hunt found no bug): the missing
+  `addWatchFile` (intent, rules) is that second defect, left to the owner by the fix pass's brief;
+  the missing "the plan replaces nothing" run (intent) is the run above. Rejected: the error
+  saying "never imported" when the import stays and its value goes unused (hunt, `claimed` on a
+  bare rolldown), as under `make dev` an import kept with its value unused built `web`
+  ("Done: 1 succeeded", no such error), `verbatimModuleSyntax` (`tsconfig.base.json:14`) keeping
+  the import; the doc's "above" (rules, judgement), as an import sits at its file's top; the
+  specifier written twice (rules, judgement), as L8.17's `Decision:` records it and the build fails
+  when the two drift. `make check` green, unit 281 of 281, e2e 86 of 86.
 
 ### Pieces
 
