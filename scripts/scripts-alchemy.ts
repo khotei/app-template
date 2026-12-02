@@ -3,8 +3,8 @@ import type { StageName } from '#scripts/scripts-stage'
 
 /** A stage's stacks, each by the file that declares it, as Alchemy's CLI takes it. */
 export const alchemyStacks = {
-  app: ['-c', 'runtime/alchemy.run.ts'],
-  e2e: ['-c', 'runtime/alchemy.e2e.ts'],
+  app: ['-c', 'runtime/app.stack.ts'],
+  e2e: ['-c', 'runtime/e2e.stack.ts'],
 } as const
 
 /**

@@ -32,7 +32,7 @@ keep theirs. What each role holds and may import, with this app's files of each:
 | `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
 | `.handler` | a resource's handlers, of its endpoints, its jobs or the events it listens to | `apps/api/<resource>/`, `apps/worker/<resource>/` |
-| `.resource` | `<concern>.resource.ts`: the stack's declarations of one concern's resources, which its root yields | `runtime/<concern>/` |
+| `.stack` · `.resource` | `<name>.stack.ts`: an Alchemy stack, the composition root of its resources and Lambdas, which the scripts pass the CLI with `-c` · `<concern>.resource.ts`: the stack's declarations of one concern's resources, which its root yields | `runtime/` · `runtime/<concern>/` |
 | `.runtime` | `<app>.runtime.ts`: an app's process, its platform resource with the init that provides the app's stores and clients, or the factory of its Lambdas' inits | `runtime/<app>/` |
 | `.layer` | the layers of services another workspace declares (the API contract's middlewares), each `<Service>Layer` · an app contract's layer over Alchemy bindings, `<Service>FromBindings` | an app · `runtime/<concern>/` |
 | `.command` | `<command>.command.ts`: one subcommand of the scripts' CLI, its flags and its handler, named for the command (`<verb>-<object>`, or its verb alone) | `scripts/` |

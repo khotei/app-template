@@ -39,7 +39,7 @@ Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
-every setting an init read: `make` runs the CLI at the root (`-c runtime/alchemy.run.ts`), and
+every setting an init read: `make` runs the CLI at the root (`-c runtime/app.stack.ts`), and
 the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
 whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
 request's `pr-<n>`, in lower case) keeps it in `AWS.state()`. The stack tells them apart by the
