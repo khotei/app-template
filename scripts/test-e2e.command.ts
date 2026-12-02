@@ -13,7 +13,6 @@ import { resolveStage, stage } from '#scripts/scripts-stage'
 export const testE2e = Command.make('test-e2e', { stage }, (flags) =>
   Effect.gen(function* () {
     const name = yield* resolveStage(flags.stage)
-
     yield* runAlchemy(['drift', '--repair', ...alchemyStacks.e2e], name)
     yield* runInForeground('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], {
       env: { STAGE: name },

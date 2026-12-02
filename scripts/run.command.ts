@@ -27,7 +27,6 @@ const runStage = stage.pipe(
 export const run = Command.make('run', { stage: runStage }, (flags) =>
   Effect.gen(function* () {
     const name = yield* resolveStage(flags.stage)
-
     yield* Effect.forEach(
       alchemyCommandsByKind[AlchemyStage.buildKind(name)],
       (args) => runAlchemy(args, name),
