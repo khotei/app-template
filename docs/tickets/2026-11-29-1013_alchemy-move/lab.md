@@ -1028,6 +1028,14 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   that fold and the history is not rewritten (rules, judgement); `createWorkerFunction`'s doc
   taking a second sentence, as it says why the init takes one message per invocation, the why
   `name-and-body.md` lets a TSDoc add (rules, judgement).
+- [A:ai] Owner, 2026-12-02, "ok" to option A for piece 6. A `ConfigProvider` provided inside a
+  Lambda's init never reaches that Lambda's environment: Alchemy's config hook sits below the init
+  (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`) and the init's provider answers
+  first, so nothing is recorded; provided where the stack yields the Lambda, it lands in that
+  Lambda's env alone (seen in the `.alchemy` state's `.props.env`). So each Lambda's file exports
+  its settings beside its default class, and the stack provides them where it yields that Lambda
+  (`yield* ApiFunction.pipe(Effect.provide(ApiSettings))`); `AppConfig` leaves
+  `runtime/app.stack.ts`.
 
 ### Pieces
 
@@ -1045,9 +1053,13 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
 5. The worker: `createWorkerInit` folded into `createWorkerFunction`; `WorkerFunctions` in
    `runtime/functions/worker/`, its check `{ [Name in QueueName]: WorkerFunction<Name> }` with
    `WorkerFunction` beside the factory; the stack yields it in one line. No id changes.
-6. Each Lambda's settings on its own init instead of `AppConfig` on the stack. First shown by a
-   run: a setting provided to an init lands in that Lambda's environment (the `make dev` plan or
-   the Lambda's configuration on floci), and in no other Lambda's. The plan replaces nothing.
+6. Each Lambda's settings beside its class instead of `AppConfig` on the stack, by the Notes'
+   option A: a Lambda's file exports the settings its code reads (the api `NODE_ENV`,
+   `LOG_LEVEL`, `CORS_ORIGIN`; the worker Lambdas, through their shared init, `LOG_LEVEL` and the
+   `LLM_*`; the web none, its `API_URL` bound by the stack), and the stack provides them where it
+   yields that Lambda. Shown by a run: `make dev` plans no replace or delete; the api's env holds
+   `CORS_ORIGIN`, a worker's the `LLM_*` and no `CORS_ORIGIN`, the web's neither; `/health`
+   answers with `access-control-allow-origin`.
 
 ## L8 — The web on `effect/ui`
 
