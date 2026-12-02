@@ -1117,6 +1117,24 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `AlchemyClient.run` takes raw arguments. Option: the rule names verbs and stacks
   (`{ verb: 'repair', stack: 'app' }`) and the client spells them. Recommendation: leave it until
   a second Alchemy client needs the same syntax.
+- [N:ai] The review of L8.39-L8.40 (`6457b6df58..12ade66c78`, intent, hunt, rules): L8.41
+  refuses `prod` and `pr-<n>` to `reset`, which took any stage, so `make reset STAGE=prod` would
+  have destroyed prod's state on AWS from a laptop, then `prod-preview` (intent, hunt, rules,
+  `claimed`, not run); its new tests failed before it. L8.42 passes `--yes` for `YES=1` alone:
+  `make -n deploy STAGE=prod YES=0` printed `--yes` before it (hunt), and `worktree-remove` had
+  the same test. L8.43 says what the preview stage is today, a second stage of the same stack on
+  floci, not the deploy's shape, which Piece 8 brings (intent), and names it in
+  `runtime/CLAUDE.md`'s reach of `make reset` (intent). Piece 5's Visible "`make deploy` on a
+  tree's stage refuses": `make deploy` here printed "app-template_alchemy-move is a tree's stage,
+  which make dev, make preview and make reset run on floci: make deploy takes STAGE=prod or
+  STAGE=pr-<n>." and make exited 2 (the script 1). Rejected: one `dev(stage, { preview })` or
+  `preview` composed over `dev` (rules, composition), as `preview` already composes `buildDev` in
+  `StageCommand.buildPreview`, a flag would pick the variant, and `dev` checking the kind on
+  `<stage>-preview` would pass `prod` (`AlchemyStage.buildKind('prod-preview')` is `dev`);
+  renaming the commands' `treeStage` flags (rules), as the flag and the kernel's `Config` hold
+  one concept, a tree's stage, from the command line and from the `.env`, which
+  `StageService.resolve` joins. The kind named `dev` stays, its doc naming the commands that take
+  it (rules). Later: a stage already ending in `-preview`.
 
 ### Pieces
 
@@ -1845,3 +1863,8 @@ Settled by the owner on 2026-11-29, during L1:
 - `WorktreeService.create` decides inline whether a tree needs its `<name>` link (`here !== name`),
   a rule with no test of its own (L8's review, design); `WorktreeSetup.isLinkNeeded(tree, name)` —
   `scripts/worktree/worktree.service.ts:128` — open
+- `AlchemyStage.buildPreview` appends `-preview` to any stage, so `make preview
+  STAGE=<stage>-preview` runs a third stage, `<stage>-preview-preview`, which `make reset` never
+  destroys, and a tree named `<name>-preview` gets the stage of tree `<name>`'s preview, each in
+  its own tree's `.alchemy/` state (L8's review of L8.39-L8.40, hunt, `claimed`); refuse a stage
+  ending in `-preview` in `StagePolicy` — `kernel/config/config-stage.ts:20` — open
