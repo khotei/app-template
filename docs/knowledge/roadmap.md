@@ -1012,7 +1012,7 @@ No ticket yet; `chat-core` decided that today's user later merges into an accoun
 - **Today.** `identity`'s `IdentityService` issues 32 random bytes as a base64url secret in an
   `HttpOnly` cookie, stores only its SHA-256, and resolves the user by that hash on every request
   through `IdentityMiddleware`. A session is revoked by deleting its row. No JWT exists.
-- **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.1.5`,
+- **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.2.0`,
   `@stability unstable`, on Web Crypto through the new `effect/crypto`, no third-party
   dependency. `Jwt.sign` and `Jwt.verify` decode claims with a `Schema`; `Jwt.verifyWithKeySet`
   resolves keys through `Jwks`; `Jwks.layerRemote({ url })` fetches and caches a provider's key
