@@ -97,6 +97,12 @@ left.
   reads no bundle, and only the `apps/web/**` override and the web's manifest hold the browser's
   imports (the owner's word, 2026-11-25:
   [Later › From `pure-models`](#from-pure-models)).
+- **Re-read against `alchemy-move` (2026-12-02).** The web now renders on `effect/ui`, in
+  `effect` 4.2.0 (every module `@stability unstable`), the owner's choice of 2026-12-02: the
+  web's Lambda renders the page, the browser hydrates it and asks the api itself
+  (`apps/web/app/web-page.ts`). The TanStack Start and React plan above predates it, and the Facts'
+  "nothing is called 'Effect UI'" no longer holds; this ticket's feature phase weighs the plan
+  against `effect/ui`.
 - **Facts (2026-10-17).** `@tanstack/react-start@1.169.3` (router 1.170, Vite ≥ 8, React 19 for
   the Bun preset, `aws_lambda` preset with streaming); `@chakra-ui/react@3.37.0`; Effect v4 atoms
   are `effect/reactivity/*` in core plus `@effect/atom-react@4.0.5` (React ≥ 19 only) with
