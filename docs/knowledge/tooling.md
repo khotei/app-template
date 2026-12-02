@@ -33,9 +33,10 @@ watches):
 bun --bun vitest run --project unit <workspace>/__tests__/<path>.test.ts -t <name>
 ```
 
-The e2e run through `make test-e2e` alone, one at a time per tree: it hands the run the tree's
-stage and repairs it first, and two runs in one tree rebuild each other's template database. A
-bare `vitest --project e2e` deploys to Alchemy's own `test_<user>` stage instead.
+The e2e run through `make test-e2e` alone, one at a time per tree: the scripts' `test-e2e`
+repairs the tree's stage first and hands the run the stage as `STAGE`, and two runs in one tree
+rebuild each other's template database. A bare `vitest --project e2e` deploys to Alchemy's own
+`test_<user>` stage instead.
 
 `bun --bun vitest run` runs both projects at once; `bun test` would instead start Bun's own test
 runner, which ignores the vitest projects and their setup.
@@ -88,7 +89,7 @@ Which suite runs where:
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's queue workers (`queueWorkers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
-| task layer | `scripts/__tests__/` | memory only: each command through `Command.runWith`, over a fake spawner that records each argv (`recordSpawner`) and a file system that holds the tree's `.env` |
+| task layer | `scripts/__tests__/` | memory only: each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets (`recordSpawner`) and a file system that holds the tree's `.env` |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
@@ -168,8 +169,9 @@ Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree na
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
 api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
-in the tree's `.env`, which `make` passes as `--stage` and the scripts' `run` reads itself, a
-`STAGE=<name>` on make's command line winning; `make setup` writes the main tree's. A
+in the tree's `.env`, which the scripts that `make dev`, `make reset` and `make test-e2e` call
+read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` given to make winning;
+`make setup` writes the main tree's. A
 worktree's `.env` holds the main tree's secrets (`ANTHROPIC_API_KEY`) and its stage.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's

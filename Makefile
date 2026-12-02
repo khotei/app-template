@@ -10,11 +10,9 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 
 # The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
 # make worktree write into .env; every stack of the tree deploys to it, each under its own name.
-# test-e2e passes it from here, and without it Alchemy names the stage; the scripts' `run` and
-# `reset` read it from .env themselves and fail without it.
+# The scripts read it from .env themselves and fail without it; a STAGE given to make, on its
+# command line or in the environment, is passed as -s and wins.
 APP_NAME = app-template
-STAGE := $(shell sed -n 's/^STAGE="\{0,1\}\([^"]*\)"\{0,1\}$$/\1/p' .env 2>/dev/null)
-STAGE_FLAG = $(if $(STAGE),--stage $(STAGE))
 
 help: ## List all targets
 	@echo 'App Template: make <target>'
@@ -34,7 +32,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks
-	$(SCRIPTS) reset $(if $(filter command line,$(origin STAGE)),-s $(STAGE))
+	$(SCRIPTS) reset $(if $(STAGE),-s $(STAGE))
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees.
 worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
@@ -72,17 +70,11 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 
-# The stacks' CLI, run at the root: the state of every stage lands in .alchemy/ here, where the
-# e2e run's setup keeps its own; it loads the root .env itself; and `alchemy dev` reloads on a save
-# of any file the stack imports under it, apps/ included.
-ALCHEMY = bun --bun deployment/node_modules/.bin/alchemy
-
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
-# The scripts read the tree's stage from .env themselves; a STAGE given on make's command line wins.
 dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it
-	$(SCRIPTS) run $(if $(filter command line,$(origin STAGE)),-s $(STAGE))
+	$(SCRIPTS) run $(if $(STAGE),-s $(STAGE))
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 
@@ -136,11 +128,10 @@ test: test-unit test-e2e ## Run the unit and the e2e tests
 test-unit: ## Run the unit tests under __tests__/ (no Docker)
 	bun --bun vitest run --project unit
 
-# The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs; the
-# repair, as in dev, recreates what a floci restart lost. One run per tree at a time.
+# The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
+# run per tree at a time.
 test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
-	$(ALCHEMY) drift --repair -c deployment/alchemy.e2e.ts $(STAGE_FLAG)
-	$(if $(STAGE),STAGE=$(STAGE)) bun --bun vitest run --project e2e
+	$(SCRIPTS) test-e2e $(if $(STAGE),-s $(STAGE))
 
 outdated: ## List outdated dependencies in every workspace
 	bun outdated --recursive

@@ -16,8 +16,8 @@ export const awsConfig = Config.all({
 export type AwsConfig = Config.Success<typeof awsConfig>
 
 /**
- * The tree's Alchemy stage, `<app name>_<tree name>`, which `make` passes from the tree's `.env`;
- * absent on a deploy, where the CLI names the stage.
+ * The tree's Alchemy stage, `<app name>_<tree name>`, which the scripts read from the tree's `.env`
+ * and hand the e2e run; absent on a deploy, where the CLI names the stage.
  */
 export const treeStage = Config.option(Config.String('STAGE'))
 

@@ -4,7 +4,7 @@ import { CliError, Command } from 'effect/cli'
 import type { ChildProcessSpawner } from 'effect/process'
 
 import { run } from '#scripts/run.command'
-import { AlchemyExitError } from '#scripts/scripts-alchemy'
+import { ChildExitError } from '#scripts/scripts-foreground'
 import { StageInvalidError, StageMissingError } from '#scripts/scripts-stage'
 import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
@@ -95,7 +95,7 @@ describe('run', () => {
 
       const error = yield* runIn(spawner, [], treeDotEnv).pipe(Effect.flip)
 
-      assert.instanceOf(error, AlchemyExitError)
+      assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'drift', '--repair', ...stack, '--stage', 'app-template_main'],
