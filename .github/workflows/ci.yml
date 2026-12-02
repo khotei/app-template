@@ -89,5 +89,6 @@ jobs:
           until [ -f "$RUNNER_TEMP/pull.done" ]; do sleep 1; done
           cat "$RUNNER_TEMP/pull.log" "$RUNNER_TEMP/pull.done"
 
+      # The runner has no .env, where a tree's stage lives, so the job names its own.
       - name: Test
-        run: make test-e2e
+        run: make test-e2e STAGE=app-template_ci
