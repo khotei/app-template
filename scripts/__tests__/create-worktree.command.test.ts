@@ -3,7 +3,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
-import { createWorktree, WorktreeNameTakenError } from '#scripts/create-worktree.command'
+import {
+  createWorktree,
+  WorktreeEnvMissingError,
+  WorktreeNameTakenError,
+} from '#scripts/create-worktree.command'
 import { StageInvalidError } from '#scripts/scripts-stage'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
@@ -201,18 +205,22 @@ describe('create-worktree', () => {
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )
 
-  it.effect('fails when the main tree has no .env, writing none', () =>
+  it.effect('refuses a main tree with no .env, before it changes anything', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
-      const { main, tree, stdout } = yield* makeWorktree
+      const { folder, main, tree, stdout } = yield* makeWorktree
       yield* fs.remove(`${main}/.env`)
       const spawner = yield* recordSpawner(0, stdout)
 
-      yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
         Effect.provide(Layer.merge(spawner.layer, NoTerminalTest)),
         Effect.flip,
       )
 
+      assert.instanceOf(failure, WorktreeEnvMissingError)
+      assert.strictEqual(failure.main, main)
+      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))
     }).pipe(Effect.provide(layerCliTest(BunFileSystem.layer))),
   )

@@ -179,10 +179,9 @@ branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktre
 its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
 that name or a link already holds it, wherever it points, and refuses the main tree, and before
-any change a name that makes no stage Alchemy takes (a `.`, a `/`) and a file or folder already
-named `<name>`; without `NAME` it asks on a terminal, and fails without one.
-Every step is safe to repeat, so a rerun finishes a run that stopped midway; a step that fails
-stops it with its error, such as a main tree with no `.env`.
+any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
+and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
+without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
 `make worktree-remove DIR=<path>`, run from the main tree, removes one: it asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
 deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command

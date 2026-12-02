@@ -5,6 +5,14 @@ import { runInForeground } from '#scripts/scripts-foreground'
 import { mainTreeOf, readGit } from '#scripts/scripts-git'
 import { StageInvalidError, StageName } from '#scripts/scripts-stage'
 
+export class WorktreeEnvMissingError extends Data.TaggedError('WorktreeEnvMissingError')<{
+  readonly main: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.main} has no .env to copy the key from: run make setup there first.`
+  }
+}
+
 export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenError')<{
   readonly path: string
 }> {
@@ -44,6 +52,12 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
 
     const tree = yield* readGit(['rev-parse', '--show-toplevel'])
     const main = yield* mainTreeOf(tree)
+    const copied = yield* fs.readFileString(path.join(main, '.env')).pipe(
+      Effect.map(flow(Str.split('\n'), Arr.filter(isSecret))),
+      Effect.catchReason('PlatformError', 'NotFound', () =>
+        Effect.fail(new WorktreeEnvMissingError({ main })),
+      ),
+    )
 
     const here = path.basename(tree)
     const link = path.join(path.dirname(tree), flags.name)
@@ -60,9 +74,6 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
 
     if (!flags.keep) yield* runInForeground('git', ['branch', '-m', `wt/${flags.name}`])
 
-    const copied = yield* fs
-      .readFileString(path.join(main, '.env'))
-      .pipe(Effect.map(flow(Str.split('\n'), Arr.filter(isSecret))))
     const line = `STAGE="${stage}"`
     yield* fs.writeFileString(path.join(tree, '.env'), `${Arr.join([...copied, line], '\n')}\n`)
   }),
