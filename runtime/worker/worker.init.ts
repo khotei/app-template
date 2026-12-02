@@ -15,7 +15,7 @@ import { Queues } from '#runtime/queue.resource'
  * A worker Lambda's limits: an invocation is interrupted at `timeout`, and a failed reply's tail
  * runs in the margin; the queue's visibility (`resources.ts`) holds a message past both.
  */
-export const workerFunctionProps = {
+const workerFunctionProps = {
   functionUrl: false,
   memorySize: 256,
   timeout: Duration.minutes(14),
@@ -45,7 +45,7 @@ const WorkerLive = Layer.mergeAll(
  * the queue's handlers on each message SQS delivers, one per invocation, as a timeout retries
  * the whole batch.
  */
-export const createWorkerInit = <Name extends QueueName>(
+const createWorkerInit = <Name extends QueueName>(
   worker: QueueWorker<Name, Layer.Success<typeof WorkerServices>>,
 ) =>
   Effect.gen(function* () {
@@ -59,3 +59,20 @@ export const createWorkerInit = <Name extends QueueName>(
       flow(worker.consume, Effect.provideContext(services)),
     )
   }).pipe(Effect.provide(AWS.Lambda.QueueEventSource))
+
+/**
+ * The class of `worker`'s Lambda, whose file is `main`: its id, `<queue>-worker`, and its init
+ * come from the one `worker`, so the id the stack's `WorkerFunctions` checks names the queue the
+ * Lambda reads.
+ */
+export const createWorkerFunction =
+  <Self>() =>
+  <Name extends QueueName>(
+    worker: QueueWorker<Name, Layer.Success<typeof WorkerServices>>,
+    main: string,
+  ) =>
+    AWS.Lambda.Function<Self>()(
+      `${worker.queue}-worker`,
+      { main, ...workerFunctionProps },
+      createWorkerInit(worker),
+    )
