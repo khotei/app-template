@@ -998,11 +998,11 @@ no app.
   bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; an app run as a process of its own
   (`runtime/dev/`) takes `kernel/postgres`'s client, built from its environment, where a Lambda
-  takes Alchemy's binding, which review holds apart. The plugin admits those entries alone, never an
-  app's or a module's subpath (a contract, a `/testing`), the API contract or the use cases, and
-  the apps never import `runtime`. Rejected: a module's services re-exported by an app's entry for
-  `runtime`, so it would import no module: the app's entry would carry names the app itself
-  never uses.
+  takes Alchemy's binding, so the plugin admits `/postgres` under `runtime/dev/` alone. The
+  plugin admits those entries alone, never an app's or a module's subpath (a contract, a
+  `/testing`), the API contract or the use cases, and the apps never import `runtime`. Rejected:
+  a module's services re-exported by an app's entry for `runtime`, so it would import no module:
+  the app's entry would carry names the app itself never uses.
 - **Guarded by:** the kernel's, `packages/*`'s and `runtime`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
   leaves to review held by `.claude/rules/modules.md`, which also refuses a service rule or a
