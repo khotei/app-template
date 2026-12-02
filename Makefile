@@ -43,12 +43,12 @@ worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, t
 	bun install
 	@$(SCRIPTS) create-worktree --app $(APP_NAME) $(if $(NAME),--name "$(NAME)") $(if $(KEEP),--keep)
 
-# Without DIR it offers a pick of the worktrees, and without YES it asks before it destroys the
-# stage: both on a terminal only, else it fails. YES counts only on make's command line, as STAGE
-# does: one exported in the shell would destroy a stage unasked.
+# Without DIR it offers a pick of the worktrees, and without YES=1 (YES=0 counts as none) it asks
+# before it destroys the stage: both on a terminal only, else it fails. YES counts only on make's
+# command line, as STAGE does: one exported in the shell would destroy a stage unasked.
 worktree-remove: ## Destroy a worktree's stage, remove it and its symlink, keep its branch: DIR=<path> [YES=1]
 	@$(SCRIPTS) remove-worktree $(if $(DIR),--dir "$(DIR)") \
-		$(if $(filter command line,$(origin YES)),$(if $(YES),--yes))
+		$(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
@@ -87,10 +87,11 @@ dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it; prod 
 preview: ## Deploy the tree's preview stage, <stage>-preview, into floci and watch it; prod and pr-<n> refused
 	$(SCRIPTS) preview $(STAGE_ARG)
 
-# Without YES Alchemy asks a terminal to approve the plan, and fails without one. YES counts only
-# on make's command line, as STAGE does: one exported in the shell would approve a deploy unasked.
+# Without YES=1 (YES=0 counts as none) Alchemy asks a terminal to approve the plan, and fails
+# without one. YES counts only on make's command line, as STAGE does: one exported in the shell
+# would approve a deploy unasked.
 deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [YES=1, the plan approved]
-	$(SCRIPTS) deploy $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(YES),--yes))
+	$(SCRIPTS) deploy $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 
