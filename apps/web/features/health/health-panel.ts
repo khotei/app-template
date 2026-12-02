@@ -1,4 +1,7 @@
-import { Effect } from 'effect'
+import { Effect, Layer, Schema } from 'effect'
+import { AsyncResult } from 'effect/reactivity'
+import { Component, Query } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 
 import { ClassName } from '@app-template/packages/ui'
 
@@ -15,21 +18,54 @@ const failureMessages = {
   SchemaError: 'API status unknown: the api answered in an unexpected shape.',
 } as const satisfies Record<Effect.Error<typeof getHealth>['_tag'], string>
 
-/** The panel's id, by which the client finds the one the server rendered. */
-export const healthPanelId = 'health'
-
-/** The panel as the server renders it, before the browser asks the api. */
-export const renderHealthPanel = (): string =>
-  `<p id="${healthPanelId}" class="health">API status: checking…</p>`
-
-/** Shows on the server-rendered `panel` what the api's health check answers. */
-export const hydrateHealthPanel = Effect.fn('hydrateHealthPanel')(function* (panel: HTMLElement) {
-  const view = yield* getHealth.pipe(
-    Effect.match({
-      onSuccess: (health) => ({ modifier: 'health--ok', text: `API status: ${health.status}` }),
-      onFailure: (error) => ({ modifier: 'health--down', text: failureMessages[error._tag] }),
-    }),
+/** The api's health status, or the text that says why it is unknown; asked once per page. */
+class GetHealth extends Query.Service<GetHealth>()(
+  '@app-template/apps/web/features/health/GetHealth',
+  {
+    success: Schema.String,
+    error: Schema.String,
+    staleTime: 'Infinity',
+  },
+) {
+  static readonly layer = this.toLayer(() =>
+    getHealth.pipe(
+      Effect.map((health) => health.status),
+      Effect.mapError((error) => failureMessages[error._tag]),
+    ),
   )
-  panel.className = ClassName.join('health', view.modifier)
-  panel.textContent = view.text
+}
+
+/** The panel's text while the browser has not heard from the api, as the server renders it. */
+export const checkingText = 'API status: checking…'
+
+const HealthPanelNoDeps = Html.component({
+  name: 'HealthPanel',
+  model: Schema.Struct({}),
+  message: Schema.Never,
+  queries: { health: { query: GetHealth, args: () => ({}) } },
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) =>
+    AsyncResult.matchWithError(h.queries.health, {
+      onInitial: () => h.p.attr('class', 'health').children(checkingText),
+      onError: (message) =>
+        h.p.attr('class', ClassName.join('health', 'health--down')).children(message),
+      onDefect: () =>
+        h.p
+          .attr('class', ClassName.join('health', 'health--down'))
+          .children(failureMessages.HttpClientError),
+      onSuccess: ({ value }) =>
+        h.p.attr('class', ClassName.join('health', 'health--ok')).children(`API status: ${value}`),
+    }),
 })
+
+/**
+ * The api's health, asked by the browser only: the server never builds the api's client, so it
+ * renders the panel's fallback and the browser builds the panel fresh.
+ */
+export const HealthPanel = Component.provide(
+  HealthPanelNoDeps,
+  GetHealth.layer.pipe(Layer.provide(ApiClient.layer)),
+  { server: false },
+)

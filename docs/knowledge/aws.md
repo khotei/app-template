@@ -28,8 +28,9 @@ URL, the stack's output `apiUrl`, which floci serves over TLS signed by `~/.floc
 runs it on the Node of its own container, which holds no AWS SDK, so the api's bundle must import
 none (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and
 `kernel/`). The web runs in floci as a Lambda `WebFunction` too
-(`runtime/functions/web.function.ts`), the stack's output `webUrl`: it renders the page, which
-names the api's URL, and serves the client's bundle, built into its own bundle at deploy. The
+(`runtime/functions/web.function.ts`), the stack's output `webUrl`: it renders the page with
+`effect/ui`, which names the api's URL, and serves the client's bundle, built into its own bundle
+at deploy; the client hydrates the page and asks the api from the browser. The
 stack binds the api's URL into the web's environment as `API_URL` (`web.bind`), so the web's file
 imports nothing of the api and its bundle holds none of the api's code. The browser calls the api on
 that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci): a setting, not the

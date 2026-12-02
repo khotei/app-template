@@ -1,7 +1,8 @@
 import { Config, Effect, Layer } from 'effect'
 import { HttpRouter, HttpServerResponse } from 'effect/http'
+import { HtmlServer } from 'effect/ui/html'
 
-import { clientBundlePath, renderPage } from '#web/app/web-page'
+import { clientBundlePath, renderPage, WebPage } from '#web/app/web-page'
 import { ClientBundle } from '#web/server/client-bundle'
 
 export { ClientBundle } from '#web/server/client-bundle'
@@ -13,10 +14,11 @@ export { ClientBundle } from '#web/server/client-bundle'
 const PageRoute = HttpRouter.add(
   'GET',
   '/',
-  Config.String('API_URL').pipe(
-    Effect.map((apiUrl) => HttpServerResponse.html(renderPage(apiUrl))),
-    Effect.orDie,
-  ),
+  Effect.gen(function* () {
+    const apiUrl = yield* Config.String('API_URL')
+    const rendered = yield* HtmlServer.renderToHtml(WebPage, {})
+    return HttpServerResponse.html(renderPage(apiUrl, rendered))
+  }).pipe(Effect.orDie),
 )
 
 const ClientBundleRoute = HttpRouter.use(

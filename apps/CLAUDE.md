@@ -1,7 +1,7 @@
 # apps
 
-The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (a page the server renders
-and the browser hydrates).
+The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
+server renders and the browser hydrates).
 
 - No app holds a process: `layer.ts` exports the app's one open layer, which a Lambda's init
   in `runtime/` runs. `ApiApp` and `WorkerApp`, which the e2e run too, are the app over
@@ -9,6 +9,9 @@ and the browser hydrates).
   assistant) left to its root; it reads no setting of a store. `WebApp` is the page the server
   renders, which names the api's URL for the browser to call, and its client bundle, the bundle
   (`ClientBundle`) left to its root.
+  A web feature that asks the api is a component provided with `{ server: false }`: the server
+  never builds `ApiClient`, which reads the page, and renders the feature's `fallback`; the
+  browser builds it fresh and asks.
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
   request; `queueWorkers` is each queue's `QueueWorker`, over the services `WorkerServices` gives

@@ -1,9 +1,14 @@
-import { Effect } from 'effect'
+import { Effect, Layer } from 'effect'
+import { HtmlHydrate } from 'effect/ui/html'
 
-import { healthPanelId, hydrateHealthPanel } from '#web/features/health/health-panel'
-import { ApiClient } from '#web/shared/api.client'
+import { rootId, stateId, WebPage } from '#web/app/web-page'
 
-const panel = document.getElementById(healthPanelId)
-if (panel === null) throw new Error(`#${healthPanelId} is missing from the server-rendered page`)
+const root = document.getElementById(rootId)
+const state = document.getElementById(stateId)
+if (root === null || state === null)
+  throw new Error(`#${rootId} or #${stateId} is missing from the server-rendered page`)
 
-hydrateHealthPanel(panel).pipe(Effect.provide(ApiClient.layer), Effect.runFork)
+HtmlHydrate.hydrate(WebPage, {}, root, JSON.parse(state.textContent)).pipe(
+  Layer.launch,
+  Effect.runFork,
+)
