@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
+import { ProgramService } from '#scripts/scripts-program.service'
 import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import {
   StageInvalidError,
@@ -13,7 +14,11 @@ import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
 
-const runCli = Command.runWith(createWorktree, { version: '0.0.0' })
+/** Runs `createWorktree` with `argv` over the real services, each over the leaves a case provides. */
+const runCli = (argv: ReadonlyArray<string>) =>
+  Command.runWith(createWorktree, { version: '0.0.0' })(argv).pipe(
+    Effect.provide(ProgramService.layer),
+  )
 
 /**
  * The main tree `repo`, whose `.env` holds a secret beside the key a worktree copies, and a

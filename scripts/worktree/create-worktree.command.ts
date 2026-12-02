@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path } from 'effect'
 import { Command, Flag, Prompt } from 'effect/cli'
 
-import { runInForeground } from '#scripts/scripts-foreground'
+import { ProgramService } from '#scripts/scripts-program.service'
 import { mainTreeOf, readGit } from '#scripts/worktree/git'
 import { WorktreeEnvMissingError, WorktreeNameTakenError } from '#scripts/worktree/worktree.model'
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
@@ -29,6 +29,7 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
+    const programs = yield* ProgramService
 
     const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(flags.app, flags.name))
 
@@ -56,7 +57,7 @@ export const createWorktree = Command.make('create-worktree', { app, name, keep 
         )
 
     if (!flags.keep)
-      yield* runInForeground('git', ['branch', '-m', WorktreeSetup.buildBranch(flags.name)])
+      yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(flags.name)])
 
     yield* fs.writeFileString(path.join(tree, '.env'), WorktreeSetup.buildDotEnv(mainDotEnv, stage))
   }),

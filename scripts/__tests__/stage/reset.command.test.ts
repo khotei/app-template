@@ -2,12 +2,14 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Layer, Runtime } from 'effect'
 import { Command } from 'effect/cli'
 
-import { ChildExitError } from '#scripts/scripts-foreground'
+import { ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { reset } from '#scripts/stage/reset.command'
 import { layerCliTest, layerDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-const runCli = Command.runWith(reset, { version: '0.0.0' })
+/** Runs `reset` with `argv` over the real services, each over the leaves a case provides. */
+const runCli = (argv: ReadonlyArray<string>) =>
+  Command.runWith(reset, { version: '0.0.0' })(argv).pipe(Effect.provide(ProgramService.layer))
 
 const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stage = '--stage=app-template_main'

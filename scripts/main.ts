@@ -1,7 +1,8 @@
 import { BunRuntime, BunServices } from '@effect/platform-bun'
-import { Effect } from 'effect'
+import { Effect, Layer } from 'effect'
 import { Command } from 'effect/cli'
 
+import { ProgramService } from '#scripts/scripts-program.service'
 import { reset } from '#scripts/stage/reset.command'
 import { run } from '#scripts/stage/run.command'
 import { testE2e } from '#scripts/stage/test-e2e.command'
@@ -13,7 +14,7 @@ const scripts = Command.make('scripts').pipe(
   Command.withSubcommands([run, reset, testE2e, createWorktree, removeWorktree]),
 )
 
-Command.run(scripts, { version: '0.0.0' }).pipe(
-  Effect.provide(BunServices.layer),
-  BunRuntime.runMain,
-)
+/** The scripts' services over Bun's, which the CLI reads too. */
+const ScriptsLayer = ProgramService.layer.pipe(Layer.provideMerge(BunServices.layer))
+
+Command.run(scripts, { version: '0.0.0' }).pipe(Effect.provide(ScriptsLayer), BunRuntime.runMain)

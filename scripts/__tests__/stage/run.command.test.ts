@@ -3,13 +3,15 @@ import { Effect, type FileSystem, Layer, Runtime } from 'effect'
 import { CliError, Command } from 'effect/cli'
 import type { ChildProcessSpawner } from 'effect/process'
 
-import { ChildExitError } from '#scripts/scripts-foreground'
+import { ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { run } from '#scripts/stage/run.command'
 import { StageMissingError } from '#scripts/stage/stage'
 import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-const runCli = Command.runWith(run, { version: '0.0.0' })
+/** Runs `run` with `argv` over the real services, each over the leaves a case provides. */
+const runCli = (argv: ReadonlyArray<string>) =>
+  Command.runWith(run, { version: '0.0.0' })(argv).pipe(Effect.provide(ProgramService.layer))
 
 /** Runs `run` with `argv` in `tree`, spawning through `spawner`. */
 const runIn = (

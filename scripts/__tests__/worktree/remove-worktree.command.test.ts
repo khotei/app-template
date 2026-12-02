@@ -5,13 +5,17 @@ import { Command } from 'effect/cli'
 import { TestConsole } from 'effect/testing'
 
 import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
-import { ChildExitError } from '#scripts/scripts-foreground'
+import { ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
 
-const runCli = Command.runWith(removeWorktree, { version: '0.0.0' })
+/** Runs `removeWorktree` with `argv` over the real services, each over the leaves a case provides. */
+const runCli = (argv: ReadonlyArray<string>) =>
+  Command.runWith(removeWorktree, { version: '0.0.0' })(argv).pipe(
+    Effect.provide(ProgramService.layer),
+  )
 
 const image = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
 const dockerInspect = 'docker inspect --format {{.Config.Image}} alchemy-floci'

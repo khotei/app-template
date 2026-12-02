@@ -1,4 +1,6 @@
-import { runInForeground } from '#scripts/scripts-foreground'
+import { Effect } from 'effect'
+
+import { ProgramService } from '#scripts/scripts-program.service'
 
 /**
  * Runs one command of Alchemy's CLI on `stage`. At the root, where it runs, the state of every
@@ -8,10 +10,12 @@ import { runInForeground } from '#scripts/scripts-foreground'
  * The stage goes as one `--stage=<stage>` token, so Alchemy checks it as a name even when it
  * reads as a flag: a separate `-h` would print the help and exit 0.
  */
-export const runAlchemy = (args: ReadonlyArray<string>, stage: string) =>
-  runInForeground('bun', [
+export const runAlchemy = Effect.fnUntraced(function* (args: ReadonlyArray<string>, stage: string) {
+  const programs = yield* ProgramService
+  yield* programs.run('bun', [
     '--bun',
     'runtime/node_modules/.bin/alchemy',
     ...args,
     `--stage=${stage}`,
   ])
+})

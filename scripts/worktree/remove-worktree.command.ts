@@ -1,19 +1,11 @@
-import { Array as Arr, Console, Effect, FileSystem, Option, Path, String as Str } from 'effect'
+import { Array as Arr, Console, Effect, FileSystem, Option, Path } from 'effect'
 import { Command, Flag, Prompt } from 'effect/cli'
-import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
 import { confirmOrFail, yes } from '#scripts/scripts-confirm'
-import { runInForeground } from '#scripts/scripts-foreground'
+import { ProgramService } from '#scripts/scripts-program.service'
 import { mainTreeOf, readGit } from '#scripts/worktree/git'
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import { WorktreeState } from '#scripts/worktree/worktree-state'
-
-/** What a program prints on its stdout, trimmed; its stderr and exit code are dropped. */
-const output = Effect.fnUntraced(function* (command: string, args: ReadonlyArray<string>) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const printed = yield* spawner.string(ChildProcess.make(command, args))
-  return Str.trim(printed)
-})
 
 /** The source that pins a tree's floci image, in its installed Alchemy. */
 const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
@@ -27,6 +19,8 @@ const pickWorktree = readGit(['worktree', 'list', '--porcelain']).pipe(
     }),
   ),
   Effect.orDie,
+  // A fallback prompt is built over the CLI's environment alone, the spawner among it.
+  Effect.provide(ProgramService.layer),
 )
 
 const dir = Flag.String('dir').pipe(
@@ -38,6 +32,7 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
+    const programs = yield* ProgramService
 
     const tree = yield* fs.realPath(flags.dir)
     const git = (...args: ReadonlyArray<string>) => readGit(['-C', tree, ...args])
@@ -53,15 +48,17 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
     yield* Option.match(image, {
       onNone: () => Effect.void,
       onSome: (pinned) =>
-        output('docker', ['inspect', '--format', '{{.Config.Image}}', 'alchemy-floci']).pipe(
-          Effect.flatMap((running) => WorktreePolicy.ensureFlociImage(tree, { pinned, running })),
-        ),
+        programs
+          .readUnchecked('docker', ['inspect', '--format', '{{.Config.Image}}', 'alchemy-floci'])
+          .pipe(
+            Effect.flatMap((running) => WorktreePolicy.ensureFlociImage(tree, { pinned, running })),
+          ),
     })
     const branch = yield* git('branch', '--show-current')
 
     yield* confirmOrFail(`Remove ${tree} and destroy its stage, its dev data with it?`, flags.yes)
-    yield* runInForeground('make', ['-C', tree, 'reset'])
-    yield* runInForeground('git', ['worktree', 'remove', tree])
+    yield* programs.run('make', ['-C', tree, 'reset'])
+    yield* programs.run('git', ['worktree', 'remove', tree])
 
     const folder = path.dirname(tree)
     const entries = yield* fs.readDirectory(folder)
