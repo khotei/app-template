@@ -990,15 +990,15 @@ Settled by the owner on 2026-11-29, during L1:
 
 - CI pulls about 536 MB of images on every e2e run (floci `-jvm` 416 MB, `postgres:18-alpine` 120 MB); if the pull logged by L4 still adds more than 20-30 s, run on Blacksmith runners (`runs-on: blacksmith-2vcpu-ubuntu-2404`, $0.004/min, a Docker store that persists between jobs; Alchemy's own `check.yml:22` runs there) — `.github/workflows/ci.yml` — open
 - floci's `-jvm` image ships its app twice (`COPY` then `chown -R`), 416 MB where about 308 MB would do; upstream draft `research/upstream/floci-jvm-image-double-layer.md` — done: moot, no `-jvm` image since L5.6, floci runs on Alchemy's default
-- Split the stack into a resources stack and app stacks only when the AWS prod ticket (roadmap 9) needs the apps redeployed or destroyed without the database (local prod shares dev's stage instead, Knowledge "One stack, three modes"); Alchemy's own advice is to start with one stack (`repos/alchemy/website/src/content/docs/project-structure/monorepo.mdx:46-52`) — `deployment/alchemy.run.ts` — open
+- Split the stack into a resources stack and app stacks only when the AWS prod ticket (roadmap 9) needs the apps redeployed or destroyed without the database (local prod shares dev's stage instead, Knowledge "One stack, three modes"); Alchemy's own advice is to start with one stack (`repos/alchemy/website/src/content/docs/project-structure/monorepo.mdx:46-52`) — `runtime/app.stack.ts` — open
 - An inspected worker's `Command.Dev` takes the inspector's URL as its own ("ready at
   https://debug.bun.sh/#localhost:6511/…"), as it has no port; nothing reads the worker's URL today —
-  `deployment/alchemy.run.ts` (`worker-dev`) — open
+  `runtime/app.stack.ts` (`worker-dev`) — open
 - Run the api or the worker by hand (a terminal, an IDE) over the stack's resources: `make dev`
   without that app's `Command.Dev` (`alchemy dev --exclude api-dev`, unchecked: the stack's
   `apiUrl` output reads it, and an excluded dependency fails planning) and a target that hands the
   process its `processEnv`, whose names, secret ARN and process key only Alchemy holds, without
-  printing it. Debugging is covered meanwhile by `make dev INSPECT=<app>` — `deployment/alchemy.run.ts:67-71`,
+  printing it. Debugging is covered meanwhile by `make dev INSPECT=<app>` — `runtime/app.stack.ts:67-71`,
   `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:142-145` — open
 - The worker dies on one SQS receive or delete error and, in mode 1, stays down until the next
   `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop (draft: `research/upstream/sqs-consume-or-die.md`) —
@@ -1141,7 +1141,7 @@ Settled by the owner on 2026-11-29, during L1:
 - A GitHub Actions workflow that runs the migrations of a chosen branch or main against a stage (the owner, 2026-11-29); with the RDS `migrations` prop that is a deploy of the database resource, e.g. `alchemy deploy --stage <s> --include <the Db's FQN>` (I assume, not run; `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:140-143`); belongs to roadmap ticket aws-deployment (9) — open
 - The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L8 — the owner, 2026-11-29 — open
 - A stage on AWS must not keep the bucket's local-only `forceDestroy: true` (a destroy would empty
-  it); the branch by `APP_COMPUTE` in L5, or by stage — `deployment/s3/s3.resource.ts:9` — open
+  it); the branch by `APP_COMPUTE` in L5, or by stage — `runtime/s3.resource.ts:9` — open
 - Any Alchemy run without the Makefile's `ALCHEMY_FLOCI_IMAGE` (a bare CLI call, another tree on an older
   Makefile, L4's test harness) recreates the shared `alchemy-floci` on the pinned `alchemy.3` image and every
   stage loses its resources, as a bare `alchemy drift` did in L2 —
@@ -1229,7 +1229,7 @@ Settled by the owner on 2026-11-29, during L1:
   tests fail on "self signed certificate in certificate chain" while the setup, which verifies
   nothing, passes (the review's run); one TLS policy for both —
   `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:47`,
-  `deployment/__tests__/testing/e2e/e2e.test-setup.ts:41` — open
+  `runtime/__tests__/testing/e2e/e2e.test-setup.ts:41` — open
 - `WorkerTest`'s loop ends on one failed receive, delete or decode (`Effect.forever` then
   `orDie`), and the test then waits out its timeout with no cause shown; Alchemy's loop skips the
   batch by `Effect.exit` (claimed, not run) — `apps/worker/__tests__/testing/worker.test-layer.ts:57` — open
@@ -1274,7 +1274,7 @@ Settled by the owner on 2026-11-29, during L1:
   `Docker.Container` rows, which the stack, without the Docker provider, cannot delete; L5.6's
   `Decision:` says to run `make reset` before pulling it. A troubleshooting row in
   `docs/knowledge/aws.md` once a run shows what `make dev` prints on such a stage (not run) —
-  `deployment/alchemy.run.ts:51` — open
+  `runtime/app.stack.ts` — open
 - `deployment`'s guard admits any one-segment `@app-template/application/<name>` but `http-api`
   and `use-cases`, so a new top-level entry of `application` that is no module (a `./shared`)
   passes unrefused (the L5.9 review's probe); an allow-list of the modules by name, or the
@@ -1284,13 +1284,13 @@ Settled by the owner on 2026-11-29, during L1:
   `'chat-initialized'` mapped to `MessageRetriedWorker`, or a `main.ts` passing another queue's
   `queueWorkers` entry, typechecks, and that queue's messages go unread to its dead-letter queue
   (piece 5's review, `claimed`); a key derived from `worker.queue`, or a Lambda type that carries
-  its queue — `deployment/alchemy.run.ts:45-49`, `deployment/worker/<queue>/main.ts` — open
+  its queue — `runtime/app.stack.ts:35-40`, `runtime/worker/<queue>.function.ts` — open
 - The worker Lambda has no startup database check (`PgClientPerInvocation` drops the host pool's
   `select 1`), and `QueueWorker.consume` acknowledges a failed handler, so with a wrong URL, a
   failed secret read or RDS down every message is deleted after one "queue message failed" log
   and its Run stays `queued`, unredelivered (piece 5's review, `claimed`); a connection failure
   that fails the invocation so the message reaches the dead-letter queue, or a probe in the init
-  — `deployment/postgres/pg-client.layer.ts:67`, `packages/aws/queue/queue-worker.ts:22-26`,
+  — `runtime/database.resource.ts:123`, `packages/aws/queue/queue-worker.ts:22-26`,
   `application/chat/services/reply-chat.service.ts:63-65` — open
 - On undici the assistant's 10-minute idle limit is not read (`waitForAnswer`'s
   `FetchHttpClient.RequestInit`), and `layerUndici` sets `bodyTimeout: 0`, so a silent Anthropic
@@ -1298,7 +1298,7 @@ Settled by the owner on 2026-11-29, during L1:
   returns after the 900 s visibility and logs `RunNotFoundError`, and `llm.client.ts`'s comment
   no longer covers this path (piece 5's review, `claimed`); a timeout on the answer call itself
   (`Effect.timeout`), not a client setting — `kernel/llm/llm.client.ts:7-13`,
-  `deployment/worker/worker.runtime.ts:30-32` — open
+  `runtime/worker/worker.init.ts:31-33` — open
 - `make worktree` writes an empty `.env` when the main tree has none: `grep … || true` also
   swallows grep's exit 2 for a missing file, and the first sign is a `ConfigError` for
   `ANTHROPIC_API_KEY` at deploy (piece 6's review, `claimed`) — `.claude/skills/lab/worktree.sh:17` — open
@@ -1309,8 +1309,8 @@ Settled by the owner on 2026-11-29, during L1:
 - Naming, judgement (piece 6's review): `AnthropicAssistant` → `ChatAssistantAnthropic`
   (`<Service><Variant>`); `layerPgClientFromBindings`, a module function, not a static, beside
   `<Service>FromBindings` constants; `createAppStack` returns the app's resources and outputs, not
-  a stack; `deployment/CLAUDE.md:3-6` lists files the folder shows —
-  `deployment/worker/worker.runtime.ts:36`, `deployment/postgres/pg-client.layer.ts:47`,
+  a stack; `runtime/CLAUDE.md:3-9` lists files the folder shows —
+  `runtime/worker/worker.init.ts:38`, `runtime/database.resource.ts:103`,
   `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
 - Under `make dev` a save of the web's client (`apps/web/app/main.ts`, or a module only it
   imports) rebuilds no `/client.js`: the plugin builds it in a separate `Bundle.build` and calls
@@ -1318,7 +1318,7 @@ Settled by the owner on 2026-11-29, during L1:
   (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:224`), so the Shape's "a save
   makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
   `claimed`); `this.addWatchFile` on each module the client build reads, checked under piece 9's
-  `make dev` from the root — `deployment/web/web.runtime.ts:34-43` — open: from the root an edit
+  `make dev` from the root — `runtime/web.function.ts:24-37` — open: from the root an edit
   of `apps/web/app/main.ts` logged no reload in 30 s, while one of
   `apps/api/health/health.handler.ts` reloaded the api and the web (2026-12-01, L5.52); Alchemy's
   Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:193-202`)
@@ -1344,65 +1344,65 @@ Settled by the owner on 2026-11-29, during L1:
   `repos/alchemy/packages/alchemy/src/Cli/commands/deploy.ts:247-271` — open: on a machine with
   no AWS credentials (no `~/.aws`, no `AWS_*` variable) `make reset` deleted every row "(local)"
   (2026-12-01, L5.52, L5.53); with credentials present it was not run
-- No test runs `deployment/` since the smoke test went (L5.38): the api's bundle importing no AWS
+- No test runs `runtime/` since the smoke test went (L5.38): the api's bundle importing no AWS
   SDK (`docs/knowledge/aws.md:22`; L5.25's run: with `"sideEffects": false` removed every request
   got 502) and a Lambda init that fails on floci (`createWorkerInit`, `PgClientPerInvocation`,
   `webInit`) show only in a manual `make dev` (the smoke removal's review, `claimed`); a deployed
   smoke test again, or a check that the api's built bundle imports no `@aws-sdk` —
-  `deployment/api/api.runtime.ts:61`, `deployment/worker/worker.runtime.ts:48`,
-  `deployment/postgres/pg-client.layer.ts:67`, `deployment/web/web.runtime.ts:56` — open
+  `runtime/api.function.ts:53`, `runtime/worker/worker.init.ts:48`,
+  `runtime/database.resource.ts:123`, `runtime/web.function.ts:56` — open
 - The stages on AWS are named by a pattern, `prod` and `pr-<n>`: a new deployed stage (a
   `staging`) left out of it deploys with its state on the deploying machine's disk, which CI
-  discards, and its next deploy finds no state — `deployment/alchemy.run.ts:48` — open
+  discards, and its next deploy finds no state — `runtime/app.stack.ts:43-46` — open
 - `SecondsUntilAutoPause` is 300 s, AWS's minimum and default, picked without a measure; the
   owner's sleep question (the Later line on Aurora's sleep) sets it —
-  `deployment/postgres/postgres.resource.ts:16` — open
+  `runtime/database.resource.ts:20` — open
 - The worker's connection waits `@effect/sql-pg`'s default 5 s
   (`repos/effect/packages/sql/pg/src/internal/config.ts:103`), as `PgClientPerInvocation` gives
   `SQL.PostgresLayer` no `connectTimeout`, while the api's pool waits 45 s; on AWS the cluster
-  pauses after 300 idle s (`deployment/postgres/postgres.resource.ts:16`), so the first message
+  pauses after 300 idle s (`runtime/database.resource.ts:20`), so the first message
   after an idle spell may fail its connect and, as the Later line on the worker's missing
   database check says, be deleted with its Run `queued` (piece 8's review, `claimed`);
   `SQL.PostgresLayer` takes the pool's options beside `url`
   (`repos/alchemy/packages/sql/src/Postgres.ts:16-18`); part of the owner's sleep question —
-  `deployment/postgres/pg-client.layer.ts:68` — open
+  `runtime/database.resource.ts:124` — open
 - `NODE_EXTRA_CA_CERTS=/var/runtime/ca-cert.pem` is documented for managed Lambda Node runtimes
   (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:93`); the api and the web
   are `WebFunction`s, built on `lambda-web`
   (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:4`), where no source shows the file;
   when it is missing Node only warns, and `verify-full` fails every api query on AWS (piece 8's
   review, `claimed`); a check on a deployed `WebFunction`, or the RDS bundle shipped —
-  `deployment/postgres/pg-client.layer.ts:14`, `deployment/api/api.runtime.ts:18` — open
+  `runtime/database.resource.ts:70`, `runtime/api.function.ts:19` — open
 - The certificate is verified unless `FLOCI_ENDPOINT` is set, a variable the emulator owns: a
   Lambda on AWS given it by any env source drops to `no-verify` and nothing says so. Nothing binds
   it today: the URL, and the read with it, resolves only on connect
   (`repos/alchemy/packages/sql/src/Postgres.ts:49-50,68`), never at plan, where Alchemy binds a
   `Config` read (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`) (piece 8's review,
   `claimed`); a setting the stack binds on its AWS stages —
-  `deployment/postgres/pg-client.layer.ts:29` — open
+  `runtime/database.resource.ts:85` — open
 - `engineVersion: '18'` reaches `ModifyDBCluster` on each update of a cluster that reports a full
   version (`18.7` in piece 8's probe), as reconcile sends it whenever it differs from the observed
   one (`repos/alchemy/packages/aws/src/RDS/DBCluster.ts:795`); AWS may refuse a version below the
   running minor, which fails the deploy (piece 8's review, `claimed`); Alchemy's guides pin a
   full version (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:29`); a full
-  version that floci and AWS both serve — `deployment/postgres/postgres.resource.ts:41` — open
+  version that floci and AWS both serve — `runtime/database.resource.ts:45` — open
 - `verify-full` holds only where the function also spreads `databaseCaEnv`: a new Lambda that
   binds `Database` without that `env` typechecks and runs on floci, and on AWS fails its first
   query (piece 8's review, `claimed`); the `env` given with the layer as one value its runtimes
-  spread — `deployment/postgres/pg-client.layer.ts:14`, `deployment/api/api.runtime.ts:18`,
-  `deployment/worker/worker.runtime.ts:23` — open
+  spread — `runtime/database.resource.ts:70`, `runtime/api.function.ts:19`,
+  `runtime/worker/worker.init.ts:23` — open
 - Naming, judgement (piece 8's review): `databaseProps` reads as plain props while it declares the
   network and the security group (name-and-body.md 3); a name for what is true after it, or the
-  network taken out — `deployment/postgres/postgres.resource.ts:26`,
-  `deployment/alchemy.e2e.ts:20` — open
+  network taken out — `runtime/database.resource.ts:30`,
+  `runtime/e2e.stack.ts:20` — open
 - Probe `@alchemy.run/test`'s own runner (`alchemy-test`, which names the run's stage itself,
   `repos/alchemy/packages/alchemy-test/src/cli.ts:205-235`) against our vitest `globalSetup`
   and `Core.deploy`: whether it would replace the setup and the Makefile's stage passing —
-  `deployment/__tests__/testing/e2e/e2e.test-setup.ts` — open
+  `runtime/__tests__/testing/e2e/e2e.test-setup.ts` — open
 - The worker Lambdas update on every deploy with no code change: a second `make dev` on
   `app-template_alchemy-move`, nothing changed since the first, logged "Plan: 3 to update", the
   three workers ("Done: 3 succeeded (4.5s)", 2026-12-01); a reload after an api edit planned only
-  the api and the web, so it is the fresh process's plan, not every plan — `deployment/worker/` —
+  the api and the web, so it is the fresh process's plan, not every plan — `runtime/worker/` —
   open
 - A tree whose `.env` has no `STAGE` gets Alchemy's defaults, which differ per command:
   `dev_<user>` for `alchemy dev`, `live_<user>` for `drift` and `destroy`, `test_<user>` for the
@@ -1442,7 +1442,7 @@ Settled by the owner on 2026-11-29, during L1:
   sites — `apps/api/identity/identity.handler.ts:24-26`, `kernel/config/config.ts:52` — open
 - `CORS_ORIGIN: '*'` sits in the stack's settings for every stage, primary over the CLI's env;
   a stage on AWS needs the web's domain there, with `NODE_ENV` beside it, in `aws-deployment` —
-  `deployment/alchemy.run.ts:26` — open
+  `runtime/app.stack.ts:27` — open
 - A page without `<meta name="api-url">` calls the api on its own origin, as `baseUrl` is then
   `undefined`, and the panel says only "API unavailable"; the server always renders it under the
   name both share (piece 10's review, `claimed`); the layer dies naming the missing `<meta>`, as
@@ -1450,7 +1450,7 @@ Settled by the owner on 2026-11-29, during L1:
   `vitest.config.ts` has none) — `apps/web/shared/api.client.ts:20` — open
 - `API_URL` is read as `Config.String`, where the forward read `Config.URL`, so a malformed value
   reaches the page unchecked; the stack binds it from the api's URL
-  (`deployment/alchemy.run.ts:68`) (piece 10's review, `claimed`); `Config.URL`, rendering its
+  (`runtime/app.stack.ts:74`) (piece 10's review, `claimed`); `Config.URL`, rendering its
   `href` — `apps/web/layer.ts:16` — open
 - Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
   no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
@@ -1520,7 +1520,7 @@ Settled by the owner on 2026-11-29, during L1:
   `claimed`) — `.misc/lint/biome-imports.grit:26` — open
 - The docs name `runtime/` files by path (`docs/knowledge/aws.md:23-30,42,85-86,144`,
   `docs/knowledge/architecture.md:196-199,210,347`, `kernel/aws/resources/resources.ts:4`), which
-  `claude-md.md` bars ("a rename forces a doc edit: delete the line"), and the open Later lines
-  still point at `deployment/` paths; piece 2 moves those files again: drop each path the
-  sentence stands without, and refresh the Later pointers once the layout lands (L7 piece 1's
-  review, rules and intent, judgement) — `docs/knowledge/aws.md:23` — open
+  `claude-md.md` bars ("a rename forces a doc edit: delete the line"): drop each path the
+  sentence stands without (L7 piece 1's review, rules and intent, judgement) —
+  `docs/knowledge/aws.md:23` — open; the open Later lines' pointers to files piece 2 moved name
+  their `runtime/` files since L7.11, those to files gone before L7 stay as written
