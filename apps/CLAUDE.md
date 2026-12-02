@@ -4,11 +4,11 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effe
 server renders and the browser hydrates).
 
 - No app holds a process: `layer.ts` exports the app's one open layer, which a Lambda's init
-  in `runtime/` runs. `ApiApp` and `WorkerApp`, which the e2e run too, are the app over
-  Postgres's repositories and the transaction, its leaves (the clients, the HTTP platform, the
-  assistant) left to its root; it reads no setting of a store. `WebApp` is the page the server
-  renders, which names the api's URL for the browser to call, and its client bundle, the bundle
-  (`ClientBundle`) left to its root.
+  or a process's entry in `runtime/` runs. `ApiApp` and `WorkerApp`, which the e2e run too, are
+  the app over Postgres's repositories and the transaction, its leaves (the clients, the HTTP
+  platform, the assistant) left to its root; it reads no setting of a store. `WebApp` is the page
+  the server renders, which names the api's URL for the browser to call, and its client bundle,
+  the bundle (`ClientBundle`) left to its root.
   A web feature that asks the api is a component provided with `{ server: false }`: the server
   never builds `ApiClient`, which reads the page, and renders the feature's view from its `init`,
   its queries still initial; the browser builds it fresh and asks.

@@ -60,9 +60,9 @@ The language models and the tokens a chat's context may hold are the worker Lamb
 `runtime/functions/worker/worker.init.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web and apps/api on the host under alchemy dev; floci with the SQS
-  queues, the S3 bucket, the RDS database and a Lambda of apps/worker per queue; the Anthropic
-  API, reached by the worker alone"
+  alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev; floci
+  with the SQS queues, the S3 bucket and the RDS database; the Anthropic API, reached by the
+  worker alone"
   width="830">
 
 `make dev` deploys the tree's stage of the Alchemy stack into floci and runs the api, the web and

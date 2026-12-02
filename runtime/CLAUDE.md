@@ -1,6 +1,6 @@
 # runtime
 
-The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of `make dev`'s,
+The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of the apps' stack,
 and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy's file layout
 (`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder
 per role are ours, as Alchemy keeps its files flat in `src/`. In `resources/`, a concern's

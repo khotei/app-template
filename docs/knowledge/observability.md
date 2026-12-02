@@ -16,14 +16,15 @@ response, `Sent HTTP response`; the apps send no metrics of their own.
 
 ## Where to look
 
-Locally the Lambdas log to floci's CloudWatch Logs, a group per Lambda: `/aws/lambda/<function>`,
-the api's and the web's `/aws/lambda/web/<function>`. No exporter is
+Under `make dev` the processes log to its terminal, which Alchemy's `Command.Dev` mirrors their
+output to. Under `make preview` the Lambdas log to floci's CloudWatch Logs, a group per Lambda:
+`/aws/lambda/<function>`, the api's and the web's `/aws/lambda/web/<function>`. No exporter is
 wired, so the spans reach no backend.
 
 ## How it is wired
 
 - No module, service or repository holds telemetry code, and there is no telemetry workspace: the
-  Lambdas in `runtime/` own where telemetry goes.
+  Lambdas and the processes' entries in `runtime/` own where telemetry goes.
 - The trace stops at SQS: a message carries its body alone, no `traceparent`, as nothing reads
   one, so the api's request and the worker's handling are two traces.
 

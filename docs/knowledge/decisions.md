@@ -1343,9 +1343,11 @@ The data layer takes its clients from the context: `Db` needs `PgClient` and `Fi
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
 Lambda's init in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
 `ChatQueuesFromBindings`) and provides those its repositories need (none provides `S3Bucket`
-while no module stores files). The e2e provides a test's leaves on floci instead: `PgClientTest`,
-a database of the test's own, and, over `AwsTest`'s stage, the kernel's `StageQueueSender.layer`
-over each of `ChatQueues` and `S3BucketOfStage`, which build the clients from config.
+while no module stores files); a process's entry in `runtime/dev/` builds them from its
+environment (`PgClientFromConfig`, `StageQueueSender.layerUrl`). The e2e provides a test's leaves
+on floci instead: `PgClientTest`, a database of the test's own, and, over `AwsTest`'s stage, the
+kernel's `StageQueueSender.layer` over each of `ChatQueues` and `S3BucketOfStage`, which build
+the clients from config.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
@@ -1353,8 +1355,9 @@ over each of `ChatQueues` and `S3BucketOfStage`, which build the clients from co
 - **Rejected:** `PgClientFromConfig` in `kernel/data`: the centre would read
   the boundary's configuration.
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements. Each client is built two ways: from bindings for a
-  process, from a test's leaves on floci for the e2e.
+  a type error in the init's requirements. Each client is built three ways: from bindings for a
+  Lambda, from its environment for a process under `make dev`, from a test's leaves on floci for
+  the e2e.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
   requirements in `tsc -b`.

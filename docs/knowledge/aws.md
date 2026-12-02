@@ -5,7 +5,8 @@ created and tested. The code: the kernel's `aws` part (the inventory, the naming
 dead-letter suffix, the e2e's S3 and SQS clients and, in its e2e support, the provisioner),
 `packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the clients over SQS
 and S3) and `runtime/` (the Alchemy stack, its resources, the binding layers the apps run on,
-the api's process and the worker's Lambdas); the e2e support, [tooling.md › Tests](tooling.md#tests).
+the apps' Lambdas and their processes under `make dev`); the e2e support,
+[tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
 

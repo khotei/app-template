@@ -71,7 +71,7 @@ left.
 
 - **Goal.** The chat UI a user uses, on `effect/ui` as the web's page already is: a chat list,
   a chat's messages, an ask, a retry and a delete, a reply shown once it settles, each page
-  rendered by the web's Lambda and hydrated in the browser. Check: each route in a browser under
+  rendered by the web's server and hydrated in the browser. Check: each route in a browser under
   `make dev`, and its server HTML in a unit test.
 - **Scope.** `apps/web` grown from its one page, with no framework beside `effect/ui`:
   - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,

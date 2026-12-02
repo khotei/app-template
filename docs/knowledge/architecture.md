@@ -105,9 +105,9 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   ([modules.md](../../.claude/rules/modules.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
-  api's and the worker's entries, which its Lambdas' inits run, and a module's entry, whose
-  services it provides ([One kernel](decisions.md#one-kernel)). What a handler may call and
-  import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
+  apps' entries, which its Lambdas' inits and its processes' entries (`runtime/dev/`) run, and a
+  module's entry, whose services it provides ([One kernel](decisions.md#one-kernel)). What a
+  handler may call and import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -202,7 +202,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/dev.command.ts`, `scripts/stage/deploy.command.ts` | the root command `scripts`; `dev` and `preview`, Alchemy's repair then its dev on a tree's stage or its preview stage, and `deploy`, Alchemy's deploy of `prod` or `pr-<n>` |
 | the scripts' values with their refusals, and their rules, a class of statics per kind, beside them in the folder of what they act on | `scripts/worktree/worktree.model.ts`, `worktree-policy.ts`, `worktree-setup.ts`, `worktree-state.ts`; `scripts/stage/stage.model.ts`, `stage-policy.ts`, `stage-command.ts` | `Worktree`, `StageName`, `WorktreePolicy`, `WorktreeSetup`, `WorktreeState`; `StageMissingError`, `StageKindError`; `StagePolicy`, which stage kind a command takes; `StageCommand`, the Alchemy commands each script runs on a stage |
 | the scripts' services, which read, call the rules and run or write: a folder's beside its commands, one several folders share at the root, named `scripts-<what>` | `scripts/stage/stage.service.ts`, `scripts/stage/alchemy.client.ts`, `scripts/worktree/worktree.service.ts`; `scripts/scripts-program.service.ts` | `StageService`, the stage a script runs on, the flag's or the tree's `.env`'s, whose name Alchemy checks, and its `dev`, `preview`, `deploy`, `reset` and `testE2e`; `AlchemyClient`, one command of Alchemy's CLI on a stage; `WorktreeService`, a worktree's set-up, the tree a removal may take, and its removal; `ProgramService`, a program run in the foreground, its exit code the script's, or read for its stdout |
-| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/web/layer.ts`, `apps/worker/layer.ts` | `WebApp`, the page, which names `API_URL` for the browser to call, and the client bundle, over the `ClientBundle` its root gives; `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a Lambda's init and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerServices`, the services the worker's handlers read; `queueWorkers`, each queue's `QueueWorker` by the inventory's key; `WorkerAssistant`, the assistant over Anthropic's client |
+| what a process runs, its clients left to its root | `apps/api/layer.ts`, `apps/web/layer.ts`, `apps/worker/layer.ts` | `WebApp`, the page, which names `API_URL` for the browser to call, and the client bundle, over the `ClientBundle` its root gives; `ApiApp` and `WorkerApp`, each app over Postgres's repositories and the transaction, which a Lambda's init, a process's entry and the e2e run; `ApiRoutes`, the routes with the services the api's handlers read, at build and per request; `WorkerServices`, the services the worker's handlers read; `queueWorkers`, each queue's `QueueWorker` by the inventory's key; `WorkerAssistant`, the assistant over Anthropic's client |
 | the page, an `effect/ui` component the server renders and the browser hydrates, and the browser's entry; a browser feature, a component whose query runs in the browser only | `apps/web/app/web-page.ts`, `apps/web/app/main.ts`; `apps/web/features/health/health-panel.ts` | `WebPage` and `renderPage`, its document around `HtmlServer.renderToHtml`'s result; `HealthPanel`, provided `{ server: false }`, over the `GetHealth` query |
 | the web's client | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts` | `Api`, `ApiClient` |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
@@ -339,7 +339,8 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 ## Add a store's client
 
 The data layer names the client it needs, `runtime/` builds it from Alchemy's bindings and the
-kernel from config for the e2e, the Lambda's init provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
+kernel from config for the e2e and the processes, the Lambda's init or the process's entry
+provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
 // kernel/data: the repository asks the context for the client
@@ -362,7 +363,8 @@ Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBinding
 4. **Each Lambda's init** (`runtime/functions/<name>.function.ts`, or `<name>.init.ts` when
    Lambdas share it) provides it, built from the bindings in
    `runtime/resources/<concern>.resource.ts`; a missing one is a type error in the init's
-   requirements.
+   requirements. Each process's entry (`runtime/dev/<app>.dev.ts`) provides its
+   `<Client>FromConfig`.
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
    do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
