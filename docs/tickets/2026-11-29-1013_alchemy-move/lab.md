@@ -1222,6 +1222,31 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   does not breaks only on deploy. Option: a `BundleClient.build` the Lambda's plugin also calls,
   since `runtime/dev/` imports nothing of Alchemy; cost, the plugin's build leaves Alchemy's
   bundler. Recommendation: decide with piece 8, which settles how `make dev` builds the client.
+- [N:ai] Piece 8 (L8.60-L8.62): `make dev` sets `APP_COMPUTE=processes` on its repair and its dev
+  run (`StageCommand.buildDev`, tested alone), and the stack then yields the api, the web and the
+  worker as `Command.Dev` processes (`runtime/resources/process.resource.ts`) and no Lambda;
+  `make preview` and a deploy leave it unset, `lambdas`. `make setup` writes the main tree's
+  `PORT_BASE=3000`, `make worktree` the first base a step of 10 past it no other tree's `.env`
+  holds (`WorktreeSetup.buildPortBase`, tested alone). The two-bundlers `[D:ai]` above stays open:
+  the dev process builds with `Bun.build`, the Lambda with `alchemy/Bundle`. Runs, each with
+  `HTTPS_PROXY=http://127.0.0.1:9`: this tree's stage held no app stack (only its preview did),
+  so `PORT_BASE=3080 make dev` created it, "Done: 29 succeeded (12.0s)", its state holding
+  `api-process`, `web-process`, `worker-process` and no Lambda; `/health` 200, `/identity` 201, a
+  chat's message 202, whose handlers logged "title skipped" and "reply failed LlmError" (a
+  `TransportError` to `api.anthropic.com` through the closed proxy). Saves, each timed from the
+  write to the first response holding the new text, restored after: the health route's text in
+  `/health` after 0.41 s, the page's title in `/` after 0.3 s, the health panel's text in
+  `/client.js` after 0.32 s; each stack rerun planned noop. A throwaway worktree
+  `alchemy-move-L8-p8-second`, set up by `make worktree` (it wrote `PORT_BASE=3010`), ran
+  `make dev` beside it, "Done: 29 succeeded (11.9s)", six `bun --watch` processes running, both
+  trees' `/health`, `/identity`, `/` and `/client.js` answering at 23:55:32; `make test-e2e` in
+  both at once, 87 of 87 each (23:55:34-23:55:56); its `make preview` created the api, the web,
+  the three worker Lambdas and their event sources, "Done: 34 succeeded (12.0s)". Ctrl-C
+  (SIGINT) of each `alchemy dev` left no `bun --watch` process. The throwaway tree's stages went
+  by its `make reset` (29, 19 and 34 destroyed) and the tree by `git worktree remove`, both from
+  the main tree, whose `main` has no `worktree-remove` target yet; its branch deleted. L8.62's
+  body says "POST /chats 201": the run printed the chat's JSON, not its status. This tree's
+  `.env` still lacks `PORT_BASE` (Later).
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -1535,7 +1560,8 @@ Settled by the owner on 2026-11-29, during L1:
   only when a failing runner ends the others — `deployment/platform/host.resource.ts:87-96`,
   `repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts:114-133` — open
 - Two trees under `make dev` at once were not run; L1 question 7 ran two stages on one floci —
-  `docs/knowledge/tooling.md:177-178` — open
+  `docs/knowledge/tooling.md:177-178` — done: L8.62's run, two trees on ports 3080 and 3010 (L8's
+  Notes)
 - `find-trace.sh` keeps its own copies of the api's port and the stage, which can drift from
   `deployment/deployment-ports.ts` and the Makefile's `DEV_STAGE` — `deployment/telemetry/find-trace.sh:6-10` —
   done: moot, `find-trace.sh` went with the collector (L5.6), the ports in piece 6, `DEV_STAGE`
@@ -1676,7 +1702,7 @@ Settled by the owner on 2026-11-29, during L1:
   `claimed`); a dev rebuild of a `WebFunction` that honours a plugin's `this.addWatchFile`, asked
   of Alchemy by the draft `research/upstream/webfunction-dev-rebuild.md` (the owner's option A,
   L8.22), which upstream's issue #3427 and open PR #3516 already cover, so it is not filed; the
-  owner's later word moves dev to `Command.Dev` processes (L8's Notes); until then, restart `make dev` — `runtime/functions/web.function.ts:32-52` — open: from
+  owner's later word moves dev to `Command.Dev` processes (L8's Notes); until then, restart `make dev` — `runtime/functions/web.function.ts:32-52` — done: under `make dev` the web runs as a process that rebuilds its client on a save (L8.62, 0.32 s); `make preview` keeps the Lambda's rebuild-free build: from
   the root an edit of `apps/web/app/main.ts` logged no reload in 30 s, while one of
   `apps/api/health/health.handler.ts` reloaded the api and the web (2026-12-01, L5.52); Alchemy's
   Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:196-201`)
@@ -1970,7 +1996,8 @@ Settled by the owner on 2026-11-29, during L1:
   `make dev`" (piece 8) — `runtime/dev/worker.dev.ts:16` — open
 - The dev entries read their settings (`CORS_ORIGIN`, `LOG_LEVEL`, `LLM_*`) from the environment,
   not from `ApiSettings` and `WorkerSettings`, which sit in the Lambdas' files; piece 8 passes
-  them to each `Command.Dev`, from one place both read — `runtime/dev/api.dev.ts:20` — open
+  them to each `Command.Dev`, from one place both read — `runtime/dev/api.dev.ts:20` — done:
+  `apiSettings` and `workerSettings`, the records under both (L8.62)
 - A failed client build logs only "AggregateError: Bundle failed", not Bun's message for the
   line; `Bun.build({ throw: false })` returns its `logs` — `packages/bundle/bundle.client.ts:4` —
   open
@@ -1991,3 +2018,23 @@ Settled by the owner on 2026-11-29, during L1:
 - `runtime/dev/web.dev.ts` and `runtime/functions/web.function.ts` each compute the path of
   `apps/web/app/main.ts`; the web could export its client's entry (design 4) —
   `runtime/dev/web.dev.ts:17` — open
+- Alchemy's `AWS.SecretsManager.GetSecretValue.execute(secret)` dies at plan with "Service not
+  found: RuntimeContext": its client yields the secret's ARN, an `Output`, as a runtime read
+  (`repos/alchemy/packages/aws/src/SecretsManager/BindingHttp.ts:32`); the stack reads it with
+  distilled's call over `flociServices()` instead. Upstream, no draft yet —
+  `runtime/resources/process.resource.ts:45` — open
+- `alchemy dev` sets `NODE_EXTRA_CA_CERTS` on itself but a `Command.Dev` process lacked it
+  (`ps eww` of the api's process), so the stack passes floci's CA itself; upstream, no draft yet,
+  cause not read — `runtime/resources/process.resource.ts:26` — open
+- The stack imports the apps through the Lambdas' files in both shapes, so under `make dev` every
+  save of an app's file also reruns the stack, which plans noop (L8.62); importing the Lambdas
+  only in the `lambdas` shape would stop it — `runtime/app.stack.ts:9-12` — open
+- This tree's `.env` and the main tree's hold no `PORT_BASE` (L8.62's runs passed
+  `PORT_BASE=3080` on the command line): the main tree's comes with its next `make setup` once
+  this merges; this tree's needs a line by hand, a base no other tree holds — `.env` — open
+- `make dev` gives the worker no port, so `Command.Dev` waits its 5 s for a URL before the run
+  ends ("worker-process created (local) (5.0s)") — `runtime/resources/process.resource.ts:104` —
+  open
+- `MAIN_PORT_BASE` in the Makefile and `mainPortBase` in `WorktreeSetup` hold the same 3000,
+  each pointing at the other by a comment — `Makefile:19`, `scripts/worktree/worktree-setup.ts:7`
+  — open
