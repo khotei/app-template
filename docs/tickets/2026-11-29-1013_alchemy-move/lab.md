@@ -839,6 +839,29 @@ run under bun 1.4.5 and `effect@4.1.5`
   `ALCHEMY_FLOCI_IMAGE` override, the empty pick, `pickWorktree`'s defect, two names. Rejected:
   `YES=0` confirming, as `KEEP` takes any value the same way and `[YES=1]` is the documented
   form; a tagged error for the unknown image, as L6.21 leaves no such failure.
+- [N:ai] Piece 4 (L6.26-L6.27): `bun --bun vitest run --project unit
+  scripts/__tests__/create-worktree.command.test.ts` passed 8 of 8, each check seen red with it
+  broken. Its review (`0317bd3a6b..7e8b4cfd7b`): fixed a name that makes no stage, which renamed
+  the branch and wrote a `.env` every later `make dev` refuses, and with `KEEP=1` linked a path
+  such as `../x` as is (L6.28, hunt, `shown`; now `StageInvalidError` before any change, so the
+  stage check's `[D:ai]` above covers a fourth command, and its option A must keep a check of
+  `/` and `.` here); a `<name>` link kept only when its target string was the tree's folder, so
+  one to another tree, absolute or with a trailing `/` failed with a raw `AlreadyExists`, and a
+  folder of that name with a raw `EINVAL` (L6.29, intent `shown`, hunt; any link is kept, as the
+  script's `[ -L ]` did, anything else is `WorktreeNameTakenError`); a main tree with no `.env`
+  failing with a raw `NotFound` after the rename (L6.30, intent `shown`; now
+  `WorktreeEnvMissingError`, naming `make setup`, before any change). The failure cases now assert
+  their error. `make check` green after each; the file passes 10 of 10. Later: `mainTreeOf` on a
+  bare repository. Rejected: `NAME='a$b'` in double quotes, as make itself expands `$b` before
+  the shell (`make -n worktree NAME='a$b'` prints `--name "a"`), so single quotes keep nothing,
+  and a `"` breaks the line before anything runs; a case for no `--name` without a terminal, as
+  the run fails with "Missing required flag: --name" from the library's `Flag.withFallbackPrompt`,
+  which tests leave alone; `linked`'s `yield*` inside `||`, gone with L6.29; `isSecret`,
+  `isLink` and `isLinkedWorktree` used once, as `effect-style.md` asks a named predicate for a
+  filter; `mainTreeOf` refusing and returning, as its doc states the refusal as its contract;
+  `readGit`'s "a shell's `set -e`", which names the idiom it keeps, not the deleted script;
+  `WorktreeMainError`'s message, which names where the linked worktrees are; `renames`, used by
+  six cases.
 
 ### Pieces
 
@@ -1441,3 +1464,8 @@ Settled by the owner on 2026-11-29, during L1:
 - `output` is a noun where `naming.md` asks verb-first (`readStdout`), and `pickWorktree` builds
   the prompt the flag's fallback runs (`worktreePrompt`) (piece 3's review, rules, judgement) —
   `scripts/remove-worktree.command.ts:48,83` — open
+- `mainTreeOf` takes the main tree as the parent of git's common dir, true only where the main
+  tree holds its `.git`; with a bare repository or `--separate-git-dir`, `create-worktree` reads
+  the wrong folder's `.env` or refuses with `WorktreeEnvMissingError`; the deleted script did the
+  same. The first `worktree` line of `git worktree list --porcelain` names it (piece 4's review,
+  hunt, `claimed`) — `scripts/scripts-git.ts:49` — open
