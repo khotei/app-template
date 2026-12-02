@@ -951,6 +951,13 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   names piece 4 (intent, judgement); `runtime/CLAUDE.md:3-10` restating `naming.md`'s rows, as piece
   2's review rejected it already (rules, judgement).
 
+- [A:ai] Owner, 2026-12-02, after piece 4: the worker's logic simpler, and the stack lighter.
+  `createWorkerFunction` stays (its id and init from one worker); `createWorkerInit` folds into
+  it; `WorkerFunctions` moves out of `app.stack.ts` into `functions/worker/`, its check named by a
+  type beside the factory. `AppConfig` leaves the stack: each Lambda provides the settings it
+  reads to its own init (the api `CORS_ORIGIN`, the worker the `LLM_*`), as a setting is read by
+  the unit that uses it. Pieces 5 and 6.
+
 ### Pieces
 
 1. Rename `deployment/` to `runtime/` (`@app-template/runtime`, `#runtime/*`), every reference
@@ -964,6 +971,12 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
    `web-client-bundle.d.ts`, `worker/`) and the resources into `runtime/resources/`; the stacks
    stay at `runtime/`'s root; suffixes stay; docs and rules follow. The plan of `make dev`
    replaces no resource.
+5. The worker: `createWorkerInit` folded into `createWorkerFunction`; `WorkerFunctions` in
+   `runtime/functions/worker/`, its check `{ [Name in QueueName]: WorkerFunction<Name> }` with
+   `WorkerFunction` beside the factory; the stack yields it in one line. No id changes.
+6. Each Lambda's settings on its own init instead of `AppConfig` on the stack. First shown by a
+   run: a setting provided to an init lands in that Lambda's environment (the `make dev` plan or
+   the Lambda's configuration on floci), and in no other Lambda's. The plan replaces nothing.
 
 ## Knowledge
 
