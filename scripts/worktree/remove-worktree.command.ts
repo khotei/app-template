@@ -16,7 +16,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
 import { confirmOrFail, yes } from '#scripts/scripts-confirm'
 import { runInForeground } from '#scripts/scripts-foreground'
-import { mainTreeOf, readGit } from '#scripts/scripts-git'
+import { mainTreeOf, readGit } from '#scripts/worktree/git'
 
 export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
   readonly dir: string

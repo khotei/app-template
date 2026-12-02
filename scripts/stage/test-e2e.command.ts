@@ -1,9 +1,9 @@
 import { Effect } from 'effect'
 import { Command } from 'effect/cli'
 
-import { alchemyStacks, runAlchemy } from '#scripts/scripts-alchemy'
 import { runInForeground } from '#scripts/scripts-foreground'
-import { resolveStage, stage } from '#scripts/scripts-stage'
+import { alchemyStacks, runAlchemy } from '#scripts/stage/alchemy'
+import { resolveStage, stage } from '#scripts/stage/stage'
 
 /**
  * The e2e run deploys its stack to the stage itself (its `globalSetup`), which reads the stage

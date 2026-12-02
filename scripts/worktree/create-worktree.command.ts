@@ -2,7 +2,7 @@ import { Array as Arr, Data, Effect, FileSystem, flow, Path, Schema, String as S
 import { CliError, Command, Flag, Prompt } from 'effect/cli'
 
 import { runInForeground } from '#scripts/scripts-foreground'
-import { mainTreeOf, readGit } from '#scripts/scripts-git'
+import { mainTreeOf, readGit } from '#scripts/worktree/git'
 
 /** A stage's name as Alchemy's CLI takes it: its own pattern, which it does not export. */
 const StageName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+([-_a-z0-9]+)*$/i))

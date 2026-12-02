@@ -3,9 +3,9 @@ import { Command, Flag } from 'effect/cli'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import { alchemyStacks, runAlchemy } from '#scripts/scripts-alchemy'
 import { yes } from '#scripts/scripts-confirm'
-import { resolveStage, stage } from '#scripts/scripts-stage'
+import { alchemyStacks, runAlchemy } from '#scripts/stage/alchemy'
+import { resolveStage, stage } from '#scripts/stage/stage'
 
 /**
  * The Alchemy commands each kind of stage runs, in order; `--yes` reaches the deploy alone.

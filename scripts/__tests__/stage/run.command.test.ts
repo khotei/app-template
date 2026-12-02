@@ -3,9 +3,9 @@ import { Effect, type FileSystem, Layer, Runtime } from 'effect'
 import { CliError, Command } from 'effect/cli'
 import type { ChildProcessSpawner } from 'effect/process'
 
-import { run } from '#scripts/run.command'
 import { ChildExitError } from '#scripts/scripts-foreground'
-import { StageMissingError } from '#scripts/scripts-stage'
+import { run } from '#scripts/stage/run.command'
+import { StageMissingError } from '#scripts/stage/stage'
 import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 

@@ -8,7 +8,7 @@ import {
   StageInvalidError,
   WorktreeEnvMissingError,
   WorktreeNameTakenError,
-} from '#scripts/create-worktree.command'
+} from '#scripts/worktree/create-worktree.command'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest, NoTerminalTest } from '#testing/terminal.test-fake'
