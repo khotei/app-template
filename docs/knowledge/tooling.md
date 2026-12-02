@@ -157,7 +157,7 @@ Which suite runs where:
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
-  api allows the origin `CORS_ORIGIN` names by CORS (`*` on floci, from the stack's settings).
+  api allows the origin `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
   There is no hot reload: a save makes a new revision.
 - **Debugging.** The api and the worker run inside floci, where no debugger reaches them; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
@@ -208,9 +208,10 @@ Alchemy installed has no image to compare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
   loads the root `.env` itself, the shell's variables winning over the file's; a process's init
-  reads its settings there at deploy and Alchemy passes them on in the process's env. The
-  stack's own settings win over the file's and the shell's, as Alchemy's CLI sets
-  `NODE_ENV=production` on itself.
+  reads its settings there at deploy and Alchemy passes them on in the process's env. A
+  Lambda's own settings, which its file exports beside its class and the stack provides where it
+  yields that Lambda ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win over the file's and the
+  shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
   the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
   Variables exported in the shell work without a file, which is how CI runs.

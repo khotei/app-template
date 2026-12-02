@@ -1,34 +1,18 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import { Stage } from 'alchemy/Stage'
-import { ConfigProvider, Effect, Layer, Record } from 'effect'
+import { Effect, Layer, Record } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import ApiFunction from '#runtime/functions/api.function'
+import ApiFunction, { ApiSettings } from '#runtime/functions/api.function'
 import WebFunction from '#runtime/functions/web.function'
+import { WorkerSettings } from '#runtime/functions/worker/worker.init'
 import { WorkerFunctions } from '#runtime/functions/worker/worker-functions'
 import { Database } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
-
-/**
- * The apps' settings, which an init binds to its Lambda. They win over the CLI's own environment,
- * where Alchemy sets `NODE_ENV=production` on itself.
- */
-const AppConfig = ConfigProvider.layerAdd(
-  ConfigProvider.fromUnknown({
-    NODE_ENV: 'development',
-    LOG_LEVEL: 'Info',
-    // Any origin may call the api on floci; a stage on AWS names the web's domain.
-    CORS_ORIGIN: '*',
-    LLM_REPLY_MODEL: 'claude-sonnet-5-5',
-    LLM_TITLE_MODEL: 'claude-haiku-5-5',
-    LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
-  }),
-  { asPrimary: true },
-)
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -55,10 +39,10 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const queues = yield* Effect.all(Queues)
-    const workers = yield* Effect.all(WorkerFunctions)
+    const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
     const attachments = yield* Attachments
     const database = yield* Database
-    const api = yield* ApiFunction
+    const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
     const web = yield* WebFunction
     // The web's URL cannot reach the api the same way: a `WebFunction` has no `precreate`, so
     // Alchemy refuses the cycle on a deploy that creates or replaces both, as a fresh stage does.
@@ -72,5 +56,5 @@ export default Alchemy.Stack(
       bucketName: attachments.bucketName,
       databaseEndpoint: database.cluster.endpoint,
     }
-  }).pipe(Effect.provide(AppConfig)),
+  }),
 )

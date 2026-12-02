@@ -5,9 +5,9 @@ and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy'
 (`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder
 per role are ours, as Alchemy keeps its files flat in `src/`. In `resources/`, a concern's
 resources with the app contracts' layers over their bindings (`<concern>.resource.ts`);
-in `functions/`, a Lambda's class with its init and props (`<name>.function.ts`), the class its
-`export default`, as Alchemy starts a Lambda from its entry's default export; the init several
-Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`). How it runs:
+in `functions/`, a Lambda's class with its init, props and settings (`<name>.function.ts`), the
+class its `export default`, as Alchemy starts a Lambda from its entry's default export; the init
+several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`). How it runs:
 [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
@@ -24,6 +24,10 @@ Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`). How it run
   one direction only, as a `WebFunction` cannot join a cycle
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)):
   ``<host>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``.
+- A Lambda's settings are a `ConfigProvider` layer its file exports, which the stack provides where
+  it yields that Lambda: `yield* <Name>Function.pipe(Effect.provide(<Name>Settings))`. Provided
+  inside the init, they never reach its environment, as Alchemy's config hook sits below the init
+  (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`).
 - Never give a resource a physical name: its logical id is the inventory's `name`
   ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
   stack and the stage, so the trees' stages never share one.
