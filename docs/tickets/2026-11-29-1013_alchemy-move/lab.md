@@ -1062,6 +1062,61 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   in the foreground, or read for its output), `AlchemyClient` (one command of Alchemy's CLI on
   a stage), `StageService` (the stage a script runs on, and its `run`, `reset`, `test-e2e`),
   `WorktreeService` (create, the removable tree, remove); a command parses, calls and reports.
+- [N:ai] The review of L8.30-L8.34 (`20edc23899..2291ac4379`, intent, hunt, rules, design):
+  the hunt's run of `remove-worktree --dir . --yes` inside this tree reset its stage, removed it
+  and the three worktrees nested in it, and exited 0 (`shown`); L8.35 refuses the tree the
+  command runs in and a tree that holds another worktree, before the reset, and
+  `bun scripts/main.ts remove-worktree --dir .` here exited 1 with the first refusal. L8.36 moves
+  `buildRun`'s boolean into `{ yes }` (rules, hard); L8.37 tests `StageCommand.reset` and
+  `repairE2e` alone (intent). The Biome override's probe: without `scripts/**` in the
+  `noStaticOnlyClass` override, the only one matching `scripts/`, `bunx biome lint scripts`
+  reported 5 `noStaticOnlyClass` warnings, which `make lint` fails (`--error-on-warnings`); with
+  it, none (rules). Rejected: `WorktreeCreate` as a `Schema.Class` (intent), as a service's input
+  is a type beside its service, as `RunCreate` is (`application/chat/services/run.service.ts:8`);
+  `pickWorktree` providing `WorktreeService.layer` itself (rules), as a fallback prompt is built
+  over the CLI's environment alone (`repos/effect/packages/effect/src/cli/Param.ts:195`). Later
+  lines below for the rest; the design pass's candidates and one hunt finding are the `[D:ai]`s
+  that follow.
+- [D:ai] **A stale `<name>` link stays, pointing at another tree.** `create-worktree --name x`
+  from `agent-new`, with a link `x` → `agent-old` left beside it, exits 0 and `x` still names
+  `agent-old` (hunt, `claimed`; `scripts/worktree/worktree.service.ts:126-139`). It is L6.29's
+  choice, "an existing link is kept wherever it points, as the deleted script's `[ -L ]` did",
+  which the test "keeps a link that already holds the name, wherever it points" asserts and
+  `docs/knowledge/tooling.md:183` states. Options: keep it (a stale name misleads only a person
+  who opens it); refuse a link to another tree with `WorktreeNameTakenError`, comparing
+  `readLink(link)` with the tree's folder (the test and the doc line change); or repoint it (a
+  link another session uses moves under it). Recommendation: refuse.
+- [D:ai] **The stage's name sits in the worktree topic** (design 1, strong; rules, judgement):
+  `StageName` and `StageInvalidError` (`scripts/worktree/worktree.model.ts:5,7`),
+  `WorktreePolicy.ensureStage` and `WorktreeSetup.buildStage` describe a stage, and
+  `stage/stage.model.ts` exists; `docs/knowledge/architecture.md:201` lists `StageName` under the
+  worktree files. Without the move a reader looks for the stage's rules in two folders. Option:
+  the two into `stage.model.ts` and a `StagePolicy.ensureName`; the `<app>_<name>` format beside
+  `AlchemyStage.buildKind` in the kernel, which the design pass claims is its place.
+- [D:ai] **git's command lines and their parsing sit in `WorktreeService` and its rules** (design
+  2, strong): `readGit`, `getMain`, `list` and the branch and removal calls build git's argv
+  (`scripts/worktree/worktree.service.ts:88-107`), `WorktreeState.isLinked` and
+  `buildLinkedPaths` parse its output, and `WorktreePolicy.ensureLinked` takes raw lines, where
+  `AlchemyClient` keeps Alchemy's CLI out of `StageService`. Option: a `GitClient`
+  (`scripts/worktree/git.client.ts`) with `getDirs(tree)` → `{ gitDir, commonDir }`, `list()`,
+  `getBranch(tree)`; the service calls it and the policy. Without it the service mixes git's
+  syntax with the removal's order of checks.
+- [D:ai] **floci's image check reads Alchemy's source and docker inside `WorktreeService`**
+  (design 4, worth exploring; `scripts/worktree/worktree.service.ts:39,159-171`). Option: a
+  floci client composed under the service, `getPinnedImage(tree)` (an `Option`) and
+  `getRunningImage()`; it is also where the hunt's `docker inspect` exit code (Later) would be
+  read.
+- [D:ai] **`StageService` holds two jobs with no shared dependency** (design 3, worth exploring;
+  `scripts/stage/stage.service.ts:29`): `resolve` needs the file system alone, `run`, `reset` and
+  `testE2e` Alchemy and programs. Option: `Flag.withFallbackConfig(Config.String('STAGE'))`
+  (`repos/effect/packages/effect/src/cli/Flag.ts:829`) with `ConfigProvider.fromDotEnv` in
+  `main.ts`; its cost, the owner's call: the CLI's generic missing-flag message replaces
+  `StageMissingError`'s, and a `STAGE` in the shell's environment wins over the `.env`'s.
+- [D:ai] **`StageCommand` writes Alchemy's command-line syntax** (design 5, speculative;
+  `scripts/stage/stage-command.ts:4`): `-c`, `--yes` and `drift --repair` live in the rule while
+  `AlchemyClient.run` takes raw arguments. Option: the rule names verbs and stacks
+  (`{ verb: 'repair', stack: 'app' }`) and the client spells them. Recommendation: leave it until
+  a second Alchemy client needs the same syntax.
 
 ### Pieces
 
@@ -1767,3 +1822,26 @@ Settled by the owner on 2026-11-29, during L1:
   `runtime/functions/web.function.ts:18` — done in L8.17: the plugin resolves the import's
   specifier to a module of its own, and the web Lambda's build fails, naming the specifier, when
   its module graph lacks that module
+- `remove-worktree`'s floci check reads `docker inspect` through `readUnchecked`, so any docker
+  failure (a socket that denies access) reads as "floci down" and passes the image check; I assume
+  the `make reset` that follows meets the same docker and fails before it recreates floci (L8's
+  review, hunt, `claimed`; the old script did the same); treat an empty answer as "not running"
+  only on the exit code of a missing container — `scripts/worktree/worktree.service.ts:164` — open
+- `StageCommand` is a group of Alchemy argument lists in a folder where a "command" is a CLI
+  subcommand (`run.command.ts`), two meanings of one word (L8's review, rules, judgement); a name
+  such as `StageAlchemyArgs` — `scripts/stage/stage-command.ts:25` — open
+- `scripts/CLAUDE.md:9` says the values and their refusals sit in `<topic>.model.ts` and every
+  effect behind a service, yet `ChildExitError` sits in `scripts/scripts-program.service.ts:14`,
+  the confirm's two errors in `scripts/scripts-confirm.ts:4`, and `Confirmation.ask`, a static of
+  a rules-style class, runs `Prompt.run` over Effect's `Terminal` (L8's review, intent, rules,
+  judgement); move them, or narrow the line and name Effect's `Terminal` as the service —
+  `scripts/CLAUDE.md:9` — open
+- `pickWorktree` folds `WorktreeService`'s errors into `Effect.orDie`, so a failing
+  `git worktree list` ends the prompt with a defect and a stack trace instead of git's exit code
+  (L8's review, rules, judgement) — `scripts/worktree/remove-worktree.command.ts:16` — open
+- `WorktreeService.getRemovable` runs five checks and `docker inspect` and fails with five
+  refusals, where `get…` names a read (`naming.md` Symbols; L8's review, rules, judgement); a name
+  such as `ensureRemovable` — `scripts/worktree/worktree.service.ts:149` — open
+- `WorktreeService.create` decides inline whether a tree needs its `<name>` link (`here !== name`),
+  a rule with no test of its own (L8's review, design); `WorktreeSetup.isLinkNeeded(tree, name)` —
+  `scripts/worktree/worktree.service.ts:128` — open
