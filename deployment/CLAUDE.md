@@ -15,6 +15,9 @@ Lambdas (`<app>/…/main.ts`), a folder per concern. How it runs:
   owner's data and its e2e stack.
 - Before a command destroys, recreates or wipes anything this session did not create, stop and
   ask the owner.
+- A Lambda's file never imports another Lambda's class: yielding it builds that Lambda's init into
+  this one's bundle. The stack yields both and binds one's URL into the other's environment
+  (``<host>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``).
 - Never give a resource a physical name: its logical id is the inventory's `name`
   ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
   stack and the stage, so the trees' stages never share one.

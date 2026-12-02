@@ -1,23 +1,18 @@
 import * as AWS from '@alchemy.run/aws'
-import { Effect } from 'effect'
 
-import { ApiFunction } from '#deployment/api/main'
 import { clientBundlePlugin, webInit } from '#deployment/web/web.runtime'
 
-/** The Lambda that serves the web's page, which names the api's URL, and its client bundle. */
+/**
+ * The Lambda that serves the web's page and its client bundle; the stack binds the api's URL into
+ * its environment as `API_URL`, so its bundle holds nothing of the api.
+ */
 export class WebFunction extends AWS.Lambda.WebFunction<WebFunction>()(
   'web',
-  Effect.gen(function* () {
-    // The Lambda resolves its props again at its start, where yielding the api would build the
-    // api's init; the api's URL reaches it in its environment instead, bound at deploy.
-    const env = globalThis.__ALCHEMY_RUNTIME__ ? {} : { API_URL: (yield* ApiFunction).url }
-    return {
-      main: import.meta.url,
-      authType: 'ApplicationManaged',
-      env,
-      build: { plugins: [clientBundlePlugin] },
-    } as const
-  }),
+  {
+    main: import.meta.url,
+    authType: 'ApplicationManaged',
+    build: { plugins: [clientBundlePlugin] },
+  },
   webInit,
 ) {}
 

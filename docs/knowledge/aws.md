@@ -28,9 +28,12 @@ stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`
 on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
 (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
 The web runs in floci as a Lambda `WebFunction` too (`deployment/web/main.ts`), the stack's output
-`webUrl`: it renders the page, which names the api's URL, bound into its environment as
-`API_URL`, and serves the client's bundle, built into its own bundle at deploy; the browser calls
-the api on that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci).
+`webUrl`: it renders the page, which names the api's URL, and serves the client's bundle, built
+into its own bundle at deploy. The stack binds the api's URL into the web's environment as
+`API_URL` (`web.bind`), so the web's file imports nothing of the api and its bundle holds none of
+the api's code. The browser calls the api on that URL, which allows the page's origin by CORS
+(`CORS_ORIGIN`, `*` on floci): a setting, not the web's URL, as Alchemy refuses the cycle of the
+two URLs, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
