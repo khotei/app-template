@@ -52,7 +52,9 @@ const clientBundlePlugin: BundlePlugin = {
 }
 
 /** The web's routes over the client bundle. */
-const WebLive = WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, clientBundle)))
+const WebLive = WebApp.pipe(
+  Layer.provide(Layer.succeed(ClientBundle, { code: Effect.succeed(clientBundle) })),
+)
 
 /** The init of the web's Lambda: its routes, built once per environment, served as one `fetch`. */
 const webInit = Effect.gen(function* () {

@@ -23,12 +23,14 @@ const PageRoute = HttpRouter.add(
 
 const ClientBundleRoute = HttpRouter.use(
   Effect.fnUntraced(function* (router) {
-    const code = yield* ClientBundle
+    const bundle = yield* ClientBundle
 
     yield* router.add(
       'GET',
       clientBundlePath,
-      HttpServerResponse.text(code, { contentType: 'text/javascript' }),
+      Effect.map(bundle.code, (code) =>
+        HttpServerResponse.text(code, { contentType: 'text/javascript' }),
+      ),
     )
   }),
 )

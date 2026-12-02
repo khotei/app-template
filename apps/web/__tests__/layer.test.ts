@@ -9,7 +9,11 @@ import { ClientBundle } from '#web/server/client-bundle'
 const respond = (request: Request) =>
   Effect.gen(function* () {
     const app = yield* HttpRouter.toHttpEffect(
-      WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, 'console.log("hydrated")'))),
+      WebApp.pipe(
+        Layer.provide(
+          Layer.succeed(ClientBundle, { code: Effect.succeed('console.log("hydrated")') }),
+        ),
+      ),
     )
     const response = yield* app.pipe(
       Effect.provideService(
