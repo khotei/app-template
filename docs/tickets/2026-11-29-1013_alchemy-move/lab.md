@@ -868,6 +868,20 @@ run under bun 1.4.5 and `effect@4.1.5`
   `--yes` flag, passed to `deploy` alone, which CI sets (option B); the stage-name check leaves
   `run`, `reset` and `test-e2e`, and stays in `create-worktree`, where the name becomes the stage
   before anything is created (option A). Pieces 5 and 6.
+- [N:ai] Piece 5 (L6.33): `bun --bun vitest run --project unit
+  scripts/__tests__/run.command.test.ts` passed 10 of 10, its two new cases failed first with
+  `--yes` unknown to `run`; the first `[D:ai]` above is done, its `run.command.ts:16` now the
+  `dev` row. Its review (`e589fb6d55..60f249a8e3`): fixed the docs' "approves a deploy's plan
+  alone", as `alchemy deploy` also reads `--yes` as `updateStateStore` and so bootstraps a
+  missing state store and upgrades an outdated one unasked (L6.34, hunt, `claimed` and confirmed
+  by reading `deploy.ts:161` and `Provisioning.ts:62,79` of the installed Alchemy). `make check`
+  green after. Later: no Make target forwards `--yes` to `run`. Rejected: `yes`'s TSDoc
+  "confirming a command's destructive step", as approving a deploy confirms that step, `run`
+  handing the confirmation to Alchemy instead of asking, and its own description says so;
+  `scripts/CLAUDE.md`'s `run --yes` bullet restating `tooling.md`, as its "a laptop leaves it
+  out" is the invariant that keeps `--yes` out of `make dev`, which no code shows; the prompt
+  bullet's `--yes` read as a confirm in the handler, as the `run --yes` bullet right below it
+  names the one flag that passes it on.
 
 ### Pieces
 
@@ -1598,3 +1612,9 @@ Settled by the owner on 2026-11-29, during L1:
   judgement, on the stacks' declarations the Lambdas import with their layers); a
   `/* @__PURE__ */` on the call (not tried) — `runtime/resources/queue.resource.ts:46`,
   `runtime/functions/worker/worker.init.ts:12` — open
+
+- No Make target forwards `--yes` to `run`: `make dev` passes only `-s`, so CI deploying `prod`
+  or `pr-<n>` through Make would stop at Alchemy's refusal, exit 1 with nothing changed (L6
+  piece 5's review, hunt, `claimed`); `aws-deployment`'s workflow picks its entry, a `YES`
+  forwarded as `worktree-remove` does or a deploy target, while `make dev`'s help stays floci
+  only — `Makefile:85` — open
