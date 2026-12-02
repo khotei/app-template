@@ -17,7 +17,7 @@ How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
   tree's stage, through the scripts; a direct `alchemy` call is fine once you know the stack, the
   stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
-  owner's data and its e2e stack.
+  owner's data and its e2e stack, then its preview stage's dev stack.
 - Before a command destroys, recreates or wipes anything this session did not create, stop and
   ask the owner.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding

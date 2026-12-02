@@ -16,6 +16,6 @@ export class AlchemyStage {
   static readonly buildKind = (stage: string): StageKind =>
     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
 
-  /** A tree's second stage, which runs the stack on floci as a deploy runs it on AWS. */
+  /** A tree's second stage, on floci: the same stack as the tree's, with its own resources. */
   static readonly buildPreview = (stage: string) => `${stage}-preview`
 }

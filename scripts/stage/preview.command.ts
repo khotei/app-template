@@ -19,6 +19,6 @@ export const preview = Command.make('preview', { stage: treeStage }, (flags) =>
   }),
 ).pipe(
   Command.withDescription(
-    "Deploy a tree's preview stage into floci, the stack as a deploy runs it, and watch it",
+    "Deploy a tree's preview stage, a second stage of the same stack, into floci and watch it",
   ),
 )

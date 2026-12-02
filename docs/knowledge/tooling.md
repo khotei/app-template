@@ -156,9 +156,9 @@ Which suite runs where:
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **The preview stage.** `make preview` runs the same repair and dev on the tree's second stage,
-  `<stage>-preview` (`app-template_main-preview`), with its own resources, so the stack runs on
-  floci as a deploy runs it on AWS; it refuses `prod` and `pr-<n>` as `make dev` does. The two
-  stages run the same Lambdas today. `make reset` destroys both.
+  `<stage>-preview`, with its own resources: the same stack, on floci, beside the tree's stage;
+  it refuses `prod` and `pr-<n>` as `make dev` does. The two stages run the same Lambdas today.
+  `make reset` destroys both.
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server with `apiUrl` in it, and the browser calls the api there; the

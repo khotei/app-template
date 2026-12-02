@@ -33,8 +33,8 @@ export class StageService extends Context.Service<
     /** Repairs a tree's stage on floci, then deploys and watches it; refuses `prod` and `pr-<n>`. */
     readonly dev: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
     /**
-     * Repairs a tree's preview stage on floci, then deploys and watches it; refuses `prod` and
-     * `pr-<n>`.
+     * Repairs the preview stage of `stage`, a tree's, on floci, then deploys and watches it;
+     * refuses `prod` and `pr-<n>`.
      */
     readonly preview: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
     /** Deploys `prod` or `pr-<n>` to AWS, `yes` approving its plan; refuses a tree's stage. */
