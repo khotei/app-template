@@ -10,7 +10,9 @@ class its `export default`, as Alchemy starts a Lambda from its entry's default 
 several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`), and so does their
 registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`);
 in `dev/`, an app run as a process of its own (`<app>.dev.ts`), over the leaves and settings its
-environment holds, never a binding, so it imports nothing of Alchemy.
+environment holds, never a binding, so it imports nothing of Alchemy; the stack starts each as a
+`Command.Dev` when `APP_COMPUTE` is `processes`, which only `make dev` sets, and yields the
+Lambdas otherwise, as `make preview` and a deploy run them.
 How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every

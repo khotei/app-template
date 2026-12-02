@@ -10,7 +10,11 @@ the api's process and the worker's Lambdas); the e2e support, [tooling.md › Te
 ## The local stand-in
 
 `make dev` runs `alchemy dev` on the tree's stage, `<app name>_<tree name>`
-([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too. Under
+([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, with the apps as
+processes on this machine; `make preview` runs it on the tree's preview stage with the apps as
+Lambdas in floci, as a deploy runs them on AWS. The stack picks the apps' shape by `APP_COMPUTE`,
+`processes` or `lambdas`, which only `make dev` sets, as Alchemy's dev flag is true under both
+commands; the stage's name still picks floci or AWS. Under
 `alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
 Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
 tree: the queues, the bucket and the Aurora Serverless v2 cluster with its network, Postgres 18
@@ -20,7 +24,8 @@ The cluster sits in a public VPC without NAT and opens 5432 to any address, as t
 outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
 runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
-(`runtime/resources/database.resource.ts`). The worker runs in floci as a Lambda per queue
+(`runtime/resources/database.resource.ts`). Under `make preview` the worker runs in floci as a
+Lambda per queue
 (`runtime/functions/worker/<queue>.function.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
 api runs in floci as a Lambda `WebFunction` (`runtime/functions/api.function.ts`) on its own
@@ -39,8 +44,16 @@ as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
-An app also runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`, over the leaves
-and settings its environment holds, never a binding:
+Under `make dev` each app runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`
+under `bun --watch`, which starts it again on a save of any file it imports, over the leaves and
+settings its environment holds, never a binding. The stack starts each as Alchemy's `Command.Dev`
+(`runtime/resources/process.resource.ts`) and hands it, as variables, the queues' URLs, the
+database's URL with the master user's password (its secret, read from floci when the stack
+plans), floci's address, region and CA, the settings the app's Lambda gets, and the api's and the
+web's `PORT`, the tree's port base and the next port
+([tooling.md › Worktrees](tooling.md#worktrees)). `Command.Dev` fails when another process holds
+the port, and starts a process that exited again only at the stack's next run, which a save of
+a file the stack imports triggers; a deploy starts none:
 
 - the api serves its routes on `PORT` over the database at `DATABASE_URL` (a `Config.Redacted`,
   `sslmode=require`, floci's CA in `NODE_EXTRA_CA_CERTS`) and the queues at their URLs, with
@@ -50,9 +63,15 @@ and settings its environment holds, never a binding:
 - the web serves its page on `PORT`, naming `API_URL`, and its client, which `packages/bundle`
   builds again on each save under `apps/web`, a failed build logged and the last good one served,
   with a script that reloads the page on each build, through the Server-Sent Events of `/reload`,
-  and once those events come back after the process restarted. The page's server render stays
-  the code the process started with: after a save of a component, `/` sends the old markup and
-  `/client.js` the new code, which hydrates it, until the process restarts.
+  and once those events come back after the process restarted. A save of a file the server
+  imports, a component included, restarts the process under `bun --watch`, so `/` renders the
+  new markup too.
+
+A save showed within half a second (0.3 to 0.41 s), each measured from the write to the first
+response that held the new text, in the lab `alchemy-move`: an api route's in `/health`, the
+web's page in `/`, the health panel's in `/client.js`. `alchemy dev` also runs the stack again on
+such a save, as the stack imports the apps through the Lambdas' files, and finds nothing to
+change.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs
@@ -76,8 +95,8 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api's, the web's and the worker's Lambdas included, and watches; Ctrl-C stops the watch, the resources stay. A second `make dev` updates the three worker Lambdas, though nothing of theirs changed. |
-| `make preview` | the same on the tree's preview stage, `<stage>-preview`, its own resources beside the tree's stage. |
+| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_COMPUTE=processes`: deploys what changed, starts the api, the web and the worker as processes, and watches; Ctrl-C stops the watch and the processes, the resources stay. |
+| `make preview` | the same on the tree's preview stage, `<stage>-preview`, its own resources beside the tree's stage, the apps as Lambdas in floci. A second `make preview` updates the three worker Lambdas, though nothing of theirs changed. |
 | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database; then of its preview stage's dev stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
@@ -88,7 +107,8 @@ grant; floci accepts any.
 | When | Then |
 |---|---|
 | Docker is not running | `make dev` fails starting floci; start Docker and run it again |
-| a request to `apiUrl` gets `502` | the api's Lambda failed to start: its log group in floci, `/aws/lambda/web/<function>`, names the error |
+| `make dev` fails `Busy` on a port | another process listens on one of the tree's ports: a `make dev` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
+| a request to `apiUrl` gets `502` under `make preview` | the api's Lambda failed to start: its log group in floci, `/aws/lambda/web/<function>`, names the error |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
 | you want a clean slate | `make reset`, then `make dev`: a new database, queues and bucket |
 

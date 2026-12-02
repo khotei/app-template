@@ -17,4 +17,8 @@ export const dev = Command.make('dev', { stage: treeStage }, (flags) =>
     const name = yield* stages.resolve(flags.stage)
     yield* stages.dev(name)
   }),
-).pipe(Command.withDescription("Deploy a tree's stage into floci and watch it"))
+).pipe(
+  Command.withDescription(
+    "Deploy a tree's stage into floci, run the apps as processes on this machine and watch it",
+  ),
+)

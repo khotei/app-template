@@ -51,8 +51,8 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make dev     # the stack into floci (Postgres migrated, the bucket, the queues, the api's and
-             # the worker's Lambdas), then the web on the host; prints apiUrl and webUrl
+make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then the api,
+             # the web and the worker as processes on the host; prints apiUrl and webUrl
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
@@ -65,14 +65,16 @@ The language models and the tokens a chat's context may hold are the worker Lamb
   API, reached by the worker alone"
   width="830">
 
-`make dev` deploys the tree's stage of the Alchemy stack into floci, the worker as a Lambda per
-queue there, and runs the api and the web on the host, which the stack starts and watches.
+`make dev` deploys the tree's stage of the Alchemy stack into floci and runs the api, the web and
+the worker on the host, which the stack starts and `bun --watch` restarts on a save; `make preview`
+runs the same apps as the Lambdas a deploy runs, in floci. The ports are the main tree's; a
+worktree's are its `PORT_BASE` and the next.
 
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
 | `apps/web` | <http://localhost:3001> | the health panel, whose page calls the api directly |
-| `apps/worker` | none, a Lambda per queue in floci | its reply shows in the chat's messages |
+| `apps/worker` | none, a process that reads each queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 

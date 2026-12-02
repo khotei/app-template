@@ -26,11 +26,14 @@ export const awsConfig = Config.all({
 })
 
 /**
- * The URL of the queue named `queue`, `<QUEUE>_QUEUE_URL` (`user-message-created` reads
- * `USER_MESSAGE_CREATED_QUEUE_URL`), which a process outside the stack's Lambdas is given, as
- * Alchemy names each queue after its stack and stage.
+ * The variable that holds the URL of the queue named `queue`, `<QUEUE>_QUEUE_URL`
+ * (`user-message-created`'s is `USER_MESSAGE_CREATED_QUEUE_URL`), which the stack sets on a
+ * process outside its Lambdas, as Alchemy names each queue after its stack and stage.
  */
-export const queueUrl = (queue: string) => Config.String(`${Str.constantCase(queue)}_QUEUE_URL`)
+export const buildQueueUrlKey = (queue: string) => `${Str.constantCase(queue)}_QUEUE_URL`
+
+/** The URL of the queue named `queue`, from its variable. */
+export const queueUrl = (queue: string) => Config.String(buildQueueUrlKey(queue))
 
 /**
  * The tree's Alchemy stage, `<app name>_<tree name>`, which the scripts read from the tree's `.env`

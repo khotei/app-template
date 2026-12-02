@@ -87,10 +87,10 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
-dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it; prod and pr-<n> refused
+dev: ## Deploy the tree's stage, or STAGE=<name>, into floci, run the apps as processes, watch; prod and pr-<n> refused
 	$(SCRIPTS) dev $(STAGE_ARG)
 
-preview: ## Deploy the tree's preview stage, <stage>-preview, into floci and watch it; prod and pr-<n> refused
+preview: ## Deploy the tree's preview stage, <stage>-preview, into floci, the apps as Lambdas, watch; prod and pr-<n> refused
 	$(SCRIPTS) preview $(STAGE_ARG)
 
 # Without YES=1 (YES=0 counts as none) Alchemy asks a terminal to approve the plan, and fails

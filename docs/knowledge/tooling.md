@@ -148,30 +148,34 @@ Which suite runs where:
 ## Run and debug
 
 - **One command.** `make dev` runs the scripts' `dev` on the tree's stage: it deploys the tree's
-  dev stack into floci, the api and the web each as a Lambda `WebFunction` and the worker as a
-  Lambda per queue, and watches; Ctrl-C stops the watch. `make dev STAGE=<name>` runs another
+  dev stack's resources into floci, runs the api, the web and the worker as `bun --watch`
+  processes on this machine, the api on the tree's `PORT_BASE` and the web on the next port, and
+  watches; a save shows in under a second, and Ctrl-C stops the watch and the processes
+  ([aws.md › The local stand-in](aws.md#the-local-stand-in)). `make dev STAGE=<name>` runs another
   tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
   `make deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1` on
   make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **The preview stage.** `make preview` runs the same repair and dev on the tree's second stage,
-  `<stage>-preview`, with its own resources: the same stack, on floci, beside the tree's stage;
-  it refuses `prod` and `pr-<n>` as `make dev` does. The two stages run the same Lambdas today.
-  `make reset` destroys both.
+  `<stage>-preview`, with its own resources, the apps as the Lambdas a deploy runs: the api and
+  the web each a Lambda `WebFunction`, the worker a Lambda per queue, in floci beside the tree's
+  stage; it refuses `prod` and `pr-<n>` as `make dev` does. `make reset` destroys both.
   It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
   api allows the origin `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
-  There is no hot reload: a save makes a new revision.
-- **Debugging.** The api and the worker run inside floci, where no debugger reaches them; a
+  There is no hot reload there: a save makes a new revision.
+- **Debugging.** Under `make preview` the api and the worker run inside floci, where no debugger
+  reaches them, and `make dev` opens no inspector on its processes; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
   ([Tests](#tests)), run under the editor's debugger.
 
 ### Worktrees
 
 A worktree is a full copy of the environment with a stage of its own, and two stages run on the one
-floci side by side (a run of two showed it); two trees under `make dev` at once were not run yet.
+floci side by side (a run of two showed it), and two trees run `make dev` at once, each on its
+own ports.
 Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree name>`
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
 api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
@@ -434,5 +438,6 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
 | `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid | `make setup` (in a worktree, `make worktree`) |
+| `make dev` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
 | `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |
