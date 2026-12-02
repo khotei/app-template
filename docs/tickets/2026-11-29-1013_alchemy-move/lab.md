@@ -1171,7 +1171,8 @@ Settled by the owner on 2026-11-29, during L1:
 - A GitHub Actions workflow that runs the migrations of a chosen branch or main against a stage (the owner, 2026-11-29); with the RDS `migrations` prop that is a deploy of the database resource, e.g. `alchemy deploy --stage <s> --include <the Db's FQN>` (I assume, not run; `repos/alchemy/packages/alchemy/src/Cli/commands/flags.ts:140-143`); belongs to roadmap ticket aws-deployment (9) — open
 - The Postgres MCP back on, its `DATABASE_URL` from the stack's output, in L8 — the owner, 2026-11-29 — open
 - A stage on AWS must not keep the bucket's local-only `forceDestroy: true` (a destroy would empty
-  it); the branch by `APP_COMPUTE` in L5, or by stage — `runtime/s3.resource.ts:9` — open
+  it); the branch by `APP_COMPUTE` in L5, or by stage — `runtime/resources/s3.resource.ts:9` —
+  open
 - Any Alchemy run without the Makefile's `ALCHEMY_FLOCI_IMAGE` (a bare CLI call, another tree on an older
   Makefile, L4's test harness) recreates the shared `alchemy-floci` on the pinned `alchemy.3` image and every
   stage loses its resources, as a bare `alchemy drift` did in L2 —
@@ -1322,7 +1323,7 @@ Settled by the owner on 2026-11-29, during L1:
   failed secret read or RDS down every message is deleted after one "queue message failed" log
   and its Run stays `queued`, unredelivered (piece 5's review, `claimed`); a connection failure
   that fails the invocation so the message reaches the dead-letter queue, or a probe in the init
-  — `runtime/database.resource.ts:123`, `packages/aws/queue/queue-worker.ts:22-26`,
+  — `runtime/resources/database.resource.ts:123`, `packages/aws/queue/queue-worker.ts:22-26`,
   `application/chat/services/reply-chat.service.ts:63-65` — open
 - On undici the assistant's 10-minute idle limit is not read (`waitForAnswer`'s
   `FetchHttpClient.RequestInit`), and `layerUndici` sets `bodyTimeout: 0`, so a silent Anthropic
@@ -1330,7 +1331,7 @@ Settled by the owner on 2026-11-29, during L1:
   returns after the 900 s visibility and logs `RunNotFoundError`, and `llm.client.ts`'s comment
   no longer covers this path (piece 5's review, `claimed`); a timeout on the answer call itself
   (`Effect.timeout`), not a client setting — `kernel/llm/llm.client.ts:7-13`,
-  `runtime/worker/worker.init.ts:31-33` — open
+  `runtime/functions/worker/worker.init.ts:31-33` — open
 - `make worktree` writes an empty `.env` when the main tree has none: `grep … || true` also
   swallows grep's exit 2 for a missing file, and the first sign is a `ConfigError` for
   `ANTHROPIC_API_KEY` at deploy (piece 6's review, `claimed`) — `.claude/skills/lab/worktree.sh:17` — open
@@ -1342,7 +1343,7 @@ Settled by the owner on 2026-11-29, during L1:
   (`<Service><Variant>`); `layerPgClientFromBindings`, a module function, not a static, beside
   `<Service>FromBindings` constants; `createAppStack` returns the app's resources and outputs, not
   a stack; `runtime/CLAUDE.md:3-9` lists files the folder shows —
-  `runtime/worker/worker.init.ts:38`, `runtime/database.resource.ts:103`,
+  `runtime/functions/worker/worker.init.ts:38`, `runtime/resources/database.resource.ts:103`,
   `deployment/deployment-stack.ts:36`, `.claude/rules/naming.md` — open
 - Under `make dev` a save of the web's client (`apps/web/app/main.ts`, or a module only it
   imports) rebuilds no `/client.js`: the plugin builds it in a separate `Bundle.build` and calls
@@ -1350,8 +1351,8 @@ Settled by the owner on 2026-11-29, during L1:
   (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:224`), so the Shape's "a save
   makes a new revision in about 4 s" holds only for the server's code (piece 7's review,
   `claimed`); `this.addWatchFile` on each module the client build reads, checked under piece 9's
-  `make dev` from the root — `runtime/web.function.ts:24-37` — open: from the root an edit
-  of `apps/web/app/main.ts` logged no reload in 30 s, while one of
+  `make dev` from the root — `runtime/functions/web.function.ts:24-37` — open: from the root an
+  edit of `apps/web/app/main.ts` logged no reload in 30 s, while one of
   `apps/api/health/health.handler.ts` reloaded the api and the web (2026-12-01, L5.52); Alchemy's
   Bun watcher tracks only the modules the stack imports (`Cli/exec.ts:193-202`)
 - The forward dies on every failure (`Effect.orDie`), so an api it cannot reach answers 500, not
@@ -1381,51 +1382,51 @@ Settled by the owner on 2026-11-29, during L1:
   got 502) and a Lambda init that fails on floci (`createWorkerInit`, `PgClientPerInvocation`,
   `webInit`) show only in a manual `make dev` (the smoke removal's review, `claimed`); a deployed
   smoke test again, or a check that the api's built bundle imports no `@aws-sdk` —
-  `runtime/api.function.ts:53`, `runtime/worker/worker.init.ts:48`,
-  `runtime/database.resource.ts:123`, `runtime/web.function.ts:56` — open
+  `runtime/functions/api.function.ts:53`, `runtime/functions/worker/worker.init.ts:48`,
+  `runtime/resources/database.resource.ts:123`, `runtime/functions/web.function.ts:56` — open
 - The stages on AWS are named by a pattern, `prod` and `pr-<n>`: a new deployed stage (a
   `staging`) left out of it deploys with its state on the deploying machine's disk, which CI
   discards, and its next deploy finds no state — `runtime/app.stack.ts:43-46` — open
 - `SecondsUntilAutoPause` is 300 s, AWS's minimum and default, picked without a measure; the
   owner's sleep question (the Later line on Aurora's sleep) sets it —
-  `runtime/database.resource.ts:20` — open
+  `runtime/resources/database.resource.ts:20` — open
 - The worker's connection waits `@effect/sql-pg`'s default 5 s
   (`repos/effect/packages/sql/pg/src/internal/config.ts:103`), as `PgClientPerInvocation` gives
   `SQL.PostgresLayer` no `connectTimeout`, while the api's pool waits 45 s; on AWS the cluster
-  pauses after 300 idle s (`runtime/database.resource.ts:20`), so the first message
+  pauses after 300 idle s (`runtime/resources/database.resource.ts:20`), so the first message
   after an idle spell may fail its connect and, as the Later line on the worker's missing
   database check says, be deleted with its Run `queued` (piece 8's review, `claimed`);
   `SQL.PostgresLayer` takes the pool's options beside `url`
   (`repos/alchemy/packages/sql/src/Postgres.ts:16-18`); part of the owner's sleep question —
-  `runtime/database.resource.ts:124` — open
+  `runtime/resources/database.resource.ts:124` — open
 - `NODE_EXTRA_CA_CERTS=/var/runtime/ca-cert.pem` is documented for managed Lambda Node runtimes
   (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:93`); the api and the web
   are `WebFunction`s, built on `lambda-web`
   (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:4`), where no source shows the file;
   when it is missing Node only warns, and `verify-full` fails every api query on AWS (piece 8's
   review, `claimed`); a check on a deployed `WebFunction`, or the RDS bundle shipped —
-  `runtime/database.resource.ts:70`, `runtime/api.function.ts:19` — open
+  `runtime/resources/database.resource.ts:70`, `runtime/functions/api.function.ts:19` — open
 - The certificate is verified unless `FLOCI_ENDPOINT` is set, a variable the emulator owns: a
   Lambda on AWS given it by any env source drops to `no-verify` and nothing says so. Nothing binds
   it today: the URL, and the read with it, resolves only on connect
   (`repos/alchemy/packages/sql/src/Postgres.ts:49-50,68`), never at plan, where Alchemy binds a
   `Config` read (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`) (piece 8's review,
   `claimed`); a setting the stack binds on its AWS stages —
-  `runtime/database.resource.ts:85` — open
+  `runtime/resources/database.resource.ts:85` — open
 - `engineVersion: '18'` reaches `ModifyDBCluster` on each update of a cluster that reports a full
   version (`18.7` in piece 8's probe), as reconcile sends it whenever it differs from the observed
   one (`repos/alchemy/packages/aws/src/RDS/DBCluster.ts:795`); AWS may refuse a version below the
   running minor, which fails the deploy (piece 8's review, `claimed`); Alchemy's guides pin a
   full version (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:29`); a full
-  version that floci and AWS both serve — `runtime/database.resource.ts:45` — open
+  version that floci and AWS both serve — `runtime/resources/database.resource.ts:45` — open
 - `verify-full` holds only where the function also spreads `databaseCaEnv`: a new Lambda that
   binds `Database` without that `env` typechecks and runs on floci, and on AWS fails its first
   query (piece 8's review, `claimed`); the `env` given with the layer as one value its runtimes
-  spread — `runtime/database.resource.ts:70`, `runtime/api.function.ts:19`,
-  `runtime/worker/worker.init.ts:23` — open
+  spread — `runtime/resources/database.resource.ts:70`, `runtime/functions/api.function.ts:19`,
+  `runtime/functions/worker/worker.init.ts:23` — open
 - Naming, judgement (piece 8's review): `databaseProps` reads as plain props while it declares the
   network and the security group (name-and-body.md 3); a name for what is true after it, or the
-  network taken out — `runtime/database.resource.ts:30`,
+  network taken out — `runtime/resources/database.resource.ts:30`,
   `runtime/e2e.stack.ts:20` — open
 - Probe `@alchemy.run/test`'s own runner (`alchemy-test`, which names the run's stage itself,
   `repos/alchemy/packages/alchemy-test/src/cli.ts:205-235`) against our vitest `globalSetup`
@@ -1434,8 +1435,8 @@ Settled by the owner on 2026-11-29, during L1:
 - The worker Lambdas update on every deploy with no code change: a second `make dev` on
   `app-template_alchemy-move`, nothing changed since the first, logged "Plan: 3 to update", the
   three workers ("Done: 3 succeeded (4.5s)", 2026-12-01); a reload after an api edit planned only
-  the api and the web, so it is the fresh process's plan, not every plan — `runtime/worker/` —
-  open
+  the api and the web, so it is the fresh process's plan, not every plan —
+  `runtime/functions/worker/` — open
 - A tree whose `.env` has no `STAGE` gets Alchemy's defaults, which differ per command:
   `dev_<user>` for `alchemy dev`, `live_<user>` for `drift` and `destroy`, `test_<user>` for the
   e2e setup, so its `make dev` repairs and its `make reset` destroys no stage it deployed (as the
@@ -1563,5 +1564,5 @@ Settled by the owner on 2026-11-29, during L1:
   `Layer.mergeAll` no bundler drops; the unminified worker bundle grew from 5,455,406 to
   5,470,932 bytes, the api's and the web's did not (L7 piece 2's review, hunt, `shown`; rules,
   judgement, on the stacks' declarations the Lambdas import with their layers); a
-  `/* @__PURE__ */` on the call (not tried) — `runtime/queue.resource.ts:46`,
-  `runtime/worker/worker.init.ts:12` — open
+  `/* @__PURE__ */` on the call (not tried) — `runtime/resources/queue.resource.ts:46`,
+  `runtime/functions/worker/worker.init.ts:12` — open
