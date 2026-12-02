@@ -758,6 +758,24 @@ run under bun 1.4.5 and `effect@4.1.5`
 - [A:ai] Owner, 2026-12-02, the stage: `--stage` when passed, else the tree's stage from `.env`,
   else an error; the variable keeps its name `STAGE`. The owner asks whether the stage could also
   pick the command: `prod` and `pr-<n>` deploy, any other stage runs dev. Open: the stage kinds.
+- [A:ai] Owner, 2026-12-02, the stage kinds: "one command like run --stage or -s
+  prod|pr-<n>|branch_worktree_... and prod and pr runs deploy, branch/any local runs dev. prod/pr
+  on CI by auto merge or manual run action." So `scripts run [-s <stage>]`: the stage from the
+  flag, else `.env`'s `STAGE`, else an error; `prod` and `pr-<n>` run `alchemy deploy`, any other
+  stage runs `alchemy dev`. One function decides the kind (lower case, `prod` and `pr-<n>` only),
+  and the stack's `StateByStage` reads the same one. The CI workflow that runs `prod` on a merge
+  and `pr-<n>` by hand belongs to `aws-deployment`; here the deploy branch is shown by a test with
+  a fake spawner, no AWS run.
+
+### Pieces
+
+1. The workspace and `run`: `scripts/` (`@app-template/scripts`, `main.ts`, the `.command.ts`
+   row in `naming.md`, test support), the stage resolution and kind, `run` spawning
+   `alchemy drift --repair` then `alchemy dev`, or `alchemy deploy`, with `--stage` always
+   explicit; `make dev` calls it; `StateByStage` reads the shared kind.
+2. `reset` and the e2e's drift through `scripts`; the Makefile's `sed` and `STAGE_FLAG` go.
+3. `remove-worktree`, keeping its three refusals; `--yes` or a confirm on a terminal.
+4. `create-worktree`, its errors surfaced instead of `|| true`.
 
 ## Knowledge
 
