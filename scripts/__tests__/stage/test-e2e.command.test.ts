@@ -11,14 +11,14 @@ const runCli = Command.runWith(testE2e, { version: '0.0.0' })
 
 const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stage = '--stage=app-template_main'
-const tree = layerDotEnvTest('STAGE="app-template_main"\n')
+const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
 
 describe('test-e2e', () => {
   it.effect("repairs the stage's e2e stack, then runs the e2e tests with STAGE set to it", () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'drift', '--repair', '-c', 'runtime/e2e.stack.ts', stage],
@@ -32,7 +32,7 @@ describe('test-e2e', () => {
       const spawner = yield* recordSpawner(3)
 
       const error = yield* runCli([]).pipe(
-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))),
+        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
         Effect.flip,
       )
 

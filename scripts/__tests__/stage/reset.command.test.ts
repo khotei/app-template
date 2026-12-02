@@ -11,14 +11,14 @@ const runCli = Command.runWith(reset, { version: '0.0.0' })
 
 const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stage = '--stage=app-template_main'
-const tree = layerDotEnvTest('STAGE="app-template_main"\n')
+const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
 
 describe('reset', () => {
   it.effect("destroys the stage's dev stack, then its e2e stack", () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
@@ -44,7 +44,7 @@ describe('reset', () => {
       const spawner = yield* recordSpawner(3)
 
       const error = yield* runCli([]).pipe(
-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))),
+        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
         Effect.flip,
       )
 
