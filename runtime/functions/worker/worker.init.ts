@@ -1,5 +1,6 @@
 import * as AWS from '@alchemy.run/aws'
 import { NodeHttpClient } from '@effect/platform-node'
+import type { PlatformIdentity } from 'alchemy/Platform'
 import { Duration, Effect, flow, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
@@ -41,29 +42,10 @@ const WorkerLive = Layer.mergeAll(
 )
 
 /**
- * The init of `worker`'s Lambda: it builds the worker's services once per environment and runs
- * the queue's handlers on each message SQS delivers, one per invocation, as a timeout retries
- * the whole batch.
- */
-const createWorkerInit = <Name extends QueueName>(
-  worker: QueueWorker<Name, Layer.Success<typeof WorkerServices>>,
-) =>
-  Effect.gen(function* () {
-    // Built on the environment's scope: `Effect.provide` would close undici's client as the init
-    // returns.
-    const services = yield* Layer.build(WorkerLive)
-
-    yield* AWS.SQS.consumeQueueMessages(
-      Queues[worker.queue],
-      { batchSize: 1 },
-      flow(worker.consume, Effect.provideContext(services)),
-    )
-  }).pipe(Effect.provide(AWS.Lambda.QueueEventSource))
-
-/**
  * The class of `worker`'s Lambda, whose file is `main`: its id, `<queue>-worker`, and its init
- * come from the one `worker`, so the id the stack's `WorkerFunctions` checks names the queue the
- * Lambda reads.
+ * come from the one `worker`, so the id `WorkerFunction` checks names the queue the Lambda reads.
+ * The init builds the worker's services once per environment and runs the queue's handlers on
+ * each message SQS delivers, one per invocation, as a timeout retries the whole batch.
  */
 export const createWorkerFunction =
   <Self>() =>
@@ -74,5 +56,23 @@ export const createWorkerFunction =
     AWS.Lambda.Function<Self>()(
       `${worker.queue}-worker`,
       { main, ...workerFunctionProps },
-      createWorkerInit(worker),
+      Effect.gen(function* () {
+        // Built on the environment's scope: `Effect.provide` would close undici's client as the
+        // init returns.
+        const services = yield* Layer.build(WorkerLive)
+
+        yield* AWS.SQS.consumeQueueMessages(
+          Queues[worker.queue],
+          { batchSize: 1 },
+          flow(worker.consume, Effect.provideContext(services)),
+        )
+      }).pipe(Effect.provide(AWS.Lambda.QueueEventSource)),
     )
+
+/** A queue's worker Lambda, as the stack yields it: its id names the queue `Name`. */
+export type WorkerFunction<Name extends QueueName> = Effect.Effect<
+  AWS.Lambda.Function,
+  never,
+  AWS.Providers
+> &
+  PlatformIdentity<`${Name}-worker`>

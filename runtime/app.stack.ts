@@ -1,17 +1,14 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
-import type { PlatformIdentity } from 'alchemy/Platform'
 import { Stage } from 'alchemy/Stage'
 import { ConfigProvider, Effect, Layer, Record } from 'effect'
 
-import { type QueueName, ResourceName } from '@app-template/kernel/aws'
+import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 import ApiFunction from '#runtime/functions/api.function'
 import WebFunction from '#runtime/functions/web.function'
-import ChatInitializedWorker from '#runtime/functions/worker/chat-initialized.function'
-import MessageRetriedWorker from '#runtime/functions/worker/message-retried.function'
-import UserMessageCreatedWorker from '#runtime/functions/worker/user-message-created.function'
+import { WorkerFunctions } from '#runtime/functions/worker/worker-functions'
 import { Database } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
@@ -32,19 +29,6 @@ const AppConfig = ConfigProvider.layerAdd(
   }),
   { asPrimary: true },
 )
-
-/**
- * Each queue's worker Lambda, by the queue's name, which the Lambda's id carries: a queue with
- * none, or with another queue's Lambda, fails typecheck.
- */
-const WorkerFunctions = {
-  'user-message-created': UserMessageCreatedWorker,
-  'message-retried': MessageRetriedWorker,
-  'chat-initialized': ChatInitializedWorker,
-} satisfies {
-  readonly [Name in QueueName]: Effect.Effect<AWS.Lambda.Function, never, AWS.Providers> &
-    PlatformIdentity<`${Name}-worker`>
-}
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {

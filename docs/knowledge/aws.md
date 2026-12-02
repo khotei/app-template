@@ -147,10 +147,10 @@ queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueue
   `batchSize: 1`), as a timeout retries the whole batch; SQS deletes the message once the
   invocation succeeds. One Lambda per queue, as one consuming several hands every batch to its first
   listener. A Lambda's id and init come from one worker, the id its queue with `-worker`, so a queue
-  of the inventory with no Lambda, or with another queue's, fails typecheck (the stack's
-  `WorkerFunctions`). The Lambda opens a database pool per invocation, so a frozen environment keeps
-  no socket. The e2e feeds the same workers by a loop of its own, `WorkerTest`, which receives 1 s
-  at a time and deletes as the event source does.
+  of the inventory with no Lambda, or with another queue's, fails typecheck (`WorkerFunctions`
+  in `runtime/functions/worker/worker-functions.ts`). The Lambda opens a database pool per
+  invocation, so a frozen environment keeps no socket. The e2e feeds the same workers by a loop of
+  its own, `WorkerTest`, which receives 1 s at a time and deletes as the event source does.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
