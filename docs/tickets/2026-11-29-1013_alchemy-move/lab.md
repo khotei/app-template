@@ -22,7 +22,7 @@ in [brief.md](brief.md):
 | L1 | Answer the brief's L1 questions by runs: mode 1 host (A or B), RDS in floci, ECS on Bun in floci, the bundle, collector → floci, a resources-only stack's deploy and destroy, two stages on one floci, mode 2's command · visible: the step's Output table, each row a command and its output | minimal | learn | done |
 | L2 | The resources and mode 1 on Alchemy, one stack with a required `APP_COMPUTE` (`host` here), ports and names from `WORKTREE_N` and the stage, `alchemy drift --repair` before the deploy; Pulumi and MiniStack leave `make up` and `make dev` · visible: `make dev`, a message gets its reply, its trace and logs in local CloudWatch | minimal | build | done |
 | L3 | Folded into L4 on the owner's word, 2026-11-30: `POST /events` can go only once the e2e deploys the stack (L3's Shape) | minimal | build | merged |
-| L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | review |
+| L4 | The e2e on Alchemy's test harness (`@alchemy.run/test`, `dev: true`), its stage kept up between runs and destroyed by `make reset`; testcontainers go; with it `POST /events`, its ARN router, the MiniStack Lambda proxy and `LambdaClientTest` go, the e2e journey running on the worker's queue reading of L2 · visible: `make test-e2e` in two worktrees at once | minimal | build | done |
 | L5 | Native Alchemy AWS, on the owner's word of 2026-12-01 (replaces mode 2, ECS on Bun and the host processes): the api as a `WebFunction`, a `Lambda.Function` per queue made by one factory, SQS, Aurora Serverless v2, Layers on each runtime's init, plain `alchemy dev` on floci's defaults · visible: `alchemy dev`, a message gets its reply; `make test-e2e`; `make check` | minimal | build | in progress |
 | L6 | A `scripts/` workspace, one Effect CLI the Makefile calls, where the task layer's logic moves from bash and `sed`; prompts only when a flag is missing on a terminal · visible: `make worktree-remove DIR=…` through it, `bun scripts/main.ts --help`, `make check` | minimal | build | review |
 | L7 | `deployment/` becomes `runtime/`, laid out by Alchemy's patterns with the apps kept free of Alchemy: one `.function.ts` per Lambda, its class the default export with its init, `.resource.ts` per concern, `app.stack.ts` and `e2e.stack.ts` · visible: `make dev` answers `/health`, `make test-e2e`, `make check` | right | build | todo |
@@ -113,198 +113,24 @@ The questions of stops.md asked of this draft:
 
 ## L4 — The e2e on Alchemy's test harness
 
-### Shape
+### Output
 
-Round L4.2, 2026-11-30. It replaces L4.1. The owner's settled intent, written as facts:
+| What | Shown by | Repeat |
+|---|---|---|
+| `make test-e2e` needs no `make dev`: the run's `globalSetup` deploys the e2e stack (the database alone) through `@alchemy.run/test` with `dev: true` to the tree's stage, where it stays up between runs, rebuilds `e2e_template` every run and hands each file `databaseUrl` and `awsEndpoint` (`runtime/__tests__/testing/e2e/e2e.test-setup.ts:63-82`, `runtime/e2e.stack.ts:16-34`). Since L4, L5 piece 8 made the database Aurora and L7 moved it from `deployment/` | L4.10: red first, "10 of 11 files (Invalid URL, input undefined)"; then two runs: "15 files and 86 tests passed each time, the deploy planned noop both times, the run took 9.0 s and 8.8 s, and alchemy-floci kept its container id" (on L4's RDS instance; on Aurora L5 measured about 21 s, lab.md:460) | `make test-e2e`, twice |
+| Two trees run `make test-e2e` at once, each on its own stage, on one floci | 2026-12-02 at L8.17, run at the same time: this tree "Plan: no changes", 86 passed in 7.9 s; a fresh tree `alchemy-move-L4-e2e-twin` "Plan: 19 to create", 86 passed in 24.8 s; `alchemy-floci` kept its id `71b70a295b38`; `make worktree-remove … YES=1` then destroyed its 19 resources ("Done: 19 succeeded") and removed the tree | `make test-e2e` in two worktrees at once |
+| The test stage is repaired before each run and destroyed by `make reset`, after the dev stack (`scripts/stage/test-e2e.command.ts:16`, `scripts/stage/reset.command.ts:11-12`) | lab.md:808-810 (L6 piece 2): `make reset` "destroyed the dev stack, then the e2e stack, and a second one planned \"no resources\""; then the repair ran and 86 e2e tests passed | `make reset && make test-e2e` (destroys the tree's dev data) |
+| One open layer per app, which the runtimes and the e2e both run: `ApiApp` (`apps/api/layer.ts:49`), `WorkerApp` (`apps/worker/layer.ts:43`); the roots give only the leaves | L4.6: "make check passed (unit 237 tests, e2e 86 tests)"; under `make dev` a message got its reply and title | `make check` |
+| The e2e runs both apps in the test process: `ApiServerTest` on port 0 through `serveTest` (`apps/api/__tests__/testing/api.test-layer.ts:22-29`), `WorkerTest` with one receive loop per queue (`apps/worker/__tests__/testing/worker.test-layer.ts:47-68`), over `StandTest`'s leaves with `Layer.mock(ChatAssistant)` (`apps/e2e/testing/stand.test-layer.ts:41-72`) | L4.9: with the loop body `Effect.die('todo')`, "5 of 10 cases failed on \"Operation timed out after '15s'\""; with the body, "86 of 86" | `make test-e2e` |
+| `POST /events`, its ARN router, the MiniStack Lambda proxy, `LambdaClientTest`, testcontainers and MiniStack are gone | `git grep -niE "ministack\|testcontainers\|/events\|WorkerEvents\|LambdaClient" -- ':!repos' ':!docs/tickets'` lists only `docs/knowledge/roadmap.md` (run 2026-12-02 on 867934b445) | that grep |
+| A test deletes its own queues, their `-dlq` and its emptied bucket at its end (`kernel/aws/__tests__/testing/e2e/aws.test-layer.ts:24-25`, `kernel/aws/__tests__/testing/e2e/provision.test-util.ts:90`, `packages/aws/__tests__/testing/e2e/bucket.test-util.ts:8`) | L4.11: without the release, a passing run "left 60 e2e queues and 11 e2e buckets in floci"; with it, "floci listed no e2e queue or bucket" | `make test-e2e`, then ListQueues and ListBuckets on `http://localhost:4566` |
+| CI runs each gate as its own parallel job; the e2e job pulls floci's and `postgres:18-alpine`'s images in the background while Bun installs, with no Docker Hub login (`.github/workflows/ci.yml:18-94`) | CI run 46912552810 on 867934b445: 9 of 9 jobs succeeded; the e2e job logged "pulled in 8 s", "15 passed (15)", "86 passed (86)", "Duration 39.39s" | `gh run view <run id>` on the PR's latest run |
+| A clean install typechecks: `apps/api` and `apps/worker` declare `@effect/sql-pg` (`apps/api/package.json:18`, `apps/worker/package.json:18`) | L4.16: on a `git archive HEAD` copy after `bun install --frozen-lockfile`, "the same clean copy's `make typecheck` passes"; the `typecheck` job of 46912552810 is green | `make typecheck` on a fresh clone |
+| The docs and rules describe the e2e on floci: `.claude/rules/effect-tests.md:40-42` (a fresh app layer gets its clients from the test), `runtime/CLAUDE.md:14-22` (what a run reaches; ask before destroying), `docs/knowledge/aws.md:42` (where a stage's state lives), `docs/knowledge/tooling.md:405-407` (CI jobs) | L4.17: "`make doc-lint` passes on a fresh clone"; `doc-lint` job green in 46912552810 | `make doc-lint` |
 
-- `make test-e2e` needs no `make dev`. Once per run, vitest's `globalSetup` deploys a stage `test_<user>_<tree>` through `@alchemy.run/test` with `dev: true`. The stage holds resources only, stays up between runs and goes on `make reset`. The setup also brings `e2e_template` up to the branch's migrations.
-- Each test owns a database copied from `e2e_template`, plus its own queues and bucket. It runs the api (on a free port) and the worker as layers in the test process. `ChatAssistant` is mocked with `Layer.mock`.
-- Each app has one open app layer, `ApiApp` and `WorkerApp`. Each root gives it leaves.
-- The worker reads its test queues with a loop used only in tests. Outside a runtime, `SQSQueueEventSource` needs a fake `Queue` or `RuntimeContext` (`aws/src/SQS/BindingHttp.ts:53,55`). This revises L3 Q1 (a), "no second queue reader".
-- L4's entries, `make dev` in its current mode and `make test-e2e`, use the same floci image. Both entries and two trees run at the same time, in any order, with no setup step.
-- The two dev targets, `make dev EXCLUDE=<app>-dev` and `make app APP=<api|worker|web>`, become a step of their own after L4. They have nothing to do with the e2e.
+The review (Intent, Hunt, Rules) ran on L4.5–L4.14. Its fixes are L4.16, L4.17 and L4.19; the owner's words are L4.18 and L4.20. The decisions L4 settled are in Knowledge.
 
-```
-make test-e2e ── drift --repair -c alchemy.e2e.ts ──▶ vitest --project e2e
-globalSetup ── Core.deploy(E2eStack), dev: true ──▶ floci: one RDS instance
-globalSetup ── unmark, drop, create, migrate ──▶ e2e_template
-globalSetup ── provide(databaseUrl, awsEndpoint) ──▶ each e2e file
-a test ── PgClientTest: CREATE DATABASE test_<uuid> TEMPLATE e2e_template
-a test ── AwsTest: queues + bucket of stage e2e<hex> in floci, deleted at its end
-journey ── ApiClient ──▶ ApiServerTest (ApiApp, port 0) ── SendMessage ──▶ its queue
-WorkerTest ── ReceiveMessage loop ──▶ WorkerApp's handlers ── Layer.mock ChatAssistant
-make reset ── alchemy destroy (each stack's file) ──▶ dev and test stages
-```
-
-| Block | One purpose | File | Composed by |
-|---|---|---|---|
-| `Stack` | dev resources and host processes | `deployment/alchemy.run.ts` | the CLI |
-| `E2eStack` | the test stage's database | `deployment/alchemy.e2e.ts` | the setup, the CLI's `-c` |
-| the setup | deploy, build the template, provide two values | `deployment/__tests__/testing/e2e/e2e.test-setup.ts` | `vitest.config.ts` |
-| `databaseProps` | the instance's props | `deployment/postgres/postgres.resource.ts` | `Database`, `E2eStack` |
-| `FlociImage` | the pinned image as stack config | `deployment/platform/floci-image.ts` | both stacks' `secrets` |
-| `ApiApp` | routes over repositories, transaction, crypto | `apps/api/layer.ts` | `ApiRuntime`, `ApiServerTest` |
-| `WorkerApp` | handlers by queue over repositories, transaction | `apps/worker/layer.ts` | `WorkerRuntime`, `WorkerTest` |
-| `PgClientTest`, `AwsTest` | a test's leaves (they exist today) | their `testing/` | `StandTest`, boundary suites |
-| `ApiServerTest` | `ApiApp` on port 0 | `apps/api/__tests__/testing/api.test-layer.ts` | `StandTest` |
-| `WorkerTest` | `WorkerApp` fed by a poll loop | `apps/worker/__tests__/testing/worker.test-layer.ts` | `StandTest` |
-| `StandTest` | both apps over one test's leaves, with the mocked `ChatAssistant` | `apps/e2e/testing/stand.test-layer.ts` | journey files |
-
-1. [D:ai] **The floci image is part of the stack's config.**
-   - Why: `ensureFloci` gets only `{ port }` (`aws/src/Local/FlociServices.ts:60`). It reads the image from the `Config` key `ALCHEMY_FLOCI_IMAGE`, else uses `alchemy.3` (`Floci.ts:47,314-324`). It removes a running `alchemy-floci` that uses another image (`Floci.ts:547-574`).
-   - A stack's `secrets` wrap its providers (`alchemy/src/Stack.ts:326`), and any layer can be an entry (`Secrets/Provider.ts:98`).
-   - `FlociImage` = `ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ ALCHEMY_FLOCI_IMAGE }))`.
-   - `Stack` gets `secrets: [Secrets.DotEnv({ path: '../.env' }), FlociImage]`. `E2eStack` gets `[FlociImage]`.
-   - The CLI refuses `--env-file` beside `secrets` (`Util/ConfigProvider.ts:66-75`), so `Makefile:26,63-64,74-75` drop `--env-file` and `FLOCI_IMAGE`.
-   - Test: none can be shown red, because recreating floci wipes every stage.
-   - Visible: `docker inspect -f '{{.Id}}' alchemy-floci` stays the same across `make dev` and `make test-e2e`.
-2. [D:ai] **Open app layers.**
-   - `ApiApp` = `ApiRoutes` over `PostgresRepositories`, `Transaction.layer` and `BunCrypto.layer`, then `Db.layer`.
-   - `WorkerHandlers` changes from an Effect (`apps/worker/layer.ts:21-24`) to a `Context.Service` with a `layer`. `WorkerApp` is that layer over the same stores.
-   - `api.runtime.ts:28-35` and `worker.runtime.ts:38-45` keep only the leaves.
-   - `layer.ts` may already import `kernel/data` (`architecture.md:85-86`).
-   - Test: none, it is a refactor.
-   - Visible: `make check`, and in `make dev` a message gets its reply.
-3. [D:ai] **The worker's test loop, and the api on port 0.**
-   - `WorkerTest` starts one loop per handler, in the test's scope, over `SQSService`. `apps/worker` declares `@effect-aws/client-sqs` itself (`bun add -d --catalog=effect-aws`), because the kernel's dependency does not count (`architecture.md:121-122`).
-   - Each loop: `receiveMessage` (1 s wait) → the handler's `SqsEvent` → `deleteMessageBatch` of every message except the `batchItemFailures`, as Alchemy does (`SQSQueueEventSource.ts:102-113`).
-   - `ApiServerTest` and `layerApiServerTest` share one `serveTest(app)` = `HttpRouter.serve(app)` over `BunHttpServer.layerTest` (`api.test-layer.ts:113-123`).
-   - `StandTest` = both apps over `PgClientTest`, `AwsTest`, `QueueSenderOfStage` (`kernel/aws/aws.client.ts:49-53`) and `ChatAssistantTest`, then `Layer.fresh`. `ChatAssistantTest` stays the private const it is today (`stand.test-layer.ts:55`).
-   - `StandTest` keeps one `ConfigProvider.layerAdd` with `NODE_ENV`, `LOG_LEVEL` and `LLM_CHAT_CONTEXT_TOKENS_LIMIT`, which has no default (`kernel/config/config.ts:39`). Only the ports and `DATABASE_URL` leave it (`stand.test-layer.ts:26-38`).
-   - The Lambda path goes in the same piece, so a queue never has two readers: `WorkerEvents`, `WorkerProcess`, `provisionWorker` (`provision.test-util.ts:84-99`) and `LambdaClientTest`.
-   - Test: the journey in `chat.e2e.ts`, red while the loop body is `Effect.die('todo')`.
-   - Visible: the journey passes, and L3 point 2's grep prints nothing.
-4. [D:ai] **The setup** (Q1, Q2).
-   - `E2eStack` = `Alchemy.Stack(ResourceName.project, { providers: AWS.providers(), state: Alchemy.localState(), secrets: [FlociImage] }, …)` in `deployment/alchemy.e2e.ts`.
-     - It holds one `DBInstance('database', { ...databaseProps, masterUserPassword })` with a fixed password (`RDS/DBInstance.ts:112`) and no `migrations`. The password is safe to fix because the stack only ever runs on floci.
-     - `Database` spreads the same `databaseProps` (`postgres.resource.ts:9-20`).
-     - It returns `endpointAddress` and `endpointPort`.
-   - The setup runs `Core.toEffect(Core.deploy(options, E2eStack), options)` with these options:
-     - `dev: true`, so the providers target floci (`Local/ProviderLayer.ts:17-19`);
-     - `sidecar: false`, because there is no `Command.Dev`;
-     - `dotAlchemy: 'deployment/.alchemy'`;
-     - `stage`, built the way `DEV_STAGE` is (`Makefile:66`), so a bare `vitest` uses the same stage (`alchemy-test/src/Core.ts:188`).
-   - It passes no scope, so `toEffect` runs `Effect.scoped` and leaves nothing to tear down (`Core.ts:595`).
-   - The setup makes no AWS call of its own. A test body's clients reach floci only under `ALCHEMY_TEST_DEV=1` (`Core.ts:567-574`), so a secret read would have gone to live AWS.
-   - It runs today's template code (`kernel/data/.../e2e.test-setup.ts:25-33`) on `e2e_template`. Then it provides `awsEndpoint` (`Floci.ts:50`) and `databaseUrl` with `?sslmode=no-verify`, because floci serves TLS on 5432 (`RDS/MigrationConnection.ts:41`). No test layer changes; I assume `pg` reads `sslmode=no-verify`.
-   - `make test-e2e` and `make reset` run `drift --repair` and `destroy` with `-c alchemy.e2e.ts` for the test stage. The CLI loads `alchemy.run.ts` by default (`Cli/commands/flags.ts:165-169`), but each stage is repaired and destroyed by the stack that declares it.
-   - The catalog gets `@alchemy.run/test` 2.0.0-beta.87.
-   - Test: the 13 boundary suites, red once the Postgres container goes.
-   - Visible: run `make test-e2e` twice; the second run plans noop. After `make reset`, no `test_` stage is left in `deployment/.alchemy/state/app-template`.
-5. [D:ai] **A test deletes its own queues and bucket.**
-   - Why: today nothing deletes them (`provision.test-util.ts:46-61`). MiniStack died at the end of each run, but floci stays up (`Makefile:24`).
-   - `AwsTest` becomes `acquireRelease`. The release deletes each queue, its `-dlq` and the emptied bucket.
-   - Visible: after a run, `aws --endpoint-url http://localhost:4566 sqs list-queues` lists no `e2e` queue.
-6. [D:ai] **CI.**
-   - `E2eStack` reads no config and the repair loads `alchemy.e2e.ts`, so CI needs no `WORKTREE_N`, no key and no `.env` copy. I assume `Core.ts:565` skips a missing root `.env`.
-   - Visible: `make check` is green in CI.
-
-**Speed (estimated), time before the first test:**
-
-| Run | Time before the first test |
-|---|---|
-| warm | about 4 s: repair 1.5 s (lab.md:43), noop plan about 2 s (lab.md:41), template about 0.3 s (I assume, from the 0.2 s migrations at lab.md:41). Module load was not measured. |
-| new stage | add the RDS create, about 12 s, of which 10 s is one poll (lab.md:41,353) |
-| fresh machine | add the pull of the 416 MB `-jvm` image |
-| CI | always a fresh machine: the image pull, the floci start and the RDS create, every run |
-
-Today the whole `test-e2e` run takes 19.0 s in CI, containers included (run 46234741757: "Duration 19.01s"). That is a whole run, so it does not compare with the rows above.
-
-**Pieces.** Each is green on its own, about 100 lines apart from its tests (estimated):
-
-1. The floci image (point 1).
-2. The app layers (point 2).
-3. The loop and port 0, still on MiniStack, and the Lambda path goes (point 3).
-4. The database on floci through `E2eStack`; MiniStack still serves SQS and S3 (point 4).
-5. SQS and S3 on floci, the deletes; the containers go (point 5).
-6. CI, what goes, docs and decisions (point 6).
-
-### Notes
-
-- [Q:ai] Q1: **What does `E2eStack` deploy?**
-  - (a) **Its own stack: the instance alone, with no `migrations`** (recommended).
-    - Gains: typed outputs, no env switch, and nothing the tests do not read. A regenerated `init` (database.md:360-364) never fails it.
-    - Cost: a second `Alchemy.Stack` next to "One stack, three modes". Only `make dev` deploys the queue and bucket declarations.
-  - (b) **`APP_COMPUTE=none` on `Stack`**, in the owner's words. Costs:
-    - The setup writes `process.env`.
-    - `Collector` and `FlociUi` move into the branch, because they take the tree's ports (`alchemy.run.ts:74-75`).
-    - The stage's queues and bucket go unused.
-    - `migrations` on `app_template` fail after a regenerated `init` until `make reset`.
-- [A] (a), 2026-11-30: "create different stack is good idea. maybe for e2e remove everything what we don't use. like floci ui we don't care about during tests." `E2eStack` holds the RDS instance alone: no collector, no floci-ui, no processes, no queues or bucket (each test makes its own).
-- [Q:ai] Q2: **What happens to the template after a regenerated `init`?** I assume drizzle replays a newer `init` onto the existing tables.
-  - (a) **Rebuild it on every run** (recommended): `ALTER DATABASE … IS_TEMPLATE false`, then `DROP … WITH (FORCE)`. Postgres refuses to drop a template database, and the setup marks it as one (`e2e.test-setup.ts:32`).
-    - Gains: two statements added to today's code, and the template is never stale. It costs about 0.3 s per run (I assume).
-    - Cost: the intent called the template persistent; here only the instance persists, not the template's content.
-  - (b) Keep it, and rebuild it only when a hash of `kernel/data/migrations` differs from its `COMMENT`.
-    - Cost: a marker and about 10 lines of code.
-- [A] (a), 2026-11-30: "I don't care about template database or not." The test stage stays up between runs (a warm deploy is a no-op), only each test's database and queues go at its end, and the setup rebuilds `e2e_template` on every run, so a regenerated `init` (a new `<timestamp>_init` folder, `database.md:360-364`) never meets the old tables.
-
-- [Q:ai] Q3: **CI speed.** Today's job takes 1m41s, `test-e2e` 19.0 s of it (run 46234741757). The new e2e pulls floci `-jvm` (416 MB) and `postgres:18-alpine` (120 MB, floci's RDS container) on every run (`docker manifest inspect -v`). Options, each its own change:
-  - (a) **The e2e as its own job, parallel to the other gates** (recommended): `make check` keeps running without it, so a red e2e no longer waits behind lint and types. Cost: a second job installs Bun again (cache, 7 s restore + 21 s install).
-  - (b) **In that job, start floci and pull `postgres:18-alpine` in the background right after checkout, with `ALCHEMY_FLOCI_EXTERNAL=1`** (recommended): both pulls overlap `bun install`, and the harness never creates or recreates floci (`Floci.ts:460-475`). Cost: a wait-for-health line before the tests.
-  - (c) Rejected by the research: caching images with `docker save`/`load` (slower than a pull in the reports found), caching `.alchemy` state (a fresh floci has none of its resources; secrets in the cache), service containers (pulled before any step, so they overlap nothing).
-- [A] (a), 2026-11-30: "ci should run parallel, everything which could be should be runned in parallel." (b) and image caching wait for the research on how other teams speed up such CI (the owner: "why we need to download images if we will cache it").
-- [A:ai] On a GitHub-hosted runner every job starts on a fresh VM with an empty Docker store, so a cache made with `actions/cache` and `docker save/load` is still downloaded and then unpacked: 11 s restore + 37 s `docker load` against a 42 s pull, measured on LocalStack's image (https://dev.classmethod.jp/articles/github-actions-cache-docker-images). Only a runner whose Docker disk persists skips the pull: Blacksmith measured a 3.34 GB pull falling from about 129 s to 0.9 s (https://www.blacksmith.sh/blog/the-physics-of-docker-build-caching). A registry mirror covers Docker Hub alone, not `ghcr.io`; Testcontainers' reuse is "not suited for CI usage" (https://java.testcontainers.org/features/reuse/).
-- [A] (b) and a Docker Hub login, 2026-11-30: "1,2 ok". The e2e job pulls floci and `postgres:18-alpine` in the background from its first step and logs how long the pull took; it logs in to Docker Hub, whose anonymous limit is 100 pulls per 6 hours per IP (https://docs.docker.com/docker-hub/usage/pulls/). Blacksmith runners and the floci image fix go to Later.
-- [N:ai] 2026-11-30, after this answer the owner moved the Docker Hub login to Later ("why you need this?"); piece 6 still added it (`ci.yml:59-68`), the review pass removes it.
-
-- [N:ai] Built as L4.5–L4.14, 2026-11-30, a fresh implementer per piece. Where the build left the Shape:
-  - the test stage's state sits in the root `.alchemy/`, not `deployment/.alchemy`: the harness ignores `dotAlchemy` (`repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`), so make runs that stage's CLI from the root (`ALCHEMY_AT_ROOT`);
-  - the url uses `sslmode=require`, as `@effect/sql-pg` refuses `no-verify`; the tests trust floci's CA through `NODE_EXTRA_CA_CERTS`, the setup's own client sets `rejectUnauthorized: false`;
-  - CI runs `check`'s gates as a matrix beside the e2e job, not `make check` whole;
-  - L4.8 fixes a `Layer.mergeAll` that only a cold typecheck caught (TS377035 at `deployment/alchemy.run.ts:48`, hidden since L2).
-- [N:ai] Stop (a direct CLI call): one implementer ran `alchemy drift` on the empty test stage by hand; nothing changed, floci's Id stayed `64a721e3…`. The brief's ban becomes guidance in `deployment/CLAUDE.md` on the owner's word.
-- [N:ai] CI run 46429555016 on c1e2c9eb39: the e2e job passed on Linux (70 s, the background pull 10 s); `typecheck` (TS377034 at `apps/e2e/api/chat.e2e.ts:41`, a clean install only) and `doc-lint` (`docs/knowledge/aws.md:24`, `deployment/.alchemy/` absent in a checkout) failed.
-
-The stops.md questions:
-
-1. Without point 1, a run recreates floci. Without point 3, the journey has no worker. Without point 5, floci grows on every run.
-2. `PgClientTest` and `AwsTest` already isolate each test. Only the two values the setup provides change.
-3. There is no domain rule here.
-4. There is no pass-through. `WorkerHandlers` changes kind.
-5. The loop lives in `WorkerTest`, whose only user is `StandTest`.
-6. The setup reads the two outputs. `API_PORT`, `WORKER_PORT` and `buildQueueName` lose their last reader.
-7. The handlers know nothing about the loop.
-8. The setup reads top to bottom: deploy → template → provide.
-9. The e2e api is served through the same `serveTest` as `layerApiServerTest`.
-
-Decisions this reverses:
-
-- **Tests in their folders** (decisions.md:1860-1898): the `globalSetup` moves to `deployment/` and deploys instead of starting MiniStack. Its guard still holds.
-- **Clients from the context** (1333-1355): "its own containers" becomes "a test's leaves on floci". The repositories move into `layer.ts`.
-- **One kernel** (973-1006): the pinned images go.
-- Knowledge lines that change:
-  - the e2e line ("in hooks", "`ALCHEMY_TEST_STAGE`, which `make test-e2e` sets");
-  - "Local traces … through `ALCHEMY_FLOCI_IMAGE`";
-  - "One stack", if Q1 (a) is chosen;
-  - L3 Q1 (a).
-- This closes the Later items at lab.md:311-316 and 459-462.
-
-What goes, beyond L3 point 2 and point 3's Lambda path:
-
-- `testcontainers` and `@testcontainers/postgresql`;
-- `config-ministack.ts` and `config-postgres.ts`;
-- `kernel/data/__tests__/testing/e2e/e2e.test-setup.ts`;
-- `ApiLayer` and `findFreePort`;
-- `apiPort` and `workerPort`;
-- `resources.worker` and `WorkerResource`;
-- the credentials at `vitest.config.ts:16-17`, if nothing reads them;
-- `ministackRegion`, which gets a new name.
-
-Visible: `git grep -niE "ministack|testcontainers|/events|WorkerEvents|LambdaClient" -- ':!repos' ':!docs/tickets'` prints only `roadmap.md`.
-
-Docs: L4.1's list (lab.md:167-176), plus `apps/CLAUDE.md:5-6`, `architecture.md:199` and `deployment/CLAUDE.md`.
-
-Later: in L5's ECS mode the sidecar starts floci itself (`aws/src/Local/DevWatchProvider.ts:255`). It reads config from `--env-file` and the shell, not from the stack's `secrets` (`alchemy/src/Local/RpcServerEnvironment.ts:55-65`). I assume that once the Makefile export is gone, it recreates `alchemy-floci` on `alchemy.3`. L5 gives the sidecar the pinned image.
-
-Not verified yet, with the run that checks each:
-
-- That vitest's `globalSetup` loads `@alchemy.run/test/Core` under `bun --bun`, and that the harness starts floci under `E2eStack`'s `secrets`. Check: piece 4's `make test-e2e`, with `docker inspect` before and after.
-- That floci routes port 5432 by SNI, so the host must be `endpointAddress`, and that it accepts the fixed password. Check: `db.client.e2e.ts`.
-- That floci serves SQS and S3 to `test` keys and passes `traceparent` through. Check: `queue.sender.e2e.ts`, then the journey.
-- That floci runs RDS on Linux CI. Check: piece 6's CI run.
-- That `make dev`, `make test-e2e` and a second tree all start from a stopped floci; two entries may race to create `alchemy-floci`. Check: start all three at once.
-- The times. Check: `time make test-e2e` after `make reset`, then once more; in CI, the job's step times.
+Replaced later: `FlociImage` and its pinned image went in L5.6; the RDS instance became Aurora in L5 piece 8 (a run about 21 s instead of 9); the stage `test_<user>_<tree>` became the tree's `STAGE` (L5.53); `deployment/` became `runtime/` (L7); the Makefile's stage commands moved into `scripts/` (L6). The Shape's points 1-6 were built as drafted, point 1 reversed by L5. The stop on a hand-run `alchemy drift` became guidance in `runtime/CLAUDE.md`, with no pair for `stops.md` (owner, 2026-12-02).
 
 ## L5 — Native Alchemy AWS
 
