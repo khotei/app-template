@@ -1,4 +1,4 @@
-import { Duration, Effect, Stream } from 'effect'
+import { type Context, Duration, Effect, Layer, Stream } from 'effect'
 import { Sse } from 'effect/encoding'
 import { HttpRouter, HttpServerResponse } from 'effect/http'
 
@@ -24,6 +24,23 @@ export class BundleReload {
   events.onmessage = () => location.reload()
 })()
 `
+
+  /**
+   * `key`, the bundle a page loads, as the latest build of the `BundleClient` in context followed
+   * by the script that reloads the page on each event at `path`.
+   */
+  static readonly layerBundle = <Id>(
+    key: Context.Key<Id, { readonly code: Effect.Effect<string> }>,
+    path: HttpRouter.PathInput,
+  ) =>
+    Layer.effect(
+      key,
+      Effect.gen(function* () {
+        const bundle = yield* BundleClient
+        const script = BundleReload.buildScript(path)
+        return { code: Effect.map(bundle.code, (code) => `${code}${script}`) }
+      }),
+    )
 
   /** `GET path`: an event per build of the `BundleClient` in context, from when the page asks. */
   static readonly layerRoute = (path: HttpRouter.PathInput) =>
