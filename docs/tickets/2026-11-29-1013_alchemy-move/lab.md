@@ -907,6 +907,20 @@ run under bun 1.4.5 and `effect@4.1.5`
   `naming.md`; the tests' environment stated once (`layer(..., { buildPerTest: true })`), the
   stage tests' argv spelled once, `run`'s kind table taking `yes` alone. `mainTreeOf` from
   `git worktree list --porcelain` stays a Later line. Piece 7.
+- [N:ai] Piece 7 (L6.40-L6.43): `bun --bun vitest run --project unit scripts/__tests__` passed
+  34 of 34 before the move and after each round; no behaviour changed. Its review
+  (`07c75149f2..cc8b77c8a0`): fixed the open Later lines still naming the pre-move files, their
+  line numbers rechecked (L6.44, intent and hunt); `architecture.md`'s "named by the folder"
+  against `naming.md`'s `<what>.ts`, the folder its owner (L6.45, intent); the tree's `.env`
+  named `tree` in reset's and test-e2e's tests and `treeDotEnv` in run's (L6.46, intent). "The
+  stage tests' argv spelled once" reads as once per file: a shared `stage.test-fixture.ts` would
+  hold plain data alone, so each file still builds its `.env` layer, a test file more to save
+  two lines (L6.46's `Decision:`). Noted: L6.41's `NoTerminalTest` in `layerCliTest` also takes
+  the terminal from the stage tests, which never prompt; they pass as before and no longer read
+  the machine's TTY (intent and hunt). `make check` green after each. Later: `scripts/CLAUDE.md`
+  restating `naming.md`'s `.command` row. Rejected: `architecture.md:200-201` naming files by
+  path (rules, judgement), as that table's second column is each kind's file, by path in every
+  row.
 
 ### Pieces
 
@@ -1660,6 +1674,10 @@ Settled by the owner on 2026-11-29, during L1:
   the wrong folder's `.env` or refuses with `WorktreeEnvMissingError`; the deleted script did the
   same. The first `worktree` line of `git worktree list --porcelain` names it (piece 4's review,
   hunt, `claimed`) — `scripts/worktree/git.ts:49` — open
+- `scripts/CLAUDE.md` restates `naming.md`'s `.command` row (a command in the folder of what it
+  acts on) and lists the folders and the tests' layout that `ls` shows; keep the Make sentence and
+  link `naming.md` for the layout (piece 7's review, rules, judgement) —
+  `scripts/CLAUDE.md:3-5` — open
 - The import guard's ring is the last ring folder on the absolute path, so a nested folder named
   `runtime` (`apps/api/src/runtime/`, `kernel/llm/runtime/`) would be judged as the runtime ring
   and could import the apps; none exists today (`find . -type d -name runtime` outside
