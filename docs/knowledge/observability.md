@@ -8,11 +8,13 @@ request; a *span* is one timed operation in it.
 
 The api's `POST` is the trace's root. Under it come the services' `Effect.fn('<Service>.<method>')`
 spans, `sql.transaction` and each statement with `db.query.text`, then `QueueSender.send`. The
-worker's handling is a trace of its own, Alchemy's `process <queue>` span over each handler of
-the queue (`ChatHandler.<work>`), its SQL and `LanguageModel.generateText` (a reply) or
-`LanguageModel.generateObject` (a title) with `gen_ai.*` attributes (model, response id, tokens).
-A failure is a span event `exception` with its type, message and stack. The api logs one line per
-response, `Sent HTTP response`; the apps send no metrics of their own.
+worker's handling is a trace of its own: under `make preview` and a deploy, Alchemy's
+`process <queue>` span over each handler of the queue (`ChatHandler.<work>`); under `make dev`,
+the `ChatHandler.<work>` spans are the trace's roots. Under a handler come its SQL and
+`LanguageModel.generateText` (a reply) or `LanguageModel.generateObject` (a title) with `gen_ai.*`
+attributes (model, response id, tokens). A failure is a span event `exception` with its type,
+message and stack. The api logs one line per response, `Sent HTTP response`; the apps send no
+metrics of their own.
 
 ## Where to look
 

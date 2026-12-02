@@ -1290,6 +1290,18 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   composition root. Option: move it beside `WorkerFunctions` in `functions/`; cost, a file for a
   unit one caller reads. Recommendation: leave it; only a third compute or a second stack reading
   it would pay for the move.
+- [N:ai] The review of L8.68 (`f59b8d42df..096338ccec`, intent, rules). L8.69 fixes the four
+  untrue statements (intent): a process's entry provides a kernel layer over the URL or name
+  `AppProcesses` passes, not `S3BucketFromConfig`, which names the bucket from `RESOURCE_STAGE`
+  (`kernel/aws/aws.client.ts:50-58`), a variable the stack never passes a process
+  (`runtime/resources/process.resource.ts:90`); Alchemy's `process <queue>` span exists under
+  `make preview` and a deploy alone (`repos/alchemy/packages/aws/src/internal/EventSourceBatch.ts:39`),
+  as the dev worker's loop is `Effect.fnUntraced` (`packages/aws/queue/queue-receiver.ts:17`);
+  the README's `runtime/` row names `dev/`; the models and token limits are the worker's
+  settings, which the process reads too (`process.resource.ts:107`), which also answers the
+  README alt-text finding (rules, judgement). Rejected: `observability.md:19` (rules, judgement),
+  as `Command.Dev` mirrors the output (`repos/alchemy/packages/alchemy/src/Command/Dev.ts:66,215-241`)
+  and "its terminal" is `make dev`'s, the clause's subject. Two restatements are Later lines.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2084,3 +2096,9 @@ Settled by the owner on 2026-11-29, during L1:
 - Two `make worktree` runs at once read the other trees' `.env` before either writes its own, so
   both may take one `PORT_BASE`; the second `make dev` then fails `Busy` (hunt, `claimed`) —
   `scripts/worktree/worktree.service.ts:139-149` — open
+- `architecture.md › Add a store's client` restates, in its lead and step 4, how a process's
+  entry provides its clients, which the decision Clients from the context owns; cut it to a link
+  there (rules, judgement) — `docs/knowledge/architecture.md:342-343,366-368` — open
+- `database.md › The local database` restates how the stack feeds `DATABASE_URL` under `make dev`
+  and the Lambdas' `RDS.Connect` under `make preview`, which `aws.md › The local stand-in` owns;
+  keep one clause and the link (rules, judgement) — `docs/knowledge/database.md:378-379` — open

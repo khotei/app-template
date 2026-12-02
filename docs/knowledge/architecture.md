@@ -363,8 +363,9 @@ Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBinding
 4. **Each Lambda's init** (`runtime/functions/<name>.function.ts`, or `<name>.init.ts` when
    Lambdas share it) provides it, built from the bindings in
    `runtime/resources/<concern>.resource.ts`; a missing one is a type error in the init's
-   requirements. Each process's entry (`runtime/dev/<app>.dev.ts`) provides its
-   `<Client>FromConfig`.
+   requirements. Each process's entry (`runtime/dev/<app>.dev.ts`) provides a kernel layer over
+   the resource's URL or name, which `AppProcesses` in `runtime/resources/process.resource.ts`
+   passes as a variable, as `StageQueueSender.layerUrl` does for a queue's URL.
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
    do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
