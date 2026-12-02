@@ -6,7 +6,7 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
 [Scripts as one CLI](../docs/knowledge/decisions.md#scripts-as-one-cli).
 
 - **It imports `@app-template/kernel/config` and `packages/*` only, and nothing imports it.**
-  Never `deployment`, which loads every app's layer: a script runs Alchemy's CLI as a child
+  Never `runtime`, which loads every app's layer: a script runs Alchemy's CLI as a child
   process. Its manifest and TS2307 refuse another workspace; review alone keeps the kernel to
   `/config`, as any part of a listed workspace resolves. No Biome override holds either.
 - **A setting comes from a `Config` of the kernel's config**, read from the tree's `.env` with

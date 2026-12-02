@@ -1,6 +1,6 @@
 import * as AWS from '@alchemy.run/aws'
 
-import { apiFunctionProps, apiInit } from '#deployment/api/api.runtime'
+import { apiFunctionProps, apiInit } from '#runtime/api/api.runtime'
 
 /** The Lambda that serves the api's routes on its URL. */
 export class ApiFunction extends AWS.Lambda.WebFunction<ApiFunction>()(

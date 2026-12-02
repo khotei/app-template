@@ -1,6 +1,6 @@
 import * as AWS from '@alchemy.run/aws'
 
-import { clientBundlePlugin, webInit } from '#deployment/web/web.runtime'
+import { clientBundlePlugin, webInit } from '#runtime/web/web.runtime'
 
 /**
  * The Lambda that serves the web's page and its client bundle; the stack binds the api's URL into

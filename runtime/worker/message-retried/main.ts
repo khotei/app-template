@@ -2,7 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 
 import { queueWorkers } from '@app-template/worker'
 
-import { createWorkerInit, workerFunctionProps } from '#deployment/worker/worker.runtime'
+import { createWorkerInit, workerFunctionProps } from '#runtime/worker/worker.runtime'
 
 /** The Lambda that runs the `message-retried` queue's handlers. */
 export class MessageRetriedWorker extends AWS.Lambda.Function<MessageRetriedWorker>()(

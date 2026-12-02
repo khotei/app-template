@@ -1,7 +1,7 @@
 import type { Resources } from '@app-template/packages/aws'
 
 /**
- * Lambda's ceiling, above a worker Lambda's timeout and its margin (`deployment/worker`): a
+ * Lambda's ceiling, above a worker Lambda's timeout and its margin (`runtime/worker`): a
  * message still handled past it is delivered again, and its redelivery fails the reply.
  */
 const visibilityTimeoutSeconds = 900

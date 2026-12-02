@@ -1,4 +1,4 @@
-# deployment
+# runtime
 
 The Alchemy stacks: `alchemy.run.ts`, the composition root of `make dev`'s, and `alchemy.e2e.ts`,
 the e2e run's database; the files beside them are their resources (`.resource`), the app

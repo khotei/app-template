@@ -28,7 +28,7 @@ const makeWorktrees = Effect.gen(function* () {
   const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped())
   const a = path.join(folder, 'a')
   const b = path.join(folder, 'b')
-  const floci = path.join(a, 'deployment/node_modules/@alchemy.run/aws/src/Local')
+  const floci = path.join(a, 'runtime/node_modules/@alchemy.run/aws/src/Local')
   yield* fs.makeDirectory(floci, { recursive: true })
   yield* fs.makeDirectory(b)
   yield* fs.writeFileString(

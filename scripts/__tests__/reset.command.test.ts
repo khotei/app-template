@@ -9,7 +9,7 @@ import { recordSpawner } from '#testing/spawner.test-fake'
 
 const runCli = Command.runWith(reset, { version: '0.0.0' })
 
-const alchemy = ['bun', '--bun', 'deployment/node_modules/.bin/alchemy']
+const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 
 describe('reset', () => {
   it.effect("destroys the stage's dev stack, then its e2e stack", () =>
@@ -24,7 +24,7 @@ describe('reset', () => {
           ...alchemy,
           'destroy',
           '-c',
-          'deployment/alchemy.run.ts',
+          'runtime/alchemy.run.ts',
           '--yes',
           '--stage',
           'app-template_main',
@@ -33,7 +33,7 @@ describe('reset', () => {
           ...alchemy,
           'destroy',
           '-c',
-          'deployment/alchemy.e2e.ts',
+          'runtime/alchemy.e2e.ts',
           '--yes',
           '--stage',
           'app-template_main',
@@ -59,7 +59,7 @@ describe('reset', () => {
           ...alchemy,
           'destroy',
           '-c',
-          'deployment/alchemy.run.ts',
+          'runtime/alchemy.run.ts',
           '--yes',
           '--stage',
           'app-template_main',

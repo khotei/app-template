@@ -1,6 +1,6 @@
 ---
 paths:
-  - "deployment/**"
+  - "runtime/**"
 ---
 
 # Alchemy: where its API, its guides and its examples are
@@ -34,5 +34,5 @@ catalog's version by `make vendor-alchemy`, never memory and never the website: 
 - **The emulator is not vendored.** `alchemy dev` runs floci; its image and tag are pinned in
   the `Local/` folder named above, and its behaviour is read in `alchemy-run/floci` at that tag.
 - **A bump is three moves:** the catalog's version, `make vendor-alchemy`, then
-  `repos/alchemy/CHANGELOG.md` read for every breaking line that names something `deployment/`
+  `repos/alchemy/CHANGELOG.md` read for every breaking line that names something `runtime/`
   uses.

@@ -3,8 +3,8 @@ import type { StageName } from '#scripts/scripts-stage'
 
 /** A stage's stacks, each by the file that declares it, as Alchemy's CLI takes it. */
 export const alchemyStacks = {
-  app: ['-c', 'deployment/alchemy.run.ts'],
-  e2e: ['-c', 'deployment/alchemy.e2e.ts'],
+  app: ['-c', 'runtime/alchemy.run.ts'],
+  e2e: ['-c', 'runtime/alchemy.e2e.ts'],
 } as const
 
 /**
@@ -13,10 +13,4 @@ export const alchemyStacks = {
  * save of any file the stack imports, `apps/` included.
  */
 export const runAlchemy = (args: ReadonlyArray<string>, stage: StageName) =>
-  runInForeground('bun', [
-    '--bun',
-    'deployment/node_modules/.bin/alchemy',
-    ...args,
-    '--stage',
-    stage,
-  ])
+  runInForeground('bun', ['--bun', 'runtime/node_modules/.bin/alchemy', ...args, '--stage', stage])

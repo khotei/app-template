@@ -82,5 +82,5 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="624" y="393" xml:space="preserve">a workspace its <tspan class="code">package.json</tspan> does not</text>
 <text x="624" y="413" xml:space="preserve">declare</text>
 <text x="612" y="456" class="m" xml:space="preserve">what no tool sees, review refuses</text>
-<text x="28" y="580" class="m" xml:space="preserve"><tspan class="code">packages/*</tspan> (generic tools) and <tspan class="code">deployment/</tspan> sit outside the rings.</text>
+<text x="28" y="580" class="m" xml:space="preserve"><tspan class="code">packages/*</tspan> (generic tools) and <tspan class="code">runtime/</tspan> sit outside the rings.</text>
 </svg>

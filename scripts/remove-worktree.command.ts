@@ -47,7 +47,7 @@ const output = Effect.fnUntraced(function* (command: string, args: ReadonlyArray
  * A tree's floci image, as its installed Alchemy pins it; no stack of ours pins another. A tree
  * with no Alchemy installed, or no pin found, has none, and its image goes unchecked.
  */
-const flociImageSource = 'deployment/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
+const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
 const flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
 
 const worktreePath = Filter.fromPredicateOption(

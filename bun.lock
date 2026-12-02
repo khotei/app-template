@@ -83,28 +83,6 @@
         "@effect/vitest": "catalog:effect",
       },
     },
-    "deployment": {
-      "name": "@app-template/deployment",
-      "dependencies": {
-        "@alchemy.run/aws": "catalog:alchemy",
-        "@alchemy.run/sql": "catalog:alchemy",
-        "@app-template/api": "workspace:*",
-        "@app-template/application": "workspace:*",
-        "@app-template/kernel": "workspace:*",
-        "@app-template/packages": "workspace:*",
-        "@app-template/web": "workspace:*",
-        "@app-template/worker": "workspace:*",
-        "@effect/platform-bun": "catalog:effect",
-        "@effect/platform-node": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
-        "alchemy": "catalog:alchemy",
-        "effect": "catalog:effect",
-        "pg": "catalog:alchemy",
-      },
-      "devDependencies": {
-        "@alchemy.run/test": "catalog:alchemy",
-      },
-    },
     "kernel": {
       "name": "@app-template/kernel",
       "dependencies": {
@@ -136,6 +114,28 @@
       },
       "devDependencies": {
         "@effect/platform-bun": "catalog:effect",
+      },
+    },
+    "runtime": {
+      "name": "@app-template/runtime",
+      "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
+        "@alchemy.run/sql": "catalog:alchemy",
+        "@app-template/api": "workspace:*",
+        "@app-template/application": "workspace:*",
+        "@app-template/kernel": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "@app-template/web": "workspace:*",
+        "@app-template/worker": "workspace:*",
+        "@effect/platform-bun": "catalog:effect",
+        "@effect/platform-node": "catalog:effect",
+        "@effect/sql-pg": "catalog:effect",
+        "alchemy": "catalog:alchemy",
+        "effect": "catalog:effect",
+        "pg": "catalog:alchemy",
+      },
+      "devDependencies": {
+        "@alchemy.run/test": "catalog:alchemy",
       },
     },
     "scripts": {
@@ -210,13 +210,13 @@
 
     "@app-template/application": ["@app-template/application@workspace:application"],
 
-    "@app-template/deployment": ["@app-template/deployment@workspace:deployment"],
-
     "@app-template/e2e": ["@app-template/e2e@workspace:apps/e2e"],
 
     "@app-template/kernel": ["@app-template/kernel@workspace:kernel"],
 
     "@app-template/packages": ["@app-template/packages@workspace:packages"],
+
+    "@app-template/runtime": ["@app-template/runtime@workspace:runtime"],
 
     "@app-template/scripts": ["@app-template/scripts@workspace:scripts"],
 

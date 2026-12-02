@@ -948,7 +948,7 @@ For `aws-deployment` (9), and the decision
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
   the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`QueueWorker.make`,
   `QueueSender` over SQS), the jobs' sends beside the queues' definitions, and the SQS
-  queues, their dead letters and the worker's event source mapping in `deployment/`.
+  queues, their dead letters and the worker's event source mapping in `runtime/`.
 - **What Postgres would bring.**
   - The job commits with its message: `offer` writes through the current `SqlClient`, so inside
     the send's transaction (assumed from the code, to prove by one e2e), and a process that dies

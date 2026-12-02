@@ -65,7 +65,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
   ([naming.md › Files](../../.claude/rules/naming.md#files)), imported as
   `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
   of one part, as an app). The support only the e2e use, since it reads the e2e run's
-  floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `deployment/`'s),
+  floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s),
   behind an `index.ts` of its own that `__tests__/testing/index.ts` does not re-export: imported as
   `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part
   alone reads keeps the alias and no entry. Suites compose these barrels instead of copying them.
@@ -105,8 +105,8 @@ Which suite runs where:
   itself, and the root sets no `globalSetup`, so a unit-test run deploys nothing. A new
   workspace needs no test config, and the vendored suites and the worktrees' copies stay out.
 - **One Postgres cluster and one floci per e2e run, a database and a stage per test.** The
-  e2e run's `globalSetup`, `deployment/`'s, deploys the e2e stack
-  (`deployment/alchemy.e2e.ts`, the stack `app-template-e2e`, the app's Aurora cluster and its
+  e2e run's `globalSetup`, `runtime/`'s, deploys the e2e stack
+  (`runtime/alchemy.e2e.ts`, the stack `app-template-e2e`, the app's Aurora cluster and its
   network) to the tree's stage in floci through Alchemy's test harness, rebuilds a migrated
   template database on it each run and provides the master user's URL and floci's endpoint; the
   stack stays up between runs, and `make test-e2e` first repairs it as `make dev` repairs its

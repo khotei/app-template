@@ -23,7 +23,7 @@ wired, so the spans reach no backend.
 ## How it is wired
 
 - No module, service or repository holds telemetry code, and there is no telemetry workspace: the
-  runtimes in `deployment/` own where telemetry goes.
+  runtimes in `runtime/` own where telemetry goes.
 - The trace stops at SQS: a message carries its body alone, no `traceparent`, as nothing reads
   one, so the api's request and the worker's handling are two traces.
 

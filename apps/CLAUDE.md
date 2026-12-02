@@ -4,7 +4,7 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (a page t
 and the browser hydrates).
 
 - No app holds a process: `layer.ts` exports the app's one open layer, which a runtime of
-  `deployment/` runs. `ApiApp` and `WorkerApp`, which the e2e run too, are the app over
+  `runtime/` runs. `ApiApp` and `WorkerApp`, which the e2e run too, are the app over
   Postgres's repositories and the transaction, its leaves (the clients, the HTTP platform, the
   assistant) left to its root; it reads no setting of a store. `WebApp` is the page the server
   renders, which names the api's URL for the browser to call, and its client bundle, the bundle

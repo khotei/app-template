@@ -5,7 +5,7 @@ import { PgClient } from '@effect/sql-pg'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
 import { Config, Duration, Effect, Layer, Option, Redacted } from 'effect'
 
-import { Database, databaseName } from '#deployment/postgres/postgres.resource'
+import { Database, databaseName } from '#runtime/postgres/postgres.resource'
 
 /**
  * The CAs a Lambda that connects trusts: the Lambda Node runtime's own bundle, which holds RDS's,

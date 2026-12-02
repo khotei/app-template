@@ -11,7 +11,7 @@
     "kernel",
     "packages",
     "apps/*",
-    "deployment",
+    "runtime",
     "scripts"
   ],
   "scripts": {

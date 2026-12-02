@@ -986,21 +986,21 @@ no app.
 - **Rejected:** a package per kernel part: a manifest per part for one app's tools. The AWS
   inventory, its naming rule with the dead-letter suffix, and the provisioner in `packages/aws`:
   a name and its suffix are this app's (`kernel/CLAUDE.md`), so they sit in `kernel/aws`
-  (`ResourceName`), imported by the apps and by `deployment/`; `packages/aws` holds the
+  (`ResourceName`), imported by the apps and by `runtime/`; `packages/aws` holds the
   inventory's types and the SQS and S3 clients as its sub-entries `queue` and `s3`.
 - **Cost:** one manifest declares every client's dependency, so the linker no longer stops a
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
   only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
-  `deployment` is the runtime's root: it imports the entries of `apps/api`, `apps/web` and
+  `runtime` is where the apps run: it imports the entries of `apps/api`, `apps/web` and
   `apps/worker` (their `layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy. The plugin admits those entries alone, never an
   app's or a module's subpath (a contract, a `/testing`), the API contract or the use cases, and
-  the apps never import `deployment`. Rejected: a module's services re-exported by an app's entry for
-  `deployment`, so it would import no module: the app's entry would carry names the app itself
+  the apps never import `runtime`. Rejected: a module's services re-exported by an app's entry for
+  `runtime`, so it would import no module: the app's entry would carry names the app itself
   never uses.
-- **Guarded by:** the kernel's, `packages/*`'s and `deployment`'s rows of
+- **Guarded by:** the kernel's, `packages/*`'s and `runtime`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
   leaves to review held by `.claude/rules/modules.md`, which also refuses a service rule or a
   model in the kernel.
@@ -1338,7 +1338,7 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
-process's runtime in `deployment/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
+process's runtime in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
 `ChatQueuesFromBindings`) and provides those its repositories need (none provides `S3Bucket`
 while no module stores files). The e2e provides a test's leaves on floci instead: `PgClientTest`,
 a database of the test's own, and, over `AwsTest`'s stage, the kernel's `StageQueueSender.layer`
@@ -1365,7 +1365,7 @@ Files are `FileEntity` and `FileRepository` in the data layer, over the `S3Bucke
 context. A file is one entity read from its object's metadata, with its signed URL as a field;
 only `download` reads the bytes, returning `DownloadedFileEntity`, the entity with them. The data
 layer declares the key; `kernel/aws/resources` declares the bucket's name and lifecycle, which
-`deployment` reads. On the stack the bucket's and the queues' names are Alchemy's physical names
+`runtime` reads. On the stack the bucket's and the queues' names are Alchemy's physical names
 per stage, which the bindings deliver: a name is no longer known from the stage alone, and
 `ResourceName.build(stage, name)` names only the e2e's resources.
 
@@ -1380,7 +1380,7 @@ per stage, which the bindings deliver: a name is no longer known from the stage 
   row that binds them and deleted once the rows are gone. Every read signs a URL, which sends no
   request.
 - **Guarded by:** the repository's doc comment and `.claude/rules/layering.md` (the order); the
-  file repository's e2e; the `deployment` row of
+  file repository's e2e; the `runtime` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules).
 - **If reversed:** the port goes back into `chat`'s `domain/` with its adapter in
   `infrastructure/`, and a second module needing files imports chat.
@@ -1395,7 +1395,7 @@ the data layer's `attachments` table with its entity, repository and relations, 
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
 and `FileObject` in `kernel/data/file`, its `FileRepositoryTest` fake; the kernel's AWS clients
 with `S3BucketFromConfig`; the bucket in `kernel/aws/resources`, its declaration in
-`deployment/s3/s3.resource.ts`; `packages/aws` with its `s3`. The bucket keeps its
+`runtime/s3/s3.resource.ts`; `packages/aws` with its `s3`. The bucket keeps its
 name `attachments` and the key prefix `attachments/`, so a redesign starts from a store that works
 without renaming provisioned resources. No app wires the files today.
 
@@ -1781,7 +1781,7 @@ what:
   absolute path, so it names the part by the last `application/`, `kernel/` or `packages/` folder on
   it: a folder of that name inside a part misreads its files, and a checkout under one
   (`~/packages/<repo>/`) misreads every file outside the three folders, refusing an app's own
-  `#<app>/…`; the rules of the apps and `deployment` read the last ring folder on it the same way.
+  `#<app>/…`; the rules of the apps and `runtime` read the last ring folder on it the same way.
 - **Guarded by:** `make check` runs them all; the Rules reviewer reads the rules that bind
   the diff (`make review-rules`); `.misc/lint/biome.base.json` and its GritQL plugins beside
   it, `biome-imports.grit` for the imports and `biome-effect.grit` for the Effect style a
@@ -1843,13 +1843,13 @@ their package names. The forms, with examples:
 
 ### Independent apps
 
-`apps/api`, `apps/worker` and `apps/web` never import each other or `deployment`; what two apps
+`apps/api`, `apps/worker` and `apps/web` never import each other or `runtime`; what two apps
 share lives in a ring below them, and the web reads the api's OpenAPI snapshot by path, a file,
 never code.
 
 - **Why:** each app is one process with its own deployment; an import between them ships one
   process's code and dependencies inside another.
-- **Sources:** `apps/CLAUDE.md`; `deployment/` runs each app as a process of its own, a runtime
+- **Sources:** `apps/CLAUDE.md`; `runtime/` runs each app as a process of its own, a runtime
   per app.
 - **Rejected:** a shared helper in one app imported by another: it couples their releases.
 - **Cost:** a helper both processes need moves down into a module, the kernel or a package; the
@@ -1879,7 +1879,7 @@ stage runs dev; the stack's state store reads the same kind, `AlchemyStage.build
   [research/scripts-workspace.md](../tickets/2026-11-29-1013_alchemy-move/research/scripts-workspace.md),
   with its runs under the pinned Bun and Effect; Alchemy's own `scripts/` workspace.
 - **Rejected:** the kernel, which holds the data and the configured clients, never commands; the
-  repo's `.misc/`, which holds no workspace; an import of `deployment`, which loads every app's
+  repo's `.misc/`, which holds no workspace; an import of `runtime`, which loads every app's
   layer at each start; a `runMain` per file, as Alchemy's scripts do, a runtime per command;
   a Biome override for the folder, which would repeat what its manifest and TS2307 refuse.
 - **Cost:** a command's start takes 0.12 to 0.22 s against a recipe's 0.01 s (the research's
@@ -1924,7 +1924,7 @@ what a test may import: [tooling.md › Tests](tooling.md#tests).
   call of the use case. A unit test sees no store: a mock returns what its case gives, so a case
   passes on a row Postgres would refuse, and each rule the database enforces needs its own case on
   the repository's e2e. The kernel declares an alias per part's support, and an export where another
-  part reads it. The e2e run's `globalSetup` sits in `deployment/`'s e2e support, as it deploys
+  part reads it. The e2e run's `globalSetup` sits in `runtime/`'s e2e support, as it deploys
   the e2e stack every workspace's e2e uses. No tool refuses an import of e2e support a unit test never
   builds, nor test support in source: review does.
 - **Guarded by:** `make test-unit`: its vitest project has no `globalSetup`, so a unit test that

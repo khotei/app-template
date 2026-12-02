@@ -2,7 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 
 import { queueWorkers } from '@app-template/worker'
 
-import { createWorkerInit, workerFunctionProps } from '#deployment/worker/worker.runtime'
+import { createWorkerInit, workerFunctionProps } from '#runtime/worker/worker.runtime'
 
 /** The Lambda that runs the `chat-initialized` queue's handlers. */
 export class ChatInitializedWorker extends AWS.Lambda.Function<ChatInitializedWorker>()(

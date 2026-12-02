@@ -34,7 +34,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   writes it as `apps/api/openapi.json`, from which the web's client is generated. Nothing of `application/`
   reaches the browser.
 
-`packages/*` holds generic tools, configured by their caller, that know no app. `deployment/`
+`packages/*` holds generic tools, configured by their caller, that know no app. `runtime/`
 is the Alchemy stack: the stores, and the processes it runs over them ([aws.md](aws.md)).
 `scripts/` is the task layer, one Effect CLI the `Makefile` calls, which runs Alchemy's CLI as a
 child process ([Scripts as one CLI](decisions.md#scripts-as-one-cli)). What
@@ -84,10 +84,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `noImportCycles` on a cycle, else review |
 | `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | `biome-imports.grit` and TS2307, any workspace; a package above it: `noImportCycles` on a cycle, else review |
-| `apps/api` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `deployment`; review, the data |
-| `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `deployment`; review, the data |
+| `apps/api` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
+| `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
-| `deployment` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api`, `apps/web` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
+| `runtime` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory | ✓; and the entries of `apps/api`, `apps/web` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 
@@ -103,8 +103,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   takes another module only through its contract's entry, which Biome holds; of another module's
   entry its other layers take only the names of its contract, which review holds
   ([modules.md](../../.claude/rules/modules.md)).
-- **The apps** never import each other or `deployment`:
-  [Independent apps](decisions.md#independent-apps). `deployment`, the runtime's root, imports the
+- **The apps** never import each other or `runtime`:
+  [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
   api's and the worker's entries, which its runtimes run, and a module's entry, whose services it
   provides ([One kernel](decisions.md#one-kernel)). What a
   handler may call and import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
@@ -193,10 +193,10 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | use case: an order over modules, or the owner's `askChat` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `askChat`, over `ChatService`, `AskChatService` and `ChatQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | worker handler: each job's or event's handling ended in one tail, what it skips and logs, run by its queue's `QueueWorker` | `apps/worker/chat/chat.handler.ts` | `replyToMessage` and `titleChat`, spanned `ChatHandler.<work>` |
-| the stack's resources, a file per concern, and its composition root, `make dev`'s, the one file the CLI loads | `deployment/queue/queue.resource.ts`, `deployment/s3/s3.resource.ts`, `deployment/postgres/postgres.resource.ts`; `deployment/alchemy.run.ts` | `Queues`, each queue of the inventory with its dead-letter queue, `Attachments`, `Database`; the stack `app-template`, the resources, the api and the web, with `WorkerFunctions`, each queue's Lambda by its name, and `AppConfig`, the apps' settings |
-| an app's runtime: the init of its Lambda, which provides its stores and clients to what the app exports, or the factory of such inits, with the Lambda's limits | `deployment/api/api.runtime.ts`, `deployment/web/web.runtime.ts`, `deployment/worker/worker.runtime.ts` | `apiInit` and `apiFunctionProps`; `webInit`, over the client bundle `clientBundlePlugin` builds into the web's Lambda; `createWorkerInit`, a queue worker's Lambda init, and `workerFunctionProps` |
-| a Lambda, its class the default export of its entry | `deployment/api/main.ts`, `deployment/web/main.ts`, `deployment/worker/<queue>/main.ts` | `ApiFunction`, a `Lambda.WebFunction` over `apiInit`; `WebFunction`, one over `webInit`, the api's URL in its environment, which the stack binds; `<Event>Worker`, a `Lambda.Function` over `createWorkerInit` of its queue's `QueueWorker` |
-| an app contract's layer over Alchemy's bindings, which grant the process what it calls | `deployment/queue/queue-sender.layer.ts`, `deployment/postgres/pg-client.layer.ts` | `ChatQueuesFromBindings`, each of `ChatQueues` over an `SQS.SendMessage` binding to its queue; `layerPgClientFromBindings`, a pool per environment over `RDS.Connect`, sized by its runtime, and `PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`, a pool per invocation |
+| the stack's resources, a file per concern, and its composition root, `make dev`'s, the one file the CLI loads | `runtime/queue/queue.resource.ts`, `runtime/s3/s3.resource.ts`, `runtime/postgres/postgres.resource.ts`; `runtime/alchemy.run.ts` | `Queues`, each queue of the inventory with its dead-letter queue, `Attachments`, `Database`; the stack `app-template`, the resources, the api and the web, with `WorkerFunctions`, each queue's Lambda by its name, and `AppConfig`, the apps' settings |
+| an app's runtime: the init of its Lambda, which provides its stores and clients to what the app exports, or the factory of such inits, with the Lambda's limits | `runtime/api/api.runtime.ts`, `runtime/web/web.runtime.ts`, `runtime/worker/worker.runtime.ts` | `apiInit` and `apiFunctionProps`; `webInit`, over the client bundle `clientBundlePlugin` builds into the web's Lambda; `createWorkerInit`, a queue worker's Lambda init, and `workerFunctionProps` |
+| a Lambda, its class the default export of its entry | `runtime/api/main.ts`, `runtime/web/main.ts`, `runtime/worker/<queue>/main.ts` | `ApiFunction`, a `Lambda.WebFunction` over `apiInit`; `WebFunction`, one over `webInit`, the api's URL in its environment, which the stack binds; `<Event>Worker`, a `Lambda.Function` over `createWorkerInit` of its queue's `QueueWorker` |
+| an app contract's layer over Alchemy's bindings, which grant the process what it calls | `runtime/queue/queue-sender.layer.ts`, `runtime/postgres/pg-client.layer.ts` | `ChatQueuesFromBindings`, each of `ChatQueues` over an `SQS.SendMessage` binding to its queue; `layerPgClientFromBindings`, a pool per environment over `RDS.Connect`, sized by its runtime, and `PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`, a pool per invocation |
 | a stage's kind, which the stack's state store and the scripts' `run` read | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage |
 | the scripts' CLI: its root, and a file per subcommand with its flags and handler | `scripts/main.ts`; `scripts/run.command.ts` | the root command `scripts`; `run`, which runs a stage: Alchemy's deploy for a `deploy` stage, its repair then its dev for a `dev` one |
 | a step the scripts' commands compose | `scripts/scripts-stage.ts`, `scripts/scripts-foreground.ts`, `scripts/scripts-alchemy.ts` | `resolveStage`, the flag's stage or the tree's `.env`'s, checked as Alchemy checks a name; `runInForeground`, a program in the foreground, its exit code the script's; `runAlchemy`, one command of Alchemy's CLI through it |
@@ -207,7 +207,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
 | test fake: the double of one service, port or leaf, a stateful one returning its handle with its layer | `application/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/db/__tests__/testing/transaction.test-fake.ts` | `recordChatAssistant()`; `TransactionTest` |
 | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/db.test-layer.ts` | `layerChatTest(…)`; `DbTest` |
-| test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `deployment/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
+| test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The
@@ -336,7 +336,7 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 
 ## Add a store's client
 
-The data layer names the client it needs, `deployment/` builds it from Alchemy's bindings and the
+The data layer names the client it needs, `runtime/` builds it from Alchemy's bindings and the
 kernel from config for the e2e, the process's runtime provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
@@ -344,7 +344,7 @@ kernel from config for the e2e, the process's runtime provides it. Decision: [Cl
 make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } })
 // kernel/aws/aws.client.ts: the boundary builds it from config
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
-// deployment/s3/s3-bucket.layer.ts: the process's client, over the bucket's bindings
+// runtime/s3/s3-bucket.layer.ts: the process's client, over the bucket's bindings
 export const S3BucketFromBindings: Layer.Layer<S3Bucket>
 // what a runtime that serves files adds: the repository its init reads, over the client
 Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBindings))
@@ -357,12 +357,12 @@ Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBinding
 3. **The kernel** reads the settings from the `Config` values of `kernel/config` and builds
    `<Client>FromConfig` in its part (`kernel/<store>/<store>.client.ts`); a resource's name comes
    from the inventory in `kernel/aws/resources`.
-4. **Each process's runtime** (`deployment/<app>/<app>.runtime.ts`) provides it, built from the
-   bindings in `deployment/<concern>/<name>.layer.ts`; a missing one is a type error in the init's
+4. **Each process's runtime** (`runtime/<app>/<app>.runtime.ts`) provides it, built from the
+   bindings in `runtime/<concern>/<name>.layer.ts`; a missing one is a type error in the init's
    requirements.
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
-   do; `deployment/` declares the store on the stack ([aws.md](aws.md)).
+   do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
 
 ## Add a module
 
@@ -404,7 +404,7 @@ it; what no guard sees, review refuses
 | Guard | Catches | Reports |
 |---|---|---|
 | Biome `noRestrictedImports`, one `overrides` entry per layer in `.misc/lint/biome.base.json`, covering the layer's tests (the services' and the domain's tests: one each) | the ✗ of each row whose *Refused by* names its glob, by part and by imported name, test support aside in the tests; a layer that points outward inside a module; any workspace in an entry of `application/`; the decision named in the message | `make lint`, `pre-commit`, CI |
-| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<module>`, `kernel/<part>`, `packages/<package>`) and the ring (`apps/<app>`, `deployment`) from the file's path | another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
+| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<module>`, `kernel/<part>`, `packages/<package>`) and the ring (`apps/<app>`, `runtime`) from the file's path | another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
 | Biome `noImportCycles` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |

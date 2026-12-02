@@ -5,7 +5,7 @@ import { ChatQueues } from '@app-template/application/chat'
 import type { QueueName } from '@app-template/kernel/aws'
 import { QueueError, QueueSender, type QueueSenderKey } from '@app-template/packages/aws/queue'
 
-import { Queues } from '#deployment/queue/queue.resource'
+import { Queues } from '#runtime/queue/queue.resource'
 
 /** `key`'s service over an `SQS.SendMessage` binding to its queue, which grants the process the send. */
 const layerFromBinding = <Key extends QueueSenderKey<QueueName>>(

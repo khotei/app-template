@@ -4,7 +4,7 @@ How the app reaches S3 and SQS, locally and on AWS, and how the resources it nee
 created and tested. The code: the kernel's `aws` part (the inventory, the naming rule with the
 dead-letter suffix, the e2e's S3 and SQS clients and, in its e2e support, the provisioner),
 `packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the clients over SQS
-and S3) and `deployment/` (the Alchemy stack, its resources, the binding layers the apps run on,
+and S3) and `runtime/` (the Alchemy stack, its resources, the binding layers the apps run on,
 the api's process and the worker's Lambdas); the e2e support, [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
@@ -20,14 +20,14 @@ The cluster sits in a public VPC without NAT and opens 5432 to any address, as t
 outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
 runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
-(`deployment/postgres/postgres.resource.ts`). The worker runs in floci as a Lambda per queue
-(`deployment/worker/<queue>/main.ts`), which floci starts in a container on the
+(`runtime/postgres/postgres.resource.ts`). The worker runs in floci as a Lambda per queue
+(`runtime/worker/<queue>/main.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
-api runs in floci as a Lambda `WebFunction` (`deployment/api/main.ts`) on its own URL, the
+api runs in floci as a Lambda `WebFunction` (`runtime/api/main.ts`) on its own URL, the
 stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
 on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
 (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
-The web runs in floci as a Lambda `WebFunction` too (`deployment/web/main.ts`), the stack's output
+The web runs in floci as a Lambda `WebFunction` too (`runtime/web/main.ts`), the stack's output
 `webUrl`: it renders the page, which names the api's URL, and serves the client's bundle, built
 into its own bundle at deploy. The stack binds the api's URL into the web's environment as
 `API_URL` (`web.bind`), so the web's file imports nothing of the api and its bundle holds none of
@@ -39,7 +39,7 @@ Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
-every setting an init read: `make` runs the CLI at the root (`-c deployment/alchemy.run.ts`), and
+every setting an init read: `make` runs the CLI at the root (`-c runtime/alchemy.run.ts`), and
 the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
 whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
 request's `pr-<n>`, in lower case) keeps it in `AWS.state()`. The stack tells them apart by the
@@ -50,7 +50,7 @@ first runs `alchemy drift --repair`, which recreates the lost ones under the sam
 applies the migrations again (13 s after a restart, about 1.5 s on a healthy stage, measured in
 the lab `alchemy-move`). floci runs on the image Alchemy pins: Alchemy recreates the shared
 container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes every stage
-([deployment/CLAUDE.md](../../deployment/CLAUDE.md) says what to check before a run).
+([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to check before a run).
 
 | Target | Does |
 |---|---|
@@ -82,8 +82,8 @@ test holds its own set.
 | a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
 | a queue | `maxReceiveCount`, `visibilityTimeoutSeconds` | its dead-letter queue first, named by `ResourceName.buildDeadLetter` from the physical name (`app-template-<stage>-<name>-dlq`), then the queue with a `RedrivePolicy` to it. A queue definition in a module's `infrastructure/` reads its `name` from here, so the two cannot disagree. |
 
-`make dev` declares the inventory on the stack (`deployment/queue/queue.resource.ts`,
-`deployment/s3/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create each
+`make dev` declares the inventory on the stack (`runtime/queue/queue.resource.ts`,
+`runtime/s3/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create each
 test's stage with `provision(resources, stage)` from the e2e support of
 `kernel/aws`, in milliseconds and on floci: the provisioner names each resource by
 `ResourceName.build`. It creates the buckets and the queues, without the lifecycle rules
@@ -141,7 +141,7 @@ gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`)
 queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **SQS invokes the worker.** Each queue has its Lambda, whose init (`createWorkerInit` in
-  `deployment/worker/worker.runtime.ts`) builds the worker's services once per environment and
+  `runtime/worker/worker.runtime.ts`) builds the worker's services once per environment and
   subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
   source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
   timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda

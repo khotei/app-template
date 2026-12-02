@@ -368,7 +368,7 @@ def infrastructure():
     f.label(768, 371, "one message", anchor="start")
     # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `deployment/alchemy.run.ts`",
+    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/alchemy.run.ts`",
           ["declares the queues, the bucket, the database and the worker's Lambdas in floci,", "then starts the two processes with their bindings"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")
@@ -431,7 +431,7 @@ def architecture():
         hh = f.box(gx, y, gw, "neu", t, [d], title_accent=False)
         y += hh + 12
     f.text(gx, y + 14, "what no tool sees, review refuses", "m")
-    f.text(28, 580, "`packages/*` (generic tools) and `deployment/` sit outside the rings.", "m")
+    f.text(28, 580, "`packages/*` (generic tools) and `runtime/` sit outside the rings.", "m")
     return f
 
 

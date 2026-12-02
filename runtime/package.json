@@ -1,9 +1,9 @@
 {
-  "name": "@app-template/deployment",
+  "name": "@app-template/runtime",
   "private": true,
   "type": "module",
   "imports": {
-    "#deployment/*": "./*.ts"
+    "#runtime/*": "./*.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",
