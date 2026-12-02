@@ -919,6 +919,16 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   judgement); `worker/<queue>.function.ts` not singular like its folder, as the owner's layout
   names it (rules, judgement); `naming.md`'s exemption for `main.ts` entries, as `scripts/main.ts`
   and `apps/web/app/main.ts` still take it (rules, judgement).
+- [N:ai] Piece 3 (L7.13): `make check` green, unit 278 of 278, e2e 86 of 86; a `runtime/` probe
+  mapping `'chat-initialized'` to `MessageRetriedWorker` failed typecheck (TS2375), and the ids
+  stay `<queue>-worker`, so no Lambda is replaced. Its review (`52c6a6ae31..2f53abe75d`, intent,
+  hunt, rules): fixed a function file giving its id and its init separately, so the id
+  `chat-initialized-worker` over `messageRetried`'s init typechecked (intent and hunt, `shown`):
+  `createWorkerFunction` builds both from one worker, and the same probe now fails (L7.14), with
+  the function files' doc clause that restated the id (rules, judgement) and `WorkerFunctions`'
+  doc, true again. Closed the `WorkerFunctions` Later line. Rejected: a queue's rename replacing
+  its Lambda, as the queue and its event source mapping are replaced with it already and the id
+  keeps naming the queue the Lambda reads (hunt, `claimed`).
 
 ### Pieces
 
@@ -1298,7 +1308,9 @@ Settled by the owner on 2026-11-29, during L1:
   `'chat-initialized'` mapped to `MessageRetriedWorker`, or a `main.ts` passing another queue's
   `queueWorkers` entry, typechecks, and that queue's messages go unread to its dead-letter queue
   (piece 5's review, `claimed`); a key derived from `worker.queue`, or a Lambda type that carries
-  its queue — `runtime/app.stack.ts:35-40`, `runtime/worker/<queue>.function.ts` — open
+  its queue — `runtime/app.stack.ts:35-40`, `runtime/worker/<queue>.function.ts` — done: L7.13
+  keys the record by the Lambda's id `<queue>-worker`, L7.14 builds the id and the init from one
+  worker (`createWorkerFunction`)
 - The worker Lambda has no startup database check (`PgClientPerInvocation` drops the host pool's
   `select 1`), and `QueueWorker.consume` acknowledges a failed handler, so with a wrong URL, a
   failed secret read or RDS down every message is deleted after one "queue message failed" log
