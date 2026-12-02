@@ -2,31 +2,23 @@ import { assert, describe, it } from '@effect/vitest'
 
 import { StageCommand } from '#scripts/stage/stage-command'
 
-const appStack = ['-c', 'runtime/app.stack.ts']
+const appStack = ['-c', 'runtime/app.stack.ts'] as const
 
-describe('StageCommand.buildRun', () => {
+describe('StageCommand.dev', () => {
+  it("repairs the stage's drift, then runs dev on it", () => {
+    assert.deepStrictEqual(StageCommand.dev, [
+      ['drift', '--repair', ...appStack],
+      ['dev', ...appStack],
+    ])
+  })
+})
+
+describe('StageCommand.buildDeploy', () => {
   it.each([
-    { stage: 'prod', yes: false, commands: [['deploy', ...appStack]] },
-    { stage: 'pr-12', yes: false, commands: [['deploy', ...appStack]] },
-    { stage: 'prod', yes: true, commands: [['deploy', ...appStack, '--yes']] },
-    {
-      stage: 'app-template_main',
-      yes: false,
-      commands: [
-        ['drift', '--repair', ...appStack],
-        ['dev', ...appStack],
-      ],
-    },
-    {
-      stage: 'app-template_main',
-      yes: true,
-      commands: [
-        ['drift', '--repair', ...appStack],
-        ['dev', ...appStack],
-      ],
-    },
-  ])('runs $stage, --yes $yes, as $commands', ({ stage, yes, commands }) => {
-    assert.deepStrictEqual(StageCommand.buildRun(stage, { yes }), commands)
+    { yes: false, commands: [['deploy', ...appStack]] },
+    { yes: true, commands: [['deploy', ...appStack, '--yes']] },
+  ])('deploys, --yes $yes, as $commands', ({ yes, commands }) => {
+    assert.deepStrictEqual(StageCommand.buildDeploy({ yes }), commands)
   })
 })
 

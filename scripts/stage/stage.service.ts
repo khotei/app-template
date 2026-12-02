@@ -13,8 +13,9 @@ import { treeStage } from '@app-template/kernel/config'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
-import { StageMissingError } from '#scripts/stage/stage.model'
+import { type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 import { StageCommand } from '#scripts/stage/stage-command'
+import { StagePolicy } from '#scripts/stage/stage-policy'
 
 type ProgramError = ChildExitError | PlatformError.PlatformError
 
@@ -29,11 +30,13 @@ export class StageService extends Context.Service<
     readonly resolve: (
       flag: Option.Option<string>,
     ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
-    /** Deploys a `deploy` stage, `yes` approving its plan, else repairs a `dev` one and watches it. */
-    readonly run: (
+    /** Repairs a tree's stage on floci, then deploys and watches it; refuses `prod` and `pr-<n>`. */
+    readonly dev: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
+    /** Deploys `prod` or `pr-<n>` to AWS, `yes` approving its plan; refuses a tree's stage. */
+    readonly deploy: (
       stage: string,
       options: { readonly yes: boolean },
-    ) => Effect.Effect<void, ProgramError>
+    ) => Effect.Effect<void, StageKindError | ProgramError>
     /** Destroys the stage's dev stack, then the e2e run's database. */
     readonly reset: (stage: string) => Effect.Effect<void, ProgramError>
     /**
@@ -62,9 +65,18 @@ export class StageService extends Context.Service<
     const runAll = (commands: ReadonlyArray<ReadonlyArray<string>>, stage: string) =>
       Effect.forEach(commands, (args) => alchemy.run(args, stage), { discard: true })
 
-    const run = Effect.fn('StageService.run')((stage: string, { yes }: { readonly yes: boolean }) =>
-      runAll(StageCommand.buildRun(stage, { yes }), stage),
-    )
+    const dev = Effect.fn('StageService.dev')(function* (stage: string) {
+      yield* StagePolicy.ensureKind(stage, 'dev')
+      yield* runAll(StageCommand.dev, stage)
+    })
+
+    const deploy = Effect.fn('StageService.deploy')(function* (
+      stage: string,
+      { yes }: { readonly yes: boolean },
+    ) {
+      yield* StagePolicy.ensureKind(stage, 'deploy')
+      yield* runAll(StageCommand.buildDeploy({ yes }), stage)
+    })
 
     const reset = Effect.fn('StageService.reset')((stage: string) =>
       runAll(StageCommand.reset, stage),
@@ -77,7 +89,7 @@ export class StageService extends Context.Service<
       })
     })
 
-    return { resolve, run, reset, testE2e }
+    return { resolve, dev, deploy, reset, testE2e }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

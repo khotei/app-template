@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove dev check doc-lint sh-lint link-check review-rules lint fmt \
+.PHONY: help setup reset worktree worktree-remove dev deploy check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -81,8 +81,13 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
-dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it
-	$(SCRIPTS) run $(STAGE_ARG)
+dev: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch it; prod and pr-<n> refused
+	$(SCRIPTS) dev $(STAGE_ARG)
+
+# Without YES Alchemy asks a terminal to approve the plan, and fails without one. YES counts only
+# on make's command line, as STAGE does: one exported in the shell would approve a deploy unasked.
+deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [YES=1, the plan approved]
+	$(SCRIPTS) deploy $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(YES),--yes))
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 

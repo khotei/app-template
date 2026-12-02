@@ -4,17 +4,17 @@ import { CliError, Command } from 'effect/cli'
 import type { ChildProcessSpawner } from 'effect/process'
 
 import { ChildExitError } from '#scripts/scripts-program.service'
-import { run } from '#scripts/stage/run.command'
-import { StageMissingError } from '#scripts/stage/stage.model'
+import { dev } from '#scripts/stage/dev.command'
+import { StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 import { StageService } from '#scripts/stage/stage.service'
 import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-/** Runs `run` with `argv` over the real services, each over the leaves a case provides. */
+/** Runs `dev` with `argv` over the real services, each over the leaves a case provides. */
 const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(run, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
+  Command.runWith(dev, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
 
-/** Runs `run` with `argv` in `tree`, spawning through `spawner`. */
+/** Runs `dev` with `argv` in `tree`, spawning through `spawner`. */
 const runIn = (
   spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
   argv: ReadonlyArray<string>,
@@ -25,8 +25,8 @@ const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stack = ['-c', 'runtime/app.stack.ts']
 const treeDotEnv = layerDotEnvTest('ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n')
 
-describe('run', () => {
-  it.effect('takes the flag over the .env and runs a tree stage as drift then dev', () =>
+describe('dev', () => {
+  it.effect('takes the flag over the .env and runs the stage as drift then dev', () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
@@ -52,41 +52,18 @@ describe('run', () => {
     }),
   )
 
-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])('deploys $stage', ({ stage }) =>
-    Effect.gen(function* () {
-      const spawner = yield* recordSpawner()
+  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
+    'refuses $stage, naming make deploy, and runs nothing',
+    ({ stage }) =>
+      Effect.gen(function* () {
+        const spawner = yield* recordSpawner()
 
-      yield* runIn(spawner, ['--stage', stage], NoDotEnvTest)
+        const error = yield* runIn(spawner, ['-s', stage], NoDotEnvTest).pipe(Effect.flip)
 
-      assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'deploy', ...stack, `--stage=${stage}`],
-      ])
-    }),
-  )
-
-  it.effect("approves a deploy's plan with --yes", () =>
-    Effect.gen(function* () {
-      const spawner = yield* recordSpawner()
-
-      yield* runIn(spawner, ['-s', 'prod', '--yes'], NoDotEnvTest)
-
-      assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'deploy', ...stack, '--yes', '--stage=prod'],
-      ])
-    }),
-  )
-
-  it.effect('passes --yes to neither drift nor dev', () =>
-    Effect.gen(function* () {
-      const spawner = yield* recordSpawner()
-
-      yield* runIn(spawner, ['--yes'], treeDotEnv)
-
-      assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_main'],
-        [...alchemy, 'dev', ...stack, '--stage=app-template_main'],
-      ])
-    }),
+        assert.instanceOf(error, StageKindError)
+        assert.include(CliError.getUserMessage(error), 'make deploy')
+        assert.deepStrictEqual(yield* spawner.calls, [])
+      }),
   )
 
   it.effect.each([
