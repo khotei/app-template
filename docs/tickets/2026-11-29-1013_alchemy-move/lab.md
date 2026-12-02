@@ -1261,3 +1261,6 @@ Settled by the owner on 2026-11-29, during L1:
 - The README's table and its picture still show `apps/api` and `apps/web` as host processes on
   :3000 and :3001; L6 rewrites both for the Lambdas — `README.md:66-80`,
   `.misc/readme/build.py:322-345` — open
+- Upstream draft: `AWS.Lambda.WebFunction` has no `precreate`, so the stack cannot also pass the
+  web's URL to the api as `CORS_ORIGIN` (a fresh stage refuses the cycle); with it, `*` goes —
+  `research/upstream/webfunction-precreate.md` — open
