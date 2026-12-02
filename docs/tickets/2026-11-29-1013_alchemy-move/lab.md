@@ -1508,9 +1508,9 @@ Settled by the owner on 2026-11-29, during L1:
   `kernel/aws/__tests__/testing/e2e/aws.test-layer.ts:20` — open
 - `deleteBucket` reads only the first 1,000 keys and aborts no open multipart upload; enough for
   today's test buckets — `packages/aws/__tests__/testing/e2e/bucket.test-util.ts:8` — open
-- `PgClientFromConfig`, `S3BucketFromConfig` and `QueueSenderFromConfig` have no reader left;
-  removing them takes out `kernel/postgres`, `databaseUrl` and rewrites architecture.md › Add a
-  store's client — `kernel/postgres/postgres.client.ts:7`, `kernel/aws/aws.client.ts:44,55` — open
+- `S3BucketFromConfig` has no reader left; removing it rewrites architecture.md › Add a store's
+  client. `PgClientFromConfig` stays: `runtime/dev/api.dev.ts` and `worker.dev.ts` read it since
+  L8.48 (`git grep PgClientFromConfig`) — `kernel/aws/aws.client.ts:57` — open
 - `make check` passes on a warm `tsc` cache that hides failures in projects it does not rebuild
   (L4.8's TS377035, the TS377034 of CI run 46429555016); a cold typecheck before the PR or in a
   hook would catch them — `Makefile:128` — open
