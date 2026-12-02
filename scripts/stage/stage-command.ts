@@ -11,18 +11,21 @@ const stacks = {
  * The repair first recreates what a floci restart lost, until a release carries Alchemy's PR 2822.
  */
 const runByKind = {
-  deploy: (yes) => [['deploy', ...stacks.app, ...(yes ? ['--yes'] : [])]],
+  deploy: ({ yes }) => [['deploy', ...stacks.app, ...(yes ? ['--yes'] : [])]],
   dev: () => [
     ['drift', '--repair', ...stacks.app],
     ['dev', ...stacks.app],
   ],
-} as const satisfies Record<StageKind, (yes: boolean) => ReadonlyArray<ReadonlyArray<string>>>
+} as const satisfies Record<
+  StageKind,
+  (options: { readonly yes: boolean }) => ReadonlyArray<ReadonlyArray<string>>
+>
 
 /** The Alchemy commands a script runs on a stage, in order, each its arguments but the stage. */
 export class StageCommand {
   /** `run`'s, by the stage's kind, `yes` approving a deploy's plan. */
-  static readonly buildRun = (stage: string, yes: boolean) =>
-    runByKind[AlchemyStage.buildKind(stage)](yes)
+  static readonly buildRun = (stage: string, options: { readonly yes: boolean }) =>
+    runByKind[AlchemyStage.buildKind(stage)](options)
 
   /** `reset`'s: the stage's dev stack, then the e2e run's database. */
   static readonly reset = [

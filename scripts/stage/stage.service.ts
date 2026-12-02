@@ -63,7 +63,7 @@ export class StageService extends Context.Service<
       Effect.forEach(commands, (args) => alchemy.run(args, stage), { discard: true })
 
     const run = Effect.fn('StageService.run')((stage: string, { yes }: { readonly yes: boolean }) =>
-      runAll(StageCommand.buildRun(stage, yes), stage),
+      runAll(StageCommand.buildRun(stage, { yes }), stage),
     )
 
     const reset = Effect.fn('StageService.reset')((stage: string) =>

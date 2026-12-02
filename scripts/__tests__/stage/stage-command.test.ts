@@ -26,6 +26,6 @@ describe('StageCommand.buildRun', () => {
       ],
     },
   ])('runs $stage, --yes $yes, as $commands', ({ stage, yes, commands }) => {
-    assert.deepStrictEqual(StageCommand.buildRun(stage, yes), commands)
+    assert.deepStrictEqual(StageCommand.buildRun(stage, { yes }), commands)
   })
 })
