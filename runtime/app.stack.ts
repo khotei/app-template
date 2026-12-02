@@ -7,14 +7,14 @@ import { ConfigProvider, Effect, Layer, Record } from 'effect'
 import { type QueueName, ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import ApiFunction from '#runtime/api.function'
-import { Database } from '#runtime/database.resource'
-import { Queues } from '#runtime/queue.resource'
-import { Attachments } from '#runtime/s3.resource'
-import WebFunction from '#runtime/web.function'
-import ChatInitializedWorker from '#runtime/worker/chat-initialized.function'
-import MessageRetriedWorker from '#runtime/worker/message-retried.function'
-import UserMessageCreatedWorker from '#runtime/worker/user-message-created.function'
+import ApiFunction from '#runtime/functions/api.function'
+import WebFunction from '#runtime/functions/web.function'
+import ChatInitializedWorker from '#runtime/functions/worker/chat-initialized.function'
+import MessageRetriedWorker from '#runtime/functions/worker/message-retried.function'
+import UserMessageCreatedWorker from '#runtime/functions/worker/user-message-created.function'
+import { Database } from '#runtime/resources/database.resource'
+import { Queues } from '#runtime/resources/queue.resource'
+import { Attachments } from '#runtime/resources/s3.resource'
 
 /**
  * The apps' settings, which an init binds to its Lambda. They win over the CLI's own environment,

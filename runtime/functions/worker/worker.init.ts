@@ -8,8 +8,8 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import type { QueueWorker } from '@app-template/packages/aws/queue'
 import { WorkerApp, WorkerAssistant, type WorkerServices } from '@app-template/worker'
 
-import { databaseCaEnv, PgClientPerInvocation } from '#runtime/database.resource'
-import { Queues } from '#runtime/queue.resource'
+import { databaseCaEnv, PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { Queues } from '#runtime/resources/queue.resource'
 
 /**
  * A worker Lambda's limits: an invocation is interrupted at `timeout`, and a failed reply's tail

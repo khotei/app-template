@@ -193,9 +193,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | use case: an order over modules, or the owner's `askChat` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `askChat`, over `ChatService`, `AskChatService` and `ChatQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | worker handler: each job's or event's handling ended in one tail, what it skips and logs, run by its queue's `QueueWorker` | `apps/worker/chat/chat.handler.ts` | `replyToMessage` and `titleChat`, spanned `ChatHandler.<work>` |
-| the stack's resources and the app contracts' layers over Alchemy's bindings, which grant the process what it calls, a file per concern, and its composition root, `make dev`'s, the one file the CLI loads | `runtime/queue.resource.ts`, `runtime/s3.resource.ts`, `runtime/database.resource.ts`; `runtime/app.stack.ts` | `Queues`, each queue of the inventory with its dead-letter queue, and `ChatQueuesFromBindings`, each of `ChatQueues` over an `SQS.SendMessage` binding to its queue; `Attachments`; `Database`, with `layerPgClientFromBindings`, a pool per environment over `RDS.Connect`, sized by its runtime, and `PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`, a pool per invocation; the stack `app-template`, the resources, the api and the web, with `WorkerFunctions`, each queue's Lambda by its name, and `AppConfig`, the apps' settings |
-| a Lambda, its class the file's default export and the file its entry, with its init, which provides its stores and clients to what the app exports, and its limits | `runtime/api.function.ts`, `runtime/web.function.ts`, `runtime/worker/<queue>.function.ts` | `ApiFunction`, a `Lambda.WebFunction` over its routes; `WebFunction`, one over the web's routes and the client bundle its build plugin builds into the Lambda, the api's URL in its environment, which the stack binds; `<Event>Worker`, the class `createWorkerFunction` builds of its queue's `QueueWorker` |
-| the class the worker's Lambdas share, as a factory, with their init and limits | `runtime/worker/worker.init.ts` | `createWorkerFunction`, a queue worker's `Lambda.Function`, its id `<queue>-worker` and its init built from the one `QueueWorker` |
+| the stack's resources and the app contracts' layers over Alchemy's bindings, which grant the process what it calls, a file per concern, and its composition root, `make dev`'s, the one file the CLI loads | `runtime/resources/queue.resource.ts`, `runtime/resources/s3.resource.ts`, `runtime/resources/database.resource.ts`; `runtime/app.stack.ts` | `Queues`, each queue of the inventory with its dead-letter queue, and `ChatQueuesFromBindings`, each of `ChatQueues` over an `SQS.SendMessage` binding to its queue; `Attachments`; `Database`, with `layerPgClientFromBindings`, a pool per environment over `RDS.Connect`, sized by its runtime, and `PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`, a pool per invocation; the stack `app-template`, the resources, the api and the web, with `WorkerFunctions`, each queue's Lambda by its name, and `AppConfig`, the apps' settings |
+| a Lambda, its class the file's default export and the file its entry, with its init, which provides its stores and clients to what the app exports, and its limits | `runtime/functions/api.function.ts`, `runtime/functions/web.function.ts`, `runtime/functions/worker/<queue>.function.ts` | `ApiFunction`, a `Lambda.WebFunction` over its routes; `WebFunction`, one over the web's routes and the client bundle its build plugin builds into the Lambda, the api's URL in its environment, which the stack binds; `<Event>Worker`, the class `createWorkerFunction` builds of its queue's `QueueWorker` |
+| the class the worker's Lambdas share, as a factory, with their init and limits | `runtime/functions/worker/worker.init.ts` | `createWorkerFunction`, a queue worker's `Lambda.Function`, its id `<queue>-worker` and its init built from the one `QueueWorker` |
 | a stage's kind, which the stack's state store and the scripts' `run` read | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage |
 | the scripts' CLI: its root, and a file per subcommand with its flags and handler | `scripts/main.ts`; `scripts/run.command.ts` | the root command `scripts`; `run`, which runs a stage: Alchemy's deploy for a `deploy` stage, its repair then its dev for a `dev` one |
 | a step the scripts' commands compose | `scripts/scripts-stage.ts`, `scripts/scripts-foreground.ts`, `scripts/scripts-alchemy.ts` | `resolveStage`, the flag's stage or the tree's `.env`'s, checked as Alchemy checks a name; `runInForeground`, a program in the foreground, its exit code the script's; `runAlchemy`, one command of Alchemy's CLI through it |
@@ -343,7 +343,7 @@ kernel from config for the e2e, the Lambda's init provides it. Decision: [Client
 make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } })
 // kernel/aws/aws.client.ts: the boundary builds it from config
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
-// runtime/<concern>.resource.ts, beside the bucket: the client to add, over its bindings
+// runtime/resources/<concern>.resource.ts, beside the bucket: the client to add, over its bindings
 export const S3BucketFromBindings: Layer.Layer<S3Bucket>
 // what the init of a Lambda that serves files adds: the repository it reads, over the client
 Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBindings))
@@ -356,9 +356,10 @@ Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBinding
 3. **The kernel** reads the settings from the `Config` values of `kernel/config` and builds
    `<Client>FromConfig` in its part (`kernel/<store>/<store>.client.ts`); a resource's name comes
    from the inventory in `kernel/aws/resources`.
-4. **Each Lambda's init** (`runtime/<name>.function.ts`, or `<name>.init.ts` when Lambdas share
-   it) provides it, built from the bindings in `runtime/<concern>.resource.ts`; a missing one is
-   a type error in the init's requirements.
+4. **Each Lambda's init** (`runtime/functions/<name>.function.ts`, or `<name>.init.ts` when
+   Lambdas share it) provides it, built from the bindings in
+   `runtime/resources/<concern>.resource.ts`; a missing one is a type error in the init's
+   requirements.
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
    do; `runtime/` declares the store on the stack ([aws.md](aws.md)).

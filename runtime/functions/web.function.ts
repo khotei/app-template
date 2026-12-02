@@ -15,7 +15,7 @@ type BundlePlugin = Extract<
 /** The module the web Lambda's bundle imports the client bundle from; no file holds it. */
 const clientBundleModule = 'virtual:web-client-bundle'
 
-const clientEntry = fileURLToPath(new URL('../apps/web/app/main.ts', import.meta.url))
+const clientEntry = fileURLToPath(new URL('../../apps/web/app/main.ts', import.meta.url))
 
 /**
  * Builds the browser's bundle of the web's client while the deploy bundles the web Lambda, as

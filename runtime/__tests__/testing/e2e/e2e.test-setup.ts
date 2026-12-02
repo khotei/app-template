@@ -12,8 +12,8 @@ import type {} from '@app-template/packages/aws/testing/e2e'
 import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
-import { databaseName } from '#runtime/database.resource'
 import E2eStack, { e2eMasterUser } from '#runtime/e2e.stack'
+import { databaseName } from '#runtime/resources/database.resource'
 
 /** The master user's URL of a database on the cluster; floci serves its Postgres over TLS. */
 function buildDatabaseUrl(address: string, port: number, database: string) {

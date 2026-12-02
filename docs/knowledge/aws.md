@@ -20,21 +20,21 @@ The cluster sits in a public VPC without NAT and opens 5432 to any address, as t
 outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
 runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
-(`runtime/database.resource.ts`). The worker runs in floci as a Lambda per queue
-(`runtime/worker/<queue>.function.ts`), which floci starts in a container on the
+(`runtime/resources/database.resource.ts`). The worker runs in floci as a Lambda per queue
+(`runtime/functions/worker/<queue>.function.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
-api runs in floci as a Lambda `WebFunction` (`runtime/api.function.ts`) on its own URL, the
-stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci runs it
-on the Node of its own container, which holds no AWS SDK, so the api's bundle must import none
-(`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and `kernel/`).
-The web runs in floci as a Lambda `WebFunction` too (`runtime/web.function.ts`), the stack's output
-`webUrl`: it renders the page, which names the api's URL, and serves the client's bundle, built
-into its own bundle at deploy. The stack binds the api's URL into the web's environment as
-`API_URL` (`web.bind`), so the web's file imports nothing of the api and its bundle holds none of
-the api's code. The browser calls the api on that URL, which allows the page's origin by CORS
-(`CORS_ORIGIN`, `*` on floci): a setting, not the web's URL, as Alchemy refuses the cycle of the
-two URLs on a deploy that creates or replaces both, as a fresh stage does, a `WebFunction` having
-no `precreate`.
+api runs in floci as a Lambda `WebFunction` (`runtime/functions/api.function.ts`) on its own
+URL, the stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci
+runs it on the Node of its own container, which holds no AWS SDK, so the api's bundle must import
+none (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and
+`kernel/`). The web runs in floci as a Lambda `WebFunction` too
+(`runtime/functions/web.function.ts`), the stack's output `webUrl`: it renders the page, which
+names the api's URL, and serves the client's bundle, built into its own bundle at deploy. The
+stack binds the api's URL into the web's environment as `API_URL` (`web.bind`), so the web's file
+imports nothing of the api and its bundle holds none of the api's code. The browser calls the api on
+that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci): a setting, not the
+web's URL, as Alchemy refuses the cycle of the two URLs on a deploy that creates or replaces both,
+as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
@@ -82,9 +82,9 @@ test holds its own set.
 | a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
 | a queue | `maxReceiveCount`, `visibilityTimeoutSeconds` | its dead-letter queue first, named by `ResourceName.buildDeadLetter` from the physical name (`app-template-<stage>-<name>-dlq`), then the queue with a `RedrivePolicy` to it. A queue definition in a module's `infrastructure/` reads its `name` from here, so the two cannot disagree. |
 
-`make dev` declares the inventory on the stack (`runtime/queue.resource.ts`,
-`runtime/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create each
-test's stage with `provision(resources, stage)` from the e2e support of
+`make dev` declares the inventory on the stack (`runtime/resources/queue.resource.ts`,
+`runtime/resources/s3.resource.ts`), each queue with its dead-letter queue; the e2e tests create
+each test's stage with `provision(resources, stage)` from the e2e support of
 `kernel/aws`, in milliseconds and on floci: the provisioner names each resource by
 `ResourceName.build`. It creates the buckets and the queues, without the lifecycle rules
 (none would run in a test's life), and is idempotent: `CreateBucket` on a bucket the account holds and
@@ -141,16 +141,16 @@ gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`)
 queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`).
 
 - **SQS invokes the worker.** Each queue has its Lambda (`createWorkerFunction` in
-  `runtime/worker/worker.init.ts`), whose init builds the worker's services once per environment and
-  subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`) through an event
-  source mapping of one message per invocation (`SQS.consumeQueueMessages`, `batchSize: 1`), as a
-  timeout retries the whole batch; SQS deletes the message once the invocation succeeds. One Lambda
-  per queue, as one consuming several hands every batch to its first listener. A Lambda's id and
-  init come from one worker, the id its queue with `-worker`, so a queue of the inventory with no
-  Lambda, or with another queue's, fails typecheck (the stack's `WorkerFunctions`). The Lambda opens
-  a database pool per invocation, so a frozen environment keeps no socket. The e2e feeds the same
-  workers by a loop of its own, `WorkerTest`, which receives 1 s at a time and deletes as the event
-  source does.
+  `runtime/functions/worker/worker.init.ts`), whose init builds the worker's services once per
+  environment and subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`)
+  through an event source mapping of one message per invocation (`SQS.consumeQueueMessages`,
+  `batchSize: 1`), as a timeout retries the whole batch; SQS deletes the message once the
+  invocation succeeds. One Lambda per queue, as one consuming several hands every batch to its first
+  listener. A Lambda's id and init come from one worker, the id its queue with `-worker`, so a queue
+  of the inventory with no Lambda, or with another queue's, fails typecheck (the stack's
+  `WorkerFunctions`). The Lambda opens a database pool per invocation, so a frozen environment keeps
+  no socket. The e2e feeds the same workers by a loop of its own, `WorkerTest`, which receives 1 s
+  at a time and deletes as the event source does.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
