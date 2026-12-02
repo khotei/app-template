@@ -959,7 +959,8 @@ A-against-B report of 2026-12-02 (`scratchpad/apps-as-functions/review.md`, not 
   resources and the layers over their bindings in one `<concern>.resource.ts`; the stacks
   `app.stack.ts` and `e2e.stack.ts`, which `scripts` names with `-c`. `naming.md` gains
   `.function`, `.init`, `.stack`; `.runtime` and `deployment/`'s `.layer` go.
-- [N:ai] Open: whether `web-client-bundle.d.ts` can go; a research runs (2026-12-02).
+- [N:ai] Open: whether `web-client-bundle.d.ts` can go; a research runs (2026-12-02). Answered:
+  it goes, L8 piece 3 (L8.13) types the bundle by the real module `web-client-bundle.ts`.
 - [N:ai] Piece 1 (L7.2): `make check` green; `make dev` on this tree's stage planned "5 to
   update, 1 binding changes", no replace, and `/health` answered `{"status":"ok"}`;
   `make test-e2e` passed 86 of 86; a probe import across the guard each way failed lint with its
