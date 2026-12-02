@@ -1,11 +1,13 @@
-import { Effect, Schema, String as Str } from 'effect'
+import { Array as Arr, Effect, Option, Schema, String as Str } from 'effect'
 
 import {
   FlociImageMismatchError,
   StageInvalidError,
   StageName,
+  WorktreeCurrentError,
   WorktreeDirtyError,
   WorktreeMainError,
+  WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 import { WorktreeState } from '#scripts/worktree/worktree-state'
 
@@ -28,6 +30,22 @@ export class WorktreePolicy {
     if (!WorktreeState.isLinked(dirs)) return yield* new WorktreeMainError({ dir: tree })
     const [, commonDir = ''] = dirs
     return commonDir
+  })
+
+  /** The command runs outside `tree`: `here`, the tree it runs in, is another one. */
+  static readonly ensureOutside = Effect.fnUntraced(function* (tree: string, here: string) {
+    if (here === tree) return yield* new WorktreeCurrentError({ dir: tree })
+  })
+
+  /** `tree` holds no other worktree: no path of `worktrees`, git's list, lies under it. */
+  static readonly ensureHoldsNone = Effect.fnUntraced(function* (
+    tree: string,
+    worktrees: ReadonlyArray<string>,
+  ) {
+    const held = Arr.findFirst(worktrees, Str.startsWith(`${tree}/`))
+    if (Option.isSome(held)) {
+      return yield* new WorktreeNestedError({ dir: tree, worktree: held.value })
+    }
   })
 
   /** `tree` holds no uncommitted work: its `git status --porcelain` printed nothing. */

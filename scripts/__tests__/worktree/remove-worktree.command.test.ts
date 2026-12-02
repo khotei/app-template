@@ -24,7 +24,8 @@ const dockerInspect = 'docker inspect --format {{.Config.Image}} alchemy-floci'
 /**
  * Two linked worktrees, `a` and `b`, in a folder of the real file system, each beside the symlink
  * naming it, `a` with Alchemy installed; and what git and docker print about them, `a` clean on
- * its branch `wt/a` and floci running on the image its Alchemy pins.
+ * its branch `wt/a`, floci running on the image its Alchemy pins, and the command run from the
+ * main tree.
  */
 const makeWorktrees = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
@@ -48,6 +49,7 @@ const makeWorktrees = Effect.gen(function* () {
     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
     [`git -C ${a} status --porcelain`]: '',
     [`git -C ${a} branch --show-current`]: 'wt/a\n',
+    'git rev-parse --show-toplevel': '/repo\n',
     [dockerInspect]: `${image}\n`,
   }
   return { folder, a, stdout }
@@ -99,6 +101,18 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
       refusal: 'a tree whose floci image differs from the running one',
       printed: () => ({ [dockerInspect]: 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm\n' }),
       tag: 'FlociImageMismatchError',
+    },
+    {
+      refusal: 'the tree it runs in',
+      printed: (a: string) => ({ 'git rev-parse --show-toplevel': `${a}\n` }),
+      tag: 'WorktreeCurrentError',
+    },
+    {
+      refusal: 'a tree that holds another worktree',
+      printed: (a: string) => ({
+        'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${a}/.claude/worktrees/c\nbranch refs/heads/wt/c\n`,
+      }),
+      tag: 'WorktreeNestedError',
     },
   ])('refuses $refusal before its reset, given --yes', ({ printed, tag }) =>
     Effect.gen(function* () {

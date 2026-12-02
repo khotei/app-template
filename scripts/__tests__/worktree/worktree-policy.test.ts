@@ -4,8 +4,10 @@ import { Effect } from 'effect'
 import {
   FlociImageMismatchError,
   StageInvalidError,
+  WorktreeCurrentError,
   WorktreeDirtyError,
   WorktreeMainError,
+  WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 
@@ -61,6 +63,38 @@ describe('WorktreePolicy', () => {
 
       assert.instanceOf(error, WorktreeDirtyError)
       assert.strictEqual(error.dir, '/trees/a')
+    }),
+  )
+
+  it.effect('passes a tree the command runs outside', () =>
+    WorktreePolicy.ensureOutside('/trees/a', '/repo'),
+  )
+
+  it.effect('refuses the tree the command runs in', () =>
+    Effect.gen(function* () {
+      const error = yield* WorktreePolicy.ensureOutside('/trees/a', '/trees/a').pipe(Effect.flip)
+
+      assert.instanceOf(error, WorktreeCurrentError)
+      assert.strictEqual(error.dir, '/trees/a')
+    }),
+  )
+
+  it.effect('passes a tree that holds no other worktree, beside one sharing its prefix', () =>
+    WorktreePolicy.ensureHoldsNone('/trees/a', ['/trees/a', '/trees/ab']),
+  )
+
+  it.effect('refuses a tree that holds another worktree', () =>
+    Effect.gen(function* () {
+      const error = yield* WorktreePolicy.ensureHoldsNone('/trees/a', [
+        '/trees/a',
+        '/trees/a/.claude/worktrees/c',
+      ]).pipe(Effect.flip)
+
+      assert.instanceOf(error, WorktreeNestedError)
+      assert.deepStrictEqual(
+        { dir: error.dir, worktree: error.worktree },
+        { dir: '/trees/a', worktree: '/trees/a/.claude/worktrees/c' },
+      )
     }),
   )
 

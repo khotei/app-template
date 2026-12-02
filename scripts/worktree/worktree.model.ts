@@ -36,6 +36,23 @@ export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
   }
 }
 
+export class WorktreeCurrentError extends Data.TaggedError('WorktreeCurrentError')<{
+  readonly dir: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.dir} is the tree this command runs in, which its removal would take from under it: run it from another tree.`
+  }
+}
+
+export class WorktreeNestedError extends Data.TaggedError('WorktreeNestedError')<{
+  readonly dir: string
+  readonly worktree: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.dir} holds the worktree ${this.worktree}, which its removal would take with it: remove that one first.`
+  }
+}
+
 export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
   readonly dir: string
 }> {

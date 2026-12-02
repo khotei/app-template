@@ -190,7 +190,8 @@ deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on
 line confirms without asking, as an agent or CI must (one from the shell's environment does not),
 and without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and
 without one the command fails instead. Before the reset it refuses a tree `git worktree remove`
-would keep (the main tree, uncommitted work), stops where git fails, and refuses a worktree whose
+would keep (the main tree, uncommitted work), the tree it runs in and a tree that holds another
+worktree, which the removal would take with it, stops where git fails, and refuses a worktree whose
 floci image, its installed Alchemy's default, differs from the running `alchemy-floci`'s, as its
 reset would recreate the shared container and empty every tree's stage; a worktree with no
 Alchemy installed has no image to compare.

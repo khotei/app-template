@@ -15,10 +15,12 @@ import {
   type FlociImageMismatchError,
   type StageInvalidError,
   Worktree,
+  type WorktreeCurrentError,
   type WorktreeDirtyError,
   WorktreeEnvMissingError,
   type WorktreeMainError,
   WorktreeNameTakenError,
+  type WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
@@ -60,14 +62,19 @@ export class WorktreeService extends Context.Service<
       | ProgramError
     >
     /**
-     * The linked worktree at `dir`, a removal may take: clean, and its reset recreating no floci
-     * of another image.
+     * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
+     * no other worktree, clean, and its reset recreating no floci of another image.
      */
     readonly getRemovable: (
       dir: string,
     ) => Effect.Effect<
       Worktree,
-      WorktreeMainError | WorktreeDirtyError | FlociImageMismatchError | ProgramError
+      | WorktreeMainError
+      | WorktreeCurrentError
+      | WorktreeNestedError
+      | WorktreeDirtyError
+      | FlociImageMismatchError
+      | ProgramError
     >
     /** Destroys the worktree's stage, removes it and the symlinks naming it; its branch stays. */
     readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
@@ -143,6 +150,9 @@ export class WorktreeService extends Context.Service<
       const tree = yield* fs.realPath(dir)
 
       yield* getMain(tree)
+      const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+      yield* WorktreePolicy.ensureOutside(tree, here)
+      yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
       const status = yield* readGit(tree, 'status', '--porcelain')
       yield* WorktreePolicy.ensureClean(tree, status)
 
