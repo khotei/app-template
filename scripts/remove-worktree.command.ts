@@ -10,21 +10,13 @@ import {
   Path,
   Predicate,
   String as Str,
-  Stream,
 } from 'effect'
 import { CliError, Command, Flag, Prompt } from 'effect/cli'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
 import { confirmOrFail, yes } from '#scripts/scripts-confirm'
-import { ChildExitError, isSuccess, runInForeground } from '#scripts/scripts-foreground'
-
-export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
-  readonly dir: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.dir} is the main tree, which git worktree remove keeps.`
-  }
-}
+import { runInForeground } from '#scripts/scripts-foreground'
+import { mainTreeOf, readGit } from '#scripts/scripts-git'
 
 export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
   readonly dir: string
@@ -50,23 +42,6 @@ const output = Effect.fnUntraced(function* (command: string, args: ReadonlyArray
   const printed = yield* spawner.string(ChildProcess.make(command, args))
   return Str.trim(printed)
 })
-
-/**
- * What git prints on its stdout, trimmed; its stderr reaches ours, and a non-zero exit fails with
- * its code, where a shell's `set -e` stops: an empty stdout would pass every refusal.
- */
-const readGit = Effect.fnUntraced(function* (args: ReadonlyArray<string>) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const child = yield* spawner.spawn(ChildProcess.make('git', args, { stderr: 'inherit' }))
-  const [printed] = yield* Effect.all(
-    [
-      Stream.mkString(Stream.decodeText(child.stdout)),
-      child.exitCode.pipe(Effect.filterOrFail(isSuccess, (code) => new ChildExitError({ code }))),
-    ],
-    { concurrency: 'unbounded' },
-  )
-  return Str.trim(printed)
-}, Effect.scoped)
 
 /**
  * A tree's floci image, as its installed Alchemy pins it; no stack of ours pins another. A tree
@@ -96,8 +71,6 @@ const dir = Flag.String('dir').pipe(
   Flag.withFallbackPrompt(pickWorktree),
 )
 
-const isLinkedWorktree = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
-
 export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (flags) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
@@ -106,10 +79,7 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
     const tree = yield* fs.realPath(flags.dir)
     const git = (...args: ReadonlyArray<string>) => readGit(['-C', tree, ...args])
 
-    yield* git('rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir').pipe(
-      Effect.map(Str.split('\n')),
-      Effect.filterOrFail(isLinkedWorktree, () => new WorktreeMainError({ dir: tree })),
-    )
+    yield* mainTreeOf(tree)
     yield* git('status', '--porcelain').pipe(
       Effect.filterOrFail(Str.isEmpty, () => new WorktreeDirtyError({ dir: tree })),
     )
