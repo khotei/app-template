@@ -50,7 +50,9 @@ and settings its environment holds, never a binding:
 - the web serves its page on `PORT`, naming `API_URL`, and its client, which `packages/bundle`
   builds again on each save under `apps/web`, a failed build logged and the last good one served,
   with a script that reloads the page on each build, through the Server-Sent Events of `/reload`,
-  and once those events come back after the process restarted.
+  and once those events come back after the process restarted. The page's server render stays
+  the code the process started with: after a save of a component, `/` sends the old markup and
+  `/client.js` the new code, which hydrates it, until the process restarts.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs
