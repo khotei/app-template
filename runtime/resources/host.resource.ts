@@ -101,7 +101,8 @@ export const HostApps = Effect.gen(function* () {
   })
   const webPort = base + portOffset.web
   const web = yield* Command.Dev('web-host', {
-    command: `bun --bun vite --port ${webPort}`,
+    // On every address as the api is, and on this port or none, the one `url` names.
+    command: `bun --bun vite --port ${webPort} --strictPort --host`,
     cwd: webRoot,
     port: webPort,
     env: { API_URL: api.url },
