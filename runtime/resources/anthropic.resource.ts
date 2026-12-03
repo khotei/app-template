@@ -36,7 +36,7 @@ export const AnthropicApiKeyFromSecret = Layer.unwrap(
 
     const apiKey = globalThis.__ALCHEMY_RUNTIME__
       ? yield* getSecretValue().pipe(
-          Effect.map(({ SecretString = '' }) =>
+          Effect.map(({ SecretString }) =>
             Redacted.isRedacted(SecretString) ? Redacted.value(SecretString) : SecretString,
           ),
           Effect.orDie,
@@ -44,7 +44,8 @@ export const AnthropicApiKeyFromSecret = Layer.unwrap(
           Effect.provide(RuntimeContext.phantom),
         )
       : ''
-    // An empty string kept as a value, as a missing one would fall through to the config hook.
+    // An empty string kept as a value, as a missing one falls through to the config hook: at the
+    // deploy it would bind the key; in a Lambda, a secret with no value fails the init on it.
     const keyProvider = ConfigProvider.fromUnknown(
       { ANTHROPIC_API_KEY: apiKey },
       { preserveEmptyStrings: true },
