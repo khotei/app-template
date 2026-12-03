@@ -1620,6 +1620,21 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   three-line composition. Option B: leave it to the preview's runs. Without A the system loses
   nothing it does today; a regression shows only on a `make preview`. Recommendation: B until
   the routing grows a branch (a cache header, a method filter). Leave it then?
+- [N:ai] Owner, 2026-12-03, after two researches (Alchemy's own pattern: `sqs.mdx:61-67`,
+  `layers.mdx:14-18`, `examples/aws-lambda/src/JobStorage.ts:25-51`, the smoke test's api and
+  worker over one queue, `integration-tests/test/AWS/Smoke/fixtures/serverless-resources.ts`):
+  "Yes, allow it" — Alchemy in the apps and modules. A queue is declared once, `AWS.SQS.Queue`
+  beside its event's Schema in a module both the api and the worker import; the cloud layers
+  that fill the apps' requirements from bindings sit beside the apps; our SQS factories in
+  `packages/aws/queue` and `kernel/aws` go, and "One kernel", "Clients from the context" and
+  `architecture.md` › what may import what are rewritten. Ours stays: the event's Schema and the
+  handler per event (Alchemy's body is a string, its handler takes the batch), `kernel/data`,
+  `packages/db`, the config. `make dev` stays on host processes (measured today: a save ready in
+  0.3 s under host, 7.6-8.4 s under `make preview`'s Lambdas in floci), filled under host by
+  small layers over the Alchemy resource's address in `runtime/host/`. Also, a loss of stored
+  data never deferred: `QueueWorker` acknowledges every record whatever its handler did
+  (`packages/aws/queue/queue-worker.ts:25-28,50-60`), so a failed event is neither retried nor
+  dead-lettered; it returns `batchItemFailures` first, as its own piece.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
