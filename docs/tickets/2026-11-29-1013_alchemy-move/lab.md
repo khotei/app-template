@@ -1328,6 +1328,15 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   as they are Lambdas; `buildCommand`, `portOffset`, `flociClientEnv`, which name no side;
   prose such as "the apps as `bun --watch` processes" or "as Lambdas", which says what a side
   runs today; dated Notes, which stay as written.
+- [N:ai] Owner, 2026-12-03: under `make dev` the web itself rebuilds and reloads its client on a
+  save, through Effect 4.2.0's Vite plugin `effect/ui/html/HtmlServerVite`; the cloud keeps the
+  Lambda's build. Files: add `apps/web/vite.config.ts`, `apps/web/index.html`, the plugin's server
+  entry in `apps/web/server/`, a `PageDocument` service there (the document the page is filled
+  into: Vite's `index.html` under `make dev`, the template that loads `/client.js` in the Lambda)
+  and `vite` in the `tools` catalog as the web's devDependency; change `apps/web/layer.ts`,
+  `apps/web/app/web-page.ts`, their test, `runtime/resources/host.resource.ts` (the web's
+  `Command.Dev` runs `vite` in `apps/web`); delete `runtime/host/web.host.ts` and
+  `packages/bundle/` with its export, tests and docs.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated

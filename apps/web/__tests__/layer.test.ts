@@ -1,14 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
 import { ConfigProvider, Effect, Layer, Ref } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+import { HtmlServer } from 'effect/ui/html'
 
-import { WebApp } from '#web/layer'
+import { PageRoute, WebApp } from '#web/layer'
 import { ClientBundle } from '#web/server/client-bundle'
+import { PageDocument } from '#web/server/page-document'
 
-/** The web's handler over `code` as its client bundle: one app for every request it answers. */
-const serve = (code: Effect.Effect<string>) =>
-  WebApp.pipe(
-    Layer.provide(Layer.succeed(ClientBundle, { code })),
+/** `routes`' handler: one app for every request it answers. */
+const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
+  routes.pipe(
     HttpRouter.toHttpEffect,
     Effect.map(
       (app) => (request: Request) =>
@@ -22,15 +23,22 @@ const serve = (code: Effect.Effect<string>) =>
     ),
   )
 
+/** The web's handler over `code` as its client bundle. */
+const serve = (code: Effect.Effect<string>) =>
+  serveRoutes(WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, { code }))))
+
+const apiUrlConfig = ConfigProvider.layer(
+  ConfigProvider.fromUnknown({ API_URL: 'https://api.test/?stage=a&b' }),
+)
+
 /** The web's answer to `request`, its page naming `API_URL` as the api's address. */
 const respond = (request: Request) =>
   serve(Effect.succeed('console.log("hydrated")')).pipe(
     Effect.flatMap((answer) => answer(request)),
     Effect.scoped,
-    Effect.provide(
-      ConfigProvider.layer(ConfigProvider.fromUnknown({ API_URL: 'https://api.test/?stage=a&b' })),
-    ),
+    Effect.provide(apiUrlConfig),
   )
+
 describe('WebApp', () => {
   it.effect('renders the health panel as checking, with the script that hydrates it', () =>
     Effect.gen(function* () {
@@ -78,5 +86,34 @@ describe('WebApp', () => {
       assert.strictEqual(yield* Effect.promise(() => first.text()), 'console.log("one")')
       assert.strictEqual(yield* Effect.promise(() => second.text()), 'console.log("two")')
     }).pipe(Effect.scoped),
+  )
+})
+
+describe('PageRoute', () => {
+  it.effect('fills the page into the document its root gives, naming the api', () =>
+    Effect.gen(function* () {
+      const template =
+        '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
+      const answer = yield* serveRoutes(
+        PageRoute.pipe(
+          Layer.provide(
+            Layer.succeed(PageDocument, {
+              fill: (rendered) => HtmlServer.document(template, rendered),
+            }),
+          ),
+        ),
+      )
+
+      const response = yield* answer(new Request('http://web.test/'))
+      const html = yield* Effect.promise(() => response.text())
+
+      assert.strictEqual(response.status, 200)
+      assert.include(
+        html,
+        '<head><meta name="api-url" content="https://api.test/?stage=a&#38;b" /></head>',
+      )
+      assert.match(html, /<main id="root">.*<p class="health">API status: checking…<\/p>.*<\/main>/)
+      assert.match(html, /<script type="application\/json" id="state">\{.*\}<\/script><\/body>/)
+    }).pipe(Effect.scoped, Effect.provide(apiUrlConfig)),
   )
 })
