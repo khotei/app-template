@@ -997,8 +997,8 @@ no app.
   `apps/worker` (their `layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; an app run as a process of its own
-  (`runtime/dev/`) takes `kernel/postgres`'s client, built from its environment, where a Lambda
-  takes Alchemy's binding, so the plugin admits `/postgres` under `runtime/dev/` alone. The
+  (`runtime/host/`) takes `kernel/postgres`'s client, built from its environment, where a Lambda
+  takes Alchemy's binding, so the plugin admits `/postgres` under `runtime/host/` alone. The
   plugin admits those entries alone, never an app's or a module's subpath (a contract, a
   `/testing`), the API contract or the use cases, and the apps never import `runtime`. Rejected:
   a module's services re-exported by an app's entry for `runtime`, so it would import no module:
@@ -1343,7 +1343,7 @@ The data layer takes its clients from the context: `Db` needs `PgClient` and `Fi
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
 Lambda's init in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
 `ChatQueuesFromBindings`) and provides those its repositories need (none provides `S3Bucket`
-while no module stores files); a process's entry in `runtime/dev/` builds them from its
+while no module stores files); a process's entry in `runtime/host/` builds them from its
 environment (`PgClientFromConfig`, `StageQueueSender.layerUrl`). The e2e provides a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, and, over `AwsTest`'s stage, the
 kernel's `StageQueueSender.layer` over each of `ChatQueues` and `S3BucketOfStage`, which build

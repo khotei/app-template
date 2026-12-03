@@ -48,10 +48,10 @@ as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
-Under `make dev` each app runs as a process of its own, its entry `runtime/dev/<app>.dev.ts`
+Under `make dev` each app runs as a process of its own, its entry `runtime/host/<app>.host.ts`
 under `bun --watch`, which starts it again on a save of any file it imports, over the leaves and
 settings its environment holds, never a binding. The stack starts each as Alchemy's `Command.Dev`
-(`runtime/resources/process.resource.ts`) and hands it, as variables, the queues' URLs, the
+(`runtime/resources/host.resource.ts`) and hands it, as variables, the queues' URLs, the
 database's URL with the master user's password (its secret, read from floci when the stack
 plans), floci's address, region and CA, the settings the app's Lambda gets, and the api's and the
 web's `PORT`, the tree's port base and the next port
@@ -80,7 +80,7 @@ change.
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs
 (`.alchemy/state/<stack>/<stage>/__stack_output__.json`) and its database's secret:
-`bun --env-file=<file> runtime/dev/<app>.dev.ts`, with `NODE_EXTRA_CA_CERTS` in the shell's own
+`bun --env-file=<file> runtime/host/<app>.host.ts`, with `NODE_EXTRA_CA_CERTS` in the shell's own
 environment, as Bun reads it before the file.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
@@ -201,7 +201,7 @@ holds as `<QUEUE>_QUEUE_URL` (`StageQueueSender.layerUrl`, `queueUrl` of `kernel
   invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
   process feeds a worker by `QueueReceiver.poll` (`packages/aws/queue`), the queue given by URL,
   which receives 1 s at a time and deletes as the event source does; the e2e's `WorkerTest` runs
-  it on each queue of the test's stage, and `runtime/dev/worker.dev.ts` on each queue at its URL
+  it on each queue of the test's stage, and `runtime/host/worker.host.ts` on each queue at its URL
   (`StageQueueReceiver.pollUrl`).
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which

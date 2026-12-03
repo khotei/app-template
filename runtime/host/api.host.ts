@@ -17,7 +17,7 @@ const ChatQueuesFromUrls = Layer.mergeAll(...Arr.map(ChatQueues, StageQueueSende
  * The api's routes on `PORT`, over the database at `DATABASE_URL`, each queue at its URL, the log
  * level and the CORS headers, all read from the process's environment.
  */
-const ApiDev = ApiApp.pipe(
+const ApiHost = ApiApp.pipe(
   Layer.provide([
     PgClientFromConfig,
     ChatQueuesFromUrls,
@@ -28,4 +28,4 @@ const ApiDev = ApiApp.pipe(
   Layer.provide(BunHttpServer.layerConfig({ port: httpPort })),
 )
 
-BunRuntime.runMain(Layer.launch(ApiDev))
+BunRuntime.runMain(Layer.launch(ApiHost))

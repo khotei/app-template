@@ -20,7 +20,7 @@ const clientEntry = fileURLToPath(new URL('../../apps/web/app/main.ts', import.m
  * The web's routes and the page's reload events on `PORT`, over its client built again on each
  * save; `API_URL`, which the page names, is read from the process's environment.
  */
-const WebDev = Layer.mergeAll(
+const WebHost = Layer.mergeAll(
   WebApp.pipe(Layer.provide(BundleReload.layerBundle(ClientBundle, reloadPath))),
   BundleReload.layerRoute(reloadPath),
 ).pipe(
@@ -29,4 +29,4 @@ const WebDev = Layer.mergeAll(
   Layer.provide(BunHttpServer.layerConfig({ port: httpPort })),
 )
 
-BunRuntime.runMain(Layer.launch(WebDev))
+BunRuntime.runMain(Layer.launch(WebHost))

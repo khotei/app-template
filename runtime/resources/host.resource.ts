@@ -70,15 +70,15 @@ const DatabaseUrl = Effect.gen(function* () {
 /** An app's port, by its offset from the tree's port base. */
 const portOffset = { api: 0, web: 1 } as const
 
-/** The command that runs an app's entry in `runtime/dev/`, again on each save of what it imports. */
-const buildCommand = (app: string) => `bun --watch runtime/dev/${app}.dev.ts`
+/** The command that runs an app's entry in `runtime/host/`, again on each save of its imports. */
+const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 
 /**
  * The api, the web and the worker, each a process on this machine under `alchemy dev`, over the
  * stack's queues and database: the api and the web on ports from the tree's port base, the web
  * naming the api's URL. A deploy starts none of them, as `Command.Dev` runs in dev alone.
  */
-export const AppProcesses = Effect.gen(function* () {
+export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
   const queues = yield* Effect.all(Queues)
   const databaseUrl = yield* DatabaseUrl
@@ -89,19 +89,19 @@ export const AppProcesses = Effect.gen(function* () {
   )
   const leaves = { ...flociClientEnv, ...queueUrls, DATABASE_URL: databaseUrl }
 
-  const api = yield* Command.Dev('api-process', {
+  const api = yield* Command.Dev('api-host', {
     command: buildCommand('api'),
     cwd: root,
     port: base + portOffset.api,
     env: { ...leaves, ...apiSettings },
   })
-  const web = yield* Command.Dev('web-process', {
+  const web = yield* Command.Dev('web-host', {
     command: buildCommand('web'),
     cwd: root,
     port: base + portOffset.web,
     env: { API_URL: api.url },
   })
-  yield* Command.Dev('worker-process', {
+  yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,
     env: { ...leaves, ...workerSettings, ANTHROPIC_API_KEY: yield* anthropicApiKey },

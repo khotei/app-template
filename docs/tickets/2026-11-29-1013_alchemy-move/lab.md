@@ -1308,6 +1308,26 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `make dev` passes `host` (the apps as `Command.Dev` processes) and `make preview` and
   `make deploy` pass `cloud` (the Lambdas); no behaviour changes. `AppProcesses` and
   `AppFunctions` keep their names, as they name what they build.
+- [N:ai] Owner, 2026-12-03, after L8.70: "host: AppProcesses, cloud: AppFunctions rename this
+  too to reflect compute host and cloud and any other to reflect last changes". Every name of the
+  split's two sides says `host` or `cloud`; prose saying what a side runs today stays:
+
+  | Was | Becomes | Why |
+  |---|---|---|
+  | `AppProcesses` | `HostApps` | the apps the stack runs when `APP_COMPUTE` is `host` |
+  | `AppFunctions` | `CloudApps` | the apps the stack runs when `APP_COMPUTE` is `cloud` |
+  | `runtime/resources/process.resource.ts` | `runtime/resources/host.resource.ts` | its concern, the apps on the host |
+  | `runtime/dev/` | `runtime/host/` | the host side's entries, beside the cloud side's `functions/` |
+  | `<app>.dev.ts` (naming row `.dev`) | `<app>.host.ts` (row `.host`) | the suffix names the side, as `.function` names the Lambda |
+  | `ApiDev`, `WebDev`, `WorkerDev` | `ApiHost`, `WebHost`, `WorkerHost` | each entry's layer, after its file as `ApiFunction` is |
+  | `Command.Dev` ids `api-process`, `web-process`, `worker-process` | `api-host`, `web-host`, `worker-host` | distinct from the Lambdas' `api` and `web`; only replaces a stage's local `Command.Dev` rows, whose delete is `Effect.void` (`repos/alchemy/packages/alchemy/src/Command/Dev.ts`) |
+  | `runtime/dev/` in `biome-imports.grit`'s `/postgres` exception (L8.54) | `runtime/host/` | follows the folder |
+
+  Kept: `make dev`, `make preview`, `make deploy` and `StageCommand.buildDev`, a command's name;
+  Alchemy's `Command.Dev`, its API; the Lambda classes, `runtime/functions/` and `.function`,
+  as they are Lambdas; `buildCommand`, `portOffset`, `flociClientEnv`, which name no side;
+  prose such as "the apps as `bun --watch` processes" or "as Lambdas", which says what a side
+  runs today; dated Notes, which stay as written.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated

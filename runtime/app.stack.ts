@@ -21,7 +21,7 @@ import WebFunction from '#runtime/functions/web.function'
 import { WorkerFunctions } from '#runtime/functions/worker/worker.function'
 import { WorkerSettings } from '#runtime/functions/worker/worker.init'
 import { Database } from '#runtime/resources/database.resource'
-import { AppProcesses } from '#runtime/resources/process.resource'
+import { HostApps } from '#runtime/resources/host.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
 
@@ -43,7 +43,7 @@ const StateByStage = Layer.unwrap(
 )
 
 /** The api, the web and the worker, each a Lambda, the web naming the api's URL. */
-const AppFunctions = Effect.gen(function* () {
+const CloudApps = Effect.gen(function* () {
   const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
   const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
   const web = yield* WebFunction
@@ -71,8 +71,8 @@ type AppsServices =
 
 /** How the stack runs the apps, by where `make` asks for them: the host or the cloud. */
 const appsByCompute = {
-  host: AppProcesses,
-  cloud: AppFunctions,
+  host: HostApps,
+  cloud: CloudApps,
 } as const satisfies Record<AppCompute, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
 
 export default Alchemy.Stack(

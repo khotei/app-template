@@ -11,7 +11,7 @@ import { queueWorkers, WorkerApp, WorkerAssistant } from '@app-template/worker'
  * The worker's services over the database at `DATABASE_URL` and the assistant, with the SQS client
  * and the log level, all read from the process's environment.
  */
-const WorkerDev = Layer.mergeAll(
+const WorkerHost = Layer.mergeAll(
   WorkerApp.pipe(
     Layer.provide([PgClientFromConfig, WorkerAssistant.pipe(Layer.provide(FetchHttpClient.layer))]),
   ),
@@ -22,6 +22,6 @@ const WorkerDev = Layer.mergeAll(
 pipe(
   Record.values(queueWorkers),
   Effect.forEach(StageQueueReceiver.pollUrl, { concurrency: 'unbounded', discard: true }),
-  Effect.provide(WorkerDev),
+  Effect.provide(WorkerHost),
   BunRuntime.runMain,
 )
