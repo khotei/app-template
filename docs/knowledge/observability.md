@@ -19,7 +19,8 @@ metrics of their own.
 ## Where to look
 
 Under `make dev` the processes log to its terminal, which Alchemy's `Command.Dev` mirrors their
-output to. Under `make preview` the Lambdas log to floci's CloudWatch Logs, a group per Lambda:
+output to; the web logs Vite's lines and no line per response, which `HtmlServerVite` turns off.
+Under `make preview` the Lambdas log to floci's CloudWatch Logs, a group per Lambda:
 `/aws/lambda/<function>`, the api's and the web's `/aws/lambda/web/<function>`. No exporter is
 wired, so the spans reach no backend.
 

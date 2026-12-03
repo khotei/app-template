@@ -9,10 +9,10 @@ in `functions/`, a Lambda's class with its init, props and settings (`<name>.fun
 class its `export default`, as Alchemy starts a Lambda from its entry's default export; the init
 several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`), and so does their
 registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`);
-in `host/`, an app run as a process of its own (`<app>.host.ts`), over the leaves and settings its
-environment holds, never a binding, so it imports nothing of Alchemy; the stack starts each as a
-`Command.Dev` when `APP_COMPUTE` is `host` (`make dev`), the Lambdas when it is `cloud`
-(`make preview`, `make deploy`); it has no default, so a command run by hand names it too.
+in `host/`, an app run as a process (`<app>.host.ts`; the web's is Vite in `apps/web`), over the
+leaves and settings its environment holds, never a binding, so it imports nothing of Alchemy; the
+stack starts each as a `Command.Dev` when `APP_COMPUTE` is `host` (`make dev`), the Lambdas when it
+is `cloud` (`make preview`, `make deploy`); with no default, a command run by hand names it.
 How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every

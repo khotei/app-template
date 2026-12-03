@@ -15,8 +15,11 @@ import { workerSettings } from '#runtime/functions/worker/worker.init'
 import { Database, databaseName } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 
-/** The repository's root, where each process runs its entry. */
+/** The repository's root, where the api's and the worker's processes run their entries. */
 const root = fileURLToPath(new URL('../..', import.meta.url))
+
+/** The web's folder, where `vite` reads its config. */
+const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
 /**
  * What a process reads to reach floci: Alchemy's own address and region for it, credentials,
@@ -76,7 +79,8 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 /**
  * The api, the web and the worker, each a process on this machine under `alchemy dev`, over the
  * stack's queues and database: the api and the web on ports from the tree's port base, the web
- * naming the api's URL. A deploy starts none of them, as `Command.Dev` runs in dev alone.
+ * naming the api's URL, served by `vite`, which rebuilds and reloads its client on a save. A
+ * deploy starts none of them, as `Command.Dev` runs in dev alone.
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
@@ -95,10 +99,11 @@ export const HostApps = Effect.gen(function* () {
     port: base + portOffset.api,
     env: { ...leaves, ...apiSettings },
   })
+  const webPort = base + portOffset.web
   const web = yield* Command.Dev('web-host', {
-    command: buildCommand('web'),
-    cwd: root,
-    port: base + portOffset.web,
+    command: `bun --bun vite --port ${webPort}`,
+    cwd: webRoot,
+    port: webPort,
     env: { API_URL: api.url },
   })
   yield* Command.Dev('worker-host', {

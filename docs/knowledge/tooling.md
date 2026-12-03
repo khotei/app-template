@@ -148,9 +148,10 @@ Which suite runs where:
 ## Run and debug
 
 - **One command.** `make dev` runs the scripts' `dev` on the tree's stage: it deploys the tree's
-  dev stack's resources into floci, runs the api, the web and the worker as `bun --watch`
-  processes on this machine, the api on the tree's `PORT_BASE` and the web on the next port, and
-  watches; a save shows in under a second, and Ctrl-C stops the watch and the processes
+  dev stack's resources into floci, runs the api and the worker as `bun --watch` processes and
+  the web as Vite's dev server on this machine, the api on the tree's `PORT_BASE` and the web on
+  the next port, and watches; a save shows in under a second, the web's in the open page, and
+  Ctrl-C stops the watch and the processes
   ([aws.md › The local stand-in](aws.md#the-local-stand-in)). `make dev STAGE=<name>` runs another
   tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
   `make deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1` on

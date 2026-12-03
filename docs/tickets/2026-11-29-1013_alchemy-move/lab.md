@@ -1337,6 +1337,29 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `apps/web/app/web-page.ts`, their test, `runtime/resources/host.resource.ts` (the web's
   `Command.Dev` runs `vite` in `apps/web`); delete `runtime/host/web.host.ts` and
   `packages/bundle/` with its export, tests and docs.
+- [N:ai] L8.73-L8.75, the web's dev server (`HtmlServerVite`). Runs under `make dev`
+  (`PORT_BASE=3010`, `HTTPS_PROXY=http://127.0.0.1:9`): the plan updated `api-host`, `web-host`
+  and `worker-host` in place, "Done: 3 succeeded"; `GET http://localhost:3011/` 200 with the page,
+  its state script and `<meta name="api-url" content="http://localhost:3010" />`; in headless
+  Chrome the panel showed "API status: ok". Saves, from the write to the new text in the open
+  page, one reload each (CDP `Page.frameNavigated`):
+
+  | Saved file | Runs, ms |
+  |---|---|
+  | `app/main.ts` (client) | 1743, 88, 71; again 450, 76, 189 |
+  | `features/health/health-panel.ts` (both) | 137, 175, 135 |
+  | `layer.ts` (server only) | 151, 147, 151 |
+
+  Without `reloadOnServerSave` a save of `layer.ts` showed nothing within 20 s (a hand run of
+  `vite`, L8.74). One `effect` on each side: the server's census listed no module of `effect`
+  among the 12 Vite transforms, and the browser's optimized entries (`effect.js`, `effect_ui.js`,
+  `effect_http.js`, …) all import the one chunk `Schema-dtgOVDOG.js`. The two-bundlers `[D:ai]`
+  stays: Vite serves the dev client from the sources, `alchemy/Bundle` builds the Lambda's; the
+  `[D:ai]` of a build between `/client.js` and `/reload` ends with `packages/bundle`.
+  `make preview` (same proxy) planned "5 to update, 1 binding changes", "Done: 5 succeeded"; the web
+  Lambda's `GET /` 200 `text/html`, its script `/client.js` and the api's `<meta>`, and
+  `GET /client.js` 200 `text/javascript`, 432222 bytes; stopped by its `alchemy dev`'s PID, the
+  stage left up, no process left on 3010 or 3011.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2090,24 +2113,27 @@ Settled by the owner on 2026-11-29, during L1:
   `apiSettings` and `workerSettings`, the records under both (L8.62)
 - A failed client build logs only "AggregateError: Bundle failed", not Bun's message for the
   line; `Bun.build({ throw: false })` returns its `logs` — `packages/bundle/bundle.client.ts:4` —
-  open
+  done: moot, `packages/bundle` deleted, Vite builds the dev client (L8.75)
 - The web's dev process rebuilds its client on a save under `apps/web` alone, so a save in
   `packages/ui`, which the client imports, rebuilds nothing until the process restarts —
-  `runtime/dev/web.dev.ts:15` — open
+  `runtime/dev/web.dev.ts:15` — done: Vite's module graphs hold `packages/ui` (L8.74's census of
+  the server's listed `packages/ui/index.ts`), so a save there reloads the page; not run (L8.75)
 - Three processes of the deleted tree `web-dev-watch-client` (nested in this tree before
   2026-12-02) still run, `bun --env-file=.env runtime/dev/web-dev.ts` and two `vite` (PIDs 43907,
   46416, 49166 on 2026-12-02), their folder gone; not this session's, so left to the owner — open
 - The dev page reconnects to `/reload` about 19 s after the web process restarts, not the 250 ms
   its `retry` asks (headless Chrome, L8's review run); cause not found —
-  `packages/bundle/bundle-reload.ts:8` — open
+  `packages/bundle/bundle-reload.ts:8` — done: moot, `/reload` gone with `packages/bundle` (L8.75)
 - `BundleClient.layerWatch` logs a failed build, but a failed watch stream ends its fiber
   unlogged, so no save rebuilds and nothing says so (hunt, `claimed`); `Effect.tapCause` where
-  the stream ends — `packages/bundle/bundle.client.ts:50` — open
+  the stream ends — `packages/bundle/bundle.client.ts:50` — done: moot, `packages/bundle` deleted
+  (L8.75)
 - `awsConfig` repeats `region` and `endpoint` beside `awsClientConfig`, while its readers take
   `stage` alone (design 3) — `kernel/config/config.ts:22` — open
 - `runtime/dev/web.dev.ts` and `runtime/functions/web.function.ts` each compute the path of
   `apps/web/app/main.ts`; the web could export its client's entry (design 4) —
-  `runtime/dev/web.dev.ts:17` — open
+  `runtime/dev/web.dev.ts:17` — done: the web's host entry deleted, `web.function.ts` alone
+  computes it (L8.75)
 - Alchemy's `AWS.SecretsManager.GetSecretValue.execute(secret)` dies at plan with "Service not
   found: RuntimeContext": its client yields the secret's ARN, an `Output`, as a runtime read
   (`repos/alchemy/packages/aws/src/SecretsManager/BindingHttp.ts:32`); the stack reads it with
@@ -2137,3 +2163,12 @@ Settled by the owner on 2026-11-29, during L1:
 - `database.md › The local database` restates how the stack feeds `DATABASE_URL` under `make dev`
   and the Lambdas' `RDS.Connect` under `make preview`, which `aws.md › The local stand-in` owns;
   keep one clause and the link (rules, judgement) — `docs/knowledge/database.md:378-379` — open
+- The page's shell is written twice, `apps/web/index.html` for Vite and the template of
+  `PageDocument.layerClientBundle` for the Lambda: the title, the metas and the root's id
+  (`rootId`) must agree by hand, and no test links them — `apps/web/server/page-document.ts:14` —
+  open
+- The first save of `app/main.ts` after `make dev` started showed after 1.7 s, the next five
+  within 71-450 ms (L8.75's runs); cause not read — `apps/web/vite.config.ts` — open
+- Vite listens on `[::1]:3011` alone (`lsof` under `make dev`), so the web answers
+  `http://localhost:3011` but not `http://127.0.0.1:3011`; the api listens on both
+  (`*:3010`) — `runtime/resources/host.resource.ts` — open

@@ -48,13 +48,14 @@ as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
-Under `make dev` each app runs as a process of its own, its entry `runtime/host/<app>.host.ts`
-under `bun --watch`, which starts it again on a save of any file it imports, over the leaves and
-settings its environment holds, never a binding. The stack starts each as Alchemy's `Command.Dev`
+Under `make dev` each app runs as a process of its own over the leaves and settings its
+environment holds, never a binding: the api and the worker from their entries
+`runtime/host/<app>.host.ts` under `bun --watch`, which starts each again on a save of any file it
+imports, and the web as `vite` in `apps/web`. The stack starts each as Alchemy's `Command.Dev`
 (`runtime/resources/host.resource.ts`) and hands it, as variables, the queues' URLs, the
 database's URL with the master user's password (its secret, read from floci when the stack
 plans), floci's address, region and CA, the settings the app's Lambda gets, and the api's and the
-web's `PORT`, the tree's port base and the next port
+web's port, the tree's port base and the next port
 ([tooling.md › Worktrees](tooling.md#worktrees)). `Command.Dev` fails when another process holds
 the port, and starts a process that exited again only at the stack's next run, which a save of
 a file the stack imports triggers; a deploy starts none:
@@ -64,18 +65,19 @@ a file the stack imports triggers; a deploy starts none:
   `CORS_ORIGIN` and `LOG_LEVEL`;
 - the worker runs each queue's `QueueWorker` under `QueueReceiver.poll` on the queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails;
-- the web serves its page on `PORT`, naming `API_URL`, and its client, which `packages/bundle`
-  builds again on each save under `apps/web`, a failed build logged and the last good one served,
-  with a script that reloads the page on each build, through the Server-Sent Events of `/reload`,
-  and once those events come back after the process restarted. A save of a file the server
-  imports, a component included, restarts the process under `bun --watch`, so `/` renders the
-  new markup too.
+- the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
+  (`apps/web/vite.config.ts`): it renders `/` through the plugin's server entry
+  (`apps/web/server/main.ts`), naming `API_URL`, into `apps/web/index.html`, serves the client's
+  modules from the sources, and reloads the open page on a save of any module of the client or
+  the server, the server's taken again on the next request. The Lambda's `/client.js` is a build
+  of the deploy alone.
 
-A save showed within half a second (0.3 to 0.41 s), each measured from the write to the first
-response that held the new text, in the lab `alchemy-move`: an api route's in `/health`, the
-web's page in `/`, the health panel's in `/client.js`. `alchemy dev` also runs the stack again on
-such a save, as the stack imports the apps through the Lambdas' files, and finds nothing to
-change.
+A save showed in the open page within half a second, measured in headless Chrome from the write
+to the page showing the new text, in the lab `alchemy-move`: the client's entry `app/main.ts` 71
+to 450 ms in six runs, save the first after the start, 1.7 s; the health panel, which both sides
+import, 135 to 175 ms in three; the server's `layer.ts` 147 to 151 ms in three; each by one reload.
+`alchemy dev` also runs the stack again on such a save, as the stack imports the apps through the
+Lambdas' files, and finds nothing to change.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs
