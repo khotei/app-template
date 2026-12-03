@@ -168,10 +168,12 @@ Which suite runs where:
   server with `apiUrl` in it, and the browser calls the api there; the api allows the origin
   `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
   There is no hot reload there: a save of a file the stack loaded makes a new revision; one under
-  `apps/web` waits for the stack's next run, as the stack loads none of the web's files, and that
-  run builds the web again, uploads its client and updates its Lambda. A message sent there is
-  answered by Anthropic over the tree's key: floci's Lambdas take no `HTTPS_PROXY` from the host,
-  and an empty key stops the plan instead ([Troubleshooting](#troubleshooting)).
+  `apps/web` or a folder of `packages/` the web imports waits for the stack's next run, as the
+  stack loads none of the web's files, and that run builds the web again, uploads its client
+  and updates its Lambda; with none changed, nor the lockfile, the build stays as it is. A
+  message sent there is answered by Anthropic over the tree's key: floci's Lambdas take no
+  `HTTPS_PROXY` from the host, and an empty key stops the plan instead
+  ([Troubleshooting](#troubleshooting)).
 - **Debugging.** Under `make preview` the api and the worker run inside floci, where no debugger
   reaches them, and `make dev` opens no inspector on its processes; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`

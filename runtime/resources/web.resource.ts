@@ -10,6 +10,16 @@ import { Effect } from 'effect'
 const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
 /**
+ * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
+ * changes: the folders of `packages/` the web imports, and the lockfile, which an `include` drops
+ * by default. A glob of `packages/` whole would also hash its `node_modules`, which the lockfile pins.
+ */
+const webBuildMemo = {
+  include: ['**/*', fileURLToPath(new URL('../../packages/ui/**', import.meta.url))],
+  lockfile: true,
+}
+
+/**
  * The web as a deploy serves it, under `make preview` too: effect/ui's `vite build` of `apps/web`,
  * its server entry a Lambda `WebFunction` that renders the page naming the api's URL, and
  * CloudFront in front, the client's hashed files from S3 under `/assets/*` and every other path
@@ -26,6 +36,7 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
     target: '@alchemy.run/frontend-frameworks/effect-ui/node',
     root: webRoot,
     options: { output: 'server' },
+    memo: webBuildMemo,
   }).pipe(Alchemy.remote())
 
   const server = yield* AWS.Lambda.WebFunction('web-server', {

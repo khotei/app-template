@@ -24,7 +24,8 @@ server renders and the browser hydrates).
 - **Apps never import each other.** Shared code moves down into `application` or `packages/*`.
 - **The web declares no workspace of the app but `packages`:** its client is generated from the
   API contract's OpenAPI snapshot, which it reads by path, and checked in; `make api-snapshot`
-  rewrites both, never by hand.
+  rewrites both, never by hand. A folder of `packages` it starts to import joins the `memo` of
+  the web's build in `runtime`, or the preview keeps the old web.
 - **The api implements the API contract, `@app-template/application/http-api`:** its handlers,
   its middlewares' layers (`<name>.layer.ts`, a constant per service) and its OpenAPI snapshot
   live here; a group, a wire shape or a middleware's definition goes into the contract
