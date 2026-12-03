@@ -2026,6 +2026,32 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   under `HTTPS_PROXY=http://127.0.0.1:9`: "Plan: no changes", `/health` 200 `{"status":"ok"}`,
   the web on 3011 200, stopped by the `alchemy dev` PID with SIGINT, ports 3010-3012 free after.
 
+- [N:ai] P4, the clients at the top level from the settings (L8.153-L8.155). The database's
+  settings are its parts, `DATABASE_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`
+  (`kernel/config` › `databaseConfig`), which `layerPgClientFromConfig` in `runtime/clients/`
+  reads, over TLS with the certificate verified; `kernel/postgres` is deleted. The stack binds the
+  address, the name and the Lambda runtime's CA bundle into each Lambda (`bindDatabase`, a
+  `.bind`); each Lambda reads the master user from the cluster's secret at start over a
+  `GetSecretValue` binding (`DatabaseUserFromSecret`), which grants the IAM and sets the ARN
+  itself, so the stack's bind adds neither. The api keeps one connection per environment; a
+  worker keeps Alchemy's per-invocation `SQL.PostgresLayer`, now on the URL the settings make at
+  its first statement, as `ReplyChatService` reads `LLM_CHAT_CONTEXT_TOKENS_LIMIT` when built
+  (`application/chat/services/reply-chat.service.ts:52`), so `WorkerApp` must be built at the
+  init for the config hook to bind it. `SqsServiceFromConfig` moved to `runtime/clients/`;
+  `SqsFromBindings` keeps its deploy stand-in, as the hook still binds what an init reads at the
+  deploy (`runtime/node_modules/alchemy/src/Platform.ts:612-633`). TLS stays as it was. No S3
+  client nor bucket bind: no app provides `S3Bucket`. `RDS.Connect` is gone. No unit test was
+  added: `runtime/` has no `@effect/vitest`, and adding it changes `node_modules`, which the
+  brief forbade; the secret's decode (`decodeMasterUser`) is shared with `HostApps`, so `make
+  dev` runs it. Runs: `make check` green after each round (unit 325, e2e 86); under
+  `HTTPS_PROXY=http://127.0.0.1:9 make dev` at L8.153 and L8.155: "Plan: 3 to update", `/health`
+  `{"status":"ok"}`, `/identity` 201, a chat's message 202, the worker logged "title skipped" under
+  `handler: "titleChat"` and "reply failed" under `handler: "replyToMessage"`, each a
+  `TransportError` to `api.anthropic.com`, the web on 3011 200; stopped by the `alchemy dev` PID
+  with SIGINT, ports 3010-3012 free after. A probe importing `@app-template/kernel/postgres` from
+  `runtime/host/` failed `biome lint`. The cloud path ran nowhere: what a deploy alone shows is
+  in Later.
+
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -3031,3 +3057,36 @@ Settled by the owner on 2026-11-29, during L1:
   — open
 - `CORS_ORIGIN`'s comment says any origin may call the api "on floci", but the Lambdas now run on
   AWS alone and the value is `*` there too — `runtime/settings/api.settings.ts:7` — open
+- The first deploy shows whether each Lambda's environment holds `DATABASE_HOST`,
+  `DATABASE_PORT`, `DATABASE_NAME` and `NODE_EXTRA_CA_CERTS` from `bindDatabase` (a port the
+  cluster leaves unset would be the text `undefined`) (L8.154) —
+  `runtime/resources/database.resource.ts` (`bindDatabase`) — open
+- The first deploy shows whether `DatabaseUserFromSecret` reads AWS's generated secret as
+  `{ username, password }` over its binding, at the deploy only binding it in the api's init and
+  each worker's; floci's secret decodes so under `make dev` (L8.154) —
+  `runtime/resources/database.resource.ts` (`DatabaseUserFromSecret`) — open
+- The first deploy shows whether the api's deploy-time client, `PgClient.layer({ username:
+  'deploy' })`, builds on Bun without connecting, and whether its one-connection pool reaches
+  Aurora with the certificate verified against `/var/runtime/ca-cert.pem` (L8.154) —
+  `runtime/resources/database.resource.ts` (`layerPgClientFromBindings`) — open
+- The first deploy shows whether a worker's per-invocation pool reads `DATABASE_USER` and
+  `DATABASE_PASSWORD` at its first statement from the context the handler is given
+  (`Effect.provideContext` of the built `WorkerLive`); if not, each invocation fails with a
+  `ConfigError` naming `DATABASE_USER` (L8.154) — `runtime/functions/worker/worker.init.ts` — open
+- A worker's pool waits 5 s to connect (`@effect/sql-pg`'s default, `internal/config.ts:103`),
+  the api's 45 s, so a worker's first statement after Aurora paused may fail where the api's
+  waits; as before L8.154, whose `PostgresLayer` set no timeout either —
+  `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — open
+- The name of each database variable is written twice, where `bindDatabase` and `HostApps` set
+  it and where `databaseConfig` reads it, and a mismatch fails a Lambda's init on a deploy alone;
+  one record of the names, as `QueueUrl.buildKey` is for the queues (review of L8.126, design 1),
+  would hold them (L8.153) — `kernel/config/config.ts` (`databaseConfig`) — open
+- L8.155's `Decision:` says Lambda reserves `AWS_REGION` as a variable a function may not set: I
+  assume it from AWS's Lambda docs, no run showed it (L8.155) —
+  `runtime/resources/queue.resource.ts` (`SqsFromBindings`) — open
+- A module that stores files binds the bucket's name and its object actions to the Lambdas that
+  use it and builds `S3Bucket` at the top level, as "Add a store's client" shows; none does today
+  (L8.155) — `docs/knowledge/architecture.md` (Add a store's client) — open
+- `runtime/` has no unit test runner (`@effect/vitest`), so its seams (the secret's decode into the
+  settings, the api's pool options) have no unit test; adding it is a dependency and a
+  `node_modules` change (L8.154) — `runtime/package.json` — open
