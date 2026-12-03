@@ -1,6 +1,9 @@
 import { ConfigProvider } from 'effect'
 
-/** The settings the worker reads, by their variables' names; Anthropic's key is the deployer's. */
+/**
+ * The settings the worker reads, by their variables' names; Anthropic's key is the deployer's, a
+ * Lambda's from its secret (`runtime/resources/anthropic.resource.ts`).
+ */
 export const workerSettings = {
   LOG_LEVEL: 'Info',
   LLM_REPLY_MODEL: 'claude-sonnet-5-5',
@@ -10,7 +13,7 @@ export const workerSettings = {
 
 /**
  * The worker's settings, which the stack provides where it yields the worker Lambdas. They win
- * over the CLI's own environment, as the api's do; Anthropic's key comes from there.
+ * over the CLI's own environment, as the api's do.
  */
 export const WorkerSettings = ConfigProvider.layerAdd(ConfigProvider.fromUnknown(workerSettings), {
   asPrimary: true,

@@ -9,6 +9,7 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import type { QueueWorker } from '@app-template/packages/aws/queue'
 import { WorkerApp, WorkerAssistant, type WorkerServices } from '@app-template/worker'
 
+import { AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
 import { databaseCaEnv, PgClientPerInvocation } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 
@@ -33,10 +34,16 @@ const AnswerHttpClient = Effect.sync(() =>
   globalThis.__ALCHEMY_RUNTIME__ ? NodeHttpClient.layerUndici : FetchHttpClient.layer,
 ).pipe(Layer.unwrap)
 
-/** The worker's services over their leaves: a database pool per invocation, the assistant, the log level. */
+/**
+ * The worker's services over their leaves: a database pool per invocation, the assistant with the
+ * key its secret holds, the log level.
+ */
 const WorkerLive = Layer.mergeAll(
   WorkerApp.pipe(
-    Layer.provide([PgClientPerInvocation, WorkerAssistant.pipe(Layer.provide(AnswerHttpClient))]),
+    Layer.provide([
+      PgClientPerInvocation,
+      WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKeyFromSecret])),
+    ]),
   ),
   MinimumLogLevelFromConfig,
 )

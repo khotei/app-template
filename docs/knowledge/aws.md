@@ -111,7 +111,13 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database; then of its preview stage's dev stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
-grant; floci accepts any.
+grant; floci accepts any. Nor does a secret: Alchemy puts every setting a Lambda's init reads
+into its environment as plain text, which anyone allowed `lambda:GetFunctionConfiguration`
+reads. Anthropic's key is a Secrets Manager secret instead, `anthropic-api-key`, which the
+stack creates from the deployer's `ANTHROPIC_API_KEY` before the worker Lambdas
+(`runtime/resources/anthropic.resource.ts`); each reads it once per environment through a
+`GetSecretValue` binding, as the database's password through `RDS.Connect`. Under `make dev` the
+worker's process takes the key from the tree's `.env`, as a variable.
 
 ### When the stand fails
 

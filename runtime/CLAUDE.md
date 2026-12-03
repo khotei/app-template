@@ -14,7 +14,6 @@ in `host/`, an app run as a process (`<app>.host.ts`; the web's is Vite in `apps
 leaves and settings its environment holds, never a binding, so it imports nothing of Alchemy; the
 stack starts each as a `Command.Dev` when `APP_COMPUTE` is `host` (`make dev`), the Lambdas when it
 is `cloud` (`make preview`, `make deploy`); with no default, a command run by hand names it.
-How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
@@ -23,8 +22,7 @@ How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-
   tree's stage, through the scripts; a direct `alchemy` call is fine once you know the stack, the
   stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
   owner's data and its e2e stack, then its preview stage's dev stack.
-- Before a command destroys, recreates or wipes anything this session did not create, stop and
-  ask the owner.
+- Before a command destroys, recreates or wipes what this session did not create, ask the owner.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. The stack yields both and
   binds one's URL into the other's environment, in one direction only, as a `WebFunction` cannot
@@ -32,7 +30,9 @@ How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-
   ``<lambda>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``.
 - An app's process takes its settings' record; the stack provides their layer where it yields the
   app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
-  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`).
+  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`),
+  which puts what an init reads in the Lambda's environment as plain text, so a secret is read
+  over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
 - The stack imports the resource of the Lambdas only when it runs them, and loads no app:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is the inventory's `name`

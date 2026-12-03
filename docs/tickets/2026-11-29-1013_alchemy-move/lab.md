@@ -1653,6 +1653,14 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   again at 11:05:48, 900 s later, which logged it again. Not shown: its move to the dead-letter
   queue after the third receive (another 15 to 30 min); the probe is left in that queue's
   path. Preview stopped by its PID with SIGINT, the stage left up.
+- [N:ai] Owner, 2026-12-03, "ok" to: "The Anthropic key sits in the worker Lambdas' environment
+  as plain text; on AWS anyone with lambda:GetFunctionConfiguration reads it. Move it to Secrets
+  Manager: the stack creates the secret, the Lambda reads it when it runs, as it already reads
+  the database's password." Before the change floci's `GetFunctionConfiguration` of each of the
+  preview's three worker Lambdas listed `ANTHROPIC_API_KEY` among its environment's keys (key
+  names alone printed). No other secret reaches a Lambda's environment so: of the two
+  `Config.Redacted` in `kernel/config/config.ts`, `DATABASE_URL` is read by the host's processes
+  alone, the Lambdas reading the database's password through `RDS.Connect`.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
