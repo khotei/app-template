@@ -22,7 +22,7 @@ is `cloud` (`make preview`, `make deploy`); with no default, a command run by ha
   tree's stage, through the scripts; a direct `alchemy` call is fine once you know the stack, the
   stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
   owner's data and its e2e stack, then its preview stage's dev stack.
-- Before a command destroys, recreates or wipes what this session did not create, ask the owner.
+- Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. The stack yields both and
   binds one's URL into the other's environment, in one direction only, as a `WebFunction` cannot
