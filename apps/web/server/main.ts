@@ -2,7 +2,7 @@
 /// <reference types="vite/client" />
 
 import { document } from 'virtual:effect/ui/document'
-import { Layer } from 'effect'
+import { Layer, UndefinedOr } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { layerPageRoute } from '#web/layer'
@@ -15,10 +15,13 @@ import { layerPageRoute } from '#web/layer'
 export default Layer.mergeAll(
   layerPageRoute({ document }),
   // The log line per response, with a failed render's cause, which the plugin's handler leaves out
-  // under `vite dev` alone: the built handler logs each response itself.
-  import.meta.env.DEV
-    ? HttpRouter.middleware(HttpMiddleware.logger, { global: true })
-    : Layer.empty,
+  // under `vite dev` alone: the built handler logs each response itself. Vite sets `import.meta.hot`
+  // under `vite dev` alone; `import.meta.env.DEV` follows `NODE_ENV`, `production` in `make dev`'s
+  // Vite process.
+  UndefinedOr.match(import.meta.hot, {
+    onUndefined: () => Layer.empty,
+    onDefined: () => HttpRouter.middleware(HttpMiddleware.logger, { global: true }),
+  }),
 )
 
 /** No page is prerendered: the page names the api's address, read per request. */
