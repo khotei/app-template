@@ -1,6 +1,6 @@
 import { S3Service } from '@effect-aws/client-s3'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Config, Effect, Layer, Option } from 'effect'
+import { type Config, Effect, Layer, Option } from 'effect'
 
 import { type AwsClientConfig, awsClientConfig, awsConfig } from '@app-template/kernel/config'
 import { QueueReceiver, QueueUrl, type QueueWorker } from '@app-template/packages/aws/queue'
@@ -8,9 +8,6 @@ import { S3Bucket } from '@app-template/packages/aws/s3'
 
 import { type QueueName, resources } from '#kernel/aws/resources/resources'
 import { ResourceName } from '#kernel/aws/resources/resources-naming'
-
-/** The URL of the queue named `queue`, from the variable `QueueUrl.buildKey` names. */
-const queueUrl = (queue: string) => Config.String(QueueUrl.buildKey(queue))
 
 const buildClientOptions = ({ region, endpoint }: AwsClientConfig) => ({
   region,
@@ -53,10 +50,12 @@ export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError> = S3B
 /** A process's queue workers, each fed by `QueueReceiver.poll` on its queue of the stage. */
 export class StageQueueReceiver {
   /**
-   * Runs `worker` on each batch of its queue at the URL its setting names (`queueUrl`), over the
-   * `SQSService` in context, until a receive fails: a process the stack runs outside its Lambdas
-   * is given the URL of each queue Alchemy named.
+   * Runs `worker` on each batch of its queue at the URL its setting holds
+   * (`QueueUrl.buildConfig`), over the `SQSService` in context, until a receive fails: a process
+   * the stack runs outside its Lambdas is given the URL of each queue Alchemy named.
    */
   static readonly pollUrl = <R>(worker: QueueWorker<QueueName, R>) =>
-    queueUrl(worker.queue).pipe(Effect.flatMap((url) => QueueReceiver.poll(url, worker.consume)))
+    QueueUrl.buildConfig(worker.queue).pipe(
+      Effect.flatMap((url) => QueueReceiver.poll(url, worker.consume)),
+    )
 }

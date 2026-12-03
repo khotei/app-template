@@ -1,5 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Cause, Config, Context, Effect, Layer, type Schema } from 'effect'
+import { Cause, type Config, Context, Effect, Layer, type Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -21,7 +21,7 @@ export interface EventQueueShape<A> {
  * `class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: a service whose
  * `send` puts the event on the queue, its static `queue` the definition a `QueueWorker` decodes
  * the queue's records by, and its `layer` the send over the `SQSService` in context, to the URL
- * the variable `QueueUrl.buildKey` names holds.
+ * `QueueUrl.buildConfig` reads.
  *
  * The event's fields go into the logs, so an event carries ids, never a user's text.
  */
@@ -38,7 +38,7 @@ export const EventQueue =
 
     const make = Effect.gen(function* () {
       const sqs = yield* SQSService
-      const queueUrl = yield* Config.String(QueueUrl.buildKey(queue.name))
+      const queueUrl = yield* QueueUrl.buildConfig(queue.name)
 
       const send = Effect.fn('EventQueue.send', { attributes: { queue: queue.name } })(
         function* (event: A) {
