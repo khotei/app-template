@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, Layer, Ref } from 'effect'
+import { ConfigProvider, Effect, Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
@@ -24,7 +24,7 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
   )
 
 /** The web's handler over `code` as its client bundle. */
-const serve = (code: Effect.Effect<string>) =>
+const serve = (code: string) =>
   serveRoutes(WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, { code }))))
 
 const apiUrlConfig = ConfigProvider.layer(
@@ -33,7 +33,7 @@ const apiUrlConfig = ConfigProvider.layer(
 
 /** The web's answer to `request`, its page naming `API_URL` as the api's address. */
 const respond = (request: Request) =>
-  serve(Effect.succeed('console.log("hydrated")')).pipe(
+  serve('console.log("hydrated")').pipe(
     Effect.flatMap((answer) => answer(request)),
     Effect.scoped,
     Effect.provide(apiUrlConfig),
@@ -73,19 +73,13 @@ describe('WebApp', () => {
     }),
   )
 
-  it.effect('serves the client bundle the page loads, its latest on each request', () =>
+  it.effect('serves the client bundle the page loads', () =>
     Effect.gen(function* () {
-      const latest = yield* Ref.make('console.log("one")')
-      const answer = yield* serve(Ref.get(latest))
+      const response = yield* respond(new Request('http://web.test/client.js'))
 
-      const first = yield* answer(new Request('http://web.test/client.js'))
-      yield* Ref.set(latest, 'console.log("two")')
-      const second = yield* answer(new Request('http://web.test/client.js'))
-
-      assert.match(first.headers.get('content-type') ?? '', /^text\/javascript/)
-      assert.strictEqual(yield* Effect.promise(() => first.text()), 'console.log("one")')
-      assert.strictEqual(yield* Effect.promise(() => second.text()), 'console.log("two")')
-    }).pipe(Effect.scoped),
+      assert.match(response.headers.get('content-type') ?? '', /^text\/javascript/)
+      assert.strictEqual(yield* Effect.promise(() => response.text()), 'console.log("hydrated")')
+    }),
   )
 })
 

@@ -37,9 +37,7 @@ const ClientBundleRoute = HttpRouter.use(
     yield* router.add(
       'GET',
       clientBundlePath,
-      Effect.map(bundle.code, (code) =>
-        HttpServerResponse.text(code, { contentType: 'text/javascript' }),
-      ),
+      HttpServerResponse.text(bundle.code, { contentType: 'text/javascript' }),
     )
   }),
 )
