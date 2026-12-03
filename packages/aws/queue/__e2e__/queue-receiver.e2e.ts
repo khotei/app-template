@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Effect, Queue } from 'effect'
+import { Array as Arr, Effect, Queue, Ref } from 'effect'
 
 import { generateStage, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 
@@ -31,7 +31,7 @@ describe('QueueReceiver.poll', () => {
       const batches = yield* Queue.unbounded<SqsEvent>()
 
       yield* QueueReceiver.poll(url, (event) =>
-        Queue.offer(batches, event).pipe(Effect.asVoid),
+        Queue.offer(batches, event).pipe(Effect.as({ batchItemFailures: [] })),
       ).pipe(Effect.orDie, Effect.forkScoped)
       yield* sqs.sendMessage({ QueueUrl: url, MessageBody: 'first' })
       const first = yield* Queue.take(batches)
@@ -39,6 +39,31 @@ describe('QueueReceiver.poll', () => {
       const second = yield* Queue.take(batches)
 
       assert.deepStrictEqual([readBodies(first), readBodies(second)], [['first'], ['second']])
+    }).pipe(Effect.provide(SqsClientTest)),
+  )
+
+  it.live('leaves a message its consume reported failed, so the queue delivers it again', () =>
+    Effect.gen(function* () {
+      const sqs = yield* SQSService
+      const url = yield* createQueue
+      const batches = yield* Queue.unbounded<SqsEvent>()
+      const failFirst = yield* Ref.make(true)
+
+      yield* QueueReceiver.poll(url, (event) =>
+        Queue.offer(batches, event).pipe(
+          Effect.andThen(Ref.getAndSet(failFirst, false)),
+          Effect.map((failed) => ({
+            batchItemFailures: failed
+              ? Arr.map(event.Records, ({ messageId }) => ({ itemIdentifier: messageId }))
+              : [],
+          })),
+        ),
+      ).pipe(Effect.orDie, Effect.forkScoped)
+      yield* sqs.sendMessage({ QueueUrl: url, MessageBody: 'flaky' })
+      const first = yield* Queue.take(batches)
+      const second = yield* Queue.take(batches)
+
+      assert.deepStrictEqual([readBodies(first), readBodies(second)], [['flaky'], ['flaky']])
     }).pipe(Effect.provide(SqsClientTest)),
   )
 })

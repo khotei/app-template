@@ -1463,9 +1463,10 @@ refusal, as its sender settles nothing. Which services a Run has and over which:
 Ports and domain services](../../.claude/rules/layering.md#ports-and-domain-services); who does the
 work of each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services).
 The worker's `QueueWorker` lists a queue's handlers by id and runs each on every message of it, all
-of one message concurrently, each under its own exit: one that dies is logged (`queue message
-failed`, under its `handler` id) and leaves the others running, and every record the worker saw to
-its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
+of one message concurrently, each to its end: one that fails or dies is logged once (`queue message
+failed`, under its `handler` id) and leaves the others running, and its record is reported in
+`batchItemFailures`, as is a body that does not decode; every other record is acknowledged; what a
+redelivery then runs: [aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
   second status for one piece of work. The send after the commit needs no relay and no sweep, and
@@ -1485,10 +1486,9 @@ its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md
   that runs it share a verb because both take the glossary's word, not because one copies the
   other; the class never rides on the wire (the body is its fields, the queue routes it), so its
   name costs no deployed state. A handler's defect is a bug, which recurs on each delivery, or a
-  passing store error, as every repository dies on one (`DbQuery.orDie`); returning its record
-  would run every other handler of the queue again and dead-letter a bug's record after the same
-  failure three times, so it is acknowledged, and a retry a handler's work needs runs inside the
-  handler. A
+  passing store error, as every repository dies on one (`DbQuery.orDie`); its record returns to the
+  queue, so a passing error is retried after the visibility timeout and a bug's record is kept in
+  the dead-letter queue after three deliveries, instead of lost. A
   handler that ends alone lets two modules handle one message each its own way.
 - **Sources:** reply-run's review of what each reader of `jobs` used it for, in [the reply-run
   lab](../tickets/2026-11-09-1206_reply-run/lab.md) (L2); the design audit's research on naming a
@@ -1500,9 +1500,9 @@ its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md
   `MessageRetried` and a new chat's first message `ChatInitialized`, named so knowing that
   "initialized" needs its definition, and that the sender of the reply's two still fails the Run on
   a refused send (2026-11-27); the owner's call that the reply's message carries its chat and user,
-  by which the reply reads its Run, as the title's does (2026-11-27); the owner's call that a record
-  whose handler died stays acknowledged: "let's leave it for later. Maybe for this we could retry in
-  effect style without sqs retry." (2026-11-27).
+  by which the reply reads its Run, as the title's does (2026-11-27); the owner's call that an
+  acknowledged failed record is a loss of stored data, never deferred, so a failed record returns
+  in `batchItemFailures`, as Alchemy's SQS guide shows (2026-12-03, the alchemy-move lab, L8).
 - **Rejected:** a table of jobs in the data layer, a row per job beside its work's record: a second
   status for one piece of work, written in the same transaction. The send last inside the
   transaction: SQS may deliver it before the commit shows the record, and the worker skips it as a
@@ -1532,9 +1532,8 @@ its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md
   the log of a body that fails to decode, and tie the ask's length limit to SQS's message size.
   The title listening to every user message's event: the new chat's rule would move to the worker or
   ride as a flag. The title's job `TitleChat`: the sender would name the work its fact starts. A
-  record whose handler died returned in `batchItemFailures`: SQS's retry of every death, a bug's as
-  a passing store error's, which runs every handler of the queue again and fills the dead-letter
-  queue with what no one reads; the owner left a retry inside the process for later.
+  record whose handler died acknowledged, a retry left to the handler: a bug's or a store error's
+  record lost with no trace but the log.
 - **Cost:** a process that dies between the commit and the send leaves the Run queued and its chat
   busy ([roadmap.md › Later](roadmap.md#later)). `UserMessageCreated` and `MessageRetried` are
   events whose sender depends on their being heard: it fails the Run on a refused send, and with no
@@ -1546,11 +1545,11 @@ its end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md
   `ChatQueue.layer`, which `AskChatService.layer` provides; a send inside its transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/layering.md` and review hold
   it. A queue's name changes only as a new queue, as SQS renames none: each stack's next deploy
-  replaces it, and what the old one held is lost. A handler's defect leaves its work as the
-  handler's tail left it, seen only in the log, and no redrive brings its record back; the
-  dead-letter queue fills only from a process that died under a record. Every repository dies on a
-  store error, so while the store is unavailable a reply's handler can neither run nor write the
-  Run's failure: its record is acknowledged and the Run stays active, its chat refusing every ask,
+  replaces it, and what the old one held is lost. A handler's failure runs every handler of its
+  queue again on the next delivery, so each is safe to run twice, and a bug's record waits in the
+  dead-letter queue, which nothing reads. Every repository dies on a store error, so while the
+  store is unavailable through three deliveries a reply's handler can neither run nor write the
+  Run's failure: its record is dead-lettered and the Run stays active, its chat refusing every ask,
   until the Run is repaired by hand.
 - **Guarded by:** the `StageQueueSender` e2e; `QueueWorker.make`'s unit tests; the unit tests of the
   sends, of `AskChatService` and of the create flow; the ask service's Biome override, which

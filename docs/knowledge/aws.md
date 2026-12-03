@@ -200,36 +200,40 @@ holds as `<QUEUE>_QUEUE_URL` (`StageQueueSender.layerUrl`, `queueUrl` of `kernel
   `runtime/functions/worker/worker.init.ts`), whose init builds the worker's services once per
   environment and subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`)
   through an event source mapping of one message per invocation (`SQS.consumeQueueMessages`,
-  `batchSize: 1`), as a timeout retries the whole batch; SQS deletes the message once the
-  invocation succeeds. One Lambda per queue, as one consuming several hands every batch to its first
-  listener. A Lambda's id and init come from one worker, the id its queue with `-worker`, so a queue
-  of the inventory with no Lambda, or with another queue's, fails typecheck (`WorkerFunctions`
-  in `runtime/functions/worker/worker.function.ts`). The Lambda opens a database pool per
+  `batchSize: 1`), as a timeout retries the whole batch; the mapping reports batch item failures
+  (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS deletes the message once the
+  invocation succeeds and does not list it in `batchItemFailures`. One Lambda per queue, as one
+  consuming several hands every batch to its first listener. A Lambda's id and init come from one
+  worker, the id its queue with `-worker`, so a queue of the inventory with no Lambda, or with
+  another queue's, fails typecheck (`WorkerFunctions` in
+  `runtime/functions/worker/worker.function.ts`). The Lambda opens a database pool per
   invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
   process feeds a worker by `QueueReceiver.poll` (`packages/aws/queue`), the queue given by URL,
-  which receives 1 s at a time and deletes as the event source does; the e2e's `WorkerTest` runs
-  it on each queue of the test's stage, and `runtime/host/worker.host.ts` on each queue at its URL
+  which receives 1 s at a time and deletes as the event source does, every message of the batch
+  but those `consume` reports failed; the e2e's `WorkerTest` runs it on each queue of the test's
+  stage, and `runtime/host/worker.host.ts` on each queue at its URL
   (`StageQueueReceiver.pollUrl`).
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
-  ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode never will, so
-  it is logged and acknowledged, unrun.
+  ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode is logged and
+  reported failed, unrun, so its third delivery leaves it in the dead-letter queue.
 - **Delivery is at-least-once:** the reply fails a Run it finds started, as the worker that
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **Only a dead or timed-out Lambda returns a record to the queue.** A queue's `QueueWorker` lists
-  its handlers by id (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on
-  each record, their logs annotated `handler=<id>`. A handler has no error channel: it settles its
-  work's failure itself, and one that dies is logged (`queue message failed`) while the others run
-  on. The worker acknowledges every record it saw to its end, as its handler returns no failures. A
-  record whose Lambda died or timed out (at 14 min, its tail given 10 s more) is not acknowledged;
-  SQS delivers it again once the queue's visibility timeout, 900 s, Lambda's ceiling, has passed,
-  and every handler of its queue runs again, so each is safe to run twice; after `maxReceiveCount`,
-  3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips it.
-- **Nothing consumes a dead-letter queue.** It fills only from records a Lambda died under. A
+- **A failed record returns to the queue.** A queue's `QueueWorker` lists its handlers by id
+  (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on each record, their
+  logs annotated `queue=<name>` and `handler=<id>`. A handler settles the failures of its work it
+  can; one that fails or dies is logged once (`queue message failed`) while the others run on, and
+  its record is reported in `batchItemFailures`; every other record is acknowledged. A reported
+  record, or one whose Lambda died or timed out (at 14 min, its tail given 10 s more), is not
+  acknowledged; SQS delivers it again once the queue's visibility timeout, 900 s, Lambda's
+  ceiling, has passed, and every handler of its queue runs again, so each is safe to run twice;
+  after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled
+  skips it.
+- **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 

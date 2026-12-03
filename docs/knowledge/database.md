@@ -313,10 +313,11 @@ stateDiagram-v2
 A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
 fails `ChatBusyError`. A worker that dies (a killed process) is settled
 by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
-and fails it. A store unavailable under a handling leaves it so: every repository dies on a store
-error, so the handler can neither start the Run nor write its `failed`, and the worker
-acknowledges its record. So do a process that dies between the commit and the send and a queue
-message whose every delivery kills its process, and nothing consumes the dead-letter queue
+and fails it. A store unavailable under three deliveries of a handling leaves it so: every
+repository dies on a store error, so the handler can neither start the Run nor write its
+`failed`, and its record goes to the dead-letter queue. So do a process that dies between the
+commit and the send and a queue message whose every delivery fails or kills its process, and
+nothing consumes the dead-letter queue
 ([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
 over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
 

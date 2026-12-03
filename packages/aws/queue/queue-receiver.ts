@@ -1,7 +1,7 @@
 import { SQSService } from '@effect-aws/client-sqs'
 import { Array as Arr, Effect, Schema } from 'effect'
 
-import { SqsEvent } from '#aws/queue/queue-worker'
+import { type SqsBatchResponse, SqsEvent } from '#aws/queue/queue-worker'
 
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
 
@@ -11,11 +11,15 @@ const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
  */
 export class QueueReceiver {
   /**
-   * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages, as
-   * `consume` acknowledges every record it ran, until a receive or delete fails.
+   * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
+   * those it reports failed, which the queue delivers again after their visibility, until a
+   * receive or delete fails.
    */
   static readonly poll = Effect.fnUntraced(
-    function* <R>(queueUrl: string, consume: (event: SqsEvent) => Effect.Effect<void, never, R>) {
+    function* <R>(
+      queueUrl: string,
+      consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
+    ) {
       const sqs = yield* SQSService
 
       const { Messages = [] } = yield* sqs.receiveMessage({
@@ -31,10 +35,14 @@ export class QueueReceiver {
         })),
       }).pipe(Effect.orDie)
 
-      yield* consume(event)
+      const { batchItemFailures } = yield* consume(event)
+      const failed = Arr.map(batchItemFailures, ({ itemIdentifier }) => itemIdentifier)
+      const done = Arr.filter(Messages, ({ MessageId }) => !Arr.contains(failed, MessageId))
+      // SQS refuses a delete of no entries.
+      if (Arr.isReadonlyArrayEmpty(done)) return
       yield* sqs.deleteMessageBatch({
         QueueUrl: queueUrl,
-        Entries: Arr.map(Messages, (message) => ({
+        Entries: Arr.map(done, (message) => ({
           Id: message.MessageId,
           ReceiptHandle: message.ReceiptHandle,
         })),

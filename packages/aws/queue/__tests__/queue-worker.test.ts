@@ -20,7 +20,7 @@ class Pinged extends Schema.Class<Pinged>('Pinged')({ ping: Schema.String }) {
 const buildRecord = (messageId: string, body: string) => ({ messageId, body })
 
 describe('QueueWorker.make', () => {
-  it.effect('runs each decoded message and acknowledges each, one whose handler died too', () =>
+  it.effect('reports a record whose handler fails, and acknowledges the others', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
       const event: SqsEvent = {
@@ -30,12 +30,24 @@ describe('QueueWorker.make', () => {
       const response = yield* QueueWorker.make(Pinged, {
         record: ({ ping }) =>
           Ref.update(seen, Arr.append(ping)).pipe(
-            Effect.andThen(ping === 'boom' ? Effect.die('boom') : Effect.void),
+            Effect.andThen(ping === 'boom' ? Effect.fail('boom') : Effect.void),
           ),
       }).consume(event)
 
-      assert.isUndefined(response)
+      assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
+    }),
+  )
+
+  it.effect('reports a record whose handler dies', () =>
+    Effect.gen(function* () {
+      const response = yield* QueueWorker.make(Pinged, {
+        record: ({ ping }) => (ping === 'boom' ? Effect.die('boom') : Effect.void),
+      }).consume({
+        Records: [buildRecord('a', '{"ping":"boom"}'), buildRecord('b', '{"ping":"ok"}')],
+      })
+
+      assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
     }),
   )
 
@@ -77,7 +89,7 @@ describe('QueueWorker.make', () => {
   it.effect(
     "runs a message's other handlers to their end when one dies, and logs the defect under its id",
     () => {
-      const { logs, layer: logger } = recordLogs('queueMessageId', 'handler')
+      const { logs, layer: logger } = recordLogs('queue', 'queueMessageId', 'handler')
       return Effect.gen(function* () {
         const seen = yield* Ref.make<ReadonlyArray<string>>([])
 
@@ -88,7 +100,7 @@ describe('QueueWorker.make', () => {
         }).consume({ Records: [buildRecord('a', '{"ping":"ok"}')] })
 
         assert.deepStrictEqual(yield* Ref.get(seen), ['ok'])
-        assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'a', 'reply']])
+        assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'pinged', 'a', 'reply']])
       }).pipe(Effect.provide(logger))
     },
   )
@@ -98,22 +110,23 @@ describe('QueueWorker.make', () => {
     QueueWorker.make(Pinged, {})
   })
 
-  it.effect('acknowledges a body that does not decode, unrun, and logs its decode error', () => {
-    const { logs, layer: logger } = recordLogs('queueMessageId')
+  it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
+    const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
       const response = yield* QueueWorker.make(Pinged, {
         reply: () => Effect.die('handler ran'),
       }).consume({ Records: [buildRecord('a', '{"ping":1}')] })
 
-      assert.isUndefined(response)
+      assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
       assert.deepStrictEqual(
-        Arr.map(logs, ([level, message, queueMessageId, error]) => [
+        Arr.map(logs, ([level, message, queue, queueMessageId, error]) => [
           level,
           message,
+          queue,
           queueMessageId,
           Schema.isSchemaError(error),
         ]),
-        [['Error', 'queue message does not decode', 'a', true]],
+        [['Error', 'queue message does not decode', 'pinged', 'a', true]],
       )
     }).pipe(Effect.provide(logger))
   })

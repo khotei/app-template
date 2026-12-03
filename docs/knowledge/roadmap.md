@@ -220,7 +220,7 @@ left.
 - **Inherits from the design audit (2026-11-18).** A job's reader is released before its writer
   stops sending a field: a body with a field its schema no longer has decodes with the field
   dropped, while a reader of the old build refuses a body without it (`Missing key`), the case
-  [aws.md › Queues](aws.md#queues) logs and acknowledges unrun. The reply and title jobs lost `chatId`
+  [aws.md › Queues](aws.md#queues) logs and reports failed, unrun. The reply and title jobs lost `chatId`
   this way; the title's later took `chatId` in place of `messageId`, on a new queue (2026-11-21).
 - **Inherits from the security audit (2026-11-27).** What only the AWS stack can close, each read
   from AWS's documentation on that date and none run, as no stack exists and MiniStack 1.5.31
@@ -645,8 +645,8 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-27) A store unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`failUnanswered` in `application/chat/services/reply-chat.service.ts`), and the worker
-  acknowledges a record whose handler died (`QueueWorker.make`, `packages/aws/queue/queue-worker.ts`).
+  (`failUnanswered` in `application/chat/services/reply-chat.service.ts`), and after three
+  deliveries the record whose handler died goes to the dead-letter queue, which nothing reads.
   Left on the owner's word. Ways out to weigh: a retry of the failure's write inside the process,
   the owner's; a sweep of active Runs ([database.md › Stuck Runs](database.md#stuck-runs)).
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
@@ -661,9 +661,8 @@ moves it into its own `Later` and deletes it here.
   the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
   `askChat`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
   before the ask's send, or on the ask's death too.
-- (2026-11-27) A dead-letter queue now fills only from a record whose process died three times
-  under it (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh dropping the
-  queues against a consumer of them.
+- (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
+  (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
 - (2026-11-27) `QueueWorker.make` (`packages/aws/queue/queue-worker.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
   interrupts itself is acknowledged.
@@ -683,8 +682,8 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-09) A reply that never settles leaves its chat `queued` for good, so every next ask
   fails `ChatBusyError`: a job whose body no longer decodes is failed unrun, so the reply's use
-  case never runs; a job's handler dies, and the worker acknowledges the job; every delivery of
-  a job kills its process, 3 receives, and nothing reads the dead-letter queue; or the queue
+  case never runs; every delivery of a job fails its handler or kills its process, 3 receives,
+  and nothing reads the dead-letter queue; or the queue
   drops its messages (a purge, a replaced queue, SQS's retention, 4 days by default and unset in
   the inventory). Ways out to weigh: the handler gets the undecodable body
   to fail its own work, a consumer of the dead-letter queues, or a sweep of active Runs
