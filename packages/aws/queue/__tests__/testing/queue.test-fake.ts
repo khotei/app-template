@@ -1,5 +1,6 @@
 import { Array as Arr, type Context, type Effect, Layer, Ref } from 'effect'
 
+import type { EventQueueShape } from '#aws/queue/event-queue'
 import type { QueueError } from '#aws/queue/queue-error'
 
 /** A message the recording queue took, under its queue's name. */
@@ -9,10 +10,9 @@ export interface SentMessage {
 }
 
 /** The key of an event's queue, as `EventQueue` declares it, with its queue's name. */
-type Key = Context.Key<
-  unknown,
-  { readonly send: (event: never) => Effect.Effect<void, QueueError> }
-> & { readonly queue: { readonly name: string } }
+type Key = Context.Key<unknown, EventQueueShape<never>> & {
+  readonly queue: { readonly name: string }
+}
 
 /** Each key's service, sending through `send` with the key's queue. */
 const layerEach = <Keys extends Arr.NonEmptyReadonlyArray<Key>>(
