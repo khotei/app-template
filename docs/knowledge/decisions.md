@@ -1594,8 +1594,9 @@ it with it; a message with no active Run fails `RunNotFoundError`, unwritten.
 names: that one message, read by its id, chat and user (`MessageService.getOne`), the assistant's
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
-`ChatService.update` reads it `ChatNotFoundError`. Each handler in the worker, `ChatHandler.<work>`,
-ends its work in one tail: the reply's skips a Run settled or gone, ends on a started Run and on the
+`ChatService.update` reads it `ChatNotFoundError`. Each handler in the worker,
+`<Event>Handler.handle`, ends its work in one tail: the reply's, in the `replyToMessage` both reply
+events' handlers call, skips a Run settled or gone, ends on a started Run and on the
 assistant's error, which the Run already holds, logging each end once with its cause, an interrupt
 included; the title's skips a message not found and a chat gone or titled, each under its own log
 line, and logs the assistant's error; a defect, a refused move's included, is the queue's `QueueWorker`'s
