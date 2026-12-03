@@ -1,17 +1,13 @@
 import { S3Service } from '@effect-aws/client-s3'
 import { SQSService } from '@effect-aws/client-sqs'
-import { type Config, type Context, Effect, Layer, Option } from 'effect'
+import { Config, type Context, Effect, Layer, Option } from 'effect'
 
-import {
-  type AwsClientConfig,
-  awsClientConfig,
-  awsConfig,
-  queueUrl,
-} from '@app-template/kernel/config'
+import { type AwsClientConfig, awsClientConfig, awsConfig } from '@app-template/kernel/config'
 import {
   QueueReceiver,
   type QueueSender,
   type QueueSenderKey,
+  QueueUrl,
   type QueueWorker,
   SqsQueueSender,
 } from '@app-template/packages/aws/queue'
@@ -19,6 +15,9 @@ import { S3Bucket } from '@app-template/packages/aws/s3'
 
 import { type QueueName, resources } from '#kernel/aws/resources/resources'
 import { ResourceName } from '#kernel/aws/resources/resources-naming'
+
+/** The URL of the queue named `queue`, from the variable `QueueUrl.buildKey` names. */
+const queueUrl = (queue: string) => Config.String(QueueUrl.buildKey(queue))
 
 const buildClientOptions = ({ region, endpoint }: AwsClientConfig) => ({
   region,

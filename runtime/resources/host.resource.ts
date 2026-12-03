@@ -8,7 +8,8 @@ import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
 import { Effect, pipe, Record, Redacted, Schema } from 'effect'
 
-import { anthropicApiKey, buildQueueUrlKey, portBase } from '@app-template/kernel/config'
+import { anthropicApiKey, portBase } from '@app-template/kernel/config'
+import { QueueUrl } from '@app-template/packages/aws/queue'
 
 import { Database, databaseName } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
@@ -89,7 +90,7 @@ export const HostApps = Effect.gen(function* () {
 
   const queueUrls = pipe(
     queues,
-    Record.mapEntries((queue, name) => [buildQueueUrlKey(name), queue.queueUrl]),
+    Record.mapEntries((queue, name) => [QueueUrl.buildKey(name), queue.queueUrl]),
   )
   const leaves = { ...flociClientEnv, ...queueUrls, DATABASE_URL: databaseUrl }
 

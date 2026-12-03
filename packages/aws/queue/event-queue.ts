@@ -1,10 +1,11 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Cause, Config, Context, Effect, Layer, type Schema, String as Str } from 'effect'
+import { Cause, Config, Context, Effect, Layer, type Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
 import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
 import { QueueError } from '#aws/queue/queue-error'
+import { QueueUrl } from '#aws/queue/queue-url'
 
 /** The service of one event's queue. */
 interface EventQueueShape<A> {
@@ -20,7 +21,7 @@ interface EventQueueShape<A> {
  * `class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: a service whose
  * `send` puts the event on the queue, its static `queue` the definition a `QueueWorker` decodes
  * the queue's records by, and its `layer` the send over the `SQSService` in context, to the URL
- * its setting `<NAME>_QUEUE_URL` holds (`chat-initialized`'s is `CHAT_INITIALIZED_QUEUE_URL`).
+ * the variable `QueueUrl.buildKey` names holds.
  *
  * The event's fields go into the logs, so an event carries ids, never a user's text.
  */
@@ -37,13 +38,13 @@ export const EventQueue =
 
     const make = Effect.gen(function* () {
       const sqs = yield* SQSService
-      const QueueUrl = yield* Config.String(`${Str.constantCase(queue.name)}_QUEUE_URL`)
+      const queueUrl = yield* Config.String(QueueUrl.buildKey(queue.name))
 
       const send = Effect.fn('EventQueue.send', { attributes: { queue: queue.name } })(
         function* (event: A) {
           const MessageBody = yield* encode(event)
           yield* sqs
-            .sendMessage({ QueueUrl, MessageBody })
+            .sendMessage({ QueueUrl: queueUrl, MessageBody })
             .pipe(Effect.mapError((cause) => new QueueError({ cause })))
         },
         Effect.tapError((error) => Effect.logError('event not queued', Cause.fail(error))),
