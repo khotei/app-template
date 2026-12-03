@@ -669,9 +669,8 @@ moves it into its own `Later` and deletes it here.
   interrupts itself has its record reported failed, as a probe showed, with no test either.
 - (2026-11-27) The worker's handler test (`apps/worker/__tests__/chat/chat.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
-- (2026-11-27) `.claude/rules/layering.md` › Handlers gives a handler's span as
-  `'<Group>Handler.<endpoint|job>'`, which does not name a listener; `aws.md` › Queues does not
-  point to the store-outage cost that Jobs as queue messages states.
+- (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Jobs as queue
+  messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `TitleChatService.title` reads the message and asks
   `assistant.proposeTitle` (`application/chat/services/title-chat.service.ts:34`) before the
