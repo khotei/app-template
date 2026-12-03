@@ -1766,6 +1766,17 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   missing-key row), so only a probe like L8.110's, the client's `apiUrl` on a closed port,
   keeps the reply's call on the machine (see Later). The recreate itself is the line
   quoted above, from the first attempt; it cannot be shown again on the same image.
+- [N:ai] The review of L8.111-L8.113 (`1f79768a52..c2b8bce5a0`, intent, rules, hunt). Fixed:
+  L8.114 (intent 1) says in `tooling.md` that a message sent to the preview reaches Anthropic,
+  as floci's Lambdas take no `HTTPS_PROXY` and an empty key stops the plan, and corrects the
+  Note above that said the empty key keeps it offline; L8.115 (rules judgement, intent 2) names
+  the current pin once in the roadmap and the X-Ray 500 at `2.4.0-alchemy.6` (a `POST
+  /TraceSegments` to the running container answered 500 on 2026-12-03); L8.116 (hunt 1) moves
+  the citations of the vendored source that beta.88 shifted, in the roadmap, `runtime/CLAUDE.md`
+  and two code comments; L8.117 (intent 3) cites `Drift.ts` by its tracked path. Rejected:
+  intent 2's `brief.md:11`, the owner's brief of 2026-11-29, a record of what was settled then;
+  intent 4, the Notes' commit, as the next Note resolves the order and commits are not amended.
+  Later: hunt 2 and hunt 3.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2681,3 +2692,13 @@ Settled by the owner on 2026-11-29, during L1:
   moved many of them (the `Platform.ts` config hook from `:559-595` to `:609-635`, its runtime
   branch gone). L8.116 moved the citations in docs, rules and code; a line's citation is
   rechecked when it is taken up (review of L8.113, hunt 1) — `docs/tickets/2026-11-29-1013_alchemy-move/lab.md` › Later — open
+- `@distilled.cloud/aws@1.0.0-rc.23` asks for the peer `effect` `~4.1.7`, which the catalog's
+  `4.2.0` does not meet, while `@alchemy.run/aws@2.0.0-beta.88` asks for `~4.2.0` (`bun.lock`);
+  bun links 4.2.0 without a warning, so a 4.1-to-4.2 change in distilled's client would show
+  only when it runs; upstream, recheck on each release (review of L8.113, hunt 2) —
+  `package.json` (catalog `alchemy`) — open
+- `@alchemy.run/frontend-frameworks` is a dev dependency of `apps/web`, which imports nothing of
+  it; what needs it is the optional peer of `alchemy` and `@alchemy.run/aws` in `runtime`, which
+  resolves through the lock's peer variant alone; move it to `runtime/package.json` with the
+  EffectUI piece's first import of it (review of L8.113, hunt 3, claimed) —
+  `apps/web/package.json:13` — open
