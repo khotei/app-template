@@ -57,7 +57,7 @@ make dev     # the stack into floci (Postgres migrated, the bucket, the queues),
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models and the tokens a chat's context may hold are the worker's settings, in
-`runtime/functions/worker/worker.init.ts`.
+`runtime/settings/worker.settings.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev; floci
