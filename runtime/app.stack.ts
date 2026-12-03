@@ -20,8 +20,6 @@ import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
-import { ApiSettings } from '#runtime/settings/api.settings'
-import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -41,37 +39,6 @@ const StateByStage = Layer.unwrap(
 )
 
 /**
- * The Lambdas' files, imported when the stack runs them: imported at the top, they would load
- * the apps' code into the stack under `make dev` too, where `alchemy dev` plans the stack again on
- * a save of any file it loaded.
- */
-const importFunctions = Effect.promise(() =>
-  Promise.all([
-    import('#runtime/functions/api.function'),
-    import('#runtime/functions/web.function'),
-    import('#runtime/functions/worker/worker.function'),
-  ]),
-)
-
-/** The api, the web and the worker, each a Lambda, the web naming the api's URL. */
-const CloudApps = Effect.gen(function* () {
-  const [{ default: ApiFunction }, { default: WebFunction }, { WorkerFunctions }] =
-    yield* importFunctions
-  const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
-  const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
-  const web = yield* WebFunction
-  // The web's URL cannot reach the api the same way: a `WebFunction` has no `precreate`, so
-  // Alchemy refuses the cycle on a deploy that creates or replaces both, as a fresh stage does.
-  yield* web.bind`Env(${api})`({ env: { API_URL: api.url } })
-
-  return {
-    webUrl: web.url,
-    apiUrl: api.url,
-    workerFunctions: Record.map(workers, (worker) => worker.functionName),
-  }
-})
-
-/**
  * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, and the AWS
  * client the processes read the database's secret with when the stack plans.
  */
@@ -85,7 +52,12 @@ type AppsServices =
 /** How the stack runs the apps, by where `make` asks for them: the host or the cloud. */
 const appsByCompute = {
   host: HostApps,
-  cloud: CloudApps,
+  // Imported when the stack runs them: imported at the top, the Lambdas' files would load the
+  // apps' code under `make dev` too, where `alchemy dev` plans the stack again on a save of any
+  // file it loaded.
+  cloud: Effect.promise(() => import('#runtime/resources/cloud.resource')).pipe(
+    Effect.flatMap((cloud) => cloud.CloudApps),
+  ),
 } as const satisfies Record<AppCompute, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
 
 export default Alchemy.Stack(

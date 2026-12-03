@@ -78,8 +78,9 @@ to 450 ms in six runs, save the first after the start, 1.7 s; the health panel, 
 import, 135 to 175 ms in three; the server's `layer.ts` 147 to 151 ms in three; each by one reload.
 `alchemy dev` plans the stack again on a save of any file the stack loaded, outside
 `node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), so the
-stack loads no app's code under `make dev`: it takes the settings from `runtime/settings/`, and
-`CloudApps` imports the Lambdas' files only when it runs them.
+stack loads no app's code under `make dev`: it takes the settings from `runtime/settings/`, the
+migrations folder alone from `@app-template/kernel/data/migrations`, and the Lambdas of
+`runtime/resources/cloud.resource.ts` only when it runs them.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs

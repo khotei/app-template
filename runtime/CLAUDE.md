@@ -33,8 +33,8 @@ How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-
   process takes the record, and the stack provides the layer where it yields the app's Lambdas,
   `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`; inside the init they would sit
   below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`).
-- What the stack imports at the top loads no Lambda's file and no app, which `CloudApps` imports
-  when it runs: `alchemy dev` plans the stack again on a save of any file the stack loaded.
+- The stack imports the resource of the Lambdas only when it runs them, and loads no app:
+  `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is the inventory's `name`
   ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
   stack and the stage, so the trees' stages never share one.
