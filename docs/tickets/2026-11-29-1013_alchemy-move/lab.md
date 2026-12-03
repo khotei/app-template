@@ -1802,6 +1802,24 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   "API status: ok". Both stopped by their `alchemy dev` PID with SIGINT; ports 3010 and 3011
   free, no process or Chrome left; the preview stage left up, its old `web` Lambda deleted by
   the plan. Not shown: a deploy to AWS (forbidden here).
+- [N:ai] The review of L8.119-L8.120 (`5fb839a665..6f6434eaa0`, intent, hunt, rules). Fixed:
+  L8.121 (hunt 1, shown) puts `packages/ui` and the lockfile in the web build's `memo`, as its
+  hash read `apps/web` alone and a change of `packages/ui` left the old web up; `make preview`
+  (`HTTPS_PROXY` dead, no message sent) then planned "[web-build] update (remote)" on an edit
+  of `ClassName.join`, the page named a new asset and headless Chrome showed its class, and a
+  save with no web change "[web-build] noop (remote)"; the edit reverted, the preview stopped
+  by its `alchemy dev` PID with SIGINT, ports 3010 and 3011 free, no process or Chrome left.
+  L8.122 (hunt 3) says the edge is `SsrSite`, not what `EffectUI` puts in front, in the code,
+  `aws.md` and the upstream draft; L8.123 (rules hard, and rules 4 on the same line) drops the
+  deleted ``bind`Env`` from `runtime/CLAUDE.md` and narrows the roadmap's entry to its open
+  half. Rejected: intent 1, the build's missing `env`, a recorded `Decision:` of L8.119;
+  intent 2, the Lambda's timeout, as `WebFunction` defaults to 30 s
+  (`repos/alchemy/packages/aws/src/Lambda/WebFunction.ts:99`), the value `FrameworkSite`
+  sets; intent 3, the extra upstream draft, no fix asked; intent 4, the `vite.config.ts`
+  comment, which is right: `vite build` writes the handler to `apps/web/dist/server/index.js`
+  (`ls`), and Alchemy writes `serve-node.mjs` beside its copy in
+  `apps/web/node_modules/.cache/alchemy/effect-ui/server/` (`ls`). Later: hunt 2, hunt 4,
+  hunt 5, rules 2 and rules 3.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2737,3 +2755,23 @@ Settled by the owner on 2026-11-29, during L1:
   distribution's domain over HTTPS serves it; `webUrl` takes the domain. Upstream draft
   `research/upstream/floci-edge-port-web-function-origin.md` (L8.119) —
   `runtime/resources/cloud.resource.ts` — open
+- The web Lambda's source map names Vite's 1.6 MB server bundle and `serve-node.mjs`, no
+  `apps/web` or `packages/` file, so a crash in a page points into the bundle; Vite's SSR
+  source map may chain through (unchecked) (review of L8.119, hunt 2, shown) —
+  `apps/web/vite.config.ts` — open
+- The web Lambda and the S3 upload of its assets reconcile in parallel, so a new Lambda can
+  name an asset not yet uploaded, the browser gets a 403 and CloudFront may cache it until the
+  invalidation; `FrameworkSite` has the same race; options: the Lambda waits on the asset
+  files' version, or the race is accepted (review of L8.119, hunt 4, claimed) —
+  `runtime/resources/web.resource.ts` — open
+- Alchemy's Node serve entry answers a thrown handler with `error.stack` as the body, so a
+  deploy would show viewers the stack; upstream (review of L8.119, hunt 5) —
+  `repos/alchemy/packages/frontend-frameworks/src/core/NodeServe.ts:408` — open
+- `runtime/CLAUDE.md`'s `resources/` line says a concern's resources with the contracts' layers
+  over their bindings; `web.resource.ts` composes a Lambda with its site and binds nothing; one
+  clause would say a resource may compose a Lambda (review of L8.119, rules 2, judgement) —
+  `runtime/CLAUDE.md:7` — open
+- The preview's web topology (CloudFront's domain, 443, the edge-port 502) is written in
+  `aws.md`, `tooling.md` › The preview stage, `architecture.md`'s `runtime` row and a comment in
+  `cloud.resource.ts`; keep `aws.md` as its author and link it (review of L8.119, rules 3,
+  judgement) — `docs/knowledge/tooling.md:161` — open
