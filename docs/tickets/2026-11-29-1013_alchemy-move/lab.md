@@ -1761,8 +1761,10 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `/health` `{"status":"ok"}`, the web `200`; a save reached "[api] ready" 7.9 s and 8.0 s after
   "Reloading stack" (later saves overlapped a sleep of the machine and are no measure). The
   preview's worker Lambda answered the message: floci's containers do not inherit the host's
-  `HTTPS_PROXY`, so one real Anthropic call was made; a preview run that must stay offline needs
-  the deployer's `ANTHROPIC_API_KEY` emptied, not the proxy. The recreate itself is the line
+  `HTTPS_PROXY`, so one real Anthropic call was made. No preview run stays offline once a
+  message is sent: an empty `ANTHROPIC_API_KEY` stops its plan (`docs/knowledge/tooling.md`'s
+  missing-key row), so only a probe like L8.110's, the client's `apiUrl` on a closed port,
+  keeps the reply's call on the machine (see Later). The recreate itself is the line
   quoted above, from the first attempt; it cannot be shown again on the same image.
 ### Pieces
 
@@ -2668,3 +2670,10 @@ Settled by the owner on 2026-11-29, during L1:
   `make reset` and a fresh deploy stand in. Upstream draft
   `research/upstream/drift-repair-stale-props.md` (L8.113) —
   `runtime/node_modules/alchemy/src/Drift.ts:318`, `:350` — open
+- An offline preview: floci's Lambdas take no `HTTPS_PROXY` from the host, so a message sent to
+  `make preview` is answered by Anthropic over the tree's key, and an empty key stops the plan;
+  options: the stack passes the deployer's `HTTPS_PROXY` into the worker Lambdas' environment
+  when it is set, or the upstream draft letting a stack pass env to floci (above); until then an
+  agent's brief sends no message to the preview, or runs L8.110's probe (review of L8.113,
+  intent 1) — `runtime/resources/anthropic.resource.ts`, `docs/knowledge/tooling.md` › The
+  preview stage — open
