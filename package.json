@@ -51,11 +51,12 @@
       "drizzle-orm": "1.0.0-rc.6"
     },
     "alchemy": {
-      "@alchemy.run/aws": "2.0.0-beta.87",
-      "@alchemy.run/sql": "2.0.0-beta.87",
-      "@alchemy.run/test": "2.0.0-beta.87",
-      "@distilled.cloud/aws": "1.0.0-rc.20",
-      "alchemy": "2.0.0-beta.87",
+      "@alchemy.run/aws": "2.0.0-beta.88",
+      "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+      "@alchemy.run/sql": "2.0.0-beta.88",
+      "@alchemy.run/test": "2.0.0-beta.88",
+      "@distilled.cloud/aws": "1.0.0-rc.23",
+      "alchemy": "2.0.0-beta.88",
       "pg": "8.23.1"
     }
   },
