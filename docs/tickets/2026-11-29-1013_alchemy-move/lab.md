@@ -1444,6 +1444,40 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   "Done: 5 succeeded (4.3s)"; the web Lambda's `GET /` 200 `text/html` and the api's `/health`
   `{"status":"ok"}`, by `curl --cacert ~/.floci/ca.pem`; stopped by its PID, the stage left up.
   Not shown: a save under `make dev` before L8.84, to compare (the probe's 140 files stand for it).
+- [N:ai] Review of L8.81-L8.85 (intent, hunt, rules, design), fixed in L8.86-L8.88. L8.86: the
+  database's resource took `migrationsFolder` from the `kernel/data` barrel, which loads every
+  store, so a save of a table or repository still planned the stack again; the kernel exports the
+  folder alone as `@app-template/kernel/data/migrations` (Biome still refuses it in a module's
+  services: probed in `chat.service.ts` and `ask-chat.service.ts`). L8.87: `CloudApps` moves into
+  `runtime/resources/cloud.resource.ts`, which the stack imports when it runs the Lambdas, in
+  place of three `import()` named by their place in a tuple (design 1); the `runtime/CLAUDE.md`
+  line names no local constant (rules 2). L8.88: `README.md` and `.env.example` pointed to the
+  old settings' place; the folder map of `runtime/CLAUDE.md` names `settings/` (rules 1). The
+  probe of Bun's `require.cache` after importing `runtime/app.stack.ts` with `APP_COMPUTE=host`:
+  60 project files before L8.86, 30 after L8.87 (`kernel/aws`, `kernel/config`,
+  `data-migrations.ts`, `packages/aws`, `packages/schema`, `runtime/` but `functions/`), none under
+  `apps/`, `application/` or `runtime/functions/`. Under `make dev` (`PORT_BASE=3010`,
+  `HTTPS_PROXY=http://127.0.0.1:9`) at L8.88: a save of `apps/api/chat/chat.handler.ts` logged
+  `[api-host] Listening on http://[::]:3010`; of `apps/web/app/main.ts`, after a `GET /` and a
+  `GET /app/main.ts` loaded it into Vite's graph, `[vite] (client) page reload app/main.ts`; of
+  `apps/worker/chat/chat.handler.ts` with a `console.log` `[worker-host] probe: worker module
+  loaded`; of `kernel/data/chat/run.repository.ts` `[api-host] Listening …`; each with no
+  "Reloading stack" in the 8 s after. A save of `runtime/app.stack.ts` logged "Reloading stack:
+  changed runtime/app.stack.ts", "Plan ready (1.6s)", "Plan: no changes". Each file restored by
+  `git restore`, `alchemy dev` stopped by its PID with SIGINT, nothing on 3010 or 3011.
+  `make preview` (same proxy): "Plan: 5 to update, 1 binding changes", "Done: 5 succeeded
+  (4.6s)"; the web Lambda's `GET /` 200 `text/html`, the api's `/health` `{"status":"ok"}`, by
+  `curl --cacert ~/.floci/ca.pem`; stopped by its PID, the stage left up.
+- [N:ai] The rest of that review. No test and no Biome ban hold "the stack loads no Lambda and
+  no app under host" (intent 4, hunt 3): a module-graph test is test code the owner keeps out
+  (decisions.md › Guards are configuration), and a ban in Biome's `noRestrictedImports` on the
+  stack's files would have to admit the one dynamic import and `chat-queue.resource.ts`, an
+  exception per file for a cost of a 1.6 s noop plan; the `runtime/CLAUDE.md` line and the probe
+  hold it until a review misses one. Rejected: `Effect.tryPromise` with a named error around the
+  `import()` (hunt 2): a Lambda's file that fails to load is a defect either way, and before L8.84
+  it crashed the stack at load the same, untyped. Later: one function for the settings' layer
+  (design 2); `chat-queue.resource.ts` as a `.binding` role (design 3, speculative: leave it until
+  a second such file).
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2271,4 +2305,9 @@ Settled by the owner on 2026-11-29, during L1:
   `apps/web/app/web-page.ts:28-34` — open
 - The stack still loads `kernel/data` whole (24 files in the probe) for `migrationsFolder`, so
   under `make dev` a save of a table or repository plans the stack again; a sub-entry holding the
-  folder's path alone would end it — `runtime/resources/database.resource.ts:9` — open
+  folder's path alone would end it — `runtime/resources/database.resource.ts:9` — done:
+  `@app-template/kernel/data/migrations` (L8.86)
+- `ApiSettings` and `WorkerSettings` repeat one `ConfigProvider.layerAdd(fromUnknown(…), {
+  asPrimary: true })`, and the reason for `asPrimary` would be written twice; one function over
+  the record (L8's review, design 2) — `runtime/settings/api.settings.ts:15`,
+  `runtime/settings/worker.settings.ts:15` — open
