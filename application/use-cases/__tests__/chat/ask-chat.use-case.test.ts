@@ -6,7 +6,6 @@ import {
   Chat,
   ChatInitialized,
   ChatNotFoundError,
-  ChatQueues,
   type Message,
   Run,
   UserMessageCreated,
@@ -14,6 +13,7 @@ import {
 import {
   type ChatRepositoryMocks,
   chat,
+  chatQueues,
   holdCall,
   layerChatTest,
   layerRefusingQueueTest,
@@ -55,7 +55,7 @@ describe('askChat', () => {
   it.effect(
     "a new chat's ask sends its user message's event, then its chat's initialization, returning the message with its queued Run",
     () => {
-      const events = recordMessages(ChatQueues)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const asked = yield* askChat(inChat, 'Plan a weekend in Lisbon')
 
@@ -72,7 +72,7 @@ describe('askChat', () => {
   )
 
   it.effect("an ask of a chat with a Run sends its user message's event alone", () => {
-    const events = recordMessages(ChatQueues)
+    const events = recordMessages(chatQueues)
     return Effect.gen(function* () {
       yield* askChat(inChat, 'And in Porto?')
 
@@ -111,7 +111,7 @@ describe('askChat', () => {
     'an ask with a whole chat as its where reads the chat by its id and owner alone; one the store finds none of is ChatNotFoundError before any write or event',
     () => {
       const wheres: Array<ChatEntitySelectWhere> = []
-      const events = recordMessages(ChatQueues)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const error = yield* askChat(answeredChat, 'Hi').pipe(Effect.flip)
 
@@ -144,7 +144,7 @@ describe('askChat', () => {
     },
   ])("a new chat's ask interrupted while $name still sends both its events", ({ holding }) => {
     const held = holdCall()
-    const events = recordMessages(ChatQueues)
+    const events = recordMessages(chatQueues)
     const mocks = holding(held.hold)
     return Effect.gen(function* () {
       const running = yield* askChat(inChat, 'Plan a weekend in Lisbon').pipe(Effect.forkChild)

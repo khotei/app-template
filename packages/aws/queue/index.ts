@@ -1,4 +1,4 @@
-export { EventQueue } from '#aws/queue/event-queue'
+export { EventQueue, type EventQueueShape } from '#aws/queue/event-queue'
 export {
   QueueSender,
   type QueueSenderKey,

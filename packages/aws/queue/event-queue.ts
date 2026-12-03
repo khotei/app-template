@@ -8,7 +8,7 @@ import { QueueError } from '#aws/queue/queue-error'
 import { QueueUrl } from '#aws/queue/queue-url'
 
 /** The service of one event's queue. */
-interface EventQueueShape<A> {
+export interface EventQueueShape<A> {
   /**
    * Sends `event`, encoded by its queue's schema; a send SQS refuses is logged under the queue's
    * name and the event's fields, and fails with its `QueueError`.

@@ -1,24 +1,22 @@
 import { Array as Arr, type Context, type Effect, Layer, Ref } from 'effect'
 
-import type { QueueSender, QueueSenderKey } from '#aws/queue/queue.sender'
 import type { QueueError } from '#aws/queue/queue-error'
 
-/** A message the recording sender took, under its queue's name. */
+/** A message the recording queue took, under its queue's name. */
 export interface SentMessage {
   readonly queue: string
   readonly message: unknown
 }
 
-type Key = QueueSenderKey & Context.Key<unknown, QueueSender<never>>
-
-/** A module's list of its queue senders' keys, each the key of its own service. */
-type QueueSenderKeys<Keys extends Arr.NonEmptyReadonlyArray<QueueSenderKey>> = {
-  readonly [K in keyof Keys]: Keys[K] & Context.Key<unknown, QueueSender<never>>
-}
+/** The key of an event's queue, as `EventQueue` declares it, with its queue's name. */
+type Key = Context.Key<
+  unknown,
+  { readonly send: (event: never) => Effect.Effect<void, QueueError> }
+> & { readonly queue: { readonly name: string } }
 
 /** Each key's service, sending through `send` with the key's queue. */
-const layerEach = <Keys extends Arr.NonEmptyReadonlyArray<QueueSenderKey>>(
-  keys: QueueSenderKeys<Keys>,
+const layerEach = <Keys extends Arr.NonEmptyReadonlyArray<Key>>(
+  keys: Keys,
   send: (key: Key, message: unknown) => Effect.Effect<void, QueueError>,
 ): Layer.Layer<Context.Service.Identifier<Keys[number]>> => {
   const all: Arr.NonEmptyReadonlyArray<Key> = keys
@@ -28,15 +26,13 @@ const layerEach = <Keys extends Arr.NonEmptyReadonlyArray<QueueSenderKey>>(
 }
 
 /** Each key's service, sending every message through `send`. */
-export const layerQueuesTest = <Keys extends Arr.NonEmptyReadonlyArray<QueueSenderKey>>(
-  keys: QueueSenderKeys<Keys>,
+export const layerQueuesTest = <Keys extends Arr.NonEmptyReadonlyArray<Key>>(
+  keys: Keys,
   send: (message: unknown) => Effect.Effect<void, QueueError>,
 ) => layerEach(keys, (_, message) => send(message))
 
 /** Each key's service, keeping each message it sends in `sent`, in order. */
-export function recordMessages<Keys extends Arr.NonEmptyReadonlyArray<QueueSenderKey>>(
-  keys: QueueSenderKeys<Keys>,
-) {
+export function recordMessages<Keys extends Arr.NonEmptyReadonlyArray<Key>>(keys: Keys) {
   const sent = Ref.makeUnsafe<ReadonlyArray<SentMessage>>([])
   const layer = layerEach(keys, (key, message) =>
     Ref.update(sent, Arr.append({ queue: key.queue.name, message })),

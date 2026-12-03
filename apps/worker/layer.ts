@@ -2,11 +2,11 @@ import { Layer } from 'effect'
 
 import {
   ChatAssistant,
-  ChatInitialized,
-  MessageRetried,
+  ChatInitializedQueue,
+  MessageRetriedQueue,
   ReplyChatService,
   TitleChatService,
-  UserMessageCreated,
+  UserMessageCreatedQueue,
 } from '@app-template/application/chat'
 import type { resources } from '@app-template/kernel/aws'
 import { Db, PostgresRepositories } from '@app-template/kernel/data'
@@ -33,13 +33,15 @@ export const queueWorkers: {
     Layer.Success<typeof WorkerServices>
   >
 } = {
-  userMessageCreated: QueueWorker.make(UserMessageCreated, {
+  userMessageCreated: QueueWorker.make(UserMessageCreatedQueue, {
     replyToMessage: UserMessageCreatedHandler.handle,
   }),
-  messageRetried: QueueWorker.make(MessageRetried, {
+  messageRetried: QueueWorker.make(MessageRetriedQueue, {
     replyToMessage: MessageRetriedHandler.handle,
   }),
-  chatInitialized: QueueWorker.make(ChatInitialized, { titleChat: ChatInitializedHandler.handle }),
+  chatInitialized: QueueWorker.make(ChatInitializedQueue, {
+    titleChat: ChatInitializedHandler.handle,
+  }),
 }
 
 /**

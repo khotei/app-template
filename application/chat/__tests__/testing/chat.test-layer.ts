@@ -5,7 +5,6 @@ import { layerQueuesTest } from '@app-template/packages/aws/queue/testing'
 import type { Transaction } from '@app-template/packages/db'
 import { layerTransactionAround, TransactionTest } from '@app-template/packages/db/testing'
 
-import { ChatQueue, ChatQueues } from '#chat/infrastructure/chat.queue'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
@@ -14,6 +13,7 @@ import { MessageService } from '#chat/services/message.service'
 import { ReplyChatService } from '#chat/services/reply-chat.service'
 import { RunService } from '#chat/services/run.service'
 import { TitleChatService } from '#chat/services/title-chat.service'
+import { chatQueues } from '#testing/chat/chat-queue.test-fake'
 
 /**
  * For a case that reads what a transaction holds: a service's test reaches the package's test
@@ -29,11 +29,11 @@ export interface ChatRepositoryMocks {
 }
 
 /**
- * The leaves the services take in their `make`, each a case's double: `recordMessages(ChatQueues)`,
+ * The leaves the services take in their `make`, each a case's double: `recordMessages(chatQueues)`,
  * `recordChatAssistant()`; one a case leaves out dies on its first call.
  */
 export interface ChatLeaves {
-  readonly queue?: Layer.Layer<Context.Service.Identifier<(typeof ChatQueues)[number]>>
+  readonly queue?: Layer.Layer<Context.Service.Identifier<(typeof chatQueues)[number]>>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly transaction?: Layer.Layer<Transaction>
   /** The setting's value: none of a case's contexts reaches it unless the case sets it. */
@@ -47,7 +47,7 @@ export interface ChatLeaves {
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
   {
-    queue = layerQueuesTest(ChatQueues, () => Effect.die(new Error('the case sends no event'))),
+    queue = layerQueuesTest(chatQueues, () => Effect.die(new Error('the case sends no event'))),
     assistant = Layer.mock(ChatAssistant, {}),
     transaction = TransactionTest,
     chatContextTokensLimit = 1_000_000,
@@ -55,7 +55,6 @@ export const layerChatTest = (
 ) =>
   Layer.mergeAll(
     AskChatService.layer,
-    ChatQueue.layer,
     ReplyChatService.layer,
     TitleChatService.layer,
     ChatService.layer,

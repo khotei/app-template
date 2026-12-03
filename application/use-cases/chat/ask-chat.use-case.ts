@@ -1,9 +1,10 @@
-import { Effect } from 'effect'
+import { Effect, Struct } from 'effect'
 
 import {
   AskChatService,
   type AskChatWhere,
-  ChatQueue,
+  ChatInitialized,
+  ChatInitializedQueue,
   ChatService,
   ChatState,
 } from '@app-template/application/chat'
@@ -18,11 +19,17 @@ import {
 export const askChat = Effect.fn('askChat')(function* (where: AskChatWhere, text: string) {
   const chats = yield* ChatService
   const asks = yield* AskChatService
-  const queue = yield* ChatQueue
+  const chatInitialized = yield* ChatInitializedQueue
 
   const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
   const message = yield* asks.ask(chat, text)
-  if (ChatState.isNew(chat)) yield* queue.sendChatInitialized(message)
+  if (!ChatState.isNew(chat)) return message
 
+  const event = new ChatInitialized({
+    ...Struct.pick(message, ['chatId', 'userId']),
+    messageId: message.id,
+  })
+  // Its send logs a refusal, which settles nothing here: the ask goes on.
+  yield* chatInitialized.send(event).pipe(Effect.ignore)
   return message
 }, Effect.uninterruptible)

@@ -6,8 +6,8 @@ import { HttpMiddleware, HttpRouter } from 'effect/http'
 import { ApiApp } from '@app-template/api'
 import { CorsFromConfig, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { ChatQueuesFromBindings } from '#runtime/resources/chat-queue.resource'
 import { databaseCaEnv, layerPgClientFromBindings } from '#runtime/resources/database.resource'
+import { SqsFromBindings } from '#runtime/resources/queue.resource'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
@@ -23,15 +23,15 @@ const apiFunctionProps = {
 const apiPoolSize = 10
 
 /**
- * The api's routes over their leaves: a pool per environment, the queue senders, the log level,
- * and the CORS headers that let the web's page, on another origin, call it.
+ * The api's routes over their leaves: a pool per environment, the SQS client with each queue's URL,
+ * the log level, and the CORS headers that let the web's page, on another origin, call it.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
  */
 const ApiLive = ApiApp.pipe(
   Layer.provide([
     layerPgClientFromBindings(apiPoolSize),
-    ChatQueuesFromBindings,
+    SqsFromBindings,
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
     MinimumLogLevelFromConfig,
