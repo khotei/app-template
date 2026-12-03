@@ -2007,6 +2007,25 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   field set that one of them may outgrow. Option B: keep each event's fields; cost, a field added
   to all is added three times. Recommendation: B, as each event is its own contract. Keep B?
 
+- [N:ai] The owner removed `make preview`, 2026-12-03: "ok let's remove preview completely. I see
+  this is a lot of issues", then "ok, remove preview". Why, as the brief gives it (not rerun
+  here): running the Lambdas in floci kept meeting emulator gaps AWS does not have: floci's
+  Function URL has no `OPTIONS` handler and ignores the URL's `Cors` config
+  (`LambdaUrlInvocationController.java`, `GET`/`POST`/`PUT`/`DELETE`/`PATCH` only), and a
+  CloudFront distribution with a function (`AWS.Website.Router`) refuses floci-hosted Lambda
+  origins with 502 `BlockedOriginHostException`; no open upstream issues were found. A move of
+  the stack to Cloudflare is being weighed; the Router work is paused. L8.146 removed the target,
+  the scripts' `preview` command, `StageCommand.buildPreview` and their tests, and the docs that
+  described the apps as Lambdas in floci; `make reset` still destroys a tree's `<stage>-preview`,
+  so a preview stage left in floci can go on the owner's word (this tree's was not touched).
+  `APP_COMPUTE` stays, as `make deploy` passes `cloud` and the stack reads it. L8.147 dropped the
+  Lambdas' floci branch of the database's TLS (`FLOCI_ENDPOINT`). The `[D:ai]` above on the page's
+  send under `make preview` is moot. Runs: `make check` green after each round (unit 325 of 325,
+  e2e 86 of 86); `make help` lists no `preview` target (its `reset` line names the preview stage
+  it destroys); `git grep -n "make preview"` outside `docs/tickets` finds nothing; `make dev`
+  under `HTTPS_PROXY=http://127.0.0.1:9`: "Plan: no changes", `/health` 200 `{"status":"ok"}`,
+  the web on 3011 200, stopped by the `alchemy dev` PID with SIGINT, ports 3010-3012 free after.
+
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2526,7 +2545,8 @@ Settled by the owner on 2026-11-29, during L1:
   (`repos/alchemy/packages/sql/src/Postgres.ts:49-50,68`), never at plan, where Alchemy binds a
   `Config` read (`repos/alchemy/packages/alchemy/src/Platform.ts:573-577`) (piece 8's review,
   `claimed`); a setting the stack binds on its AWS stages —
-  `runtime/resources/database.resource.ts:85` — open
+  `runtime/resources/database.resource.ts:85` — done: moot, L8.147 dropped the read with
+  `make preview`, the Lambdas' only run on floci; the URL always asks for `verify-full`
 - `engineVersion: '18'` reaches `ModifyDBCluster` on each update of a cluster that reports a full
   version (`18.7` in piece 8's probe), as reconcile sends it whenever it differs from the observed
   one (`repos/alchemy/packages/aws/src/RDS/DBCluster.ts:795`); AWS may refuse a version below the
@@ -2749,7 +2769,7 @@ Settled by the owner on 2026-11-29, during L1:
   STAGE=<stage>-preview` runs a third stage, `<stage>-preview-preview`, which `make reset` never
   destroys, and a tree named `<name>-preview` gets the stage of tree `<name>`'s preview, each in
   its own tree's `.alchemy/` state (L8's review of L8.39-L8.40, hunt, `claimed`); refuse a stage
-  ending in `-preview` in `StagePolicy` — `kernel/config/config-stage.ts:20` — open
+  ending in `-preview` in `StagePolicy` — `kernel/config/config-stage.ts:20` — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146); `make reset` still destroys `<stage>-preview`
 - A dev process that exits ends its `bun --watch` too (a probe: `bun --watch` of a script that
   exits 1 reran nothing on the next save), so the worker entry, which ends when a receive fails,
   stays down until `make dev` runs again, as the Knowledge's "mode 1 waits for the next
@@ -2918,7 +2938,7 @@ Settled by the owner on 2026-11-29, during L1:
   when it is set, or the upstream draft letting a stack pass env to floci (above); until then an
   agent's brief sends no message to the preview, or runs L8.110's probe (review of L8.113,
   intent 1) — `runtime/resources/anthropic.resource.ts`, `docs/knowledge/tooling.md` › The
-  preview stage — open
+  preview stage — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146)
 - The Later lines above L8.113 cite `repos/alchemy` lines as they stood at beta.87; beta.88
   moved many of them (the `Platform.ts` config hook from `:559-595` to `:609-635`, its runtime
   branch gone). L8.116 moved the citations in docs, rules and code; a line's citation is
@@ -2938,11 +2958,12 @@ Settled by the owner on 2026-11-29, during L1:
   bucket, CloudFront and its Lambda to AWS; L8.119 composes Alchemy's pieces by hand instead,
   which may drift from its releases. Upstream draft
   `research/upstream/framework-site-emulator-mode.md` (option D of the blocked attempt) —
-  `repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:277-279` — open
+  `repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:277-279` — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146); what it
+  leaves for a deploy is the line on `AWS.Website.EffectUI` below
 - Floci's edge port for a distribution answers 502 for a Lambda Web Function origin, while the
   distribution's domain over HTTPS serves it; `webUrl` takes the domain. Upstream draft
   `research/upstream/floci-edge-port-web-function-origin.md` (L8.119) —
-  `runtime/resources/cloud.resource.ts` — open
+  `runtime/resources/cloud.resource.ts` — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146)
 - The web Lambda's source map names Vite's 1.6 MB server bundle and `serve-node.mjs`, no
   `apps/web` or `packages/` file, so a crash in a page points into the bundle; Vite's SSR
   source map may chain through (unchecked) (review of L8.119, hunt 2, shown) —
@@ -2962,7 +2983,8 @@ Settled by the owner on 2026-11-29, during L1:
 - The preview's web topology (CloudFront's domain, 443, the edge-port 502) is written in
   `aws.md`, `tooling.md` › The preview stage, `architecture.md`'s `runtime` row and a comment in
   `cloud.resource.ts`; keep `aws.md` as its author and link it (review of L8.119, rules 3,
-  judgement) — `docs/knowledge/tooling.md:161` — open
+  judgement) — `docs/knowledge/tooling.md:161` — done: L8.146 removed those passages with
+  `make preview`, on the owner's word of 2026-12-03 ("ok, remove preview")
 - `QueueSender`, `QueueTransport`, `QueueSenderKey`, `SqsQueueSender` and `StageQueueSender`
   (`kernel/aws/aws.client.ts:82`) lose their purpose once the chat's queues are built on
   `EventQueue` ("one client everywhere", the owner on 2026-12-03); delete them in that move, with
@@ -2979,7 +3001,7 @@ Settled by the owner on 2026-11-29, during L1:
   web's URL instead of `*`; left as it is until asked — `runtime/settings/api.settings.ts` — open
 - floci answers a Function URL's `OPTIONS` itself, so a browser's preflight to the api gets no
   CORS headers under `make preview`; upstream draft
-  `research/upstream/floci-function-url-options.md` — open
+  `research/upstream/floci-function-url-options.md` — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146)
 - Alchemy's Function URL handler skips Effect's pre-response handlers; upstream draft
   `research/upstream/function-url-pre-response-handlers.md`. With a tracer installed, the api's
   request root opens a second `http.server` span inside Alchemy's (I assume, from
@@ -2991,3 +3013,21 @@ Settled by the owner on 2026-11-29, during L1:
 - `runAsRequestRoot` has one caller, the `pipe` of the api's init, so `effect-style.md` ›
   Composition would keep it in that flow as a named function expression, its why kept as a comment
   (review of L8.139, rules 1, judgement) — `runtime/functions/api.function.ts:56` — open
+- The upstream drafts on floci's gaps that only `make preview` met stay drafts, unfiled, as the
+  owner has not decided on them since its removal (2026-12-03):
+  `research/upstream/floci-function-url-options.md`,
+  `research/upstream/floci-edge-port-web-function-origin.md`,
+  `research/upstream/framework-site-emulator-mode.md` and
+  `research/upstream/webfunction-dev-rebuild.md` — `research/upstream/` — open
+- With `make preview` gone no run plans the cloud apps under `alchemy dev`, so the reasons the web
+  composes Alchemy's pieces by hand (`AWS.Website.EffectUI` reads one mode, and runs Vite under
+  `alchemy dev`) and pins its build with `Alchemy.remote()`, a no-op on a deploy
+  (`repos/alchemy/packages/alchemy/src/ProviderMode.ts:115-117`), hold for no command today; the
+  site whole may serve a deploy, though `SsrSite`'s edge for a `public/` file is a reason of its own
+  (L8.146) — `runtime/resources/web.resource.ts:33-42` — open
+- `APP_COMPUTE` now follows the stage's kind (`make dev` on a `dev` stage passes `host`,
+  `make deploy` on a `deploy` stage `cloud`), so the stack could read the kind instead of a
+  variable every run names; kept, as `make deploy` reads it (L8.146) — `kernel/config/config.ts:41`
+  — open
+- `CORS_ORIGIN`'s comment says any origin may call the api "on floci", but the Lambdas now run on
+  AWS alone and the value is `*` there too — `runtime/settings/api.settings.ts:7` — open
