@@ -1820,6 +1820,49 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   (`ls`), and Alchemy writes `serve-node.mjs` beside its copy in
   `apps/web/node_modules/.cache/alchemy/effect-ui/server/` (`ls`). Later: hunt 2, hunt 4,
   hunt 5, rules 2 and rules 3.
+- [N:ai] The owner's decisions of 2026-12-03 on events, clients and the apps' files, quoted:
+  - "infrastructure/chat-initialized exports chat initialized event and chat initialized queue
+    put static and methods", "chat-initialized.queue file: ChatInitialized,
+    ChatInitializedQueue": one file per event, `application/<module>/infrastructure/<event>.queue.ts`,
+    exporting the event (a `Schema` class) and `<Event>Queue` (a `Context.Service` with `send`);
+    the shared logging (`Effect.tapError` → `logError` "… not queued", `Effect.annotateLogs` of
+    the event's ids) in a base class or helper in `packages/aws/queue`.
+  - "In code we use services which required resources 'clients' which we provide from very
+    higher level (alchemy, e2e tests)... Queues is api level, not runtime": `<Event>Queue`'s
+    layer requires the SQS client (`@effect-aws` `SQSService`, kept: the owner chose "a") and
+    reads its queue's URL from `Config`; it builds no client and imports no Alchemy. No transport
+    callback in its make: one client everywhere.
+  - "Runtime and Host should get configs (urls, ...) from top level", "a, but then do it for sql
+    too": the top level (a Lambda's `.runtime.ts` in the cloud, the `.host.ts` entry under
+    `make dev`, the e2e test layer) builds the same clients from `Config`:
+    `PgClient.layerConfig`, `SQSService`, `S3Service`; the stack passes env (the queues' URLs,
+    the bucket's name, the database's host, port, user, name and secret ARN, `AWS_ENDPOINT_URL`
+    under host) and IAM through a resource's `.bind({ env, policyStatements })`. The database's
+    password never enters a Lambda's env as plain text: the Lambda reads it from its secret at
+    start, as `AnthropicApiKeyFromSecret` does, into the same `Config`. One pool per Lambda
+    container (`PgClient.layerConfig`) in place of today's per-invocation pool, tested on floci
+    (a call, a pause past the pool's idle timeout, a call); if connections break, the pool is
+    tuned (idle timeout, validation) before a fallback to per-invocation for the cloud alone.
+    Alchemy's `PostgresLayer` stays out of host and e2e (a pool per request under
+    `HttpRouter`, which dies with no `Scope`).
+  - "kernel/postgres I think this should be database, more agnostic or maybe joined with data
+    kernel", then "good": `kernel/postgres` is deleted; the kernel and the modules see only
+    `SqlClient`; what of the database stays in the kernel goes to `kernel/data`.
+  - "on worker we create individual handlers of chat initialized event", "apps/worker/chat/functions,
+    handlers", then the suffixes: `apps/worker/<module>/handlers/<event>.handler.ts`
+    (`<Event>Handler.handle`), `apps/worker/<module>/runtimes/<event>.runtime.ts` (`export default
+    class <Event>Runtime`, a Lambda per queue), `apps/worker/worker-runtime.ts` (the shared
+    builder, not a Runtime); "why this is init worker.init.ts? Build functions inside": no `.init`
+    role. `replyToMessage` "is part of application logic, and should be there where it was": it
+    stays in `apps/worker/chat/chat.handler.ts`, and both reply handlers call it, no copy.
+  - `.runtime` names a file whose default export is an Alchemy Runtime (`apps/api/api.runtime.ts`;
+    `apps/web` has none, its cloud form being the stack's web site), `.host.ts` a `make dev`
+    entry; `runtime/` keeps its name ("5 no"); the attachments bucket's fill stays in
+    `kernel/aws` ("6 ok") until the top level builds it.
+  - "on dev web also on command.dev, on preview everything in cloud"; `make preview` runs
+    production builds and no watch is expected ("we don't expect to watch work on preview. It
+    should run production ready images"), which closes Later's line on a web save under
+    `make preview`.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2660,7 +2703,8 @@ Settled by the owner on 2026-11-29, during L1:
   runs again: the stack loads none of the web's files, and its `vite build` runs when the web's
   Lambda is bundled (L8.92); before, a save of the server's modules re-planned it. Option: the
   plugin adds the web's sources as watch files, or the stack loads one web file under cloud —
-  `runtime/functions/web.function.ts` — open
+  `runtime/functions/web.function.ts` — closed: the owner, 2026-12-03, "we don't expect to watch
+  work on preview. It should run production ready images" (L8's Notes)
 - `make dev`'s Vite process runs with `NODE_ENV=production` (`ps eww` of the process on 3011),
   while the api's has `development`; cause not read (L8.94) — `runtime/resources/host.resource.ts`
   — open
