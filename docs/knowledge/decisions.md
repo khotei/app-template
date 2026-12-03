@@ -996,10 +996,9 @@ no app.
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
   `layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
-  and an app that fails to load fails the deploy; of the web it imports nothing: the web
-  Lambda's build runs the web's `vite build` and reads its output by path, so the output
-  folders named in `apps/web/vite.config.ts` are named again in `runtime/functions/web.function.ts`
-  and change together; an app run as a process of its own
+  and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
+  effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
+  config; an app run as a process of its own
   (`runtime/host/`) takes `kernel/postgres`'s client, built from its environment, where a Lambda
   takes Alchemy's binding, so the plugin admits `/postgres` under `runtime/host/` alone. The
   plugin admits those entries alone, never an app's or a module's subpath (a contract, a

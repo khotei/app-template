@@ -5,6 +5,7 @@ import * as Alchemy from 'alchemy'
 import type * as Command from 'alchemy/Command'
 import type { Provider } from 'alchemy/Provider'
 import { Stage } from 'alchemy/Stage'
+import type { Server } from 'alchemy/Website/Server'
 import { type Config, Effect, Layer, Record } from 'effect'
 import type { HttpClient } from 'effect/http'
 
@@ -39,12 +40,13 @@ const StateByStage = Layer.unwrap(
 )
 
 /**
- * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, and the AWS
- * client the processes read the database's secret with when the stack plans.
+ * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, the web's build's,
+ * and the AWS client the processes read the database's secret with when the stack plans.
  */
 type AppsServices =
   | AWS.Providers
   | Provider<Command.Dev>
+  | Provider<Server>
   | Credentials
   | Region
   | HttpClient.HttpClient

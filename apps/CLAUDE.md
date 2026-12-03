@@ -6,7 +6,7 @@ server renders and the browser hydrates).
 - No app holds a process: `layer.ts` exports the app's one open layer, which a Lambda's init or a
   process's entry in `runtime/` runs, save the web, which Vite serves from its own folder through
   its config and the plugin's server entry, under `vite dev` in `make dev` and as the `vite build`
-  the web Lambda ships. `ApiApp` and `WorkerApp`, which the e2e
+  Alchemy's effect/ui build runs on the cloud path. `ApiApp` and `WorkerApp`, which the e2e
   run too, are the app over Postgres's repositories and the transaction, its leaves (the clients,
   the HTTP platform, the assistant) left to its root; it reads no setting of a store.
   The web's pages are effect/ui's `layerHttp` over its routes, built in `server/`, which names

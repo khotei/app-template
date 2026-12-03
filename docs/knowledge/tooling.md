@@ -159,18 +159,19 @@ Which suite runs where:
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **The preview stage.** `make preview` runs the same repair and dev on the tree's second stage,
-  `<stage>-preview`, with its own resources, the apps as the Lambdas a deploy runs: the api and
-  the web each a Lambda `WebFunction`, the worker a Lambda per queue, in floci beside the tree's
-  stage; it refuses `prod` and `pr-<n>` as `make dev` does. `make reset` destroys both.
-  It prints the stack's outputs: `webUrl` and `apiUrl`, each a URL on floci
-  (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
-  renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
-  api allows the origin `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
+  `<stage>-preview`, with its own resources, the apps as a deploy runs them: the api a Lambda
+  `WebFunction`, the worker a Lambda per queue, and the web behind CloudFront, its server a Lambda
+  `WebFunction` and its client's files in S3, in floci beside the tree's stage; it refuses `prod`
+  and `pr-<n>` as `make dev` does. `make reset` destroys both. It prints the stack's outputs, each
+  signed by `~/.floci/ca.pem`: `apiUrl`, `https://<id>.001.lambda-web.<region>.localhost:4566`,
+  and `webUrl`, `https://<id>.cloudfront.localhost.floci.io`. The web renders the page on the
+  server with `apiUrl` in it, and the browser calls the api there; the api allows the origin
+  `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
   There is no hot reload there: a save of a file the stack loaded makes a new revision; one under
-  `apps/web` waits for the stack's next run, as the stack loads none of the web's files and runs
-  its `vite build` when it bundles the web's Lambda. A message sent there is answered by
-  Anthropic over the tree's key: floci's Lambdas take no `HTTPS_PROXY` from the host, and an
-  empty key stops the plan instead ([Troubleshooting](#troubleshooting)).
+  `apps/web` waits for the stack's next run, as the stack loads none of the web's files, and that
+  run builds the web again, uploads its client and updates its Lambda. A message sent there is
+  answered by Anthropic over the tree's key: floci's Lambdas take no `HTTPS_PROXY` from the host,
+  and an empty key stops the plan instead ([Troubleshooting](#troubleshooting)).
 - **Debugging.** Under `make preview` the api and the worker run inside floci, where no debugger
   reaches them, and `make dev` opens no inspector on its processes; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
