@@ -231,9 +231,10 @@ left.
     client to send the SHA-256 of a POST's body in `x-amz-content-sha256`, which a REST API as the
     origin does not. The api accepts requests through the edge alone, so the viewer's address it
     reads (`CloudFront-Viewer-Address`) is the edge's word.
-  - **The web's bundle from S3.** The client's files from S3 replace those the web
-    `WebFunction` serves from its zip outside development; the api's `CORS_ORIGIN` names the
-    web's domain.
+  - **The web's domain in the api's CORS.** The client's files come from S3 behind CloudFront
+    ([aws.md › The local stand-in](./aws.md#the-local-stand-in)); the api's `CORS_ORIGIN` is
+    still `*` on every stage (`runtime/settings/api.settings.ts`) and should name the web's domain
+    on a deploy.
   - **The worker with no public listener.** A Lambda on its SQS mappings, no function URL of
     `AuthType NONE`; `scalingConfig.maximumConcurrency` on each mapping and an explicit pool size,
     as a reply holds a connection for its model's call
