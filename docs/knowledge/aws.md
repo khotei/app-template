@@ -117,7 +117,10 @@ reads. Anthropic's key is a Secrets Manager secret instead, `anthropic-api-key`,
 stack creates from the deployer's `ANTHROPIC_API_KEY` before the worker Lambdas
 (`runtime/resources/anthropic.resource.ts`); each reads it once per environment through a
 `GetSecretValue` binding, as the database's password through `RDS.Connect`. Under `make dev` the
-worker's process takes the key from the tree's `.env`, as a variable.
+worker's process takes the key from the tree's `.env`, as a variable. The secret's value is a
+prop, and Alchemy writes a `Redacted` prop to the stage's state as plain text
+(`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`): whoever reads the state reads the
+key, in `.alchemy/` for a floci stage and in the `AWS.state()` store for a deploy.
 
 ### When the stand fails
 
