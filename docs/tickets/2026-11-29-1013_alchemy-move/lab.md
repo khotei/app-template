@@ -1911,6 +1911,31 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   its event. Option B: `ChatQueue` stays without its logging; cost, a unit that builds an event
   and delegates. Recommendation: A, as the owner's "one file per event" makes `<Event>Queue` the
   send. Do A in the switch piece?
+- [N:ai] P2, the worker's handlers (L8.131-L8.132): `ChatInitializedHandler.handle` holds
+  `titleChat`'s body, moved, and `UserMessageCreatedHandler.handle` and
+  `MessageRetriedHandler.handle` both call `replyToMessage`, which stays in
+  `apps/worker/chat/chat.handler.ts`; each in `apps/worker/chat/handlers/<event>.handler.ts`, and
+  `queueWorkers` runs each queue's own handler under its old id (`titleChat`, `replyToMessage`),
+  so the logs keep their `handler` field. Biome's `noStaticOnlyClass` is off for
+  `apps/worker/*/handlers/*.handler.ts`. A probe that gave `userMessageCreated` the title's
+  handler typechecked, as the events share their fields, and failed `layer.test.ts`'s
+  `userMessageCreated` case. `make check` passed (unit 337, e2e 88). Under
+  `HTTPS_PROXY=http://127.0.0.1:9 make dev`: `/health` `{"status":"ok"}`, `/identity` 201, a
+  chat's message 202, and the worker logged "title skipped: the assistant failed" under
+  `handler: "titleChat"` and "reply failed" under `handler: "replyToMessage"`, each an `LlmError`
+  of a `TransportError` to `api.anthropic.com`; stopped by its PID with SIGINT, ports
+  3010-3012 free after.
+- [D:ai] **`QueueWorker` still takes handlers by id, though each event now has one handler**
+  (`packages/aws/queue/queue-worker.ts:28-77`): it runs a record of handlers concurrently, each
+  annotated `handler=<id>`, as decided in [Jobs as queue
+  messages](../../knowledge/decisions.md#jobs-as-queue-messages), `aws.md` › Queues and the
+  glossary's Handler. Option A: `QueueWorker.make(<Event>, <Event>Handler.handle)`, one handler,
+  the `Effect.validate` over ids, the `handler` annotation and three of its unit cases gone;
+  cost, the decision, `aws.md`, the glossary and naming.md's listener line rewritten, and a
+  second listener of one event composed inside its handler. Option B: keep it; cost, an id per
+  queue that repeats the handler's name. Recommendation: A, with the switch to the event files,
+  as the owner's "individual handlers" leaves one per event. Do A there?
+
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
