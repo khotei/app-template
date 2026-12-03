@@ -25,8 +25,8 @@ is `cloud` (`make preview`, `make deploy`); with no default, a command run by ha
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's
-  URL as a prop, `env: { <NAME>: <other>.url }`, in one direction only, as a `WebFunction` cannot
-  join a cycle; the api is a `Function`, its URL `functionUrl`
+  URL as a prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one
+  direction only, never both ways
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
 - An app's process takes its settings' record; the stack provides their layer where it yields the
   app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
