@@ -2055,6 +2055,70 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   with SIGINT, ports 3010-3012 free after. A probe importing `@app-template/kernel/postgres` from
   `runtime/host/` failed `biome lint`. The cloud path ran nowhere: what a deploy alone shows is
   in Later.
+- [N:ai] P4's review (L8.157-L8.158). Fixed: the docs named clients P4 deleted,
+  `S3BucketFromConfig` in architecture.md's "Add a store's client", now in placeholders, the
+  kernel's `*FromConfig` in aws.md and `PgClientFromConfig` in a roadmap Later line (rules 1,
+  design's stale docs, L8.157); P4's note hid that the host's processes now verify the database's
+  certificate (intent 1, L8.158). Later: the IAM of the secret's binding (intent 3); a setting
+  missing in a worker Lambda (hunt 2, with the hunt's risk of the deployer's value). The unit
+  tests the brief asked for (intent 4, hunt 1) stay the open Later line on `runtime/`'s runner,
+  which the second `[D:ai]` below would close. Rejected: the master user's decode leaking the
+  secret into the logs (hunt 3): a probe of `decodeMasterUser`'s schema under `Effect.orDie` with
+  a numeric password, a text that is no JSON and a missing key printed `SchemaError: Expected
+  string at ["password"]`, `Expected a valid JSON string` and `Missing key at ["password"]`, and
+  neither `Cause.pretty`, `JSON.stringify` nor `Bun.inspect` of the defect held the input;
+  renaming `layerPgClientFromBindings` (rules 2): it reads what `bindDatabase` binds and the user
+  over the secret's binding, named as `SqsFromBindings` is. Runs: `make check` green after each
+  round (unit 325, e2e 86); no `make dev`, as no round changed code.
+- [D:ai] **The e2e builds the database's client from a URL, not from the settings** (intent 2,
+  `claimed`; `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:47`,
+  `runtime/__tests__/testing/e2e/e2e.test-setup.ts:29`): you asked the clients built "the same
+  way on the host, in the e2e test layer and in the Lambdas"; `PgClientTest` copies a database per
+  test from the URL the setup injects, `sslmode=require`, and `decisions.md › Clients from the
+  context` names the e2e a way of its own. Without it the e2e never runs `databaseConfig` nor
+  `layerPgClientFromConfig`, so a wrong variable name or TLS mode shows under `make dev` or a
+  deploy alone. Option A: the setup injects the parts, and `PgClientTest` builds
+  `PgClient.layer({ ...parts, database, ssl })` the way `layerPgClientFromConfig` does; cost,
+  `packages/db` cannot import `runtime/clients/`, so the shape is copied, not shared. Option B: the
+  builder moves to a part both may import (`kernel/data` or `packages/db`), the e2e providing the
+  settings in a `ConfigProvider`; cost, the kernel or a package reads the boundary's settings,
+  which `Clients from the context` rejects. Option C: keep the e2e on its URL, the decision's Cost
+  line naming it; cost, the e2e proves the repositories, not the client's settings.
+  Recommendation: C, as `make dev` runs `layerPgClientFromConfig` on every start. Keep C?
+- [D:ai] **The database's settings become a client in two places** (design 2, strong, `claimed`;
+  `runtime/clients/database.client.ts:18`, `runtime/resources/database.resource.ts:150`):
+  `layerPgClientFromConfig` builds pool options with `ssl: true`; `databaseUrlFromConfig`, in
+  `resources/`, builds a URL with `sslmode=verify-full` for Alchemy's `SQL.PostgresLayer`. A
+  setting or the TLS mode changed in one is missed in the other, and neither has a unit test, as
+  `runtime/` has no runner. Option A: a pure `buildDatabaseUrl(settings)` in
+  `runtime/clients/database.client.ts`, `resources/` keeping only `SQL.PostgresLayer` over it,
+  and `@effect/vitest` added to `runtime/` (a dependency, `bun add -d --catalog=effect`) with unit
+  tests of it and of `decodeMasterUser`; cost, a new dev dependency of `runtime/`, the TLS mode
+  still spelled twice (`ssl: true`, `sslmode`). Option B: keep both; cost, two edits per change,
+  caught by a deploy alone. Recommendation: A, as it gives `runtime/` the unit tests the brief
+  asked for. Do A?
+- [D:ai] **A worker's pool takes the secret's user through the context alone** (design 1, strong,
+  `claimed`; `runtime/functions/worker/worker.init.ts:49`,
+  `runtime/resources/database.resource.ts:166`): `PgClientPerInvocation` reads `DATABASE_USER`
+  and `DATABASE_PASSWORD` on each invocation's first statement from the `ConfigProvider` that
+  `DatabaseUserFromSecret`, merged beside the worker's services, adds; the api's pool has it
+  provided directly (`:145`). Drop the merge and the code still typechecks; each invocation then
+  fails on a deploy alone, after its retries in the dead-letter queue. Option A: the pool's layer
+  takes the provider at its build (`Layer.provide(DatabaseUserFromSecret)` on a layer that reads
+  `ConfigProvider` and gives it to the URL's read), and the merge goes; cost, a wrapper around
+  Alchemy's layer. Option B: the design's, a `DatabaseUser` effect the pool reads, the URL built
+  from the settings and that user; cost, a settings read without the user beside
+  `databaseConfig`. Option C: keep it; cost, as above. Recommendation: A, as it keeps one
+  settings read for every client. Do A?
+- [D:ai] **`awsConfig` (`RESOURCE_STAGE`) has a test as its one reader** (design 3, worth
+  exploring, `claimed`; `kernel/config/config.ts:33`,
+  `kernel/data/__e2e__/file/file.repository.e2e.ts:32,53`): P4 deleted `S3BucketOfStage`, its
+  last app caller, and `composition.md` holds that what only tests use is no interface. Option A:
+  the e2e test layer (`kernel/aws/__tests__/testing/e2e/aws.test-layer.ts`) exports the stage it
+  generates and the endpoint, and `awsConfig` goes; cost, the file test reads them from the test
+  layer, not the settings. Option B: keep it for the module that stores files next; cost, a
+  setting no process reads. Recommendation: B until that module's design, as I assume its client
+  reads the stage again. Keep B?
 
 ### Pieces
 
@@ -3094,3 +3158,16 @@ Settled by the owner on 2026-11-29, during L1:
 - `runtime/` has no unit test runner (`@effect/vitest`), so its seams (the secret's decode into the
   settings, the api's pool options) have no unit test; adding it is a dependency and a
   `node_modules` change (L8.154) — `runtime/package.json` — open
+- The first deploy shows whether the `AWS.SecretsManager.GetSecretValue(secret)` binding in
+  `DatabaseUserFromSecret` grants `secretsmanager:GetSecretValue` on the cluster's secret to the
+  api and each worker, as `bindDatabase`'s `.bind` names no policy (`SecretsManager/BindingHttp.ts`
+  grants it, by the review's reading; the secret has no customer KMS key, `RDS/Aurora.ts:436`)
+  (review of L8.154, intent 3) — `runtime/resources/database.resource.ts:110` — open
+- A setting missing in a worker Lambda (`DATABASE_HOST`, say) fails no init: Alchemy's
+  per-invocation `SQL.PostgresLayer` reads the URL on each first statement and turns the
+  `ConfigError` into a `SqlError`, so each message fails and lands in the dead-letter queue, where
+  the api's init dies (`Layer.orDie`); a read of the settings in the worker's init at runtime would
+  fail it the same, and must stay off the deploy, as a Lambda's environment is the bound env under
+  what the config hook records (`Lambda/Function.ts:1893-1898`, `Platform.ts:703-707`), so a read
+  there would put the deployer's value over the bound one (review of L8.154, hunt 2, claimed) —
+  `runtime/resources/database.resource.ts:166` — open
