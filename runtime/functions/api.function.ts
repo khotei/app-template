@@ -6,8 +6,8 @@ import { HttpMiddleware, HttpRouter } from 'effect/http'
 import { ApiApp } from '@app-template/api'
 import { CorsFromConfig, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
+import { ChatQueuesFromBindings } from '#runtime/resources/chat-queue.resource'
 import { databaseCaEnv, layerPgClientFromBindings } from '#runtime/resources/database.resource'
-import { ChatQueuesFromBindings } from '#runtime/resources/queue.resource'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
