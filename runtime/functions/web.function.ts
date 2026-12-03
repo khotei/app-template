@@ -1,13 +1,12 @@
 import { fileURLToPath } from 'node:url'
 
 import * as AWS from '@alchemy.run/aws'
-import * as Bundle from 'alchemy/Bundle'
-import { Effect, Layer, Predicate } from 'effect'
-import { HttpMiddleware, HttpRouter } from 'effect/http'
+import { NodeFileSystem, NodeHttpPlatform, NodePath, NodeServices } from '@effect/platform-node'
+import { Array as Arr, Effect, FileSystem, Layer, Path, Predicate, pipe } from 'effect'
+import { HttpEffect, HttpStaticServer } from 'effect/http'
+import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
-import { ClientBundle, WebApp } from '@app-template/web'
-
-import clientBundle from '#runtime/functions/web-client-bundle'
+import { handler } from '#runtime/functions/web-server'
 
 type BundlePlugin = Extract<
   NonNullable<AWS.Lambda.FunctionBuildOptions['plugins']>,
@@ -15,62 +14,106 @@ type BundlePlugin = Extract<
 >
 
 /**
- * The specifier the web imports its client bundle by, above: the plugin resolves it to a module
- * of its own, which it fills.
+ * The specifier the web imports its built server entry by, above: the plugin resolves it to the
+ * file `vite build` writes.
  */
-const clientBundleSpecifier = '#runtime/functions/web-client-bundle'
+const webServerSpecifier = '#runtime/functions/web-server'
 
-const clientBundleId = `\0${clientBundleSpecifier}`
+const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
-const clientEntry = fileURLToPath(new URL('../../apps/web/app/main.ts', import.meta.url))
+/** The folders `vite build` writes the client and the server entry to (`apps/web/vite.config.ts`). */
+const webBuild = {
+  client: `${webRoot}/dist/client`,
+  serverEntry: `${webRoot}/dist/server/index.js`,
+} as const
+
+/** The folder of the Lambda's zip, beside its `index.js`, that holds the client's files. */
+const clientFolder = 'client'
+
+/** Runs `vite build` in the web's folder, as `make dev` runs `vite`; its errors reach stderr. */
+const buildWeb = Effect.gen(function* () {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  return yield* spawner.exitCode(
+    ChildProcess.make('bun', ['--bun', 'vite', 'build'], { cwd: webRoot, stderr: 'inherit' }),
+  )
+})
 
 /**
- * Builds the browser's bundle of the web's client while the deploy bundles the web Lambda, as
- * the default export of `clientBundleSpecifier`: the Lambda serves it from memory. The build
- * fails when the Lambda never imported the specifier, as it would ship the stub's empty bundle.
+ * The client's files `vite build` wrote, each by its path in the client's folder, but its
+ * `index.html`: the server entry holds it as the page's shell.
  */
-const clientBundlePlugin: BundlePlugin = {
-  name: 'app-template:web-client-bundle',
-  resolveId: (source) => (source === clientBundleSpecifier ? clientBundleId : null),
-  load: async (id) => {
-    if (id !== clientBundleId) return null
-    const bundle = await Effect.runPromise(
-      Bundle.build(
-        { input: clientEntry, platform: 'browser' },
-        { format: 'esm', codeSplitting: false, minify: true },
-      ),
-    )
-    return `export default ${JSON.stringify(bundle.files[0].content)}`
+const readClientFiles = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+
+  const names = yield* fs.readDirectory(webBuild.client, { recursive: true })
+  const files = yield* pipe(
+    names,
+    Arr.filter((name) => name !== 'index.html'),
+    Effect.forEach(
+      Effect.fnUntraced(function* (name) {
+        const file = path.join(webBuild.client, name)
+        const info = yield* fs.stat(file)
+        return info.type === 'File' ? [{ name, source: yield* fs.readFile(file) }] : []
+      }),
+    ),
+  )
+  return Arr.flatten(files)
+})
+
+/**
+ * Builds the web with `vite build` while the deploy bundles the web Lambda: the server entry
+ * takes `webServerSpecifier`'s place, the client's files go into the zip under `clientFolder`.
+ * The build fails when the Lambda never imported the specifier, as it would ship the stand-in.
+ */
+const webBuildPlugin: BundlePlugin = {
+  name: 'app-template:web-build',
+  buildStart: async function () {
+    const code = await Effect.runPromise(buildWeb.pipe(Effect.provide(NodeServices.layer)))
+    if (code !== 0) this.error(`vite build in ${webRoot} exited with ${code}`)
+  },
+  resolveId: (source) => (source === webServerSpecifier ? webBuild.serverEntry : null),
+  generateBundle: async function () {
+    const files = await Effect.runPromise(readClientFiles.pipe(Effect.provide(NodeServices.layer)))
+    for (const { name, source } of files)
+      this.emitFile({ type: 'asset', fileName: `${clientFolder}/${name}`, source })
   },
   buildEnd(error) {
     // A build that already failed keeps its own error, which this one would hide.
-    if (Predicate.isUndefined(error) && ![...this.getModuleIds()].includes(clientBundleId))
+    if (Predicate.isUndefined(error) && ![...this.getModuleIds()].includes(webBuild.serverEntry))
       this.error(
-        `The web Lambda never imported '${clientBundleSpecifier}', so its client bundle would be empty: import it by this specifier, or rename the constant with the module`,
+        `The web Lambda never imported '${webServerSpecifier}', so it would ship the stand-in: import it by this specifier, or rename the constant with the module`,
       )
   },
 }
 
-/** The web's routes over the client bundle. */
-const WebLive = WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, { code: clientBundle })))
-
-/** The init of the web's Lambda: its routes, built once per environment, served as one `fetch`. */
+/**
+ * The init of the web's Lambda: the client's files first, as `vite build`'s server entry asks of
+ * its host (`effect/ui/html/HtmlServerVite`), and every other request to that entry's handler.
+ */
 const webInit = Effect.gen(function* () {
-  const routes = yield* HttpRouter.toHttpEffect(WebLive)
-  // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
-  return { fetch: HttpMiddleware.logger(routes) }
-})
+  // In the zip, beside the bundle's `index.js`; the deploy's run of the init on Bun reads no file.
+  const files = yield* HttpStaticServer.make({
+    root: fileURLToPath(new URL(clientFolder, import.meta.url)),
+    index: undefined,
+  }).pipe(Effect.orDie)
+  const page = HttpEffect.fromWebHandler(handler)
+
+  return { fetch: files.pipe(Effect.catchReason('HttpServerError', 'RouteNotFound', () => page)) }
+}).pipe(
+  Effect.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, NodeHttpPlatform.layer)),
+)
 
 /**
- * The Lambda that serves the web's page and its client bundle; the stack binds the api's URL into
- * its environment as `API_URL`, so its bundle holds nothing of the api.
+ * The Lambda that serves the web's `vite build`; the stack binds the api's URL into its
+ * environment as `API_URL`, which the built handler reads per request.
  */
 export default class WebFunction extends AWS.Lambda.WebFunction<WebFunction>()(
   'web',
   {
     main: import.meta.url,
     authType: 'ApplicationManaged',
-    build: { plugins: [clientBundlePlugin] },
+    build: { plugins: [webBuildPlugin] },
   },
   webInit,
 ) {}

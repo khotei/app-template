@@ -126,7 +126,6 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
-        "@app-template/web": "workspace:*",
         "@app-template/worker": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
         "@effect/platform-bun": "catalog:effect",

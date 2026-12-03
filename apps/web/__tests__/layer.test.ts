@@ -3,8 +3,7 @@ import { ConfigProvider, Effect, Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { PageRoute, WebApp } from '#web/layer'
-import { ClientBundle } from '#web/server/client-bundle'
+import { PageRoute } from '#web/layer'
 import { PageDocument } from '#web/server/page-document'
 
 /** `routes`' handler: one app for every request it answers. */
@@ -23,65 +22,9 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
     ),
   )
 
-/** The web's handler over `code` as its client bundle. */
-const serve = (code: string) =>
-  serveRoutes(WebApp.pipe(Layer.provide(Layer.succeed(ClientBundle, { code }))))
-
 const apiUrlConfig = ConfigProvider.layer(
   ConfigProvider.fromUnknown({ API_URL: 'https://api.test/?stage=a&b' }),
 )
-
-/** The web's answer to `request`, its page naming `API_URL` as the api's address. */
-const respond = (request: Request) =>
-  serve('console.log("hydrated")').pipe(
-    Effect.flatMap((answer) => answer(request)),
-    Effect.scoped,
-    Effect.provide(apiUrlConfig),
-  )
-
-describe('WebApp', () => {
-  it.effect('renders the health panel as checking, with the script that hydrates it', () =>
-    Effect.gen(function* () {
-      const response = yield* respond(new Request('http://web.test/'))
-      const html = yield* Effect.promise(() => response.text())
-
-      assert.strictEqual(response.status, 200)
-      assert.match(response.headers.get('content-type') ?? '', /^text\/html/)
-      assert.include(html, '<p class="health">API status: checking…</p>')
-      assert.include(html, '<script type="module" src="/client.js"></script>')
-    }),
-  )
-
-  it.effect('asks the api nothing on the server, leaving the health check to the browser', () =>
-    Effect.gen(function* () {
-      const response = yield* respond(new Request('http://web.test/'))
-      const html = yield* Effect.promise(() => response.text())
-
-      assert.match(
-        html,
-        /<script type="application\/json" id="state">\{.*"~query":\{\}.*\}<\/script>/,
-      )
-    }),
-  )
-
-  it.effect("names the api's address in the page, for the client to call it", () =>
-    Effect.gen(function* () {
-      const response = yield* respond(new Request('http://web.test/'))
-      const html = yield* Effect.promise(() => response.text())
-
-      assert.include(html, '<meta name="api-url" content="https://api.test/?stage=a&#38;b" />')
-    }),
-  )
-
-  it.effect('serves the client bundle the page loads', () =>
-    Effect.gen(function* () {
-      const response = yield* respond(new Request('http://web.test/client.js'))
-
-      assert.match(response.headers.get('content-type') ?? '', /^text\/javascript/)
-      assert.strictEqual(yield* Effect.promise(() => response.text()), 'console.log("hydrated")')
-    }),
-  )
-})
 
 describe('PageRoute', () => {
   it.effect('fills the page into the document its root gives, naming the api', () =>
@@ -107,7 +50,11 @@ describe('PageRoute', () => {
         '<head><meta name="api-url" content="https://api.test/?stage=a&#38;b" /></head>',
       )
       assert.match(html, /<main id="root">.*<p class="health">API status: checking…<\/p>.*<\/main>/)
-      assert.match(html, /<script type="application\/json" id="state">\{.*\}<\/script><\/body>/)
+      // No query settled on the server: the health check is left to the browser.
+      assert.match(
+        html,
+        /<script type="application\/json" id="state">\{.*"~query":\{\}.*\}<\/script><\/body>/,
+      )
     }).pipe(Effect.scoped, Effect.provide(apiUrlConfig)),
   )
 })

@@ -1222,6 +1222,8 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   does not breaks only on deploy. Option: a `BundleClient.build` the Lambda's plugin also calls,
   since `runtime/dev/` imports nothing of Alchemy; cost, the plugin's build leaves Alchemy's
   bundler. Recommendation: decide with piece 8, which settles how `make dev` builds the client.
+  Done in L8.92, by the owner's word of 2026-12-03: Vite alone builds the client, `vite dev`
+  under host and `vite build` for the Lambda, which no longer bundles it with `alchemy/Bundle`.
 - [N:ai] Piece 8 (L8.60-L8.62): `make dev` sets `APP_COMPUTE=processes` on its repair and its dev
   run (`StageCommand.buildDev`, tested alone), and the stack then yields the api, the web and the
   worker as `Command.Dev` processes (`runtime/resources/process.resource.ts`) and no Lambda;
@@ -1407,6 +1409,9 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   test of two files' agreement, a guard the owner keeps out of test code. Without either, the
   system loses nothing while the two stay equal; L8.79 names the copy in the doc.
   Recommendation: neither now; A when the shell next changes. Leave it then?
+  Done in L8.92, A by the owner's word of 2026-12-03: `index.html` is the one shell, filled
+  under `vite dev` and, as `vite build` rewrote it, inside the Lambda's built server entry;
+  `PageDocument.layerClientBundle` is gone.
 - [D:ai] **`PageRoute` reads its document from a service no root chooses** (design 3, worth
   exploring; `apps/web/layer.ts:16`): `WebApp` provides `PageDocument.layerClientBundle` itself,
   `server/main.ts` the other, while effect/ui's `layerHttp` takes `document` as an option
@@ -2320,7 +2325,8 @@ Settled by the owner on 2026-11-29, during L1:
 - The page's shell is written twice, `apps/web/index.html` for Vite and the template of
   `PageDocument.layerClientBundle` for the Lambda: the title, the metas and the root's id
   (`rootId`) must agree by hand, and no test links them; the doc names the copy (L8.79), one
-  shell waits as the `[D:ai]` in L8's Notes — `apps/web/server/page-document.ts:12` — open
+  shell waits as the `[D:ai]` in L8's Notes — `apps/web/server/page-document.ts:12` — done:
+  one shell, `index.html`, under `vite dev` and in the Lambda's `vite build` (L8.92)
 - The first save of `app/main.ts` after `make dev` started showed after 1.7 s, the next five
   within 71-450 ms (L8.75's runs); cause not read — `apps/web/vite.config.ts` — open
 - Vite listens on `[::1]:3011` alone (`lsof` under `make dev`), so the web answers

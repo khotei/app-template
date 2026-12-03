@@ -166,7 +166,9 @@ Which suite runs where:
   (`https://<id>.001.lambda-web.<region>.localhost:4566`, signed by `~/.floci/ca.pem`). The web
   renders the page on the server with `apiUrl` in it, and the browser calls the api there; the
   api allows the origin `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
-  There is no hot reload there: a save makes a new revision.
+  There is no hot reload there: a save of a file the stack loaded makes a new revision; one under
+  `apps/web` waits for the stack's next run, as the stack loads none of the web's files and runs
+  its `vite build` when it bundles the web's Lambda.
 - **Debugging.** Under `make preview` the api and the worker run inside floci, where no debugger
   reaches them, and `make dev` opens no inspector on its processes; a
   breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`

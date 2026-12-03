@@ -4,9 +4,6 @@ import { Html } from 'effect/ui/html'
 import { checkingText, HealthPanel } from '#web/features/health/health-panel'
 import { apiUrlMetaName } from '#web/shared/api.client'
 
-/** Where the page loads the client bundle from. */
-export const clientBundlePath = '/client.js'
-
 /** The id of the element the page is rendered into and hydrated in. */
 export const rootId = 'root'
 

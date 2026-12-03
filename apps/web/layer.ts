@@ -1,12 +1,9 @@
-import { Config, Effect, Layer } from 'effect'
+import { Config, Effect } from 'effect'
 import { HttpRouter, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { buildApiUrlMeta, clientBundlePath, WebPage } from '#web/app/web-page'
-import { ClientBundle } from '#web/server/client-bundle'
+import { buildApiUrlMeta, WebPage } from '#web/app/web-page'
 import { PageDocument } from '#web/server/page-document'
-
-export { ClientBundle } from '#web/server/client-bundle'
 
 /**
  * The page, filled into the `PageDocument` in context, naming the api's address, `API_URL`, which
@@ -28,24 +25,4 @@ export const PageRoute = HttpRouter.use(
       }).pipe(Effect.orDie),
     )
   }),
-)
-
-const ClientBundleRoute = HttpRouter.use(
-  Effect.fnUntraced(function* (router) {
-    const bundle = yield* ClientBundle
-
-    yield* router.add(
-      'GET',
-      clientBundlePath,
-      HttpServerResponse.text(bundle.code, { contentType: 'text/javascript' }),
-    )
-  }),
-)
-
-/**
- * The web's routes: the page that loads the client bundle and the bundle that hydrates it; its
- * root provides the bundle.
- */
-export const WebApp = Layer.mergeAll(PageRoute, ClientBundleRoute).pipe(
-  Layer.provide(PageDocument.layerClientBundle),
 )

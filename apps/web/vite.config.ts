@@ -13,7 +13,12 @@ const reloadOnServerSave: Plugin = {
   },
 }
 
-/** The web under `vite dev`: the server renders the page from `server/main.ts`. */
+/**
+ * The web: under `vite dev` the server renders the page from `server/main.ts`; `vite build`, which
+ * the web Lambda's build runs (`runtime/functions/web.function.ts`, which reads both folders),
+ * writes the client to `dist/client` and that entry's handler to `dist/server`.
+ */
 export default defineConfig({
-  plugins: [plugin({ entry: '/server/main.ts' }), reloadOnServerSave],
+  plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
+  build: { outDir: 'dist/client' },
 })

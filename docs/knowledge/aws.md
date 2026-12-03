@@ -38,8 +38,10 @@ runs it on the Node of its own container, which holds no AWS SDK, so the api's b
 none (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and
 `kernel/`). The web runs in floci as a Lambda `WebFunction` too
 (`runtime/functions/web.function.ts`), the stack's output `webUrl`: it renders the page with
-`effect/ui`, which names the api's URL, and serves the client's bundle, built into its own bundle
-at deploy; the client hydrates the page and asks the api from the browser. The
+`effect/ui`, which names the api's URL, and serves the client's files: effect/ui's `vite build`
+of `apps/web`, which a plugin of the Lambda's bundle runs when Alchemy bundles it, the built server
+entry inside the bundle and the client's files beside it in the zip, served before the entry's
+handler; the client hydrates the page and asks the api from the browser. The
 stack binds the api's URL into the web's environment as `API_URL` (`web.bind`), so the web's file
 imports nothing of the api and its bundle holds none of the api's code. The browser calls the api on
 that URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci): a setting, not the
@@ -69,8 +71,8 @@ a file the stack imports triggers; a deploy starts none:
   (`apps/web/vite.config.ts`): it renders `/` through the plugin's server entry
   (`apps/web/server/main.ts`), naming `API_URL`, into `apps/web/index.html`, serves the client's
   modules from the sources, and reloads the open page on a save of any module of the client or
-  the server, the server's taken again on the next request. The Lambda's `/client.js` is a build
-  of the deploy alone.
+  the server, the server's taken again on the next request. `vite build` runs on the cloud path
+  alone, when Alchemy bundles the web's Lambda.
 
 A save showed in the open page within half a second, measured in headless Chrome from the write
 to the page showing the new text, in the lab `alchemy-move`: the client's entry `app/main.ts` 71
