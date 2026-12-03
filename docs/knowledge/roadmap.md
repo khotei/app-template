@@ -1091,8 +1091,8 @@ For `observability` (8) and `aws-deployment` (9).
 ### Alchemy in place of Pulumi
 
 For `aws-deployment` (9). Decided on 2026-11-29: `deployment/` moves to Alchemy
-(`alchemy@2.0.0-beta.87`, vendored in `repos/alchemy`), and MiniStack, Pulumi and
-testcontainers leave; the lab is [`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
+(`alchemy@2.0.0-beta.87`, `2.0.0-beta.88` since 2026-12-03, vendored in `repos/alchemy`), and
+MiniStack, Pulumi and testcontainers leave; the lab is [`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
 (36), its settled shape and the research it rests on in its `brief.md` and `research/`. An earlier
 attempt on Node Lambdas, PR #95 (`alchemy-stack`), was closed unmerged; its probe's numbers are in
 its `lab.md`.
@@ -1103,7 +1103,7 @@ its `lab.md`.
   layers built from Alchemy's bindings in `deployment/`; telemetry to CloudWatch through an OTel
   collector, no Grafana.
 - **What it waits on upstream** (each a `Later` item of the lab, to recheck on each release with
-  `npm view alchemy dist-tags`; `2.0.0-beta.87` is still the latest on 2026-11-29):
+  `npm view alchemy dist-tags`; `2.0.0-beta.88` is the latest on 2026-12-03):
   - Bun on Lambda: a zip Lambda is Node only (`aws/src/Lambda/Function.ts:420`), an image Lambda
     gets no typed bindings; no issue asks for it yet.
   - One floci per worktree: port 4566 and the container `alchemy-floci` are fixed

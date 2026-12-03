@@ -1728,6 +1728,42 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   among them, on each `make test-e2e`. Option B: the preview's runs, as now. Without A the
   system loses nothing it does today; a regression shows only when a preview lists the keys.
   Recommendation: B, as one place yields the workers. Leave it then?
+- [N:ai] Owner, 2026-12-03: "update alchemy to latest" (npm's latest, `2.0.0-beta.88`), "use
+  Effect UI", "all runs before you could drop", and the plan: `make dev` runs the api, the worker
+  and the web as `Command.Dev` ("on dev web also on command.dev, on preview everything in
+  cloud"); `make preview` runs plain `alchemy dev`, the Lambdas in floci and the web on
+  `AWS.Website.EffectUI` under `Alchemy.remote()`; `make deploy` the same on AWS.
+- [N:ai] Piece U, the upgrade: the `alchemy` catalog to `2.0.0-beta.88`, `@distilled.cloud/aws`
+  to `1.0.0-rc.23`, `@alchemy.run/frontend-frameworks@2.0.0-beta.88` a dev dependency of
+  `apps/web`. The first `make dev` on it recreated the shared container, as beta.88 pins
+  floci `2.4.0-alchemy.6`: "floci: recreating alchemy-floci (image
+  ghcr.io/alchemy-run/floci:2.4.0-alchemy.3 -> ghcr.io/alchemy-run/floci:2.4.0-alchemy.6, …)"
+  at 14:13:14 local time. Its `drift --repair` then failed: "Plan: 26 to create", `network/Vpc`
+  "VPC created: vpc-0d62f82c", then `network/InternetGateway`, both route tables and
+  `database-access` "fail — InvalidVpcID.NotFound: The vpc ID 'vpc-584600fd' does not exist",
+  the subnets left "creating" for 8 minutes until stopped by SIGINT. `make test-e2e` failed the
+  same way on the e2e stack (a new `vpc-df5ba4ad`, the old `vpc-bca793f7` asked for). The cause:
+  a repair recreates a lost resource from its stored props (`news: old.props`,
+  `runtime/node_modules/alchemy/src/Drift.ts:318` and `:350`), which hold the lost VPC's id, so a
+  stage whose network was emptied cannot be repaired, on beta.88 as on beta.87 (the two
+  `Drift.ts` differ there only by the `protected` field). Blocked: the tree's dev, e2e and
+  preview stages need their state dropped (`make reset`) before `make dev`, `make preview` or
+  `make check`'s e2e can run; that destroys what this agent did not create, so it waits for the
+  owner.
+- [N:ai] Piece U, after the owner's word "all runs before you could drop": `make reset` emptied
+  the tree's stages ("Done: 35 succeeded"; a second run "Done: 0 succeeded" on each of the
+  three), and every stage was rebuilt from empty on beta.88. `make check` green twice (e2e "Test
+  Files 16 passed (16)"). `make dev` (`HTTPS_PROXY=http://127.0.0.1:9`): "Done: 29 succeeded"
+  17.6 s after the command, `/health` `{"status":"ok"}`, the web `200`, a message through the
+  worker (`queue: "user-message-created"`, `handler: "replyToMessage"`, failing on the blocked
+  Anthropic call as meant); a save of `apps/api/health/health.handler.ts` answered anew in
+  0.36 s and 0.40 s. `make preview`: "Done: 35 succeeded" 18.7 s after the command, the api's
+  `/health` `{"status":"ok"}`, the web `200`; a save reached "[api] ready" 7.9 s and 8.0 s after
+  "Reloading stack" (later saves overlapped a sleep of the machine and are no measure). The
+  preview's worker Lambda answered the message: floci's containers do not inherit the host's
+  `HTTPS_PROXY`, so one real Anthropic call was made; a preview run that must stay offline needs
+  the deployer's `ANTHROPIC_API_KEY` emptied, not the proxy. The recreate itself is the line
+  quoted above, from the first attempt; it cannot be shown again on the same image.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2626,3 +2662,9 @@ Settled by the owner on 2026-11-29, during L1:
   encoding writes it as plain text under `__redacted__`; an upstream doc issue to draft
   (review of L8.103, hunt 1) —
   `repos/alchemy/website/src/content/docs/aws/security/secrets-env.mdx:58` — open
+- `alchemy drift --repair` cannot rebuild a stage whose network floci lost (a recreated
+  container): it recreates each missing resource from its stored props, which hold the lost
+  VPC's id, so the subnets, route tables and security group fail with `InvalidVpcID.NotFound`;
+  `make reset` and a fresh deploy stand in. Upstream draft
+  `research/upstream/drift-repair-stale-props.md` (L8.113) —
+  `runtime/node_modules/alchemy/src/Drift.ts:318`, `:350` — open
