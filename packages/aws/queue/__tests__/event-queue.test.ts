@@ -30,7 +30,9 @@ class PingedQueue extends EventQueue<PingedQueue>()(
 const queueUrl = 'http://sqs.test/000000000000/pinged'
 
 /** `PingedQueue` over a mock of SQS that answers `sendMessage` alone, at the URL its setting holds. */
-const layerPingedQueue = (sendMessage: Context.Service.Shape<typeof SQSService>['sendMessage']) =>
+const layerPingedQueueTest = (
+  sendMessage: Context.Service.Shape<typeof SQSService>['sendMessage'],
+) =>
   PingedQueue.layer.pipe(
     Layer.provide([
       Layer.mock(SQSService, { sendMessage }),
@@ -52,7 +54,7 @@ describe('EventQueue', () => {
           yield* queue.send(pinged)
         }).pipe(
           Effect.provide(
-            layerPingedQueue((request) =>
+            layerPingedQueueTest((request) =>
               Ref.update(sent, Arr.append(request)).pipe(Effect.as({ $metadata: {} })),
             ),
           ),
@@ -72,11 +74,21 @@ describe('EventQueue', () => {
       const error = yield* Effect.gen(function* () {
         const queue = yield* PingedQueue
         return yield* queue.send(pinged)
-      }).pipe(Effect.provide(layerPingedQueue(() => Effect.fail(refusal))), Effect.flip)
+      }).pipe(Effect.provide(layerPingedQueueTest(() => Effect.fail(refusal))), Effect.flip)
 
       assert.instanceOf(error, QueueError)
       assert.strictEqual(error.cause, refusal)
-      assert.deepStrictEqual(logs, [['Error', 'event not queued', 'pinged', 'c1', 'm1', error]])
+      assert.deepStrictEqual(
+        Arr.map(logs, ([level, message, queue, chatId, messageId, logged]) => [
+          level,
+          message,
+          queue,
+          chatId,
+          messageId,
+          logged === error,
+        ]),
+        [['Error', 'event not queued', 'pinged', 'c1', 'm1', true]],
+      )
     }).pipe(Effect.provide(logger))
   })
 
