@@ -1425,6 +1425,25 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `runtime/resources/host.resource.ts`, `runtime/resources/queue.resource.ts`,
   `runtime/functions/api.function.ts`, `runtime/functions/worker/worker.init.ts`, and
   `runtime/CLAUDE.md`, `naming.md`, `architecture.md`, `aws.md` where they say what holds these.
+- [N:ai] L8.82-L8.84, the stack's load under host. L8.82 moves the settings to
+  `runtime/settings/<app>.settings.ts` (`.settings` joins the `.function` row of `naming.md`,
+  which sits at its 80 lines); L8.83 moves `ChatQueuesFromBindings` to
+  `runtime/resources/chat-queue.resource.ts`; L8.84 has `CloudApps` import the three Lambdas'
+  files through `import()` when it runs, as Alchemy's docs and examples show no lazy Lambda class,
+  and a path-`main` Lambda (`examples/dev-stress/alchemy.run.ts:44`, a Cloudflare Worker) would
+  drop the classes and inits. The probe then loads 60 project files, none under `apps/`,
+  `application/` or `runtime/functions/`. Under `make dev` (`PORT_BASE=3010`,
+  `HTTPS_PROXY=http://127.0.0.1:9`), after L8.83 with L8.84's change: a save of
+  `apps/api/chat/chat.handler.ts` logged `[api-host] Listening on http://[::]:3010`, of
+  `apps/web/app/main.ts` `[vite] (client) page reload app/main.ts`, of
+  `apps/worker/chat/chat.handler.ts` with a `console.log` at its top
+  `[worker-host] probe: worker module loaded`, each with no "Reloading stack" in the 8 s after;
+  a save of `runtime/app.stack.ts` logged "Reloading stack: changed runtime/app.stack.ts",
+  "Plan ready (1.5s)", "Plan: no changes". Each file restored, `alchemy dev` stopped by its PID,
+  nothing on 3010 or 3011. `make preview` (same proxy): "Plan: 5 to update, 1 binding changes",
+  "Done: 5 succeeded (4.3s)"; the web Lambda's `GET /` 200 `text/html` and the api's `/health`
+  `{"status":"ok"}`, by `curl --cacert ~/.floci/ca.pem`; stopped by its PID, the stage left up.
+  Not shown: a save under `make dev` before L8.84, to compare (the probe's 140 files stand for it).
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2250,3 +2269,6 @@ Settled by the owner on 2026-11-29, during L1:
 - `buildApiUrlMeta` and `escapeAttribute` sit in `app/web-page.ts`, the module the client
   imports, while only `PageRoute` calls them; beside their caller (design 5, speculative) —
   `apps/web/app/web-page.ts:28-34` — open
+- The stack still loads `kernel/data` whole (24 files in the probe) for `migrationsFolder`, so
+  under `make dev` a save of a table or repository plans the stack again; a sub-entry holding the
+  folder's path alone would end it — `runtime/resources/database.resource.ts:9` — open
