@@ -2423,7 +2423,7 @@ Settled by the owner on 2026-11-29, during L1:
 - Aurora on floci needs `engineVersion: '18'` (floci's default image is postgres 16.3, our migrations call `uuidv7()`) and `parameterGroup: { family: 'aurora-postgresql18' }`; probe of 2026-12-01 passed with both, `direct` migrations, one pool pid per Lambda environment — L5 piece 5 — open
 - Aurora's sleep, when the owner takes it up: `@effect/sql-pg`'s `connectTimeout` defaults to 5 s (`repos/effect/packages/sql/pg/src/internal/config.ts:103`) against a 15-30 s resume, and a WebFunction's default timeout is 30 s (`WebFunction.ts:87`); options: min 0.5 ACU ($43.8/month, no wait), min 0 with early wake from the page, a longer `SecondsUntilAutoPause`; floci can simulate the delay with `FLOCI_SERVICES_RDS_AURORA_RESUME_DELAY_MILLIS` — open
 - Batch the title queue if titles ever come in volume; replies stay at `batchSize: 1` — open
-- Upstream draft: let a stack pass env to floci (`FlociServices.ts:60` calls `ensureFloci({ port })` only), e.g. `FLOCI_SERVICES_LAMBDA_CONTAINER_IDLE_TIMEOUT_SECONDS` to keep dev Lambdas warm — `research/upstream/` — open
+- Upstream draft: let a stack pass env to floci (`FlociServices.ts:60` calls `ensureFloci({ port })` only), e.g. `FLOCI_SERVICES_LAMBDA_CONTAINER_IDLE_TIMEOUT_SECONDS` to keep dev Lambdas warm — `research/upstream/` — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146); no Lambda runs in floci now
 - Deploy-time migrations connect with a fixed 15 s (`RDS/MigrationConnection.ts:19`), about Aurora's resume time; a deploy on a paused cluster may fail — open
 - CI's e2e pull reads floci's image from `repos/alchemy`: a catalog bump without a new vendor
   pulls the old tag, and the step's bare `wait` passes a failed or empty pull, so the e2e pulls
@@ -2512,8 +2512,8 @@ Settled by the owner on 2026-11-29, during L1:
 - No test runs `runtime/` since the smoke test went (L5.38): the api's bundle importing no AWS
   SDK (`docs/knowledge/aws.md:22`; L5.25's run: with `"sideEffects": false` removed every request
   got 502) and a Lambda init that fails on floci (`createWorkerFunction`'s init,
-  `PgClientPerInvocation`, `webInit`) show only in a manual `make dev` (the smoke removal's
-  review, `claimed`); a deployed smoke test again, or a check that the api's built bundle imports
+  `PgClientPerInvocation`, `webInit`) show only on a deploy, as `make dev` runs the apps as
+  processes (the smoke removal's review, `claimed`; reworded after L8.146); a deployed smoke test again, or a check that the api's built bundle imports
   no `@aws-sdk` —
   `runtime/functions/api.function.ts:53`, `runtime/functions/worker/worker.init.ts:59-69`,
   `runtime/resources/database.resource.ts:123`, `runtime/functions/web.function.ts:56` — open
@@ -2829,8 +2829,8 @@ Settled by the owner on 2026-11-29, during L1:
   entry provides its clients, which the decision Clients from the context owns; cut it to a link
   there (rules, judgement) — `docs/knowledge/architecture.md:342-343,366-368` — open
 - `database.md › The local database` restates how the stack feeds `DATABASE_URL` under `make dev`
-  and the Lambdas' `RDS.Connect` under `make preview`, which `aws.md › The local stand-in` owns;
-  keep one clause and the link (rules, judgement) — `docs/knowledge/database.md:378-379` — open
+  and the Lambdas' `RDS.Connect` on a deploy, which `aws.md › The local stand-in` owns;
+  keep one clause and the link (rules, judgement) — `docs/knowledge/database.md:378-380` — open
 - The page's shell is written twice, `apps/web/index.html` for Vite and the template of
   `PageDocument.layerClientBundle` for the Lambda: the title, the metas and the root's id
   (`rootId`) must agree by hand, and no test links them; the doc names the copy (L8.79), one
