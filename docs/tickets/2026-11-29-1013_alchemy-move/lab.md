@@ -1777,6 +1777,31 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   intent 2's `brief.md:11`, the owner's brief of 2026-11-29, a record of what was settled then;
   intent 4, the Notes' commit, as the next Note resolves the order and commits are not amended.
   Later: hunt 2 and hunt 3.
+- [N:ai] L8.119, option A on the owner's "ok": on the cloud path the web is Alchemy's
+  `Website.Server` (the effect/ui node target, under `Alchemy.remote()` alone), a
+  `Lambda.WebFunction` on its `serverEntry` with `API_URL`, and an `AWS.Website.SsrSite` on its
+  `clientDir`, assets under `/assets/*` (`runtime/resources/web.resource.ts`); our `WebFunction`,
+  its plugin, `web-server.ts` and the `HttpStaticServer` init are gone. Runs, `HTTPS_PROXY` dead,
+  no message sent: `make preview`, "Plan: 7 to create, 3 to update, 1 to delete",
+  "[web-build] create (remote)", "created (remote) (814ms)", "Done: 11 succeeded (9.8s)", no
+  `CredentialsRequired`. Floci's edge port for the distribution, `http://localhost:9500`,
+  answered 502 "CloudFront origin host resolves to a blocked address" for the Web Function
+  origin, with or without `:4566` in it; the distribution's domain over HTTPS,
+  `https://eh9legbxs606ua.cloudfront.localhost.floci.io` (floci's CA), answered `GET /` 200 in
+  0.03 s with the `api-url` meta and the `state` script, `/assets/index-C560n8Z3.js` 200 with
+  `cache-control: max-age=31536000,public,immutable`, and headless Chrome showed "API status:
+  ok"; that URL is now `webUrl`. A save of `apps/web/features/health/health-panel.ts` did not
+  reach the site in 60 s (the stack loads no web file); a save of a stack file then re-planned
+  "5 to update" and the site showed the change 6.8 s after it, the build "updated (remote)
+  (749ms)", the Lambda "(452ms)". A save with no web change planned "[web-build] noop
+  (remote)". The web Lambda's files zipped (`zip -r`, map included, as Alchemy ships it by
+  default): 2,198,401 bytes before (`index.js`, its map and the client), 787,486 after
+  (`index.js` 527,914 and its map); its reconcile 1.5 to 2.4 s before (earlier preview logs),
+  0.75 to 0.81 s build plus 0.45 to 0.46 s Lambda after; `vite build` alone 0.69 s. `make dev`:
+  "Done: 3 succeeded", `GET http://localhost:3011/` 200, `/health` on 3010 200, headless Chrome
+  "API status: ok". Both stopped by their `alchemy dev` PID with SIGINT; ports 3010 and 3011
+  free, no process or Chrome left; the preview stage left up, its old `web` Lambda deleted by
+  the plan. Not shown: a deploy to AWS (forbidden here).
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2702,3 +2727,13 @@ Settled by the owner on 2026-11-29, during L1:
   resolves through the lock's peer variant alone; move it to `runtime/package.json` with the
   EffectUI piece's first import of it (review of L8.113, hunt 3, claimed) —
   `apps/web/package.json:13` — open
+- A framework site cannot deploy into floci from `alchemy dev`: `AWS.Website.EffectUI` reads
+  one mode for all its resources, so it runs Vite there, or with `Alchemy.remote()` sends the
+  bucket, CloudFront and its Lambda to AWS; L8.119 composes Alchemy's pieces by hand instead,
+  which may drift from its releases. Upstream draft
+  `research/upstream/framework-site-emulator-mode.md` (option D of the blocked attempt) —
+  `repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:277-279` — open
+- Floci's edge port for a distribution answers 502 for a Lambda Web Function origin, while the
+  distribution's domain over HTTPS serves it; `webUrl` takes the domain. Upstream draft
+  `research/upstream/floci-edge-port-web-function-origin.md` (L8.119) —
+  `runtime/resources/cloud.resource.ts` — open
