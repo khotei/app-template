@@ -40,9 +40,9 @@ paths:
 
 - A `Context.Service` is one of four kinds; anything else is a plain function or constant:
   - one a test or a second implementation stands in for: a port, a repository, `Transaction`,
-    the queue's sender;
+    an event's queue (`<Event>Queue`);
   - a client, or a service over a leaf, its layer builds once for every holder: the database, a
-    bucket, the API client, a module's `<Model>Queue`;
+    bucket, the API client;
   - a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
   - a domain service ([layering.md](layering.md)); a use case is a function.
 - No port in front of one implementation: a service over a client (a language model, a store)

@@ -28,7 +28,7 @@ Where each kind of test and its support live, and what a test may import:
   `Layer.mock(<Leaf>, {})`, the transaction to its own test layer, until a case passes a fake. It
   reaches no store and asserts the row or the `set` and `where` a write was handed, never a read
   back. A use case's unit test checks the order of its steps and the jobs it sends, not the rules.
-- Mock a leaf only, a repository or a leaf service (an assistant, the queue's sender): a layer
+- Mock a leaf only, a repository or a leaf service (an assistant, an event's queue): a layer
   that provides its own dependency ignores a double given from outside. What the database
   accepts, refuses, races or rolls back has its case on the repository's e2e or through the api,
   never a unit test: `TransactionTest` takes nothing back

@@ -387,8 +387,8 @@ names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
 **Send**:
-A job or an event put on its queue after the commit of what it reads: `<Model>Queue.send<Name>`
-in its module's `<model>.queue` file, over its queue's `QueueSender`, which encodes it by its definition.
+A job or an event put on its queue after the commit of what it reads: `<Name>Queue`'s `send`, in
+its module's `<name>.queue` file, which encodes it by its queue's definition.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)

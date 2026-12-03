@@ -1935,6 +1935,32 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   second listener of one event composed inside its handler. Option B: keep it; cost, an id per
   queue that repeats the handler's name. Recommendation: A, with the switch to the event files,
   as the owner's "individual handlers" leaves one per event. Do A there?
+- [N:ai] P3, each event on its own queue and the api a `Function` (L8.138-L8.140). Why the api is
+  no `WebFunction` (the owner, 2026-12-03: "so let move api to lambda for now, and will track this
+  issue of aws-sdk"): Alchemy's bundler always externalizes `@aws-sdk/*`
+  (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`), and a Web Function's runtime
+  ships no SDK by design (AWS's web-functions-configuration page: "The package must include … all
+  of its dependencies"; the public image `nodejs:24-lambda-web-preview` has none; floci mirrors it
+  with `NODE_PATH=/var/task`), so the api `WebFunction` died on load once `@effect-aws` was in its
+  bundle (`Runtime.ImportCodeError: Cannot find package '@aws-sdk/client-s3'`, 502); a plain
+  `Function`'s runtime provides the SDK. Upstream: alchemy-run/alchemy#3753 (open), our comment
+  <https://github.com/alchemy-run/alchemy/issues/3753#issuecomment-7384447602>. This reverses
+  L5.24's "web,api -> web lambda" for the api only. The api's pool is one connection per
+  environment, kept across invocations, as a `Function` serves one request at a time; the owner
+  accepted that the database does not pause while an api environment lives. Three findings on the
+  way, each from a run under `HTTPS_PROXY=http://127.0.0.1:9 make preview`: at Lambda's default
+  128 MB the api's init was killed (floci: "exited unexpectedly (status 137)", 502), so its
+  `memorySize` is 256, the worker's; Alchemy's Function URL handler runs no pre-response handler,
+  so `HttpRouter.cors` put no `access-control-allow-origin` on a `GET`, fixed by running the
+  routes as a request root in the init (`HttpEffect.toHandled`; draft
+  `research/upstream/function-url-pre-response-handlers.md`); floci answers a Function URL's
+  `OPTIONS` itself, with no CORS header and no Lambda invocation, also with the URL's `Cors`
+  config set (a probe, reverted), so under `make preview` a browser's preflight before a JSON
+  `POST` fails (draft `research/upstream/floci-function-url-options.md`). `SqsFromBindings` keeps
+  its deploy-time stand-in: Alchemy's config hook is the `Platform`'s, a `Function`'s too
+  (`runtime/node_modules/alchemy/src/Platform.ts:612-633`). Runs: `/health` 200 twice (0.68 s,
+  then 0.009 s warm); a `GET` with the web's `Origin` 200 with `access-control-allow-origin: *` and
+  `vary: Origin`; the page names `apiUrl` in its `<meta>`; no chat message sent.
 
 ### Pieces
 
@@ -2896,4 +2922,24 @@ Settled by the owner on 2026-11-29, during L1:
   (`kernel/aws/aws.client.ts:82`) lose their purpose once the chat's queues are built on
   `EventQueue` ("one client everywhere", the owner on 2026-12-03); delete them in that move, with
   the old half of `architecture.md`'s row on the queue's two ends (review of L8.126, design 2) —
-  `packages/aws/queue/queue.sender.ts` — open
+  `packages/aws/queue/queue.sender.ts` — done: L8.140
+- api back to `WebFunction` once alchemy-run/alchemy#3753 bundles `@aws-sdk` for Web Functions
+  (<https://github.com/alchemy-run/alchemy/issues/3753>, our comment
+  <https://github.com/alchemy-run/alchemy/issues/3753#issuecomment-7384447602>); then the pool may
+  grow again, as a Web Function serves many requests at once, and the request root in the api's
+  init goes — `runtime/functions/api.function.ts` — open
+- With the api a `Function`, which has a `precreate`, the cycle web ↔ api may now plan on a fresh
+  stage (`runtime/node_modules/alchemy/src/Plan.ts:2435-2453` resolves a node with `precreate`
+  first, then those whose dependencies are resolved; not run), so `CORS_ORIGIN` could name the
+  web's URL instead of `*`; left as it is until asked — `runtime/settings/api.settings.ts` — open
+- floci answers a Function URL's `OPTIONS` itself, so a browser's preflight to the api gets no
+  CORS headers under `make preview`; upstream draft
+  `research/upstream/floci-function-url-options.md` — open
+- Alchemy's Function URL handler skips Effect's pre-response handlers; upstream draft
+  `research/upstream/function-url-pre-response-handlers.md`. With a tracer installed, the api's
+  request root opens a second `http.server` span inside Alchemy's (I assume, from
+  `repos/effect/packages/effect/src/http/HttpEffect.ts:123,144`; no exporter run) —
+  `runtime/functions/api.function.ts` — open
+- `.misc/readme/build.py` writes an `infrastructure.svg` that differs from the committed one (its
+  title "three processes" against "two processes", the worktree ports line), so a run of it
+  reverts that image; L8.140 kept the committed image — `.misc/readme/build.py` — open

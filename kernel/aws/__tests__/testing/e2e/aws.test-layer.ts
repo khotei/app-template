@@ -13,8 +13,8 @@ import { resources } from '#kernel/aws/resources/resources'
 import { deprovision, provision } from '#testing/aws/e2e/provision.test-util'
 
 /**
- * A stage of its own per test on the e2e run's floci, its bucket and queues provisioned fresh and
- * deleted when the layer's scope closes.
+ * A stage of its own per test on the e2e run's floci, its bucket provisioned fresh and deleted
+ * when the layer's scope closes; a queue a test needs is its own (`layerQueueUrlsTest`).
  * Publishes the SDK clients too, which the kernel's `*FromConfig` layers keep closed, and the
  * stage's bucket.
  */

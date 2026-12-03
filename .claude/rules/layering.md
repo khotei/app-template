@@ -24,7 +24,7 @@ Words: [glossary.md › Architecture language](../../docs/knowledge/glossary.md#
   stores bytes with its records → `File<Model>Service`, holding the bytes' store.
 - The last grouping of a module's logic, which handlers and use cases share, is a
   `<Verb><Model>Service` ([its form](naming.md#symbols)): it composes the module's services, rules,
-  `Transaction` and what one process provides, the api's its `<Model>Queue`, the worker's
+  `Transaction` and what one process provides, the api's its events' `<Event>Queue`, the worker's
   its `.llm` file, each admitted by its file's own Biome override, and calls no use case
   ([decision](../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
 - A status move is a pure transition, a static of `<Model>Move` ([models.md](models.md)): it
@@ -47,8 +47,8 @@ Words: [glossary.md › Architecture language](../../docs/knowledge/glossary.md#
   argument, spanning a language-model call only to store its answer, never a send. An object store
   joins none: keep the bytes before the row that binds them, delete them once the rows are gone.
 - Send a job or an event after the commit of the writes it reads, so a delivery finds its record,
-  through its `send<Name>`, which logs a refusal and returns it only where its caller settles it
-  on a record ([decision](../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
+  through its `<Name>Queue`'s `send`, which logs a refusal and fails with it; a caller that
+  settles no record on it ignores it ([decision](../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 - Hold no lock in the process: a rule two writers could break is a guard in the write itself,
   which dies when refused, and a write sets only the fields its writer owns: [database.md › Guards](../../docs/knowledge/database.md#guards).
 
@@ -57,7 +57,7 @@ Words: [glossary.md › Architecture language](../../docs/knowledge/glossary.md#
 - A use case is what a handler calls, and only a handler: an order over modules, or one service's
   call with an entry's steps around it (the read of the record it takes, the event its fact raises),
   never that read alone or a job's end.
-- An `Effect.fn` yielding the services, ports, `Transaction` and `<Model>Queue` it composes.
+- An `Effect.fn` yielding the services, ports, `Transaction` and `<Event>Queue` it composes.
   Decision: [Use cases as functions](../../docs/knowledge/decisions.md#use-cases-as-functions).
 - It holds only its flow: the calls' order, their transaction and its sends. It reads and writes
   through domain services, never a repository: a read, a write or a rule no service offers goes to

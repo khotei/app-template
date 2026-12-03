@@ -7,7 +7,7 @@ request; a *span* is one timed operation in it.
 ## What a trace shows
 
 The api's `POST` is the trace's root. Under it come the services' `Effect.fn('<Service>.<method>')`
-spans, `sql.transaction` and each statement with `db.query.text`, then `QueueSender.send`. The
+spans, `sql.transaction` and each statement with `db.query.text`, then `EventQueue.send`. The
 worker's handling is a trace of its own: under `make preview` and a deploy, Alchemy's
 `process <queue>` span over the queue's handler (`<Event>Handler.handle`); under `make dev`,
 the `<Event>Handler.handle` spans are the trace's roots. A reply's handler holds

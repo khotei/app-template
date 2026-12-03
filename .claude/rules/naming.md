@@ -22,12 +22,11 @@ keep theirs. What each role holds and may import, with this app's files of each:
 | `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([models.md](models.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
 | `.util` | `<model>.util.ts`: the model's branded id and the utils its module shares, importing only `effect`, `packages/schema` and other utils | `domain/` |
 | `.port` | a service the domain declares to reach outside, with the values it takes and returns | `domain/` |
-| `.service` | `<model>.service.ts`, `<aspect>-<model>.service.ts` composed over it, `<operation>.service.ts` for one of no model | `services/`, `scripts/`; a package's or kernel part's takes its role's (`.client`, `.sender`) |
+| `.service` | `<model>.service.ts`, `<aspect>-<model>.service.ts` composed over it, `<operation>.service.ts` for one of no model | `services/`, `scripts/`; a package's or kernel part's takes its role's (`.client`) |
 | `.use-case` | `<verb>-<object>.use-case.ts`: one use case | `application/use-cases/<module>/` |
-| `.queue` · `.llm` | `<model>.queue.ts`: the queues' definitions, jobs, events, an `<Event>Queue` sender per queue listed in `<Model>Queues`, and `<Model>Queue`, their sends · `<model>-assistant.llm.ts`: the module's one `<Model>Assistant`, a method per output asked of a language model, its prompts the statics of `<Model>AssistantPrompt` | `infrastructure/` |
+| `.queue` · `.llm` | `<event>.queue.ts`: one event, a `Schema` class of ids, and its `<Event>Queue` on `EventQueue`, its send · `<model>-assistant.llm.ts`: the module's one `<Model>Assistant`, a method per output asked of a language model, its prompts the statics of `<Model>AssistantPrompt` | `infrastructure/` |
 | `.table` · `.entity` · `.repository` | a table with any it alone owns (drizzle-kit reads `*/*.table.ts`) · `<Name>Entity`, its verbs' types and what its repository builds on ([repositories.md](repositories.md#a-deep-repository)) · one store's access | `kernel/data/<store>/` |
 | `.client` | a client of one external system, or the layer that builds it | a package or its sub-entry, an app, `kernel/data`, a kernel part, `scripts/<topic>/` |
-| `.sender` | the queue's send | `packages/aws/queue` |
 | `.http` | a resource's `HttpApiGroup` | `application/http-api/<resource>/` |
 | `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
@@ -68,10 +67,10 @@ keep theirs. What each role holds and may import, with this app's files of each:
   - `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates.
 - A job is named `<Verb><Object>` in the glossary's words for the work it asks of its worker
   (`ShipOrder`), never after a method, its queue or one step of the work; its queue
-  (`ship-order`), its `send<Job>` and the handler that ends it (`shipOrder`) take that name.
+  (`ship-order`), its `<Job>Queue` and the handler that ends it (`shipOrder`) take that name.
 - An event is named `<Object><PastVerb>` for the fact its sender's commit made true
   (`OrderShipped`), never after a listener or the work one does; its queue (`order-shipped`) and
-  its `send<Event>` and its handler (`OrderShippedHandler.handle`) take that name, the handler's
+  its `<Event>Queue` and its handler (`OrderShippedHandler.handle`) take that name, the handler's
   id in its queue's `QueueWorker` named for its own work (`notifyCustomer`).
 - Other constants are `camelCase`, `as const` for literal objects and arrays; a `Layer` constant
   is `PascalCase`, `<Service><Variant>` for a service declared elsewhere.

@@ -174,9 +174,10 @@ deletes the old two with the messages they held; an e2e stage is new on every e2
 ### Adding a resource
 
 1. Add the entry to `resources.ts`; a queue's dead-letter queue is derived, not listed.
-2. For a queue, add its definition in `application/<module>/infrastructure/<model>.queue.ts`,
-   a static `queue` of its job's or event's class reading `name` from the entry, and its row in
-   the worker's handlers (`apps/worker/layer.ts`), which typecheck asks for. A bucket's
+2. For a queue, add its event and `<Event>Queue` in
+   `application/<module>/infrastructure/<event>.queue.ts`, its definition reading `name` from the
+   entry, its layer in the api's `ApiQueues`, and its row in the worker's handlers
+   (`apps/worker/layer.ts`), which typecheck asks for. A bucket's
    entry alone reaches no code: `S3BucketFromConfig` binds the one `S3Bucket` to the
    `attachments` entry, so a second bucket needs a client of its own
    ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
@@ -210,15 +211,13 @@ gone.
 
 ## Queues
 
-`QueueSender` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first
-encodes a message by its definition's schema ([database.md › The sends](database.md#the-sends)), the
-second decodes each body by it. A module declares a sender per queue (`ChatQueues`); a Lambda's init
-gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`), the e2e its
-queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`), and
-an app run as a process of its own the URL of its queue in Alchemy's name, which its environment
-holds as `<QUEUE>_QUEUE_URL` (`StageQueueSender.layerUrl`, by `QueueUrl.buildKey` of
-`packages/aws/queue`, which the stack sets the variable by).
-`EventQueue` (`packages/aws/queue`), which no module uses yet, is the base of one event's queue,
+`EventQueue` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first encodes
+an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
+decodes each body by it. A module declares an `<Event>Queue` per event, which reads its queue's URL
+from `<NAME>_QUEUE_URL` (`QueueUrl.buildKey`): the stack binds each URL into the api Lambda's
+environment with the send's IAM (`bindQueueSends`), hands it to an app run as a process of its own,
+and the e2e creates a queue of the test's own per name (`layerQueueUrlsTest`).
+`EventQueue` is the base of one event's queue,
 `class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: its `send` puts the
 event on the queue over the `SQSService` in context, at the URL its `<NAME>_QUEUE_URL` holds, and
 logs a refused send as `event not queued` under the queue's name and the event's fields; its
