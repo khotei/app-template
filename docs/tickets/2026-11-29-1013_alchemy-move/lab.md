@@ -1478,6 +1478,24 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   it crashed the stack at load the same, untyped. Later: one function for the settings' layer
   (design 2); `chat-queue.resource.ts` as a `.binding` role (design 3, speculative: leave it until
   a second such file).
+- [N:ai] Owner, 2026-12-03, decisions taken in chat: "Everything should go from effect ui" and
+  "cloud build effect ui, host no": the web Lambda serves effect/ui's `vite build` (server entry
+  through `serverOutDir`, `layerHttp(..., { document })`, one shell, `index.html`); under host
+  `vite dev`, no build. This replaces "the Lambda's cloud build does not change" and settles both
+  `[D:ai]` of the dev web's review (one shell; the document an option of `layerHttp`). The
+  `production` condition (Q17) and the two bundlers' `[D:ai]` end with it; the browser's source
+  map (Q18) comes from `vite build`. "1-6 ok": a stale `<name>` link to another tree is refused;
+  `StageName` and its rule move to `stage.model.ts`; git's argv and parsing go to a `GitClient`;
+  floci's image check stays in `WorktreeService` (the move had no second caller); `StageService`
+  and `StageCommand` stay. Open: the other `[D:ai]` (SQS mapping, `kernel/postgres` under host,
+  two receive loops, `DevPort`). The build-number reload's `[D:ai]` ended with `packages/bundle`.
+- [N:ai] Owner, 2026-12-03, the apps' wiring: "alchemy build resources and provide them to api,
+  worker. worker build events and provide to api how to send it", "like api worker output
+  requirements which we fill by alchemy": the api and the worker state what they need as services
+  in their layers' requirements (the worker owning each event's Schema and the service that sends
+  it, which the api requires); `runtime/` fills them from Alchemy's resources and bindings. A
+  research (opus and fable, then a check) reads whether Alchemy's bindings run in a host process
+  too; its answer shapes the piece, and `kernel/postgres` under host goes with it.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
