@@ -14,7 +14,8 @@ takes it as a parameter.
   ([models.md](../.claude/rules/models.md)), and a type stays a type beside its class. Except: a
   private helper one flow uses stays module-level beside it; test support (`packages/testing`, a
   `__tests__/testing/` folder) stays functions; a `Layer` constant keeps its
-  `<Service><Variant>` name.
+  `<Service><Variant>` name; a function returning the class a caller extends
+  (`class <Name> extends <Base><<Name>>()(key, …)`), as `Context.Service` does, stays a function.
   ```diff
   - export const encodeOrderFilter = …; export const isOrderFilterEmpty = …  // one meaning, two names
   + export class OrderFilter { static readonly encode = …; static readonly isEmpty = … }

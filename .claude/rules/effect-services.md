@@ -75,6 +75,6 @@ paths:
   siblings that cannot feed each other. `Layer.provideMerge` publishes internals: only for the
   client a caller opens transactions on (`DbTest`) and a test layer that merges what its cases
   read.
-- A client of ours takes its settings as options and never reads `Config`; the kernel hands a
-  library's client its settings, through the library's own `layerConfig` where it has one:
+- A client of ours takes its settings as options and never reads `Config`, an `<Event>Queue`'s
+  URL aside; the kernel hands a library's client its settings, through its `layerConfig` if any:
   [tooling.md › Environment](../../docs/knowledge/tooling.md#environment).
