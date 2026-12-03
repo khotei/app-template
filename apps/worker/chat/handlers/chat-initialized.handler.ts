@@ -2,7 +2,6 @@ import { Cause, Effect } from 'effect'
 
 import { type ChatInitialized, TitleChatService } from '@app-template/application/chat'
 
-/** The handler of `ChatInitialized`, which titles the chat the event names. */
 export class ChatInitializedHandler {
   /**
    * Titles the user's chat from the event's first message; a message not found, a chat gone or
