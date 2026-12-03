@@ -1091,7 +1091,7 @@ For `observability` (8) and `aws-deployment` (9).
 ### Alchemy in place of Pulumi
 
 For `aws-deployment` (9). Decided on 2026-11-29: `deployment/` moves to Alchemy
-(`alchemy@2.0.0-beta.87`, `2.0.0-beta.88` since 2026-12-03, vendored in `repos/alchemy`), and
+(`alchemy@2.0.0-beta.88`, vendored in `repos/alchemy`), and
 MiniStack, Pulumi and testcontainers leave; the lab is [`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
 (36), its settled shape and the research it rests on in its `brief.md` and `research/`. An earlier
 attempt on Node Lambdas, PR #95 (`alchemy-stack`), was closed unmerged; its probe's numbers are in
@@ -1111,8 +1111,9 @@ its `lab.md`.
     emulated state (issue 2724, open).
   - A process Alchemy does not deploy reading its bindings (issue 3288, open): the lab's mode-1
     dev host stands in for it.
-  - X-Ray in the floci Alchemy pins: absent at `2.4.0-alchemy.3`, a 500 in the native
-    `alchemy.6`; the lab runs Alchemy's default image without local traces.
+  - X-Ray in the floci Alchemy pins: absent at `2.4.0-alchemy.3` (beta.87's), a 500 at
+    `2.4.0-alchemy.6` (beta.88's, `PutTraceSegments` rechecked on 2026-12-03); the lab runs
+    Alchemy's default image without local traces.
 - **Costs that stay:** a beta (21 breaking commits between beta.87 and `main` on 2026-11-29, the
   ECS default runtime moving to Node 26 among them); ECS forgoes Lambda's scale to zero, about
   35 USD a month for two small tasks and an ALB before NAT
