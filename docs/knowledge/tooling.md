@@ -222,10 +222,10 @@ Alchemy installed has no image to compare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
   loads the root `.env` itself, the shell's variables winning over the file's; a process's init
-  reads its settings there at deploy and Alchemy passes them on in the process's env. A
-  Lambda's own settings, which its file or the init it shares exports and the stack provides where
-  it yields that Lambda ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win over the file's and the
-  shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
+  reads its settings there at deploy and Alchemy passes them on in the process's env. An
+  app's own settings, which its `runtime/settings/<app>.settings.ts` exports and the stack
+  provides where it yields that app's Lambdas ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win
+  over the file's and the shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
   the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
   Variables exported in the shell work without a file, which is how CI runs.

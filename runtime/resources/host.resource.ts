@@ -10,10 +10,10 @@ import { Effect, pipe, Record, Redacted, Schema } from 'effect'
 
 import { anthropicApiKey, buildQueueUrlKey, portBase } from '@app-template/kernel/config'
 
-import { apiSettings } from '#runtime/functions/api.function'
-import { workerSettings } from '#runtime/functions/worker/worker.init'
 import { Database, databaseName } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
+import { apiSettings } from '#runtime/settings/api.settings'
+import { workerSettings } from '#runtime/settings/worker.settings'
 
 /** The repository's root, where the api's and the worker's processes run their entries. */
 const root = fileURLToPath(new URL('../..', import.meta.url))

@@ -16,14 +16,15 @@ import {
   type StageKind,
 } from '@app-template/kernel/config'
 
-import ApiFunction, { ApiSettings } from '#runtime/functions/api.function'
+import ApiFunction from '#runtime/functions/api.function'
 import WebFunction from '#runtime/functions/web.function'
 import { WorkerFunctions } from '#runtime/functions/worker/worker.function'
-import { WorkerSettings } from '#runtime/functions/worker/worker.init'
 import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
+import { ApiSettings } from '#runtime/settings/api.settings'
+import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
