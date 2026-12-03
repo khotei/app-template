@@ -21,7 +21,7 @@ is `cloud` (`make deploy`); with no default, a command run by hand names it.
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
   tree's stage, through the scripts; a direct `alchemy` call is fine once you know the stack, the
   stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
-  owner's data and its e2e stack, then its preview stage's dev stack, if one is left.
+  owner's data and its e2e stack, then the dev stack of its preview stage.
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's

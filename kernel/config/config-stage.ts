@@ -14,8 +14,7 @@ export class AlchemyStage {
     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
 
   /**
-   * A tree's preview stage, on floci, which no command runs any more; `reset` still destroys one
-   * a tree holds.
+   * A tree's preview stage, on floci; `reset` destroys one a tree holds.
    */
   static readonly buildPreview = (stage: string) => `${stage}-preview`
 }

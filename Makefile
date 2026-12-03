@@ -38,8 +38,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		grep -q '^PORT_BASE=' .env || \
 		{ echo 'PORT_BASE=$(MAIN_PORT_BASE)' >> .env && echo 'wrote PORT_BASE=$(MAIN_PORT_BASE) into .env'; }
 
-# floci, which every tree shares, stays: a destroy of its container wipes every tree's stage. The
-# preview stage is one a tree ran its apps as Lambdas on, before that command was removed.
+# floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks, then its preview stage; prod and pr-<n> refused
 	$(SCRIPTS) reset $(STAGE_ARG)
 
