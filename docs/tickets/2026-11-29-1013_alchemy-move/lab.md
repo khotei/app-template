@@ -1414,6 +1414,17 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   cost, `PageRoute` changes from a layer to a function and the test builds it so. Without it,
   nothing is lost: two roots give the service, as L8.73's `Decision:` chose. Recommendation:
   keep the service.
+- [N:ai] Owner, 2026-12-03: the stack loads no Lambda file under host, so a save under `make dev`
+  no longer re-plans it. Before: importing `runtime/app.stack.ts` loads 140 project files, among
+  them 8 of `runtime/functions/`, 16 of `apps/` and 52 of `application/` (a probe over Alchemy's
+  `trackBunImports`), as the stack and `host.resource.ts` import the Lambdas' files and
+  `queue.resource.ts` imports `application/chat`. Files: add `runtime/settings/api.settings.ts`
+  and `runtime/settings/worker.settings.ts` (a new `.settings` row in `naming.md`), and
+  `runtime/resources/chat-queue.resource.ts`, which `ChatQueuesFromBindings` moves to; change
+  `runtime/app.stack.ts` (`CloudApps` imports the Lambdas' files when it runs),
+  `runtime/resources/host.resource.ts`, `runtime/resources/queue.resource.ts`,
+  `runtime/functions/api.function.ts`, `runtime/functions/worker/worker.init.ts`, and
+  `runtime/CLAUDE.md`, `naming.md`, `architecture.md`, `aws.md` where they say what holds these.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
