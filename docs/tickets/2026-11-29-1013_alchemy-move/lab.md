@@ -1679,6 +1679,55 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   and a real reply would call Anthropic with the key. `make dev`: "Done: 3 succeeded", the
   `worker-host` updated and its process running. Both stopped by their `alchemy dev` PID with
   SIGINT; ports 3010 and 3011 free, the preview stage left up.
+- [N:ai] The review of L8.103-L8.104 (`7f45b0e768..2db26c1063`, intent, hunt, rules). The
+  owner's "ok" to the key's move is L8.104's `[N:ai]` above, not written again. Fixed: L8.105
+  (hunt 2) deletes the `SecretString = ''` default, so a secret with no value fails the init on
+  the missing `ANTHROPIC_API_KEY` rather than calling Anthropic with an empty key (claimed, not
+  run: it needs the stage's secret emptied); L8.106 (intent 3) puts "stop" back in
+  `runtime/CLAUDE.md`'s safety line; L8.107 (hunt 1) says in `aws.md` that Alchemy's state holds
+  the key as plain text; L8.108 (intent 5, rules 3) names the preview's missing-key defect in
+  `tooling.md`; L8.109 (hunt 3, intent 2) names the order the worker Lambdas need where their
+  registry is declared. Rejected: intent 4, the "How it runs" pointer, as `runtime/CLAUDE.md`
+  links `aws.md › The local stand-in` from two bullets still. Later: rules 1-2.
+- [N:ai] Intent 1, the proof the brief asked for, run on the preview stage with `HTTPS_PROXY`
+  dead and an uncommitted probe in `kernel/llm/llm.client.ts` (the client's `apiUrl`
+  `http://127.0.0.1:9`, and a log of whether the key read is non-empty, no value), reverted
+  after. `make preview`: "Plan: 3 to update", the three workers `update`, "Done: 3 succeeded";
+  floci's `GetFunction` code of two workers held the probe's URL. Floci's
+  `GetFunctionConfiguration` of the three workers, the environment's key names alone (`jq
+  keys`): `anthropic_api_key_secretArn` among them, no `ANTHROPIC_API_KEY`. Through the api's
+  URL, `POST /identity` 201, `POST /chats` 201, `POST /chats/<id>/messages` 202 at 11:51:40 UTC.
+  The `user-message-created` and `chat-initialized` Lambdas' logs: `PROBE key non-empty` `true`
+  at init, then `reply failed` and `title skipped: the assistant failed`, each an `LlmError`
+  over `AnthropicClient.createMessage: Transport` "A network error occurred. (POST
+  http://127.0.0.1:9/v1/messages?beta=true)"; the message's run listed `failed`. So the key
+  read from the secret reached the client, which sent the request; no missing-key error. After
+  the revert floci's code of the `user-message-created` worker held no probe. `make dev`:
+  "Done: 3 succeeded", `worker-host` updated and `bun --watch runtime/host/worker.host.ts`
+  running. Both stopped by their `alchemy dev` PID with SIGINT; ports 3010 and 3011 free, no
+  process left, the preview stage left up with the probe's chat in its database.
+- [D:ai] **Alchemy's state holds Anthropic's key as plain text** (hunt 1, shown on the preview
+  stage; claimed for a deploy; `runtime/resources/anthropic.resource.ts:13-24`): the secret's
+  value is a prop, and Alchemy writes a `Redacted` prop to state under `__redacted__`
+  (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts:11`), so whoever reads the
+  `AWS.state()` store of a deploy reads the key; before L8.103 I assume the worker Lambdas'
+  state held it too, through their environment. L8.107 states it in `aws.md`. Option A: the
+  stack creates the secret with no value, and a script outside Alchemy puts it once
+  (`PutSecretValue` from the deployer's `.env`); cost, one more step per stage, and a fresh
+  stage's workers fail their init until it runs. Option B: `Secret.lookup` of a secret the
+  operator creates by hand; cost, a manual step per stage and a stage that plans only once it
+  exists. Option C: keep it and restrict the state store's read to deployers, who hold the key
+  anyway; cost, the state store becomes a secret's holder. Without A or B the system loses
+  nothing it does today. Recommendation: C until a deploy has readers of state who must not
+  hold the key, then A. Keep it so?
+- [D:ai] **No check holds the key out of the worker Lambdas' environment** (intent 2, claimed;
+  hunt 3, claimed; `runtime/resources/cloud.resource.ts:15`): only the order of `CloudApps`'s
+  yields keeps it out, now named at the registry (L8.109). Option A: an e2e test that plans the
+  cloud stack on floci and asserts the workers' environment key names leave out
+  `ANTHROPIC_API_KEY`; cost, a new kind of test that builds every Lambda, the web's `vite build`
+  among them, on each `make test-e2e`. Option B: the preview's runs, as now. Without A the
+  system loses nothing it does today; a regression shows only when a preview lists the keys.
+  Recommendation: B, as one place yields the workers. Leave it then?
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2558,8 +2607,22 @@ Settled by the owner on 2026-11-29, during L1:
   first in an init, its props read `ANTHROPIC_API_KEY` through Alchemy's config hook, which binds
   the key into the Lambda's environment again, unseen until a `make preview` lists the keys; a
   plan-level test of the cloud stack would catch it (L8.103) —
-  `runtime/resources/cloud.resource.ts:15` — open
+  `runtime/resources/cloud.resource.ts:15` — moved to the `[D:ai]` in L8's Notes; the order is
+  named at the registry (L8.109)
 - Under `make preview` a tree with no `ANTHROPIC_API_KEY` dies at plan with the `ConfigError` as a
   defect (the secret's props take no failure), not the plain `ConfigError` `make dev` gives,
   which `tooling.md`'s table names; I assume the message still names the key, unrun (L8.103) —
-  `runtime/resources/anthropic.resource.ts:21` — open
+  `runtime/resources/anthropic.resource.ts:21` — done: the row names both (L8.108), the
+  message still unrun
+- `AnthropicApiKeyFromSecret` provides a `ConfigProvider` that answers `ANTHROPIC_API_KEY`, not
+  the key, and its TSDoc opens with a fragment of four ideas; a name for what it provides
+  (`AnthropicApiKeyConfig`) and a one-verb first sentence (review of L8.103, rules 1-2,
+  judgement) — `runtime/resources/anthropic.resource.ts:27-32` — open
+- A secret whose value was emptied out of band still reaches the assistant as the key `''`,
+  kept by `preserveEmptyStrings`, and each message fails on Anthropic's answer; our stack never
+  writes it, as the plan takes an empty key as missing (review of L8.103, hunt 2, claimed) —
+  `runtime/resources/anthropic.resource.ts:49-52` — open
+- Alchemy's guide says a `Redacted` secret value "stays out of logs and state", but its state
+  encoding writes it as plain text under `__redacted__`; an upstream doc issue to draft
+  (review of L8.103, hunt 1) —
+  `repos/alchemy/website/src/content/docs/aws/security/secrets-env.mdx:58` — open
