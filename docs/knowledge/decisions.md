@@ -709,8 +709,9 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   member. A group file with a suffix of its own (`.policy`): a new row of naming.md for what
   `<owner>-<what>.ts` names.
 - **Cost:** a class per kind, which Biome's `complexity/noStaticOnlyClass` refuses, so one
-  override turns it off for the domain, `packages/`, `kernel/`, `scripts/` and a module's
-  `.llm` files, whose prompts are a class of statics, and a static-only class anywhere else
+  override turns it off for the domain, `packages/`, `kernel/`, `scripts/`, a module's
+  `.llm` files, whose prompts are a class of statics, and the worker's event handlers, an
+  `<Event>Handler` of one `handle` each, and a static-only class anywhere else
   stays refused; a static declared after one that reads it at load is `undefined`, so a group
   orders its statics.
   Each rule's signature names the fields it reads, a check that returns its record a type
@@ -1447,8 +1448,8 @@ events, each `{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, o
 stores, and `MessageRetried`, on `message-retried`, sent by `ChatQueue.sendMessageRetried` for a
 retry, both heard by `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`,
 sent by `ChatQueue.sendChatInitialized`, from `askChat`, when a chat gets its first user message and
-heard by `ChatHandler.titleChat`. The reply reads the user's message with its chat and user and
-starts its active Run, read by all three, so an event naming another chat's or user's ids finds
+heard by `ChatInitializedHandler.handle`. The reply reads the user's message with its chat and
+user and starts its active Run, read by all three, so an event naming another chat's or user's ids finds
 none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
 costs: [A Run's job on interrupt and on two
 deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
@@ -1570,12 +1571,12 @@ own. Each is the last grouping of the module's logic before the worker's handler
 class is named for its verb and its main method repeats that verb, any other method named for its
 own act in the model's words. The two sides meet by one grammar: an event's listener and its service
 are named for their own work (`ChatHandler.replyToMessage`, `ReplyChatService.reply`;
-`ChatHandler.titleChat`, `TitleChatService.title`); a job, where one exists, is `<Verb><Object>`,
+`ChatInitializedHandler.handle`, `TitleChatService.title`); a job, where one exists, is `<Verb><Object>`,
 and the worker's `<Verb><Model>Service.<verb>` does that work.
 
 ```text
-api:    askChat ──────new chat──────────▶ ChatInitialized ────▶ ChatHandler.titleChat ──────▶ TitleChatService.title
-          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ ChatHandler.replyToMessage ─▶ ReplyChatService.reply
+api:    askChat ──────new chat──────────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ──▶ TitleChatService.title
+          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ ChatHandler.replyToMessage ─────▶ ReplyChatService.reply
         AskChatService.retry ───────────▶ MessageRetried ─────▶ (the same)
 ```
 

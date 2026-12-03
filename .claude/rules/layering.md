@@ -76,5 +76,5 @@ Words: [glossary.md › Architecture language](../../docs/knowledge/glossary.md#
   The worker's `<Verb><Model>Service` ends its work on any outcome but success, an interrupt
   included, and work a dead handling left started. Each handler ends its work in one tail:
   what it skips and logs ([decision](../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
-- A handler is `Effect.fn('<Group>Handler.<endpoint|job>')`; an api handler that returns a constant
-  is a plain function with no span; an effectful group or router builder is `Effect.fnUntraced` ([why](effect-services.md#functions)).
+- A handler is `Effect.fn('<Group>Handler.<endpoint|job>' | '<Event>Handler.handle')`; an api
+  handler of a constant has no span; an effectful group or router builder is `Effect.fnUntraced` ([why](effect-services.md#functions)).

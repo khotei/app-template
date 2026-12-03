@@ -14,7 +14,8 @@ import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { QueueWorker } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
-import { replyToMessage, titleChat } from '#worker/chat/chat.handler'
+import { replyToMessage } from '#worker/chat/chat.handler'
+import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
 
 /** The services the worker's handlers read, leaving open the repositories, transaction, assistant. */
 export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)
@@ -33,7 +34,7 @@ export const queueWorkers: {
 } = {
   userMessageCreated: QueueWorker.make(UserMessageCreated, { replyToMessage }),
   messageRetried: QueueWorker.make(MessageRetried, { replyToMessage }),
-  chatInitialized: QueueWorker.make(ChatInitialized, { titleChat }),
+  chatInitialized: QueueWorker.make(ChatInitialized, { titleChat: ChatInitializedHandler.handle }),
 }
 
 /**

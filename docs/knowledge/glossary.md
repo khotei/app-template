@@ -335,7 +335,8 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 
 **Handler**:
 The function that serves one request or one queue message in an app: an HTTP group's
-(`<Name>Handler`) or, in the worker, a job's or an event's listener's (`<Name>Handler.<work>`),
+(`<Name>Handler`) or, in the worker, a job's (`<Name>Handler.<work>`) or an event's
+(`<Event>Handler.handle`),
 which ends its work in one tail; a queue's `QueueWorker`, one per queue and not the worker
 process, lists its handlers by id and runs each on every message of it. Not a Lambda's
 `handler` setting, AWS's field.
