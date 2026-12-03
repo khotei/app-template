@@ -772,9 +772,9 @@ moves it into its own `Later` and deletes it here.
   audit, not verified).
 - (2026-11-19) The imports plugin drops six loader forms no file uses (found by the audit, not
   verified).
-- (2026-11-19) The kernel's language-model client uses the library's `layerConfig`, as
-  `PgClientFromConfig` does (`kernel/llm/llm.client.ts` maps the config and unwraps a layer);
-  the AWS clients' packages export none. One rule bullet says who closes what (found by the
+- (2026-11-19) The kernel's language-model client uses the library's `layerConfig`
+  (`kernel/llm/llm.client.ts` maps the config and unwraps a layer); the AWS clients' packages
+  export none. One rule bullet says who closes what (found by the
   audit, not verified).
 - (2026-11-19) `/lab` is model-invocable again; `CLAUDE.md`, `sdd.md` and the README stop restating
   it (found by the audit, not verified).

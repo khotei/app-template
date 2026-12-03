@@ -348,13 +348,13 @@ in a process's entry and a Lambda's init, and the stack hands those settings to 
 
 ```ts
 // kernel/data: the repository asks the context for the client
-make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } })
+make: Effect.gen(function* () { const client = yield* <Client>; return { … } })
 // runtime/clients/<store>.client.ts: the top level builds it from the settings
-export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
-// runtime/resources/<concern>.resource.ts, beside the bucket: its name and IAM bound to a Lambda
-export const bindBucket = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) { … })
-// what the init of a Lambda that serves files adds: the repository it reads, over the client
-Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromConfig))
+export const <Client>FromConfig: Layer.Layer<<Client>, Config.ConfigError>
+// runtime/resources/<concern>.resource.ts, beside the store: its settings and IAM bound to a Lambda
+export const bind<Store> = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) { … })
+// what the init of a Lambda that uses the store adds: the repository, over the client
+Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>FromConfig))
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its

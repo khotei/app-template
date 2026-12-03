@@ -263,9 +263,9 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
 The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
 `AwsTest` gives each test a stage of its own (`e2e` and eight hex digits),
 provisions the inventory's bucket and queues under it (the bucket too, as the e2e stack owns
-none) and provides a `ConfigProvider` naming the region, the endpoint and that stage, so the
-kernel's clients build their names as in production; it publishes the SDK clients too, which
-the kernel's `*FromConfig` layers keep closed, and the stage's `S3Bucket`. The `s3` suite
+none) and provides a `ConfigProvider` naming the region, the endpoint and that stage under the
+settings' names (`kernel/config`); it publishes the SDK clients too, and the stage's
+`S3Bucket`. The `s3` suite
 creates one bucket, named as a stage is, for its `S3Bucket`. floci, which every tree shares,
 outlives the run, so each stage goes with its test: `AwsTest` deletes its queues and its emptied
 bucket when the test's scope closes, and the `s3` suite its bucket when its block ends.
