@@ -24,7 +24,7 @@ in a container of floci's own, which `RDS.Connect` reaches on the host's 5432 wi
 CLI sets `NODE_EXTRA_CA_CERTS`).
 The cluster sits in a public VPC without NAT and opens 5432 to any address, as the Lambdas run
 outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
-runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never pauses on floci
+runtime's CA bundle). It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
 (`runtime/resources/database.resource.ts`). On a deploy the worker runs as a Lambda per queue
 (`runtime/functions/worker/<queue>.function.ts`), which Lambda starts when its queue has a

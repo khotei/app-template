@@ -4,7 +4,7 @@ import { resolvePoolConfig } from '@alchemy.run/sql/PostgresTls'
 import { PgClient } from '@effect/sql-pg'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
-import { Config, Duration, Effect, Layer, Option, Redacted } from 'effect'
+import { Duration, Effect, Layer, Redacted } from 'effect'
 
 import { migrationsFolder } from '@app-template/kernel/data/migrations'
 
@@ -69,28 +69,18 @@ export const Database = Effect.gen(function* () {
  */
 export const databaseCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
 
-/**
- * The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's
- * password. On AWS it asks for the certificate verified: `RDS.Connect` asks for `no-verify`, which
- * floci, setting `FLOCI_ENDPOINT` inside its Lambdas, keeps, as its Postgres certificate chains to
- * its own CA.
- */
+/** `url` asking for the certificate verified, where `RDS.Connect` asks for `no-verify`. */
+const requireVerifiedCertificate = (url: Redacted.Redacted<string>) => {
+  const verified = new URL(Redacted.value(url))
+  verified.searchParams.set('sslmode', 'verify-full')
+  return Redacted.make(verified.href)
+}
+
+/** The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's password. */
 const bindDatabaseUrl = Effect.gen(function* () {
   const { cluster, secret } = yield* Database
   const connection = yield* AWS.RDS.Connect(cluster, { secret, database: databaseName })
-  return connection.pipe(
-    Effect.map((info) => info.url),
-    Effect.flatMap(
-      Effect.fn('requireVerifiedCertificateOnAws')(function* (url: Redacted.Redacted<string>) {
-        const floci = yield* Config.option(Config.String('FLOCI_ENDPOINT')).pipe(Effect.orDie)
-        if (Option.isSome(floci)) return url
-
-        const verified = new URL(Redacted.value(url))
-        verified.searchParams.set('sslmode', 'verify-full')
-        return Redacted.make(verified.href)
-      }),
-    ),
-  )
+  return connection.pipe(Effect.map((info) => requireVerifiedCertificate(info.url)))
 })
 
 /**

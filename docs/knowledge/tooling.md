@@ -224,8 +224,7 @@ Alchemy installed has no image to compare.
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
   `layerConfig` (`PgClientFromConfig`). The exceptions are what a Lambda's or a process's environment
   holds for it and no deployer sets: the web's pages read `API_URL` themselves, when their layer
-  is built, since the web declares no kernel, and the database's layer reads `FLOCI_ENDPOINT`,
-  which floci sets inside its Lambdas. An event's queue, built on `EventQueue`
+  is built, since the web declares no kernel. An event's queue, built on `EventQueue`
   (`packages/aws/queue`), reads its queue's URL, `<NAME>_QUEUE_URL`, where its layer is built,
   as the top level that provides its `SQSService` sets it.
   Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
