@@ -1961,6 +1961,51 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   (`runtime/node_modules/alchemy/src/Platform.ts:612-633`). Runs: `/health` 200 twice (0.68 s,
   then 0.009 s warm); a `GET` with the web's `Origin` 200 with `access-control-allow-origin: *` and
   `vary: Origin`; the page names `apiUrl` in its `<meta>`; no chat message sent.
+- [N:ai] P3's review (L8.141-L8.144). Fixed: a request the api's routes ended in a failure (a
+  404, a defect's 500) lost its CORS headers, as the request root returned `toHandled`'s failure
+  and Alchemy built a second response (hunt, L8.141; the root's doc opens with its verb, rules 2);
+  `runtime/CLAUDE.md` keeps "one direction only" without the `WebFunction` reason (intent 4,
+  L8.142); `QueueUrl.buildConfig` is the one read of a queue's URL (design 1, L8.143); the queue
+  fake reads `EventQueueShape`, which the entry keeps, as without it `make typecheck` failed with
+  TS2883 on the three `<Event>Queue`s (design 2, L8.144). Runs, each under
+  `HTTPS_PROXY=http://127.0.0.1:9`, stopped by the `alchemy dev` PID with SIGINT, ports 3010-3012
+  free after. `make preview` at L8.141: "Plan: 1 to update", `[api] update (local)`,
+  `[api/SendEvents] noop`, each queue, dead-letter queue, `EventSource` and worker `noop (local)`,
+  `[database/Cluster] noop (local)`, `[database/Writer] noop (local)`; before the fix a `GET
+  /missing-route` with the web's `Origin` answered 404 with no `access-control-allow-origin`,
+  after it 404 with `access-control-allow-origin: *`; `/health` 200 twice (0.79 s, then 0.0099 s);
+  the preflight `OPTIONS /chats` with that `Origin` 200 with only `Allow: HEAD, DELETE, POST, GET,
+  OPTIONS, PATCH, PUT`. L8.139's plan, the `WebFunction` deleted and the `Function` created, is in
+  no log kept (the scratchpad's logs hold no `[api] create` or `delete` of 2026-12-03); what shows
+  nothing else was replaced: floci gives the three queues' `CreatedTimestamp` 2026-12-03 14:32:53
+  and the three event source mappings' `LastModified` 14:32:59, and `docker ps` lists no RDS
+  cluster container created after 14:32:53, while the api left the `WebFunction` after 17:36.
+  `make dev` at L8.144: "Plan: 3 to update", `/health` `{"status":"ok"}`, `/identity` 201, a chat
+  201, its message 202, and the worker logged "title skipped: the assistant failed" under
+  `queue: "chat-initialized"`, `handler: "titleChat"` and "reply failed" under
+  `queue: "user-message-created"`, `handler: "replyToMessage"`, each an `LlmError` of a
+  `TransportError` to `api.anthropic.com`, and no "event not queued".
+- [D:ai] **Under `make preview` the web page can no longer send a chat message** (intent 1,
+  `shown`; `runtime/functions/api.function.ts`): floci answers a Function URL's `OPTIONS` itself,
+  200 with no CORS header, with or without the URL's `Cors` config, so the browser's preflight
+  before the JSON `POST` fails; the `WebFunction` api answered it from its routes. A `GET` works.
+  Option A: the web's distribution routes the api's paths to the Function URL, so the page calls
+  its own origin and sends no preflight; cost, a second origin on `SsrSite`, `CORS_ORIGIN` and
+  `CorsFromConfig` lose their cloud use, floci's support of a Lambda URL origin unchecked. Option
+  B: wait for floci (draft `research/upstream/floci-function-url-options.md`, filed on your word);
+  cost, preview without a send from the page meanwhile, `curl` still sends. Option C: also set the
+  Function URL's `cors` from `CORS_ORIGIN`, so AWS answers the preflight on a deploy (I assume, from
+  the Lambda docs; not run on AWS); cost, the CORS rule in two places, and preview still broken.
+  Recommendation: B with C, as A changes the web's edge for a stand-in's defect. Do B and C?
+- [D:ai] **The three events declare the same fields and three places build them alike** (design
+  3, worth exploring, `claimed`; `application/chat/services/ask-chat.service.ts:85,92`,
+  `application/use-cases/chat/ask-chat.use-case.ts:29`): `UserMessageCreated`, `MessageRetried`
+  and `ChatInitialized` are each `{ chatId, userId, messageId }`, built by
+  `{ ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }`. Option A: the field
+  set and a pure `buildMessageEventIds(message)` in `domain/message.util.ts`, each event keeping
+  its class; cost, a domain export for the infrastructure's events, and three events tied to one
+  field set that one of them may outgrow. Option B: keep each event's fields; cost, a field added
+  to all is added three times. Recommendation: B, as each event is its own contract. Keep B?
 
 ### Pieces
 
@@ -2943,3 +2988,6 @@ Settled by the owner on 2026-11-29, during L1:
 - `.misc/readme/build.py` writes an `infrastructure.svg` that differs from the committed one (its
   title "three processes" against "two processes", the worktree ports line), so a run of it
   reverts that image; L8.140 kept the committed image — `.misc/readme/build.py` — open
+- `runAsRequestRoot` has one caller, the `pipe` of the api's init, so `effect-style.md` ›
+  Composition would keep it in that flow as a named function expression, its why kept as a comment
+  (review of L8.139, rules 1, judgement) — `runtime/functions/api.function.ts:56` — open
