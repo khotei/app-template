@@ -6,7 +6,7 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 import { ApiApp } from '@app-template/api'
 import { CorsFromConfig, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { databaseCaEnv, layerPgClientFromBindings } from '#runtime/resources/database.resource'
+import { layerPgClientFromBindings } from '#runtime/resources/database.resource'
 import { SqsFromBindings } from '#runtime/resources/queue.resource'
 
 /**
@@ -18,14 +18,13 @@ const apiFunctionProps = {
   functionUrl: true,
   memorySize: 256,
   timeout: Duration.seconds(60),
-  env: databaseCaEnv,
 } as const
 
 /**
- * The connections one environment of the api holds, kept across its invocations: a `Function`
- * serves one request at a time.
+ * The pool one environment of the api holds, kept across its invocations: one connection, as a
+ * `Function` serves one request at a time, which waits up to 45 s for a database that wakes.
  */
-const apiPoolSize = 1
+const apiPool = { maxConnections: 1, connectTimeout: Duration.seconds(45) } as const
 
 /**
  * The api's routes over their leaves: a pool per environment, the SQS client with each queue's URL,
@@ -35,7 +34,7 @@ const apiPoolSize = 1
  */
 const ApiLive = ApiApp.pipe(
   Layer.provide([
-    layerPgClientFromBindings(apiPoolSize),
+    layerPgClientFromBindings(apiPool),
     SqsFromBindings,
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,

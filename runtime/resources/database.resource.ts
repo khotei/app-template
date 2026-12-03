@@ -1,12 +1,15 @@
 import * as AWS from '@alchemy.run/aws'
 import * as SQL from '@alchemy.run/sql/Postgres'
-import { resolvePoolConfig } from '@alchemy.run/sql/PostgresTls'
 import { PgClient } from '@effect/sql-pg'
+import * as Output from 'alchemy/Output'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
-import { Duration, Effect, Layer, Redacted, Schema } from 'effect'
+import { ConfigProvider, Effect, Layer, Redacted, Schema } from 'effect'
 
+import { databaseConfig } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data/migrations'
+
+import { layerPgClientFromConfig, type PoolOptions } from '#runtime/clients/database.client'
 
 /** The one database of the cluster, which the app's tables live in. */
 export const databaseName = 'app_template'
@@ -78,51 +81,86 @@ export const Database = Effect.gen(function* () {
  * The CAs a Lambda that connects trusts: the Lambda Node runtime's own bundle, which holds RDS's,
  * as Node 20 and later load none of it by default.
  */
-export const databaseCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
+const databaseCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
 
-/** `url` asking for the certificate verified, where `RDS.Connect` asks for `no-verify`. */
-const requireVerifiedCertificate = (url: Redacted.Redacted<string>) => {
-  const verified = new URL(Redacted.value(url))
-  verified.searchParams.set('sslmode', 'verify-full')
-  return Redacted.make(verified.href)
-}
+/**
+ * Binds into `lambda`'s environment the database's address and name, as the settings name them,
+ * and the CAs its certificate chains to; the master user is its secret's, which the Lambda reads
+ * at start (`DatabaseUserFromSecret`).
+ */
+export const bindDatabase = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) {
+  const { cluster } = yield* Database
 
-/** The database's URL over an `RDS.Connect` binding, read where it runs, with its secret's password. */
-const bindDatabaseUrl = Effect.gen(function* () {
-  const { cluster, secret } = yield* Database
-  const connection = yield* AWS.RDS.Connect(cluster, { secret, database: databaseName })
-  return connection.pipe(Effect.map((info) => requireVerifiedCertificate(info.url)))
+  yield* lambda.bind`Database`({
+    env: {
+      ...databaseCaEnv,
+      DATABASE_HOST: cluster.endpoint,
+      DATABASE_PORT: Output.map(cluster.port, String),
+      DATABASE_NAME: databaseName,
+    },
+  })
 })
 
 /**
- * `PgClient` and `SqlClient` over an `RDS.Connect` binding, one pool of `maxConnections` for the
- * environment's life. At runtime the binding's URL, with the password the cluster's secret
- * holds, is read once; the pool connects on the first statement, which waits up to 45 s
- * for a database that wakes. At the deploy the init only binds, and the client it gets never
- * connects.
+ * `DATABASE_USER` and `DATABASE_PASSWORD` for the database's client in a Lambda, from the master
+ * user's secret over a `GetSecretValue` binding, read once per environment where it runs; provided
+ * over the init's settings, so the config hook never sees the read. At the deploy the init only
+ * binds, and nothing reads them.
  */
-export const layerPgClientFromBindings = (maxConnections: number) =>
-  Layer.unwrap(
-    Effect.gen(function* () {
-      const url = yield* bindDatabaseUrl
+export const DatabaseUserFromSecret = Layer.unwrap(
+  Effect.gen(function* () {
+    const { secret } = yield* Database
+    const getSecretValue = yield* AWS.SecretsManager.GetSecretValue(secret)
 
-      if (!globalThis.__ALCHEMY_RUNTIME__) return SQL.PostgresLayer({ url })
+    if (!globalThis.__ALCHEMY_RUNTIME__) return Layer.empty
+    const { username, password } = yield* getSecretValue().pipe(
+      Effect.flatMap(({ SecretString }) => decodeMasterUser(SecretString)),
+      Effect.orDie,
       // The init runs in its environment's runtime context, which the binding's read needs.
-      const runtimeUrl = yield* url.pipe(Effect.orDie, Effect.provide(RuntimeContext.phantom))
-      // The binding's `sslmode`, as Alchemy's own Postgres client reads it.
-      return PgClient.layer(
-        resolvePoolConfig(runtimeUrl, { maxConnections, connectTimeout: Duration.seconds(45) }),
-      ).pipe(Layer.orDie)
-    }),
-  ).pipe(Layer.provide(AWS.RDS.ConnectHttp))
+      Effect.provide(RuntimeContext.phantom),
+    )
+    const userProvider = ConfigProvider.fromUnknown({
+      DATABASE_USER: username,
+      DATABASE_PASSWORD: password,
+    })
+    return ConfigProvider.layerAdd(userProvider, { asPrimary: true })
+  }),
+).pipe(Layer.provide(AWS.SecretsManager.GetSecretValueHttp))
 
 /**
- * `PgClient` and `SqlClient` over an `RDS.Connect` binding, whose pool Alchemy opens on an
- * invocation's first statement and closes when the invocation settles: a frozen Lambda keeps no
- * socket, and none keeps the database awake.
+ * `PgClient` and `SqlClient` for a Lambda's init, one pool of `pool` for the environment's life,
+ * on the database its bound settings and its secret's user name. At the deploy the init reads
+ * neither: Alchemy's config hook would put what it reads in the Lambda's environment, so there it
+ * gets a client that never connects, its pool opening a connection only on a statement. A setting
+ * the environment lacks fails the init.
  */
-export const PgClientPerInvocation = bindDatabaseUrl.pipe(
-  Effect.map((url) => SQL.PostgresLayer({ url })),
-  Layer.unwrap,
-  Layer.provide(AWS.RDS.ConnectHttp),
+export const layerPgClientFromBindings = (pool: PoolOptions) =>
+  Effect.sync(() =>
+    globalThis.__ALCHEMY_RUNTIME__
+      ? layerPgClientFromConfig(pool)
+      : PgClient.layer({ username: 'deploy' }),
+  ).pipe(
+    Layer.unwrap,
+    // Built at the deploy too, where it binds the read of the secret.
+    Layer.provide(DatabaseUserFromSecret),
+    Layer.orDie,
+  )
+
+/** The database's URL from its settings, asking for the certificate verified. */
+const databaseUrlFromConfig = databaseConfig.pipe(
+  Effect.map(({ host, port, database, username, password }) => {
+    const url = new URL(`postgresql://${host}:${port}/${database}`)
+    url.username = encodeURIComponent(username)
+    url.password = encodeURIComponent(Redacted.value(password))
+    url.searchParams.set('sslmode', 'verify-full')
+    return Redacted.make(url.href)
+  }),
 )
+
+/**
+ * `PgClient` and `SqlClient` whose pool Alchemy opens on an invocation's first statement and closes
+ * when the invocation settles: a frozen Lambda keeps no socket, and none keeps the database awake.
+ * The settings are read on that statement, so the deploy reads none, and the invocation's context
+ * holds the secret's user (`DatabaseUserFromSecret`).
+ */
+export const PgClientPerInvocation = SQL.PostgresLayer({ url: databaseUrlFromConfig })

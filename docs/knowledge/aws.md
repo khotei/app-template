@@ -20,11 +20,11 @@ hand names it too; the stage's name picks floci or AWS. Under
 `alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
 Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
 tree: the queues, the bucket and the Aurora Serverless v2 cluster with its network, Postgres 18
-in a container of floci's own, which `RDS.Connect` reaches on the host's 5432 with floci's CA (the
-CLI sets `NODE_EXTRA_CA_CERTS`).
+in a container of floci's own, which the processes reach on the host's 5432 with floci's CA.
 The cluster sits in a public VPC without NAT and opens 5432 to any address, as the Lambdas run
-outside any VPC; on AWS they verify its certificate (`sslmode=verify-full` against the Lambda
-runtime's CA bundle). It never pauses on floci
+outside any VPC; on AWS they verify its certificate against the Lambda runtime's CA bundle, which
+`bindDatabase` names in `NODE_EXTRA_CA_CERTS` beside the cluster's address and the database's
+name. It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS
 (`runtime/resources/database.resource.ts`). On a deploy the worker runs as a Lambda per queue
 (`runtime/functions/worker/<queue>.function.ts`), which Lambda starts when its queue has a
@@ -121,8 +121,10 @@ into its environment as plain text, which anyone allowed `lambda:GetFunctionConf
 reads. Anthropic's key is a Secrets Manager secret instead, `anthropic-api-key`, which the
 stack creates from the deployer's `ANTHROPIC_API_KEY` before the worker Lambdas
 (`runtime/resources/anthropic.resource.ts`); each reads it once per environment through a
-`GetSecretValue` binding, as the database's password through `RDS.Connect`. Under `make dev` the
-worker's process takes the key from the tree's `.env`, as a variable. The secret's value is a
+`GetSecretValue` binding, as each Lambda reads the database's master user from the cluster's
+secret (`DatabaseUserFromSecret`) into `DATABASE_USER` and `DATABASE_PASSWORD`, the settings a
+process reads. Under `make dev` the worker's process takes the key from the tree's `.env`, and
+both processes the master user the stack read from floci, as variables. The secret's value is a
 prop, and Alchemy writes a `Redacted` prop to the stage's state as plain text
 (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`): whoever reads the state reads the
 key, in `.alchemy/` for a floci stage and in the `AWS.state()` store for a deploy.

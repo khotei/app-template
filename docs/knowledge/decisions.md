@@ -1342,11 +1342,19 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 ### Clients from the context
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
-needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; a
-Lambda's init in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
-`SqsFromBindings`) and provides those its repositories need (none provides `S3Bucket`
-while no module stores files); a process's entry in `runtime/host/` builds them from its
-environment (`layerPgClientFromConfig`, `SqsServiceFromConfig`). The e2e provides a test's leaves
+needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; the
+top level builds them from the settings, the same way in a process's entry in `runtime/host/`
+and in a Lambda's init in `runtime/functions/` (`layerPgClientFromConfig`,
+`SqsServiceFromConfig`), and provides those its repositories need (none provides `S3Bucket` while
+no module stores files). The stack hands the settings: a process's as variables of its
+`Command.Dev`, a Lambda's bound into its environment with the IAM its calls need
+(`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
+it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). At the
+deploy the init reads none of what the stack binds (`*FromBindings` give a client that never
+calls), as Alchemy's config hook would put it in the Lambda's environment. A Lambda's pool
+differs by its app alone: the api's is one connection kept across invocations, a worker's is
+opened per invocation (`PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`), so a frozen
+Lambda holds no socket and the database can pause. The e2e provides a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
 of the test's own (`layerQueueUrlsTest`), and, over `AwsTest`'s stage, `S3BucketOfStage`, which
 build the clients from config.
@@ -1358,9 +1366,10 @@ build the clients from config.
   centre would read the boundary's configuration, and the kernel would name a store's client
   that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes).
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements. Each client is built three ways: from bindings for a
-  Lambda, from its environment for a process under `make dev`, from a test's leaves on floci for
-  the e2e.
+  a type error in the init's requirements. Each client is built two ways: from the settings for
+  a process and a Lambda, from a test's leaves on floci for the e2e; a Lambda's also has the
+  deploy's stand-in. A variable's name is written twice, where the stack binds it and where the
+  settings read it, and a mismatch fails the Lambda's init on a deploy alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
   requirements in `tsc -b`.

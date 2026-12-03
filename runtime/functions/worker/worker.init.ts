@@ -10,7 +10,7 @@ import type { QueueWorker } from '@app-template/packages/aws/queue'
 import { WorkerApp, WorkerAssistant, type WorkerServices } from '@app-template/worker'
 
 import { AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
-import { databaseCaEnv, PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { DatabaseUserFromSecret, PgClientPerInvocation } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 
 /**
@@ -22,7 +22,6 @@ const workerFunctionProps = {
   memorySize: 256,
   timeout: Duration.minutes(14),
   timeoutMargin: Duration.seconds(10),
-  env: databaseCaEnv,
 } as const
 
 /**
@@ -36,7 +35,8 @@ const AnswerHttpClient = Effect.sync(() =>
 
 /**
  * The worker's services over their leaves: a database pool per invocation, the assistant with the
- * key its secret holds, the log level.
+ * key its secret holds, the log level; and the database's user, which the pool reads in each
+ * invocation's context.
  */
 const WorkerLive = Layer.mergeAll(
   WorkerApp.pipe(
@@ -46,6 +46,7 @@ const WorkerLive = Layer.mergeAll(
     ]),
   ),
   MinimumLogLevelFromConfig,
+  DatabaseUserFromSecret,
 )
 
 /**
