@@ -23,10 +23,12 @@ const webBuildMemo = {
  * The web as a deploy serves it, under `make preview` too: effect/ui's `vite build` of `apps/web`,
  * its server entry a Lambda `WebFunction` that renders the page naming the api's URL, and
  * CloudFront in front, the client's hashed files from S3 under `/assets/*` and every other path
- * from the Lambda. Alchemy's own pieces, composed as `AWS.Website.EffectUI` composes them
- * (`repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:297-386`), as that site reads one
- * mode for all its resources and, under `alchemy dev`, runs Vite or sends them all to AWS
- * (`FrameworkSite.ts:277-279`).
+ * from the Lambda. Alchemy's own pieces, the build and the Lambda as `AWS.Website.EffectUI` makes
+ * them (`repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:297-305`, `:358-374`), as that
+ * site reads one mode for all its resources and, under `alchemy dev`, runs Vite or sends them all
+ * to AWS (`FrameworkSite.ts:277-279`). The edge is `SsrSite`, not that site's `makeKvSite`, which is
+ * `@internal` (`StaticSite.ts:333-338`): it routes `/assets/*` alone to S3, so a client file
+ * outside that folder (a `public/` file) reaches the Lambda instead.
  */
 export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
   // The build alone runs as on a deploy: under `alchemy dev` its local mode would start Vite.

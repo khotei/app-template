@@ -43,13 +43,15 @@ distribution in front that serves the client's hashed files from S3 under `/asse
 other path from that Lambda; the client hydrates the page and asks the api from the browser. The
 stack's output `webUrl` is the distribution's domain over HTTPS, which floci serves on 443
 (`https://<id>.cloudfront.localhost.floci.io`, signed by `~/.floci/ca.pem`); floci's own edge port
-for the distribution forwards to no Web Function. These are Alchemy's pieces composed as its
-`AWS.Website.EffectUI` composes them, not that site: it reads one mode for all its resources, so
-under `alchemy dev` it runs Vite's dev server, and with `Alchemy.remote()` it sends every one of
-them to AWS; the build alone is pinned live by `remote()`, as it calls no cloud. The browser calls
-the api on its URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on floci): a
-setting, not the web's URL, as Alchemy refuses the cycle of the two URLs on a deploy that creates
-or replaces both, as a fresh stage does, a `WebFunction` having no `precreate`.
+for the distribution forwards to no Web Function. These are Alchemy's pieces, not its
+`AWS.Website.EffectUI`: that site reads one mode for all its resources, so under `alchemy dev` it
+runs Vite's dev server, and with `Alchemy.remote()` it sends every one of them to AWS; the build
+alone is pinned live by `remote()`, as it calls no cloud. The build and the Lambda are made as
+that site makes them; the edge is `AWS.Website.SsrSite`, as the site's own edge is internal to
+Alchemy, and it sends a client file outside `/assets/` (a `public/` file) to the Lambda. The
+browser calls the api on its URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on
+floci): a setting, not the web's URL, as Alchemy refuses the cycle of the two URLs on a deploy
+that creates or replaces both, as a fresh stage does, a `WebFunction` having no `precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 

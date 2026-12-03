@@ -44,5 +44,9 @@ Either:
 ## Workaround
 
 Compose the site's public pieces by hand: `Website.Server(…).pipe(Alchemy.remote())` for the
-build alone, then `AWS.Lambda.WebFunction` on its `serverEntry` and `AWS.Website.SsrSite` on its
-`clientDir`, all three without `remote()` otherwise, as `FrameworkSite.ts:297-386` does.
+build alone, then `AWS.Lambda.WebFunction` on its `serverEntry`, both as
+`FrameworkSite.ts:297-305` and `:358-374` make them, and `AWS.Website.SsrSite` on its `clientDir` with one
+asset path pattern (`/assets/*`). The site itself puts `makeKvSite` in front, which is
+`@internal` (`packages/aws/src/Website/StaticSite.ts:333-338`) and routes every client file to
+S3 by its manifest; `SsrSite` sends a client file outside the pattern (a `public/` file) to the
+server function, so the workaround differs from the site there.
