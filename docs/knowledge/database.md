@@ -3,7 +3,8 @@
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
-the shared columns and the query helpers); the kernel's `postgres` part (`PgClientFromConfig`); the
+the shared columns and the query helpers); `runtime/clients/database.client.ts`
+(`layerPgClientFromConfig`, the client a process or a Lambda builds from its settings); the
 data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
 `PgClient` in the context, the tables, their entities, the migrations and the repositories over
 them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
@@ -377,7 +378,8 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 `make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
 master password in a secret the cluster's helper generates, which the stack reads into the
-processes' `DATABASE_URL` (on a deploy, the Lambdas' `RDS.Connect` bindings read it):
+processes' `DATABASE_USER` and `DATABASE_PASSWORD`, beside the cluster's `DATABASE_HOST`,
+`DATABASE_PORT` and `DATABASE_NAME` (on a deploy, the Lambdas' `RDS.Connect` bindings read it):
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests

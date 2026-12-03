@@ -60,15 +60,16 @@ environment holds, never a binding: the api and the worker from their entries
 `runtime/host/<app>.host.ts` under `bun --watch`, which starts each again on a save of any file it
 imports, and the web as `vite` in `apps/web`. The stack starts each as Alchemy's `Command.Dev`
 (`runtime/resources/host.resource.ts`) and hands it, as variables, the queues' URLs, the
-database's URL with the master user's password (its secret, read from floci when the stack
+database's address and name with the master user (its secret, read from floci when the stack
 plans), floci's address, region and CA, the settings the app's Lambda gets, and the api's and the
 web's port, the tree's port base and the next port
 ([tooling.md › Worktrees](tooling.md#worktrees)). `Command.Dev` fails when another process holds
 the port, and starts a process that exited again only at the stack's next run, which a save of
 a file the stack imports triggers; a deploy starts none:
 
-- the api serves its routes on `PORT` over the database at `DATABASE_URL` (a `Config.Redacted`,
-  `sslmode=require`, floci's CA in `NODE_EXTRA_CA_CERTS`) and the queues at their URLs, with
+- the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
+  password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
+  `NODE_EXTRA_CA_CERTS`) and the queues at their URLs, with
   `CORS_ORIGIN` and `LOG_LEVEL`;
 - the worker runs each queue's `QueueWorker` under `QueueReceiver.poll` on the queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails;

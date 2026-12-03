@@ -26,7 +26,7 @@ keep theirs. What each role holds and may import, with this app's files of each:
 | `.use-case` | `<verb>-<object>.use-case.ts`: one use case | `application/use-cases/<module>/` |
 | `.queue` · `.llm` | `<event>.queue.ts`: one event, a `Schema` class of ids, and its `<Event>Queue` on `EventQueue`, its send · `<model>-assistant.llm.ts`: the module's one `<Model>Assistant`, a method per output asked of a language model, its prompts the statics of `<Model>AssistantPrompt` | `infrastructure/` |
 | `.table` · `.entity` · `.repository` | a table with any it alone owns (drizzle-kit reads `*/*.table.ts`) · `<Name>Entity`, its verbs' types and what its repository builds on ([repositories.md](repositories.md#a-deep-repository)) · one store's access | `kernel/data/<store>/` |
-| `.client` | a client of one external system, or the layer that builds it | a package or its sub-entry, an app, `kernel/data`, a kernel part, `scripts/<topic>/` |
+| `.client` | a client of one external system, or the layer that builds it | a package or its sub-entry, an app, `kernel/data`, a kernel part, `scripts/<topic>/`, `runtime/clients/` |
 | `.http` | a resource's `HttpApiGroup` | `application/http-api/<resource>/` |
 | `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |

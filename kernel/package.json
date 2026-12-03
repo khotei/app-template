@@ -5,7 +5,6 @@
   "sideEffects": false,
   "exports": {
     "./config": "./config/index.ts",
-    "./postgres": "./postgres/index.ts",
     "./aws": "./aws/index.ts",
     "./data": "./data/index.ts",
     "./data/migrations": "./data/data-migrations.ts",

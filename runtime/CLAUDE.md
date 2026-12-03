@@ -3,17 +3,17 @@
 The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of the apps' stack,
 and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy's file layout
 (`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder
-per role are ours, as Alchemy keeps its files flat in `src/`. In `resources/`, a concern's
-resources with the app contracts' layers over their bindings (`<concern>.resource.ts`);
-in `functions/`, a Lambda's class with its init and props (`<name>.function.ts`), the
-class its `export default`, as Alchemy starts a Lambda from its entry's default export; the init
-several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`), and so does their
-registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`);
-in `settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`);
-in `host/`, an app run as a process (`<app>.host.ts`; the web's is Vite in `apps/web`), over the
-leaves and settings its environment holds, never a binding, so it imports nothing of Alchemy; the
-stack starts each as a `Command.Dev` when `APP_COMPUTE` is `host` (`make dev`), the Lambdas when it
-is `cloud` (`make deploy`); with no default, a command run by hand names it.
+per role are ours. In `resources/`, a concern's resources with the app contracts' layers over
+their bindings (`<concern>.resource.ts`); in `functions/`, a Lambda's class with its init and
+props (`<name>.function.ts`), the class its `export default`, as Alchemy starts a Lambda from its
+entry's default export; the init several Lambdas share sits in their folder
+(`functions/<app>/<app>.init.ts`), and so does their registry, which the stack yields, with no
+default export (`functions/<app>/<app>.function.ts`); in `clients/`, a store's client built from
+the settings, which a process's entry and a Lambda's init provide (`<store>.client.ts`); in
+`settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`); in
+`host/`, an app run as a process (`<app>.host.ts`; the web's is Vite in `apps/web`), over the
+leaves and settings its environment holds, so it imports nothing of Alchemy, nor does `clients/`;
+the stack starts each as a `Command.Dev` under `APP_COMPUTE=host`, the Lambdas under `cloud`.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image

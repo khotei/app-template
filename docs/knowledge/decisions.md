@@ -999,13 +999,12 @@ no app.
   bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
-  config; an app run as a process of its own
-  (`runtime/host/`) takes `kernel/postgres`'s client, built from its environment, where a Lambda
-  takes Alchemy's binding, so the plugin admits `/postgres` under `runtime/host/` alone. The
-  plugin admits those entries alone, never an app's or a module's subpath (a contract, a
-  `/testing`), the API contract or the use cases, and the apps never import `runtime`. Rejected:
-  a module's services re-exported by an app's entry for `runtime`, so it would import no module:
-  the app's entry would carry names the app itself never uses.
+  config; the database's client it builds itself, from the settings (`runtime/clients/`), so no
+  kernel part builds a `PgClient`. The plugin admits those entries alone, never an app's or a
+  module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
+  never import `runtime`. Rejected: a module's services re-exported by an app's entry for
+  `runtime`, so it would import no module: the app's entry would carry names the app itself never
+  uses.
 - **Guarded by:** the kernel's, `packages/*`'s and `runtime`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
   leaves to review held by `.claude/rules/modules.md`, which also refuses a service rule or a
@@ -1046,7 +1045,7 @@ fake, and the suite builds its layer over a recording client.
   goes with it, so every caller names the same outcome and no module restates it. One error, not
   one per way the answer ended: no code branches on which, so a refusal reads from the cause's
   text (`finish reason content-filter`), as every other end does. The
-  kernel configures the client as it does Postgres (`PgClientFromConfig`), and the assistant,
+  kernel configures the client from its settings, and the assistant,
   which holds Anthropic's request settings anyway, builds its models where it uses them; the
   client stays a leaf the worker provides once.
 - **Sources:** `docs/knowledge/ai.md`; `.claude/rules/effect-services.md` (a service's layers
@@ -1347,7 +1346,7 @@ needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the 
 Lambda's init in `runtime/` builds them from Alchemy's bindings (`layerPgClientFromBindings`,
 `SqsFromBindings`) and provides those its repositories need (none provides `S3Bucket`
 while no module stores files); a process's entry in `runtime/host/` builds them from its
-environment (`PgClientFromConfig`, `SqsServiceFromConfig`). The e2e provides a test's leaves
+environment (`layerPgClientFromConfig`, `SqsServiceFromConfig`). The e2e provides a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
 of the test's own (`layerQueueUrlsTest`), and, over `AwsTest`'s stage, `S3BucketOfStage`, which
 build the clients from config.
@@ -1355,8 +1354,9 @@ build the clients from config.
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
-- **Rejected:** `PgClientFromConfig` in `kernel/data`: the centre would read
-  the boundary's configuration.
+- **Rejected:** the database's client built in `kernel/data`, or in a kernel part of its own: the
+  centre would read the boundary's configuration, and the kernel would name a store's client
+  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes).
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
   a type error in the init's requirements. Each client is built three ways: from bindings for a
   Lambda, from its environment for a process under `make dev`, from a test's leaves on floci for

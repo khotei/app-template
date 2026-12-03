@@ -6,12 +6,12 @@ import { FLOCI_REGION, flociServices } from '@alchemy.run/aws/Local/FlociService
 import * as secretsManager from '@distilled.cloud/aws/secrets-manager'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Effect, pipe, Record, Redacted, Schema } from 'effect'
+import { Effect, pipe, Record, Redacted } from 'effect'
 
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 import { QueueUrl } from '@app-template/packages/aws/queue'
 
-import { Database, databaseName } from '#runtime/resources/database.resource'
+import { Database, databaseName, decodeMasterUser } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { apiSettings } from '#runtime/settings/api.settings'
 import { workerSettings } from '#runtime/settings/worker.settings'
@@ -35,40 +35,34 @@ const flociClientEnv = {
   NODE_EXTRA_CA_CERTS: FLOCI_CA_PATH,
 } as const
 
-/** The cluster's master user, as the JSON of its secret holds it. */
-const MasterUser = Schema.fromJsonString(
-  Schema.Struct({ username: Schema.String, password: Schema.String }),
-)
-
 /**
- * The database's URL for a process, with the master user its secret holds, read from floci when
- * the stack plans: a process holds no binding to read it, and Alchemy's `GetSecretValue` cannot
- * run at plan time, as its client reads the secret's ARN from a runtime context. The certificate
- * is verified, against floci's CA.
+ * The database's settings for a process, its master user read from its secret in floci when the
+ * stack plans: a process holds no binding to read it, and Alchemy's `GetSecretValue` cannot run at
+ * plan time, as its client reads the secret's ARN from a runtime context.
  */
-const DatabaseUrl = Effect.gen(function* () {
+const DatabaseEnv = Effect.gen(function* () {
   const { cluster, secret } = yield* Database
 
-  return Output.all(cluster.endpoint, cluster.port, secret.secretArn).pipe(
+  const masterUser = secret.secretArn.pipe(
     Output.mapEffect(
       Effect.fnUntraced(
-        function* ([host, port, secretId]) {
+        function* (secretId) {
           const { SecretString } = yield* secretsManager.getSecretValue({ SecretId: secretId })
-          const { username, password } = yield* Schema.decodeUnknownEffect(MasterUser)(
-            Redacted.isRedacted(SecretString) ? Redacted.value(SecretString) : SecretString,
-          )
-
-          const url = new URL(`postgresql://${host}:${port}/${databaseName}`)
-          url.username = encodeURIComponent(username)
-          url.password = encodeURIComponent(password)
-          url.searchParams.set('sslmode', 'require')
-          return Redacted.make(url.href)
+          return yield* decodeMasterUser(SecretString)
         },
         Effect.provide(flociServices()),
         Effect.orDie,
       ),
     ),
   )
+
+  return {
+    DATABASE_HOST: cluster.endpoint,
+    DATABASE_PORT: Output.map(cluster.port, String),
+    DATABASE_NAME: databaseName,
+    DATABASE_USER: Output.map(masterUser, ({ username }) => username),
+    DATABASE_PASSWORD: Output.map(masterUser, ({ password }) => Redacted.make(password)),
+  }
 })
 
 /** An app's port, by its offset from the tree's port base. */
@@ -86,13 +80,13 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
   const queues = yield* Effect.all(Queues)
-  const databaseUrl = yield* DatabaseUrl
+  const databaseEnv = yield* DatabaseEnv
 
   const queueUrls = pipe(
     queues,
     Record.mapEntries((queue, name) => [QueueUrl.buildKey(name), queue.queueUrl]),
   )
-  const leaves = { ...flociClientEnv, ...queueUrls, DATABASE_URL: databaseUrl }
+  const leaves = { ...flociClientEnv, ...queueUrls, ...databaseEnv }
 
   const api = yield* Command.Dev('api-host', {
     command: buildCommand('api'),

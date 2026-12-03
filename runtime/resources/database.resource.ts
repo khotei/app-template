@@ -4,7 +4,7 @@ import { resolvePoolConfig } from '@alchemy.run/sql/PostgresTls'
 import { PgClient } from '@effect/sql-pg'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
-import { Duration, Effect, Layer, Redacted } from 'effect'
+import { Duration, Effect, Layer, Redacted, Schema } from 'effect'
 
 import { migrationsFolder } from '@app-template/kernel/data/migrations'
 
@@ -50,6 +50,17 @@ export const databaseProps = Effect.gen(function* () {
     cluster: { serverlessV2ScalingConfiguration: capacityByMode[mode] },
   } satisfies AWS.RDS.AuroraProps
 })
+
+/** The cluster's master user, as the JSON of its secret holds it. */
+const MasterUser = Schema.fromJsonString(
+  Schema.Struct({ username: Schema.String, password: Schema.String }),
+)
+
+/** The master user a secret's value holds, which a read may hand back `Redacted`. */
+export const decodeMasterUser = (secretString: string | Redacted.Redacted<string> | undefined) =>
+  Schema.decodeUnknownEffect(MasterUser)(
+    Redacted.isRedacted(secretString) ? Redacted.value(secretString) : secretString,
+  )
 
 /** The app's Postgres, its master password in a secret the cluster's helper generates. */
 export const Database = Effect.gen(function* () {

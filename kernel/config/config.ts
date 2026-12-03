@@ -1,7 +1,18 @@
 import { Config, Effect, Layer, References } from 'effect'
 import { HttpRouter } from 'effect/http'
 
-export const databaseUrl = Config.Redacted('DATABASE_URL')
+/**
+ * The database a process connects to, as the stack hands it: its address and name, and the master
+ * user its secret holds.
+ */
+export const databaseConfig = Config.all({
+  host: Config.String('DATABASE_HOST'),
+  port: Config.Port('DATABASE_PORT'),
+  database: Config.String('DATABASE_NAME'),
+  username: Config.String('DATABASE_USER'),
+  password: Config.Redacted('DATABASE_PASSWORD'),
+})
+export type DatabaseConfig = Config.Success<typeof databaseConfig>
 
 const awsRegion = Config.String('AWS_REGION')
 
