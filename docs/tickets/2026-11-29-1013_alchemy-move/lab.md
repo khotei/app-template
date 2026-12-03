@@ -1496,6 +1496,23 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   it, which the api requires); `runtime/` fills them from Alchemy's resources and bindings. A
   research (opus and fable, then a check) reads whether Alchemy's bindings run in a host process
   too; its answer shapes the piece, and `kernel/postgres` under host goes with it.
+- [N:ai] The web's cloud build from effect/ui, before building. Add
+  `runtime/functions/web-server.ts`, the stand-in for the built server entry that the plan imports.
+  Change `apps/web/layer.ts` (`PageRoute` and its `PageDocument` give way to the page filled into a
+  `document` option), `apps/web/server/main.ts` (that option from `virtual:effect/ui/document`),
+  `apps/web/vite.config.ts` (`serverOutDir`; the client to `dist/client`), `apps/web/app/web-page.ts`
+  and its test, `runtime/functions/web.function.ts`, the two `package.json`, and the docs that say
+  how the web is built. Delete `apps/web/server/page-document.ts`, `apps/web/server/client-bundle.ts`
+  and `runtime/functions/web-client-bundle.ts`. The Lambda gets the build from its own bundler: a
+  plugin of the web `WebFunction`'s build runs `vite build` in `apps/web` when Alchemy bundles the
+  Lambda (the cloud path alone: under host the stack yields no Lambda), resolves the stand-in to
+  `dist/server/index.js` and emits `dist/client`'s files but `index.html` into the zip under
+  `client/`; the init serves those files first (`HttpStaticServer`) and passes the rest to the
+  built `handler` (`HttpEffect.fromWebHandler`), as `HtmlServerVite.ts:31-33` asks of a host (the
+  handler itself serves no file). Not Alchemy's `Command.Build`: the `WebFunction` bundles at the
+  plan's diff (`WebFunction.ts:1136`), before an apply would run the build, and its class props
+  cannot take the build's output; not `AWS.Website.Vite` or `SsrSite`: S3 and CloudFront, through
+  `@alchemy.run/frontend-frameworks`, which the repo does not install.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
