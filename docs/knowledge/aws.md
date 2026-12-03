@@ -209,6 +209,11 @@ gives each the `SQS.SendMessage` binding to its queue (`ChatQueuesFromBindings`)
 queue by URL, `ResourceName.build(RESOURCE_STAGE, definition.name)` (`StageQueueSender.layer`), and
 an app run as a process of its own the URL of its queue in Alchemy's name, which its environment
 holds as `<QUEUE>_QUEUE_URL` (`StageQueueSender.layerUrl`, `queueUrl` of `kernel/config`).
+`EventQueue` (`packages/aws/queue`), which no module uses yet, is the base of one event's queue,
+`class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: its `send` puts the
+event on the queue over the `SQSService` in context, at the URL its `<NAME>_QUEUE_URL` holds, and
+logs a refused send as `event not queued` under the queue's name and the event's fields; its
+static `queue` is the definition `QueueWorker.make` decodes the queue's records by.
 
 - **SQS invokes the worker.** Each queue has its Lambda (`createWorkerFunction` in
   `runtime/functions/worker/worker.init.ts`), whose init builds the worker's services once per
