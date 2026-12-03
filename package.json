@@ -22,6 +22,7 @@
       "@biomejs/biome": "2.6.8",
       "husky": "9.1.7",
       "markdownlint-cli2": "0.24.2",
+      "vite": "8.3.4",
       "vitest": "5.1.0"
     },
     "runtime": {
