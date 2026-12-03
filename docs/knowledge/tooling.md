@@ -235,9 +235,9 @@ Alchemy installed has no image to compare.
   `Config` value of `effect/Config` (`LOG_LEVEL` a `Config.LogLevel`), settings read together one
   `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
   `layerConfig` (`PgClientFromConfig`). The exceptions are what a Lambda's or a process's environment
-  holds for it and no deployer sets: the web's page reads `API_URL` itself, per request, since the web
-  declares no kernel, and the database's layer reads `FLOCI_ENDPOINT`, which floci sets inside its
-  Lambdas.
+  holds for it and no deployer sets: the web's pages read `API_URL` themselves, when their layer
+  is built, since the web declares no kernel, and the database's layer reads `FLOCI_ENDPOINT`,
+  which floci sets inside its Lambdas.
   Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
   reads no `.env` either, so a test without its object fails with a `ConfigError`.
 

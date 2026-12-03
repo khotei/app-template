@@ -9,8 +9,8 @@ server renders and the browser hydrates).
   the web Lambda ships. `ApiApp` and `WorkerApp`, which the e2e
   run too, are the app over Postgres's repositories and the transaction, its leaves (the clients,
   the HTTP platform, the assistant) left to its root; it reads no setting of a store.
-  `layerPageRoute` is the page the server renders, which names the api's URL for the browser to
-  call, filled into the `document` its entry passes, as effect/ui's `layerHttp` takes it.
+  The web's pages are effect/ui's `layerHttp` over its routes, built in `server/`, which names
+  the api's URL for the browser to call in the `document` its entry passes.
   A web feature that asks the api is a component provided with `{ server: false }`: the server
   never builds `ApiClient`, which reads the page, and renders the feature's view from its `init`,
   its queries still initial; the browser builds it fresh and asks.

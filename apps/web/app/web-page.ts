@@ -1,6 +1,7 @@
 import { Schema } from 'effect'
 import { Html } from 'effect/ui/html'
 
+import { WebRoute } from '#web/app/web-route'
 import { checkingText, HealthPanel } from '#web/features/health/health-panel'
 import { apiUrlMetaName } from '#web/shared/api.client'
 
@@ -13,6 +14,7 @@ export const stateId = 'state'
 /** The page: the health panel, which the server renders as still checking. */
 export const WebPage = Html.component({
   name: 'WebPage',
+  props: Schema.Struct({ route: WebRoute }),
   model: Schema.Struct({}),
   message: Schema.Never,
 }).make({

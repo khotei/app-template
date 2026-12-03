@@ -3,7 +3,7 @@ import { ConfigProvider, Effect, type Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { layerPageRoute } from '#web/layer'
+import { layerWebPages } from '#web/server/web-pages'
 
 /** `routes`' handler: one app for every request it answers. */
 const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
@@ -25,13 +25,13 @@ const apiUrlConfig = ConfigProvider.layer(
   ConfigProvider.fromUnknown({ API_URL: 'https://api.test/?stage=a&b' }),
 )
 
-describe('layerPageRoute', () => {
+describe('layerWebPages', () => {
   it.effect('fills the page into the document it is given, naming the api', () =>
     Effect.gen(function* () {
       const template =
         '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
       const answer = yield* serveRoutes(
-        layerPageRoute({ document: (rendered) => HtmlServer.document(template, rendered) }),
+        layerWebPages({ document: (rendered) => HtmlServer.document(template, rendered) }),
       )
 
       const response = yield* answer(new Request('http://web.test/'))
