@@ -87,7 +87,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/api` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
-| `runtime` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory; `/postgres`, in `runtime/host/` only: the client an app's process builds from its environment | ✓; and the entries of `apps/api`, `apps/web` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
+| `runtime` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the inventory; `/postgres`, in `runtime/host/` only: the client an app's process builds from its environment | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 

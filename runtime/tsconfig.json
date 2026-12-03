@@ -13,9 +13,6 @@
       "path": "../apps/worker"
     },
     {
-      "path": "../apps/web"
-    },
-    {
       "path": "../application"
     },
     {
