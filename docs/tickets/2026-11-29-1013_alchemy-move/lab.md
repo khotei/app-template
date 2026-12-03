@@ -1360,6 +1360,60 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   Lambda's `GET /` 200 `text/html`, its script `/client.js` and the api's `<meta>`, and
   `GET /client.js` 200 `text/javascript`, 432222 bytes; stopped by its `alchemy dev`'s PID, the
   stage left up, no process left on 3010 or 3011.
+- [N:ai] The review of L8.73-L8.75 (`8b7ff2de9b..4eac4a2f6a`; intent, hunt, rules, design).
+  Fixed: L8.76 logs each response of the dev page, a failed render's cause included (hunt,
+  `shown`: the plugin builds its handler with `disableLogger: true`, `HtmlServerVite.ts:334`);
+  L8.77 runs `vite` with `--strictPort --host` (intent and hunt: it bound `[::1]` alone and moved
+  to the next port when its own was taken); L8.78 gives `ClientBundle.code` as a string (design
+  1: the `Effect` served only the deleted host and a test); L8.79 names in `PageDocument`'s doc
+  the copy of `index.html` it holds (intent, hunt). Runs under `make dev` (`PORT_BASE=3010`,
+  `HTTPS_PROXY=http://127.0.0.1:9`), after L8.79: `GET /` 200 `text/html` on both
+  `localhost:3011` and `127.0.0.1:3011`, `lsof` `*:3011`, the page with its state script and the
+  api's `<meta>`, and Vite's output the line "Sent HTTP response", `"http.status": 200`; in
+  headless Chrome "API status: ok". Saves, from the write to the new content in the open page,
+  each run a reload:
+
+  | Saved file | Shown | Runs, ms |
+  |---|---|---|
+  | `packages/ui/ui-class-name.ts` (the panel's class) | `.health.probe-ui` | 337, 73, 173 |
+  | `apps/web/index.html` (its title) | `document.title` | 59, 149, 154 |
+  | `apps/web/layer.ts` (server only, a `<meta>`) | `meta[name=probe]` | 61, 146, 42 |
+
+  Each file restored after its runs; the tree clean. `make preview` (same proxy) planned "4 to
+  update", "Done: 4 succeeded"; the web Lambda's `GET /` 200 `text/html` with `/client.js` and the
+  api's `<meta>`, `GET /client.js` 200 `text/javascript`, 432222 bytes; both stopped by their
+  `alchemy dev`'s PID, the preview stage left up, nothing on 3010 or 3011, no Vite, Alchemy or
+  Chrome process left. One `effect` on the server: not re-run by me; the intent review read it
+  from `HtmlServerVite.ts:70-78` and the hunt saw one `?v=` hash for all of `effect` in the
+  client's graph.
+  Rejected: the `tooling.md` probe for the removed `./bundle` export (rules, judgement), as the
+  range adds no ban: it deletes the module with its export, so no guard exists to see red;
+  `runtime/CLAUDE.md` at 40 lines (rules, judgement), no violation, and `make doc-lint` holds the
+  limit. The `apps/CLAUDE.md` narration (rules), the plugin's missing browser reload (design 4)
+  and the page meta's builder in `web-page.ts` (design 5) are Later lines. L8.77's `Decision:`
+  says `--host 127.0.0.1` "would refuse `localhost` where it resolves to `::1` first": not run, I
+  assume it from the probe's `[::1]`-only bind, and a client that falls back to IPv4 would not
+  be refused.
+- [D:ai] **The page's shell is written twice** (design 2, strong, `claimed`; intent and hunt,
+  `claimed`; `apps/web/server/page-document.ts:12`, `apps/web/index.html:9`): Vite fills
+  `index.html`, the Lambda the template of `PageDocument.layerClientBundle`, which differ only in
+  the script's `src`; a title or a meta changed in one differs quietly between `make dev` and the
+  Lambda, a root id fails in the dev browser alone ("#root … missing"). Option A, one shell: the
+  Lambda serves its bundle at `/app/main.ts`, the dev script's path, and fills `index.html` read
+  as text; cost, the cloud side the owner kept changes, and `index.html` must reach both the
+  Lambda's bundle (an import attribute `alchemy/Bundle` may not take, not run) and the module
+  graph `vite` loads for `server/main.ts`, which would read it as a module. Option B, a unit test
+  that fills `index.html` and the Lambda's template and compares them but for the script; cost, a
+  test of two files' agreement, a guard the owner keeps out of test code. Without either, the
+  system loses nothing while the two stay equal; L8.79 names the copy in the doc.
+  Recommendation: neither now; A when the shell next changes. Leave it then?
+- [D:ai] **`PageRoute` reads its document from a service no root chooses** (design 3, worth
+  exploring; `apps/web/layer.ts:16`): `WebApp` provides `PageDocument.layerClientBundle` itself,
+  `server/main.ts` the other, while effect/ui's `layerHttp` takes `document` as an option
+  (`HtmlServerHttp.ts:147`). Option: `layerPageRoute(document)`, a function of the document;
+  cost, `PageRoute` changes from a layer to a function and the test builds it so. Without it,
+  nothing is lost: two roots give the service, as L8.73's `Decision:` chose. Recommendation:
+  keep the service.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2116,8 +2170,9 @@ Settled by the owner on 2026-11-29, during L1:
   done: moot, `packages/bundle` deleted, Vite builds the dev client (L8.75)
 - The web's dev process rebuilds its client on a save under `apps/web` alone, so a save in
   `packages/ui`, which the client imports, rebuilds nothing until the process restarts —
-  `runtime/dev/web.dev.ts:15` — done: Vite's module graphs hold `packages/ui` (L8.74's census of
-  the server's listed `packages/ui/index.ts`), so a save there reloads the page; not run (L8.75)
+  `runtime/dev/web.dev.ts:15` — done: Vite's module graphs hold `packages/ui`, so a save there
+  reloads the page: 337, 73, 173 ms from the write to the new class in the open page (L8.75;
+  timed in the review run of L8.76-L8.79)
 - Three processes of the deleted tree `web-dev-watch-client` (nested in this tree before
   2026-12-02) still run, `bun --env-file=.env runtime/dev/web-dev.ts` and two `vite` (PIDs 43907,
   46416, 49166 on 2026-12-02), their folder gone; not this session's, so left to the owner — open
@@ -2165,10 +2220,22 @@ Settled by the owner on 2026-11-29, during L1:
   keep one clause and the link (rules, judgement) — `docs/knowledge/database.md:378-379` — open
 - The page's shell is written twice, `apps/web/index.html` for Vite and the template of
   `PageDocument.layerClientBundle` for the Lambda: the title, the metas and the root's id
-  (`rootId`) must agree by hand, and no test links them — `apps/web/server/page-document.ts:14` —
-  open
+  (`rootId`) must agree by hand, and no test links them; the doc names the copy (L8.79), one
+  shell waits as the `[D:ai]` in L8's Notes — `apps/web/server/page-document.ts:12` — open
 - The first save of `app/main.ts` after `make dev` started showed after 1.7 s, the next five
   within 71-450 ms (L8.75's runs); cause not read — `apps/web/vite.config.ts` — open
 - Vite listens on `[::1]:3011` alone (`lsof` under `make dev`), so the web answers
   `http://localhost:3011` but not `http://127.0.0.1:3011`; the api listens on both
-  (`*:3010`) — `runtime/resources/host.resource.ts` — open
+  (`*:3010`) — `runtime/resources/host.resource.ts` — done: `--host`, `*:3011`, 200 on both
+  (L8.77)
+- `apps/CLAUDE.md` says how the web runs under `make dev` ("which Vite serves from its own
+  folder, through its config and the plugin's server entry"), which `aws.md › The local
+  stand-in` owns; keep that the web has no `runtime/host` entry and link there (L8's review of
+  L8.73-L8.75, rules, judgement) — `apps/CLAUDE.md:6-8` — open
+- `reloadOnServerSave` fills a gap of `HtmlServerVite`, which reimports the server entry on a
+  save but never reloads the browser for a module the client lacks; any effect/ui app would need
+  it. Upstream, no draft yet (`research/upstream/`), then a package if a second app needs it
+  first (design 4) — `apps/web/vite.config.ts:8` — open
+- `buildApiUrlMeta` and `escapeAttribute` sit in `app/web-page.ts`, the module the client
+  imports, while only `PageRoute` calls them; beside their caller (design 5, speculative) —
+  `apps/web/app/web-page.ts:28-34` — open
