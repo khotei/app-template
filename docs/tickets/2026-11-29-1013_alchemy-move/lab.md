@@ -1744,7 +1744,7 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   the subnets left "creating" for 8 minutes until stopped by SIGINT. `make test-e2e` failed the
   same way on the e2e stack (a new `vpc-df5ba4ad`, the old `vpc-bca793f7` asked for). The cause:
   a repair recreates a lost resource from its stored props (`news: old.props`,
-  `runtime/node_modules/alchemy/src/Drift.ts:318` and `:350`), which hold the lost VPC's id, so a
+  `repos/alchemy/packages/alchemy/src/Drift.ts:318` and `:350`), which hold the lost VPC's id, so a
   stage whose network was emptied cannot be repaired, on beta.88 as on beta.87 (the two
   `Drift.ts` differ there only by the `protected` field). Blocked: the tree's dev, e2e and
   preview stages need their state dropped (`make reset`) before `make dev`, `make preview` or
@@ -2669,7 +2669,7 @@ Settled by the owner on 2026-11-29, during L1:
   VPC's id, so the subnets, route tables and security group fail with `InvalidVpcID.NotFound`;
   `make reset` and a fresh deploy stand in. Upstream draft
   `research/upstream/drift-repair-stale-props.md` (L8.113) —
-  `runtime/node_modules/alchemy/src/Drift.ts:318`, `:350` — open
+  `repos/alchemy/packages/alchemy/src/Drift.ts:318`, `:350` — open
 - An offline preview: floci's Lambdas take no `HTTPS_PROXY` from the host, so a message sent to
   `make preview` is answered by Anthropic over the tree's key, and an empty key stops the plan;
   options: the stack passes the deployer's `HTTPS_PROXY` into the worker Lambdas' environment
