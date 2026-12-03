@@ -1521,6 +1521,51 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   plan's diff (`WebFunction.ts:1136`), before an apply would run the build, and its class props
   cannot take the build's output; not `AWS.Website.Vite` or `SsrSite`: S3 and CloudFront, through
   `@alchemy.run/frontend-frameworks`, which the repo does not install.
+- [N:ai] L8.91-L8.94, the web's cloud build from effect/ui. L8.92: the web Lambda ships
+  `vite build` (`serverOutDir: 'dist/server'`, the client to `dist/client`), run by its bundle's
+  plugin, the built entry in place of `runtime/functions/web-server.ts`, the client's files but
+  `index.html` under `client/` in the zip, served first by `HttpStaticServer`, the rest by the
+  entry's `handler` through `HttpEffect.fromWebHandler`; `ClientBundle`, the second shell and
+  `web-client-bundle.ts` go, and `runtime/` no longer depends on `@app-template/web`. L8.93:
+  `layerPageRoute({ document })` in place of `PageRoute` and `PageDocument`. L8.94: the dev log
+  keyed on `import.meta.hot`, as `make dev`'s Vite runs with `NODE_ENV=production` (`ps eww`), so
+  `import.meta.env.DEV` was false and the page's responses went unlogged. Facts checked:
+  `HtmlServerVite.ts:28-34` emits `index.js` with `handler` and `dispose` and a declaration, and
+  the host serves the client's files, not the handler (the brief said the handler does);
+  `:472-478` refuses `--watch`; `:525` imports the built entry to read `prerender`, so the entry
+  exports `prerender = []`, which ends Rolldown's `IMPORT_IS_UNDEFINED` warnings;
+  `HtmlServerHttp.ts:119,147` `layerHttp(component, { routes, document, … })` over a root with
+  a `route` prop, its services built once (`:59-66`). Alchemy's Lambda bundle: `sourcemap` true by
+  default, `--enable-source-maps` (`FunctionBundle.ts:165,228`); every file past the entry goes
+  into the zip (`:259-262`), so the emitted assets ship. `WebFunction` has no floci watcher, so
+  `vite build` runs at each plan that bundles the web, never under host.
+  Runs, each with `HTTPS_PROXY=http://127.0.0.1:9`, at L8.94. `make dev` (`PORT_BASE=3010`):
+  "Done: 3 succeeded (5.0s)", no `apps/web/dist` written; `GET http://localhost:3011/` 200
+  `text/html` with `<script type="module" src="/app/main.ts">`, the state script and
+  `<meta name="api-url" content="http://localhost:3010" />`; Vite's output "Sent HTTP response",
+  `"http.status": 200`; headless Chrome (CDP) "API status: ok", no exception. `make preview`:
+  "Plan: 4 to update" (the web and the three workers), "[web] updated (local) (2.7s)", "Done: 4
+  succeeded (4.4s)"; the web's `GET /` 200 `text/html` with
+  `<script type="module" crossorigin src="/assets/index-HDUA5LHx.js">`, the state and the api's
+  `<meta>`; `GET /assets/index-HDUA5LHx.js` 200 `text/javascript; charset=utf-8`, 395841 bytes;
+  `GET /index.html` and `/nowhere` 404 (at L8.92); the api's `/health` `{"status":"ok"}`, all by
+  `curl --cacert ~/.floci/ca.pem`; headless Chrome on the web's URL "API status: ok". Both
+  stopped by their `alchemy dev`'s PID with SIGINT, the preview stage left up, nothing on 3010 or
+  3011, no Vite, Alchemy or Chrome process left.
+
+  | | Before (L8.90) | After (L8.94) |
+  |---|---|---|
+  | the client's build | `alchemy/Bundle` of `app/main.ts`: 369, 365, 380 ms (a probe of the plugin's call) | `vite build`, client and server: 0.65, 0.46, 0.47 s (`time`) |
+  | `index.js` | 1681116 bytes | 958427 |
+  | `index.js.map` | 8097437 | 7267069 |
+  | the client in the zip | inside `index.js` (432218 characters) | `client/assets/index-HDUA5LHx.js`, 395841 |
+  | the zip, `zip -9` of the bundle's folder | 2353483 | 2075165 |
+
+  The zip sizes are `zip -9` of `.alchemy/bundles/…-preview-web/`, not the archive Alchemy
+  uploads, which I did not read; the before is that folder as a preview at 11:50 left it, with the
+  tree clean at L8.90, which I assume built it. Not shown: one log line per page response in floci's logs (a
+  local call of the built `handler` logged one); a save under `apps/web` under `make preview`.
+  Deviation: the route is ours over `renderToHtml`, not `layerHttp` (L8.93's `Decision:`).
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2345,7 +2390,7 @@ Settled by the owner on 2026-11-29, during L1:
   it. Upstream, no draft yet (`research/upstream/`), then a package if a second app needs it
   first (design 4) — `apps/web/vite.config.ts:8` — open
 - `buildApiUrlMeta` and `escapeAttribute` sit in `app/web-page.ts`, the module the client
-  imports, while only `PageRoute` calls them; beside their caller (design 5, speculative) —
+  imports, while only `layerPageRoute` calls them; beside their caller (design 5, speculative) —
   `apps/web/app/web-page.ts:28-34` — open
 - The stack still loads `kernel/data` whole (24 files in the probe) for `migrationsFolder`, so
   under `make dev` a save of a table or repository plans the stack again; a sub-entry holding the
@@ -2355,3 +2400,19 @@ Settled by the owner on 2026-11-29, during L1:
   asPrimary: true })`, and the reason for `asPrimary` would be written twice; one function over
   the record (L8's review, design 2) — `runtime/settings/api.settings.ts:15`,
   `runtime/settings/worker.settings.ts:15` — open
+- Under `make preview` a save under `apps/web` makes no new revision of the web until the stack
+  runs again: the stack loads none of the web's files, and its `vite build` runs when the web's
+  Lambda is bundled (L8.92); before, a save of the server's modules re-planned it. Option: the
+  plugin adds the web's sources as watch files, or the stack loads one web file under cloud —
+  `runtime/functions/web.function.ts` — open
+- `make dev`'s Vite process runs with `NODE_ENV=production` (`ps eww` of the process on 3011),
+  while the api's has `development`; cause not read (L8.94) — `runtime/resources/host.resource.ts`
+  — open
+- The web Lambda logs the page's responses (the built handler's own logger) but not its client
+  files', which `HttpStaticServer` serves unlogged (L8.92) — `runtime/functions/web.function.ts` —
+  open
+- The built server entry ships without its source map: `vite build` writes none for the server,
+  so the Lambda's map ends at `dist/server/index.js`, not `apps/web`'s sources; `build.sourcemap`
+  and a `load` hook returning the map would chain them (L8.92) — `apps/web/vite.config.ts` — open
+- The imports guard still admits `@app-template/web` in `runtime/`, which imports nothing of it
+  since L8.92 — `.misc/lint/biome-imports.grit:101` — open
