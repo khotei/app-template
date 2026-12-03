@@ -150,8 +150,10 @@ import { buildApiChat } from '#api/chat/chat.mapper'          // this part
 
 - **`@app-template/<folder>`** reaches another part through its workspace's `exports`, each
   entry an `index.ts` barrel: the kernel one per part (`@app-template/kernel/data` →
-  `kernel/data/index.ts`, every store), a package by its folder (`@app-template/packages/db`),
-  a package's sub-entry by its own (`@app-template/packages/aws/queue`, `/aws/s3`),
+  `kernel/data/index.ts`, every store; its migrations folder alone, which the stack applies,
+  behind `@app-template/kernel/data/migrations`), a package by its folder
+  (`@app-template/packages/db`), a package's sub-entry by its own
+  (`@app-template/packages/aws/queue`, `/aws/s3`),
   a module by its own (`@app-template/application/<module>` →
   `application/<module>/index.ts`, every layer), a module's contract by its folder
   (`@app-template/application/<module>/contract`), each with its test support's entries

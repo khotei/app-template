@@ -6,7 +6,7 @@ import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
 import { Config, Duration, Effect, Layer, Option, Redacted } from 'effect'
 
-import { migrationsFolder } from '@app-template/kernel/data'
+import { migrationsFolder } from '@app-template/kernel/data/migrations'
 
 /** The one database of the cluster, which the app's tables live in. */
 export const databaseName = 'app_template'

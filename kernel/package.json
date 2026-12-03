@@ -8,6 +8,7 @@
     "./postgres": "./postgres/index.ts",
     "./aws": "./aws/index.ts",
     "./data": "./data/index.ts",
+    "./data/migrations": "./data/data-migrations.ts",
     "./llm": "./llm/index.ts",
     "./llm/model": "./llm/llm.model.ts",
     "./data/testing": "./data/__tests__/testing/index.ts",
