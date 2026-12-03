@@ -1422,6 +1422,8 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   Done in L8.93, the option by the owner's word of 2026-12-03: `layerPageRoute({ document })`,
   `PageDocument` gone; the route stays our own over `renderToHtml`, as `layerHttp` takes a routed
   root and builds its services once, while the page reads `API_URL` per request.
+  Since L8.97 the pages are `layerHttp`'s, `layerWebPages({ document })`, `API_URL` read once
+  when their layer is built, on the built handler's first request.
 - [N:ai] Owner, 2026-12-03: the stack loads no Lambda file under host, so a save under `make dev`
   no longer re-plans it. Before: importing `runtime/app.stack.ts` loads 140 project files, among
   them 8 of `runtime/functions/`, 16 of `apps/` and 52 of `application/` (a probe over Alchemy's
@@ -1566,6 +1568,58 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   tree clean at L8.90, which I assume built it. Not shown: one log line per page response in floci's logs (a
   local call of the built `handler` logged one); a save under `apps/web` under `make preview`.
   Deviation: the route is ours over `renderToHtml`, not `layerHttp` (L8.93's `Decision:`).
+- [N:ai] Review of L8.91-L8.95 (intent, hunt, rules, design), fixed in L8.96-L8.98. L8.96: the
+  web's `exports`, `runtime/tsconfig.json`'s reference to `apps/web` and the guard's admission of
+  `@app-template/web` in `runtime/` go (design 3, rules 2 and 5); a probe `import
+  '@app-template/web'` in `runtime/` is refused by `bunx biome check` ("runtime imports no
+  workspace but packages/*, … the entries of the api and the worker"), reverted; decisions.md ›
+  One kernel says `runtime/` reads the web's build by path, its folders named in both files
+  (intent 3). L8.97: the pages are effect/ui's `layerHttp(WebPage, { routes: WebRoute, document
+  })` in `apps/web/server/web-pages.ts` (`layerWebPages`), `API_URL` read when the layer is
+  built, which the built handler does on its first request (`HtmlServerVite.ts:333`), and with
+  an empty `prerender` `vite build` never calls the handler (`:537`); `WebPage` takes `{ route }`,
+  the client hydrates with `Router.props(WebRoute)` under `BrowserRouter.layer`;
+  `apps/web/layer.ts` goes (intent 1, design 1, rules 1). The brief's "layerHttp" now holds, so
+  L8.95's deviation ends.
+  Runs at L8.97, each with `HTTPS_PROXY=http://127.0.0.1:9`. `make dev`: "Plan: 3 to update";
+  `GET http://localhost:3011/` 200 with the page, the state script and `<meta name="api-url"
+  content="http://localhost:3010" />`, `GET /nowhere` 404; headless Chrome (CDP) "API status:
+  ok"; `apps/web/dist` untouched (its files dated 12:30, `make dev` from 12:37). `make preview`:
+  "Plan: 4 to update", "[web] updated (local) (2.7s)", "Done: 4 succeeded (4.4s)", `dist`
+  rewritten at 12:39:41; the web's `GET /` 200 `text/html` with `<script type="module"
+  crossorigin src="/assets/index-C560n8Z3.js">`, the state and the api's `<meta>`; `GET
+  /assets/index-C560n8Z3.js` 200 `text/javascript; charset=utf-8`, 443519 bytes; `/nowhere` 404;
+  the api's `/health` `{"status":"ok"}`, all by `curl --cacert ~/.floci/ca.pem`; headless Chrome
+  on the web's URL (`--ignore-certificate-errors`) "API status: ok". Both stopped by their
+  `alchemy dev`'s PID with SIGINT, the preview stage left up, nothing on 3010 or 3011, no Vite,
+  Alchemy or Chrome process left. `vite build` in `apps/web` by `time`: 0.76, 0.48, 0.48 s.
+  The archive, by Alchemy's own `zipCode` (`alchemy/src/Util/zip.ts:19`) over the bundle's folder
+  as `FunctionBundle.ts:255-294` builds it (`index.js` as `index.mjs`, the map kept, as
+  `uploadSourceMap` defaults to true at `:166`, the client's files): 2154290 bytes at L8.95 (the
+  folder the hunt's preview left at 12:30), 2227158 at L8.97, `index.js` 983 kB and the client's
+  script 443519 bytes, up from 395841 with `BrowserRouter`. floci lists no `web-function` in
+  `ListFunctions`, so its stored `CodeSize` was not read; the L8.90 archive was not rebuilt, so
+  L8.94's `zip -9` table stays the only before. That listing printed the workers' environment,
+  a key among it, which I neither used nor kept; I read names and sizes alone after.
+- [N:ai] The rest of that review. Rejected: the `vite build` step and the client's files as
+  inline steps (rules 3): a Rolldown hook is a promise, not an Effect flow, and each step's doc
+  says what a lambda would not; the plugin's doc's "and" (rules 4): one purpose, shipping the
+  web's build in the Lambda's bundle, over the hooks Rolldown's protocol splits it into;
+  `layerHttp` in `apps/CLAUDE.md` (rules 6): a library API, a stable anchor. `POST` to a client
+  file answered with the file (hunt 2): the bytes are public on `GET`, so nothing is lost; it
+  joins the routing's test below. Later: `Cache-Control` (hunt 1); the folders spelled twice and
+  a stale `dist` (hunt 3, design 4); the meta through `HtmlHead.meta` (design 2) joins the
+  `buildApiUrlMeta` line. The server's source map (hunt 4) is its own open Later line.
+- [D:ai] **The web Lambda's routing has no test** (intent 2, `claimed`; hunt 2, shown;
+  `runtime/functions/web.function.ts:94-102`): client files first, `index.html` left out,
+  `RouteNotFound` to the built handler, shown by the preview's curls alone. Cases a test would
+  pin: `POST /assets/<file>` answers the file (curl); a stat error other than NotFound, as
+  `GET /assets/<file>.js/x` (ENOTDIR), a 500 where the page's 404 is meant (claimed). Option A:
+  `webInit` becomes a function of the client's folder and the handler, tested over a temporary
+  folder and a stub handler; cost, a signature beside Alchemy's init and test code for a
+  three-line composition. Option B: leave it to the preview's runs. Without A the system loses
+  nothing it does today; a regression shows only on a `make preview`. Recommendation: B until
+  the routing grows a branch (a cache header, a method filter). Leave it then?
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2390,7 +2444,9 @@ Settled by the owner on 2026-11-29, during L1:
   it. Upstream, no draft yet (`research/upstream/`), then a package if a second app needs it
   first (design 4) — `apps/web/vite.config.ts:8` — open
 - `buildApiUrlMeta` and `escapeAttribute` sit in `app/web-page.ts`, the module the client
-  imports, while only `layerPageRoute` calls them; beside their caller (design 5, speculative) —
+  imports, while only `layerWebPages` calls them (since L8.97); beside their caller (design 5,
+  speculative); `HtmlHead.meta` in the page's `head` would need the address as a service or a
+  model field, as `layerHttp`'s props are the route alone (L8.97's review, design 2) —
   `apps/web/app/web-page.ts:28-34` — open
 - The stack still loads `kernel/data` whole (24 files in the probe) for `migrationsFolder`, so
   under `make dev` a save of a table or repository plans the stack again; a sub-entry holding the
@@ -2415,4 +2471,15 @@ Settled by the owner on 2026-11-29, during L1:
   so the Lambda's map ends at `dist/server/index.js`, not `apps/web`'s sources; `build.sourcemap`
   and a `load` hook returning the map would chain them (L8.92) — `apps/web/vite.config.ts` — open
 - The imports guard still admits `@app-template/web` in `runtime/`, which imports nothing of it
-  since L8.92 — `.misc/lint/biome-imports.grit:101` — open
+  since L8.92 — `.misc/lint/biome-imports.grit:101` — done: the web's `exports`, the guard's
+  admission and `runtime/`'s `tsconfig` reference go (L8.96)
+- The web Lambda serves the hashed `client/assets/*` with no `Cache-Control` (`etag` and
+  `last-modified` alone, by the hunt's curl), so a browser re-asks or guesses; `cacheControl:
+  'public, max-age=31536000, immutable'` for `assets/` alone (L8.95's review, hunt 1) —
+  `runtime/functions/web.function.ts:96` — open
+- The web's output folders are spelled twice, `apps/web/vite.config.ts` and `webBuild`, and
+  nothing empties `apps/web/dist` before the plugin's `vite build`: a folder changed in the
+  config alone ships the old build's leftovers, its page naming a script the zip lacks, while
+  `vite build` exits 0 (claimed); so might two stages bundling the web in one tree at once.
+  Options: remove `dist` in `buildStart`, or read both folders from Vite's resolved config
+  (L8.95's review, hunt 3 and design 4) — `runtime/functions/web.function.ts:25` — open
