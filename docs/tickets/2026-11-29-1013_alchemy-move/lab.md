@@ -1661,6 +1661,24 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   names alone printed). No other secret reaches a Lambda's environment so: of the two
   `Config.Redacted` in `kernel/config/config.ts`, `DATABASE_URL` is read by the host's processes
   alone, the Lambdas reading the database's password through `RDS.Connect`.
+- [N:ai] L8.103: the cloud path creates the secret `anthropic-api-key` from the deployer's key;
+  the worker Lambdas read it over a `GetSecretValue` binding once per environment and hand it to
+  the assistant as `ANTHROPIC_API_KEY` through a `ConfigProvider` below Alchemy's config hook
+  (`runtime/resources/anthropic.resource.ts`). `make dev` keeps the key from `.env`. Runs, with
+  `HTTPS_PROXY` dead: `make preview`, "Plan: 1 to create, 3 to update, 3 binding changes",
+  `[anthropic-api-key] create`, each worker `update` with its
+  `Allow(<queue>-worker, AWS.SecretsManager.GetSecretValue(anthropic-api-key))` `create`; that
+  first run still bound the key, as Effect's `ConfigProvider` takes the deploy's empty
+  placeholder as missing and fell through to the hook; with `preserveEmptyStrings` the next plan,
+  "Plan: 3 to update", "Done: 3 succeeded", left the three workers' environment keys (names
+  alone printed) without `ANTHROPIC_API_KEY`, with `anthropic_api_key_secretArn`. A
+  `UserMessageCreated` of fresh ids sent to the preview's `user-message-created` at 11:23:16 UTC:
+  its Lambda's init built the assistant and the handler logged `reply skipped: no active Run for
+  the event's message, chat and user` with `queue: user-message-created`. Not shown: a call
+  reaching Anthropic and failing to connect, as `HTTPS_PROXY` is not in the Lambda's environment
+  and a real reply would call Anthropic with the key. `make dev`: "Done: 3 succeeded", the
+  `worker-host` updated and its process running. Both stopped by their `alchemy dev` PID with
+  SIGINT; ports 3010 and 3011 free, the preview stage left up.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2536,3 +2554,12 @@ Settled by the owner on 2026-11-29, during L1:
   visibility, claimed): the message runs every handler again with no log saying why; a
   `Effect.tap` logging `Failed` would show it (L8.100's review, hunt 1) —
   `packages/aws/queue/queue-receiver.ts:43` — open
+- Nothing checks that the stack yields `AnthropicApiKey` before the worker Lambdas: yielded
+  first in an init, its props read `ANTHROPIC_API_KEY` through Alchemy's config hook, which binds
+  the key into the Lambda's environment again, unseen until a `make preview` lists the keys; a
+  plan-level test of the cloud stack would catch it (L8.103) —
+  `runtime/resources/cloud.resource.ts:15` — open
+- Under `make preview` a tree with no `ANTHROPIC_API_KEY` dies at plan with the `ConfigError` as a
+  defect (the secret's props take no failure), not the plain `ConfigError` `make dev` gives,
+  which `tooling.md`'s table names; I assume the message still names the key, unrun (L8.103) —
+  `runtime/resources/anthropic.resource.ts:21` — open
