@@ -1635,6 +1635,24 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   data never deferred: `QueueWorker` acknowledges every record whatever its handler did
   (`packages/aws/queue/queue-worker.ts:25-28,50-60`), so a failed event is neither retried nor
   dead-lettered; it returns `batchItemFailures` first, as its own piece.
+- [N:ai] L8.100: `QueueWorker`'s `consume` answers SQS's partial-batch response, a record listed
+  in `batchItemFailures` when its body does not decode or a handler fails or dies (a handler's
+  error channel widened from `never` to `unknown`), after every handler ran; its logs carry
+  `queue`. `QueueReceiver.poll` deletes all but the listed. The Lambda path needs no change:
+  Alchemy's `EventSourceMapping` defaults `FunctionResponseTypes` to `ReportBatchItemFailures`
+  for SQS (`runtime/node_modules/@alchemy.run/aws/src/Lambda/EventSourceMapping.ts:561-565`).
+  Runs: the unit tests red, 4 of 7, before the change, 7 of 7 after; the receiver's new e2e,
+  a message reported failed once and received again, timed out at 30 s before and passes
+  after; `make check` 334 unit and 88 e2e tests. `make preview` (`HTTPS_PROXY` dead): "Plan: 3
+  to update", the three workers, each `<queue>-EventSource` `noop`, "Done: 3 succeeded (4.4s)";
+  floci's `ListEventSourceMappings` lists the three with `FunctionResponseTypes:
+  ["ReportBatchItemFailures"]`, `BatchSize: 1`. A body `{"probe":"L8.100 undecodable"}` sent
+  to the preview's `chat-initialized` at 10:50:47 UTC: the Lambda logged `queue message does
+  not decode` once, with `queue: chat-initialized` and the `SchemaError`, the message stayed
+  in flight (`ApproximateNumberOfMessagesNotVisible` 1), and floci's poller invoked the Lambda
+  again at 11:05:48, 900 s later, which logged it again. Not shown: its move to the dead-letter
+  queue after the third receive (another 15 to 30 min); the probe is left in that queue's
+  path. Preview stopped by its PID with SIGINT, the stage left up.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2498,3 +2516,7 @@ Settled by the owner on 2026-11-29, during L1:
   `vite build` exits 0 (claimed); so might two stages bundling the web in one tree at once.
   Options: remove `dist` in `buildStart`, or read both folders from Vite's resolved config
   (L8.95's review, hunt 3 and design 4) — `runtime/functions/web.function.ts:25` — open
+- A handler that interrupts itself (`Effect.interrupt`) interrupts the whole `consume`: a unit
+  probe (L8.100, removed) got no response; I assume a Lambda's invocation then fails and its
+  batch returns; `docs/knowledge/roadmap.md:668` still says such a record is acknowledged, unchecked
+  under the Lambda — `packages/aws/queue/queue-worker.ts` — open
