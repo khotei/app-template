@@ -16,13 +16,13 @@ export type AlchemyCommand = {
   readonly env?: Record<string, string>
 }
 
-/** The variable that tells the app stack how to run the apps, which every run of its program names. */
+/** The variable that tells the app stack where to run the apps, which every run of its program names. */
 const buildComputeEnv = (compute: AppCompute) => ({ APP_COMPUTE: compute })
 
 /**
- * A watched run of the app stack on `stage`, the apps run as `compute`: the repair first recreates
- * what a floci restart lost, until a release carries Alchemy's PR 2822; then the dev run, which
- * deploys and watches.
+ * A watched run of the app stack on `stage`, the apps run where `compute` says: the repair first
+ * recreates what a floci restart lost, until a release carries Alchemy's PR 2822; then the dev
+ * run, which deploys and watches.
  */
 const buildWatch = (stage: string, compute: AppCompute): ReadonlyArray<AlchemyCommand> => {
   const env = buildComputeEnv(compute)
@@ -35,11 +35,11 @@ const buildWatch = (stage: string, compute: AppCompute): ReadonlyArray<AlchemyCo
 /** The Alchemy commands a script runs, in order, each on its stage. */
 export class StageCommand {
   /** `dev`'s: a watched run of a tree's stage, the stack running the apps as processes. */
-  static readonly buildDev = (stage: string) => buildWatch(stage, 'processes')
+  static readonly buildDev = (stage: string) => buildWatch(stage, 'host')
 
   /** `preview`'s: a watched run of the tree's preview stage, the apps as Lambdas, as deployed. */
   static readonly buildPreview = (stage: string) =>
-    buildWatch(AlchemyStage.buildPreview(stage), 'lambdas')
+    buildWatch(AlchemyStage.buildPreview(stage), 'cloud')
 
   /** `deploy`'s, on `prod` or `pr-<n>`, the apps as Lambdas: `yes` approves its plan. */
   static readonly buildDeploy = (
@@ -49,7 +49,7 @@ export class StageCommand {
     {
       args: ['deploy', ...stacks.app, ...(yes ? ['--yes'] : [])],
       stage,
-      env: buildComputeEnv('lambdas'),
+      env: buildComputeEnv('cloud'),
     },
   ]
 

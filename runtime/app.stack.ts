@@ -69,10 +69,10 @@ type AppsServices =
   | Region
   | HttpClient.HttpClient
 
-/** How the stack runs the apps, by the compute `make` asks for. */
+/** How the stack runs the apps, by where `make` asks for them: the host or the cloud. */
 const appsByCompute = {
-  lambdas: AppFunctions,
-  processes: AppProcesses,
+  host: AppProcesses,
+  cloud: AppFunctions,
 } as const satisfies Record<AppCompute, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
 
 export default Alchemy.Stack(

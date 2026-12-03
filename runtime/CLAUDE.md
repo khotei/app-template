@@ -11,7 +11,7 @@ several Lambdas share sits in their folder (`functions/<app>/<app>.init.ts`), an
 registry, which the stack yields, with no default export (`functions/<app>/<app>.function.ts`);
 in `dev/`, an app run as a process of its own (`<app>.dev.ts`), over the leaves and settings its
 environment holds, never a binding, so it imports nothing of Alchemy; the stack starts each as a
-`Command.Dev` when `APP_COMPUTE` is `processes` (`make dev`), the Lambdas when it is `lambdas`
+`Command.Dev` when `APP_COMPUTE` is `host` (`make dev`), the Lambdas when it is `cloud`
 (`make preview`, `make deploy`); it has no default, so a command run by hand names it too.
 How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in).
 

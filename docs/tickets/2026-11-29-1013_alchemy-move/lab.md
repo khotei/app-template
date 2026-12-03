@@ -1302,6 +1302,12 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   README alt-text finding (rules, judgement). Rejected: `observability.md:19` (rules, judgement),
   as `Command.Dev` mirrors the output (`repos/alchemy/packages/alchemy/src/Command/Dev.ts:66,215-241`)
   and "its terminal" is `make dev`'s, the clause's subject. Two restatements are Later lines.
+- [A:ai] Owner, 2026-12-03, on the values of `APP_COMPUTE`, as `processes` and `lambdas` name
+  today's implementation while the choice is where the apps run, on this machine or in the shape
+  the cloud runs them (Lambda today, containers maybe later, on floci or AWS): "host | cloud". So
+  `make dev` passes `host` (the apps as `Command.Dev` processes) and `make preview` and
+  `make deploy` pass `cloud` (the Lambdas); no behaviour changes. `AppProcesses` and
+  `AppFunctions` keep their names, as they name what they build.
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
