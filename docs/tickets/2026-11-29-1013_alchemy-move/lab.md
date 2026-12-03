@@ -1863,6 +1863,54 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
     production builds and no watch is expected ("we don't expect to watch work on preview. It
     should run production ready images"), which closes Later's line on a web save under
     `make preview`.
+- [N:ai] The review of L8.125-L8.126 (`32faa96fac..ed132b162d`, intent, hunt, rules, design).
+  Fixed: L8.127 (rules 4 and 5) checks the refused send's logged error by identity, as
+  `assert.deepStrictEqual` judges an `Error` by its name and message: a probe that logged a new
+  `QueueError` left the old case green and turned the new one red; its test layer is
+  `layerPingedQueueTest`. L8.128 (rules 1 and 2) names an `<Event>Queue`'s URL as the exception
+  in `effect-services.md` and `tooling.md` › Environment, and a function returning the class a
+  caller extends in `packages/CLAUDE.md`. L8.129 (rules 3) describes `EventQueue` in `aws.md` ›
+  Queues. Rejected: hunt 4, a send whose encode fails dies with no log under its queue, as the
+  event is a `Schema` class, checked when built, so an encode it refuses is a defect, as in
+  `QueueSender.make` today (`packages/aws/queue/queue.sender.ts:38-42`); rules 4 and design 4,
+  the consumer case that repeats `queue-worker.test.ts`, as the piece names that case ("a batch
+  with an undecodable record and a failing handler reports both"); the `effect-style` note on
+  `Cause.fail(error)` inside `tapError`, no finding and the owner's quoted shape. Later:
+  design 2.
+- [D:ai] **A send's log carries every field of its event** (intent 1, hunt 1 and 2, rules 7,
+  `claimed`; `packages/aws/queue/event-queue.ts:50`): `Effect.annotateLogs(sent, { queue:
+  queue.name, ...event })` annotates each field, where the owner's note says "the event's ids";
+  only a doc line (`event-queue.ts:25`) keeps a user's text out, and an event field named `queue`
+  would replace the queue's name in the log. Today's events hold ids alone
+  (`application/chat/infrastructure/chat.queue.ts:16`), and `ChatQueue` annotates all of them
+  today (`buildEventFields`, `:77`), so nothing is lost yet. Option A: the definition names its
+  ids (`{ name, schema, ids: ['chatId', 'messageId'] }`) and the send annotates
+  `Struct.pick(event, ids)`; cost, one more field per `<Event>Queue`, listing every field of
+  today's events. Option B: `{ ...event, queue: queue.name }`, so the queue's name wins and
+  the ids-only contract stays a doc line; cost, an event's `queue` field leaves the log, and a
+  text field would still enter it. Option C: keep it. Recommendation: A, as it makes "the
+  event's ids" hold in code and removes both cases. Do A?
+- [D:ai] **The name of a queue's URL variable is built in two places** (hunt 3, design 1
+  strong, `claimed`; `packages/aws/queue/event-queue.ts:40`, `kernel/config/config.ts:33`): the
+  stack sets the variables by `buildQueueUrlKey` (`runtime/resources/host.resource.ts:92`),
+  `EventQueue` reads them by its own copy, so a change to one fails the layer at start with a
+  `ConfigError`. The kernel's copy does not go with the senders alone, as
+  `StageQueueReceiver.pollUrl` reads it too (`kernel/aws/aws.client.ts:96`). Option A: one
+  static in `packages/aws/queue` (`QueueUrl.buildKey`), which `EventQueue`, `kernel/config`'s
+  `queueUrl` and the stack import, `buildQueueUrlKey` deleted; cost, `kernel/config` and
+  `runtime/resources` change, beyond P1. Option B: both stay until the senders switch; cost, two
+  formulas meanwhile, each pinned by a test to a literal name
+  (`kernel/aws/__tests__/aws.client.test.ts:39`, `event-queue.test.ts:39`). Recommendation: A,
+  in the piece that switches the senders. Do A there?
+- [D:ai] **`ChatQueue`'s sends become pass-throughs once the events switch** (design 3, worth
+  exploring, `claimed`; `application/chat/infrastructure/chat.queue.ts:113-126`): with the
+  logging in each `<Event>Queue`, `sendUserMessageCreated` and `sendMessageRetried` add only the
+  event's build from the message, and `sendChatInitialized` its `Effect.ignore`. Option A: the
+  callers yield `<Event>Queue` and build the event, `ChatQueue` goes, and the `ignore` (with no
+  log of its own, as the send logs) moves to its one caller; cost, each calling use case builds
+  its event. Option B: `ChatQueue` stays without its logging; cost, a unit that builds an event
+  and delegates. Recommendation: A, as the owner's "one file per event" makes `<Event>Queue` the
+  send. Do A in the switch piece?
 ### Pieces
 
 1. Effect and every `@effect/*` to 4.2.0 in the catalog, with what it breaks: the generated
@@ -2819,3 +2867,8 @@ Settled by the owner on 2026-11-29, during L1:
   `aws.md`, `tooling.md` › The preview stage, `architecture.md`'s `runtime` row and a comment in
   `cloud.resource.ts`; keep `aws.md` as its author and link it (review of L8.119, rules 3,
   judgement) — `docs/knowledge/tooling.md:161` — open
+- `QueueSender`, `QueueTransport`, `QueueSenderKey`, `SqsQueueSender` and `StageQueueSender`
+  (`kernel/aws/aws.client.ts:82`) lose their purpose once the chat's queues are built on
+  `EventQueue` ("one client everywhere", the owner on 2026-12-03); delete them in that move, with
+  the old half of `architecture.md`'s row on the queue's two ends (review of L8.126, design 2) —
+  `packages/aws/queue/queue.sender.ts` — open
