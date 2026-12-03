@@ -1,2 +1,0 @@
-export * from '#identity/domain/index'
-export * from '#identity/services/index'

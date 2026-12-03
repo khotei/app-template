@@ -1,60 +1,61 @@
 {
-  "$schema": "./node_modules/@effect/tsgo/schema.json",
+  "exclude": ["node_modules", "dist", "vendor"],
+  // For `tsc -b -w` / classic-tsserver editors (the Cursor/tsgo LSP watches via
+  // the client, gated by .vscode/settings.json `files.watcherExclude`).
+  "watchOptions": {
+    "watchFile": "useFsEvents",
+    "watchDirectory": "useFsEvents",
+    "excludeDirectories": [
+      "**/node_modules",
+      "**/.git",
+      "**/.claude",
+      "**/submodules",
+      "**/.alchemy",
+      "**/dist"
+    ]
+  },
   "compilerOptions": {
-    // Environment
-    "lib": ["ESNext"],
-    "target": "ESNext",
-    "module": "Preserve",
-    "moduleDetection": "force",
     "types": ["bun"],
-
-    // Bundler mode: Bun runs .ts sources, workspaces export .ts directly
-    "moduleResolution": "bundler",
+    // Enable latest features
+    "lib": ["ESNext", "DOM"],
+    "target": "ESNext",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "noEmit": true,
+    // Bundler mode
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "verbatimModuleSyntax": true,
-
-    // Project references: composite forbids noEmit (TS6310), so tsc -b emits
-    // declarations only, into each workspace's gitignored outDir
-    "composite": true,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-
-    // Strictness
+    // Best practices
     "strict": true,
     "skipLibCheck": true,
+    // Resolve project references (notably every `submodules/distilled/packages/*`)
+    // through their emitted `lib/*.d.ts` instead of redirecting to their
+    // sources. Without this, editors and `tsc` pull distilled's generated
+    // SDK sources — hundreds of thousands of lines across 20 packages —
+    // into the program, which is what makes intellisense crawl. distilled
+    // builds with `noCheck: true` and gates its own typechecking in its
+    // own CI, so re-checking its sources from here buys nothing.
+    "disableSourceOfProjectReferenceRedirect": true,
+    // Don't eagerly load every referenced composite project into the language
+    // server on find-all-references/rename — with 6 distilled projects and ~36
+    // examples in the solution, eager loading is a multi-GB memory spike.
+    // Editor-only; no effect on `tsc -b`.
+    "disableReferencedProjectLoad": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "exactOptionalPropertyTypes": true,
-
-    // Effect diagnostics, read only by the effect-tsgo binary: the patched tsc and the editor
-    // language server. bun check and a stock tsserver ignore plugins. unstableApiUsage is an
-    // editor-only suggestion, because unstable modules are used by choice and at warning each
-    // import of one fails tsc -b (docs/knowledge/tooling.md › TypeScript). The override holds the
-    // ban on ambient time, ids, fetch and the environment of application/CLAUDE.md
-    "plugins": [
-      {
-        "name": "@effect/language-service",
-        "diagnosticSeverity": { "unstableApiUsage": "suggestion" },
-        "includeSuggestionsInTsc": false,
-        "overrides": [
-          {
-            "include": ["application/**/*.ts"],
-            "options": {
-              "diagnosticSeverity": {
-                "globalDate": "error",
-                "globalDateInEffect": "error",
-                "cryptoRandomUUID": "error",
-                "cryptoRandomUUIDInEffect": "error",
-                "globalFetch": "error",
-                "globalFetchInEffect": "error",
-                "processEnv": "error",
-                "processEnvInEffect": "error"
-              }
-            }
-          }
-        ]
-      }
-    ]
+    // Some stricter flags (disabled by default)
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitThis": true,
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+    "noErrorTruncation": true
   }
 }
