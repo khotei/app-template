@@ -2039,7 +2039,11 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   (`application/chat/services/reply-chat.service.ts:52`), so `WorkerApp` must be built at the
   init for the config hook to bind it. `SqsServiceFromConfig` moved to `runtime/clients/`;
   `SqsFromBindings` keeps its deploy stand-in, as the hook still binds what an init reads at the
-  deploy (`runtime/node_modules/alchemy/src/Platform.ts:612-633`). TLS stays as it was. No S3
+  deploy (`runtime/node_modules/alchemy/src/Platform.ts:612-633`). The Lambdas' TLS stays as it
+  was, the certificate verified against `/var/runtime/ca-cert.pem`; the host's processes went from
+  `sslmode=require` (TLS, the certificate unchecked) to the certificate verified against floci's
+  CA, which the stack hands them in `NODE_EXTRA_CA_CERTS`, as `layerPgClientFromConfig` is the one
+  builder of both (L8.153; corrected by L8.158). No S3
   client nor bucket bind: no app provides `S3Bucket`. `RDS.Connect` is gone. No unit test was
   added: `runtime/` has no `@effect/vitest`, and adding it changes `node_modules`, which the
   brief forbade; the secret's decode (`decodeMasterUser`) is shared with `HostApps`, so `make
