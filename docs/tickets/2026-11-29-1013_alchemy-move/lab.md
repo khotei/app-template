@@ -2519,4 +2519,12 @@ Settled by the owner on 2026-11-29, during L1:
 - A handler that interrupts itself (`Effect.interrupt`) interrupts the whole `consume`: a unit
   probe (L8.100, removed) got no response; I assume a Lambda's invocation then fails and its
   batch returns; `docs/knowledge/roadmap.md:668` still says such a record is acknowledged, unchecked
-  under the Lambda — `packages/aws/queue/queue-worker.ts` — open
+  under the Lambda — `packages/aws/queue/queue-worker.ts` — done: wrong, `Effect.sandbox` takes
+  the interrupt as the handler's failure: a vitest probe (L8.100's review, removed) of a batch
+  whose record `a`'s handler runs `Effect.interrupt` and `b`'s `Effect.void` passed on
+  `{ batchItemFailures: [{ itemIdentifier: 'a' }] }`; the roadmap line says so (L8.102)
+- `QueueReceiver.poll` discards what `deleteMessageBatch` returns, whose `Failed` lists each entry
+  SQS refuses without failing the call (`ReceiptHandleIsInvalid` after a batch outlived its 900 s
+  visibility, claimed): the message runs every handler again with no log saying why; a
+  `Effect.tap` logging `Failed` would show it (L8.100's review, hunt 1) —
+  `packages/aws/queue/queue-receiver.ts:43` — open

@@ -665,7 +665,7 @@ moves it into its own `Later` and deletes it here.
   (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
 - (2026-11-27) `QueueWorker.make` (`packages/aws/queue/queue-worker.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
-  interrupts itself is acknowledged.
+  interrupts itself has its record reported failed, as a probe showed, with no test either.
 - (2026-11-27) The worker's handler test (`apps/worker/__tests__/chat/chat.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
 - (2026-11-27) `.claude/rules/layering.md` › Handlers gives a handler's span as
