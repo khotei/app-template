@@ -28,7 +28,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   modules may take of its `domain/`. Beside the modules, `application/http-api` holds the API
   contract, the HTTP groups over the modules' models, ids and errors.
 - **The boundary**, everything that touches the world outside the process: the kernel's
-  configured clients (`/config`, `/aws`, `/llm`), each module's
+  settings, inventory and language model's client (`/config`, `/aws`, `/llm`), each module's
   `infrastructure/`, and the apps, thin entry points that assemble the layers and provide the
   clients; the api implements the API contract, its handlers and its middlewares' layers, and
   writes it as `apps/api/openapi.json`, from which the web's client is generated. Nothing of `application/`
@@ -199,7 +199,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a Lambda, its class the file's default export and the file its entry, with its init, which provides its stores and clients to what the app exports, and its limits | `runtime/functions/api.function.ts`, `runtime/functions/worker/<queue>.function.ts` | `ApiFunction`, a `Lambda.Function` serving its routes on its Function URL; `<Event>Worker`, the class `createWorkerFunction` builds of its queue's `QueueWorker` |
 | the class the worker's Lambdas share, as a factory, with their init and limits; each queue's Lambda by the queue's name, which the stack yields | `runtime/functions/worker/worker.init.ts`; `runtime/functions/worker/worker.function.ts` | `createWorkerFunction`, a queue worker's `Lambda.Function`, its id `<queue>-worker` and its init built from the one `QueueWorker`, and `WorkerFunction<Name>`, such a Lambda on the queue `Name`; `WorkerFunctions`, which a queue with no Lambda, or with another queue's, fails to typecheck |
 | an app's settings, by their variables' names, and the `ConfigProvider` layer over them: the stack hands the record to the app's process and provides the layer where it yields the app's Lambdas; importing no Lambda and no app, they keep the stack free of the apps' code under `make dev` | `runtime/settings/api.settings.ts`, `runtime/settings/worker.settings.ts` | `apiSettings` and `ApiSettings`, the api's `NODE_ENV`, `LOG_LEVEL` and `CORS_ORIGIN`; `workerSettings` and `WorkerSettings`, the worker's `LOG_LEVEL` and `LLM_*` |
-| a store's client built from the settings, which a process's entry and a Lambda's init provide | `runtime/clients/database.client.ts` | `layerPgClientFromConfig`, `PgClient` on the database its `DATABASE_*` settings name, over TLS with its certificate verified, a pool of the options its caller gives |
+| a store's client built from the settings, which a process's entry and a Lambda's init provide | `runtime/clients/database.client.ts`, `runtime/clients/sqs.client.ts` | `layerPgClientFromConfig`, `PgClient` on the database its `DATABASE_*` settings name, over TLS with its certificate verified, a pool of the options its caller gives; `SqsServiceFromConfig`, the SQS client of `AWS_REGION`, and of `AWS_ENDPOINT_URL` when set |
 | an app run as a process of its own, its entry, over the leaves and settings its environment holds | `runtime/host/api.host.ts`, `runtime/host/worker.host.ts` | the api's routes on `PORT`, over `layerPgClientFromConfig` and `SqsServiceFromConfig`, each event's queue reading its URL; each queue's `QueueWorker` under `StageQueueReceiver.pollUrl`, `QueueReceiver.poll` on the queue at its URL (`QueueUrl.buildKey` names its variable), over `WorkerApp` and `WorkerAssistant` |
 | the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `layerWebPages` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports |
 | a stage's kind, which the stack's state store and the scripts read; the preview stage `reset` destroys | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage; `AlchemyStage.buildPreview`: `<stage>-preview` |
@@ -342,34 +342,36 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 
 ## Add a store's client
 
-The data layer names the client it needs, `runtime/` builds it from Alchemy's bindings and the
-kernel from config for the e2e and the processes, the Lambda's init or the process's entry
-provides it. Decision: [Clients from the context](decisions.md#clients-from-the-context).
+The data layer names the client it needs; the top level builds it from the settings, the same way
+in a process's entry and a Lambda's init, and the stack hands those settings to each. Decision:
+[Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
 // kernel/data: the repository asks the context for the client
 make: Effect.gen(function* () { const bucket = yield* S3Bucket; return { … } })
-// kernel/aws/aws.client.ts: the boundary builds it from config
+// runtime/clients/<store>.client.ts: the top level builds it from the settings
 export const S3BucketFromConfig: Layer.Layer<S3Bucket, Config.ConfigError>
-// runtime/resources/<concern>.resource.ts, beside the bucket: the client to add, over its bindings
-export const S3BucketFromBindings: Layer.Layer<S3Bucket>
+// runtime/resources/<concern>.resource.ts, beside the bucket: its name and IAM bound to a Lambda
+export const bindBucket = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) { … })
 // what the init of a Lambda that serves files adds: the repository it reads, over the client
-Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromBindings))
+Layer.mergeAll(FileRepository.layer, …).pipe(Layer.provide(S3BucketFromConfig))
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
    settings as options and never reads the environment.
 2. **The data layer** takes its service from the context in the repository's `make`, and
    imports nothing of the rest of the kernel ([Dependency rules](#dependency-rules)).
-3. **The kernel** reads the settings from the `Config` values of `kernel/config` and builds
-   `<Client>FromConfig` in its part (`kernel/<store>/<store>.client.ts`); a resource's name comes
-   from the inventory in `kernel/aws/resources`.
-4. **Each Lambda's init** (`runtime/functions/<name>.function.ts`, or `<name>.init.ts` when
-   Lambdas share it) provides it, built from the bindings in
-   `runtime/resources/<concern>.resource.ts`; a missing one is a type error in the init's
-   requirements. Each process's entry (`runtime/host/<app>.host.ts`) provides a kernel layer over
-   the resource's URL or name, which `HostApps` in `runtime/resources/host.resource.ts`
-   passes as a variable, as an event's queue reads its URL (`QueueUrl.buildKey`).
+3. **The settings** are `Config` values of `kernel/config`; `runtime/clients/<store>.client.ts`
+   reads them and builds `<Client>FromConfig`, importing nothing of Alchemy.
+4. **The stack hands the settings:** `HostApps` in `runtime/resources/host.resource.ts` as a
+   process's variables, a `bind<Store>` in `runtime/resources/<concern>.resource.ts` into a
+   Lambda's environment with the IAM its calls need (`.bind({ env, policyStatements })`); a secret
+   a Lambda reads at start, over a binding, into the same setting. Each Lambda's init
+   (`runtime/functions/<name>.function.ts`, or `<name>.init.ts` when Lambdas share it) and each
+   process's entry (`runtime/host/<app>.host.ts`) provides the client; a missing one is a type
+   error in its requirements. At the deploy the init reads none of what the stack binds, as
+   Alchemy's config hook would put it in the Lambda's environment: a `<Client>FromBindings` gives
+   a client that never calls there, as `SqsFromBindings` does.
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
    do; `runtime/` declares the store on the stack ([aws.md](aws.md)).

@@ -102,7 +102,7 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `askChat`, in `application/use-cases/<module>/` |
-| `kernel/` | the configured clients (`config`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
+| `kernel/` | the settings, the inventory and the language model's client (`config`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks; in `resources/`, a file per concern (the database, the bucket, the queues) with the layers over its bindings; in `functions/`, a file per Lambda of the api, the web and the worker, with its init; in `host/`, an entry per app run as a process under `make dev` |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |

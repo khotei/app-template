@@ -391,7 +391,7 @@ def architecture():
     x = 46
     for chip in ("`apps/api`", "`apps/worker`", "`apps/web`"):
         x = f.text(x, 120, chip)[1] + 28
-    f.text(46, 144, "the kernel's clients: `config` `aws` `llm`")
+    f.text(46, 144, "the kernel's parts: `config` `aws` `llm`")
     f.text(46, 168, "a module's `infrastructure/`: queues, assistants")
 
     f.rect(64, 194, 488, 334, "box k-beh")

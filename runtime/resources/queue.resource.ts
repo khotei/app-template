@@ -2,14 +2,11 @@ import * as AWS from '@alchemy.run/aws'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Array as Arr, ConfigProvider, Duration, Effect, Layer, pipe, Record } from 'effect'
 
-import {
-  type QueueName,
-  ResourceName,
-  resources,
-  SqsServiceFromConfig,
-} from '@app-template/kernel/aws'
+import { type QueueName, ResourceName, resources } from '@app-template/kernel/aws'
 import type { Resources } from '@app-template/packages/aws'
 import { QueueUrl } from '@app-template/packages/aws/queue'
+
+import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
 
 /**
  * A queue of the inventory with its dead-letter queue, which takes a message once it was

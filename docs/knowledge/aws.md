@@ -171,8 +171,7 @@ deletes the old two with the messages they held; an e2e stage is new on every e2
    `application/<module>/infrastructure/<event>.queue.ts`, its definition reading `name` from the
    entry, its layer in the api's `ApiQueues`, and its row in the worker's handlers
    (`apps/worker/layer.ts`), which typecheck asks for. A bucket's
-   entry alone reaches no code: `S3BucketFromConfig` binds the one `S3Bucket` to the
-   `attachments` entry, so a second bucket needs a client of its own
+   entry alone reaches no code: a module that stores files adds its client
    ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
    Code that names a missing entry fails typecheck.
 3. `make dev` creates it locally.
@@ -181,9 +180,9 @@ deletes the old two with the messages they held; an e2e stage is new on every e2
 
 `FileRepository`, in the data layer, stores a file's bytes in the `attachments` bucket under
 `attachments/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity file
-declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, taken from the context.
-`S3BucketFromConfig`, among the kernel's AWS clients, binds it to the stage's bucket. No app
-provides either today: no module stores bytes since attachments were removed
+declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, taken from the
+context. No app provides either today, nor builds an S3 client or binds the bucket to a Lambda:
+no module stores bytes since attachments were removed
 ([decisions.md › Attachments removed](decisions.md#attachments-removed)), and the bucket keeps
 the name and the key prefix they had. The store joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are

@@ -26,9 +26,9 @@ export const awsClientConfig = Config.all({ region: awsRegion, endpoint: awsEndp
 export type AwsClientConfig = Config.Success<typeof awsClientConfig>
 
 /**
- * The clients' settings with `stage`, which prefixes the names `ResourceName.build` gives the
- * kernel's clients, an e2e test's own; it is not the tree's Alchemy stage, `STAGE`, which Alchemy
- * names its resources after.
+ * The AWS clients' settings with `stage`, which prefixes the names `ResourceName.build` gives an
+ * e2e test's resources; it is not the tree's Alchemy stage, `STAGE`, which Alchemy names its
+ * resources after.
  */
 export const awsConfig = Config.all({
   region: awsRegion,

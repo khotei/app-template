@@ -1356,8 +1356,7 @@ differs by its app alone: the api's is one connection kept across invocations, a
 opened per invocation (`PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`), so a frozen
 Lambda holds no socket and the database can pause. The e2e provides a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
-of the test's own (`layerQueueUrlsTest`), and, over `AwsTest`'s stage, `S3BucketOfStage`, which
-build the clients from config.
+of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
@@ -1411,11 +1410,11 @@ The app holds no attachments: a message is its text alone. Removed in every ring
 errors and two services, the reply's file parts, `Chat.attachments` and `Message.attachments`, and
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
-and `FileObject` in `kernel/data/file`, its `FileRepositoryTest` fake; the kernel's AWS clients
-with `S3BucketFromConfig`; the bucket in `kernel/aws/resources`, its declaration in
-`runtime/resources/s3.resource.ts`; `packages/aws` with its `s3`. The bucket keeps its
-name `attachments` and the key prefix `attachments/`, so a redesign starts from a store that works
-without renaming provisioned resources. No app wires the files today.
+and `FileObject` in `kernel/data/file`, its `FileRepositoryTest` fake; the bucket in
+`kernel/aws/resources`, its declaration in `runtime/resources/s3.resource.ts`; `packages/aws`
+with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
+redesign starts from a store that works without renaming provisioned resources. No app wires the
+files today.
 
 - **Why:** the owner's call on the design audit of 2026-11-19: the attachments' design (a library,
   copies per ask, bytes by source) is to be rethought, and code kept for a design that changes

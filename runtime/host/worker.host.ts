@@ -2,11 +2,12 @@ import { BunRuntime } from '@effect/platform-bun'
 import { Effect, Layer, pipe, Record } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { SqsServiceFromConfig, StageQueueReceiver } from '@app-template/kernel/aws'
+import { StageQueueReceiver } from '@app-template/kernel/aws'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { queueWorkers, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
 import { layerPgClientFromConfig } from '#runtime/clients/database.client'
+import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
 
 /**
  * The worker's services over the database its `DATABASE_*` settings name and the assistant, with

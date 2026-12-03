@@ -22,7 +22,9 @@ const buildClientOptions = () => ({
 /** An SQS client on the e2e run's floci. */
 export const SqsClientTest = Layer.suspend(() => SQSService.layer(buildClientOptions()))
 
-/** An S3 client on the e2e run's floci, addressing buckets by path as `S3ServiceFromConfig` does. */
+/**
+ * An S3 client on the e2e run's floci, addressing buckets by path, so presigned URLs carry its host.
+ */
 export const S3ClientTest = Layer.suspend(() =>
   S3Service.layer({ ...buildClientOptions(), forcePathStyle: true }),
 )

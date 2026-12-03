@@ -4,8 +4,8 @@ import { Array as Arr, ConfigProvider, Effect, Layer, Ref, Schema } from 'effect
 
 import { QueueWorker } from '@app-template/packages/aws/queue'
 
-import { StageQueueReceiver } from '#kernel/aws/aws.client'
 import { resources } from '#kernel/aws/resources/resources'
+import { StageQueueReceiver } from '#kernel/aws/stage-queue-receiver'
 
 /** A queue's message, as an event's queue defines it. */
 const sampleMessage = {

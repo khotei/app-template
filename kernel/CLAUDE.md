@@ -1,9 +1,10 @@
 # kernel
 
 This app's configuration of its tools (its settings, its resources and the rule that names them,
-the clients built from them, the policy of a language-model call and its errors) and its data in
-`data/`. A package takes what is this app's as a parameter (a queue's name reaches `EventQueue`
-as a parameter). Where each part sits in the rings and what it may import:
+the language model's client, the policy of its call and its errors) and its data in `data/`; the
+database's and AWS's clients the top level builds from the settings (`runtime/clients/`). A
+package takes what is this app's as a parameter (a queue's name reaches `EventQueue` as one).
+Where each part sits in the rings and what it may import:
 [architecture.md › Dependency rules](../docs/knowledge/architecture.md#dependency-rules).
 
 - A client or tool any app could use goes to `packages/*`; the kernel only configures it.

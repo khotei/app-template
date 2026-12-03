@@ -3,10 +3,10 @@ import { Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
-import { SqsServiceFromConfig } from '@app-template/kernel/aws'
 import { CorsFromConfig, httpPort, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { layerPgClientFromConfig } from '#runtime/clients/database.client'
+import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
 
 /**
  * The api's routes on `PORT`, over the database its `DATABASE_*` settings name, the SQS client and
