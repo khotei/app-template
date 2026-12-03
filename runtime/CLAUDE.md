@@ -30,7 +30,7 @@ is `cloud` (`make preview`, `make deploy`); with no default, a command run by ha
   ``<lambda>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``.
 - An app's process takes its settings' record; the stack provides their layer where it yields the
   app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
-  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`),
+  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:609-635`),
   which puts what an init reads in the Lambda's environment as plain text, so a secret is read
   over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
 - The stack imports the resource of the Lambdas only when it runs them, and loads no app:

@@ -1891,7 +1891,7 @@ Settled by the owner on 2026-11-29, during L1:
   `make dev`; ECS restarts its task. An upstream issue proposing a retry schedule for the consume loop (draft: `research/upstream/sqs-consume-or-die.md`) —
   `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts:30-115` — open
 - Lambda on Bun: an upstream issue for a Bun runtime for `main` Lambdas; an image Lambda gets no
-  typed bindings — `repos/alchemy/packages/aws/src/Lambda/Function.ts:420,450-472` — open
+  typed bindings — `repos/alchemy/packages/aws/src/Lambda/Function.ts:530,560-590` — open
 - One floci per worktree (port and container name per stack or stage): an upstream PR; until
   then the trees share one floci — `repos/alchemy/packages/aws/src/Local/FlociServices.ts:60` — open
 - floci's state lost on a Docker restart: a comment on Alchemy issue 2724 with our case —
@@ -2677,3 +2677,7 @@ Settled by the owner on 2026-11-29, during L1:
   agent's brief sends no message to the preview, or runs L8.110's probe (review of L8.113,
   intent 1) — `runtime/resources/anthropic.resource.ts`, `docs/knowledge/tooling.md` › The
   preview stage — open
+- The Later lines above L8.113 cite `repos/alchemy` lines as they stood at beta.87; beta.88
+  moved many of them (the `Platform.ts` config hook from `:559-595` to `:609-635`, its runtime
+  branch gone). L8.116 moved the citations in docs, rules and code; a line's citation is
+  rechecked when it is taken up (review of L8.113, hunt 1) — `docs/tickets/2026-11-29-1013_alchemy-move/lab.md` › Later — open

@@ -24,7 +24,7 @@ function buildDatabaseUrl(address: string, port: number, database: string) {
 }
 
 // The CA floci signs with reaches only the processes started after the deploy (the tests'),
-// through `NODE_EXTRA_CA_CERTS` (`aws/src/Local/Floci.ts:157-167`), not this one.
+// through `NODE_EXTRA_CA_CERTS` (`aws/src/Local/Floci.ts:209-219`), not this one.
 const onDatabase = (address: string, port: number, database: string) =>
   PgClient.layer({
     url: Redacted.make(buildDatabaseUrl(address, port, database)),

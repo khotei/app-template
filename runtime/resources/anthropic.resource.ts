@@ -8,7 +8,7 @@ import { anthropicApiKey } from '@app-template/kernel/config'
  * Anthropic's key in Secrets Manager, its value the deployer's `ANTHROPIC_API_KEY`. The stack
  * yields it before the Lambdas that read it: the props are read only where it is first yielded, and
  * a setting an init reads goes into its Lambda's environment as plain text (Alchemy's config hook,
- * `repos/alchemy/packages/alchemy/src/Platform.ts:559-595`). A Lambda reads no props.
+ * `repos/alchemy/packages/alchemy/src/Platform.ts:609-635`). A Lambda reads no props.
  */
 export const AnthropicApiKey = AWS.SecretsManager.Secret(
   'anthropic-api-key',

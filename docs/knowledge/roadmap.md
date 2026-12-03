@@ -1104,7 +1104,7 @@ its `lab.md`.
   collector, no Grafana.
 - **What it waits on upstream** (each a `Later` item of the lab, to recheck on each release with
   `npm view alchemy dist-tags`; `2.0.0-beta.88` is the latest on 2026-12-03):
-  - Bun on Lambda: a zip Lambda is Node only (`aws/src/Lambda/Function.ts:420`), an image Lambda
+  - Bun on Lambda: a zip Lambda is Node only (`aws/src/Lambda/Function.ts:530`), an image Lambda
     gets no typed bindings; no issue asks for it yet.
   - One floci per worktree: port 4566 and the container `alchemy-floci` are fixed
     (`aws/src/Local/FlociServices.ts:60`); no issue yet. A Docker restart drops every stage's
