@@ -1,3 +1,4 @@
+export { EventQueue } from '#aws/queue/event-queue'
 export {
   QueueSender,
   type QueueSenderKey,
