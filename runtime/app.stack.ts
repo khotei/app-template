@@ -16,9 +16,6 @@ import {
   type StageKind,
 } from '@app-template/kernel/config'
 
-import ApiFunction from '#runtime/functions/api.function'
-import WebFunction from '#runtime/functions/web.function'
-import { WorkerFunctions } from '#runtime/functions/worker/worker.function'
 import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
 import { Queues } from '#runtime/resources/queue.resource'
@@ -43,8 +40,23 @@ const StateByStage = Layer.unwrap(
   }),
 )
 
+/**
+ * The Lambdas' files, imported when the stack runs them: imported at the top, they would load
+ * the apps' code into the stack under `make dev` too, where `alchemy dev` plans the stack again on
+ * a save of any file it loaded.
+ */
+const importFunctions = Effect.promise(() =>
+  Promise.all([
+    import('#runtime/functions/api.function'),
+    import('#runtime/functions/web.function'),
+    import('#runtime/functions/worker/worker.function'),
+  ]),
+)
+
 /** The api, the web and the worker, each a Lambda, the web naming the api's URL. */
 const CloudApps = Effect.gen(function* () {
+  const [{ default: ApiFunction }, { default: WebFunction }, { WorkerFunctions }] =
+    yield* importFunctions
   const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
   const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
   const web = yield* WebFunction

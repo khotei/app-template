@@ -27,14 +27,14 @@ How it runs: [aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. The stack yields both and
   binds one's URL into the other's environment, in one direction only, as a `WebFunction` cannot
-  join a cycle
-  ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)):
+  join a cycle ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)):
   ``<lambda>.bind`Env(${<other>})`({ env: { <NAME>: <other>.url } })``.
-- An app's settings are a record and a `ConfigProvider` layer of `settings/<app>.settings.ts`,
-  which imports no Lambda and no app: the stack hands the record to its process, and provides the
-  layer where it yields its Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`,
-  once over a group. Inside the init, they would never reach its environment, as Alchemy's config
-  hook sits below the init (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`).
+- An app's settings are a record and a `ConfigProvider` layer of `settings/<app>.settings.ts`: its
+  process takes the record, and the stack provides the layer where it yields the app's Lambdas,
+  `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`; inside the init they would sit
+  below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:559-595`).
+- What the stack imports at the top loads no Lambda's file and no app, which `CloudApps` imports
+  when it runs: `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is the inventory's `name`
   ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
   stack and the stage, so the trees' stages never share one.

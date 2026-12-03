@@ -76,8 +76,10 @@ A save showed in the open page within half a second, measured in headless Chrome
 to the page showing the new text, in the lab `alchemy-move`: the client's entry `app/main.ts` 71
 to 450 ms in six runs, save the first after the start, 1.7 s; the health panel, which both sides
 import, 135 to 175 ms in three; the server's `layer.ts` 147 to 151 ms in three; each by one reload.
-`alchemy dev` also runs the stack again on such a save, as the stack imports the apps through the
-Lambdas' files, and finds nothing to change.
+`alchemy dev` plans the stack again on a save of any file the stack loaded, outside
+`node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), so the
+stack loads no app's code under `make dev`: it takes the settings from `runtime/settings/`, and
+`CloudApps` imports the Lambdas' files only when it runs them.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs
