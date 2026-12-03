@@ -26,7 +26,8 @@ is `cloud` (`make preview`, `make deploy`); with no default, a command run by ha
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's
   URL as a prop, `env: { <NAME>: <other>.url }`, in one direction only, as a `WebFunction` cannot
-  join a cycle ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
+  join a cycle; the api is a `Function`, its URL `functionUrl`
+  ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
 - An app's process takes its settings' record; the stack provides their layer where it yields the
   app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
   would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:609-635`),

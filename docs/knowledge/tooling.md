@@ -160,12 +160,12 @@ Which suite runs where:
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **The preview stage.** `make preview` runs the same repair and dev on the tree's second stage,
   `<stage>-preview`, with its own resources, the apps as a deploy runs them: the api a Lambda
-  `WebFunction`, the worker a Lambda per queue, and the web behind CloudFront, its server a Lambda
-  `WebFunction` and its client's files in S3, in floci beside the tree's stage; it refuses `prod`
-  and `pr-<n>` as `make dev` does. `make reset` destroys both. It prints the stack's outputs, each
-  signed by `~/.floci/ca.pem`: `apiUrl`, `https://<id>.001.lambda-web.<region>.localhost:4566`,
-  and `webUrl`, `https://<id>.cloudfront.localhost.floci.io`. The web renders the page on the
-  server with `apiUrl` in it, and the browser calls the api there; the api allows the origin
+  `Function` on its Function URL, the worker a Lambda per queue, and the web behind CloudFront, its
+  server a Lambda `WebFunction` and its client's files in S3, in floci beside the tree's stage; it
+  refuses `prod` and `pr-<n>` as `make dev` does. `make reset` destroys both. It prints the stack's
+  outputs: `apiUrl`, `http://<id>.lambda-url.<region>.localhost:4566/`, and `webUrl`,
+  `https://<id>.cloudfront.localhost.floci.io`, signed by `~/.floci/ca.pem`. The web renders the
+  page on the server with `apiUrl` in it, and the browser calls the api there; the api allows the origin
   `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
   There is no hot reload there: a save of a file the stack loaded makes a new revision; one under
   `apps/web` or a folder of `packages/` the web imports waits for the stack's next run, as the

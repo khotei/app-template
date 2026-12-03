@@ -35,7 +35,7 @@ export const Queues: Record<QueueName, ReturnType<typeof Queue>> = pipe(
  * Grants `lambda` the send to every queue, each queue's URL bound into its environment under the
  * variable an event's queue reads it by.
  */
-export const bindQueueSends = Effect.fnUntraced(function* (lambda: AWS.Lambda.WebFunction) {
+export const bindQueueSends = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) {
   const queues = yield* Effect.all(Queues)
 
   yield* lambda.bind`SendEvents`({

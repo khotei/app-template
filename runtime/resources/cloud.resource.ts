@@ -18,13 +18,15 @@ export const CloudApps = Effect.gen(function* () {
   const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
   const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
   yield* bindQueueSends(api)
-  const web = yield* WebSite(api.url)
+  // Set: the api's props ask for a Function URL.
+  const apiUrl = api.functionUrl.as<string>()
+  const web = yield* WebSite(apiUrl)
 
   return {
     // The CloudFront domain over HTTPS, which floci serves on 443 too. Not the distribution's own
     // `url`: floci's edge port for it forwards to no Web Function.
     webUrl: web.url,
-    apiUrl: api.url,
+    apiUrl,
     workerFunctions: Record.map(workers, (worker) => worker.functionName),
   }
 })

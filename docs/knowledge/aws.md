@@ -32,16 +32,23 @@ runtime's CA bundle), on floci they keep `RDS.Connect`'s `no-verify`. It never p
 Lambda per queue
 (`runtime/functions/worker/<queue>.function.ts`), which floci starts in a container on the
 `nodejs24.x` image when its queue has a message and which `alchemy dev` rebuilds on a save. The
-api runs in floci as a Lambda `WebFunction` (`runtime/functions/api.function.ts`) on its own
-URL, the stack's output `apiUrl`, which floci serves over TLS signed by `~/.floci/ca.pem`; floci
-runs it on the Node of its own container, which holds no AWS SDK, so the api's bundle must import
-none (`SqsQueueSender` apart from `QueueSender`, `"sideEffects": false` in `packages/` and
-`kernel/`). The web runs in floci as a deploy serves it (`runtime/resources/web.resource.ts`):
-Alchemy's effect/ui build of `apps/web` (`Website.Server`, its `vite build`), its server entry a
-Lambda `WebFunction` that renders the page naming the api's URL, its `API_URL`, and a CloudFront
-distribution in front that serves the client's hashed files from S3 under `/assets/*` and every
-other path from that Lambda; the client hydrates the page and asks the api from the browser. The
-stack's output `webUrl` is the distribution's domain over HTTPS, which floci serves on 443
+api runs in floci as a plain Lambda `Function` (`runtime/functions/api.function.ts`) on its
+Function URL, the stack's output `apiUrl` (`http://<id>.lambda-url.<region>.localhost:4566/`).
+Not a `WebFunction`: Alchemy's bundle always leaves `@aws-sdk/*` out
+(`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`), which a Function's Node runtime
+provides and a Web Function's runtime does not, by design, so a Web Function api that sends on a
+queue dies on load (alchemy-run/alchemy#3753). A Function serves one request at a time, so the
+api holds one pool connection per environment, kept across invocations: an api environment alive
+keeps the database from pausing. Alchemy serves a Function URL's request on the bare effect, which
+runs no pre-response handler, so the api's init runs its routes as a request root, where the CORS
+headers reach every response; floci answers an `OPTIONS` on a Function URL itself, without the
+Lambda, so a browser's preflight gets no CORS headers under `make preview`. The web runs in
+floci as a deploy serves it (`runtime/resources/web.resource.ts`): Alchemy's effect/ui build of
+`apps/web` (`Website.Server`, its `vite build`), its server entry a Lambda `WebFunction` that
+renders the page naming the api's URL, its `API_URL`, and a CloudFront distribution in front
+that serves the client's hashed files from S3 under `/assets/*` and every other path from that
+Lambda; the client hydrates the page and asks the api from the browser. The stack's output
+`webUrl` is the distribution's domain over HTTPS, which floci serves on 443
 (`https://<id>.cloudfront.localhost.floci.io`, signed by `~/.floci/ca.pem`); floci's own edge port
 for the distribution forwards to no Web Function. These are Alchemy's pieces, not its
 `AWS.Website.EffectUI`: that site reads one mode for all its resources, so under `alchemy dev` it
@@ -51,7 +58,8 @@ that site makes them; the edge is `AWS.Website.SsrSite`, as the site's own edge 
 Alchemy, and it sends a client file outside `/assets/` (a `public/` file) to the Lambda. The
 browser calls the api on its URL, which allows the page's origin by CORS (`CORS_ORIGIN`, `*` on
 floci): a setting, not the web's URL, as Alchemy refuses the cycle of the two URLs on a deploy
-that creates or replaces both, as a fresh stage does, a `WebFunction` having no `precreate`.
+that creates or replaces both, as a fresh stage does, the web's `WebFunction` having no
+`precreate`.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
@@ -133,7 +141,7 @@ key, in `.alchemy/` for a floci stage and in the `AWS.state()` store for a deplo
 |---|---|
 | Docker is not running | `make dev` fails starting floci; start Docker and run it again |
 | `make dev` fails `Busy` on a port | another process listens on one of the tree's ports: a `make dev` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
-| a request to `apiUrl` gets `502` under `make preview` | the api's Lambda failed to start: its log group in floci, `/aws/lambda/web/<function>`, names the error |
+| a request to `apiUrl` gets `502` under `make preview` | the api's Lambda failed to start: floci's own log (`docker logs alchemy-floci`) names its exit, `137` for a Lambda past its `memorySize`, and its log group, `/aws/lambda/<function>`, any error it printed |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
 | you want a clean slate | `make reset`, then `make dev`: a new database, queues and bucket |
 

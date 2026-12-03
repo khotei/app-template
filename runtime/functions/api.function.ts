@@ -1,7 +1,7 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Http from 'alchemy/Http'
-import { Duration, Effect, Layer } from 'effect'
-import { HttpMiddleware, HttpRouter } from 'effect/http'
+import { Deferred, Duration, Effect, Layer } from 'effect'
+import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
 import { CorsFromConfig, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
@@ -11,16 +11,21 @@ import { SqsFromBindings } from '#runtime/resources/queue.resource'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
- * wait for a database that wakes.
+ * wait for a database that wakes; at 128 MB, Lambda's default, its init is killed (floci: exit 137).
  */
 const apiFunctionProps = {
-  authType: 'ApplicationManaged',
+  // Public: the api checks its callers itself.
+  functionUrl: true,
+  memorySize: 256,
   timeout: Duration.seconds(60),
   env: databaseCaEnv,
 } as const
 
-/** The connections one environment of the api holds, which serves many requests at once. */
-const apiPoolSize = 10
+/**
+ * The connections one environment of the api holds, kept across its invocations: a `Function`
+ * serves one request at a time.
+ */
+const apiPoolSize = 1
 
 /**
  * The api's routes over their leaves: a pool per environment, the SQS client with each queue's URL,
@@ -40,17 +45,35 @@ const ApiLive = ApiApp.pipe(
 )
 
 /**
+ * `handler` run as a request root, so its response passes the handlers a middleware appends to it
+ * (the CORS headers on every response): Alchemy serves a Function URL's request on the bare
+ * effect, which skips them, as a server's root does not.
+ */
+const runAsRequestRoot = <E, R>(
+  handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
+) =>
+  Effect.gen(function* () {
+    const sent = yield* Deferred.make<HttpServerResponse.HttpServerResponse>()
+    yield* HttpEffect.toHandled(handler, (_, response) => Deferred.succeed(sent, response))
+    return yield* Deferred.await(sent)
+  })
+
+/**
  * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
  * environment on its scope, served as one `fetch`.
  */
 const apiInit = Effect.gen(function* () {
   const routes = yield* HttpRouter.toHttpEffect(ApiLive)
   // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
-  return { fetch: HttpMiddleware.logger(routes) }
+  return { fetch: HttpMiddleware.logger(routes).pipe(runAsRequestRoot) }
 })
 
-/** The Lambda that serves the api's routes on its URL. */
-export default class ApiFunction extends AWS.Lambda.WebFunction<ApiFunction>()(
+/**
+ * The Lambda that serves the api's routes on its Function URL. A `Function`, not a `WebFunction`:
+ * Alchemy's bundle leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide
+ * (alchemy-run/alchemy#3753).
+ */
+export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
   'api',
   { main: import.meta.url, ...apiFunctionProps },
   apiInit,
