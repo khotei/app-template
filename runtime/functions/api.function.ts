@@ -45,16 +45,22 @@ const ApiLive = ApiApp.pipe(
 )
 
 /**
- * `handler` run as a request root, so its response passes the handlers a middleware appends to it
- * (the CORS headers on every response): Alchemy serves a Function URL's request on the bare
- * effect, which skips them, as a server's root does not.
+ * Runs `handler` as a request root, so each response it ends in, an unhandled failure's too, passes
+ * the handlers a middleware appends to it (the CORS headers): Alchemy serves a Function URL's
+ * request on the bare effect, which skips them, as a server's root does not.
+ *
+ * On an unhandled failure `toHandled` sends the failure's response, then fails with its cause: the
+ * response sent is the one to return, and the cause is dropped, as `HttpMiddleware.logger` inside
+ * `handler` has logged it.
  */
 const runAsRequestRoot = <E, R>(
   handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
 ) =>
   Effect.gen(function* () {
     const sent = yield* Deferred.make<HttpServerResponse.HttpServerResponse>()
-    yield* HttpEffect.toHandled(handler, (_, response) => Deferred.succeed(sent, response))
+    yield* HttpEffect.toHandled(handler, (_, response) => Deferred.succeed(sent, response)).pipe(
+      Effect.ignoreCause,
+    )
     return yield* Deferred.await(sent)
   })
 
