@@ -23,8 +23,7 @@ export const CloudApps = Effect.gen(function* () {
   const web = yield* WebSite(apiUrl)
 
   return {
-    // The CloudFront domain over HTTPS, which floci serves on 443 too. Not the distribution's own
-    // `url`: floci's edge port for it forwards to no Web Function.
+    // The CloudFront domain over HTTPS.
     webUrl: web.url,
     apiUrl,
     workerFunctions: Record.map(workers, (worker) => worker.functionName),

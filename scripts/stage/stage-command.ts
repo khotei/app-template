@@ -37,10 +37,6 @@ export class StageCommand {
   /** `dev`'s: a watched run of a tree's stage, the stack running the apps as processes. */
   static readonly buildDev = (stage: string) => buildWatch(stage, 'host')
 
-  /** `preview`'s: a watched run of the tree's preview stage, the apps as Lambdas, as deployed. */
-  static readonly buildPreview = (stage: string) =>
-    buildWatch(AlchemyStage.buildPreview(stage), 'cloud')
-
   /** `deploy`'s, on `prod` or `pr-<n>`, the apps as Lambdas: `yes` approves its plan. */
   static readonly buildDeploy = (
     stage: string,

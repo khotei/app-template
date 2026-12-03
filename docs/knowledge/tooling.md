@@ -158,26 +158,9 @@ Which suite runs where:
   make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
-- **The preview stage.** `make preview` runs the same repair and dev on the tree's second stage,
-  `<stage>-preview`, with its own resources, the apps as a deploy runs them: the api a Lambda
-  `Function` on its Function URL, the worker a Lambda per queue, and the web behind CloudFront, its
-  server a Lambda `WebFunction` and its client's files in S3, in floci beside the tree's stage; it
-  refuses `prod` and `pr-<n>` as `make dev` does. `make reset` destroys both. It prints the stack's
-  outputs: `apiUrl`, `http://<id>.lambda-url.<region>.localhost:4566/`, and `webUrl`,
-  `https://<id>.cloudfront.localhost.floci.io`, signed by `~/.floci/ca.pem`. The web renders the
-  page on the server with `apiUrl` in it, and the browser calls the api there; the api allows the origin
-  `CORS_ORIGIN` names by CORS (`*` on floci, from the api Lambda's settings).
-  There is no hot reload there: a save of a file the stack loaded makes a new revision; one under
-  `apps/web` or a folder of `packages/` the web imports waits for the stack's next run, as the
-  stack loads none of the web's files, and that run builds the web again, uploads its client
-  and updates its Lambda; with none changed, nor the lockfile, the build stays as it is. A
-  message sent there is answered by Anthropic over the tree's key: floci's Lambdas take no
-  `HTTPS_PROXY` from the host, and an empty key stops the plan instead
-  ([Troubleshooting](#troubleshooting)).
-- **Debugging.** Under `make preview` the api and the worker run inside floci, where no debugger
-  reaches them, and `make dev` opens no inspector on its processes; a
-  breakpoint in their code is hit in an in-process stand, the e2e's `StandTest`
-  ([Tests](#tests)), run under the editor's debugger.
+- **Debugging.** `make dev` opens no inspector on its processes; a breakpoint in the api's or the
+  worker's code is hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), run under
+  the editor's debugger.
 
 ### Worktrees
 
@@ -188,8 +171,8 @@ Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree na
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
 api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
-in the tree's `.env`, which the scripts that `make dev`, `make preview`, `make reset` and
-`make test-e2e` call read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
+in the tree's `.env`, which the scripts that `make dev`, `make reset` and `make test-e2e` call
+read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
 command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
 tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
 its processes listen on under `make dev`: `make setup` writes the main tree's, 3000, and
@@ -447,7 +430,7 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
-| `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY`; `make preview` dies at plan with it as a defect, as the secret's props take no failure | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
+| `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
 | `make dev` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
 | `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

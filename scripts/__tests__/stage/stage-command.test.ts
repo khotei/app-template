@@ -17,18 +17,6 @@ describe('StageCommand.buildDev', () => {
   })
 })
 
-describe('StageCommand.buildPreview', () => {
-  it("repairs the preview stage's drift, then runs dev on it, each asking for the apps as Lambdas", () => {
-    const preview = 'app-template_main-preview'
-    const env = { APP_COMPUTE: 'cloud' }
-
-    assert.deepStrictEqual(StageCommand.buildPreview(stage), [
-      { args: ['drift', '--repair', ...appStack], stage: preview, env },
-      { args: ['dev', ...appStack], stage: preview, env },
-    ])
-  })
-})
-
 describe('StageCommand.buildDeploy', () => {
   it.each([
     { yes: false, args: ['deploy', ...appStack] },

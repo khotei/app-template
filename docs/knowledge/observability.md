@@ -8,7 +8,7 @@ request; a *span* is one timed operation in it.
 
 The api's `POST` is the trace's root. Under it come the services' `Effect.fn('<Service>.<method>')`
 spans, `sql.transaction` and each statement with `db.query.text`, then `EventQueue.send`. The
-worker's handling is a trace of its own: under `make preview` and a deploy, Alchemy's
+worker's handling is a trace of its own: on a deploy, Alchemy's
 `process <queue>` span over the queue's handler (`<Event>Handler.handle`); under `make dev`,
 the `<Event>Handler.handle` spans are the trace's roots. A reply's handler holds
 `ChatHandler.replyToMessage`, which both reply events' handlers call. Under a handler come its SQL and
@@ -21,9 +21,8 @@ metrics of their own.
 
 Under `make dev` the processes log to its terminal, which Alchemy's `Command.Dev` mirrors their
 output to; the web logs Vite's lines and no line per response, which `HtmlServerVite` turns off.
-Under `make preview` the Lambdas log to floci's CloudWatch Logs, a group per Lambda:
-`/aws/lambda/<function>`, the api's and the web's `/aws/lambda/web/<function>`. No exporter is
-wired, so the spans reach no backend.
+On a deploy the Lambdas log to CloudWatch Logs, a group per Lambda. No exporter is wired, so the
+spans reach no backend.
 
 ## How it is wired
 

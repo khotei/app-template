@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove dev preview deploy check doc-lint sh-lint link-check review-rules lint fmt \
+.PHONY: help setup reset worktree worktree-remove dev deploy check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -38,7 +38,8 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		grep -q '^PORT_BASE=' .env || \
 		{ echo 'PORT_BASE=$(MAIN_PORT_BASE)' >> .env && echo 'wrote PORT_BASE=$(MAIN_PORT_BASE) into .env'; }
 
-# floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
+# floci, which every tree shares, stays: a destroy of its container wipes every tree's stage. The
+# preview stage is one a tree ran its apps as Lambdas on, before that command was removed.
 reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks, then its preview stage; prod and pr-<n> refused
 	$(SCRIPTS) reset $(STAGE_ARG)
 
@@ -89,9 +90,6 @@ SCRIPTS = bun scripts/main.ts
 
 dev: ## Deploy the tree's stage, or STAGE=<name>, into floci, run the apps as processes, watch; prod and pr-<n> refused
 	$(SCRIPTS) dev $(STAGE_ARG)
-
-preview: ## Deploy the tree's preview stage, <stage>-preview, into floci, the apps as Lambdas, watch; prod and pr-<n> refused
-	$(SCRIPTS) preview $(STAGE_ARG)
 
 # Without YES=1 (YES=0 counts as none) Alchemy asks a terminal to approve the plan, and fails
 # without one. YES counts only on make's command line, as STAGE does: one exported in the shell

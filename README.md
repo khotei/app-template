@@ -67,9 +67,8 @@ The language models and the tokens a chat's context may hold are the worker's se
 
 `make dev` deploys the tree's stage of the Alchemy stack into floci and runs the api, the web and
 the worker on the host, which the stack starts: `bun --watch` restarts the api and the worker on a
-save, and Vite reloads the web's open page; `make preview` runs the same apps as the Lambdas a
-deploy runs, in floci. The ports are the main tree's; a
-worktree's are its `PORT_BASE` and the next.
+save, and Vite reloads the web's open page. The ports are the main tree's; a worktree's are its
+`PORT_BASE` and the next.
 
 | Process | URL | Try |
 |---|---|---|

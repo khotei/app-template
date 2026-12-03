@@ -35,11 +35,6 @@ export class StageService extends Context.Service<
      * refuses `prod` and `pr-<n>`.
      */
     readonly dev: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
-    /**
-     * Repairs the preview stage of `stage`, a tree's, on floci, then deploys and watches it;
-     * refuses `prod` and `pr-<n>`.
-     */
-    readonly preview: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
     /** Deploys `prod` or `pr-<n>` to AWS, `yes` approving its plan; refuses a tree's stage. */
     readonly deploy: (
       stage: string,
@@ -81,11 +76,6 @@ export class StageService extends Context.Service<
       yield* runAll(StageCommand.buildDev(stage))
     })
 
-    const preview = Effect.fn('StageService.preview')(function* (stage: string) {
-      yield* StagePolicy.ensureKind(stage, 'dev')
-      yield* runAll(StageCommand.buildPreview(stage))
-    })
-
     const deploy = Effect.fn('StageService.deploy')(function* (
       stage: string,
       { yes }: { readonly yes: boolean },
@@ -106,7 +96,7 @@ export class StageService extends Context.Service<
       })
     })
 
-    return { resolve, dev, preview, deploy, reset, testE2e }
+    return { resolve, dev, deploy, reset, testE2e }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

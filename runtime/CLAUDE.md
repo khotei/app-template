@@ -13,7 +13,7 @@ in `settings/`, an app's settings and the `ConfigProvider` layer over them (`<ap
 in `host/`, an app run as a process (`<app>.host.ts`; the web's is Vite in `apps/web`), over the
 leaves and settings its environment holds, never a binding, so it imports nothing of Alchemy; the
 stack starts each as a `Command.Dev` when `APP_COMPUTE` is `host` (`make dev`), the Lambdas when it
-is `cloud` (`make preview`, `make deploy`); with no default, a command run by hand names it.
+is `cloud` (`make deploy`); with no default, a command run by hand names it.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
@@ -21,7 +21,7 @@ is `cloud` (`make preview`, `make deploy`); with no default, a command run by ha
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
   tree's stage, through the scripts; a direct `alchemy` call is fine once you know the stack, the
   stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
-  owner's data and its e2e stack, then its preview stage's dev stack.
+  owner's data and its e2e stack, then its preview stage's dev stack, if one is left.
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding
   none): yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's

@@ -377,7 +377,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 `make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
 master password in a secret the cluster's helper generates, which the stack reads into the
-processes' `DATABASE_URL` (the Lambdas' `RDS.Connect` bindings read it under `make preview`):
+processes' `DATABASE_URL` (on a deploy, the Lambdas' `RDS.Connect` bindings read it):
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests

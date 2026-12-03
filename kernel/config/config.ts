@@ -33,11 +33,10 @@ export const treeStage = Config.option(Config.String('STAGE'))
 
 /**
  * Where the app stack runs the apps: `host`, each app a `bun --watch` process on this machine,
- * which `make dev` asks for, or `cloud`, in the shape the cloud runs them (Lambdas today), on floci
- * under `make preview` or on AWS under `make deploy`; the stage's name alone cannot tell them
- * apart, as `make dev` and `make preview` both run a tree's stage on floci. It has no
- * default, so every run of the stack's program names it, as each `make` command does: one left to
- * a default would plan the other shape on a stage that holds this one's apps, and delete them.
+ * which `make dev` asks for, or `cloud`, in the shape the cloud runs them (Lambdas today), which
+ * `make deploy` asks for. It has no default, so every run of the stack's program names it, as each
+ * `make` command does: one left to a default would plan the other shape on a stage that holds this
+ * one's apps, and delete them.
  */
 export const appCompute = Config.Literals(['host', 'cloud'], 'APP_COMPUTE')
 export type AppCompute = Config.Success<typeof appCompute>

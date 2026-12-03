@@ -1880,7 +1880,7 @@ The task layer's logic, what a `Makefile` recipe would do in shell (pick the sta
 command, refuse an unsafe run), lives in `scripts/`, the workspace `@app-template/scripts`: one
 Effect CLI (`effect/cli`) with a file per subcommand, which a Make target calls. It imports
 `kernel/config` and `packages/*` only, runs Alchemy's CLI as a child process, and nothing imports
-it. `dev` and `preview` run a tree's stage and its preview stage on floci, and `deploy` deploys
+it. `dev` runs a tree's stage on floci, and `deploy` deploys
 `prod` or a pull request's `pr-<n>`, each refusing the other's; the stack's state store reads the
 same kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 
