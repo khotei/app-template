@@ -71,8 +71,8 @@ keep theirs. What each role holds and may import, with this app's files of each:
   (`ship-order`), its `send<Job>` and the handler that ends it (`shipOrder`) take that name.
 - An event is named `<Object><PastVerb>` for the fact its sender's commit made true
   (`OrderShipped`), never after a listener or the work one does; its queue (`order-shipped`) and
-  its `send<Event>` take that name, and each handler that listens is named for its own work
-  (`notifyCustomer`).
+  its `send<Event>` and its handler (`OrderShippedHandler.handle`) take that name, the handler's
+  id in its queue's `QueueWorker` named for its own work (`notifyCustomer`).
 - Other constants are `camelCase`, `as const` for literal objects and arrays; a `Layer` constant
   is `PascalCase`, `<Service><Variant>` for a service declared elsewhere.
 - A test-only layer ends in `Test`: a fake `<Service>Test`, a model's real services over fakes

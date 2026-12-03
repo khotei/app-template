@@ -1446,10 +1446,11 @@ the reply's two events below, which the owner made events. The chat's queue mess
 events, each `{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, on
 `user-message-created`, sent by `ChatQueue.sendUserMessageCreated` for each user message an ask
 stores, and `MessageRetried`, on `message-retried`, sent by `ChatQueue.sendMessageRetried` for a
-retry, both heard by `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`,
-sent by `ChatQueue.sendChatInitialized`, from `askChat`, when a chat gets its first user message and
-heard by `ChatInitializedHandler.handle`. The reply reads the user's message with its chat and
-user and starts its active Run, read by all three, so an event naming another chat's or user's ids finds
+retry, heard by their handlers, which both call `ChatHandler.replyToMessage`; and
+`ChatInitialized`, on `chat-initialized`, sent by `ChatQueue.sendChatInitialized`, from `askChat`,
+when a chat gets its first user message and heard by `ChatInitializedHandler.handle`. The reply
+reads the user's message with its chat and user and starts its active Run, read by all three, so
+an event naming another chat's or user's ids finds
 none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
 costs: [A Run's job on interrupt and on two
 deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
@@ -1569,15 +1570,17 @@ sends its events after the commit ([Jobs as queue messages](#jobs-as-queue-messa
 new chat's `ChatInitialized` after the ask, and the worker does each one's work in a service of its
 own. Each is the last grouping of the module's logic before the worker's handler of the event: its
 class is named for its verb and its main method repeats that verb, any other method named for its
-own act in the model's words. The two sides meet by one grammar: an event's listener and its service
-are named for their own work (`ChatHandler.replyToMessage`, `ReplyChatService.reply`;
-`ChatInitializedHandler.handle`, `TitleChatService.title`); a job, where one exists, is `<Verb><Object>`,
-and the worker's `<Verb><Model>Service.<verb>` does that work.
+own act in the model's words. The two sides meet by one grammar: an event's handler is named for
+the event, `<Event>Handler.handle`, and the work it does for that work
+(`ChatHandler.replyToMessage`, which both reply events' handlers call, over
+`ReplyChatService.reply`; `ChatInitializedHandler.handle` over `TitleChatService.title`); a job,
+where one exists, is `<Verb><Object>`, and the worker's `<Verb><Model>Service.<verb>` does that
+work.
 
 ```text
-api:    askChat ──────new chat──────────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ──▶ TitleChatService.title
-          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ ChatHandler.replyToMessage ─────▶ ReplyChatService.reply
-        AskChatService.retry ───────────▶ MessageRetried ─────▶ (the same)
+api:    askChat ──────new chat──────────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ────▶ TitleChatService.title
+          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ UserMessageCreatedHandler.handle ─▶ ChatHandler.replyToMessage ─▶ ReplyChatService.reply
+        AskChatService.retry ───────────▶ MessageRetried ─────▶ MessageRetriedHandler.handle ─────▶ (the same)
 ```
 
 `ReplyChatService.reply` does the reply's work, given the user's message, its chat and its user the
