@@ -1419,6 +1419,9 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   cost, `PageRoute` changes from a layer to a function and the test builds it so. Without it,
   nothing is lost: two roots give the service, as L8.73's `Decision:` chose. Recommendation:
   keep the service.
+  Done in L8.93, the option by the owner's word of 2026-12-03: `layerPageRoute({ document })`,
+  `PageDocument` gone; the route stays our own over `renderToHtml`, as `layerHttp` takes a routed
+  root and builds its services once, while the page reads `API_URL` per request.
 - [N:ai] Owner, 2026-12-03: the stack loads no Lambda file under host, so a save under `make dev`
   no longer re-plans it. Before: importing `runtime/app.stack.ts` loads 140 project files, among
   them 8 of `runtime/functions/`, 16 of `apps/` and 52 of `application/` (a probe over Alchemy's

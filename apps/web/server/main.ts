@@ -5,8 +5,7 @@ import { document } from 'virtual:effect/ui/document'
 import { Layer } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
-import { PageRoute } from '#web/layer'
-import { PageDocument } from '#web/server/page-document'
+import { layerPageRoute } from '#web/layer'
 
 /**
  * The web's server entry (`vite.config.ts`): the page, filled into the web's `index.html`, under
@@ -14,7 +13,7 @@ import { PageDocument } from '#web/server/page-document'
  * built script.
  */
 export default Layer.mergeAll(
-  PageRoute.pipe(Layer.provide(Layer.succeed(PageDocument, { fill: document }))),
+  layerPageRoute({ document }),
   // The log line per response, with a failed render's cause, which the plugin's handler leaves out
   // under `vite dev` alone: the built handler logs each response itself.
   import.meta.env.DEV

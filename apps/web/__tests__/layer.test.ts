@@ -1,10 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { ConfigProvider, Effect, type Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { PageRoute } from '#web/layer'
-import { PageDocument } from '#web/server/page-document'
+import { layerPageRoute } from '#web/layer'
 
 /** `routes`' handler: one app for every request it answers. */
 const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
@@ -26,19 +25,13 @@ const apiUrlConfig = ConfigProvider.layer(
   ConfigProvider.fromUnknown({ API_URL: 'https://api.test/?stage=a&b' }),
 )
 
-describe('PageRoute', () => {
-  it.effect('fills the page into the document its root gives, naming the api', () =>
+describe('layerPageRoute', () => {
+  it.effect('fills the page into the document it is given, naming the api', () =>
     Effect.gen(function* () {
       const template =
         '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
       const answer = yield* serveRoutes(
-        PageRoute.pipe(
-          Layer.provide(
-            Layer.succeed(PageDocument, {
-              fill: (rendered) => HtmlServer.document(template, rendered),
-            }),
-          ),
-        ),
+        layerPageRoute({ document: (rendered) => HtmlServer.document(template, rendered) }),
       )
 
       const response = yield* answer(new Request('http://web.test/'))
