@@ -8,7 +8,11 @@ export class PageDocument extends Context.Service<
   PageDocument,
   { readonly fill: (rendered: HtmlServer.Rendered<unknown>) => string }
 >()('@app-template/apps/web/server/PageDocument') {
-  /** The document whose script is the client bundle at `clientBundlePath`. */
+  /**
+   * The document whose script is the client bundle at `clientBundlePath`. It copies
+   * `index.html`, the document under `vite dev`, but for that script: a change to either, its
+   * title, a meta or the root's id, goes into both.
+   */
   static readonly layerClientBundle = Layer.succeed(this, {
     fill: (rendered) =>
       HtmlServer.document(
