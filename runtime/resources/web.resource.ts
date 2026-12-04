@@ -77,10 +77,10 @@ const buildDevPort = (base: number) => base + 1
 /**
  * The web under `make dev`: `AWS.Website.EffectUI` attached to no Router, which under
  * `alchemy dev` runs Vite's dev server of `apps/web` on this machine and makes nothing in floci.
- * Alchemy fails the run when the port is taken on that address, so a tree's web keeps its
- * address. The server takes the api's address as `API_PROXY_URL`, which
- * `apps/web/vite.config.ts` passes the page's `/api` on to: the browser reaches both on the
- * web's one origin, as through the Router on a deploy.
+ * `strictPort` fails the run only when the port is taken on `127.0.0.1`: held on every address
+ * alone, Vite moves to the next port, which the site's `url` then names. The server takes the
+ * api's address as `API_PROXY_URL`, which `apps/web/vite.config.ts` passes the page's `/api` on
+ * to: the browser reaches both on the web's one origin, as through the Router on a deploy.
  */
 export const WebDev = Effect.fn('WebDev')(function* (apiUrl: Input<string>) {
   const base = yield* portBase

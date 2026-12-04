@@ -74,9 +74,10 @@ web is `AWS.Website.EffectUI` with no Router (`WebDev` in `runtime/resources/web
 which under `alchemy dev` starts Vite itself, on `127.0.0.1` at the port past the api's, and
 makes nothing in floci; the stack's `url` is its address. A unit fails when another process
 holds its port, the web's when the port is taken on `127.0.0.1`: held on every address alone,
-Vite moves to the next port, which `url` then names. `Command.Dev` starts a process that exited
-again only at the stack's next run, which a save of a file the stack imports triggers; a deploy
-starts none:
+Vite moves to the next port, which `url` then names, and held on `::1` alone, `localhost` at the
+port can answer from that process, so reach the web by its `url`. `Command.Dev` starts a process
+that exited again only at the stack's next run, which a save of a file the stack imports
+triggers; a deploy starts none:
 
 - the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
   password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
