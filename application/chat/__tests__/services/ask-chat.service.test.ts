@@ -83,7 +83,7 @@ function recordUpdates(queue: Required<ChatLeaves>['queue'], mocks: ChatReposito
 
 /** The chat read of `read`, whatever the where. */
 const reading = (read: Chat): ChatRepositoryMocks => ({
-  chats: { selectOne: () => SchemaCodec.encode(Chat)(read).pipe(Effect.map(Option.some)) },
+  chats: { selectOne: () => SchemaCodec.encode(Chat)(read).pipe(Effect.asSome) },
 })
 
 const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
@@ -455,7 +455,7 @@ describe('AskChatService', () => {
                 selectOne: () =>
                   held.hold.pipe(
                     Effect.andThen(SchemaCodec.encode(Chat)(withNewest(failedRun))),
-                    Effect.map(Option.some),
+                    Effect.asSome,
                   ),
               },
             }),

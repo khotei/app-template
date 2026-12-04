@@ -68,7 +68,9 @@ describe('S3Bucket over S3ClientTest against floci', () => {
           Stream.fromIterable(splitIntoMebibytes(content)),
           octetStream,
         )
-        const read = yield* files.download(key).pipe(Effect.flatMap(Effect.fromOption))
+        const read = yield* files
+          .download(key)
+          .pipe(Effect.flatMap((found) => Effect.fromOption(found)))
         const stored = yield* readPartCount(key)
 
         assert.strictEqual(written, size)
@@ -136,13 +138,18 @@ describe('S3Bucket over S3ClientTest against floci', () => {
         Effect.gen(function* () {
           const files = yield* S3Bucket
           const put = (key: string) => files.put(key, Stream.make(buildContent(1)), octetStream)
-          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], put, { discard: true })
+          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), { discard: true })
 
           yield* files.deleteMany(['drop-1', 'drop-2', 'missing'])
           yield* files.deleteMany([])
 
-          const heads = yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], files.head)
-          assert.deepStrictEqual(Arr.map(heads, Option.isSome), [false, false, true])
+          const heads = yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) =>
+            files.head(key),
+          )
+          assert.deepStrictEqual(
+            Arr.map(heads, (head) => Option.isSome(head)),
+            [false, false, true],
+          )
         }),
     )
 

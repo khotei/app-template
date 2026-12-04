@@ -58,7 +58,7 @@ describe('RowCodec.decodeOne and decodeMany', () => {
 
       // @ts-expect-error a row without createdAt is no Order's
       const decoded = RowCodec.decodeOne(Order)(Option.some(drifted))
-      const defect = yield* decoded.pipe(Effect.catchDefect(Effect.succeed))
+      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
     }),

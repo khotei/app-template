@@ -32,7 +32,7 @@ const cut = new Chat({
 /** A store that holds `asked` and `stored`; it has no chat `update`, so a write dies on it. */
 const holding = (asked: Chat, stored: ReadonlyArray<Message>) => ({
   chats: {
-    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.map(Option.some)),
+    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.asSome),
   },
   messages: {
     selectMany: () => Effect.forEach(stored, (message) => SchemaCodec.encode(Message)(message)),
@@ -76,7 +76,7 @@ describe('ContextChatService', () => {
             selectOne: (read) =>
               Effect.sync(() => {
                 chatWheres.push(read)
-              }).pipe(Effect.andThen(SchemaCodec.encode(Chat)(asked)), Effect.map(Option.some)),
+              }).pipe(Effect.andThen(SchemaCodec.encode(Chat)(asked)), Effect.asSome),
           },
           messages: {
             selectMany: (read) =>
@@ -84,7 +84,7 @@ describe('ContextChatService', () => {
                 messageWheres.push(read)
               }).pipe(
                 Effect.andThen(SchemaCodec.encode(Message)(firstMessage)),
-                Effect.map(Array.of),
+                Effect.map((row) => Array.of(row)),
               ),
           },
         }),

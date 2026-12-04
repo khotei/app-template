@@ -118,22 +118,19 @@ const holds = <A>(condition: A | undefined, value: A) =>
   UndefinedOr.match(condition, { onUndefined: () => true, onDefined: (named) => named === value })
 
 /** Whether `run` holds where `where` holds, as the store filters. */
-const holdsWhere =
-  (
-    where: RunFilter,
-  ): Predicate.Predicate<
-    Pick<RunColumns, 'id' | 'userMessageId' | 'chatId' | 'userId' | 'status'>
-  > =>
-  (run) =>
-    holds(where.id, run.id) &&
-    holds(where.userMessageId, run.userMessageId) &&
-    holds(where.chatId, run.chatId) &&
-    holds(where.userId, run.userId) &&
-    UndefinedOr.match(where.status, {
-      onUndefined: () => true,
-      onDefined: (status) =>
-        Predicate.isString(status) ? status === run.status : Arr.contains(status.in, run.status),
-    })
+const holdsWhere = (
+  where: RunFilter,
+  run: Pick<RunColumns, 'id' | 'userMessageId' | 'chatId' | 'userId' | 'status'>,
+) =>
+  holds(where.id, run.id) &&
+  holds(where.userMessageId, run.userMessageId) &&
+  holds(where.chatId, run.chatId) &&
+  holds(where.userId, run.userId) &&
+  UndefinedOr.match(where.status, {
+    onUndefined: () => true,
+    onDefined: (status) =>
+      Predicate.isString(status) ? status === run.status : Arr.contains(status.in, run.status),
+  })
 
 /** The writes a reply makes, each as it was handed to its repository. */
 interface Writes {
@@ -151,7 +148,7 @@ const noWrites = (): Writes => ({ runs: [], messages: [], chats: [] })
  */
 function storeRuns(writes: Writes, ...runs: ReadonlyArray<Run>) {
   let stored = runs
-  const find = (where: RunFilter) => Arr.findFirst(stored, holdsWhere(where))
+  const find = (where: RunFilter) => Arr.findFirst(stored, (run) => holdsWhere(where, run))
   return {
     settle: (...settled: ReadonlyArray<Run>) =>
       Effect.sync(() => {
@@ -159,7 +156,7 @@ function storeRuns(writes: Writes, ...runs: ReadonlyArray<Run>) {
       }),
     selectOne: (where: RunEntitySelectWhere) =>
       find(decodeRunFilter(where)).pipe(
-        Option.map(SchemaCodec.encode(Run)),
+        Option.map((run) => SchemaCodec.encode(Run)(run)),
         Effect.transposeOption,
       ),
     update: (set: RunEntitySet, where: RunEntityWhere) =>
@@ -193,7 +190,7 @@ const replyingTo = (
 ): ChatRepositoryMocks => ({
   runs: { selectOne: runs.selectOne, update: runs.update },
   chats: {
-    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.map(Option.some)),
+    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.asSome),
     update: (set) =>
       Effect.sync(() => {
         writes.chats.push(set)

@@ -35,7 +35,7 @@ export const layerQueuesTest = <Keys extends Arr.NonEmptyReadonlyArray<Key>>(
 export function recordMessages<Keys extends Arr.NonEmptyReadonlyArray<Key>>(keys: Keys) {
   const sent = Ref.makeUnsafe<ReadonlyArray<SentMessage>>([])
   const layer = layerEach(keys, (key, message) =>
-    Ref.update(sent, Arr.append({ queue: key.queue.name, message })),
+    Ref.update(sent, (all) => Arr.append(all, { queue: key.queue.name, message })),
   )
   return { sent: Ref.get(sent), layer }
 }

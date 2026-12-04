@@ -81,7 +81,7 @@ describe('UserRepository', () => {
 
       const defect = yield* users
         .insertCredential({ ...credential('a'), userId: bob.id })
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'UniqueViolation')
@@ -110,7 +110,7 @@ describe('UserRepository', () => {
       yield* users.insert(ada)
       const defect = yield* users
         .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'ConstraintError')
@@ -124,7 +124,7 @@ describe('UserRepository', () => {
 
       const defect = yield* users
         .insertCredential({ ...credential('a'), userId: '0192d4e0-7b3a-7c00-8000-000000000017' })
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'ConstraintError')

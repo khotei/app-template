@@ -55,7 +55,9 @@ describe('EventQueue', () => {
         }).pipe(
           Effect.provide(
             layerPingedQueueTest((request) =>
-              Ref.update(sent, Arr.append(request)).pipe(Effect.as({ $metadata: {} })),
+              Ref.update(sent, (all) => Arr.append(all, request)).pipe(
+                Effect.as({ $metadata: {} }),
+              ),
             ),
           ),
         )

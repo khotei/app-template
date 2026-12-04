@@ -51,7 +51,8 @@ export const FileRepositoryTest = Layer.effect(
           ),
         ),
       )
-    const download = (where: FileEntityWhere) => downloadMany(where).pipe(Effect.map(Arr.head))
+    const download = (where: FileEntityWhere) =>
+      downloadMany(where).pipe(Effect.map((files) => Arr.head(files)))
     return FileRepository.of({
       insert: (insert) =>
         Effect.gen(function* () {
@@ -62,13 +63,17 @@ export const FileRepositoryTest = Layer.effect(
             url,
             blob,
           }
-          yield* Ref.update(objects, HashMap.set(file.id, file))
+          yield* Ref.update(objects, (all) => HashMap.set(all, file.id, file))
           return blob.length
         }),
-      selectOne: (where) => download(where).pipe(Effect.map(Option.map(withoutBlob))),
-      selectMany: (where) => downloadMany(where).pipe(Effect.map(Arr.map(withoutBlob))),
+      selectOne: (where) =>
+        download(where).pipe(Effect.map((found) => Option.map(found, (file) => withoutBlob(file)))),
+      selectMany: (where) =>
+        downloadMany(where).pipe(
+          Effect.map((files) => Arr.map(files, (file) => withoutBlob(file))),
+        ),
       download,
-      delete: ({ id }) => Ref.update(objects, HashMap.removeMany(Arr.ensure(id))),
+      delete: ({ id }) => Ref.update(objects, (all) => HashMap.removeMany(all, Arr.ensure(id))),
     })
   }),
 )

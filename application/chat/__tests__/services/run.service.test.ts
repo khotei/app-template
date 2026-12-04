@@ -72,7 +72,10 @@ const reads: ReadonlyArray<{
 /** The service over a `RunRepository` that reads `stored`, whose updates land in `updates`. */
 function recordUpdates(stored: Option.Option<Run> = Option.some(queuedRun)) {
   const updates: Array<readonly [RunEntitySet, RunEntityWhere]> = []
-  const read = stored.pipe(Option.map(SchemaCodec.encode(Run)), Effect.transposeOption)
+  const read = stored.pipe(
+    Option.map((run) => SchemaCodec.encode(Run)(run)),
+    Effect.transposeOption,
+  )
   const layer = layerChatTest({
     runs: {
       selectOne: () => read,
@@ -128,7 +131,7 @@ describe('RunService', () => {
 
       const defect = yield* service
         .update(queuedRun, started)
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.strictEqual(defect, 'no run was updated')
       assert.deepStrictEqual(wheres, [{ id: queuedRun.id, status: 'queued' }])
@@ -161,7 +164,7 @@ describe('RunService', () => {
           selectOne: (read) =>
             Effect.sync(() => {
               filters.push(read)
-            }).pipe(Effect.andThen(SchemaCodec.encode(Run)(queuedRun)), Effect.map(Option.some)),
+            }).pipe(Effect.andThen(SchemaCodec.encode(Run)(queuedRun)), Effect.asSome),
         },
       })
       return Effect.gen(function* () {
@@ -202,7 +205,10 @@ describe("a Run's update, as its service codes it", () => {
       // @ts-expect-error a reply is an Option of a MessageId
       const reply = yield* update({ ...queuedRun, assistantMessageId: 'x' }).pipe(Effect.exit)
 
-      assert.deepStrictEqual(Arr.map([lost, failed, reply], Exit.hasDies), [true, true, true])
+      assert.deepStrictEqual(
+        Arr.map([lost, failed, reply], (exit) => Exit.hasDies(exit)),
+        [true, true, true],
+      )
     }),
   )
 })

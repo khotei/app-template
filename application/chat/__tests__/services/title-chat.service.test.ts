@@ -44,13 +44,10 @@ describe('TitleChatService', () => {
               selectOne: (where) =>
                 Effect.sync(() => {
                   reads.push(where)
-                }).pipe(
-                  Effect.andThen(SchemaCodec.encode(Message)(firstMessage)),
-                  Effect.map(Option.some),
-                ),
+                }).pipe(Effect.andThen(SchemaCodec.encode(Message)(firstMessage)), Effect.asSome),
             },
             chats: {
-              selectOne: () => SchemaCodec.encode(Chat)(chat).pipe(Effect.map(Option.some)),
+              selectOne: () => SchemaCodec.encode(Chat)(chat).pipe(Effect.asSome),
               update: (...update) =>
                 Effect.sync(() => {
                   updates.push(update)

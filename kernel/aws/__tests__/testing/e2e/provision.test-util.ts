@@ -9,23 +9,26 @@ import { ResourceName } from '#kernel/aws/resources/resources-naming'
 type BucketResource = Resources['buckets'][string]
 
 // A bucket this account holds already is the one asked for: CreateBucket never updates one.
-const provisionBucket = (stage: string) =>
-  Effect.fnUntraced(function* (bucket: BucketResource) {
-    const s3 = yield* S3Service
-    return yield* s3
-      .createBucket({ Bucket: ResourceName.build(stage, bucket.name) })
-      .pipe(Effect.catchTag('BucketAlreadyOwnedByYou', () => Effect.void))
-  })
+const provisionBucket = Effect.fnUntraced(function* (stage: string, bucket: BucketResource) {
+  const s3 = yield* S3Service
+  return yield* s3
+    .createBucket({ Bucket: ResourceName.build(stage, bucket.name) })
+    .pipe(Effect.catchTag('BucketAlreadyOwnedByYou', () => Effect.void))
+})
 
 /**
  * Creates each bucket of the inventory named for `stage` by `ResourceName.build`, without
  * lifecycle rules; reruns change nothing.
  */
 export const provision = Effect.fn('provision')(({ buckets }: Resources, stage: string) =>
-  pipe(buckets, Rec.values, Effect.forEach(provisionBucket(stage), { discard: true })),
+  pipe(
+    buckets,
+    Rec.values,
+    Effect.forEach((bucket) => provisionBucket(stage, bucket), { discard: true }),
+  ),
 )
 
-const deprovisionBucket = (stage: string) => (bucket: BucketResource) =>
+const deprovisionBucket = (stage: string, bucket: BucketResource) =>
   deleteBucket(ResourceName.build(stage, bucket.name))
 
 /**
@@ -33,5 +36,9 @@ const deprovisionBucket = (stage: string) => (bucket: BucketResource) =>
  * run, so a stage left behind stays in it.
  */
 export const deprovision = Effect.fn('deprovision')(({ buckets }: Resources, stage: string) =>
-  pipe(buckets, Rec.values, Effect.forEach(deprovisionBucket(stage), { discard: true })),
+  pipe(
+    buckets,
+    Rec.values,
+    Effect.forEach((bucket) => deprovisionBucket(stage, bucket), { discard: true }),
+  ),
 )

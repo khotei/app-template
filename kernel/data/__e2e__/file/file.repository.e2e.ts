@@ -54,7 +54,9 @@ describe('FileRepository on AwsTest', () => {
         const id = fileId(4)
         yield* files.insert(file(id))
 
-        const { url } = yield* files.selectOne({ id }).pipe(Effect.flatMap(Effect.fromOption))
+        const { url } = yield* files
+          .selectOne({ id })
+          .pipe(Effect.flatMap((found) => Effect.fromOption(found)))
 
         assert.strictEqual(url.host, Option.getOrThrow(endpoint).host)
         assert.isTrue(url.pathname.endsWith(`/attachments/${id}`))
@@ -89,7 +91,9 @@ describe('FileRepository on AwsTest', () => {
         const id = fileId(8)
         yield* files.insert(file(id))
 
-        const found = yield* files.download({ id }).pipe(Effect.flatMap(Effect.fromOption))
+        const found = yield* files
+          .download({ id })
+          .pipe(Effect.flatMap((found) => Effect.fromOption(found)))
         const missing = yield* files.download({ id: unknownId })
 
         assert.deepStrictEqual(Struct.omit(found, ['url']), {

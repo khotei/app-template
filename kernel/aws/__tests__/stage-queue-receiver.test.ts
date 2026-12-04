@@ -27,19 +27,19 @@ describe('StageQueueReceiver.pollUrl', () => {
       ])
       const sqs = Layer.mock(SQSService, {
         receiveMessage: ({ QueueUrl }) =>
-          Ref.update(asked, Arr.append(QueueUrl)).pipe(
+          Ref.update(asked, (all) => Arr.append(all, QueueUrl)).pipe(
             Effect.andThen(Ref.modify(batches, (left) => [Arr.head(left), Arr.drop(left, 1)])),
-            Effect.flatMap(Effect.fromOption),
+            Effect.flatMap((found) => Effect.fromOption(found)),
             Effect.orDie,
             Effect.map((Messages) => ({ Messages, $metadata: {} })),
           ),
         deleteMessageBatch: ({ QueueUrl }) =>
-          Ref.update(asked, Arr.append(QueueUrl)).pipe(
+          Ref.update(asked, (all) => Arr.append(all, QueueUrl)).pipe(
             Effect.as({ Successful: [], Failed: [], $metadata: {} }),
           ),
       })
       const worker = QueueWorker.make(sampleMessage, {
-        record: ({ chatId }) => Ref.update(handled, Arr.append(chatId)),
+        record: ({ chatId }) => Ref.update(handled, (all) => Arr.append(all, chatId)),
       })
 
       yield* StageQueueReceiver.pollUrl(worker).pipe(

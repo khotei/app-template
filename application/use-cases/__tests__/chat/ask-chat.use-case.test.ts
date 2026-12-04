@@ -30,8 +30,7 @@ import { askChat } from '#use-cases/chat/ask-chat.use-case'
 /** The chat read of `read`, whatever the where, after `before`, and inserts that keep nothing. */
 const asking = (read: Chat, before: Effect.Effect<void> = Effect.void): ChatRepositoryMocks => ({
   chats: {
-    selectOne: () =>
-      before.pipe(Effect.andThen(SchemaCodec.encode(Chat)(read)), Effect.map(Option.some)),
+    selectOne: () => before.pipe(Effect.andThen(SchemaCodec.encode(Chat)(read)), Effect.asSome),
   },
   messages: { insert: () => Effect.void },
   runs: { insert: () => Effect.void },

@@ -33,8 +33,7 @@ const chatServiceOver = ({
 }) => ChatService.layer.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
 
 /** A `selectOne` that returns `found` as its row. */
-const selectsOne = (found: Chat) => () =>
-  SchemaCodec.encode(Chat)(found).pipe(Effect.map(Option.some))
+const selectsOne = (found: Chat) => () => SchemaCodec.encode(Chat)(found).pipe(Effect.asSome)
 
 const trip = ChatTitle.make('Trip')
 
@@ -265,7 +264,7 @@ describe("a Chat's rows, as its service codes them", () => {
 
       // @ts-expect-error a row without createdAt is no Chat's
       const decoded = RowCodec.decodeOne(Chat)(Option.some(drifted))
-      const defect = yield* decoded.pipe(Effect.catchDefect(Effect.succeed))
+      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
     }),
