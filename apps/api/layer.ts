@@ -55,7 +55,10 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ApiServices),
 )
 
-/** Each of the api's event queues over SQS, to the URL its setting holds. */
+/**
+ * Each of the api's event queues over SQS, to the URL its setting holds: a process's and the
+ * e2e's. The api's Lambda builds its own over its bindings, in `runtime/functions/api.function.ts`.
+ */
 export const ApiQueues = Layer.mergeAll(
   UserMessageCreatedQueue.layer,
   MessageRetriedQueue.layer,
