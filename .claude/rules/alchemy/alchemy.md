@@ -5,10 +5,12 @@ paths:
 
 # Alchemy: where its API, its guides and its examples are
 
-Alchemy is a beta whose API moves between releases, and what you remember of it is an older
-one. Check every name, prop and default against the vendored `repos/alchemy`, pinned to the
-catalog's version by `make vendor-alchemy`, never memory and never the website: the site shows
-`main`, which is ahead of the pin.
+### vendored-source-first
+- **Subject:** every Alchemy name, prop and default a change writes or states.
+- **Requirement:** check it against the vendored `repos/alchemy`, pinned to the catalog's version
+  by `make vendor-alchemy`, never memory and never the website.
+- **Purpose:** Alchemy is a beta whose API moves between releases: what you remember of it is an
+  older one, and the site shows `main`, which is ahead of the pin.
 
 ## Where to look
 
@@ -26,13 +28,27 @@ catalog's version by `make vendor-alchemy`, never memory and never the website: 
 
 ## Reading it
 
-- **The source outranks the guide.** A guide's snippet can name a prop the pinned source lacks or
-  spells otherwise; the reference pages are generated from the JSDoc, so the file is the
-  original. Quote what you use as `path:line`.
-- **Start from the nearest example, then the resource's file.** An example shows the units in
-  their order (the declaration, its binding, its layer); the file says what each prop does.
-- **The emulator is not vendored.** `alchemy dev` runs floci; its image and tag are pinned in
-  the `Local/` folder named above, and its behaviour is read in `alchemy-run/floci` at that tag.
-- **A bump is three moves:** the catalog's version, `make vendor-alchemy`, then
-  `repos/alchemy/CHANGELOG.md` read for every breaking line that names something `runtime/`
-  uses.
+### source-outranks-guide
+- **Subject:** a guide's snippet and the resource's file, where they differ.
+- **Requirement:** the source outranks the guide; quote what you use as `path:line`.
+- **Purpose:** a guide's snippet can name a prop the pinned source lacks or spells otherwise; the
+  reference pages are generated from the JSDoc, so the file is the original.
+
+### nearest-example-first
+- **Subject:** the order of reading before a resource is used.
+- **Requirement:** start from the nearest example, then the resource's file.
+- **Purpose:** an example shows the units in their order (the declaration, its binding, its
+  layer); the file says what each prop does.
+
+### emulator-read-at-its-tag
+- **Subject:** the behaviour of floci, the emulator `alchemy dev` runs.
+- **Requirement:** read it in `alchemy-run/floci` at the image and tag pinned in the `Local/`
+  folder named above.
+- **Purpose:** the emulator is not vendored, so `repos/alchemy` holds only its pin.
+
+### bump-in-three-moves
+- **Subject:** a bump of Alchemy's version.
+- **Requirement:** three moves: the catalog's version, `make vendor-alchemy`, then
+  `repos/alchemy/CHANGELOG.md` read for every breaking line that names something `runtime/` uses.
+- **Purpose:** the vendored source stays the pinned version's, and a break is read in the
+  changelog before `runtime/` meets it.
