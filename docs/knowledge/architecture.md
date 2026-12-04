@@ -247,11 +247,14 @@ the same shape as one that does not:
 export class PlaceOrderUseCase extends Context.Service<
   PlaceOrderUseCase,
   {
-    /** Places an active customer's order, its total reserved on the customer's credit. */
+    /**
+     * Places an active customer's order, its total reserved on the customer's credit; an inactive
+     * customer fails the customer module's error with the reason `CustomerInactiveError`.
+     */
     readonly place: (
       customerId: CustomerId,
       lines: OrderLines,
-    ) => Effect.Effect<Order, CustomerInactiveError>
+    ) => Effect.Effect<Order, CustomerError>
   }
 >()('@app-template/application/use-cases/order/PlaceOrderUseCase', {
   make: Effect.gen(function* () {
