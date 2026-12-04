@@ -5,7 +5,7 @@ import type { Input } from 'alchemy/Input'
 import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Struct } from 'effect'
 
-import { AlchemyStage, appDomain, portBase } from '@app-template/kernel/config'
+import { AlchemyStage, appDomain } from '@app-template/kernel/config'
 
 /** The web's folder, where Vite reads its config, as the dev server and as effect/ui's build. */
 const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
@@ -71,26 +71,21 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
   return router
 })
 
-/** The web's port under `make dev`: the one past the tree's port base, which is the api's. */
-const buildDevPort = (base: number) => base + 1
-
 /**
  * The web under `make dev`: `AWS.Website.EffectUI` attached to no Router, which under
- * `alchemy dev` runs Vite's dev server of `apps/web` on this machine and makes nothing in floci.
- * `strictPort` fails the run only when the port is taken on `127.0.0.1`: held on every address
- * alone, Vite moves to the next port, which the site's `url` then names. The server takes the
+ * `alchemy dev` runs Vite's dev server of `apps/web` on this machine, on `port`, and makes nothing
+ * in floci. `strictPort` fails the run only when the port is taken on `127.0.0.1`: held on every
+ * address alone, Vite moves to the next port, which the site's `url` then names. The server takes the
  * api's address as `API_PROXY_URL`, which `apps/web/vite.config.ts` passes the page's `/api` on
  * to: the browser reaches both on the web's one origin, as through the Router on a deploy. The
  * address is typed as `Command.Dev` types its `url`, absent when it has no `port`: Vite would then
  * pass `/api` on to nothing, with no error.
  */
-export const WebDev = Effect.fn('WebDev')(function* (apiUrl: Input<string | undefined>) {
-  const base = yield* portBase
-
-  return yield* AWS.Website.EffectUI('web', {
+export const WebDev = Effect.fn('WebDev')((apiUrl: Input<string | undefined>, port: number) =>
+  AWS.Website.EffectUI('web', {
     rootDir: webRoot,
     output: 'server',
-    dev: { host: '127.0.0.1', port: buildDevPort(base), strictPort: true },
+    dev: { host: '127.0.0.1', port, strictPort: true },
     env: { API_PROXY_URL: apiUrl },
-  })
-})
+  }),
+)

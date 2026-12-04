@@ -54,10 +54,10 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 /**
  * The api, the web and the worker under `alchemy dev`, each on this machine over the stack's
  * queues and database: the api and the worker a process, the api on the tree's port base, and the
- * web Vite's dev server (`WebDev`), which passes the page's `/api` on to the api. The stack runs
- * them on a tree's stage alone, which `make deploy` refuses: outside dev a `Command.Dev` starts
- * nothing, while `WebDev` would declare a site of its own (a bucket, a distribution, a Web
- * Function).
+ * web Vite's dev server (`WebDev`) on the port past it, which passes the page's `/api` on to the
+ * api. The stack runs them on a tree's stage alone, which `make deploy` refuses: outside dev a
+ * `Command.Dev` starts nothing, while `WebDev` would declare a site of its own (a bucket, a
+ * distribution, a Web Function).
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
@@ -76,7 +76,7 @@ export const HostApps = Effect.gen(function* () {
     port: base,
     env: { ...leaves, ...apiSettings },
   })
-  const web = yield* WebDev(api.url)
+  const web = yield* WebDev(api.url, base + 1)
   yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,
