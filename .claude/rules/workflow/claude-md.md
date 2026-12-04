@@ -47,6 +47,21 @@ test walkthroughs). When in doubt, cut.
   dates, superseded chains, ticket numbers or tombstones.
 - **Purpose:** its history lives in commit `Decision:` paragraphs and the lab's Knowledge.
 
+## The shape of a requirement
+
+### requirement-is-a-traits-block
+- **Subject:** a flat requirement of a rule.
+- **Requirement:** a block as this one is: `### <kebab-name>`, then `- **Subject:**` what it
+  applies to, `- **Requirement:**` what must be true, `- **Applicability:**` when, and the
+  exceptions, left out when there is none, `- **Purpose:**` why; its example follows the block.
+  Everything that binds is in Requirement or Applicability. A rule that passes its limit as
+  blocks splits into files of its folder, each with its own `paths:`.
+- **Applicability:** an ordered list of questions, where the first yes decides, stays a list; a
+  lookup stays a table.
+- **Purpose:** a reader finds what binds, when and why at the same place of every rule; the
+  shape is a [traits.sh](https://traits.sh/) trait's, kept inside the rule file, which Claude
+  Code loads by its `paths:`.
+
 ## The limits and the checks
 
 ### size-limits
