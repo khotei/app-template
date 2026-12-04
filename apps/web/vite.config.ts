@@ -2,7 +2,7 @@ import { Config, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 import { defineConfig, type Plugin } from 'vite'
 
-import { apiPathPrefix } from '#web/shared/api.client'
+import { apiRoute } from '@app-template/packages/ui'
 
 /**
  * Reloads the open page on a save of a module the server renders it from: Vite reloads it on a
@@ -32,9 +32,10 @@ const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL'))
 const apiProxy = Option.match(apiProxyUrl, {
   onNone: () => ({}),
   onSome: (target) => ({
-    [`^${apiPathPrefix}(/|\\?|$)`]: {
+    [`^${apiRoute.prefix}(/|\\?|$)`]: {
       target,
-      rewrite: (path: string) => path.replace(new RegExp(`^${apiPathPrefix}/?`), '/'),
+      rewrite: (path: string) =>
+        path.replace(new RegExp(apiRoute.rewrite.regex), apiRoute.rewrite.to),
     },
   }),
 })

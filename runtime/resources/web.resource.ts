@@ -6,6 +6,7 @@ import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Struct } from 'effect'
 
 import { AlchemyStage, appDomain } from '@app-template/kernel/config'
+import { apiRoute } from '@app-template/packages/ui'
 
 /**
  * What `AWS.Website.EffectUI` takes of the web as the dev server and as effect/ui's build alike:
@@ -27,17 +28,11 @@ const webBuildMemo = {
 }
 
 /**
- * The api's paths on the web's origin, `apiPathPrefix` of `apps/web/shared/api.client.ts`, which
- * the stack does not import: the route takes the prefix off, so the api's own routes stay as they
- * are (`/api/health` reaches it as `/health`). The edge waits for the api's answer as long as the
- * api's Lambda may run, 60 s, past the 45 s it may wait for a database that wakes: the Router's
- * origin waits 20 s alone, and a write the api commits after the edge gave up looks failed.
+ * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
+ * the 45 s it may wait for a database that wakes. The Router's origin waits 20 s alone, and a
+ * write the api commits after the edge gave up looks failed.
  */
-const apiRoute = {
-  pattern: '/api/*',
-  rewrite: { regex: '^/api/?', to: '/' },
-  origin: { timeouts: { readTimeout: 60 } },
-} as const
+const apiOrigin = { timeouts: { readTimeout: 60 } } as const
 
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
@@ -53,7 +48,7 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
 
   const router = yield* AWS.Website.Router('router', {
     routes: {
-      [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiRoute.origin },
+      [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
     },
     domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
   })

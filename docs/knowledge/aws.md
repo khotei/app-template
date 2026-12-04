@@ -104,7 +104,9 @@ declares resources outside dev. Under
   sources, reloads the open page on a save of any module of the client or the server, the
   server's taken again on the next request, and passes the page's `/api` on to the api's process
   without the prefix, its address in `API_PROXY_URL`, which `WebDev` gives the dev server from
-  the api's `url`, as the Router does on a deploy. No Router, domain or https under `make dev`:
+  the api's `url`, as the Router does on a deploy: the client, the proxy and the Router read the
+  prefix, the pattern and the rewrite from one value, `apiRoute` of `packages/ui`, the one
+  package the web and the stack both import. No Router, domain or https under `make dev`:
   floci's CloudFront edge answers 502 for an origin floci runs itself and keeps only the last
   `Set-Cookie` of a response (alchemy-run/alchemy#4082, #2197). `vite build` runs on a deploy
   alone, in the same `AWS.Website.EffectUI`, attached to the Router (`WebSite`).
@@ -116,7 +118,8 @@ import, 135 to 175 ms in three; the server's `layer.ts` 147 to 151 ms in three; 
 `alchemy dev` plans the stack again on a save of any file the stack loaded, outside
 `node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), so the
 stack loads no app's code under `make dev`: it takes the settings from `runtime/settings/`, the
-migrations folder alone from `@app-template/kernel/data/migrations`, and the Lambdas of
+migrations folder alone from `@app-template/kernel/data/migrations`, the api's route from
+`packages/ui`, so a save there plans the stack again, and the Lambdas of
 `runtime/resources/cloud.resource.ts` only when it runs them.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand

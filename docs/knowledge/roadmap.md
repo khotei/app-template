@@ -638,8 +638,9 @@ left.
     optional `DOMAIN`.
   - **One origin in both,** so the api answers no CORS and the identity cookie stays first-party:
     the Router's route on a deploy, Vite's proxy in dev. The two are the design, not workarounds;
-    the route is written in both
-    (`runtime/resources/web.resource.ts:36-40`, `apps/web/vite.config.ts:32-40`).
+    both read the route, as the web's client does, from one value, `apiRoute`
+    (`packages/ui/ui-api-route.ts`; `runtime/resources/web.resource.ts:51`,
+    `apps/web/vite.config.ts:32-41`).
 - **Scope.** Each workaround below removed at the release that fixes its cause, with what
   restates it: [aws.md › The local stand-in](./aws.md#the-local-stand-in) and
   `runtime/CLAUDE.md`.
@@ -663,7 +664,7 @@ left.
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
-  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/resources/web.resource.ts:63-72` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
+  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/resources/web.resource.ts:58-67` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
   | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/functions/api.function.ts:45-64`, `:73` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
   | The api a `Function`, not a `WebFunction`, with one pool connection | `runtime/functions/api.function.ts:23-27`, `:76-85` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction`, a pool of more connections |
