@@ -74,11 +74,11 @@ body tests untouched); a failed Run still stores `<Reason>: …`, pinned by
 - `docs/knowledge/` lines in the old form — done in L3 (L3.2, L3.24, L3.25)
 - `.misc/readme/infrastructure.svg` stale against `python3 .misc/readme/build.py`, already on `feat/alchemy-move` — dropped: `alchemy-move`'s
 - False sentences in the bodies of L2.5, L2.6, L3.1 and L3.8's subject length — dropped: commits are not amended
-- Drizzle rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` only on `drizzle-orm/postgres/effect`, not our `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md:177,187`) — open
-- `ChatNotFoundError` stored in a Run without its id (`application/chat/services/reply-chat.service.ts:56`); `effect/failures.md` asks for the full text — open
-- `.misc/lint/biome.base.json:529,534` admit test support in all of `application/*/` and `application/use-cases/**`, not only their tests — open
-- `reply-chat.service.ts:31-36` promises an interrupt in the stored text; `Cause.pretty` drops one beside a fail — open
-- `effect/test-support.md` and `drizzle/row-codec.md`, `drizzle/model-rules.md`: `paths:` miss `packages/testing/**`, `packages/schema/**`, `scripts/**/*.model.ts` — open
-- `application/CLAUDE.md:25-31` restates `naming.md` and `design/handlers.md` on the API contract — open
-- `effect/style.md` still asks for `Predicate.and` over two named predicates; whether E1 covers it — open
-- `ChatError`'s `message` getter has no reader in code since L3.16; kept for logs — open
+- Drizzle rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` only on `drizzle-orm/postgres/effect`, not our `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md:177,187`) — roadmap Later
+- `ChatNotFoundError` stored in a Run without its id (`application/chat/services/reply-chat.service.ts:56`); `effect/failures.md` asks for the full text — roadmap Later
+- `.misc/lint/biome.base.json:529,534` admit test support in all of `application/*/` and `application/use-cases/**`, not only their tests — roadmap Later
+- `reply-chat.service.ts:31-36` promises an interrupt in the stored text; `Cause.pretty` drops one beside a fail — roadmap Later
+- `effect/test-support.md` and `drizzle/row-codec.md`, `drizzle/model-rules.md`: `paths:` miss `packages/testing/**`, `packages/schema/**`, `scripts/**/*.model.ts` — dropped: owner, 2026-12-04, minor; on the next edit of that file
+- `application/CLAUDE.md:25-31` restates `naming.md` and `design/handlers.md` on the API contract — dropped: owner, 2026-12-04, minor; on the next edit of that file
+- `effect/style.md` still asks for `Predicate.and` over two named predicates; whether E1 covers it — dropped: owner, 2026-12-04, minor; on the next edit of that file
+- `ChatError`'s `message` getter has no reader in code since L3.16; kept for logs — dropped: owner, 2026-12-04, minor; on the next edit of that file

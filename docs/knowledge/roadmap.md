@@ -1032,6 +1032,24 @@ moves it into its own `Later` and deletes it here.
   form of address is whatever the summary settled on, as the reply's system prompt names none.
   Seen in a run on the provider's API. Way out: a form of address in the reply's system prompt.
 
+### From `rules-traits`
+
+- A failed Run stores `ChatNotFoundError: ` without the chat's id
+  (`application/chat/services/reply-chat.service.ts`, `failUnanswered`), so an operator cannot tell
+  which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
+  text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
+  as `RunStartedError` has.
+- `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/` and
+  `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
+  Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
+- `reply`'s doc (`application/chat/services/reply-chat.service.ts`) promises an interrupt in the
+  stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc, or
+  build the text from the cause's reasons.
+- Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
+  `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
+  `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`). Left: no
+  write of many rows yet. Way out: move to `postgres/effect` when one comes.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
