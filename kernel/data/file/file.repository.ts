@@ -1,4 +1,16 @@
-import { Array as Arr, Context, Duration, Effect, Layer, Option, pipe } from 'effect'
+import {
+  Array as Arr,
+  Context,
+  Duration,
+  Effect,
+  HashMap,
+  Layer,
+  Option,
+  pipe,
+  Ref,
+  Stream,
+  Struct,
+} from 'effect'
 
 import { type ObjectHead, S3Bucket } from '@app-template/packages/aws/s3'
 
@@ -34,6 +46,19 @@ const readEach =
       Effect.forEach((one) => read(one), { concurrency: 'unbounded' }),
       Effect.map((found) => Arr.getSomes(found)),
     )
+
+/** The files `FileRepository.layerTest` holds, by id, for a test to read. */
+export class FileObjects extends Context.Service<
+  FileObjects,
+  Ref.Ref<HashMap.HashMap<string, DownloadedFileEntity>>
+>()('@app-template/kernel/data/file/FileObjects') {
+  static readonly layer = Layer.effect(
+    this,
+    Ref.make(HashMap.empty<string, DownloadedFileEntity>()),
+  )
+}
+
+const withoutBlob = (file: DownloadedFileEntity) => Struct.omit(file, ['blob'])
 
 /**
  * An object store joins no transaction: keep the bytes before the row that binds them, delete
@@ -106,4 +131,53 @@ export class FileRepository extends Context.Service<
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make)
+
+  /**
+   * The files over the map `FileObjects` holds, each signed once as `memory:<key>`. Copies what
+   * the repository's e2e proves of the store: a missing id reads as none and is left out of a read
+   * of many, and a delete skips it.
+   */
+  static readonly layerTest = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const objects = yield* FileObjects
+
+      const downloadMany = ({ id }: FileEntityWhere) =>
+        Ref.get(objects).pipe(
+          Effect.map((all) =>
+            pipe(
+              Arr.ensure(id),
+              Arr.map((one) => HashMap.get(all, one)),
+              Arr.getSomes,
+            ),
+          ),
+        )
+      const download = (where: FileEntityWhere) =>
+        downloadMany(where).pipe(Effect.map((files) => Arr.head(files)))
+      return FileRepository.of({
+        insert: (insert) =>
+          Effect.gen(function* () {
+            const blob = yield* Stream.mkUint8Array(insert.content)
+            const url = new URL(`memory:${FileObject.buildKey(insert.id)}`)
+            const file: DownloadedFileEntity = {
+              ...Struct.pick(insert, ['id', 'mediaType', 'fileName']),
+              url,
+              blob,
+            }
+            yield* Ref.update(objects, (all) => HashMap.set(all, file.id, file))
+            return blob.length
+          }),
+        selectOne: (where) =>
+          download(where).pipe(
+            Effect.map((found) => Option.map(found, (file) => withoutBlob(file))),
+          ),
+        selectMany: (where) =>
+          downloadMany(where).pipe(
+            Effect.map((files) => Arr.map(files, (file) => withoutBlob(file))),
+          ),
+        download,
+        delete: ({ id }) => Ref.update(objects, (all) => HashMap.removeMany(all, Arr.ensure(id))),
+      })
+    }),
+  )
 }
