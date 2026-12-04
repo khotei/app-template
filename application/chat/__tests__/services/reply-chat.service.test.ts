@@ -31,7 +31,7 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 import { Chat } from '#chat/domain/chat.model'
 import { ChatError } from '#chat/domain/chat-error'
 import { Message } from '#chat/domain/message.model'
-import { Run, RunNotFoundError, RunStatus } from '#chat/domain/run.model'
+import { Run, RunNotFoundError, RunStartedError, RunStatus } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
 import { ReplyChatService } from '#chat/services/reply-chat.service'
 import {
@@ -364,7 +364,11 @@ describe('ReplyChatService', () => {
       return Effect.gen(function* () {
         const error = yield* reply.pipe(Effect.flip)
 
-        assert.nestedPropertyVal(error, 'reason._tag', 'RunStartedError')
+        assertSchemaEquals(
+          ChatError,
+          error,
+          new ChatError({ reason: new RunStartedError({ id: generating.id }) }),
+        )
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
         assert.match(
           lastWrite(writes).cause ?? '',
@@ -763,7 +767,11 @@ describe('ReplyChatService', () => {
         yield* held.release
         const againExit = yield* Fiber.join(again)
 
-        assert.nestedPropertyVal(own, 'reason._tag', 'RunStartedError')
+        assertSchemaEquals(
+          ChatError,
+          own,
+          new ChatError({ reason: new RunStartedError({ id: retried.id }) }),
+        )
         assert.isTrue(Exit.hasDies(againExit))
         assert.deepStrictEqual(
           Arr.map(writes.runs, ([set, where]) => [where.id, `${where.status} → ${set.status}`]),
