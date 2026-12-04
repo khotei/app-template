@@ -77,10 +77,10 @@ export class ContextChatService extends Context.Service<
       if (!Arr.isReadonlyArrayNonEmpty(remain)) return Option.none()
 
       // Nothing dropped: what remains is summarised, so a cut asked for always returns one.
-      const toCompact = Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: identity })
+      const toSummarise = Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: identity })
       // Opened by what the context held compacted, so the new summary carries it over.
       const compacted = yield* assistant.summarise(
-        ChatContextTokenizer.withContext(chat.context, toCompact),
+        ChatContextTokenizer.withContext(chat.context, toSummarise),
       )
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
     })
