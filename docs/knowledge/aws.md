@@ -105,8 +105,9 @@ declares resources outside dev. Under
   server's taken again on the next request, and passes the page's `/api` on to the api's process
   without the prefix, its address in `API_PROXY_URL`, which `WebDev` gives the dev server from
   the api's `url`, as the Router does on a deploy: the client, the proxy and the Router read the
-  prefix, the pattern and the rewrite from one value, `apiRoute` of `packages/ui`, the one
-  package the web and the stack both import. No Router, domain or https under `make dev`:
+  prefix, the paths that are the api's (a glob for the Router, a regular expression for the
+  proxy) and the rewrite from one value, `apiRoute` of `packages/ui`, the one package the web and
+  the stack both import. No Router, domain or https under `make dev`:
   floci's CloudFront edge answers 502 for an origin floci runs itself and keeps only the last
   `Set-Cookie` of a response (alchemy-run/alchemy#4082, #2197). `vite build` runs on a deploy
   alone, in the same `AWS.Website.EffectUI`, attached to the Router (`WebSite`).

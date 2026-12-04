@@ -25,14 +25,15 @@ const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL'))
 /**
  * The page's calls of the api on its own origin, sent on to the api without the prefix, as the
  * web's CloudFront `Router` does on a deploy; not that Router on floci, whose edge answers 502 for
- * an origin floci runs and keeps only the last `Set-Cookie` of a response. A key without `^` is a
- * bare prefix to Vite, which would send `/apis` too, where the Router takes only the prefix's own
- * path and those below it.
+ * an origin floci runs and keeps only the last `Set-Cookie` of a response. The key is the route's
+ * regular expression: Vite takes one that opens with `^` as such and any other as a bare prefix,
+ * which would send `/apis` too, where the Router takes only the prefix's own path and those below
+ * it.
  */
 const apiProxy = Option.match(apiProxyUrl, {
   onNone: () => ({}),
   onSome: (target) => ({
-    [`^${apiRoute.prefix}(/|\\?|$)`]: {
+    [apiRoute.match]: {
       target,
       rewrite: (path: string) =>
         path.replace(new RegExp(apiRoute.rewrite.regex), apiRoute.rewrite.to),

@@ -639,8 +639,7 @@ left.
   - **One origin in both,** so the api answers no CORS and the identity cookie stays first-party:
     the Router's route on a deploy, Vite's proxy in dev. The two are the design, not workarounds;
     both read the route, as the web's client does, from one value, `apiRoute`
-    (`packages/ui/ui-api-route.ts`; `runtime/resources/web.resource.ts:51`,
-    `apps/web/vite.config.ts:32-41`).
+    (`packages/ui/ui-api-route.ts`).
 - **Scope.** Each workaround below removed at the release that fixes its cause, with what
   restates it: [aws.md › The local stand-in](./aws.md#the-local-stand-in) and
   `runtime/CLAUDE.md`.
