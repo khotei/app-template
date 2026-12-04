@@ -38,7 +38,7 @@ type SendBody = (MessageBody: string) => Effect.Effect<unknown, unknown>
  */
 export const EventQueue =
   <Self>() =>
-  <const Key extends string, const Name extends string, A extends object, I>(
+  <Key extends string, const Name extends string, A extends object, I>(
     key: Key,
     queue: QueueDefinition<Schema.Codec<A, I>> & { readonly name: Name },
   ): Context.ServiceClass<Self, Key, EventQueueShape<A>> & {
