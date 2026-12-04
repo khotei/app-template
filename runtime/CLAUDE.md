@@ -19,8 +19,8 @@ holds, so it imports nothing of Alchemy, nor does `clients/`; `APP_COMPUTE=host`
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
   differs from the run's, so never set `ALCHEMY_FLOCI_IMAGE`
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
-  tree's stage, through the scripts; a direct `alchemy` call is fine once you know the stack, the
-  stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
+  tree's stage, through the scripts; never call `alchemy` (dev, deploy, destroy, drift) directly,
+  as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its dev stack with the
   owner's data and its e2e stack, then the dev stack of its preview stage.
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
 - A Lambda's file never imports another Lambda's class (their folder's registry does, holding none):
