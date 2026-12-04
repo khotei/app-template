@@ -40,10 +40,10 @@ time: [test-support.md](test-support.md); writing one: [test-writing.md](test-wr
 - **Requirement:** it runs the real services and their callers (a handler, a use case), each by its
   `layerNoDeps`, over a mock of each repository, `Layer.mock(<Name>Repository, { … })`, giving only
   the methods its flow may call (any other dies with `UnimplementedError`), and over the leaves a
-  case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its own test
-  layer, until a case passes a fake. It reaches no store and asserts the row or the `set` and
-  `where` a write was handed, never a read back. A use case's unit test checks the order of its
-  steps and the jobs it sends, not the rules.
+  case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its `layerTest`,
+  until a case passes a fake. It reaches no store and asserts the row or the `set` and `where` a
+  write was handed, never a read back. A use case's unit test checks the order of its steps and the
+  jobs it sends, not the rules.
 - **Purpose:** the behaviour runs over mocks of the stores, and a call the flow should not make
   dies in the test.
 
@@ -54,7 +54,7 @@ time: [test-support.md](test-support.md); writing one: [test-writing.md](test-wr
   repository's e2e or through the api, never a unit test
   ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
 - **Purpose:** a `layer`, which provides its own dependencies, ignores a double given from
-  outside, and `TransactionTest` takes nothing back.
+  outside, and `Transaction.layerTest` takes nothing back.
 
 ### e2e-proves-an-adapter-or-a-flow
 - **Subject:** an e2e test.

@@ -6,7 +6,8 @@ paths:
 
 # Naming: symbols
 
-Files: [naming.md](naming.md). Whether a name passes: [name-and-body.md](name-and-body.md).
+Files: [naming.md](naming.md). Jobs and events: [naming-messages.md](naming-messages.md). Whether
+a name passes: [name-and-body.md](name-and-body.md).
 
 ## Symbols
 
@@ -49,30 +50,19 @@ Files: [naming.md](naming.md). Whether a name passes: [name-and-body.md](name-an
 - `list`: a domain service's read by the user alone, with no `where`, of the set a user browses;
 - `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates.
 
-### job-names
-- **Subject:** a job's name.
-- **Requirement:** `<Verb><Object>` in the glossary's words for the work it asks of its worker
-  (`ShipOrder`), never after a method, its queue or one step of the work; its queue
-  (`ship-order`), its `<Job>Queue` and the handler that ends it (`shipOrder`) take that name.
-- **Purpose:** one name follows the work from its sender to its handler.
-
-### event-names
-- **Subject:** an event's name.
-- **Requirement:** `<Object><PastVerb>` for the fact its sender's commit made true
-  (`OrderShipped`), never after a listener or the work one does; its queue (`order-shipped`),
-  its `<Event>Queue` and its handler (`OrderShippedHandler.handle`) take that name, the
-  handler's id in its queue's `QueueWorker` named for its own work (`notifyCustomer`).
-- **Purpose:** the sender names a fact and never its listeners.
-
 ### constant-names
 - **Subject:** any other constant.
 - **Requirement:** `camelCase`, `as const` for literal objects and arrays; a `Layer` constant is
   `PascalCase`, `<Service><Variant>` for a service declared elsewhere.
 - **Purpose:** a `Layer` reads as the service it provides, a value as a value.
 
-### test-layer-names
+### test-layer-is-a-layer-test-static
 - **Subject:** a test-only layer.
-- **Requirement:** it ends in `Test`: a fake `<Service>Test`, a model's real services over fakes
-  `<Model>Test` (`layer<Model>Test(…)`). A stateful fake `<verb><Thing>()` returns
-  `{ <handle>, layer }`.
-- **Purpose:** the name tells a test's layer from one a process runs.
+- **Requirement:** a service's double is `static readonly layerTest` on its class, a function
+  `layerTest(…)` when it takes options, a second one `layerTest<Variant>`. A layer no one class
+  owns, a model's real services over doubles, is a constant `<Model>Test`
+  (`layer<Model>Test(…)`). A stateful fake `<verb><Thing>()` returns `{ <handle>, layer }`.
+- **Purpose:** the double sits with the service it stands in for, under the name the Effect team
+  gives a variant: "`layer` for the primary layer and descriptive suffixes for variants (e.g.
+  `layerTest`, `layerConfig`)" (`repos/effect/migration/services.md`); `20_layer-tests.ts` in
+  `repos/effect/ai-docs/src/09_testing/` shows one.

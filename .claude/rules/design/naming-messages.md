@@ -1,0 +1,24 @@
+---
+paths:
+  - "**/*.ts"
+  - "**/package.json"
+---
+
+# Naming: jobs and events
+
+Other symbols: [naming-symbols.md](naming-symbols.md).
+
+### job-names
+- **Subject:** a job's name.
+- **Requirement:** `<Verb><Object>` in the glossary's words for the work it asks of its worker
+  (`ShipOrder`), never after a method, its queue or one step of the work; its queue
+  (`ship-order`), its `<Job>Queue` and the handler that ends it (`shipOrder`) take that name.
+- **Purpose:** one name follows the work from its sender to its handler.
+
+### event-names
+- **Subject:** an event's name.
+- **Requirement:** `<Object><PastVerb>` for the fact its sender's commit made true
+  (`OrderShipped`), never after a listener or the work one does; its queue (`order-shipped`),
+  its `<Event>Queue` and its handler (`OrderShippedHandler.handle`) take that name, the
+  handler's id in its queue's `QueueWorker` named for its own work (`notifyCustomer`).
+- **Purpose:** the sender names a fact and never its listeners.

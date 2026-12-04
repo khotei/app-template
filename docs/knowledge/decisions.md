@@ -1945,8 +1945,10 @@ same kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-
 
 Every workspace keeps its unit tests in `__tests__/` and its e2e in `__e2e__/`, each kernel part
 as a package does. `application` has unit tests alone; its e2e, through the api, live in the
-test app `apps/e2e`. Test support lives with the part that uses it. The layout, the entries and
-what a test may import: [tooling.md › Tests](tooling.md#tests).
+test app `apps/e2e`. Test support lives with the part that uses it, save a service's own double,
+which is the `layerTest` static of its class
+([naming-symbols.md](../../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static)).
+The layout, the entries and what a test may import: [tooling.md › Tests](tooling.md#tests).
 
 - **Why:** the folder tells a unit test from an e2e and from source; a test sits beside what it
   checks: the behaviour runs over mocks of the stores, the real stores are tested in the kernel, the
@@ -1967,7 +1969,9 @@ what a test may import: [tooling.md › Tests](tooling.md#tests).
   label in the file name (`<name>.e2e-layer.ts`) beside the unit test support: the label is lost
   behind the `/testing` entry, which every unit test may import. The behaviour's suites on the
   per-test Postgres: `make test-unit` would need Docker. Memory repositories in place of the mocks:
-  a second store, kept in step with Postgres by hand.
+  a second store, kept in step with Postgres by hand. A service's double as a `<Service>Test`
+  constant in test support, the form before: the Effect team names a layer's variant by a suffix
+  on the class, `layerTest` (`repos/effect/migration/services.md`).
 - **Cost:** a use case's race or rollback runs through the api with both processes up, slower than a
   call of the use case. A unit test sees no store: a mock returns what its case gives, so a case
   passes on a row Postgres would refuse, and each rule the database enforces needs its own case on

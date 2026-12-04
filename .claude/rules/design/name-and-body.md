@@ -6,7 +6,8 @@ paths:
 # A name, its signature, its body and its doc say one thing
 
 A reader sees the call, not the body: name, parameters, result and doc are all they act on.
-[naming.md](naming.md) and [naming-symbols.md](naming-symbols.md) hold the words,
+[naming.md](naming.md), [naming-symbols.md](naming-symbols.md) and
+[naming-messages.md](naming-messages.md) hold the words,
 [composition.md](composition.md) one purpose per unit, [comments.md](comments.md) what stays as a
 comment, [rule-conflicts.md](rule-conflicts.md) what to do when two rules pull apart.
 
