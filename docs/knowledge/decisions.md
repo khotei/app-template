@@ -52,10 +52,10 @@ contract's key `Identity`, and it imports `user`, never the reverse.
   the `users` rows.
 - **Cost:** `chat` is the largest module. `user` has no `services/` until it has a write of its
   own, so `identity`'s `IdentityService` writes the `users` rows, and a user's records have
-  their one owner ([layering.md](../../.claude/rules/layering.md#ports-and-domain-services))
+  their one owner ([layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services))
   outside the user's module.
 - **Guarded by:** review; no tool sees a capability, nor `user` importing `identity`'s contract,
-  which forms no cycle of files ([modules.md](../../.claude/rules/modules.md)).
+  which forms no cycle of files ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **If reversed:** modules split by table, and a flow over one capability spans several; `user`
   folded back into `identity`, every reader of the user's id imports `identity` again.
 - **Revisit when:** files come back with a life outside a chat
@@ -76,8 +76,8 @@ module's services, a request's checks with the writes that commit together and t
 sent after them, sits in that module's `<Verb><Model>Service`, the transaction piped on those writes
 (`AskChatService`, [Composition: wrap or compose](#composition-wrap-or-compose), [The chat's jobs in
 their services](#the-chats-jobs-in-their-services),
-[layering.md](../../.claude/rules/layering.md#writes-and-sends-in-services-and-use-cases)), save
-`askChat`, the owner's use case inside the chat module: it reads the user's chat, hands it to
+[writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)), save
+`AskChatUseCase`, the owner's use case inside the chat module: it reads the user's chat, hands it to
 `AskChatService.ask`, which checks it, stores the message with its Run and sends the message's
 event, and then sends a new chat's `ChatInitialized`, so the fact about the chat leaves the service
 that stores the message, and the request, the ask and the chat's event read as one flow. The shape:
@@ -112,56 +112,69 @@ that stores the message, and the request, the ask and the chat's event read as o
   dies before sending is lost.
 - **Guarded by:** the rows of a module's layers in
   [architecture.md › Dependency rules](architecture.md#dependency-rules);
-  `.claude/rules/layering.md › Use cases` refuses a rule or a capability in a use case, and
-  `.claude/rules/modules.md` a reaction sent as a job and an ordered flow sent as events.
+  `.claude/rules/design/use-cases.md` refuses a rule or a capability in a use case, and
+  `.claude/rules/design/module-reactions.md` a reaction sent as a job and an ordered flow sent as
+  events.
 - **If reversed:** each reaction becomes a step of its sender's use case, run in the request, or a
   job its sender sends, and the sender names every listener.
 - **Revisit when:** a module must be extracted into its own process, or a flow must outlive the
   request it starts in for a reason other than slow work; or a listener cannot afford an event
   lost between its sender's commit and its send (an outbox then).
 
-### Use cases as functions
+### Use cases as services
 
-A use case is an `Effect.fn` that yields what it composes, its type inferred; which flow is one:
-[layering.md › Use cases](../../.claude/rules/layering.md#use-cases). A job's end over one method of
-a `<Verb><Model>Service` is no use case but the worker's handler of the job: [The chat's jobs in
-their services](#the-chats-jobs-in-their-services). A flow inside the module is that service's, so
-`AskChatService.retry` takes `{ id, userId }` and reads the user's chat itself, save the ask, whose
-chat `askChat` reads for `AskChatService.ask` ([Use cases above the
-modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
+A use case is a `Context.Service`, `<Verb><Object>UseCase`, with one method by default, its verb,
+and more when its logic is complex enough to split: its `make` yields the services, ports,
+`Transaction` and `<Event>Queue` it composes, its method requires nothing, and its layers are
+statics on the class; which flow is one: [use-cases.md](../../.claude/rules/design/use-cases.md). A
+job's end over one method of a `<Verb><Model>Service` is no use case but the worker's handler of the
+job: [The chat's jobs in their services](#the-chats-jobs-in-their-services). A flow inside the
+module is that service's, so `AskChatService.retry` takes `{ id, userId }` and reads the user's chat
+itself, save the ask, whose chat the ask's use case reads for `AskChatService.ask` ([Use cases above
+the modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
 handler's: the list of a chat's messages reads the user's chat (`ChatService.getOne`), then lists
-(`MessageService.getMany`). The process provides the services a handler or use case reads: the api
-in `ApiHttp`, after `HttpRouter.serve`, the worker in its layer. A job's sends are a service's:
-[Jobs as queue messages](#jobs-as-queue-messages).
+(`MessageService.getMany`). The process provides the layer of each use case its handlers call. A
+job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
 
-- **Why:** a `Context.Service` per use case wrote its method's type a second time, the endpoint's
-  errors among it, and closed its services in a layer that each handler group or route provided
-  again; only the worker's route test stood in for one. `HttpRouter.serve` makes a handler's
-  requirement per request the served layer's
-  (`repos/effect/packages/effect/src/http/HttpRouter.ts:1343-1373`), so a function a handler
-  calls finds its services there.
-- **Sources:** `repos/effect/packages/effect/HTTPAPI.md › Using Services Inside a
-  HttpApiEndpoint`; departs from `repos/effect/LLMS.md › Writing Effect services` ("Prefer using
-  services to encapsulate behaviour").
-- **Rejected:** the class with its `Shape` inferred from `make`: its layer and provide lists
-  stay. The services provided in each handler group: a handler's own requirement is a request's
-  (`repos/effect/packages/effect/src/http-api/HttpApiBuilder.ts:222-232`), which the group's
-  provide never reaches, so `tsc` refuses the process. A use case per endpoint that reads the
-  user's chat and then makes one call: a pass-through over one read, a unit of no purpose of its
-  own for each such endpoint. The list's owner as a `where` field of its query: a chat that is not
-  the user's, or none, would answer `200` with an empty list in place of `404 ChatNotFoundError`.
-- **Cost:** one endpoint, the list of a chat's messages, whose handler makes two calls, the chat's
-  read and the list. `retry` cannot be called with a `Chat` already read: a caller that holds one
-  passes its key and owner, and the service reads it again. A flow that reads a service its process
-  lacks fails `tsc` at the process's `main.ts` and its tests, not at the flow; a unit test merges
-  its doubles into the layer it provides (`Layer.provideMerge`), since the flow reads them itself;
-  the worker's route test mocks the leaves, not the handlers; a span is the function's name.
-- **Guarded by:** `tsc`: a service the process does not provide, an error the endpoint does not
-  list, a job's failure at `QueueConsumer.consume`; `.claude/rules/layering.md › Handlers` and
-  review, a handler composing more than the user's record's read and one call.
-- **If reversed:** each use case becomes a `Context.Service` whose layer provides
-  the services it composes, and each handler group and the worker's route provide those layers.
-- **Revisit when:** a use case needs a second implementation, a test double or state of its own.
+- **Why:** the Effect team structures behaviour as services, "modular, testable, and
+  maintainable", and a use case is behaviour a handler calls as it calls any service. As a
+  service its method requires nothing, so a handler's requirement is the use case alone, not
+  every service of its flow; what it composes is named once, in its `make`; and a test, a wrap
+  or a second implementation stands in for it by its tag.
+- **Sources:** `repos/effect/LLMS.md › Writing Effect services` ("Prefer using services to
+  encapsulate behaviour over other approaches"); the owner's decision of 2026-12-04 on the
+  Effect team's rules, in `docs/tickets/2026-12-04-1620_rules-traits/`.
+- **Rejected:** the function, an `Effect.fn` that yields what it composes with its type inferred,
+  the form this decision held before: it writes no `Shape` and no layer, as `HttpRouter.serve`
+  makes a handler's requirement per request the served layer's
+  (`repos/effect/packages/effect/src/http/HttpRouter.ts:1343-1373`), but every service of the
+  flow is then a requirement of each handler that calls it, and nothing stands in for the use
+  case itself. The class with its `Shape` inferred from `make`: its layer and provide lists
+  stay. The services provided in each handler group: a handler's own requirement is a
+  request's (`repos/effect/packages/effect/src/http-api/HttpApiBuilder.ts:222-232`), which the
+  group's provide never reaches, so `tsc` refuses the process. A use case per endpoint that reads
+  the user's chat and then makes one call: a pass-through over one read, a unit of no purpose of
+  its own for each such endpoint. The list's owner as a `where` field of its query: a chat that
+  is not the user's, or none, would answer `200` with an empty list in place of `404
+  ChatNotFoundError`.
+- **Cost:** a class, a key, a `Shape` and a layer per use case: its method's type is written in
+  the `Shape` as well as in its body, and the process provides
+  one more layer for each. One endpoint, the list of a chat's messages, whose handler makes two
+  calls, the chat's read and the list. `retry` cannot be called with a `Chat` already read: a
+  caller that holds one passes its key and owner, and the service reads it again. Its method fails
+  with its module's one error, so a handler settles the reasons its endpoint lists or its job ends
+  on and dies on the rest, where `tsc` refused an error the endpoint did not list: a reason a flow
+  starts to raise is a `500` in the api until the handler and the endpoint list it, and in the
+  worker a defect, so `QueueWorker` returns its record in `batchItemFailures` and SQS delivers it
+  again until the queue dead-letters it.
+- **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
+  `QueueWorker.make`; review, by `.claude/rules/design/handlers.md` and
+  `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
+  and one call, and a reason a flow raises that its handler or its endpoint leaves out.
+- **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
+  inferred, and the process provides the services each one reads.
+- **Revisit when:** every use case's `Shape` and layer repeat what its body says, while no test,
+  wrap or second implementation ever stands in for one.
 
 ### Module contracts
 
@@ -207,13 +220,13 @@ module.
   first, and that the index lists only names a reader takes is review's. A contract holds no
   file but its index, so an id lives in its model's `.util` file in `domain/`, as every other
   util does ([Utils apart from models](#utils-apart-from-models)).
-- **Guarded by:** the rows of a module's layers and of a contract in
-  [architecture.md › Dependency rules](architecture.md#dependency-rules), the domain's override
-  admitting of `application/` only a contract's entry (`@app-template/application/*/contract`),
-  its tests' a module's test support too, the contract's admitting of its module only `domain/`
-  files, never their index, a policy or a move group (`*-policy`, `*-move`), the entry, the
-  services or the infrastructure; `.claude/rules/modules.md` refuses a name past the contract, a
-  module importing one above it and a cycle through contracts.
+- **Guarded by:** the rows of a module's layers and of a contract in [architecture.md › Dependency
+  rules](architecture.md#dependency-rules), the domain's override admitting of `application/` only a
+  contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
+  the contract's admitting of its module only `domain/` files, never their index, a policy or a move
+  group (`*-policy`, `*-move`), the entry, the services or the infrastructure;
+  `.claude/rules/design/modules.md` refuses a name past the contract, `module-imports.md` beside it
+  a module importing one above it and a cycle through contracts.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its contract holds: grow the
@@ -240,18 +253,19 @@ the data layer's repository directly.
   data layer's repository already is the contract a service needs, and a port with an adapter
   over it would repeat its methods; the aliases keep the layer in every import line, so each
   layer's Biome override matches the others by glob (`#*/services/**`). A handler and a use case
-  call services, never a repository ([layering.md](../../.claude/rules/layering.md)), so each
+  call services, never a repository ([handlers.md](../../.claude/rules/design/handlers.md),
+  [use-cases.md](../../.claude/rules/design/use-cases.md)), so each
   record has one owner every caller goes through.
 - **Sources:** the guide's "Keep internal layering per module"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
-  `.claude/rules/layering.md`.
+  `.claude/rules/design/layering.md`.
 - **Rejected:** ports in `domain/` with adapters over the data layer: two layers with the same
   methods. An export per layer (`/chat/domain`): a caller must know the module's inside; only the
   contract has one, the part another module may take ([Module contracts](#module-contracts)). The same
   `#domain/*` aliases in every module: inside one workspace they would collide. The domain taking
   the data layer's schemas too: the tables would first declare a brand and a checked column for
   every id and constrained string, and own the domain's vocabulary, against
-  [.claude/rules/modules.md › A service rule or a model in the kernel](../../.claude/rules/modules.md#a-service-rule-or-a-model-in-the-kernel).
+  [.claude/rules/design/modules.md › A service rule or a model in the kernel](../../.claude/rules/design/modules.md#a-service-rule-or-a-model-in-the-kernel).
   A leaf package of shared values for the data layer and the domain: the values would leave
   the tables that check them, and the wire takes them through the domain's schemas.
   The domain taking the tables' values: the backend in every importer of a model. The queues'
@@ -280,7 +294,7 @@ the data layer's repository directly.
   each adding the chat's assistant's `.llm` file alone
   ([The chat's jobs in their services](#the-chats-jobs-in-their-services)): the rows of a
   module's layers in [architecture.md › Dependency rules](architecture.md#dependency-rules);
-  `.claude/rules/layering.md`, a repository or the data layer in an app's handler.
+  `.claude/rules/design/handlers.md`, a repository or the data layer in an app's handler.
 - **If reversed:** a port per repository comes back with an adapter each that only delegates; an
   export per layer brings back the subpaths and a ban per layer by path; a domain that imports
   the data layer's values drops its own copies, and its guard admits the values by name.
@@ -301,8 +315,8 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
 - **Sources:** departs from the guide's "Keep internal layering per module (API → domain →
   infrastructure)"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
-  `.claude/rules/composition.md › Minimal means inside each unit` (a copy per variant becomes one
-  unit over the varying value).
+  `.claude/rules/design/minimal.md` (a copy per variant becomes
+  one unit over the varying value).
 - **Rejected:** the id's schema spelled out per module: two copies of a format no module owns.
   The id format in `packages/db` beside the `id()` column, or in `kernel/data`: the domain and
   the contracts declare the schema, and neither may import those. A group in its module's
@@ -341,7 +355,8 @@ and an endpoint or a middleware lists the bare class; a wire shape is its model'
 (`<Model>.json`), which leaves out what the model keeps off the wire, with `.mapFields(…)` where the
 wire adds or swaps a field, named by an `identifier` so the snapshot holds it once; a field the wire
 adds is set by the api's mapper (`buildApiChat` sets `state` through `ChatState.build`), which a
-handler pipes on the model it returns (`Effect.fn(…)(body, Effect.map(buildApiChat))`). A field no
+handler pipes on the model it returns, in a lambda (`Effect.map((chat) => buildApiChat(chat))`,
+an argument of its `Effect.fn` after the body). A field no
 client may see is declared so once, in its model ([Models with variants](#models-with-variants)): a
 failed Run's `failure` is `Model.Sensitive`, so it stays in its row, off the wire of `ApiRun` and
 `ApiMessage`. The api's unit test writes `apps/api/openapi.json`; the web reads that file by path
@@ -382,7 +397,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `domain/`, but repeated one error's status at every listing (12 listings for 7 errors), each a
   place to forget it. A status on the class only for an error HTTP alone raises, at the listing
   for the rest: two forms for one fact. A constant per error with its status: a second name for
-  one class, the alias `.claude/rules/effect-style.md › Composition` refuses. A `pick`
+  one class, the alias `.claude/rules/effect/callbacks.md` refuses. A `pick`
   of the wire's fields: every field listed again. Each wire shape omitting by name what stays
   off (`<Model>.mapFields(Struct.omit([…]))`): every shape that nests the record repeats the
   omission, where the model's field now says it once. A client generated at build time:
@@ -532,7 +547,7 @@ called; no, two rules, each kept by its module.
   module, as the data layer's are meant to be.
 - **Cost:** a module may write another module's records past that module's rules (a user inserted
   without `recognise`), and no tool stops it.
-- **Guarded by:** `.claude/rules/modules.md` refuses a copied rule; nothing refuses a write.
+- **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule; nothing refuses a write.
 - **If reversed:** a Biome ban per entity subpath, or a review rule on writes, forces every write
   through its owner, and the flows that write two modules' records move into use cases.
 - **Revisit when:** a write past an owner's rule causes a bug, or a module is to be extracted.
@@ -545,28 +560,27 @@ other change is a new unit that wraps it (the same interface, adding one respons
 its calls for every holder) or composes it (a new name built from it, for the callers that need
 what it adds). A use case composes services, ports and model rules and holds only its flow.
 Minimal means less code inside each unit and no dead code, never fewer units. The rule:
-`.claude/rules/composition.md`.
+`.claude/rules/design/composition.md`, and `minimal.md` beside it.
 
 A model's records are served by domain services composed over each other, each named for what it
 adds; which services a model may have and over which: [layering.md › Ports and domain
-services](../../.claude/rules/layering.md#ports-and-domain-services). `<Model>Service` holds the
-plain records (a create, a read by key with its `*NotFoundError`, which carries that key alone,
-one error whichever key the read takes, a read of many, the writes that
-change records alone, a delete of many under the full `where` its caller passes), coding every row
-through the model, and `File<Model>Service`, composed over it, stores, serves and removes the bytes
-with the record, checking the rule a delete needs and passing its guard into the plain delete's
-`where`, and removes the bytes alone once a cascade took their rows, dying while one remains. A
-service sees only the services of its own model below it and reaches the records only through the
-plain one; another model's service stays a use case's, save in the last grouping of a module's
-logic before a handler or use case, a `<Verb><Model>Service` named for its verb, its main method
-that verb, which they share: the chat's services of its events
-([The chat's jobs in their services](#the-chats-jobs-in-their-services)). `AskChatService`, the
-api's, checks a request to the user's chat, which `askChat` reads for an ask and `retry` reads
-itself (an ask of a busy chat; a retry of a newest Run that is not failed, one in work included),
-stores what the events read, the user's message with its queued Run in one transaction, or a
-retry's new Run of the failed Run's message, and sends the reply's events after the commit; the
-worker's, one per event's work, `ReplyChatService` and `TitleChatService`, write other models'
-records of its module.
+services](../../.claude/rules/design/layering.md#ports-and-domain-services). `<Model>Service` holds
+the plain records (a create, a read by key with its `*NotFoundError`, which carries that key alone,
+one error whichever key the read takes, a read of many, the writes that change records alone, a
+delete of many under the full `where` its caller passes), coding every row through the model, and
+`File<Model>Service`, composed over it, stores, serves and removes the bytes with the record,
+checking the rule a delete needs and passing its guard into the plain delete's `where`, and removes
+the bytes alone once a cascade took their rows, dying while one remains. A service sees only the
+services of its own model below it and reaches the records only through the plain one; another
+model's service stays a use case's, save in the last grouping of a module's logic before a handler
+or use case, a `<Verb><Model>Service` named for its verb, its main method that verb, which they
+share: the chat's services of its events ([The chat's jobs in their
+services](#the-chats-jobs-in-their-services)). `AskChatService`, the api's, checks a request to the
+user's chat, which `AskChatUseCase` reads for an ask and `retry` reads itself (an ask of a busy
+chat; a retry of a newest Run that is not failed, one in work included), stores what the events
+read, the user's message with its queued Run in one transaction, or a retry's new Run of the failed
+Run's message, and sends the reply's events after the commit; the worker's, one per event's work,
+`ReplyChatService` and `TitleChatService`, write other models' records of its module.
 
 ```ts
 // the bytes' service reads through the plain one, checks the model's guard, passes it on, then
@@ -604,7 +618,7 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   the Decorator, also known as Wrapper; `repos/effect/LLMS.md`: "Build focused service layers,
   then compose them with `Layer.provide` and `Layer.provideMerge`", and its services'
   `layerNoDeps` with a `layer` over it (`repos/effect/ai-docs/src/01_effect/03_services/`);
-  `.claude/rules/layering.md › Ports and domain services`; the owner's call in the design audit,
+  `.claude/rules/design/layering.md › Ports and domain services`; the owner's call in the design audit,
   the request in `AskChatService`; the owner's split of the chat's jobs at the queue, the api's
   half and the worker's (2026-11-21).
 - **Rejected:** folding a unit into another for its line count or its single caller: neither says
@@ -630,7 +644,7 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   have one caller, the file service, and `delete` only forwards to the repository with its span:
   they stay as the records' one owner, which a test that counts callers would delete. A service
   composed over others carries them in its `layer`
-  ([effect-services.md › Layers](../../.claude/rules/effect-services.md#layers)), so a wrap or a
+  ([effect/layers.md](../../.claude/rules/effect/layers.md)), so a wrap or a
   double of a composed-over service given at a root beside the holder's `layer` does not reach
   the holder: it must go under the holder's `layerNoDeps`. A rule over the
   reads that one flow applies is piped there, and a flow that forgets the pipe skips it; a rule
@@ -640,16 +654,16 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   file, `ReplyChatService`, the worker's, and `TitleChatService`, the worker's too, the chat's
   assistant; each takes other models'
   services, by its file's name.
-- **Guarded by:** review, by `.claude/rules/composition.md`, which `make review-rules` prints for
-  every TypeScript diff, and by `layering.md`; `noImportCycles` refuses a unit below that imports
-  the one over it. Nothing refuses a fold, nor a service of another model, in a job's service or
-  any other. The three services' Biome overrides admit of `@app-template/packages/db`
-  only `Transaction`, as every service's does; of the infrastructure the ask service's
-  admits only the queue file, the reply and title services' only the assistant's `.llm` file;
-  the ask service's unit test pins each refusal before any write or job, and the api's e2e of an
-  ask whose Run Postgres refuses keeps no message. `tsc` refuses a root that leaves a service's
-  dependency unprovided; nothing refuses a wrap given at a root beside a holder's `layer`, which
-  keeps the unwrapped service it carries.
+- **Guarded by:** review, by `.claude/rules/design/composition.md`, which `make review-rules` prints
+  for every TypeScript diff, and by `layering.md`; `noImportCycles` refuses a unit below that
+  imports the one over it. Nothing refuses a fold, nor a service of another model, in a job's
+  service or any other. The three services' Biome overrides admit of `@app-template/packages/db`
+  only `Transaction`, as every service's does; of the infrastructure the ask service's admits only
+  the queue file, the reply and title services' only the assistant's `.llm` file; the ask service's
+  unit test pins each refusal before any write or job, and the api's e2e of an ask whose Run
+  Postgres refuses keeps no message. `tsc` refuses a root that leaves a service's dependency
+  unprovided; nothing refuses a wrap given at a root beside a holder's `layer`, which keeps the
+  unwrapped service it carries.
 - **If reversed:** a new purpose edits the unit nearest to it, and each unit's tests gain cases for
   purposes not its own; the file methods fold into one `<Model>Service`, and every holder of the
   records depends on the byte store. Services that leave their composed-over services open again
@@ -687,17 +701,17 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   ...run })` and `RunState.isActive({ status })` compile), and the model stays a model: its
   fields, variants and codecs. A group names the kind of a rule at its call, so a reader tells a
   check from a move by the class alone. `this` in a static is the class only when called on it:
-  passed as a value (`Effect.flatMap(RunPolicy.ensureRetryable)`), it is `undefined`.
-- **Sources:** `.claude/rules/layering.md › Ports and domain services`; the owner's review of the
-  members (2026-11-25): "models should stay model but could injected into methods. Because we
+  passed as a value (`const ensure = RunPolicy.ensureRetryable`), it is `undefined`.
+- **Sources:** `.claude/rules/design/domain-rules.md`; the owner's review of
+  the members (2026-11-25): "models should stay model but could injected into methods. Because we
   could have anywhere chat (any shape) and these methods could be applied as clean functions and
-  business rules"; and of the files (2026-11-25): "ChatGuard -> ensure, ChatStatus ->
-  buildStatus, RunMove -> move rules", named `ChatPolicy`, `RunPolicy`, `RunMove`, `ChatState`,
-  `RunState`, "i think there should be '-' not '.'", "a class with statics - yes" (translated from Russian);
-  for the data layer and the packages (issues #79 and #80, 2026-11-27): "we should have group
-  logic into classes with static methods and fields. Group it by meaning"; and the owner's
-  decision on this change's review (2026-11-27): a lone function too becomes a static of a small
-  class, so every call that is no service's reads `<Group>.<verb>`.
+  business rules"; and of the files (2026-11-25): "ChatGuard -> ensure, ChatStatus -> buildStatus,
+  RunMove -> move rules", named `ChatPolicy`, `RunPolicy`, `RunMove`, `ChatState`, `RunState`, "i
+  think there should be '-' not '.'", "a class with statics - yes" (translated from Russian); for
+  the data layer and the packages (issues #79 and #80, 2026-11-27): "we should have group logic into
+  classes with static methods and fields. Group it by meaning"; and the owner's decision on this
+  change's review (2026-11-27): a lone function too becomes a static of a small class, so every call
+  that is no service's reads `<Group>.<verb>`.
 - **Rejected:** the check written inline in the service's body: only a layer over fakes tests it,
   and the next service that needs it copies it. The rule's body moved into the class: it would
   apply to the class's instances alone, never to a variant or another shape. Members over the
@@ -709,16 +723,19 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   member. A group file with a suffix of its own (`.policy`): a new row of naming.md for what
   `<owner>-<what>.ts` names.
 - **Cost:** a class per kind, which Biome's `complexity/noStaticOnlyClass` refuses, so one
-  override turns it off for the domain, `packages/`, `kernel/` and a module's `.llm` files,
-  whose prompts are a class of statics, and a static-only class anywhere else stays refused; a
-  static declared after one that reads it at load is `undefined`, so a group orders its statics.
+  override turns it off for the domain, `packages/`, `kernel/`, `scripts/`, a module's
+  `.llm` files, whose prompts are a class of statics, and the worker's event handlers, an
+  `<Event>Handler` of one `handle` each, and a static-only class anywhere else
+  stays refused; a static declared after one that reads it at load is `undefined`, so a group
+  orders its statics.
   Each rule's signature names the fields it reads, a check that returns its record a type
   parameter, and a model with moves one exported `<Model>Fields` type; a combination keeps its
   name however few its callers ([Composition: wrap or compose](#composition-wrap-or-compose)).
-- **Guarded by:** review, by `layering.md` and `.claude/rules/models.md`; the groups' unit tests,
-  in `__tests__/domain/<group file>.test.ts`, calling the rules with plain structs, which
-  `make typecheck` refuses once a rule is typed over the class, and passing a static as a value
-  (`move: RunMove.start`); the model's test that two records of the same fields are equal.
+- **Guarded by:** review, by `.claude/rules/design/domain-rules.md` and
+  `.claude/rules/drizzle/model-rules.md`; the groups'
+  unit tests, in `__tests__/domain/<group file>.test.ts`, calling the rules with plain structs,
+  which `make typecheck` refuses once a rule is typed over the class, and passing a static as a
+  value (`move: RunMove.start`); the model's test that two records of the same fields are equal.
 - **If reversed:** the groups go and their statics become functions of the model's file, or
   members of the class; with the rules out of the domain, they move back into the services'
   bodies, and their tests need layers.
@@ -745,7 +762,7 @@ built-in call is not written; the built-in is called.
   most restricted importer, so a util there reaches every layer of its module.
 - **Sources:** the owner's review of PR #39 (2026-11-19), "Create new type of files *.util or
   *.lib where we well hold utils like this", and the owner's review of commit 62e5aea2e5 (util
-  files per model, not per value); `.claude/rules/composition.md`; `.claude/rules/effect.md`
+  files per model, not per value); `.claude/rules/design/composition.md`; `.claude/rules/effect/core.md`
   (write with effect's modules).
 - **Rejected:** `*.lib.ts`: "lib" is on Package's avoid list. Utils in `packages/` from the start:
   the domain's guard would admit a package for helpers one module calls. A `utils.ts` per module: a
@@ -758,7 +775,7 @@ built-in call is not written; the built-in is called.
   that util file. A util a second workspace needs moves into a package, and the domain's Biome
   override then admits that package by name, as it admits `@app-template/packages/schema` for
   `SchemaId.build`.
-- **Guarded by:** review, by `.claude/rules/naming.md › Files`; Biome's `noImportCycles` refuses
+- **Guarded by:** review, by `.claude/rules/design/naming.md › Files`; Biome's `noImportCycles` refuses
   a util that imports a model importing it back; nothing refuses a rule written in a util.
 - **If reversed:** the utils go back into the model files beside the rules they serve, and each
   aggregate's ids back into an `.id` file.
@@ -778,7 +795,10 @@ the issue's text its message. `makeUpdate` drops from its input the keys the upd
 renews, found by Effect's own marker, never by name: a field the select variant holds whose
 update field is `Overrideable`, typed with the `Override` brand (`updatedAt` of a Chat and a Run),
 one rule for the type and the run time, so the variant moves it to now whatever the caller passes,
-fields or a record as read, and keeps any other value the type accepts. A model holds no codec
+fields or a record as read, and keeps any other value the type accepts. Its `set` and `row` hold
+the input's fields and the renewed keys alone, so a write sends the columns it changes, and a
+column another writer changed between a service's read and its write keeps that writer's value
+([database.md › Guards](database.md#guards)). A model holds no codec
 static and imports no codec. The insert variant makes a new record's id (`Model.UuidV7Insert`)
 and both its times, the update variant moves `updatedAt`, a field written once by the insert is
 left out of the update variants, a field no client may see out of the json ones
@@ -834,8 +854,11 @@ message hold their Run as that select-only field.
   of 200000 Runs built under `it.live`), and nothing may rely on their being equal. `Model` and
   `VariantSchema` are `@stability unstable`, so an Effect release may change them
   (`repos/effect/MIGRATION.md › Unstable Module System`). A constructor default applies in the
-  update variant too: an update that leaves a defaulted field out writes the default over the
-  column, so an update passes every field it must keep. A model carries six variants and the app
+  update variant too, so `makeUpdate` makes the whole value and keeps of it the input's keys and
+  the renewed ones; generic over the model, its types name none of the variant's keys, so
+  `RowCodec` asserts the kept shape, the variant's fields optional and the renewed ones present.
+  A record as read still writes every column it holds, safe only under a `where` that holds the
+  field each rival write moves, as a Run's status. A model carries six variants and the app
   reads four of them (the class, `insert`, `update`, `json`). A service still names its model
   at each read and write and builds the record it returns from what the variant made. A class
   of statics alone trips Biome's `noStaticOnlyClass`, turned off for `packages/`
@@ -848,9 +871,10 @@ message hold their Run as that select-only field.
   and each write's row or set; the api's snapshot test and its two assertions that a failure
   stays off the wire; the `@ts-expect-error` pins of `RowCodec`'s and the chat services' tests,
   where a row of another shape, a field written once and a kept field of another type fail to
-  compile; review, by `.claude/rules/models.md`. Nothing mechanical refuses a
-  `new <Model>(…)` with an id or a time made by hand, nor an update that leaves a defaulted field
-  out.
+  compile; `RowCodec`'s test that a field the input leaves out stays off the row, though the
+  variant defaults it; review, by `.claude/rules/drizzle/row-codec.md`. Nothing mechanical refuses a
+  `new <Model>(…)` with an id or a time made by hand, nor a record as read passed to an update
+  under a `where` no rival write breaks.
 - **If reversed:** the models are `Schema.Class` again: a struct of each model's own fields
   returns for its writes, an id generator over `SecureRandom` for its ids and a `DateTime.now` in
   each service for its times, and each wire shape omits by name what no client may see.
@@ -939,18 +963,19 @@ then `done` (or `failed`), and a client polling it sees only `queued`, `generati
 - **Cost:** the start's read and write hold off an interrupt, so a shutdown waits for them. The
   start fails a dead worker's Run itself, a second place beside the tail that fails a Run. A Run
   settled or deleted under the reply makes the tail's write die, so an assistant's error on a Run
-  whose chat was deleted meanwhile ends the job as a defect, which the queue's consumer logs, not as
-  the handler's warning; a dead worker's Run settled between its read and its failure dies the same
-  way. `update` takes two Runs a caller could mismatch: a `to` made from another Run than `from`
-  writes that Run's status, failure and reply onto `from`'s row, and the Run it returns carries
-  `to`'s id; only the call's form (`runs.update(run, yield* RunMove.<move>(run, …))`), the line of
-  `.claude/rules/layering.md` and review hold it. `RunService.update`'s form departs from the other
-  services' `update(to, where)`. A where that fits both of `RunWhere`'s members compiles, and is
-  read under every field it holds. The api's `404` for a Run carries `where: { id }`, and its schema
-  lists the `userMessageId` key the api never sends. A refused send whose job SQS took after all,
-  once a worker settled the Run, responds with `500`. A later stage the user should see before
-  `generating` (reading a chat's files) adds its status back: one value of `runStatuses` and of
-  `RunStatus`, one row of the moves' table, one static of `RunMove`, and a regenerated `init`.
+  whose chat was deleted meanwhile ends the job as a defect, which the queue's `QueueWorker` logs,
+  not as the handler's warning; a dead worker's Run settled between its read and its failure dies
+  the same way. `update` takes two Runs a caller could mismatch: a `to` made from another Run than
+  `from` writes that Run's status, failure and reply onto `from`'s row, and the Run it returns
+  carries `to`'s id; only the call's form (`runs.update(run, yield* RunMove.<move>(run, …))`), the
+  block of `.claude/rules/design/domain-rules.md` and review hold it. `RunService.update`'s form departs
+  from the other services' `update(to, where)`. A where that fits both of `RunWhere`'s members
+  compiles, and is read under every field it holds. The api's `404` for a Run carries
+  `where: { id }`, and its schema lists the `userMessageId` key the api never sends. A refused send
+  whose job SQS took after all, once a worker settled the Run, responds with `500`. A later stage
+  the user should see before `generating` (reading a chat's files) adds its status back: one value
+  of `runStatuses` and of `RunStatus`, one row of the moves' table, one static of `RunMove`, and a
+  regenerated `init`.
 - **Guarded by:** `RunService`'s unit test: `update` writes each move's Run under the id and the
   status of the Run it moved from, an update of a Run moved since dies on the write's guard,
   `getOne` that finds no Run fails `RunNotFoundError` with the read's key alone, by `id` or by
@@ -960,8 +985,7 @@ then `done` (or `failed`), and a client polling it sees only `queued`, `generati
   still starts the Run and then fails it, a reply that dies after its Run was failed elsewhere and
   retried fails no Run, a delivery losing the start to a rival fails none; `AskChatService`'s, a
   refused send that fails the Run it stored by its id, reading no Run, and one whose Run a worker
-  settled that dies on the guard; review, by `.claude/rules/layering.md › Ports and domain
-  services`.
+  settled that dies on the guard; review, by `.claude/rules/design/domain-rules.md`.
 - **If reversed:** `RunService.move(run, transition)` returns over `update(to, where)`, the
   callers passing the transition, a lambda where it takes an argument; with the moves out of the
   callers, `MoveRunService` returns over `RunService`, holding the guard, the job's start and
@@ -977,8 +1001,8 @@ One kernel workspace, `@app-template/kernel`, with one entry per part
 and the boundary's configured clients and no service rule; `packages/*` is configurable and knows
 no app.
 
-- **Why:** the AWS inventory, the pinned images and the clients' wiring are one kind of code: this
-  app's tools and data. One workspace keeps one manifest and one project.
+- **Why:** the AWS inventory and the clients' wiring are one kind of code: this app's tools and
+  data. One workspace keeps one manifest and one project.
 - **Sources:** the guide's "Keep the kernel tiny" and "shared 'domain' utilities are treated as a
   smell"
   ([integration-of-bounded-contexts](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/),
@@ -986,16 +1010,27 @@ no app.
 - **Rejected:** a package per kernel part: a manifest per part for one app's tools. The AWS
   inventory, its naming rule with the dead-letter suffix, and the provisioner in `packages/aws`:
   a name and its suffix are this app's (`kernel/CLAUDE.md`), so they sit in `kernel/aws`
-  (`ResourceName`), imported by the apps and by `deployment/`; `packages/aws` holds the
+  (`ResourceName`), imported by the apps and by `runtime/`; `packages/aws` holds the
   inventory's types and the SQS and S3 clients as its sub-entries `queue` and `s3`.
 - **Cost:** one manifest declares every client's dependency, so the linker no longer stops a
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
   only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
-- **Guarded by:** the kernel's, `packages/*`'s and `deployment`'s rows of
+  `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
+  `layer.ts`), a module's entry, whose services it provides from Alchemy's
+  bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
+  and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
+  effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
+  config; the database's client it builds itself, from the settings (`runtime/clients/`), so no
+  kernel part builds a `PgClient`. The plugin admits those entries alone, never an app's or a
+  module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
+  never import `runtime`. Rejected: a module's services re-exported by an app's entry for
+  `runtime`, so it would import no module: the app's entry would carry names the app itself never
+  uses.
+- **Guarded by:** the kernel's, `packages/*`'s and `runtime`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
-  leaves to review held by `.claude/rules/modules.md`, which also refuses a service rule or a
-  model in the kernel.
+  leaves to review held by `.claude/rules/design/module-imports.md`; `modules.md` beside it refuses
+  a service rule or a model in the kernel.
 - **If reversed:** split into packages, the kernel's parts gain a manifest and a project each;
   with service rules in it, the kernel becomes the shared domain the guide calls a smell.
 - **Revisit when:** a kernel part grows dependencies most modules must not reach; `/data` is the
@@ -1032,11 +1067,11 @@ fake, and the suite builds its layer over a recording client.
   goes with it, so every caller names the same outcome and no module restates it. One error, not
   one per way the answer ended: no code branches on which, so a refusal reads from the cause's
   text (`finish reason content-filter`), as every other end does. The
-  kernel configures the client as it does Postgres (`PgClientFromConfig`), and the assistant,
+  kernel configures the client from its settings, and the assistant,
   which holds Anthropic's request settings anyway, builds its models where it uses them; the
   client stays a leaf the worker provides once.
-- **Sources:** `docs/knowledge/ai.md`; `.claude/rules/effect-services.md` (a service's layers
-  are statics, the client a leaf left open); `.claude/rules/name-and-body.md` (5: a unit
+- **Sources:** `docs/knowledge/ai.md`; `.claude/rules/effect/layers.md` (a service's layers
+  are statics, the client a leaf left open); `.claude/rules/design/name-and-body.md` (5: a unit
   below functional cohesion names its kind); the roadmap's `bedrock-provider`.
 - **Rejected:** an assistant per output (a reply's and a title's service, each with its fake):
   each caller then saw only its method, but how the chat speaks to the model was spread over two
@@ -1057,7 +1092,7 @@ fake, and the suite builds its layer over a recording client.
   assistant from another's, so nothing but review keeps the title service off `reply`. The
   worker's handlers match the assistant's error by its tag (`'LlmError'`) and import
   nothing of `kernel/llm`. The `application/use-cases/**` override, the layer's guard, covers
-  `askChat`; it admits `@app-template/kernel/llm/model`, for names matching
+  `AskChatUseCase`; it admits `@app-template/kernel/llm/model`, for names matching
   `Llm…Error` only, so a use case may name a kernel error; the domain's admits none. A use case
   that names one imports a class whose file names the provider's package, so loading it loads
   `@effect/ai-anthropic`; a second provider adds a `layer<Variant>` to the assistant, not a
@@ -1101,7 +1136,7 @@ its clients from the context. The tables stay in `public` with their foreign key
   carved out of the data layer.
 - **Guarded by:** the `kernel/data` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules);
-  `.claude/rules/modules.md` refuses a model or a service rule there; the repositories' e2e.
+  `.claude/rules/design/modules.md` refuses a model or a service rule there; the repositories' e2e.
 - **If reversed:** a schema and a Drizzle per module, one migration; every join and foreign key
   across modules becomes a read through the owner.
 - **Revisit when:** a module is to be extracted, or two modules' data stop being read together.
@@ -1123,7 +1158,7 @@ form of a model brings back a mapper that lays the model's schemas over that sto
   entity by the file; tables that import only tables leave the entities free to nest one another
   without an import cycle. A stored field is declared in the table and the model, which the wire
   takes as it is, with no third list in a mapper.
-- **Sources:** the ticket's naming survey; `.claude/rules/naming.md`.
+- **Sources:** the ticket's naming survey; `.claude/rules/design/naming.md`.
 - **Rejected:** a flat entity beside a second one with its Run: a second name for the one
   shape every read returns. The service composing a chat from two repositories: two queries and a
   grouping where one relational read serves. A mapper that lays the model's schemas over the
@@ -1134,9 +1169,9 @@ form of a model brings back a mapper that lays the model's schemas over that sto
   a value (`null`, a `Date`), and a column the model lacks is dropped by a read. A service names
   its model at each read and write (`RowCodec.decodeOne(<Model>)`), and a read of another shape
   adds a static to `RowCodec`, for every model.
-- **Guarded by:** `.claude/rules/naming.md`; the `kernel/data/**` override keeps models out; the
-  repository's `insert`, which takes the table's full row, so a column the model lacks or a model
-  field its row cannot take fails typecheck at the service's insert.
+- **Guarded by:** `.claude/rules/design/naming.md`; the `kernel/data/**` override keeps models out;
+  the repository's `insert`, which takes the table's full row, so a column the model lacks or a
+  model field its row cannot take fails typecheck at the service's insert.
 - **If reversed:** a rename, and the tables back into the entity files, where nesting reads
   bring the import cycle back; each mapper lays the model's schemas over its columns again, and
   every call of a model's codec moves to its mapper, each named by `tsc` at its insert or read.
@@ -1185,8 +1220,7 @@ that misses the row it names dies, so the loser of a race writes nothing and rol
 - **Why:** the checks run as pure functions over a plain read, before every write; a lock would
   tie the check to the transaction and hold rows while other work runs.
 - **Sources:** [database.md › Guards](database.md#guards);
-  [layering.md › Writes and sends, in services and use
-  cases](../../.claude/rules/layering.md#writes-and-sends-in-services-and-use-cases).
+  [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md).
 - **Rejected:** a `FOR UPDATE` read before the check: the loser would wait and then get its
   domain error, but the read would carry an option that changes its contract.
 - **Cost:** a loser that read before the winner committed dies with a `500`, not a typed refusal; a
@@ -1225,7 +1259,7 @@ each, are a method each, which the service or use case holding them commits in o
   refused credential (`apps/e2e/api/identity.e2e.ts`), which keeps no user; the cases of
   `Transaction` that nest a `run` in a `run`; the services' Biome override, which admits of
   `@app-template/packages/db` only `Transaction`
-  ([A module's layers](#a-modules-layers)); `.claude/rules/repositories.md`, in review, a
+  ([A module's layers](#a-modules-layers)); `.claude/rules/drizzle/repositories.md`, in review, a
   repository that opens a transaction.
 - **If reversed:** a repository opens a transaction for the rows it writes together, and a
   service holding it can neither add a write to them nor see from its own code what commits.
@@ -1246,7 +1280,7 @@ the SQL: `Where.encode`, in the data layer, then `DbFilter.encode`, in `packages
 - **Why:** the least code of ours: Drizzle types and renders the filter, and a service's caller
   speaks the model's values.
 - **Sources:** [database.md › Repositories](database.md#repositories);
-  `.claude/rules/repositories.md › A where's two forms`.
+  `.claude/rules/drizzle/where.md`.
 - **Rejected:** an encoder of our own that builds every where's SQL itself, in place of
   Drizzle's filter object (PR #58, closed). A pick of a where's fields in
   every method: a where is written as a literal of its type's fields, which the compiler checks.
@@ -1301,7 +1335,7 @@ alone returns newest first.
 A chat has no state column: `ChatState.build` derives the chat's state from its newest Run,
 which every read of a chat nests, and the wire carries it as the chat's `state`; a Run keeps its
 stored `status`. Any other value another table implies is a column the
-transactions that change it move (`.claude/rules/repositories.md › What is stored`).
+transactions that change it move (`.claude/rules/drizzle/entities.md › What is stored`).
 
 - **Why:** the Run's status holds the state already; a column would be its second copy, written by each
   of the Run's moves (its creation, a retry, `generating`, `done`, `failed`) in that
@@ -1320,7 +1354,7 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 - **Cost:** a query over chats by state joins each chat's newest Run, and a read that needs the
   state has to nest that Run. The rename changed the wire: a client that read a chat's `status`
   reads `state`.
-- **Guarded by:** review, by `.claude/rules/repositories.md`; nothing mechanical.
+- **Guarded by:** review, by `.claude/rules/drizzle/entities.md`; nothing mechanical.
 - **If reversed:** a migration adds the column, each Run move writes it in its transaction, and
   `ChatState.build` moves from the reads to the writes.
 - **Revisit when:** a read lists or filters chats by state, or reads a chat's state without its
@@ -1329,21 +1363,66 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 ### Clients from the context
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
-needs `S3Bucket`; `kernel/postgres` (`PgClientFromConfig`, the migrate entry) and `kernel/aws`
-(`S3BucketFromConfig`) build them from config; the processes provide those their repositories
-need (none provides `S3Bucket` while no module stores files), the data's e2e `DbTest` and
-`AwsTest`.
+needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's `layer` what
+it is built over, each leaving the clients open
+([effect/layers.md](../../.claude/rules/effect/layers.md)); the
+top level builds them from the settings, a process's entry in `runtime/host/`
+(`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/functions/`
+(`PgClientPerInvocation`, on the URL the same settings make), and provides those its repositories
+need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
+process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
+its calls need
+(`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
+it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). The
+api's event queues are a leaf too, built two ways: a process and the e2e send over the SQS client
+to the URL a setting holds (`ApiQueues`), the api's Lambda over Alchemy's `SendMessage` binding to
+each queue, yielded in its init (`layerEventQueueFromBinding`), which grants the send and passes
+the URL itself, so no setting, stack bind or stand-in exists for it. At the
+deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
+Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
+Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
+invocation's first statement and closes it when the invocation settles (`PgClientPerInvocation`,
+Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
+(`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen Lambda holds no socket
+and the database can pause, and a connection waits up to 45 s for one that wakes; the pool's
+layer is given the secret's user itself, so no init can build a pool without it. The e2e provides
+a test's leaves
+on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
+of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
-- **Rejected:** `PgClientFromConfig` and the migrate entry in `kernel/data`: the centre would read
-  the boundary's configuration.
-- **Cost:** each process's `layer.ts` names every client; a missing one is a type error in the
-  layer's requirements.
+- **Rejected:** the database's client built in `kernel/data`, or in a kernel part of its own: the
+  centre would read the boundary's configuration, and the kernel would name a store's client
+  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes). One
+  pool per environment of the api's Lambda, kept across its invocations, as Drizzle's serverless
+  guide declares a connection outside the handler to reuse it
+  ([perf-serverless](https://orm.drizzle.team/docs/perf-serverless)): an init would hold a
+  connection, which Alchemy forbids, an environment's finalizers running at best in a 500 ms
+  window at its shutdown (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), a frozen
+  environment its socket, and a live one kept the database from pausing (the owner, 2026-12-04);
+  what the guide saves is the connection of the Cost below.
+- **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
+  a type error in the init's requirements, an event's queue too, as `EventQueue` types each
+  queue's class by its key, so the queues of events with the same fields stay apart, and each
+  root names each queue it gives. The database's client is built three
+  ways: a pool for a process's life, one per invocation in a Lambda, a test's leaves on floci for
+  the e2e.
+  Every invocation pays a connection: a pool opened, its first statement and its close took 28
+  to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection took
+  1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not measured
+  from a Lambda to Aurora). The e2e's database client connects by the URL its setup builds
+  (`PgClientTest`), so it runs neither `databaseConfig` nor `PgClientFromConfig`: it proves
+  the repositories, and a wrong variable name or TLS mode in the settings shows under `make dev`
+  or a deploy alone. No process runs a Lambda's pool layer: one that drops its
+  `DatabaseUserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
+  A variable's name is written twice, where the stack binds it and where the
+  settings read it, and a mismatch fails the Lambda's init on a deploy alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
-  requirements in `tsc -b`.
+  requirements in `tsc -b`; `EventQueue`'s case that two queues whose services have the same
+  shape stay apart at compile time.
 - **If reversed:** the data layer builds its clients from `/config`, and every test of it needs
   the configuration of a real store.
 - **Revisit when:** a store's client needs data-layer knowledge to be built.
@@ -1354,7 +1433,9 @@ Files are `FileEntity` and `FileRepository` in the data layer, over the `S3Bucke
 context. A file is one entity read from its object's metadata, with its signed URL as a field;
 only `download` reads the bytes, returning `DownloadedFileEntity`, the entity with them. The data
 layer declares the key; `kernel/aws/resources` declares the bucket's name and lifecycle, which
-`deployment` reads.
+`runtime` reads. On the stack the bucket's and the queues' names are Alchemy's physical names
+per stage, which the bindings deliver: a name is no longer known from the stage alone, and
+`ResourceName.build(stage, name)` names only the e2e's resources.
 
 - **Why:** a caller reads and writes through one kind of repository, whichever store holds the
   data; the objects stay in their bucket under their keys.
@@ -1366,8 +1447,9 @@ layer declares the key; `kernel/aws/resources` declares the bucket's name and li
 - **Cost:** one interface over a store that joins no transaction: the bytes are stored before the
   row that binds them and deleted once the rows are gone. Every read signs a URL, which sends no
   request.
-- **Guarded by:** the repository's doc comment and `.claude/rules/layering.md` (the order); the
-  file repository's e2e; the `deployment` row of
+- **Guarded by:** the repository's doc comment and `.claude/rules/design/writes-and-sends.md` (the
+  order); the
+  file repository's e2e; the `runtime` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules).
 - **If reversed:** the port goes back into `chat`'s `domain/` with its adapter in
   `infrastructure/`, and a second module needing files imports chat.
@@ -1380,11 +1462,11 @@ The app holds no attachments: a message is its text alone. Removed in every ring
 errors and two services, the reply's file parts, `Chat.attachments` and `Message.attachments`, and
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
-and `FileObject` in `kernel/data/file`, its `FileRepositoryTest` fake; the kernel's AWS clients
-with `S3BucketFromConfig`; the bucket in `kernel/aws/resources`, its provisioning in
-`deployment/aws/storage.ts` and MiniStack; `packages/aws` with its `s3`. The bucket keeps its
-name `attachments` and the key prefix `attachments/`, so a redesign starts from a store that works
-without renaming provisioned resources. No app wires the files today.
+and `FileObject` in `kernel/data/file`; the bucket in
+`kernel/aws/resources`, its declaration in `runtime/resources/s3.resource.ts`; `packages/aws`
+with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
+redesign starts from a store that works without renaming provisioned resources. No app wires the
+files today.
 
 - **Why:** the owner's call on the design audit of 2026-11-19: the attachments' design (a library,
   copies per ask, bytes by source) is to be rethought, and code kept for a design that changes
@@ -1397,7 +1479,7 @@ without renaming provisioned resources. No app wires the files today.
   file core too: a redesign would rebuild the S3 streaming, signing and provisioning that already
   work. Renaming the bucket and the prefix now: a provisioned resource renamed for a feature not
   yet designed.
-- **Cost:** a local database rebuilds by `make reset && make up` for the regenerated `init`; the
+- **Cost:** a local database rebuilds by `make reset && make dev` for the regenerated `init`; the
   bucket's name and key prefix still say "attachments" with no attachment behind them.
 - **Guarded by:** review; `make migration-check` holds the schema to the tables.
 - **If reversed:** the commits that removed them revert in order, and the `init` migration is
@@ -1409,41 +1491,43 @@ without renaming provisioned resources. No app wires the files today.
 A job is a queue message, and no table holds it: the work it hands over keeps its own record, the
 Run, which the worker reads to handle it once, to settle a Run whose worker died and to write a
 failure. An event is a queue message too, and each listener's work keeps its own record (the chat's
-title). `QueueSender.send` encodes the job by its definition; the `<Verb><Model>Service` that writes
-its record sends it after its commit, so every delivery finds its record. Each job goes through its
-`send<Job>`, a method of its module's `<Model>Queue` in its module's infrastructure, in the file of
-its queue's definition, which takes `QueueSender` in its `make`, only sends the job and logs a send
-SQS refuses. A job hands its worker one piece of work, as a command message does in messaging, and
-is named as one: `<Verb><Object>` in the glossary's words for the work it hands over, never after a
-method, its queue or one step of the work; its queue, its `send<Job>` and the worker's handler that
-ends it take its name. An event states a fact its sender's commit made true, as an event message
-does in messaging, for a list of listeners, none required: named `<Object><PastVerb>`, its queue and
-its `send<Event>` take its name, and each listener is named for its own work. Unheard, does the
-system break, and does the sender settle a refused send? Yes to either makes it a job, save the
-reply's two events below, which the owner made events. The chat's queue messages are three events,
-each `{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, on `user-message-created`,
-sent by `ChatQueue.sendUserMessageCreated` for each user message an ask stores, and
-`MessageRetried`, on `message-retried`, sent by `ChatQueue.sendMessageRetried` for a retry, both
-heard by `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`, sent by
-`ChatQueue.sendChatInitialized`, from `askChat`, when a chat gets its first user message and heard
-by `ChatHandler.titleChat`. The reply reads the user's message with its chat and user and starts its
-active Run, read by all three, so an event naming another chat's or user's ids finds none; the
-unique index on a chat's active Run keeps it to one; what an event that names no one Run costs: [A
-Run's job on interrupt and on two deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The
-title reads the first message `ChatInitialized` names. The reply's two sends return their
-`QueueError`, and `AskChatService`, the api's half, sends `UserMessageCreated` from `ask` and
-`MessageRetried` from `retry` after their commit and fails the Run through `RunService.update` and
-the Run's `fail`, with the error's full text as its failure; the request responds with `202` and
-that failed Run, an ask's inside its message; what a client's abort leaves: [A Run's job on
-interrupt and on two deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries).
-`ChatInitialized`'s send only logs its refusal, as its sender settles nothing. Which services a Run
-has and over which: [layering.md › Ports and domain
-services](../../.claude/rules/layering.md#ports-and-domain-services); who does the work of each job
-and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The worker's
-route lists a queue's handlers, and `QueueConsumer.consume` runs each on every message of it, all
-of one message concurrently, each under its own exit: one that dies is logged
-(`queue message failed`) and leaves the others running, and every record the worker saw to its
-end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
+title). Its `<Name>Queue` encodes it by its queue's definition; the `<Verb><Model>Service` that
+writes its record sends it after its commit, so every delivery finds its record. Each goes through
+the `send` of its `<Name>Queue`, an `EventQueue` in its module's infrastructure, in a file of its
+own with its `Schema` class, which only sends it and logs a send SQS refuses. A job hands its worker
+one piece of work, as a command message does in messaging, and is named as one: `<Verb><Object>` in
+the glossary's words for the work it hands over, never after a method, its queue or one step of the
+work; its queue, its `<Job>Queue` and the worker's handler that ends it take its name. An event
+states a fact its sender's commit made true, as an event message does in messaging, for a list of
+listeners, none required: named `<Object><PastVerb>`, its queue and its `<Event>Queue` take its
+name, and each listener is named for its own work. Unheard, does the system break, and does the
+sender settle a refused send? Yes to either makes it a job, save the reply's two events below, which
+the owner made events. The chat's queue messages are three events, each
+`{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, on `user-message-created`, sent on
+`UserMessageCreatedQueue` for each user message an ask stores, and `MessageRetried`, on
+`message-retried`, sent on `MessageRetriedQueue` for a retry, heard by their handlers, which both
+call `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`, sent on
+`ChatInitializedQueue` from `AskChatUseCase`, when a chat gets its first user message and heard by
+`ChatInitializedHandler.handle`. The reply reads the user's message with its chat and user and
+starts its active Run, read by all three, so an event naming another chat's or user's ids finds
+none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
+costs: [A Run's job on interrupt and on two
+deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
+`ChatInitialized` names. The reply's two sends return their `QueueError`, and `AskChatService`, the
+api's half, sends `UserMessageCreated` from `ask` and `MessageRetried` from `retry` after their
+commit and fails the Run through `RunService.update` and the Run's `fail`, with the error's full
+text as its failure; the request responds with `202` and that failed Run, an ask's inside its
+message; what a client's abort leaves: [A Run's job on interrupt and on two
+deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `AskChatUseCase` ignores `ChatInitialized`'s
+refused send, which the send logs, as it settles nothing. Which services a Run has and over which:
+[layering.md › Ports and domain
+services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
+each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
+worker's `QueueWorker` lists a queue's handlers by id and runs each on every message of it, all of
+one message concurrently, each to its end: one that fails or dies is logged once
+(`queue message failed`, under its `handler` id) and leaves the others running, and its record is
+reported in `batchItemFailures`, as is a body that does not decode; every other record is
+acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
   second status for one piece of work. The send after the commit needs no relay and no sweep, and
@@ -1455,18 +1539,17 @@ end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#que
   its two methods share, which lives once there
   ([Composition: wrap or compose](#composition-wrap-or-compose)), as a use case never calls
   another. A port for the sends would add a declaration in the domain and an adapter in front of
-  their one implementation. The sends
-  are a service's methods, not functions with `QueueSender` in their requirements, so a caller
-  takes `ChatQueue` in its `make` and no method carries a service in its `R`. A command's name
+  their one implementation. A send is an `<Event>Queue`'s method, not a function with the queue in
+  its requirements, so a caller takes the queue in its `make` and no method carries a service in
+  its `R`. A command's name
   belongs to its receiver's vocabulary of the work (NServiceBus: "verb-noun sequence,
   following the tell style"), here the glossary's, so a job and the service method
   that runs it share a verb because both take the glossary's word, not because one copies the
   other; the class never rides on the wire (the body is its fields, the queue routes it), so its
   name costs no deployed state. A handler's defect is a bug, which recurs on each delivery, or a
-  passing store error, as every repository dies on one (`DbQuery.orDie`); returning its record
-  would run every other handler of the queue again and dead-letter a bug's record after the same
-  failure three times, so it is acknowledged, and a retry a handler's work needs runs inside the
-  handler. A
+  passing store error, as every repository dies on one (`DbQuery.orDie`); its record returns to the
+  queue, so a passing error is retried after the visibility timeout and a bug's record is kept in
+  the dead-letter queue after three deliveries, instead of lost. A
   handler that ends alone lets two modules handle one message each its own way.
 - **Sources:** reply-run's review of what each reader of `jobs` used it for, in [the reply-run
   lab](../tickets/2026-11-09-1206_reply-run/lab.md) (L2); the design audit's research on naming a
@@ -1478,9 +1561,9 @@ end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#que
   `MessageRetried` and a new chat's first message `ChatInitialized`, named so knowing that
   "initialized" needs its definition, and that the sender of the reply's two still fails the Run on
   a refused send (2026-11-27); the owner's call that the reply's message carries its chat and user,
-  by which the reply reads its Run, as the title's does (2026-11-27); the owner's call that a record
-  whose handler died stays acknowledged: "let's leave it for later. Maybe for this we could retry in
-  effect style without sqs retry." (2026-11-27).
+  by which the reply reads its Run, as the title's does (2026-11-27); the owner's call that an
+  acknowledged failed record is a loss of stored data, never deferred, so a failed record returns
+  in `batchItemFailures`, as Alchemy's SQS guide shows (2026-12-03, the alchemy-move lab, L8).
 - **Rejected:** a table of jobs in the data layer, a row per job beside its work's record: a second
   status for one piece of work, written in the same transaction. The send last inside the
   transaction: SQS may deliver it before the commit shows the record, and the worker skips it as a
@@ -1488,8 +1571,8 @@ end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#que
   by time, and a Run that reads queued while it is lost. A callback into the send that settles its
   refusal: infrastructure would decide the refusal's outcome and depend on the Run. The settlement
   as a `RunService` method: the Run's records would know the queue. Each send a function that reads
-  `QueueSender` itself: its caller took the sender in its `make` only to provide it to each call. A
-  function beside the use cases that both call: a use case calling another. A port the service
+  its queue's sender itself: its caller took the sender in its `make` only to provide it to each
+  call. A function beside the use cases that both call: a use case calling another. A port the service
   calls, adapted in infrastructure: a declaration in the domain and an adapter in front of one
   implementation. The settlement copied into each use case that sends the reply: one step in two
   places, where a fix must land in both. A sweep resending unsent work: a schedule and a route of
@@ -1510,30 +1593,29 @@ end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#que
   the log of a body that fails to decode, and tie the ask's length limit to SQS's message size.
   The title listening to every user message's event: the new chat's rule would move to the worker or
   ride as a flag. The title's job `TitleChat`: the sender would name the work its fact starts. A
-  record whose handler died returned in `batchItemFailures`: SQS's retry of every death, a bug's as
-  a passing store error's, which runs every handler of the queue again and fills the dead-letter
-  queue with what no one reads; the owner left a retry inside the process for later.
+  record whose handler died acknowledged, a retry left to the handler: a bug's or a store error's
+  record lost with no trace but the log.
 - **Cost:** a process that dies between the commit and the send leaves the Run queued and its chat
   busy ([roadmap.md › Later](roadmap.md#later)). `UserMessageCreated` and `MessageRetried` are
   events whose sender depends on their being heard: it fails the Run on a refused send, and with no
   listener the Run stays queued, which this decision's own test calls a job; a listener added to
   either hears every user message or retry, beside the reply. A refused send responds with `202`, so
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
-  its module's queue file, so the ask service's guard admits that one file of infrastructure, whose
-  `ChatQueue` it takes in its `make`; the sends cost one more service and its layer,
-  `ChatQueue.layer`, which `AskChatService.layer` provides; a send inside its transaction would send
-  before the commit, which no check refuses: the rule in `.claude/rules/layering.md` and review hold
-  it. A queue's name changes only as a new queue, as SQS renames none: each stack's next `make up`
-  replaces it, and what the old one held is lost. A handler's defect leaves its work as the
-  handler's tail left it, seen only in the log, and no redrive brings its record back; the
-  dead-letter queue fills only from a process that died under a record. Every repository dies on a
-  store error, so while the store is unavailable a reply's handler can neither run nor write the
-  Run's failure: its record is acknowledged and the Run stays active, its chat refusing every ask,
-  until the Run is repaired by hand.
-- **Guarded by:** the `QueueSender` e2e; `QueueConsumer.consume`'s unit tests; the unit tests of the
-  sends, of `AskChatService` and of the create flow; the ask service's Biome override, which
-  admits of its infrastructure only
-  `#*/infrastructure/*.queue` and nothing of `@app-template/packages/aws/queue`; the
+  its events' queue files, so the ask service's guard admits those files of infrastructure, whose
+  `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
+  (`ApiQueues` in `apps/api/layer.ts`, a call per queue in the api's Lambda); a send inside its
+  transaction would send before the commit, which no check refuses: the rule in
+  `.claude/rules/design/writes-and-sends.md` and review hold it. A queue's name changes only as a
+  new queue, as SQS renames none: each stack's next deploy replaces it, and what the old one held is
+  lost. A handler's failure runs every handler of its queue again on the next delivery, so each is
+  safe to run twice, and a bug's record waits in the dead-letter queue, which nothing reads. Every
+  repository dies on a store error, so while the store is unavailable through three deliveries a
+  reply's handler can neither run nor write the Run's failure: its record is dead-lettered and the
+  Run stays active, its chat refusing every ask, until the Run is repaired by hand.
+- **Guarded by:** `EventQueue`'s and `QueueWorker.make`'s unit tests; the unit tests of
+  `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
+  service's Biome override, which admits of its infrastructure only its events' `*.queue` files,
+  and nothing of `@app-template/packages/aws/queue`; the
   `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
@@ -1544,37 +1626,41 @@ end is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#que
 ### The chat's jobs in their services
 
 A chat's queue messages are split at the queue: `AskChatService`, in the api, stores a request and
-sends its events after the commit ([Jobs as queue messages](#jobs-as-queue-messages)), `askChat` a
-new chat's `ChatInitialized` after the ask, and the worker does each one's work in a service of its
-own. Each is the last grouping of the module's logic before the worker's handler of the event: its
-class is named for its verb and its main method repeats that verb, any other method named for its
-own act in the model's words. The two sides meet by one grammar: an event's listener and its service
-are named for their own work (`ChatHandler.replyToMessage`, `ReplyChatService.reply`;
-`ChatHandler.titleChat`, `TitleChatService.title`); a job, where one exists, is `<Verb><Object>`,
-and the worker's `<Verb><Model>Service.<verb>` does that work.
+sends its events after the commit ([Jobs as queue messages](#jobs-as-queue-messages)),
+`AskChatUseCase` a new chat's `ChatInitialized` after the ask, and the worker does each one's work
+in a service of its own. Each is the last grouping of the module's logic before the worker's handler
+of the event: its class is named for its verb and its main method repeats that verb, any other
+method named for its own act in the model's words. The two sides meet by one grammar: an event's
+handler is named for the event, `<Event>Handler.handle`, and the work it does for that work
+(`ChatHandler.replyToMessage`, which both reply events' handlers call, over
+`ReplyChatService.reply`; `ChatInitializedHandler.handle` over `TitleChatService.title`); a job,
+where one exists, is `<Verb><Object>`, and the worker's `<Verb><Model>Service.<verb>` does that
+work.
 
 ```text
-api:    askChat ──────new chat──────────▶ ChatInitialized ────▶ ChatHandler.titleChat ──────▶ TitleChatService.title
-          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ ChatHandler.replyToMessage ─▶ ReplyChatService.reply
-        AskChatService.retry ───────────▶ MessageRetried ─────▶ (the same)
+api:    AskChatUseCase.ask ─new chat────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ────▶ TitleChatService.title
+          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ UserMessageCreatedHandler.handle ─▶ ChatHandler.replyToMessage ─▶ ReplyChatService.reply
+        AskChatService.retry ───────────▶ MessageRetried ─────▶ MessageRetriedHandler.handle ─────▶ (the same)
 ```
 
 `ReplyChatService.reply` does the reply's work, given the user's message, its chat and its user the
 event names: its start moves that message's active Run to `generating` if unstarted, in one
-uninterruptible step, then the chat's context, the assistant's reply, the cut of a context over its
-limit, and the assistant's message with the Run's `done` in one transaction that stays open across
-the assistant's calls; one tail fails the Run the start wrote on whatever ends the answer. A Run
+uninterruptible step, then the chat's context, the assistant's reply and the summary of a context
+over its limit, with no transaction open, and then one short transaction writing the cut, the
+assistant's message and the Run's `done`; one tail fails the Run the start wrote on whatever ends
+the answer. A Run
 some worker started fails `RunStartedError`, whose text says its worker stopped, and the start fails
 it with it; a message with no active Run fails `RunNotFoundError`, unwritten.
 `TitleChatService.title` does the title's work, given the ids of the first message `ChatInitialized`
 names: that one message, read by its id, chat and user (`MessageService.getOne`), the assistant's
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
-`ChatService.update` reads it `ChatNotFoundError`. Each handler in the worker, `ChatHandler.<work>`,
-ends its work in one tail: the reply's skips a Run settled or gone, ends on a started Run and on the
+`ChatService.update` reads it `ChatNotFoundError`. Each handler in the worker,
+`<Event>Handler.handle`, ends its work in one tail: the reply's, in the `replyToMessage` both reply
+events' handlers call, skips a Run settled or gone, ends on a started Run and on the
 assistant's error, which the Run already holds, logging each end once with its cause, an interrupt
 included; the title's skips a message not found and a chat gone or titled, each under its own log
-line, and logs the assistant's error; a defect, a refused move's included, is the queue consumer's
+line, and logs the assistant's error; a defect, a refused move's included, is the queue's `QueueWorker`'s
 to log. `ReplyChatService` takes `Transaction`, the chat's assistant and the services of the
 module's other models, for the records the reply writes, and reads from the config the tokens limit
 of a chat's context, as `ContextChatService` does, each where it uses it, so no instance carries a
@@ -1599,8 +1685,10 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   settlement and the Run's create, so one unit holds them. The repeated verb shows the tier in every
   call (`asks.ask`, `replies.reply`) with no word, suffix or folder of its own.
 - **Sources:** the owner's call in the design audit, the reply in its job's service; the owner's
-  split at the queue (2026-11-21); the owner's call that the reply's answer, the model's call
-  included, runs whole in one transaction; the owner's call that a service takes what its process
+  split at the queue (2026-11-21); the owner's call that the reply's model calls run outside any
+  transaction and its writes in one short one ("Fix transaction. so it will not block database",
+  2026-12-04), which reverses the earlier call that the answer, the model's call included, runs
+  whole in one transaction; the owner's call that a service takes what its process
   provides in its `make`, so its methods require nothing; the owner's names, `AskChatService { ask,
   retry }`, `ReplyChatService { reply }` and `TitleChatService { title }` (2026-11-21), on the
   design audit's research into naming this tier (Graça's application service under a command
@@ -1611,7 +1699,7 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   logs. The assistant's errors settled in the service: the job's end is the transport's policy, and
   the service would log for its one caller. A use case per job between the handler and the service,
   holding only the job's end: a unit that adds only logs, where the use-case layer is kept for a
-  flow over several services. A record from each error to its log level in `QueueConsumer.consume`,
+  flow over several services. A record from each error to its log level in `QueueWorker.make`,
   the handler passing it: declined by the owner for now. A port in `domain/` for the assistant the
   service calls: an interface with one implementation for one caller, where its own override admits
   the `.llm` file by name. The title's run left in its handler: one of the chat's two jobs read and
@@ -1628,9 +1716,10 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   process's dependency, against Effect's guidance that a service's operations require nothing. For
   the sender, a provider exported by the queue file, an effect returning a function, harder to read
   than the task; or the sends' context read by their type (`Effect.context`), which keeps that type.
-  A `storeReply` beside the answer holding the reply and the Run's `done` alone, the model's call
-  outside the transaction: it frees the connection during the call, but splits the answer into a
-  second function the owner did not want.
+  One transaction across the model's calls, the reply's and the summary's: each reply in flight held
+  a pooled Postgres connection and an open transaction for minutes at worst, so concurrent replies
+  could drain `PgPool`'s 10 connections (`repos/effect/packages/sql/pg/src/PgPool.ts:234`), and
+  RDS Proxy could not share a connection pinned by a transaction.
 - **Cost:** three services and three Biome overrides, each of one process. `ReplyChatService` comes
   near a use case in reach (a transaction, an assistant, other models' services): its own Biome
   override admits it by its path (`reply-chat.service.ts`), and review keeps it to the reply's job;
@@ -1641,11 +1730,11 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   argument, never per call. A service's transaction nests in a caller's as a savepoint
   ([One way to open a transaction](#one-way-to-open-a-transaction)), but the jobs a service sends
   after its own commit, as `AskChatService` does, go out before the caller's transaction commits
-  ([roadmap.md › Later](roadmap.md#later)). The reply's transaction stays open for the model's calls,
-  the reply's and a summary's when the context is cut, so each reply in flight holds one pooled
-  Postgres connection for their length: `PgPool`
-  opens at most 10 unless told otherwise (`repos/effect/packages/sql/pg/src/PgPool.ts:234`), and the
-  kernel's client passes only its url.
+  ([roadmap.md › Later](roadmap.md#later)). The model's calls come before the reply's transaction,
+  so a Run another worker settled meanwhile is found only at the `done` write: the reply and the
+  summary, already paid for, are thrown away as the transaction takes their writes back. The cut is
+  summarised from the chat as it stood before the transaction, which holds as the chat stays busy
+  through the reply, so no message of its user arrives.
 - **Guarded by:** the unit tests of `ReplyChatService`, of `TitleChatService` and of each job's
   end and its logs in its worker handler; the reply and the title service's Biome overrides, each
   adding to the services' the chat's assistant's `.llm` file alone; the ask service's, which adds
@@ -1654,14 +1743,15 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   Run outside the service that holds the rule, and the title's reads and write go back into
   theirs.
 - **Revisit when:** a job of the chat is handled in the api, or one the worker sends, so a side would
-  need the other process's requirement; or the pool runs short under concurrent replies.
+  need the other process's requirement; or the logs show replies thrown away for a Run settled
+  meanwhile.
 
 ### A Run's job on interrupt and on two deliveries
 
 What a Run's job accepts when it is cut short or handled twice. `ReplyChatService.reply` starts the
 Run in one uninterruptible step, and its tail fails the Run that step wrote on any failure, an
 interrupt included: a worker interrupted while the reply reads its Run starts it, then fails it, and
-one interrupted while the assistant answers leaves the Run `failed`, not started. `askChat` and
+one interrupted while the assistant answers leaves the Run `failed`, not started. `AskChatUseCase` and
 `AskChatService.retry` run whole, uninterruptible, and `AskChatService.ask` too, for any caller, so
 a client that aborts still leaves the Run stored with its events sent, or failed by a refused send.
 Two deliveries at the same instant both read the Run queued; the loser's guarded `generating` write
@@ -1700,16 +1790,17 @@ fails no later Run ([A Run's guarded moves](#a-runs-guarded-moves)).
   on a Run whose chat was deleted meanwhile ends the handling as a defect, not as a warning. An
   interrupt waits for the start's read and write to end. A new chat whose ask dies after its commit
   (a refused send's Run that a worker settled meanwhile, as SQS took the event after all, or a store
-  error on the failure's write) never sends `ChatInitialized`, which `askChat` sends after the ask,
-  and stays untitled, as every later ask reads a Run ([roadmap.md › Later](roadmap.md#later)).
+  error on the failure's write) never sends `ChatInitialized`, which `AskChatUseCase` sends after
+  the ask, and stays untitled, as every later ask reads a Run
+  ([roadmap.md › Later](roadmap.md#later)).
 - **Guarded by:** the unit tests of `AskChatService`, one interrupted mid-send, an ask and a retry
   interrupted while their Run is stored and a retry interrupted while its chat is read, and of
-  `askChat`, a new chat's ask interrupted while its chat is read and while its Run is stored, and of
-  `ReplyChatService`, one while the assistant answers, one while the reply reads its Run, one losing
-  the `generating` write to a rival, one of a failed Run's event delivered again after its retry,
-  one that dies after its Run was failed elsewhere and retried, and `AskChatService`'s of a refused
-  send whose Run a worker settled, which fails no later Run; the reply's handler's test of an
-  interrupt's end and its log.
+  `AskChatUseCase`, a new chat's ask interrupted while its chat is read and while its Run is stored,
+  and of `ReplyChatService`, one while the assistant answers, one while the reply reads its Run, one
+  losing the `generating` write to a rival, one of a failed Run's event delivered again after its
+  retry, one that dies after its Run was failed elsewhere and retried, and `AskChatService`'s of a
+  refused send whose Run a worker settled, which fails no later Run; the reply's handler's test of
+  an interrupt's end and its log.
 - **If reversed:** the handler on the whole function again, failing the message's active Run as
   it stands: a reply that dies late fails a retry's Run, and two deliveries at once lose the reply.
 - **Revisit when:** the logs show retries failed as started, or Runs left queued.
@@ -1736,8 +1827,8 @@ regenerates it, and every local database is recreated
 ### Guards are configuration
 
 The guards are `exports`, the isolated linker, `tsc -b` and Biome with its GritQL plugin; what no
-configuration expresses are the review rules `.claude/rules/modules.md` and, for a handler,
-`layering.md`, never hand-written test code. Each import rule is held once,
+configuration expresses are the review rules `.claude/rules/design/modules.md`, `module-imports.md`
+and, for a handler, `handlers.md`, never hand-written test code. Each import rule is held once,
 by the guard that can see it: the linker and `tsc -b` see a workspace but no part inside a
 folder, since `kernel/`, `packages/` and `application/` are one workspace and one
 `tsconfig.json` project each; `.misc/lint/biome.base.json` has one override per layer, never
@@ -1760,7 +1851,7 @@ what:
   each part below it: an override per part and per test folder, since Biome replaces an earlier
   override's options instead of merging them, most of them repeating TS2307. A `tsconfig.json`
   project per part beside a list: its `references` would repeat the list, one rule in two places.
-- **Cost:** what only review refuses, the lists in `modules.md` and `layering.md`, passes
+- **Cost:** what only review refuses, the blocks of `module-imports.md` and `handlers.md`, passes
   `make check` when review misses it; `noImportCycles` refuses a part importing one above it only
   where a cycle of value imports forms, and `make test-unit` e2e support in a unit test only where
   the test builds it, since it starts no database. A refusal by TS2307 names no decision. `tsc -b`
@@ -1768,7 +1859,7 @@ what:
   absolute path, so it names the part by the last `application/`, `kernel/` or `packages/` folder on
   it: a folder of that name inside a part misreads its files, and a checkout under one
   (`~/packages/<repo>/`) misreads every file outside the three folders, refusing an app's own
-  `#<app>/…`; the rules of the apps and `deployment` read the last ring folder on it the same way.
+  `#<app>/…`; the rules of the apps and `runtime` read the last ring folder on it the same way.
 - **Guarded by:** `make check` runs them all; the Rules reviewer reads the rules that bind
   the diff (`make review-rules`); `.misc/lint/biome.base.json` and its GritQL plugins beside
   it, `biome-imports.grit` for the imports and `biome-effect.grit` for the Effect style a
@@ -1795,7 +1886,7 @@ their package names. The forms, with examples:
   a subpath inside a workspace names the part and the layer it reaches, so a Biome override can
   refuse it by pattern, while a relative path hides the layer and can reach into another
   workspace's files.
-- **Sources:** `.claude/rules/naming.md`; npm names allow one `/` after the scope, so a folder's
+- **Sources:** `.claude/rules/design/naming.md`; npm names allow one `/` after the scope, so a folder's
   path is a subpath of its folder's workspace; `tsc -b`'s TS6059 and TS6307 on a path into an
   unreferenced project; the owner's shape for the packages (issue #80, 2026-11-27): the queue
   and the bucket clients as sub-entries of `packages/aws`.
@@ -1830,13 +1921,14 @@ their package names. The forms, with examples:
 
 ### Independent apps
 
-`apps/api`, `apps/worker` and `apps/web` never import each other or `deployment`; what two apps
+`apps/api`, `apps/worker` and `apps/web` never import each other or `runtime`; what two apps
 share lives in a ring below them, and the web reads the api's OpenAPI snapshot by path, a file,
 never code.
 
 - **Why:** each app is one process with its own deployment; an import between them ships one
   process's code and dependencies inside another.
-- **Sources:** `apps/CLAUDE.md`; `deployment/aws` deploys the worker as a function of its own.
+- **Sources:** `apps/CLAUDE.md`; `runtime/` runs each app as a process of its own, a runtime
+  per app.
 - **Rejected:** a shared helper in one app imported by another: it couples their releases.
 - **Cost:** a helper both processes need moves down into a module, the kernel or a package; the
   web takes the api's wire only as a file, so its client is generated from the snapshot and
@@ -1848,18 +1940,51 @@ never code.
   be deployed alone.
 - **Revisit when:** two apps merge into one process.
 
+### Scripts as one CLI
+
+The task layer's logic, what a `Makefile` recipe would do in shell (pick the stage, choose a
+command, refuse an unsafe run), lives in `scripts/`, the workspace `@app-template/scripts`: one
+Effect CLI (`effect/cli`) with a file per subcommand, which a Make target calls. It imports
+`kernel/config` and `packages/*` only, runs Alchemy's CLI as a child process, and nothing imports
+it. `dev` runs a tree's stage on floci, and `deploy` deploys
+`prod` or a pull request's `pr-<n>`, each refusing the other's; the stack's state store reads the
+same kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
+
+- **Why:** shell in a recipe has no types, no tests and no prompts, and its `sed` and string
+  flags hid bugs a typed flag refuses; one CLI under one runtime gives one `--help`, and a command
+  is tested through `Command.runWith` over a double of the spawner alone.
+- **Sources:** the lab `alchemy-move`'s
+  [research/scripts-workspace.md](../tickets/2026-11-29-1013_alchemy-move/research/scripts-workspace.md),
+  with its runs under the pinned Bun and Effect; Alchemy's own `scripts/` workspace.
+- **Rejected:** the kernel, which holds the data and the configured clients, never commands; the
+  repo's `.misc/`, which holds no workspace; an import of `runtime`, which loads every app's
+  layer at each start; a `runMain` per file, as Alchemy's scripts do, a runtime per command;
+  a Biome override for the folder, which would repeat what its manifest and TS2307 refuse.
+- **Cost:** a command's start takes 0.12 to 0.22 s against a recipe's 0.01 s (the research's
+  runs), so the checks on `make check`'s path and the `make-check` hook stay in Make and bash;
+  every `effect/cli` API is unstable, held by the catalog's exact pin and the commands' tests; a
+  workspace needs `node_modules`, so a target that installs them runs `bun install` first.
+- **Guarded by:** the `scripts` row of
+  [architecture.md › Dependency rules](architecture.md#dependency-rules); `scripts/CLAUDE.md`.
+- **If reversed:** the logic goes back into recipes and `.sh` files, untested, and the stage's
+  kind is read twice, by the stack and by a recipe's pattern.
+- **Revisit when:** a command's start slows a target people run often; then a lazy `import()`
+  per command, as Alchemy's CLI loads its own.
+
 ### Tests in their folders
 
 Every workspace keeps its unit tests in `__tests__/` and its e2e in `__e2e__/`, each kernel part
 as a package does. `application` has unit tests alone; its e2e, through the api, live in the
-test app `apps/e2e`. Test support lives with the part that uses it. The layout, the entries and
-what a test may import: [tooling.md › Tests](tooling.md#tests).
+test app `apps/e2e`. Test support lives with the part that uses it, save a service's own double,
+which is the `layerTest` static of its class
+([naming-symbols.md](../../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static)).
+The layout, the entries and what a test may import: [tooling.md › Tests](tooling.md#tests).
 
 - **Why:** the folder tells a unit test from an e2e and from source; a test sits beside what it
   checks: the behaviour runs over mocks of the stores, the real stores are tested in the kernel, the
   flow a user starts through the api. A part's tests and support sit with the part they test or
   build, as a package's do.
-- **Sources:** `.claude/rules/effect-tests.md`; `vitest.config.ts` selects by folder; the
+- **Sources:** `.claude/rules/effect/tests.md`; `vitest.config.ts` selects by folder; the
   owner's answer to the design audit's Q1 (2026-11-18): a unit test replaces everything external,
   and what Postgres accepts, refuses, races or rolls back is checked by e2e on the repository.
 - **Rejected:** test folders at a workspace's top: support beside the source folders. The kernel's
@@ -1874,17 +1999,19 @@ what a test may import: [tooling.md › Tests](tooling.md#tests).
   label in the file name (`<name>.e2e-layer.ts`) beside the unit test support: the label is lost
   behind the `/testing` entry, which every unit test may import. The behaviour's suites on the
   per-test Postgres: `make test-unit` would need Docker. Memory repositories in place of the mocks:
-  a second store, kept in step with Postgres by hand.
+  a second store, kept in step with Postgres by hand. A service's double as a `<Service>Test`
+  constant in test support, the form before: the Effect team names a layer's variant by a suffix
+  on the class, `layerTest` (`repos/effect/migration/services.md`).
 - **Cost:** a use case's race or rollback runs through the api with both processes up, slower than a
   call of the use case. A unit test sees no store: a mock returns what its case gives, so a case
   passes on a row Postgres would refuse, and each rule the database enforces needs its own case on
   the repository's e2e. The kernel declares an alias per part's support, and an export where another
-  part reads it. The e2e run's `globalSetup` sits in the data's e2e support, though it starts the
-  MiniStack every workspace's e2e uses. No tool refuses an import of e2e support a unit test never
+  part reads it. The e2e run's `globalSetup` sits in `runtime/`'s e2e support, as it deploys
+  the e2e stack every workspace's e2e uses. No tool refuses an import of e2e support a unit test never
   builds, nor test support in source: review does.
 - **Guarded by:** `make test-unit`: its vitest project has no `globalSetup`, so a unit test that
-  builds e2e support finds no database and fails; `.claude/rules/modules.md` refuses e2e support
-  in a unit test and test support in source; the vitest projects include by folder and suffix.
+  builds e2e support finds no database and fails; `.claude/rules/design/module-imports.md` refuses e2e
+  support in a unit test and test support in source; the vitest projects include by folder and suffix.
 - **If reversed:** a rename of the folders.
 - **Revisit when:** a workspace needs a third kind of test.
 
@@ -1903,11 +2030,11 @@ that go through a changed interface, and the setup of a moved client.
 
 ### Leaf doubles without a contract suite
 
-The leaf doubles, `recordChatAssistant` for `ChatAssistant`, `recordMessages` for `QueueSender`
-and `FileRepositoryTest` for `FileRepository`, have no contract suite: no set of cases runs on
-both a double and the leaf's real layer.
+The leaf doubles, `recordChatAssistant` for `ChatAssistant` and `recordMessages` for a module's
+`<Event>Queue`s, have no contract suite: no set of cases runs on both a double and the leaf's real
+layer.
 
-- **Why:** a suite run on a double tests test support, which `.claude/rules/effect-tests.md`
+- **Why:** a suite run on a double tests test support, which `.claude/rules/effect/tests.md`
   › What to test refuses; each leaf has one real layer.
 - **Sources:** Andrew Trenk and Dillon Bly, "Test Doubles", chapter 13 of *Software Engineering
   at Google* (2020), asks for a fake's own tests run against the real implementation; this decision
@@ -1915,8 +2042,8 @@ both a double and the leaf's real layer.
 - **Rejected:** one suite per leaf, run on the double and on the real layer: a test of test
   support.
 - **Cost:** a double can drift from its real layer unseen. One drift stands: `recordMessages`
-  keeps the message as given, while `QueueSender.layer` encodes it by its definition's schema,
-  so a unit test passes a message the real sender cannot encode.
+  keeps the message as given, while `EventQueue`'s `send` encodes it by its definition's schema,
+  so a unit test passes a message the real queue cannot encode.
 - **Guarded by:** review alone; nothing compares a double with its real layer.
 - **If reversed:** each leaf gains a suite of cases run on both, and the rule line against testing
   test support gets an exception.
@@ -1934,9 +2061,9 @@ its decision.
   know which ticket made a rule.
 - **Cost:** each decision is written twice: in its ticket as history, here as the binding rule.
 - **Guarded by:** `make doc-lint` (every backticked repo path exists); review against
-  `.claude/rules/claude-md.md`. A ticket id is refused in a code comment by
-  `.claude/rules/name-and-body.md` and in an instruction file by `.claude/rules/claude-md.md`, by
-  review alone: the user wants no check for it.
+  `.claude/rules/workflow/claude-md.md`. A ticket id is refused in a code comment by
+  `.claude/rules/design/comments.md` and in an instruction file by
+  `.claude/rules/workflow/claude-md.md`, by review alone: the user wants no check for it.
 - **If reversed:** the decisions go back to the tickets, and the pointer in `CLAUDE.md` goes.
 - **Revisit when:** the decisions outgrow one page.
 
@@ -1949,8 +2076,9 @@ An instruction file, a `CLAUDE.md`, a rule, a skill or an agent, names a pattern
   the modules, every `CLAUDE.md` edit was a path rename, never a changed constraint. Source files
   are the instances that move, and Claude reads an instruction file in every session it matches,
   so a stale path there misleads the most.
-- **Sources:** `.claude/rules/claude-md.md` (the pattern, not the instance); the audit of
-  [the ticket that made this decision](../tickets/2026-11-02-1820_lean-instructions/feature.md).
+- **Sources:** `.claude/rules/workflow/instruction-patterns.md` (the pattern, not the instance); the
+  audit of [the ticket that made this
+  decision](../tickets/2026-11-02-1820_lean-instructions/feature.md).
 - **Rejected:** a separate check with allowed prefixes and a depth limit: four heuristics for the
   few source paths the files then named. An allowlist of names: itself a copy that goes stale.
 - **Cost:** a bare file name or a folder (`shared/`) passes until it goes stale; `make doc-lint`
@@ -1965,7 +2093,7 @@ An instruction file, a `CLAUDE.md`, a rule, a skill or an agent, names a pattern
 
 ### Names judged by one rule
 
-`.claude/rules/name-and-body.md` asks six questions of every public name a change adds, renames
+`.claude/rules/design/name-and-body.md` asks six questions of every public name a change adds, renames
 or gives a new body, and heads the naming rules: a line of another rule that asks for a name, a
 body or a doc the questions refuse is a defect of that line.
 
@@ -1990,26 +2118,40 @@ body or a doc the questions refuse is a defect of that line.
 ### Instructions within size limits
 
 A `CLAUDE.md` and a rule each have a line limit; the numbers live only in the limits line of
-`.claude/rules/claude-md.md`, which `make doc-lint` reads.
+`.claude/rules/workflow/claude-md.md`, which `make doc-lint` reads. A rule over its limit splits
+into files of its folder, each with its parent's `paths:`.
 
 - **Why:** a `CLAUDE.md` or a rule is paid for in every session it matches, and files grow by
   appending: rules sat at or over the limit while the limits were advice that nothing checked.
-  A hard limit makes the next fix cut a line instead of adding one.
-- **Sources:** `.claude/rules/claude-md.md` (the test a line must pass, the limits); the audit of
-  [the ticket that made this decision](../tickets/2026-11-02-1820_lean-instructions/feature.md).
+  A hard limit keeps each file to one topic a reader takes in whole. A rule written as traits
+  blocks ([claude-md.md](../../.claude/rules/workflow/claude-md.md#the-shape-of-a-requirement))
+  takes about twice the lines of its flat form, so a rule that outgrows its limit splits by
+  topic and keeps every requirement.
+- **Sources:** `.claude/rules/workflow/claude-md.md` (the test a line must pass, the limits, the
+  shape of a requirement); the audit of [the ticket that made this
+  decision](../tickets/2026-11-02-1820_lean-instructions/feature.md); the owner's decision of
+  2026-12-04 to keep the traits blocks and the split files, in
+  `docs/tickets/2026-12-04-1620_rules-traits/`.
 - **Rejected:** the numbers in the doc lint's config, the rule pointing to them: a reader of the
   rule must open the config to learn a limit. Soft limits ("about" a number): nothing refuses them.
+  "Over a limit, cut; never append", the form this decision held before: a rule rewritten as
+  blocks passes its limit with every line still binding, so a cut would drop a requirement.
 - **Cost:** the check depends on one line's shape, so a reworded limits line makes it exit 2,
-  naming the line it expects; a file at its limit takes no line without giving one up.
-- **Guarded by:** `make doc-lint`, which fails on a file over its limit, naming file and length.
-- **If reversed:** drop the `over-limit` rule of the doc lint; the limits go back to advice.
-- **Revisit when:** a constraint that passes the test of `claude-md.md` no longer fits its file
-  after every other line has been cut.
+  naming the line it expects. The limit holds a file, not a session: a `.ts` session loads 984
+  rule lines in 19 files where it loaded 467 in 6 (`wc -l` over the rules whose `paths:` hold
+  `**/*.ts`), and nothing limits that sum; a reader looks for a requirement in more files.
+- **Guarded by:** `make doc-lint`, which fails on a file over its limit, naming file and length,
+  and on a rule whose filter matches no file. Nothing checks that a split file keeps its
+  parent's `paths:`.
+- **If reversed:** drop the `over-limit` rule of the doc lint, and the limits go back to advice;
+  or fold the split files back and cut each rule to its limit, which drops requirements.
+- **Revisit when:** the rule lines one session loads grow until an agent's work shows
+  requirements missed, or a split leaves a file whose blocks share no topic.
 
 ### Rounds by commit
 
 Every round of a lab's step is a commit of one scope
-(`.claude/rules/commits.md › A commit's scope`), named by its step, round and source
+(`.claude/rules/workflow/commit-scope.md`), named by its step, round and source
 (`.claude/skills/lab/SKILL.md › Rounds`), committed by whoever wrote it, the main session or an
 `implementer`, as soon as `make check` is green and before the user reads it; the user's own edits,
 found between rounds, are a round of their own, and no commit the user has seen is rewritten
@@ -2060,10 +2202,10 @@ the session, or by an `implementer` once its Shape is settled.
 - **Sources:** `.claude/skills/lab/SKILL.md`; `docs/knowledge/sdd.md › Why each part`.
 - **Rejected:** two cycles routed by a table in a human doc, each with its own rules: the agent
   loaded both, and the table had no row for the one in use. Plans in stages: never run. A
-  verification phase with its verifiers: its two recorded catches that every step review had
-  passed (an HTTP response changed with no requirement asking, a guard a re-export bypassed) are
-  the branch review's Intent and Hunt duties now. Replay R3 holds the first in 2 of 3 runs; the
-  second rests on the guard-probe line of `.claude/rules/tooling.md` and the Hunt on a guard's
+  verification phase with its verifiers: its two recorded catches that every step review had passed
+  (an HTTP response changed with no requirement asking, a guard a re-export bypassed) are the branch
+  review's Intent and Hunt duties now. Replay R3 holds the first in 2 of 3 runs; the second rests on
+  the `guard-change-seen-red` block of `.claude/rules/workflow/tooling.md` and the Hunt on a guard's
   range, with no replay (R3's Hunt named the manifest gap in 0 of 3). A Design pass on every new
   interface: 12 of its 22 findings were taken, the rate of Standards, but the owner writes the
   Shape, so it runs on the owner's request. A `simplify` round: 2 of 4 findings taken, its time
@@ -2088,7 +2230,7 @@ the session, or by an `implementer` once its Shape is settled.
 A change to a skill, an agent, a rule or a `CLAUDE.md` lands when `make check` passes; the agent
 then asks the owner whether to run the replays of
 [sdd.md › Evaluating the toolkit](sdd.md#evaluating-the-toolkit), naming their cost, and runs
-them only on the owner's word (`.claude/rules/claude-md.md › The toolkit`). The no-op experiment
+them only on the owner's word (`.claude/rules/workflow/toolkit.md`). The no-op experiment
 for one disputed line stays the agent's own.
 
 - **Why:** the replays cost more than they told. Twelve replay sessions for one day's rule
@@ -2102,7 +2244,7 @@ for one disputed line stays the agent's own.
 - **Cost:** `make check` sees only a rule file's form (its length, links and paths), so a wording
   that makes agents work worse goes unseen until it shows in their work, or until the owner asks
   for a run.
-- **Guarded by:** `make check`; the ask, by review against `.claude/rules/claude-md.md`.
+- **Guarded by:** `make check`; the ask, by review against `.claude/rules/workflow/toolkit.md`.
 - **If reversed:** the replays run before and after every toolkit change again, and a change lands
   only when no replay gets worse.
 - **Revisit when:** a toolkit change that passed `make check` is found to have made agents' work

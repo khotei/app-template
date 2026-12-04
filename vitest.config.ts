@@ -12,8 +12,8 @@ export default defineConfig({
           name: 'e2e',
           include: ['**/__e2e__/**/*.e2e.ts', 'apps/e2e/**/*.e2e.ts'],
           exclude,
-          globalSetup: ['kernel/data/__tests__/testing/e2e/e2e.test-setup.ts'],
-          // The apps' SDK clients read credentials from the environment; MiniStack accepts any.
+          globalSetup: ['runtime/__tests__/testing/e2e/e2e.test-setup.ts'],
+          // The apps' SDK clients read credentials from the environment; floci accepts any.
           env: { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' },
           sequence,
           // Several trees' runs share one Docker VM, where a test's database can take past vitest's 5 s.

@@ -45,9 +45,9 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   { httpApiStatus: 404 },
 ) {}
 
-export class RunStartedError extends Data.TaggedError('RunStartedError')<{
-  readonly id: RunId
-}> {
+export class RunStartedError extends Schema.TaggedError<RunStartedError>()('RunStartedError', {
+  id: RunId,
+}) {
   override get message() {
     return 'the worker that started the Run stopped before it ended'
   }

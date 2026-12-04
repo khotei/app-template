@@ -46,13 +46,13 @@ export class ChatRepository extends Context.Service<
             .set(Struct.pick(set, ChatStatement.setColumns))
             .where(DbFilter.encode(chats, where))
             .returning({ id: chats.id }),
-        Effect.filterOrFail(Arr.isReadonlyArrayNonEmpty),
+        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
         DbQuery.orDie,
       ),
       selectOne: Effect.fn('ChatRepository.selectOne')(
         (where) => db.query.chats.findFirst({ where, with: withNewestRun }),
-        Effect.map(Option.fromUndefinedOr),
+        Effect.map((row) => Option.fromUndefinedOr(row)),
         DbQuery.orDie,
       ),
       selectMany: Effect.fn('ChatRepository.selectMany')(
@@ -67,7 +67,7 @@ export class ChatRepository extends Context.Service<
       delete: Effect.fn('ChatRepository.delete')(
         (where) =>
           db.delete(chats).where(DbFilter.encode(chats, where)).returning({ id: chats.id }),
-        Effect.filterOrFail(Arr.isReadonlyArrayNonEmpty),
+        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
         DbQuery.orDie,
       ),

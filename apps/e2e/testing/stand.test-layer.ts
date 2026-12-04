@@ -1,41 +1,22 @@
-import { PgClient } from '@effect/sql-pg'
-import { ConfigProvider, Effect, Layer, Redacted } from 'effect'
-import { FetchHttpClient } from 'effect/http'
+import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
 
-import { ApiLayer, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
+import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
-import { resources } from '@app-template/kernel/aws'
-import { AwsTest, provisionWorker } from '@app-template/kernel/aws/testing/e2e'
-import { awsConfig } from '@app-template/kernel/config'
-import { LambdaClientTest } from '@app-template/packages/aws/testing/e2e'
+import { chatQueues } from '@app-template/application/chat/testing'
+import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
+import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+import { layerQueueUrlsTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
-import { WorkerProcess } from '@app-template/worker/testing'
+import { WorkerTest } from '@app-template/worker/testing'
 
-// `Config.Port` refuses 0, so neither app can take an ephemeral port itself.
-const findFreePort = Effect.sync(() => {
-  const probe = Bun.listen({ hostname: 'localhost', port: 0, socket: { data() {} } })
-  const { port } = probe
-  probe.stop(true)
-  return port
-})
-
-/**
- * The processes' environment beside `AwsTest`'s, which is asked first: the test's database, the
- * rest as `.env.example` has it.
- */
-const buildConfigProvider = Effect.fnUntraced(function* (apiPort: number, workerPort: number) {
-  const { config } = yield* PgClient.PgClient
-  const databaseUrl = yield* Effect.fromNullishOr(config.url)
-
-  return ConfigProvider.fromUnknown({
-    DATABASE_URL: Redacted.value(databaseUrl),
-    API_PORT: apiPort,
-    WORKER_PORT: workerPort,
+/** The apps' settings beside `AwsTest`'s, which is asked first. */
+const StandConfig = ConfigProvider.layerAdd(
+  ConfigProvider.fromUnknown({
     NODE_ENV: 'test',
     LOG_LEVEL: 'Warn',
     LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
-  })
-})
+  }),
+)
 
 /** What the worker's assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
@@ -57,32 +38,27 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
   proposeTitle: () => Effect.succeed(scriptedAnswers.title),
 })
 
-/** Fresh, so the apps share no layer with the test and run on the clients their config builds. */
-const Apps = Layer.merge(ApiLayer, WorkerProcess).pipe(
+/** The chat's queues, of the test's own, each URL in the settings the apps read it from. */
+const ChatQueuesTest = layerQueueUrlsTest(Arr.map(chatQueues, ({ queue }) => queue.name))
+
+/** Fresh, so the apps share no layer with the test but the database's client and the SDK's. */
+const Apps = Layer.merge(ApiServerTest, WorkerTest).pipe(
   Layer.provide(ChatAssistantTest),
+  Layer.provide(MinimumLogLevelFromConfig),
   Layer.fresh,
 )
+
+/** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
+const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
 
 /**
  * The api and the worker in one runtime over the test's database and stage, the assistant scripted,
  * with an `ApiClient` and a stranger's on the api; `SqlClient` stays in context for what the test
  * reads behind the apps.
  */
-export const StandTest = Layer.unwrap(
-  Effect.gen(function* () {
-    const apiPort = yield* findFreePort
-    const workerPort = yield* findFreePort
-    const { stage } = yield* awsConfig
-    yield* provisionWorker(resources, {
-      stage,
-      proxyUrl: `http://host.docker.internal:${workerPort}/events`,
-    })
-    const provider = yield* buildConfigProvider(apiPort, workerPort)
-
-    const apiUrl = `http://localhost:${apiPort}`
-    const browsers = Layer.mergeAll(layerApiClient(apiUrl), StrangerApiClient.layer(apiUrl))
-    return Layer.merge(Apps, browsers.pipe(Layer.provide(FetchHttpClient.layer))).pipe(
-      Layer.provide(ConfigProvider.layerAdd(provider)),
-    )
-  }).pipe(Effect.orDie),
-).pipe(Layer.provideMerge([PgClientTest, AwsTest, LambdaClientTest]))
+export const StandTest = Browsers.pipe(
+  Layer.provideMerge(Apps),
+  Layer.provide(StandConfig),
+  Layer.provide(ChatQueuesTest),
+  Layer.provideMerge([PgClientTest, AwsTest]),
+)

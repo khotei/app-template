@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, flow, Layer, Option } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, pipe } from 'effect'
 
 import { DbQuery } from '@app-template/packages/db'
 
@@ -37,12 +37,18 @@ export class MessageRepository extends Context.Service<
       ),
       selectOne: Effect.fn('MessageRepository.selectOne')(
         (where) => db.query.messages.findFirst({ where, ...read }),
-        Effect.map(flow(Option.fromUndefinedOr, Option.map(MessageStatement.buildEntity))),
+        Effect.map((row) =>
+          pipe(
+            row,
+            Option.fromUndefinedOr,
+            Option.map((found) => MessageStatement.buildEntity(found)),
+          ),
+        ),
         DbQuery.orDie,
       ),
       selectMany: Effect.fn('MessageRepository.selectMany')(
         (where) => db.query.messages.findMany({ where, ...read }),
-        Effect.map(Arr.map(MessageStatement.buildEntity)),
+        Effect.map((rows) => Arr.map(rows, (row) => MessageStatement.buildEntity(row))),
         DbQuery.orDie,
       ),
     }

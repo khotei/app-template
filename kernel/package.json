@@ -2,19 +2,18 @@
   "name": "@app-template/kernel",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./config": "./config/index.ts",
-    "./postgres": "./postgres/index.ts",
     "./aws": "./aws/index.ts",
     "./data": "./data/index.ts",
+    "./data/migrations": "./data/data-migrations.ts",
     "./llm": "./llm/index.ts",
     "./llm/model": "./llm/llm.model.ts",
-    "./data/testing": "./data/__tests__/testing/index.ts",
     "./aws/testing/e2e": "./aws/__tests__/testing/e2e/index.ts"
   },
   "imports": {
     "#kernel/*": "./*.ts",
-    "#testing/data/*": "./data/__tests__/testing/*.ts",
     "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts",
     "#testing/aws/e2e/*": "./aws/__tests__/testing/e2e/*.ts"
   },
@@ -30,10 +29,7 @@
     "type-fest": "catalog:runtime"
   },
   "devDependencies": {
-    "@effect-aws/client-lambda": "catalog:effect-aws",
     "@effect/vitest": "catalog:effect",
-    "@testcontainers/postgresql": "catalog:runtime",
-    "testcontainers": "catalog:runtime",
     "vitest": "catalog:tools"
   }
 }

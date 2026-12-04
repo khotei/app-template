@@ -1,5 +1,5 @@
 import { assert, describe, it, layer } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Order, Predicate, Schedule } from 'effect'
+import { Array as Arr, Effect, Option, Order, Schedule } from 'effect'
 import type { HttpClientError } from 'effect/http'
 import { SqlClient } from 'effect/sql'
 
@@ -10,7 +10,7 @@ import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
 
 const poll = <A, E, R>(self: Effect.Effect<A, E, R>, until: (a: A) => boolean) =>
   self.pipe(
-    Effect.repeat({ until, schedule: Schedule.spaced('100 millis') }),
+    Effect.repeat({ until: (value) => until(value), schedule: Schedule.spaced('100 millis') }),
     Effect.timeout('15 seconds'),
   )
 
@@ -19,7 +19,7 @@ const pollSettledRun = Effect.fnUntraced(function* (chatId: ChatId, runId: RunId
   const api = yield* ApiClient
   return yield* poll(
     api.chats.getRun({ params: { chatId, runId } }),
-    Predicate.not(RunState.isActive),
+    (run) => !RunState.isActive(run),
   )
 })
 

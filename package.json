@@ -11,7 +11,8 @@
     "kernel",
     "packages",
     "apps/*",
-    "deployment"
+    "runtime",
+    "scripts"
   ],
   "scripts": {
     "prepare": "husky && effect-tsgo patch"
@@ -21,12 +22,11 @@
       "@biomejs/biome": "2.6.8",
       "husky": "9.1.7",
       "markdownlint-cli2": "0.24.2",
+      "vite": "8.3.4",
       "vitest": "5.1.0"
     },
     "runtime": {
-      "@testcontainers/postgresql": "12.2.2",
       "@types/bun": "1.4.5",
-      "testcontainers": "12.2.2",
       "type-fest": "6.0.3"
     },
     "typescript": {
@@ -43,14 +43,8 @@
       "effect": "4.2.0"
     },
     "effect-aws": {
-      "@effect-aws/client-lambda": "2.0.0",
       "@effect-aws/client-s3": "2.0.0",
       "@effect-aws/client-sqs": "2.0.0"
-    },
-    "pulumi": {
-      "@pulumi/aws": "7.55.0",
-      "@pulumi/docker": "5.3.0",
-      "@pulumi/pulumi": "3.277.0"
     },
     "drizzle": {
       "drizzle-kit": "1.0.0-rc.6",
@@ -58,7 +52,12 @@
     },
     "alchemy": {
       "@alchemy.run/aws": "2.0.0-beta.88",
-      "alchemy": "2.0.0-beta.88"
+      "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+      "@alchemy.run/sql": "2.0.0-beta.88",
+      "@alchemy.run/test": "2.0.0-beta.88",
+      "@distilled.cloud/aws": "1.0.0-rc.23",
+      "alchemy": "2.0.0-beta.88",
+      "pg": "8.23.1"
     }
   },
   "devDependencies": {

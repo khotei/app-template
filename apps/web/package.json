@@ -3,12 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#web/index.html": "./index.html",
     "#web/*": "./*.ts"
-  },
-  "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.env.pulumi --hot main.ts",
-    "debug": "bun --env-file=../../.env --env-file=../../.env.pulumi --inspect --hot main.ts"
   },
   "dependencies": {
     "@app-template/packages": "workspace:*",
@@ -16,6 +11,8 @@
   },
   "devDependencies": {
     "@effect/openapi-generator": "catalog:effect",
-    "@effect/platform-node": "catalog:effect"
+    "@effect/platform-node": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
+    "vite": "catalog:tools"
   }
 }

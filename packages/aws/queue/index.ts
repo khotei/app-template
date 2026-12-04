@@ -1,4 +1,6 @@
-export { QueueConsumer, type SqsBatchResponse, SqsEvent } from '#aws/queue/queue.consumer'
-export { QueueSender } from '#aws/queue/queue.sender'
+export { EventQueue, type EventQueueShape } from '#aws/queue/event-queue'
 export type { QueueDefinition } from '#aws/queue/queue-definition'
 export { QueueError } from '#aws/queue/queue-error'
+export { QueueReceiver } from '#aws/queue/queue-receiver'
+export { QueueUrl } from '#aws/queue/queue-url'
+export { QueueWorker, SqsEvent } from '#aws/queue/queue-worker'

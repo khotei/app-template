@@ -1,1 +1,5 @@
-export { recordMessages, type SentMessage } from '#testing/aws/queue/queue.test-fake'
+export {
+  layerQueuesTest,
+  recordMessages,
+  type SentMessage,
+} from '#testing/aws/queue/queue.test-fake'

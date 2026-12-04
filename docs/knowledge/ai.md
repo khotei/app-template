@@ -59,19 +59,19 @@ list. Inside each reply's Run, after the answer and before it is stored, `ReplyC
 
 - while the prompt's tokens and the answer's fit 0.8 of `LLM_CHAT_CONTEXT_TOKENS_LIMIT`, the
   context stays as it is, and the chat is not written;
-- past that, it calls `ContextChatService.compact`: the chat and its messages are read again, the
+- past that, it calls `ContextChatService.summarise`: the chat and its messages are read again, the
   user's question last among them, and `ChatContextTokenizer.splitToCompact` takes the usage of
   the last message a done Run wrote, the previous reply, as the context's size, and keeps the
   messages from the oldest whose tail holds at most 0.3 of the limit, a user's or the
   assistant's, the tokens taken as spread over the messages like their characters; the rest are
-  summarised, and the summary is stored on the chat with the first message kept
-  (`chats.context`: `compacted`, `headMessageId`).
+  summarised, and the summary comes back with the first message kept, unwritten, for the reply to
+  store on the chat (`chats.context`: `compacted`, `headMessageId`).
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
 of the assistant's suite holds. When no tail fits 0.3 of the limit, the last message alone is
 kept. A compacted context opens with its summary, a user message, so its first stored message
-may be the assistant's. `compact` asks no policy: called on a context whose split drops nothing,
+may be the assistant's. `summarise` asks no policy: called on a context whose split drops nothing,
 it summarises the messages that remain and keeps them, so its one caller asks the policy first.
 
 A cut keeps a summary of what it leaves out: `ChatAssistant.summarise` asks the reply's
@@ -83,11 +83,12 @@ one more user turn, `@effect/ai-anthropic` folded the request into a last user m
 model took it for the user's words.
 
 Only then the answer is stored and the Run ends `done`, so a Run is done only with its chat's
-context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. One
-transaction holds the answer, the cut and the store, so the cut context and the reply are written
-together or not at all. The summary and the start are one write, so two replies of one chat that
-cut at once each store a whole pair. A cut context always holds a summary: one that fails fails
-the Run as a failed answer does, no reply stored and the context left as it was.
+context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. The
+assistant's calls, the reply's and the summary's, run before any transaction opens; then one short
+transaction writes the cut and the reply, so they are written together or not at all. The summary
+and the start are one write, so two replies of one chat that cut at once each store a whole pair.
+A cut context always holds a summary: one that fails fails the Run as a failed answer does, no
+reply stored and the context left as it was.
 
 The e2e journey runs no language model: its stand gives the worker a scripted `ChatAssistant`
 ([tooling.md › Tests](tooling.md#tests)), so only the assistant's suite
@@ -103,7 +104,7 @@ covers these steps.
 
 - **The title's language model must accept `thinking: { type: 'disabled' }`.** Sonnet 5.5 rejects
   it, so a title's language model set to Sonnet 5.5 fails every title request with a 400, which is
-  not retried; `.env.example` names a language model that accepts it.
+  not retried; `runtime/settings/worker.settings.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
 - Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on

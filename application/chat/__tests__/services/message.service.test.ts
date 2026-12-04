@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Effect, Option } from 'effect'
+import { Effect } from 'effect'
 
 import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { ChatError } from '#chat/domain/chat-error'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageService } from '#chat/services/message.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
@@ -32,7 +33,7 @@ describe('MessageService', () => {
             selectOne: (read) =>
               Effect.sync(() => {
                 wheres.push(read)
-              }).pipe(Effect.andThen(firstMessageRow), Effect.map(Option.some)),
+              }).pipe(Effect.andThen(firstMessageRow), Effect.asSome),
           },
         }),
       ),
@@ -45,7 +46,11 @@ describe('MessageService', () => {
 
       const error = yield* service.getOne(where).pipe(Effect.flip)
 
-      assertSchemaEquals(MessageNotFoundError, error, new MessageNotFoundError({ id: where.id }))
+      assertSchemaEquals(
+        ChatError,
+        error,
+        new ChatError({ reason: new MessageNotFoundError({ id: where.id }) }),
+      )
     }).pipe(Effect.provide(layerChatTest({ messages: { selectOne: () => Effect.succeedNone } }))),
   )
 

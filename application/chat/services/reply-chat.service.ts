@@ -1,19 +1,16 @@
-import { type Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
 import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
-import {
-  activeRunStatuses,
-  type Run,
-  type RunNotFoundError,
-  type RunStartedError,
-} from '#chat/domain/run.model'
+import type { ChatError } from '#chat/domain/chat-error'
+import { activeRunStatuses, type Run } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import { type AssistantReply, ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
+import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
+import { ChatService } from '#chat/services/chat.service'
 import { ContextChatService } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
@@ -38,12 +35,11 @@ export class ReplyChatService extends Context.Service<
      * interrupt and `RunStartedError`, for a Run some worker started, included. A message with no
      * active Run in that chat of that user fails `RunNotFoundError`, unwritten.
      */
-    readonly reply: (
-      where: ReplyChatWhere,
-    ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
+    readonly reply: (where: ReplyChatWhere) => Effect.Effect<void, ChatError | ChatAssistantError>
   }
 >()('@app-template/application/chat/services/ReplyChatService', {
   make: Effect.gen(function* () {
+    const chats = yield* ChatService
     const contexts = yield* ContextChatService
     const messages = yield* MessageService
     const runs = yield* RunService
@@ -51,69 +47,81 @@ export class ReplyChatService extends Context.Service<
     const assistant = yield* ChatAssistant
     const { chatContextTokensLimit } = yield* chatContextConfig
 
-    // Fails `run` with what ended its work; a Run settled meanwhile makes that write die.
-    const failUnanswered = (run: Run) =>
-      Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
-        return yield* runs.update(run, yield* RunMove.fail(run, cause))
-      })
+    // Fails `run` with what ended its work, the module's error as its reason, so the Run's text
+    // names the reason; a Run settled meanwhile makes that write die.
+    const failUnanswered = Effect.fnUntraced(function* (
+      run: Run,
+      cause: Cause.Cause<ChatError | ChatAssistantError>,
+    ) {
+      const ended = Cause.map(cause, (error) => (error._tag === 'ChatError' ? error.reason : error))
+      return yield* runs.update(run, yield* RunMove.fail(run, ended))
+    })
 
     // Reads the message's active Run and starts it; a Run some worker started was left by a worker that
     // died, so it fails as it is read.
     const start = Effect.fnUntraced(function* (where: ReplyChatWhere) {
       const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
       const queued = yield* RunPolicy.ensureUnstarted(active).pipe(
-        Effect.onError(failUnanswered(active)),
+        Effect.onError((cause) => failUnanswered(active, cause)),
       )
 
       return yield* runs.update(queued, yield* RunMove.start(queued))
     })
 
+    // The model's calls, writing nothing, so no transaction is open while they run: the reply,
+    // then the cut of its chat's context, as a Run is done only with its context cut.
+    // Interruptible, so the worker can still stop during them.
     const answer = Effect.fnUntraced(function* (started: Run) {
-      const context = yield* contexts.getMessages(Struct.pick(started, ['chatId', 'userId']))
+      const where = Struct.pick(started, ['chatId', 'userId'])
+      const context = yield* contexts.getMessages(where)
+      const answered = yield* assistant.reply(context)
 
-      return yield* assistant.reply(context)
-    })
+      const tokensSize = ChatContextTokenizer.usageTokensSize(answered.usage)
+      if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit))
+        return { answered, cut: Option.none() }
 
-    // Before the reply is stored: a Run is done only with its chat's context cut.
-    const compactOverLimit = (started: Run) =>
-      Effect.fnUntraced(function* ({ usage }: AssistantReply) {
-        const tokensSize = ChatContextTokenizer.usageTokensSize(usage)
-        if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit)) return
+      return { answered, cut: yield* contexts.summarise(where) }
+    }, Effect.interruptible)
 
-        yield* contexts.compact(Struct.pick(started, ['chatId', 'userId']))
+    // One short transaction once the model has answered: the cut context and the reply are
+    // written together or not at all, the reply first, as the Run names it; a Run another worker
+    // settled meanwhile dies on its update, and the transaction takes the cut and the reply back.
+    const complete = Effect.fnUntraced(function* (
+      started: Run,
+      { answered: { text, usage }, cut }: Effect.Success<ReturnType<typeof answer>>,
+    ) {
+      yield* pipe(
+        cut,
+        Option.map((context) =>
+          chats.update(
+            { context: Option.some(context) },
+            { id: started.chatId, userId: started.userId },
+          ),
+        ),
+        Effect.transposeOption,
+      )
+      const message = yield* messages.create({
+        ...Struct.pick(started, ['chatId', 'userId']),
+        text,
+        author: 'assistant',
       })
+      yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
+    }, transaction.run)
 
-    // The reply first, as the Run names it; a Run another worker settled meanwhile dies on its
-    // update, and the transaction takes the reply and the cut back.
-    const complete = (started: Run) =>
-      Effect.fnUntraced(function* ({ text, usage }: AssistantReply) {
-        const message = yield* messages.create({
-          ...Struct.pick(started, ['chatId', 'userId']),
-          text,
-          author: 'assistant',
-        })
-        yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
-      })
-
-    // One transaction, open across the model's calls, holds the answer, its cut and its store: the
-    // cut context and the reply are written together or not at all.
-    // Uninterruptible but for the answer, its cut and its store: an interrupt that lands while the
-    // Run starts waits for them, so the Run it started is always there to fail and never stays
-    // `generating`; they are interruptible, so the worker can still stop during the model's calls.
+    // Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
+    // for it, so the Run it started is always there to fail and never stays `generating`, and one
+    // that lands while the Run's end is written waits for the commit.
     const reply = Effect.fn('ReplyChatService.reply')(
       function* (where: ReplyChatWhere) {
         const started = yield* start(where)
 
         yield* answer(started).pipe(
-          Effect.tap(compactOverLimit(started)),
-          Effect.flatMap(complete(started)),
-          transaction.run,
-          Effect.interruptible,
-          Effect.onError(failUnanswered(started)),
+          Effect.flatMap((answered) => complete(started, answered)),
+          Effect.onError((cause) => failUnanswered(started, cause)),
         )
       },
       // A Run's chat is there while the Run is, so a chat not found is a defect.
-      Effect.catchTag('ChatNotFoundError', Effect.die),
+      Effect.catchReason('ChatError', 'ChatNotFoundError', (reason) => Effect.die(reason)),
       Effect.uninterruptible,
     )
 
@@ -122,6 +130,12 @@ export class ReplyChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ContextChatService.layer, MessageService.layer, RunService.layer]),
+    Layer.provide([
+      ChatService.layer,
+      ContextChatService.layer,
+      MessageService.layer,
+      RunService.layer,
+      Transaction.layer,
+    ]),
   )
 }

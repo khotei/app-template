@@ -1,0 +1,25 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../node_modules/.cache/tsc/runtime"
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    {
+      "path": "../apps/api"
+    },
+    {
+      "path": "../apps/worker"
+    },
+    {
+      "path": "../application"
+    },
+    {
+      "path": "../kernel"
+    },
+    {
+      "path": "../packages"
+    }
+  ]
+}

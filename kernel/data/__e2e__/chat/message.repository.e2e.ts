@@ -194,7 +194,7 @@ describe('MessageRepository', () => {
         } as const
         yield* insertOwnedChats([chatId])
         yield* messages.insert(question)
-        yield* Effect.forEach([failed, retry], runs.insert)
+        yield* Effect.forEach([failed, retry], (run) => runs.insert(run))
         yield* messages.insert(reply)
         yield* runs.update(done, { id: retry.id, status: 'queued' })
 

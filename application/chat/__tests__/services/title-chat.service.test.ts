@@ -8,6 +8,7 @@ import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatTitle } from '#chat/domain/chat.model'
+import { ChatError } from '#chat/domain/chat-error'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { TitleChatService } from '#chat/services/title-chat.service'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
@@ -30,12 +31,7 @@ describe('TitleChatService', () => {
       assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: owner }])
       assert.deepStrictEqual(updates, [
         [
-          {
-            id: chatId,
-            title: lisbonWeekend,
-            context: null,
-            updatedAt: DateTime.toDateUtc(epoch),
-          },
+          { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
           { id: chatId, userId: owner, title: { isNull: true } },
         ],
       ])
@@ -49,13 +45,10 @@ describe('TitleChatService', () => {
               selectOne: (where) =>
                 Effect.sync(() => {
                   reads.push(where)
-                }).pipe(
-                  Effect.andThen(SchemaCodec.encode(Message)(firstMessage)),
-                  Effect.map(Option.some),
-                ),
+                }).pipe(Effect.andThen(SchemaCodec.encode(Message)(firstMessage)), Effect.asSome),
             },
             chats: {
-              selectOne: () => SchemaCodec.encode(Chat)(chat).pipe(Effect.map(Option.some)),
+              selectOne: () => SchemaCodec.encode(Chat)(chat).pipe(Effect.asSome),
               update: (...update) =>
                 Effect.sync(() => {
                   updates.push(update)
@@ -83,9 +76,9 @@ describe('TitleChatService', () => {
           .pipe(Effect.flip)
 
         assertSchemaEquals(
-          MessageNotFoundError,
+          ChatError,
           error,
-          new MessageNotFoundError({ id: firstMessage.id }),
+          new ChatError({ reason: new MessageNotFoundError({ id: firstMessage.id }) }),
         )
         assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: stranger }])
         assertEquals(yield* assistant.texts, [])

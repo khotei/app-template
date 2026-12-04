@@ -1,20 +1,25 @@
 # apps
 
-Thin processes: `api` (HTTP), `worker` (queue messages) and `web` (browser UI plus its dev server).
+The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
+server renders and the browser hydrates).
 
-- `main.ts` starts the process. `api` and `worker` build it in `layer.ts`, which `main.ts` runs
-  and no package exports, except the app's `./testing` for the e2e through the api. `ApiHttp`
-  provides, after `HttpRouter.serve`, the `application/` services the api's handlers read, so a
-  use case a handler calls, which reads them per request, finds them too: a provide on a handler
-  group reaches only what its builder yields. `ApiLayer` provides
-  the transaction, the queue sender and the stores, which the api's tests replace under
-  `ApiHttp`. The worker's `layer.ts` provides what its handlers read. Where those e2e
-  and the apps' unit suites live and what they run on:
+- **No app holds a process:** `layer.ts` exports the app's one open layer (`ApiApp`, `WorkerApp`),
+  which a Lambda's init, a process's entry in `runtime/` and the e2e run; the web is Vite's, served
+  from its own folder. That layer provides the app's services by their `layer`
+  ([effect/layers.md](../.claude/rules/effect/layers.md)) and reads no setting of a store: its
+  leaves, the clients, the api's event queues, the HTTP platform and the assistant, stay open for
+  its root ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). What each export is:
+  [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
+  the apps' unit suites and the e2e build and run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
-- **Apps never import each other.** Shared code moves down into `application` or `packages/*`.
+- **A web feature that asks the api is provided with `{ server: false }`:** the server never
+  builds `ApiClient`, which resolves `/api` on the browser's origin.
+- **Apps never import each other.** Shared code moves down into `application` or `packages/*`
+  ([decision](../docs/knowledge/decisions.md#independent-apps)).
 - **The web declares no workspace of the app but `packages`:** its client is generated from the
   API contract's OpenAPI snapshot, which it reads by path, and checked in; `make api-snapshot`
-  rewrites both, never by hand.
+  rewrites both, never by hand. A folder of `packages` it starts to import joins the `memo` of
+  the web's build in `runtime`, or a deploy keeps the old web.
 - **The api implements the API contract, `@app-template/application/http-api`:** its handlers,
   its middlewares' layers (`<name>.layer.ts`, a constant per service) and its OpenAPI snapshot
   live here; a group, a wire shape or a middleware's definition goes into the contract

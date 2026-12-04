@@ -50,7 +50,7 @@ export class ChatContextTokenizer {
   ): { readonly dropped: ReadonlyArray<Message>; readonly remain: ReadonlyArray<Message> } => {
     const tokensSize = pipe(
       messages,
-      Arr.map(ChatContextTokenizer.tokensSize),
+      Arr.map((message) => ChatContextTokenizer.tokensSize(message)),
       Arr.findLast((size) => size > 0),
       Option.getOrElse(() => 0),
     )

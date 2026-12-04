@@ -1,11 +1,17 @@
-import { Effect } from 'effect'
+import { Effect, Layer } from 'effect'
+import { Router } from 'effect/ui'
+import { BrowserRouter, HtmlHydrate } from 'effect/ui/html'
 
-import { renderHealthPanel } from '#web/features/health/health-panel'
-import { ApiClient } from '#web/shared/api.client'
+import { rootId, stateId, WebPage } from '#web/app/web-page'
+import { WebRoute } from '#web/app/web-route'
 
-const root = document.getElementById('root')
-if (root === null) throw new Error('#root element is missing from index.html')
+const root = document.getElementById(rootId)
+const state = document.getElementById(stateId)
+if (root === null || state === null)
+  throw new Error(`#${rootId} or #${stateId} is missing from the server-rendered page`)
 
-renderHealthPanel(root).pipe(Effect.provide(ApiClient.layer), Effect.runFork)
-
-if (import.meta.hot) import.meta.hot.accept()
+HtmlHydrate.hydrate(WebPage, Router.props(WebRoute), root, JSON.parse(state.textContent)).pipe(
+  Layer.provide(BrowserRouter.layer({ routes: WebRoute })),
+  Layer.launch,
+  Effect.runFork,
+)

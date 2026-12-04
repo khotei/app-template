@@ -22,6 +22,6 @@ export class DbMigration {
       // `migrate` reads the folder before it returns its effect, so a missing folder would throw here.
       yield* Effect.suspend(() => migrate(db, { migrationsFolder: folder }))
     },
-    Effect.catchTag('EffectDrizzleQueryError', DbQuery.unwrapError),
+    Effect.catchTag('EffectDrizzleQueryError', (error) => DbQuery.unwrapError(error)),
   )
 }

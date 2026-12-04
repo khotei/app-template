@@ -1,0 +1,39 @@
+---
+paths:
+  - "application/**"
+  - "apps/**"
+---
+
+# Writes and sends, in services and use cases
+
+### checks-before-writes
+- **Subject:** the order of a flow's checks and writes.
+- **Requirement:** all checks precede every write; a step's own guard may repeat a check its flow
+  made.
+- **Purpose:** a refused flow has written nothing.
+
+### writes-in-one-transaction
+- **Subject:** the writes of a flow.
+- **Requirement:** they commit in one transaction, `Transaction`'s `run` piped on them or their
+  function's last argument, never spanning a send or a language-model call, whose answer is
+  stored after it.
+- **Applicability:** an object store joins none: keep the bytes before the row that binds them,
+  delete them once rows are gone.
+- **Purpose:** the rows commit or fail together, and no transaction holds rows through a call to
+  the outside
+  ([decision](../../../docs/knowledge/decisions.md#one-way-to-open-a-transaction)).
+
+### send-after-commit
+- **Subject:** the send of a job or an event.
+- **Requirement:** after the commit of the writes it reads, through its `<Name>Queue`'s `send`,
+  which logs a refusal and fails with it; a caller that settles no record on it ignores it.
+- **Purpose:** a delivery finds its record
+  ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
+
+### no-lock-in-the-process
+- **Subject:** a rule two writers could break.
+- **Requirement:** hold no lock in the process: the rule is a guard in the write itself, which
+  dies when refused, and a write sets only the fields its writer owns:
+  [database.md › Guards](../../../docs/knowledge/database.md#guards).
+- **Purpose:** the checks stay pure functions over a plain read, and no row is held while other
+  work runs.

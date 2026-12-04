@@ -50,7 +50,9 @@ it.effect.each(Arr.filter(cases, (move) => !move.allowed))(
   'a move from $status to $to dies with RunStatusInvalidError',
   ({ to, status, move }) =>
     Effect.gen(function* () {
-      const defect = yield* move(runAt(status)).pipe(Effect.catchDefect(Effect.succeed))
+      const defect = yield* move(runAt(status)).pipe(
+        Effect.catchDefect((defect) => Effect.succeed(defect)),
+      )
 
       assert.instanceOf(defect, RunStatusInvalidError)
       assert.deepStrictEqual(Struct.pick(defect, ['id', 'from', 'to']), {

@@ -28,7 +28,7 @@ export class UserRepository extends Context.Service<
       ),
       selectOne: Effect.fn('UserRepository.selectOne')(
         (where: UserEntityWhere) => db.query.users.findFirst({ where }),
-        Effect.map(Option.fromUndefinedOr),
+        Effect.map((row) => Option.fromUndefinedOr(row)),
         DbQuery.orDie,
       ),
     }

@@ -26,15 +26,15 @@ export function recordChatAssistant({
   const layer = Layer.mock(ChatAssistant, {
     ...UndefinedOr.map(reply, (answer) => ({
       reply: (context: ReadonlyArray<ContextMessage>) =>
-        Ref.update(contexts, Arr.append(context)).pipe(Effect.andThen(answer)),
+        Ref.update(contexts, (all) => Arr.append(all, context)).pipe(Effect.andThen(answer)),
     })),
     ...UndefinedOr.map(summary, (answer) => ({
       summarise: (context: ReadonlyArray<ContextMessage>) =>
-        Ref.update(summarised, Arr.append(context)).pipe(Effect.andThen(answer)),
+        Ref.update(summarised, (all) => Arr.append(all, context)).pipe(Effect.andThen(answer)),
     })),
     ...UndefinedOr.map(title, (answer) => ({
       proposeTitle: (text: string) =>
-        Ref.update(texts, Arr.append(text)).pipe(Effect.andThen(answer)),
+        Ref.update(texts, (all) => Arr.append(all, text)).pipe(Effect.andThen(answer)),
     })),
   })
   return {

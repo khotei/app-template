@@ -1,43 +1,53 @@
-import { BunHttpServer } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
-import { FetchHttpClient, HttpRouter } from 'effect/http'
-import { Otlp, OtlpSerialization } from 'effect/observability'
+import { Layer } from 'effect'
 
-import { ChatAssistant, ReplyChatService, TitleChatService } from '@app-template/application/chat'
-import { MinimumLogLevelFromConfig, workerPort } from '@app-template/kernel/config'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
+import {
+  ChatAssistant,
+  ChatInitializedQueue,
+  MessageRetriedQueue,
+  ReplyChatService,
+  TitleChatService,
+  UserMessageCreatedQueue,
+} from '@app-template/application/chat'
+import type { resources } from '@app-template/kernel/aws'
+import { Db } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import { PgClientFromConfig } from '@app-template/kernel/postgres'
-import { Transaction } from '@app-template/packages/db'
+import { QueueWorker } from '@app-template/packages/aws/queue'
 
-import { WorkerHandler } from '#worker/worker.handler'
+import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
+import { MessageRetriedHandler } from '#worker/chat/handlers/message-retried.handler'
+import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-created.handler'
 
-export const WorkerHttp = HttpRouter.serve(WorkerHandler).pipe(
-  Layer.provide([ReplyChatService.layer, TitleChatService.layer]),
-)
+/** The services the worker's handlers read, leaving open the database's client and the assistant. */
+export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)
 
-const BunHttpServerFromConfig = workerPort.pipe(
-  Effect.map((port) => BunHttpServer.layer({ port })),
-  Layer.unwrap,
-)
+type Inventory = typeof resources.queues
 
-const LogWorkerLifecycle = Effect.logInfo('worker started').pipe(
-  Effect.andThen(Effect.addFinalizer(() => Effect.logInfo('worker stopped'))),
-  Layer.effectDiscard,
-)
+/**
+ * Each queue's `QueueWorker`, by the queue's key in the inventory, over the services `WorkerServices`
+ * gives: a queue with none, or a handler reading another service, fails typecheck.
+ */
+export const queueWorkers: {
+  readonly [K in keyof Inventory]: QueueWorker<
+    Inventory[K]['name'],
+    Layer.Success<typeof WorkerServices>
+  >
+} = {
+  userMessageCreated: QueueWorker.make(UserMessageCreatedQueue, {
+    replyToMessage: UserMessageCreatedHandler.handle,
+  }),
+  messageRetried: QueueWorker.make(MessageRetriedQueue, {
+    replyToMessage: MessageRetriedHandler.handle,
+  }),
+  chatInitialized: QueueWorker.make(ChatInitializedQueue, {
+    titleChat: ChatInitializedHandler.handle,
+  }),
+}
 
-/** The worker process but its assistant, which the e2e stand scripts. */
-export const WorkerProcess = Layer.merge(WorkerHttp, LogWorkerLifecycle).pipe(
-  Layer.provide([PostgresRepositories, Transaction.layer]),
-  Layer.provide(Db.layer),
-  Layer.provide(PgClientFromConfig),
-  Layer.provide(BunHttpServerFromConfig),
-  Layer.provide(MinimumLogLevelFromConfig),
-)
+/**
+ * The services of the worker's handlers, which bring Postgres's repositories and the transaction,
+ * leaving the leaves to its root: the database's client and the assistant.
+ */
+export const WorkerApp = WorkerServices.pipe(Layer.provide(Db.layer))
 
-export const WorkerLayer = WorkerProcess.pipe(
-  Layer.provide(ChatAssistant.layer),
-  Layer.provide(AnthropicClientFromConfig),
-  Layer.provide(Otlp.layerFromConfig({ resource: { serviceName: 'worker' } })),
-  Layer.provide([FetchHttpClient.layer, OtlpSerialization.layerProtobuf]),
-)
+/** The assistant the worker's jobs ask, over Anthropic's client its key builds. */
+export const WorkerAssistant = ChatAssistant.layer.pipe(Layer.provide(AnthropicClientFromConfig))
