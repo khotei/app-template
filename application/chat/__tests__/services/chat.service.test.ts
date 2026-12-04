@@ -30,7 +30,7 @@ const chatServiceOver = ({
   chats = {},
 }: {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
-}) => ChatService.layer.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
+}) => ChatService.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
 
 /** A `selectOne` that returns `found` as its row. */
 const selectsOne = (found: Chat) => () => SchemaCodec.encode(Chat)(found).pipe(Effect.asSome)

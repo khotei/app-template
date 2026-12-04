@@ -40,8 +40,8 @@ export interface ChatLeaves {
 }
 
 /**
- * Chat's services over `mocks` and `leaves`, the transaction the identity one by default, each in
- * context for the case.
+ * Chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction the
+ * identity one by default, each in context for the case.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
@@ -53,14 +53,14 @@ export const layerChatTest = (
   }: ChatLeaves = {},
 ) =>
   Layer.mergeAll(
-    AskChatService.layer,
-    ReplyChatService.layer,
-    TitleChatService.layer,
-    ChatService.layer,
-    ContextChatService.layer,
-    MessageService.layer,
-    RunService.layer,
+    AskChatService.layerNoDeps,
+    ReplyChatService.layerNoDeps,
+    TitleChatService.layerNoDeps,
   ).pipe(
+    Layer.provideMerge(ContextChatService.layerNoDeps),
+    Layer.provideMerge(
+      Layer.mergeAll(ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps),
+    ),
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.mock(ChatRepository, chats),

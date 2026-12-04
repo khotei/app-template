@@ -136,6 +136,7 @@ export class ReplyChatService extends Context.Service<
       ContextChatService.layer,
       MessageService.layer,
       RunService.layer,
+      Transaction.layer,
     ]),
   )
 }

@@ -62,5 +62,6 @@ export class RunService extends Context.Service<
     return { create, getOne, update }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(RunRepository.layer))
 }
