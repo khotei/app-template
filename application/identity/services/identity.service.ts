@@ -47,10 +47,10 @@ export class IdentityService extends Context.Service<
     })
 
     const authenticate = Effect.fn('IdentityService.authenticate')(
-      hashSecret,
+      (secret: UserSecret) => hashSecret(secret),
       Effect.flatMap((credentials) => users.selectOne(Where.encode({ credentials }))),
-      Effect.flatMap(RowCodec.decodeOne(User)),
-      Effect.flatMap(Effect.fromOption(() => new IdentityUnknownError())),
+      Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
+      Effect.flatMap((found) => Effect.fromOption(found, () => new IdentityUnknownError())),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
     )
 

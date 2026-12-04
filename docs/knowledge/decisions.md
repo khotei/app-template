@@ -349,7 +349,8 @@ and an endpoint or a middleware lists the bare class; a wire shape is its model'
 (`<Model>.json`), which leaves out what the model keeps off the wire, with `.mapFields(…)` where the
 wire adds or swaps a field, named by an `identifier` so the snapshot holds it once; a field the wire
 adds is set by the api's mapper (`buildApiChat` sets `state` through `ChatState.build`), which a
-handler pipes on the model it returns (`Effect.fn(…)(body, Effect.map(buildApiChat))`). A field no
+handler pipes on the model it returns, in a lambda (`Effect.map((chat) => buildApiChat(chat))`,
+an argument of its `Effect.fn` after the body). A field no
 client may see is declared so once, in its model ([Models with variants](#models-with-variants)): a
 failed Run's `failure` is `Model.Sensitive`, so it stays in its row, off the wire of `ApiRun` and
 `ApiMessage`. The api's unit test writes `apps/api/openapi.json`; the web reads that file by path
@@ -694,7 +695,7 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   ...run })` and `RunState.isActive({ status })` compile), and the model stays a model: its
   fields, variants and codecs. A group names the kind of a rule at its call, so a reader tells a
   check from a move by the class alone. `this` in a static is the class only when called on it:
-  passed as a value (`Effect.flatMap(RunPolicy.ensureRetryable)`), it is `undefined`.
+  passed as a value (`const ensure = RunPolicy.ensureRetryable`), it is `undefined`.
 - **Sources:** `.claude/rules/design/domain-rules.md`; the owner's review of
   the members (2026-11-25): "models should stay model but could injected into methods. Because we
   could have anywhere chat (any shape) and these methods could be applied as clean functions and

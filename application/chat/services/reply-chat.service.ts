@@ -54,17 +54,16 @@ export class ReplyChatService extends Context.Service<
     const { chatContextTokensLimit } = yield* chatContextConfig
 
     // Fails `run` with what ended its work; a Run settled meanwhile makes that write die.
-    const failUnanswered = (run: Run) =>
-      Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
-        return yield* runs.update(run, yield* RunMove.fail(run, cause))
-      })
+    const failUnanswered = Effect.fnUntraced(function* <E>(run: Run, cause: Cause.Cause<E>) {
+      return yield* runs.update(run, yield* RunMove.fail(run, cause))
+    })
 
     // Reads the message's active Run and starts it; a Run some worker started was left by a worker that
     // died, so it fails as it is read.
     const start = Effect.fnUntraced(function* (where: ReplyChatWhere) {
       const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
       const queued = yield* RunPolicy.ensureUnstarted(active).pipe(
-        Effect.onError(failUnanswered(active)),
+        Effect.onError((cause) => failUnanswered(active, cause)),
       )
 
       return yield* runs.update(queued, yield* RunMove.start(queued))
@@ -119,11 +118,11 @@ export class ReplyChatService extends Context.Service<
 
         yield* answer(started).pipe(
           Effect.flatMap((answered) => complete(started, answered)),
-          Effect.onError(failUnanswered(started)),
+          Effect.onError((cause) => failUnanswered(started, cause)),
         )
       },
       // A Run's chat is there while the Run is, so a chat not found is a defect.
-      Effect.catchTag('ChatNotFoundError', Effect.die),
+      Effect.catchTag('ChatNotFoundError', (error) => Effect.die(error)),
       Effect.uninterruptible,
     )
 

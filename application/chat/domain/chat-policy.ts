@@ -10,7 +10,7 @@ export class ChatPolicy {
   static readonly ensureNotBusy = Effect.fnUntraced(function* <
     R extends Types.Simplify<Pick<Run, 'chatId' | 'status'>>,
   >(newestRun: Option.Option<R>) {
-    const active = Option.filter<R>(newestRun, RunState.isActive)
+    const active = Option.filter(newestRun, (run) => RunState.isActive(run))
     if (Option.isSome(active)) return yield* new ChatBusyError({ id: active.value.chatId })
   })
 }

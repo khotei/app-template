@@ -51,16 +51,15 @@ export class ChatService extends Context.Service<
 
     const list = Effect.fn('ChatService.list')(
       (userId: UserId) => chats.selectMany(Where.encode({ userId })),
-      Effect.flatMap(RowCodec.decodeMany(Chat)),
+      Effect.flatMap((rows) => RowCodec.decodeMany(Chat)(rows)),
     )
 
     const getOne = Effect.fn('ChatService.getOne')(
       (where: ChatWhere) => chats.selectOne(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeOne(Chat)),
+      Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
       (found, where) =>
-        Effect.flatMap(
-          found,
-          Effect.fromOption(() => new ChatNotFoundError({ id: where.id })),
+        Effect.flatMap(found, (chat) =>
+          Effect.fromOption(chat, () => new ChatNotFoundError({ id: where.id })),
         ),
     )
 

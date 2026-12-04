@@ -1,4 +1,4 @@
-import { Effect, Predicate, Schema, type Types } from 'effect'
+import { Effect, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/contract'
@@ -26,7 +26,7 @@ export class Message extends Model.Class<Message>('Message')({
   /** Finished text: a user's as asked, an assistant's as the Run that wrote it settled it. */
   text: Schema.String.check(
     Schema.isPattern(textPattern),
-    Schema.makeFilter(Predicate.not(isBlank), {
+    Schema.makeFilter((text) => !isBlank(text), {
       expected: 'a string with a non-whitespace character',
     }),
   ),

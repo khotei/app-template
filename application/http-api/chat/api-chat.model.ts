@@ -4,7 +4,7 @@ import { Chat, ChatState, Message, Run } from '@app-template/application/chat/co
 
 /** A chat with the state its newest Run gives it, in place of that Run. */
 export const ApiChat = Chat.json
-  .mapFields(Struct.assign({ state: ChatState.values }))
+  .mapFields((fields) => Struct.assign(fields, { state: ChatState.values }))
   .annotate({ identifier: 'ApiChat' })
 export type ApiChat = typeof ApiChat.Type
 
@@ -13,5 +13,5 @@ export type ApiChat = typeof ApiChat.Type
 export const ApiRun = Run.json.annotate({ identifier: 'ApiRun' })
 
 export const ApiMessage = Message.json
-  .mapFields(Struct.assign({ run: Schema.OptionFromNullOr(ApiRun) }))
+  .mapFields((fields) => Struct.assign(fields, { run: Schema.OptionFromNullOr(ApiRun) }))
   .annotate({ identifier: 'ApiMessage' })

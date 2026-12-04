@@ -22,28 +22,37 @@ export const ChatHandler = HttpApiBuilder.group(
     const askService = yield* AskChatService
 
     return handlers.handleAll({
-      create: Effect.fn('ChatHandler.create')(function* () {
-        const identity = yield* Identity
-        return yield* chatService.create(identity.userId)
-      }, Effect.map(buildApiChat)),
+      create: Effect.fn('ChatHandler.create')(
+        function* () {
+          const identity = yield* Identity
+          return yield* chatService.create(identity.userId)
+        },
+        Effect.map((chat) => buildApiChat(chat)),
+      ),
       list: Effect.fn('ChatHandler.list')(
         function* () {
           const identity = yield* Identity
           return yield* chatService.list(identity.userId)
         },
-        Effect.map(Arr.map(buildApiChat)),
+        Effect.map((chats) => Arr.map(chats, (chat) => buildApiChat(chat))),
       ),
-      get: Effect.fn('ChatHandler.get')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* chatService.getOne({ id: params.chatId, userId: identity.userId })
-      }, Effect.map(buildApiChat)),
-      rename: Effect.fn('ChatHandler.rename')(function* ({ params, payload }) {
-        const identity = yield* Identity
-        return yield* chatService.update(
-          { title: Option.some(payload.title) },
-          { id: params.chatId, userId: identity.userId },
-        )
-      }, Effect.map(buildApiChat)),
+      get: Effect.fn('ChatHandler.get')(
+        function* ({ params }) {
+          const identity = yield* Identity
+          return yield* chatService.getOne({ id: params.chatId, userId: identity.userId })
+        },
+        Effect.map((chat) => buildApiChat(chat)),
+      ),
+      rename: Effect.fn('ChatHandler.rename')(
+        function* ({ params, payload }) {
+          const identity = yield* Identity
+          return yield* chatService.update(
+            { title: Option.some(payload.title) },
+            { id: params.chatId, userId: identity.userId },
+          )
+        },
+        Effect.map((chat) => buildApiChat(chat)),
+      ),
       delete: Effect.fn('ChatHandler.delete')(function* ({ params }) {
         const identity = yield* Identity
         yield* chatService.delete({ id: params.chatId, userId: identity.userId })

@@ -22,7 +22,7 @@ export class RunPolicy {
   static readonly ensureRetryable = Effect.fnUntraced(function* <
     R extends Types.Simplify<Pick<Run, 'status'>>,
   >(newestRun: Option.Option<R>) {
-    const failed = Option.filter<R>(newestRun, RunState.isFailed)
+    const failed = Option.filter(newestRun, (run) => RunState.isFailed(run))
     if (Option.isNone(failed)) return yield* new RunNotRetryableError()
     return failed.value
   })

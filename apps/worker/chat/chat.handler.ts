@@ -29,7 +29,10 @@ export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
   // An interrupt skips every catch and tap, the `QueueWorker`'s log too; this handler still runs.
   // Its Run may have ended either way: an interrupt that lands while the reply is written waits
   // for the commit, so the log says only that the handling was interrupted.
-  Effect.onErrorIf(Cause.hasInterrupts, (cause) => Effect.logWarning('reply interrupted', cause)),
+  Effect.onErrorIf(
+    (cause) => Cause.hasInterrupts(cause),
+    (cause) => Effect.logWarning('reply interrupted', cause),
+  ),
   (reply, event) =>
     Effect.annotateLogs(reply, {
       messageId: event.messageId,
