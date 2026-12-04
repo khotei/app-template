@@ -53,8 +53,8 @@ api ──SendMessage──▶ SQS ──▶ worker (process │ Lambda)
 - **Where.** Everything runs in floci:
   - the web's `vite build`, its server entry on a `WebFunction` and its client files in S3,
     behind the web's Router (A7 [#4100](https://github.com/alchemy-run/alchemy/issues/4100)
-    `dev: { mode: "preview" }`, F2 fixed by
-    [alchemy-run/floci#39](https://github.com/alchemy-run/floci/pull/39));
+    `dev: { mode: "preview" }`, F2 with its fix proposed in
+    [alchemy-run/floci#39](https://github.com/alchemy-run/floci/pull/39), open);
   - the api as a Lambda: a `WebFunction` once A1
     [#3753](https://github.com/alchemy-run/alchemy/issues/3753) lands, a `Function` until then;
   - the worker as a Lambda per queue.
@@ -72,7 +72,7 @@ api ──SendMessage──▶ SQS ──▶ worker (process │ Lambda)
   without it the stack fails with `StageDomainMissingError` at the plan.
 - **URL.** `prod` is on `DOMAIN`: the web on `https://app.<DOMAIN>`, the api on
   `https://api.app.<DOMAIN>`. `pr-<n>` is on `pr-<n>.<DOMAIN>`, with the web on
-  `app.pr-<n>.<DOMAIN>`.
+  `app.pr-<n>.<DOMAIN>` and the api on `api.app.pr-<n>.<DOMAIN>`.
 - **https.** ACM certificates. The records go into the domain's public Route 53 zone, which
   Alchemy finds by the host (`AW/Website/shared.ts:75-82`).
 - **For** production and a pull request's review stage.
@@ -376,7 +376,11 @@ it at the top (`runtime/CLAUDE.md`, "loads no app").
 
 ### `runtime/resources/host.resource.ts`: no `web-host`
 
-**Waits on** F2, A11, F7, F8 and F9: the roadmap's first row.
+**Waits on** F2, A11, F7, F8 and F9: the roadmap's first row. Not on A7, which the roadmap's
+"Vite started by hand" row names: A7's `mode: "preview"` runs the deploy's build in floci, which
+is `make preview`'s. Dropping `web-host` needs only `EffectUI` to start Vite under `alchemy dev`
+behind the Router, which it does today (`AW/Website/FrameworkSite.ts:307-313`); the Router in
+front is what waits.
 
 ```diff
  // runtime/resources/host.resource.ts:90-112
@@ -960,5 +964,8 @@ and `runtime/CLAUDE.md` (the host processes and the web's Vite).
   this file uses a second Router.
 - **`reloadOnServerSave`'s and `prerender`'s fixes in Effect:** unfiled, so the after only
   deletes our lines.
+- **https in a browser** (roadmap › 37, gaps): how a browser comes to trust floci's CA, which the
+  dev and preview URLs above rely on, is asked of no upstream; F8 covers HTTP/2 alone. No code
+  of ours can be written for it yet.
 - **`dev: { mode: "preview" }`:** the name is #4100's. The inventory records it, not what else
   that mode takes. The draft it came from asked for `"build"` (`framework-site-emulator-mode.md`).
