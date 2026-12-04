@@ -3180,3 +3180,7 @@ Settled by the owner on 2026-11-29, during L1:
   what the config hook records (`Lambda/Function.ts:1893-1898`, `Platform.ts:703-707`), so a read
   there would put the deployer's value over the bound one (review of L8.154, hunt 2, claimed) —
   `runtime/resources/database.resource.ts:166` — open
+- Nothing checks that `.env.example` lists every name the code reads (`Config.*` in
+  `kernel/config/config.ts`, `QueueUrl.buildKey`, the web's `API_URL`); a name added without its
+  commented line goes unseen until someone reads the file (owner's request after L8.167) —
+  `.env.example:1` — open

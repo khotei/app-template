@@ -204,10 +204,11 @@ Alchemy installed has no image to compare.
 - **One root `.env`**, gitignored: `make setup` creates it from `.env.example` and you edit it
   by hand, and writes the main tree's stage and port base into it, while a worktree's is written
   by `make worktree`: the secrets, its stage and its port base.
-  `.env.example` is the template of `.env`
-  and lists what the code reads from it, plus the variables a client SDK reads from the
-  environment itself, such as the AWS credentials, which never pass through
-  `@app-template/kernel/config` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
+  `.env.example` is the template of `.env`: the names you set, uncommented and empty, and
+  every other name the code reads, commented, each group saying where it comes from under
+  `make dev` and on a deploy (`make`, an app's settings file, the stack), as a value set
+  there is ignored at best, and at worst reaches a process or a Lambda the stack did not give
+  it to. Nothing checks that it lists every name.
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
@@ -431,5 +432,5 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
 | `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
 | `make dev` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
-| `… at ["LOG_LEVEL"]` on a `.env` that used to work | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL="Info"` (see `.env.example`) |
+| `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL: 'Info'` in the app's `runtime/settings/<app>.settings.ts` |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

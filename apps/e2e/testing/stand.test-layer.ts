@@ -9,7 +9,7 @@ import { layerQueueUrlsTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { WorkerTest } from '@app-template/worker/testing'
 
-/** The apps' settings beside `AwsTest`'s, which is asked first, as `.env.example` has them. */
+/** The apps' settings beside `AwsTest`'s, which is asked first. */
 const StandConfig = ConfigProvider.layerAdd(
   ConfigProvider.fromUnknown({
     NODE_ENV: 'test',
