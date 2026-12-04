@@ -2291,6 +2291,69 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `make check` green (unit 339, e2e 86); `make dev`: `/` 200, `/api/health` 200, `/apifoo` 404,
   identity 201 with a cookie not `Secure`, chat 201, message 202. L8.226-L8.231 carry the Fable
   5.2 trailer.
+- [N:ai] Piece 2 of the rules-traits findings (L8.233, L8.234), on the owner's ok of 2026-12-04.
+  The api's Lambda sends over `AWS.SQS.SendMessage(queue)`, yielded in its init
+  (`layerEventQueueFromBinding`, `runtime/resources/queue.resource.ts`), through
+  `EventQueue.layerOver(sendBody)`, a plain function, so `packages/` knows no Alchemy;
+  `bindQueueSends`, `unboundQueueUrls` and `SqsFromBindings` are gone. `ApiApp` leaves its event
+  queues to its root: a process and the e2e give `ApiQueues` (SQS by URL, unchanged), the Lambda
+  each queue over its binding, both from the one list `apiEventQueues`, as tsc cannot tell the
+  three queue classes apart (a probe with one left out passed `make typecheck`). A3 rechecked
+  first: the config hook stands at beta.88 (`Platform.ts:612-633`) and never refused the binding; a
+  plan-phase probe of a Lambda with the binding showed env `chat_initialized_queueUrl` and the
+  statement `sqs:SendMessage`, no `*_QUEUE_URL`, while a `Config` read in the same init was copied.
+  The api's pool is `PgClientPerInvocation`, as the worker's: `layerPgClientFromBindings`,
+  `apiPool` and `PoolOptions` are gone, `layerPgClientFromConfig(pool)` is the constant
+  `PgClientFromConfig`. The pool opens on the request's scope (`HttpEffect.toHandled`'s, inside the
+  bridge's invocation scope) and closes before the invocation returns; middlewares, handler,
+  transaction and the cookie's handler share it. `PgClientPerInvocation` now waits 45 s to connect,
+  the api's old wait, so the worker's too ([D:ai] 2). Measured on floci's Postgres over loopback
+  with TLS, 3 runs of 20: a pool opened, its first statement and its close 28-41 ms at the median,
+  45-64 ms at p95; a statement on a kept connection 1 ms; not Aurora from a Lambda. Review (intent,
+  hunt, rules, design), one fix pass, L8.235-L8.239, docs and one rule alone: the `.resource` row
+  of naming.md (`<Service><Variant>`, `layer<Service><Variant>` for a function); decisions.md
+  "Clients from the context", its Cost excepting the event queues from the type error and its
+  Rejected line naming Drizzle's serverless guide and Alchemy's init rule; architecture.md "Add a
+  store's client" showing a Lambda's per-invocation client; the roadmap's anchor
+  `cloud.resource.ts:21-22`. Rejected: a rename of `layerOver` (its parameter and TSDoc say it),
+  one function over how each queue's layer is built (no third root). Runs: `make check` green
+  before each round (unit 340, e2e 86); `HTTPS_PROXY=http://127.0.0.1:9 make dev` after the piece's
+  rounds and after the fix pass: identity 201, chat 201, message 202 through the web's `/api`, the
+  worker's two handlers failing on the blocked Anthropic call. The Lambda path ran nowhere.
+- [D:ai] 1 (review of L8.233-L8.234, design 1; shown) `packages/aws/queue/event-queue.ts:38-40`:
+  `EventQueue` types its key `string`, so the queue classes of events with the same fields are one
+  type to tsc, and a root that leaves one out typechecks (probe at HEAD: a call per queue,
+  `MessageRetriedQueue` left out, `make typecheck` exit 0). It leads to a Lambda whose init fails
+  on a deploy alone; today the one list `apiEventQueues` keeps the two roots in step, and a test or
+  a third root that lists them by hand is unguarded. Options: (A) the key as its literal (`<const
+  Key extends string, …>(key: Key, …): Context.ServiceClass<Self, Key, …>`) and the Lambda's merge
+  as a call per queue, since `Arr.map(apiEventQueues, layerEventQueueFromBinding)` then stops
+  typing (TS2345, one `Self` for three classes); a queue left out fails `make typecheck` (probe:
+  exit 2, "Type 'MessageRetriedQueue' is not assignable to type 'FunctionServices |
+  PlatformServices'"); cost: the Lambda's init names its three queues, `apiEventQueues` stays only
+  for `ApiQueues` or goes, L8.236's exception in decisions.md is cut again; only `make typecheck`
+  ran on the probe. (B) keep: the list guards both roots. Without A the system loses the type error
+  for a missing queue. Recommendation: A. Question: do A?
+- [D:ai] 2 (review of L8.233-L8.234, intent 1 and design 3; claimed, floci never pauses)
+  `runtime/resources/database.resource.ts:186`: L8.234 put the api's 45 s connect wait into the
+  shared `PgClientPerInvocation`, so a worker's connection waits 45 s where it waited 5 s, though
+  the piece's brief said to keep the worker's side unless the change forces it; nothing forced it.
+  Options: (A) keep 45 s for both: a worker's first statement after Aurora paused waits as the
+  api's does, which closes the Later lines at lab.md:2792 and :3317; a worker's timeout of 14 min
+  holds it (`runtime/functions/worker/worker.init.ts:23`). (B) the api alone:
+  `PgClientPerInvocation` takes the wait from its caller and the 45 returns to `api.function.ts`,
+  beside the 60 s `timeout` that depends on it; the worker stays at 5 s and those two Later lines
+  stay open; cost: the layer becomes a function with an option, which L8.234 removed. (C) A, with
+  the 45 s as one exported `databaseWakeWait`: today `runtime/functions/api.function.ts:13` and
+  `runtime/resources/web.resource.ts:32` depend on it through comments alone; nothing computes from
+  it. Recommendation: A, without the name. Question: keep 45 s for both (A)?
+- [D:ai] 3 (review of L8.233-L8.234, design 2; claimed)
+  `runtime/resources/queue.resource.ts:32-37`: `layerEventQueueFromBinding` restates the type of
+  `layerOver`'s argument, which `packages/aws/queue/event-queue.ts:23` declares as the unexported
+  `SendBody`. Option: export `SendBody` from `packages/aws/queue/index.ts` and name it in the
+  adapter; cost: one more public name of the package for one reader. Without it the system loses
+  nothing a run shows: tsc holds the copy against `layerOver` at the call, so a drift that still
+  compiles still sends rightly. Recommendation: no. Question: leave it?
 
 ### Pieces
 
@@ -2681,7 +2744,13 @@ Settled by the owner on 2026-11-29, during L1:
 - Upstream: `@alchemy.run/test` ignores `MakeOptions.dotAlchemy` for the deploy's state —
   `repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`, `repos/alchemy/packages/alchemy-test/src/Core.ts:364-374` — open
 - Aurora's sleep and wake: the 15-30 s resume from 0 ACU, whether a Lambda's pool keeps it awake, warm-up options; the owner settles it after L5 — research of 2026-12-01 — open
-- Connection caps for AWS: api `maxConnections` and `maxEnvironments`, a `MaximumConcurrency` per queue (`consumeQueueMessages` passes only `batchSize`, `Lambda/QueueEventSource.ts:54-60`); the network stays public, no VPC or NAT, on the owner's word of 2026-12-01 — for the AWS deployment ticket — open
+- Connection caps for AWS: api `maxConnections` and `maxEnvironments`, a `MaximumConcurrency` per
+  queue (`consumeQueueMessages` passes only `batchSize`, `Lambda/QueueEventSource.ts:54-60`); the
+  network stays public, no VPC or NAT, on the owner's word of 2026-12-01 — for the AWS deployment
+  ticket; the api's `maxConnections: 1` went with `apiPool` (L8.234): an invocation's pool opens
+  connections as its statements ask, up to `@effect/sql-pg`'s default 10 (`PgPool.ts:232`); no
+  request path of the api runs statements concurrently today (grep, review of L8.233-L8.234, intent
+  5) — open
 - The reply's transaction stays open across the model's calls (`reply-chat.service.ts:98`); closing it before the call is what lets RDS Proxy help replies — done: the model's calls run before one short transaction that writes the cut, the reply and the Run (L8.173-L8.179)
 - Stream the reply (`streamText`) so no idle cut applies on any runtime — open
 - Upstream drafts: `Lambda.QueueEventSource` filters no ARN (`QueueEventSource.ts:65-72`, Kinesis does at `StreamEventSource.ts:91`); `SQS.SendMessage` writes no `traceparent` though the consumer reads it; floci is recreated silently on an image mismatch, wiping every stage (`Local/Floci.ts:547-574`) — `research/upstream/` — open
@@ -2965,11 +3034,13 @@ Settled by the owner on 2026-11-29, during L1:
 - The worker Lambdas' bundles carry `ChatQueuesFromBindings` and Alchemy's
   `lib/SQS/SendMessageHttp.js`, which no worker sends with, and build that layer's value at cold
   start: `worker.init.ts` imports `Queues` from `queue.resource.ts`, whose module-level
-  `Layer.mergeAll` no bundler drops; the unminified worker bundle grew from 5,455,406 to
-  5,470,932 bytes, the api's and the web's did not (L7 piece 2's review, hunt, `shown`; rules,
-  judgement, on the stacks' declarations the Lambdas import with their layers); a
-  `/* @__PURE__ */` on the call (not tried) — `runtime/resources/queue.resource.ts:46`,
-  `runtime/functions/worker/worker.init.ts:13` — open
+  `Layer.mergeAll` no bundler drops; the unminified worker bundle grew from 5,455,406 to 5,470,932
+  bytes, the api's and the web's did not (L7 piece 2's review, hunt, `shown`; rules, judgement, on
+  the stacks' declarations the Lambdas import with their layers); a `/* @__PURE__ */` on the call
+  (not tried) — `runtime/resources/queue.resource.ts:46`,
+  `runtime/functions/worker/worker.init.ts:13` — open (since L8.233 `queue.resource.ts` holds no
+  module-level layer, only the function `layerEventQueueFromBinding`; whether the bundler drops it
+  from a worker's bundle is not measured)
 
 - No Make target forwards `--yes` to `run`: `make dev` passes only `-s`, so CI deploying `prod`
   or `pr-<n>` through Make would stop at Alchemy's refusal, exit 1 with nothing changed (L6
@@ -3305,15 +3376,16 @@ Settled by the owner on 2026-11-29, during L1:
   `{ username, password }` over its binding, at the deploy only binding it in the api's init and
   each worker's; floci's secret decodes so under `make dev` (L8.154) —
   `runtime/resources/database.resource.ts` (`DatabaseUserFromSecret`) — open
-- The first deploy shows whether the api's deploy-time client, `PgClient.layer({ username:
-  'deploy' })`, builds on Bun without connecting, and whether its one-connection pool reaches
-  Aurora with the certificate verified against `/var/runtime/ca-cert.pem` (L8.154) —
-  `runtime/resources/database.resource.ts` (`layerPgClientFromBindings`) — open
-- The first deploy shows whether a worker's per-invocation pool reads `DATABASE_USER` and
-  `DATABASE_PASSWORD` at its first statement from the `ConfigProvider` its layer was built with
-  (`DatabaseUserFromSecret`, provided to `PgClientPerInvocation`); if not, each invocation fails
-  with a `SqlError` over a `ConfigError` naming `DATABASE_USER` (L8.154, L8.162) —
-  `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — open
+- The first deploy shows whether the api's deploy-time client, `PgClient.layer({ username: 'deploy'
+  })`, builds on Bun without connecting, and whether its one-connection pool reaches Aurora with
+  the certificate verified against `/var/runtime/ca-cert.pem` (L8.154) —
+  `runtime/resources/database.resource.ts` (`layerPgClientFromBindings`) — moot: L8.234 deleted
+  `layerPgClientFromBindings` with its stand-in
+- The first deploy shows whether a Lambda's per-invocation pool, the api's as a worker's, reads
+  `DATABASE_USER` and `DATABASE_PASSWORD` at its first statement from the `ConfigProvider` its
+  layer was built with (`DatabaseUserFromSecret`, provided to `PgClientPerInvocation`); if not,
+  each invocation fails with a `SqlError` over a `ConfigError` naming `DATABASE_USER` (L8.154,
+  L8.162, L8.234) — `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — open
 - A worker's pool waits 5 s to connect (`@effect/sql-pg`'s default, `internal/config.ts:103`),
   the api's 45 s, so a worker's first statement after Aurora paused may fail where the api's
   waits; as before L8.154, whose `PostgresLayer` set no timeout either —
@@ -3324,7 +3396,8 @@ Settled by the owner on 2026-11-29, during L1:
   would hold them (L8.153) — `kernel/config/config.ts` (`databaseConfig`) — open
 - L8.155's `Decision:` says Lambda reserves `AWS_REGION` as a variable a function may not set: I
   assume it from AWS's Lambda docs, no run showed it (L8.155) —
-  `runtime/resources/queue.resource.ts` (`SqsFromBindings`) — open
+  `runtime/resources/queue.resource.ts` (`SqsFromBindings`) — moot: no Lambda builds an SQS client
+  from settings since L8.233
 - A module that stores files binds the bucket's name and its object actions to the Lambdas that
   use it and builds `S3Bucket` at the top level, as "Add a store's client" shows; none does today
   (L8.155) — `docs/knowledge/architecture.md` (Add a store's client) — open
@@ -3377,7 +3450,8 @@ Settled by the owner on 2026-11-29, during L1:
   `Set-Cookie` on the api Lambda — `runtime/functions/api.function.ts:55` — open
 - `make dev` on one origin with the deploy's Router, a domain per tree
   (`https://<tree>.app-template.localhost`), TLS and HMR: a probe (2026-12-04, worktree
-  `alchemy-move-router-dev-probe`, its diff uncommitted) built it on floci, blocked by floci
+  `alchemy-move-router-dev-probe`, removed 2026-12-04, its diff kept in
+  `research/upstream/router-dev-probe.patch`) built it on floci, blocked by floci
   alchemy#4104 (alias → S3), #4105 (HTTP/2 → 502), #4106 (WebSocket skips the function) and typed
   around #4102 (`hostedZoneId`); #4101 (certificate kept on a rename) bites a renamed `DOMAIN`;
   until fixed, Vite's `/api` proxy stays, portless in front of Vite is the owner's open option —
@@ -3394,12 +3468,13 @@ Settled by the owner on 2026-11-29, during L1:
 - The api sends to its queues by env and `policyStatements`
   (`runtime/resources/queue.resource.ts:38`; `aws.md:66` "never a binding"), where Alchemy writes
   `yield* AWS.SQS.SendMessage(queue)` (`infrastructure-as-effects/binding.mdx:105-106`,
-  `aws/messaging/sqs.mdx:77-80`); recheck A3 at beta.88 first (rules-traits lab) — open
-- The api's pool opens at init and lives across invocations (`runtime/functions/api.function.ts:27`;
-  `aws.md:37`), where Alchemy's init "MUST NOT acquire disposable resources — connections, pools"
-  (`repos/alchemy/AGENTS.md:716`); the worker already opens one per invocation
-  (`database.resource.ts:167`); Drizzle's serverless guide says the opposite (rules-traits lab) —
-  open
+  `aws/messaging/sqs.mdx:77-80`); recheck A3 at beta.88 first (rules-traits lab) — done in L8.233
+  (A3 rechecked: it never refused the binding)
+- The api's pool opens at init and lives across invocations
+  (`runtime/functions/api.function.ts:27`; `aws.md:37`), where Alchemy's init "MUST NOT acquire
+  disposable resources — connections, pools" (`repos/alchemy/AGENTS.md:716`); the worker already
+  opens one per invocation (`database.resource.ts:167`); Drizzle's serverless guide says the
+  opposite (rules-traits lab) — done in L8.234; Drizzle's guide answered in decisions.md (L8.237)
 - `runtime/CLAUDE.md:22` allows a direct `alchemy` call, where Alchemy says "Never run alchemy
   deploy, alchemy dev, alchemy destroy, or the test runner directly" in a worktree
   (`environments/worktrees.mdx:134`) (rules-traits lab) — open
@@ -3440,6 +3515,41 @@ Settled by the owner on 2026-11-29, during L1:
   `bindDatabase` reading `cluster.endpoint` alone; when a deploy shows the race, move the read to
   `database.resource.ts` as `migratedEndpoint` for both (review of L8.226, design 2) —
   `runtime/resources/host.resource.ts:46`, `runtime/resources/database.resource.ts:143` — open
+- The send over the binding and the api's pool per invocation ran in no Lambda (L8.233, L8.234):
+  the first deploy shows a message 202 reaching its worker (the role's `sqs:SendMessage`, the
+  `<queue>_queueUrl` env the binding sets) and a request after 5 idle minutes waiting for the
+  cluster to wake within 45 s — `runtime/resources/queue.resource.ts:32`,
+  `runtime/resources/database.resource.ts:186` — open
+- `<Event>Queue` classes whose events have the same fields are one type to tsc: a root that
+  provides one satisfies all three (probe at HEAD: `MessageRetriedQueue` left out of the Lambda's
+  merge, `make typecheck` exit 0); `apiEventQueues` keeps the two roots in step, but a test or a
+  third root that lists them by hand is unguarded; [D:ai] 1's literal key makes it a type error
+  (L8.233, L8.236) — `packages/aws/queue/event-queue.ts:38` — open
+- Every api invocation opens a connection, 28-41 ms at the median on floci; Aurora from a Lambda is
+  not measured, nor is RDS Proxy weighed (L8.234) — `runtime/resources/database.resource.ts:179` —
+  open
+- A missing or wrong database setting no longer fails the api Lambda's init: the pool reads its
+  settings on an invocation's first statement, so `/health` would answer 200 while each route with
+  a statement answers 500 (claimed, review of L8.233-L8.234, hunt 1; no Lambda ran); a deploy's
+  check should call a route that runs a statement, such as `POST /api/identity` —
+  `runtime/functions/api.function.ts:34` — open
+- The api Lambda's bundle still imports `@effect-aws/client-sqs` through `ApiQueues`
+  (`apps/api/layer.ts:69`), which the Lambda never builds; a cold start's load, not measured
+  (review of L8.233-L8.234, hunt 5) — `packages/aws/queue/event-queue.ts:1` — open
+- `HttpEffect.toHandled` enters the fiber uninterruptible
+  (`repos/effect/packages/effect/src/http/HttpEffect.ts:227`); whether the Lambda's invocation
+  deadline can still interrupt a request under `runAsRequestRoot`, so its pool closes at a timeout,
+  is read nowhere and run nowhere — `runtime/functions/api.function.ts:52` — open
+- `runtime/package.json` and `runtime/tsconfig.json:16` name `@app-template/application`, which no
+  file of `runtime/` imports (true before this piece too: `git grep` at 4bd1877a0c) —
+  `runtime/package.json` — open
+- lab.md's open Later lines cite `runtime/functions/api.function.ts` and
+  `runtime/resources/queue.resource.ts` by lines that L8.233 and L8.234 moved (for example
+  `api.function.ts:27`, `queue.resource.ts:38`, `database.resource.ts:167` and `:202`) —
+  `docs/tickets/2026-11-29-1013_alchemy-move/lab.md` — open
+- `docs/knowledge/roadmap.md:949` cites `apps/api/layer.ts:48-53` for the lifecycle log's
+  `Layer.merge`, lines that hold other code now and did before this piece (seen while checking
+  L8.239's anchors) — `docs/knowledge/roadmap.md:949` — open
 - Whether `/` can be prerendered now that the page names no address; hydration state not checked
   (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
