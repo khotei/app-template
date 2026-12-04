@@ -25,7 +25,7 @@ The model and its variants: [models.md](models.md).
 const { set, row } = yield* RowCodec.makeInsert(Order)({ customerId })
 const found = yield* orders
   .selectOne(Where.encode(where))
-  .pipe(Effect.flatMap(RowCodec.decodeOne(Order)))
+  .pipe(Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)))
 ```
 
 ### update-passes-changed-fields

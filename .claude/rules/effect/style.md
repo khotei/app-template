@@ -6,8 +6,8 @@ paths:
 # Effect: style
 
 Code reads top to bottom, grows by a row or a unit, not a branch
-([composition.md](../design/composition.md)). How steps are composed: [composing.md](composing.md);
-where failures are handled: [errors-and-logs.md](errors-and-logs.md).
+([composition.md](../design/composition.md)). How steps are composed: [composing.md](composing.md),
+[callbacks.md](callbacks.md); where failures are handled: [errors-and-logs.md](errors-and-logs.md).
 
 ## Signatures
 
@@ -61,8 +61,9 @@ where failures are handled: [errors-and-logs.md](errors-and-logs.md).
 
 ### check-is-filter-or-fail
 - **Subject:** a check on an effect's result.
-- **Requirement:** `Effect.filterOrFail` with a named predicate; a predicate built from others
-  uses `Predicate.and` / `Predicate.not`, not an inline `&&`.
+- **Requirement:** `Effect.filterOrFail` over a named predicate, called in a lambda
+  ([callbacks.md](callbacks.md#callback-is-a-lambda)); a predicate built from others uses
+  `Predicate.and` / `Predicate.not`, not an inline `&&`.
 - **Purpose:** the predicate's name says the rule, and its pieces are tested alone.
 
 ### rule-by-key-indexes-a-table

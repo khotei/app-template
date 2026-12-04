@@ -10,8 +10,8 @@ paths:
 - **Subject:** what a handler does.
 - **Requirement:** it decodes the input, calls one domain service method or one use case, before
   it at most the read of the record it acts in for the user (`<Model>Service.getOne` with the
-  owner); an api one returns the model (`Effect.map(buildApi<Model>)` where the wire adds a
-  field) and fails with the domain's errors as they are. It composes nothing else, holds no rule
+  owner); an api one returns the model (`Effect.map((order) => buildApiOrder(order))` where the wire
+  adds a field) and fails with the domain's errors as they are. It composes nothing else, holds no rule
   and imports no repository or data layer, which only the process's `layer.ts` provides.
 - **Purpose:** a handler adds only its transport: a status, a cookie, the shape on the wire.
 

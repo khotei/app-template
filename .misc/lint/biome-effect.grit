@@ -51,7 +51,7 @@ pattern two() {
 }
 
 predicate nested($call) {
-  register_diagnostic(span=$call, message="a combinator's subject is never another call: pipe the subject through it, x.pipe(f), pipe(x, f) or flow(…) without x (effect/composing.md)")
+  register_diagnostic(span=$call, message="a combinator's subject is never another call: pipe the subject through it, x.pipe(f) or pipe(x, f) (effect/composing.md)")
 }
 
 pattern module_call() {

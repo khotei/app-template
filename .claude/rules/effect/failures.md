@@ -32,10 +32,10 @@ them: [errors-and-logs.md](errors-and-logs.md).
 ### failure-and-option-cross-once
 - **Subject:** a value that passes between a failure and an `Option`.
 - **Requirement:** they cross once: an absent value that fails is
-  `Effect.fromOption(() => new <Model>NotFoundError(…))`, never an `Option.match` whose arms are
-  `Effect.fail` and `Effect.succeed` alone; a failure is recovered in its flow's tail
-  ([errors-and-logs.md](errors-and-logs.md#failures-in-one-tail)), never turned into an `Option`
-  its own flow then branches on.
+  `Effect.fromOption(found, () => new <Model>NotFoundError(…))`, never an `Option.match` whose arms
+  are `Effect.fail` and `Effect.succeed` alone; a failure is recovered in its flow's tail
+  ([errors-and-logs.md](errors-and-logs.md#failures-in-one-tail)), never turned into an `Option` its
+  own flow then branches on.
 - **Purpose:** the main path reads one way, with no branch that converts a failure back.
 
 ### client-failure-is-a-defect

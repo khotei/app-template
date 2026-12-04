@@ -24,8 +24,8 @@ Decision: [Rules as pure functions](../../../docs/knowledge/decisions.md#rules-a
 ### static-called-by-class-name
 - **Subject:** a static that calls another.
 - **Requirement:** by its class's name, never `this`.
-- **Purpose:** `this` in a static is the class only when called on it, so one passed as a value
-  (`Effect.flatMap(<Group>.<rule>)`) runs only when it names the class.
+- **Purpose:** `this` in a static is the class only when called on it, so one held as a value (a
+  table's row, `{ move: <Group>.<rule> }`) runs only when it names the class.
 
 ### rule-typed-over-its-fields
 - **Subject:** the type a rule takes.

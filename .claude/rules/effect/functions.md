@@ -21,22 +21,25 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 - **Requirement:** an extra argument of `Effect.fn`, taking the method's arguments after the
   effect if it reads them, never a `.pipe` around or at the end of its body, where one step's
   plumbing is piped onto that step ([composing.md](composing.md)); a body that only delegates is
-  passed as is (`Effect.fn('<Service>.<method>')(port.<method>)`).
+  a lambda over the call
+  (`Effect.fn('<Service>.<method>')((where: OrderWhere) => port.<method>(where))`).
 - **Purpose:** the body holds the steps and the arguments after it what wraps them all, so
   neither hides in the other.
 
 ```diff
 - const getOne = Effect.fn('OrderService.getOne')((where: OrderWhere) =>
 -   orders.selectOne(Where.encode(where)).pipe(       // the whole result, piped in the body
--     Effect.flatMap(RowCodec.decodeOne(Order)),
--     Effect.flatMap(Effect.fromOption(() => new OrderNotFoundError({ id: where.id }))),
+-     Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
+-     Effect.flatMap((found) => Effect.fromOption(found, () => new OrderNotFoundError({ id: where.id }))),
 -   ),
 - )
 + const getOne = Effect.fn('OrderService.getOne')(
 +   (where: OrderWhere) => orders.selectOne(Where.encode(where)),
-+   Effect.flatMap(RowCodec.decodeOne(Order)),
++   Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
 +   (found, where) =>
-+     Effect.flatMap(found, Effect.fromOption(() => new OrderNotFoundError({ id: where.id }))),
++     Effect.flatMap(found, (order) =>
++       Effect.fromOption(order, () => new OrderNotFoundError({ id: where.id })),
++     ),
 + )
 ```
 
