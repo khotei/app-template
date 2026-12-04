@@ -69,9 +69,9 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
   behind an `index.ts` of its own that `__tests__/testing/index.ts` does not re-export: imported as
   `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part
   alone reads keeps the alias and no entry. Suites compose these barrels instead of copying them.
-  A unit test mocks each repository it calls with `Layer.mock`, in the test; the files' fake is
-  `FileRepository.layerTest`, a static of its class, and a module's fakes of its
-  leaves ([which](../../application/CLAUDE.md)) live in that module's. The shared `packages/testing`
+  A unit test mocks each repository it calls with `Layer.mock`, in the test; the files' fake,
+  `storeFiles()`, lives in `kernel/data/__tests__/testing/`, and a module's fakes of its
+  leaves ([which](../../application/CLAUDE.md)) in that module's. The shared `packages/testing`
   holds only the support several parts use; a package's own (its Postgres or SQS and S3 clients)
   lives in that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
@@ -84,7 +84,7 @@ Which suite runs where:
 
 | Ring | Suite | Runs on |
 |---|---|---|
-| behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, the kernel's `FileRepository.layerTest`, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
+| behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, the kernel's `storeFiles()` (`@app-template/kernel/data/testing`), a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |

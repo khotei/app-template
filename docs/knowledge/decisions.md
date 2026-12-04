@@ -1440,7 +1440,7 @@ The app holds no attachments: a message is its text alone. Removed in every ring
 errors and two services, the reply's file parts, `Chat.attachments` and `Message.attachments`, and
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
-and `FileObject` in `kernel/data/file`, its `FileRepository.layerTest` fake; the bucket in
+and `FileObject` in `kernel/data/file`, its `storeFiles()` fake; the bucket in
 `kernel/aws/resources`, its declaration in `runtime/resources/s3.resource.ts`; `packages/aws`
 with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
 redesign starts from a store that works without renaming provisioned resources. No app wires the
@@ -2010,8 +2010,8 @@ that go through a changed interface, and the setup of a moved client.
 ### Leaf doubles without a contract suite
 
 The leaf doubles, `recordChatAssistant` for `ChatAssistant`, `recordMessages` for a module's
-`<Event>Queue`s and `FileRepository.layerTest` for `FileRepository`, have no contract suite: no set
-of cases runs on both a double and the leaf's real layer.
+`<Event>Queue`s and `storeFiles` for `FileRepository`, have no contract suite: no set of cases runs
+on both a double and the leaf's real layer.
 
 - **Why:** a suite run on a double tests test support, which `.claude/rules/effect/tests.md`
   › What to test refuses; each leaf has one real layer.
