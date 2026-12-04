@@ -11,7 +11,6 @@ import {
   type Message,
 } from '@app-template/application/chat'
 
-/** Asks a user's chat and, for a new one, sends its initialization. */
 export class AskChatUseCase extends Context.Service<
   AskChatUseCase,
   {
