@@ -3280,6 +3280,10 @@ Settled by the owner on 2026-11-29, during L1:
 - `NODE_ENV` stays `development` on a deploy, so the identity cookie is set without `Secure`
   (`apps/api/identity/identity.handler.ts:26`); decide before the first deploy (L8.188) —
   `runtime/settings/api.settings.ts:5` — open
+- Alchemy#4092 (`d34f7d08a0`, merged 2026-12-04, closes #4079) runs pre-response handlers in the
+  Lambda bridge through a shared `serveAsRequestRoot`, which also opens the `http.server` span;
+  at the first release past beta.88, drop `runAsRequestRoot` and check the identity cookie's
+  `Set-Cookie` on the api Lambda — `runtime/functions/api.function.ts:55` — open
 - Whether `/` can be prerendered now that the page names no address; hydration state not checked
   (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)

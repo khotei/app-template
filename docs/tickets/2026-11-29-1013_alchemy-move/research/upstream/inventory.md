@@ -72,9 +72,9 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | id | title | upstream state (rechecked) | check | fixed in | recommendation |
 |---|---|---|---|---|---|
 | A1 | Bundler always externalizes `@aws-sdk/*`, so a Web Function cannot load | alchemy#3753 OPEN, 1 comment (ours) | VERIFIED | — | wait |
-| A2 | Function URL handler runs no pre-response handlers | filed alchemy#4079 (2026-12-04) | VERIFIED | — | filed; since P7 (L8.188) it bites through the identity cookie, not CORS |
+| A2 | Function URL handler runs no pre-response handlers | filed alchemy#4079 (2026-12-04) | VERIFIED | — | fixed upstream by alchemy#4092 (`d34f7d08a0`, merged 2026-12-04), not released after beta.88; since P7 it bites through the identity cookie, until the upgrade |
 | A3 | Config hook copies each `Config` an init reads into the Lambda env, above bound env | none | VERIFIED, re-rated 2026-12-04 | — | by design, not filed |
-| A4 | `WebFunction` has no `precreate` | filed alchemy#4081 (2026-12-04) | VERIFIED | — | file issue |
+| A4 | `WebFunction` has no `precreate` | filed alchemy#4081 (2026-12-04) | VERIFIED | — | fixed upstream by alchemy#4089 (`13abc8be8c`, merged 2026-12-04), not released after beta.88; no longer reaches us since P7: the api is a `Function` and no two Lambdas bind each other |
 | A5 | `WebFunction` is not rebuilt under `alchemy dev` | #3427 OPEN, PR #3516 OPEN | VERIFIED | — | drop |
 | A6 | `WebFunction` has no log retention | #3849 OPEN | VERIFIED | — | drop |
 | A7 | A framework site has no emulator mode | none | VERIFIED | — | drop |
