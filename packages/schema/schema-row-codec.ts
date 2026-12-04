@@ -66,21 +66,20 @@ const makeRowWith = <Variant extends Schema.Top>(variant: Variant) =>
   )
 
 /**
- * Of an update's `value`, the keys `input` holds and the `renewed` ones, whatever the input. The
- * type of a model's variant left generic names none of its keys, so the type of what is kept is
- * asserted.
+ * Of an update's value, keeps the keys `input` holds and the `renewed` ones, whatever the input:
+ * the list is built once, for the value and its row alike. The type of a model's variant left
+ * generic names none of its keys, so the type of what is kept is asserted.
  */
-const keepWritten = <A extends object, K extends string>(
-  value: A,
-  renewed: ReadonlyArray<K>,
-  input: object,
-) => {
-  const written = pipe(
-    value,
-    Struct.keys,
-    Arr.filter((key) => Object.hasOwn(input, key) || Arr.contains<string>(renewed, key)),
-  )
-  return Struct.pick(value, written) as Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
+const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>) => {
+  const written: ReadonlyArray<string> = [...Struct.keys(input), ...renewed]
+  return <A extends object>(value: A) => {
+    const kept = pipe(
+      value,
+      Struct.keys,
+      Arr.filter((key) => Arr.contains(written, key)),
+    )
+    return Struct.pick(value, kept) as Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
+  }
 }
 
 /**
@@ -113,7 +112,8 @@ export class RowCodec {
       },
     ) {
       const { set, row } = yield* make(Struct.omit(input, renewed))
-      return { set: keepWritten(set, renewed, input), row: keepWritten(row, renewed, input) }
+      const keep = keepWritten(input, renewed)
+      return { set: keep(set), row: keep(row) }
     })
   }
 }
