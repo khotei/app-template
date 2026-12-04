@@ -1,7 +1,7 @@
 import * as AWS from '@alchemy.run/aws'
 import { NodeHttpClient } from '@effect/platform-node'
 import type { PlatformIdentity } from 'alchemy/Platform'
-import { Duration, Effect, flow, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import type { QueueName } from '@app-template/kernel/aws'
@@ -67,10 +67,8 @@ export const createWorkerFunction =
         // init returns.
         const services = yield* Layer.build(WorkerLive)
 
-        yield* AWS.SQS.consumeQueueMessages(
-          Queues[worker.queue],
-          { batchSize: 1 },
-          flow(worker.consume, Effect.provideContext(services)),
+        yield* AWS.SQS.consumeQueueMessages(Queues[worker.queue], { batchSize: 1 }, (event) =>
+          worker.consume(event).pipe(Effect.provideContext(services)),
         )
       }).pipe(Effect.provide(AWS.Lambda.QueueEventSource)),
     )

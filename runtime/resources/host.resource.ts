@@ -58,7 +58,7 @@ const DatabaseEnv = Effect.gen(function* () {
 
   return {
     DATABASE_HOST: cluster.endpoint,
-    DATABASE_PORT: Output.map(cluster.port, String),
+    DATABASE_PORT: Output.map(cluster.port, (port) => String(port)),
     DATABASE_NAME: databaseName,
     DATABASE_USER: Output.map(masterUser, ({ username }) => username),
     DATABASE_PASSWORD: Output.map(masterUser, ({ password }) => Redacted.make(password)),

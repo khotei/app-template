@@ -26,7 +26,12 @@ export class ChildExitError extends Data.TaggedError('ChildExitError')<{
 const isSuccess = (code: ChildProcessSpawner.ExitCode) => code === 0
 
 const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, E>) =>
-  exitCode.pipe(Effect.filterOrFail(isSuccess, (code) => new ChildExitError({ code })))
+  exitCode.pipe(
+    Effect.filterOrFail(
+      (code) => isSuccess(code),
+      (code) => new ChildExitError({ code }),
+    ),
+  )
 
 /** The programs a script runs: Alchemy's CLI, git, docker, make and the e2e run. */
 export class ProgramService extends Context.Service<
@@ -96,7 +101,7 @@ export class ProgramService extends Context.Service<
     const readUnchecked = Effect.fn('ProgramService.readUnchecked')(
       (command: string, args: ReadonlyArray<string>) =>
         spawner.string(ChildProcess.make(command, args)),
-      Effect.map(Str.trim),
+      Effect.map((printed) => Str.trim(printed)),
     )
 
     return { run, read, readUnchecked }

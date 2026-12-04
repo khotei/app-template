@@ -99,7 +99,7 @@ export const bindDatabase = Effect.fnUntraced(function* (lambda: AWS.Lambda.Func
     env: {
       ...databaseCaEnv,
       DATABASE_HOST: cluster.endpoint,
-      DATABASE_PORT: Output.map(cluster.port, String),
+      DATABASE_PORT: Output.map(cluster.port, (port) => String(port)),
       DATABASE_NAME: databaseName,
     },
   })
@@ -161,7 +161,7 @@ export const PgClientPerInvocation = Layer.unwrap(
   Effect.gen(function* () {
     const settings = yield* ConfigProvider.ConfigProvider
     const url = databaseConfig.pipe(
-      Effect.map(buildDatabaseUrl),
+      Effect.map((database) => buildDatabaseUrl(database)),
       Effect.provideService(ConfigProvider.ConfigProvider, settings),
     )
     return SQL.PostgresLayer({ url })

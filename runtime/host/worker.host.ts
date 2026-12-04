@@ -26,7 +26,10 @@ const WorkerHost = Layer.mergeAll(
 
 pipe(
   Record.values(queueWorkers),
-  Effect.forEach(StageQueueReceiver.pollUrl, { concurrency: 'unbounded', discard: true }),
+  Effect.forEach((worker) => StageQueueReceiver.pollUrl(worker), {
+    concurrency: 'unbounded',
+    discard: true,
+  }),
   Effect.provide(WorkerHost),
   BunRuntime.runMain,
 )

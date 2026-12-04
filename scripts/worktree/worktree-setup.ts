@@ -31,7 +31,7 @@ export class WorktreeSetup {
     pipe(
       mainDotEnv,
       Str.split('\n'),
-      Arr.filter(isSecret),
+      Arr.filter((line) => isSecret(line)),
       Arr.appendAll([`STAGE="${stage}"`, `PORT_BASE=${portBase}`]),
       Arr.join('\n'),
       Str.concat('\n'),

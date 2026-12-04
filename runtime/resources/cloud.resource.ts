@@ -19,7 +19,9 @@ export const CloudApps = Effect.gen(function* () {
   const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
   const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
   yield* bindQueueSends(api)
-  yield* Effect.forEach([api, ...Record.values(workers)], bindDatabase, { discard: true })
+  yield* Effect.forEach([api, ...Record.values(workers)], (lambda) => bindDatabase(lambda), {
+    discard: true,
+  })
   // Set: the api's props ask for a Function URL.
   const site = yield* WebSite(api.functionUrl.as<string>())
 

@@ -58,18 +58,18 @@ export class StageService extends Context.Service<
     const programs = yield* ProgramService
 
     const readTreeStage = fs.readFileString('.env').pipe(
-      Effect.map(ConfigProvider.fromDotEnvContents),
-      Effect.flatMap(treeStage.parse),
-      Effect.flatMap(Effect.fromOption(() => new StageMissingError())),
+      Effect.map((dotEnv) => ConfigProvider.fromDotEnvContents(dotEnv)),
+      Effect.flatMap((provider) => treeStage.parse(provider)),
+      Effect.flatMap((stage) => Effect.fromOption(stage, () => new StageMissingError())),
       Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new StageMissingError())),
     )
 
     const resolve = Effect.fn('StageService.resolve')((flag: Option.Option<string>) =>
-      Option.match(flag, { onNone: () => readTreeStage, onSome: Effect.succeed }),
+      Option.match(flag, { onNone: () => readTreeStage, onSome: (stage) => Effect.succeed(stage) }),
     )
 
     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
-      Effect.forEach(commands, alchemy.run, { discard: true })
+      Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
 
     const dev = Effect.fn('StageService.dev')(function* (stage: string) {
       yield* StagePolicy.ensureKind(stage, 'dev')
