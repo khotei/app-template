@@ -84,5 +84,8 @@ export class IdentityService extends Context.Service<
     return { recognise, authenticate }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([UserRepository.layer, Transaction.layer]),
+  )
 }

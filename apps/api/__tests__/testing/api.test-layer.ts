@@ -94,7 +94,7 @@ export interface ApiRepositoryMocks {
 export const layerApiServerTest = ({ users = {}, ...chat }: ApiRepositoryMocks = {}) => {
   const services = Layer.mergeAll(
     layerChatTest(chat, { queue: recordMessages(chatQueues).layer }),
-    IdentityService.layer.pipe(
+    IdentityService.layerNoDeps.pipe(
       Layer.provide([Layer.mock(UserRepository, users), Transaction.layerTest, BunCrypto.layer]),
     ),
   )
