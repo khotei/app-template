@@ -638,13 +638,13 @@ left.
     [aws.md › The local stand-in](./aws.md#the-local-stand-in) and `runtime/CLAUDE.md`.
 - **Out of scope.** The api's Function URL left public and the edge's rules
   ([`aws-deployment`](#9-aws-deployment), 9: "An edge in front of the api"); a move off AWS.
-- **Decided by the owner (2026-12-05).** The goal above. Until its fixes are released the one
+- **Decided by the owner (2026-12-04).** The goal above. Until its fixes are released the one
   origin stays: `/api/*` through the Router on a deploy, Vite's proxy under `make dev`.
 - **Waits on upstream.** Each issue's state and what to do at its release:
   [the lab's Watch list](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#watch-list),
   its one author; the ids below are that file's. `npm view alchemy dist-tags` gave `latest`
-  `2.0.0-beta.88` on 2026-12-05, Alchemy pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
-- **The target's workarounds** (lines checked 2026-12-05):
+  `2.0.0-beta.88` on 2026-12-04, Alchemy pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
+- **The target's workarounds** (lines checked 2026-12-04):
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
@@ -656,7 +656,7 @@ left.
   | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/functions/api.function.ts:45-64`, `:73` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079), fixed by PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), unreleased | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
 
-- **Other workarounds, the same rule** (lines checked 2026-12-05):
+- **Other workarounds, the same rule** (lines checked 2026-12-04):
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
@@ -696,7 +696,7 @@ left.
 - **Open questions for its Shape.** Whether two hosts earn their cost beside the one origin;
   `.localhost` through the Router or portless in front of Vite, the owner's open option in the
   lab's Later.
-- **Facts (2026-12-05).** The issues' and PRs' states above were read from GitHub's API that day
+- **Facts (2026-12-04).** The issues' and PRs' states above were read from GitHub's API that day
   and match the Watch list. A probe of 2026-12-04 built the Router on floci in front of dev on
   `https://<tree>.app-template.localhost` (the lab's Later, worktree
   `alchemy-move-router-dev-probe`, uncommitted): blocked by F7, F8 and F9, it typed around N1 and

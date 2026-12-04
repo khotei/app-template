@@ -69,7 +69,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 
 ## Watch list
 
-What we filed or follow, checked 2026-12-05, and what to do when each fix reaches a release
+What we filed or follow, checked 2026-12-04, and what to do when each fix reaches a release
 (Alchemy's latest is v2.0.0-beta.88, 2026-12-03; floci-io's 2.6.0, 2026-11-30; Alchemy pins
 `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`). Each release of Alchemy comes in as its own PR to
 `main`, as beta.88 did.
