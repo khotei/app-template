@@ -2200,6 +2200,57 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
 - [N:ai] `make dev` prints the web's `url` alone, as a deploy does; the api still answers on its
   own port. L8.188 imports `@alchemy.run/frontend-frameworks/effect-ui` before L8.191 declares it
   in `runtime`; the squash merge leaves no commit on `main` without it.
+- [N:ai] Upstream, 2026-12-04: alchemy#4092 fixes A2 and #4089 A4, both unreleased after
+  beta.88 (L8.196); filed A7 alchemy#4100 (`dev: { mode: "preview" }`), N3 #4101, N2 #4102, N1
+  #4103, F7 #4104, F8 #4105, F9 #4106, all in alchemy-run/alchemy, as alchemy-run/floci has issues
+  off (L8.197); the inventory opens with a Watch list (L8.198); roadmap 37 and
+  `research/upstream/target-code.md` hold the target (L8.199-L8.205); khotei/app-template#99
+  tracks the issues against the code each removes. A PR for alchemy#3753 was started and stopped
+  on the owner's word; its fork khotei/alchemy waits for the owner's `delete_repo` scope.
+- [N:ai] Minimal dev (L8.206-L8.207), on the owner's word of 2026-12-04 ("make minimal simple
+  dev/deployment … align with alchemy patterns"): under `make dev` the web is
+  `AWS.Website.EffectUI` with no Router (`WebDev`, `runtime/resources/web.resource.ts`), run by
+  `alchemy dev` as Vite on `127.0.0.1:<PORT_BASE+1>` with `API_PROXY_URL` from the api's `url`;
+  `Command.Dev('web-host')` is gone, the api and the worker stay `Command.Dev`, the deploy is
+  unchanged; no custom or local provider (`Command.Dev` and EffectUI's `Server` are Alchemy's
+  own). Roadmap 37 is rewritten to this shape, its two-host goal out of scope, `target-code.md`
+  superseded. The `[D:ai]` above on EffectUI's dev mode is done by L8.206. Runs: plan
+  `[web-host] delete`, `[web/Build] creating`; `/` 200, `/api/health` 200, identity 201 with
+  `Set-Cookie`, chat 201, message 202; a save reached the page in 0.10-0.11 s (`full-reload`);
+  `make reset` then `make dev` recreated 29 resources in 13.3 s; `make check` green (unit 336,
+  e2e 86); `vite build` built. Review fixes L8.208-L8.213, docs and comments: the inventory marks
+  F2, A7, N2, F7, F8, F9 dropped with the goal; `strictPort` covers 127.0.0.1 alone, so the docs
+  point at the stack's `url`; only `make deploy` asking for `cloud` keeps a deploy off `HostApps`;
+  a Vite that dies under `make dev` stays dead until `make dev` restarts (inventory N4). Rejected:
+  reverting `host: '127.0.0.1'`. L8.206 and L8.208 carry the Opus 5.5 trailer, the rest Fable 5.2.
+- [D:ai] The master user in dev is read from floci when the stack plans
+  (`runtime/resources/host.resource.ts:36-64`, A14, M4). A: a fixed floci-only master user by
+  mode, as `runtime/e2e.stack.ts:21-31` does; cost, one `make reset` per tree and a password in the
+  source for floci. B: an `Alchemy.Action` over the `GetSecretValue` binding
+  (`repos/alchemy/examples/aws-dev/alchemy.run.ts:17-43`), not run next to A14, the password in
+  the Action's state. C: keep. Recommendation: A.
+- [D:ai] `APP_COMPUTE` picks the stack's shape, though the stage's kind already picks its state
+  store (`runtime/app.stack.ts:37-42`, `:61-70`; `scripts/stage/stage-command.ts:19-20`;
+  `kernel/config/config.ts:51-52`). A: pick the apps by `AlchemyStage.buildKind(stage)`;
+  `appCompute`, `buildComputeEnv` and the `.env.example` block go; cost, it reverses the owner's
+  naming of 2026-12-03. B: keep. Recommendation: A.
+- [D:ai] The cast on the api's `url` (`runtime/resources/host.resource.ts:93-94`) is not needed:
+  `WebDev(apiUrl: Input<string | undefined>)` type-checks (shown by the reviewer); cost, an absent
+  address gives Vite no `/api` proxy without an error, as the cast does today. Recommendation: do it.
+- [D:ai] `WebSite` and `WebDev` each spell `AWS.Website.EffectUI('web', { rootDir, output:
+  'server', … })` (`runtime/resources/web.resource.ts:54-69`, `:88-93`): B, one constant of the
+  shared props spread into both, now; one `web(props)` once the stage's kind replaces
+  `APP_COMPUTE`. Recommendation: B.
+- [D:ai] A tree's port plan sits in two files (`host.resource.ts:90` sets the api's `base`,
+  `web.resource.ts:74-86` the web's `base + 1` through a one-caller `buildDevPort`): `HostApps`
+  passes `WebDev(api.url, base + 1)`; `buildDevPort` goes. Recommendation: do it with the cast.
+- [D] Owner, 2026-12-04 ("ok" to the four findings sent by the rules-traits lab, checked against
+  Alchemy beta.88's docs): the database closes to the internet before the first deploy (its variant
+  waits: a VPC needs a NAT for Anthropic, ~$18-65/month, or the RDS Data API, whose rejection held
+  while the reply's transaction lasted minutes, before P6); the api sends through
+  `AWS.SQS.SendMessage(queue)` (`binding.mdx:105-106`), A3 rechecked first; the api's pool opens per
+  invocation, as the worker's (`repos/alchemy/AGENTS.md:716`); `runtime/CLAUDE.md` stops allowing a
+  direct `alchemy` call (`environments/worktrees.mdx:134`).
 
 ### Pieces
 
@@ -3294,6 +3345,39 @@ Settled by the owner on 2026-11-29, during L1:
 - A local run of the deploy's web (build, `WebFunction`, S3, Router in floci) waits for
   alchemy#4100 (`dev: { mode: "preview" }`) and alchemy-run/floci#39; the owner keeps Vite under
   `alchemy dev` meanwhile (2026-12-04) — `runtime/resources/web.resource.ts` — open
+- The database is open to any address on deploy: 5432 to `0.0.0.0/0` with the master secret
+  (`runtime/resources/database.resource.ts:43`; `docs/knowledge/aws.md:24`). Alchemy: "A database
+  has no public address" (`repos/alchemy/website/src/content/docs/aws/data/rds.mdx:30`), private
+  subnets and `AWS.RDS.Connect(cluster, { auth: 'iam' })` (`aws/data/drizzle-aurora.mdx:57-66`).
+  A security hole, never deferred: closed before the first deploy, its variant the owner's
+  (from the rules-traits lab, 2026-12-04) — open
+- The api sends to its queues by env and `policyStatements`
+  (`runtime/resources/queue.resource.ts:38`; `aws.md:66` "never a binding"), where Alchemy writes
+  `yield* AWS.SQS.SendMessage(queue)` (`infrastructure-as-effects/binding.mdx:105-106`,
+  `aws/messaging/sqs.mdx:77-80`); recheck A3 at beta.88 first (rules-traits lab) — open
+- The api's pool opens at init and lives across invocations (`runtime/functions/api.function.ts:27`;
+  `aws.md:37`), where Alchemy's init "MUST NOT acquire disposable resources — connections, pools"
+  (`repos/alchemy/AGENTS.md:716`); the worker already opens one per invocation
+  (`database.resource.ts:167`); Drizzle's serverless guide says the opposite (rules-traits lab) —
+  open
+- `runtime/CLAUDE.md:22` allows a direct `alchemy` call, where Alchemy says "Never run alchemy
+  deploy, alchemy dev, alchemy destroy, or the test runner directly" in a worktree
+  (`environments/worktrees.mdx:134`) (rules-traits lab) — open
+- Upstream, not filed (inventory N4): under `alchemy dev` a framework site's dev server that exits
+  is never started again (`alchemy` beta.88 `src/Website/Server.ts:506` forks no `invalidate`,
+  where `Command/Dev.ts:278-282` does); a crashed Vite stays down until `make dev` restarts —
+  `runtime/resources/web.resource.ts` (`WebDev`) — open
+- `make reset` fails on a tree that still holds a preview stage with a filled assets bucket:
+  `web-site/AssetsBucket (AWS.S3.Bucket): BucketNotEmpty` (this tree, 2026-12-04, 40 of 41
+  deleted) — `scripts/stage/stage-command.ts:58-60` — open
+- Vite's dev child inherits the sidecar's whole environment, the tree's `.env` included
+  (`repos/alchemy/packages/frontend-frameworks/src/core/DevChild.ts:180-190`), as a `Command.Dev`
+  does; claimed from the source — `runtime/resources/web.resource.ts` — open
+- The web's dev server binds `127.0.0.1` where `vite --host` bound every address: another machine
+  or a container no longer reaches a tree's web — `runtime/resources/web.resource.ts:91` — open
+- An `alchemy deploy` by hand with `APP_COMPUTE=host` would declare a standalone web site
+  (`runtime/app.stack.ts:79-83`, `runtime/resources/host.resource.ts:68-74`); claimed; the
+  stage's kind in place of `APP_COMPUTE` removes the path — open
 - Whether `/` can be prerendered now that the page names no address; hydration state not checked
   (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
