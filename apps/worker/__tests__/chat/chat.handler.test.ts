@@ -12,6 +12,7 @@ import {
   owner,
   queuedRun,
   recordChatAssistant,
+  sureReply,
 } from '@app-template/application/chat/testing'
 import type { RunEntitySet } from '@app-template/kernel/data'
 import { LlmError } from '@app-template/kernel/llm/model'
@@ -211,7 +212,7 @@ describe('replyToMessage', () => {
       yield* held.reached
       yield* Fiber.interrupt(running)
 
-      assert.deepStrictEqual(logs, [['Warn', 'reply failed']])
+      assert.deepStrictEqual(logs, [['Warn', 'reply interrupted']])
     }).pipe(
       Effect.provide([
         layerChatTest(
@@ -221,6 +222,49 @@ describe('replyToMessage', () => {
             messages: { selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]) },
           },
           { assistant: assistant.layer },
+        ),
+        logger,
+      ]),
+    )
+  })
+
+  it.effect('reply interrupted while its end is written warns it interrupted, its Run done', () => {
+    const held = holdCall()
+    const { logs, layer: logger } = recordLogs()
+    const updates: Array<RunEntitySet> = []
+    return Effect.gen(function* () {
+      const running = yield* Effect.forkChild(reply)
+      yield* held.reached
+      const interrupting = yield* Fiber.interrupt(running).pipe(
+        Effect.forkChild({ startImmediately: true }),
+      )
+      yield* held.release
+      yield* Fiber.join(interrupting)
+
+      assert.deepStrictEqual(
+        Arr.map(updates, ({ status }) => status),
+        ['generating', 'done'],
+      )
+      assert.deepStrictEqual(levels(logs), [['Warn', 'reply interrupted']])
+    }).pipe(
+      Effect.provide([
+        layerChatTest(
+          {
+            runs: {
+              selectOne: readRun(queuedRun),
+              update: (set) =>
+                Effect.sync(() => {
+                  updates.push(set)
+                }),
+            },
+            chats: { selectOne: readChat },
+            messages: {
+              selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
+              // The reply's write waits here, inside the transaction that ends the Run.
+              insert: () => held.hold,
+            },
+          },
+          { assistant: recordChatAssistant({ reply: Effect.succeed(sureReply) }).layer },
         ),
         logger,
       ]),

@@ -6,8 +6,6 @@ import {
   type UserMessageCreated,
 } from '@app-template/application/chat'
 
-const logFailed = (cause: Cause.Cause<unknown>) => Effect.logWarning('reply failed', cause)
-
 /**
  * Replies to the event's user message, stored or retried, and ends its handling on any outcome but
  * a bug, logging each end but a defect, which the queue's `QueueWorker` logs.
@@ -25,9 +23,13 @@ export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
     Effect.logInfo("reply skipped: no active Run for the event's message, chat and user"),
   ),
   // The Run holds these failures now, so the handling ends.
-  Effect.catchTag(['RunStartedError', 'LlmError'], (error) => logFailed(Cause.fail(error))),
+  Effect.catchTag(['RunStartedError', 'LlmError'], (error) =>
+    Effect.logWarning('reply failed', Cause.fail(error)),
+  ),
   // An interrupt skips every catch and tap, the `QueueWorker`'s log too; this handler still runs.
-  Effect.onErrorIf(Cause.hasInterrupts, (cause) => logFailed(cause)),
+  // Its Run may have ended either way: an interrupt that lands while the reply is written waits
+  // for the commit, so the log says only that the handling was interrupted.
+  Effect.onErrorIf(Cause.hasInterrupts, (cause) => Effect.logWarning('reply interrupted', cause)),
   (reply, event) =>
     Effect.annotateLogs(reply, {
       messageId: event.messageId,
