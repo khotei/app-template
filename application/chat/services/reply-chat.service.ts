@@ -1,4 +1,4 @@
-import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
 import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
@@ -47,9 +47,14 @@ export class ReplyChatService extends Context.Service<
     const assistant = yield* ChatAssistant
     const { chatContextTokensLimit } = yield* chatContextConfig
 
-    // Fails `run` with what ended its work; a Run settled meanwhile makes that write die.
-    const failUnanswered = Effect.fnUntraced(function* <E>(run: Run, cause: Cause.Cause<E>) {
-      return yield* runs.update(run, yield* RunMove.fail(run, cause))
+    // Fails `run` with what ended its work, the module's error as its reason, so the Run's text
+    // names the reason; a Run settled meanwhile makes that write die.
+    const failUnanswered = Effect.fnUntraced(function* (
+      run: Run,
+      cause: Cause.Cause<ChatError | ChatAssistantError>,
+    ) {
+      const ended = Cause.map(cause, (error) => (error._tag === 'ChatError' ? error.reason : error))
+      return yield* runs.update(run, yield* RunMove.fail(run, ended))
     })
 
     // Reads the message's active Run and starts it; a Run some worker started was left by a worker that

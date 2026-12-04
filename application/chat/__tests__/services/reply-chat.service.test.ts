@@ -366,9 +366,9 @@ describe('ReplyChatService', () => {
 
         assert.nestedPropertyVal(error, 'reason._tag', 'RunStartedError')
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
-        assert.include(
-          lastWrite(writes).cause,
-          'the worker that started the Run stopped before it ended',
+        assert.match(
+          lastWrite(writes).cause ?? '',
+          /^RunStartedError: the worker that started the Run stopped before it ended(\n|$)/,
         )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
@@ -376,6 +376,30 @@ describe('ReplyChatService', () => {
           layerChatTest(replyingTo(writes, { runs: storeRuns(writes, generating) }), {
             assistant: assistant.layer,
           }),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'reply whose chat the store finds none of dies, failing the Run it started with ChatNotFoundError',
+    () => {
+      const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+      const writes = noWrites()
+      const mocks = replyingTo(writes, { runs: storeRuns(writes, queuedRun) })
+      return Effect.gen(function* () {
+        const exit = yield* reply.pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(moves(writes), ['queued → generating', 'generating → failed'])
+        assert.match(lastWrite(writes).cause ?? '', /^ChatNotFoundError: (\n|$)/)
+        assertEquals(yield* assistant.contexts, [])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { ...mocks, chats: { selectOne: () => Effect.succeedNone } },
+            { assistant: assistant.layer },
+          ),
         ),
       )
     },
@@ -747,6 +771,10 @@ describe('ReplyChatService', () => {
             [retried.id, 'queued → generating'],
             [retried.id, 'generating → failed'],
           ],
+        )
+        assert.match(
+          lastWrite(writes).cause ?? '',
+          /^RunStartedError: the worker that started the Run stopped before it ended(\n|$)/,
         )
       }).pipe(
         Effect.provide(

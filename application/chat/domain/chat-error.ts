@@ -6,7 +6,7 @@ import { RunNotFoundError, RunNotRetryableError, RunStartedError } from '#chat/d
 
 /**
  * The chat module's error: what one of its services fails with, by its reason. Its text is the
- * reason's under its name, so a Run failed with one keeps what ended it.
+ * reason's under its name.
  */
 export class ChatError extends Schema.TaggedError<ChatError>()('ChatError', {
   reason: Schema.Union([
