@@ -204,11 +204,11 @@ Alchemy installed has no image to compare.
 - **One root `.env`**, gitignored: `make setup` creates it from `.env.example` and you edit it
   by hand, and writes the main tree's stage and port base into it, while a worktree's is written
   by `make worktree`: the secrets, its stage and its port base.
-  `.env.example` is the template of `.env`: the names you set, uncommented and empty, and
-  every other name the code reads, commented, each group saying where it comes from under
-  `make dev` and on a deploy (`make`, an app's settings file, the stack), as a value set
-  there is ignored at best, and at worst reaches a process or a Lambda the stack did not give
-  it to. Nothing checks that it lists every name.
+  `.env.example` is the template of `.env`: the names you set, uncommented and empty, save the
+  deploy's own AWS account, commented, and every other name the code reads, commented, each
+  group saying where it comes from under `make dev` and on a deploy (`make`, an app's settings
+  file, the stack), as a value set there is ignored at best, and at worst reaches a process or a
+  Lambda the stack did not give it to. Nothing checks that it lists every name.
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
