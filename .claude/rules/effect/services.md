@@ -20,7 +20,8 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 - a client, or a service over a leaf, its layer builds once for every holder: the database, a
   bucket, the API client;
 - a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
-- a domain service ([layering.md](../design/layering.md)); a use case is a function.
+- a domain service ([layering.md](../design/layering.md)) or a use case
+  ([use-cases.md](../design/use-cases.md#use-case-is-a-service)).
 
 ### no-port-before-one-implementation
 - **Subject:** a service over a client (a language model, a store).

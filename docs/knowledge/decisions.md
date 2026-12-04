@@ -121,48 +121,53 @@ that stores the message, and the request, the ask and the chat's event read as o
   request it starts in for a reason other than slow work; or a listener cannot afford an event
   lost between its sender's commit and its send (an outbox then).
 
-### Use cases as functions
+### Use cases as services
 
-A use case is an `Effect.fn` that yields what it composes, its type inferred; which flow is one:
-[use-cases.md](../../.claude/rules/design/use-cases.md). A job's end over one
-method of a `<Verb><Model>Service` is no use case but the worker's handler of the job: [The chat's
-jobs in their services](#the-chats-jobs-in-their-services). A flow inside the module is that
-service's, so `AskChatService.retry` takes `{ id, userId }` and reads the user's chat itself, save
-the ask, whose chat `askChat` reads for `AskChatService.ask` ([Use cases above the
+A use case is a `Context.Service`, `<Verb><Object>UseCase`, whose one method is its verb: its
+`make` yields the services, ports, `Transaction` and `<Event>Queue` it composes, its method
+requires nothing, and its layers are statics on the class; which flow is one:
+[use-cases.md](../../.claude/rules/design/use-cases.md). A job's end over one method of
+a `<Verb><Model>Service` is no use case but the worker's handler of the job: [The chat's jobs in
+their services](#the-chats-jobs-in-their-services). A flow inside the module is that service's, so
+`AskChatService.retry` takes `{ id, userId }` and reads the user's chat itself, save the ask, whose
+chat the ask's use case reads for `AskChatService.ask` ([Use cases above the
 modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
 handler's: the list of a chat's messages reads the user's chat (`ChatService.getOne`), then lists
-(`MessageService.getMany`). The process provides the services a handler or use case reads: the api
-in `ApiRoutes`, per request as at build, the worker in `WorkerServices`. A job's sends are a
-service's: [Jobs as queue messages](#jobs-as-queue-messages).
+(`MessageService.getMany`). The process provides the layer of each use case its handlers call. A
+job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
 
-- **Why:** a `Context.Service` per use case wrote its method's type a second time, the endpoint's
-  errors among it, and closed its services in a layer that each handler group or route provided
-  again; only the worker's route test stood in for one. `HttpRouter.serve` makes a handler's
-  requirement per request the served layer's
-  (`repos/effect/packages/effect/src/http/HttpRouter.ts:1343-1373`), so a function a handler
-  calls finds its services there.
-- **Sources:** `repos/effect/packages/effect/HTTPAPI.md › Using Services Inside a
-  HttpApiEndpoint`; departs from `repos/effect/LLMS.md › Writing Effect services` ("Prefer using
-  services to encapsulate behaviour").
-- **Rejected:** the class with its `Shape` inferred from `make`: its layer and provide lists
-  stay. The services provided in each handler group: a handler's own requirement is a request's
-  (`repos/effect/packages/effect/src/http-api/HttpApiBuilder.ts:222-232`), which the group's
-  provide never reaches, so `tsc` refuses the process. A use case per endpoint that reads the
-  user's chat and then makes one call: a pass-through over one read, a unit of no purpose of its
-  own for each such endpoint. The list's owner as a `where` field of its query: a chat that is not
-  the user's, or none, would answer `200` with an empty list in place of `404 ChatNotFoundError`.
-- **Cost:** one endpoint, the list of a chat's messages, whose handler makes two calls, the chat's
-  read and the list. `retry` cannot be called with a `Chat` already read: a caller that holds one
-  passes its key and owner, and the service reads it again. A flow that reads a service its process
-  lacks fails `tsc` at the process's `main.ts` and its tests, not at the flow; a unit test merges
-  its doubles into the layer it provides (`Layer.provideMerge`), since the flow reads them itself;
-  the worker's route test mocks the leaves, not the handlers; a span is the function's name.
-- **Guarded by:** `tsc`: a service the process does not provide, an error the endpoint does not
-  list, a job's failure at `QueueWorker.make`; `.claude/rules/design/handlers.md` and
+- **Why:** the Effect team structures behaviour as services, "modular, testable, and
+  maintainable", and a use case is behaviour a handler calls as it calls any service. As a
+  service its method requires nothing, so a handler's requirement is the use case alone, not
+  every service of its flow; what it composes is named once, in its `make`; and a test, a wrap
+  or a second implementation stands in for it by its tag.
+- **Sources:** `repos/effect/LLMS.md › Writing Effect services` ("Prefer using services to
+  encapsulate behaviour over other approaches"); the owner's decision of 2026-12-04 on the
+  Effect team's rules, in `docs/tickets/2026-12-04-1620_rules-traits/`.
+- **Rejected:** the function, an `Effect.fn` that yields what it composes with its type inferred,
+  the form this decision held before: it writes no `Shape` and no layer, as `HttpRouter.serve`
+  makes a handler's requirement per request the served layer's
+  (`repos/effect/packages/effect/src/http/HttpRouter.ts:1343-1373`), but every service of the
+  flow is then a requirement of each handler that calls it, and nothing stands in for the use
+  case itself. The services provided in each handler group: a handler's own requirement is a
+  request's (`repos/effect/packages/effect/src/http-api/HttpApiBuilder.ts:222-232`), which the
+  group's provide never reaches, so `tsc` refuses the process. A use case per endpoint that reads
+  the user's chat and then makes one call: a pass-through over one read, a unit of no purpose of
+  its own for each such endpoint. The list's owner as a `where` field of its query: a chat that
+  is not the user's, or none, would answer `200` with an empty list in place of `404
+  ChatNotFoundError`.
+- **Cost:** a class, a key, a `Shape` and a layer per use case: its method's type is written in
+  the `Shape` as well as in its body, the endpoint's errors among it, and the process provides
+  one more layer for each. One endpoint, the list of a chat's messages, whose handler makes two
+  calls, the chat's read and the list. `retry` cannot be called with a `Chat` already read: a
+  caller that holds one passes its key and owner, and the service reads it again.
+- **Guarded by:** `tsc`: a use case's layer the process does not provide, an error the endpoint
+  does not list, a job's failure at `QueueWorker.make`; `.claude/rules/design/handlers.md` and
   review, a handler composing more than the user's record's read and one call.
-- **If reversed:** each use case becomes a `Context.Service` whose layer provides
-  the services it composes, and each handler group and the worker's route provide those layers.
-- **Revisit when:** a use case needs a second implementation, a test double or state of its own.
+- **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
+  inferred, and the process provides the services each one reads.
+- **Revisit when:** every use case's `Shape` and layer repeat what its body says, while no test,
+  wrap or second implementation ever stands in for one.
 
 ### Module contracts
 

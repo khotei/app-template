@@ -243,31 +243,45 @@ the same shape as one that does not:
 
 ```ts
 // application/use-cases/order/place-order.use-case.ts
-/** Places an active customer's order, its total reserved on the customer's credit. */
-export const placeOrder = Effect.fn('placeOrder')(function* (
-  customerId: CustomerId,
-  lines: OrderLines,
-) {
-  const customers = yield* CustomerService   // the customer module
-  const orders = yield* OrderService         // the order module
-  const transaction = yield* Transaction
+export class PlaceOrderUseCase extends Context.Service<
+  PlaceOrderUseCase,
+  {
+    /** Places an active customer's order, its total reserved on the customer's credit. */
+    readonly place: (
+      customerId: CustomerId,
+      lines: OrderLines,
+    ) => Effect.Effect<Order, CustomerInactiveError>
+  }
+>()('@app-template/application/use-cases/order/PlaceOrderUseCase', {
+  make: Effect.gen(function* () {
+    const customers = yield* CustomerService   // the customer module
+    const orders = yield* OrderService         // the order module
+    const transaction = yield* Transaction
 
-  yield* customers.requireActive(customerId) // the customer's rule, called
-  // the writes of both modules commit together or not at all
-  return yield* Effect.gen(function* () {
-    const order = yield* orders.place(customerId, lines)
-    yield* customers.reserveCredit(customerId, order.total)
-    return order
-  }).pipe(transaction.run)
-})
+    const place = Effect.fn('PlaceOrderUseCase.place')(function* (
+      customerId: CustomerId,
+      lines: OrderLines,
+    ) {
+      yield* customers.requireActive(customerId) // the customer's rule, called
+      // the writes of both modules commit together or not at all
+      return yield* Effect.gen(function* () {
+        const order = yield* orders.place(customerId, lines)
+        yield* customers.reserveCredit(customerId, order.total)
+        return order
+      }).pipe(transaction.run)
+    })
+
+    return { place }
+  }),
+}) {}
 ```
 
-- **Its type is inferred, its services its process's.** A handler calls it as it calls a service
-  method, and what the handler hands it to checks what it fails with: an endpoint's error list,
-  or the worker's `QueueWorker.make`, whose `never` makes a queue's handler end every failure;
-  the api provides the services it reads in `ApiRoutes`, per request as at build, the worker in
-  `WorkerServices`, and a unit test from its mocks. Decision: [Use cases as
-  functions](decisions.md#use-cases-as-functions).
+- **It is a service, its method's type its `Shape`'s.** A handler yields it and calls its method
+  as it calls a domain service's, and what the handler hands the result to checks what it fails
+  with: an endpoint's error list, or the worker's `QueueWorker.make`, whose `never` makes a
+  queue's handler end every failure; its layers are statics on the class
+  ([effect/layers.md](../../.claude/rules/effect/layers.md)), and the process provides them.
+  Decision: [Use cases as services](decisions.md#use-cases-as-services).
 - **A rule another module owns is called, never copied.** The order module may read the
   customer's row itself, but whether a customer may order is the customer module's rule, so the
   use case calls it. How to tell one rule from two that only look alike:

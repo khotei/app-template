@@ -17,7 +17,8 @@ Files: [naming.md](naming.md). Whether a name passes: [name-and-body.md](name-an
   ([error-classes.md](../effect/error-classes.md#module-error-with-reasons)), `<Model>Service`
   (`<Aspect><Model>Service` composed over it) or, for one operation of no model, that operation; the
   last grouping before a handler or use case is `<Verb><Model>Service`, its main method `<verb>`,
-  the verb it names, any other named for its own act in the model's words.
+  the verb it names, any other named for its own act in the model's words; a use case is
+  `<Verb><Object>UseCase`, its one method `<verb>`.
 - **Purpose:** the role in a name says what kind of unit a caller holds.
 
 ### method-argument-types-from-the-model

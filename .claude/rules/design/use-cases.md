@@ -13,12 +13,15 @@ paths:
   fact raises), never that read alone or a job's end.
 - **Purpose:** a flow over modules has one home, and a unit of no purpose of its own is not made.
 
-### use-case-is-an-effect-fn
+### use-case-is-a-service
 - **Subject:** the form of a use case.
-- **Requirement:** an `Effect.fn` yielding the services, ports, `Transaction` and `<Event>Queue`
-  it composes.
-- **Purpose:** a function a handler calls finds its services in the layer the process serves.
-  Decision: [Use cases as functions](../../../docs/knowledge/decisions.md#use-cases-as-functions).
+- **Requirement:** a `Context.Service`, `<Verb><Object>UseCase`, its one method `<verb>`: its
+  `make` yields the services, ports, `Transaction` and `<Event>Queue` it composes, and its layers
+  are as [effect/layers.md](../effect/layers.md) says.
+- **Purpose:** services are how the Effect team structures behaviour, "modular, testable, and
+  maintainable" (`repos/effect/LLMS.md › Writing Effect services`): a handler requires the use
+  case alone, and a test or a wrap stands in for it by its tag. Decision:
+  [Use cases as services](../../../docs/knowledge/decisions.md#use-cases-as-services).
 
 ### use-case-holds-only-its-flow
 - **Subject:** what a use case holds.
