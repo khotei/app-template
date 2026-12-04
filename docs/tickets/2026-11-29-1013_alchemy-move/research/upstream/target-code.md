@@ -66,7 +66,8 @@ api ──SendMessage──▶ SQS ──▶ worker (process │ Lambda)
 
 ### deploy: `make deploy`
 
-- **Runs** `alchemy deploy` on `prod` or `pr-<n>`, the apps as Lambdas on AWS, with `DOMAIN` set.
+- **Runs** `alchemy deploy` on `prod` or `pr-<n>`, the apps as Lambdas on AWS, with `DOMAIN` set;
+  without it the stack fails with `StageDomainMissingError` at the plan.
 - **URL.** `prod` is on `DOMAIN`: the web on `https://app.<DOMAIN>`, the api on
   `https://api.app.<DOMAIN>`. `pr-<n>` is on `pr-<n>.<DOMAIN>`, with the web on
   `app.pr-<n>.<DOMAIN>`.
@@ -117,7 +118,8 @@ land, the one origin stays as a stopgap. What two hosts cost:
   `Access-Control-Allow-Credentials` for the exact origin. Not run.
 - **A deploy without `DOMAIN` cannot have two hosts.** The web's CloudFront URL would have to
   reach the api while the api's URL goes to its Router: a cycle (roadmap › 37, "The api's CORS").
-  So two hosts need `DOMAIN` on every deploy.
+  So two hosts need `DOMAIN` on every deploy, and `WebSite` fails one without it
+  ([`stageDomain`](#runtimeresourceswebresourcets-two-routers-the-site-attached-whole)).
 - **The option of keeping one origin:** the `/api/*` route of `web.resource.ts:30-34` on the one
   Router, in dev too. Vite's proxy goes all the same. CORS, the cookie decision and the second
   Router are not needed. The owner chose otherwise.
@@ -131,20 +133,27 @@ land, the one origin stays as a stopgap. What two hosts cost:
 [#4105](https://github.com/alchemy-run/alchemy/issues/4105) before floci serves the name.
 
 ```diff
- // kernel/config/config-stage.ts:16-18
+ // kernel/config/config-stage.ts:1
+-import { Schema } from 'effect'
++import { Option, pipe, Schema, String as Str } from 'effect'
+
+ // :16-18
 -  /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
 -  static readonly buildHostName = (stage: string, domain: string) =>
 -    stage === 'prod' ? domain : `${stage}.${domain}`
 +  /**
-+   * The domain a stage serves the app under: `prod` on `domain`, `pr-<n>` below it, none on a
-+   * deploy without one; a tree's `<tree>.<app>.localhost`, its preview's
-+   * `preview.<tree>.<app>.localhost`.
++   * The domain a stage serves the app under: `prod` on `domain`, `pr-<n>` below it; a tree's
++   * `<app>_<tree>` on `<tree>.<app>.localhost`, its `<app>_<tree>-preview` on
++   * `preview.<tree>.<app>.localhost`. None for a deploy without `domain`, or a dev stage of
++   * another form.
 +   */
 +  static readonly buildDomain = (stage: string, domain: Option.Option<string>) =>
 +    AlchemyStage.buildKind(stage) === 'deploy'
 +      ? Option.map(domain, (name) => (stage === 'prod' ? name : `${stage}.${name}`))
-+      : Option.some(
-+          stage.replace(/^([^_]+)_(.+?)(-preview)?$/, (_, app, tree, preview) =>
++      : pipe(
++          stage,
++          Str.match(/^([^_]+)_(.+?)(-preview)?$/),
++          Option.map(([, app, tree, preview]) =>
 +            `${preview === undefined ? '' : 'preview.'}${tree}.${app}.localhost`),
 +        )
 +
@@ -152,10 +161,42 @@ land, the one origin stays as a stopgap. What two hosts cost:
 +  static readonly buildHosts = (domain: string) => ({ web: `app.${domain}`, api: `api.app.${domain}` })
 ```
 
-`buildPreview` (`:20-23`) stays: `make preview` uses it again. Its tests in
-`kernel/config/__tests__/config-stage.test.ts:26-33` turn into `buildDomain` cases:
-`app-template_main` → `main.app-template.localhost`, and
-`app-template_main-preview` → `preview.main.app-template.localhost`.
+```diff
+ // kernel/config/config.ts:60-64
+ /**
+- * The domain a deploy serves the app on, `AlchemyStage.buildHostName` naming each stage's host in
+- * it; absent, a deploy serves it on its CloudFront domain alone.
++ * The domain a deploy serves the app on, `AlchemyStage.buildDomain` naming each deploy stage's in
++ * it; a deploy without it fails, as the web and the api each need a host on it.
+  */
+ export const appDomain = Config.option(Config.String('DOMAIN'))
+```
+
+```ts
+// kernel/config/config.model.ts (new) and its export from kernel/config/index.ts
+/** `stage` has no domain: a deploy without `DOMAIN`, or a dev stage not named `<app>_<tree>`. */
+export class StageDomainMissingError extends Data.TaggedError('StageDomainMissingError')<{
+  readonly stage: string
+}> {}
+```
+
+`StageDomainMissingError` is **ours**: a kernel part's errors sit in its `.model` file
+(`.claude/rules/naming.md`), and `kernel/config` has none yet. `Str.match` is
+`EF/String.ts:833-839`. `buildPreview` (`:20-23`) stays: `make preview` uses it again.
+
+The tests of `buildHostName` (`kernel/config/__tests__/config-stage.test.ts:26-33`, `prod` and
+`pr-12` on `example.com`) turn into `buildDomain` cases:
+
+| stage | `domain` | `buildDomain` |
+|---|---|---|
+| `prod` | `example.com` | `example.com` |
+| `pr-12` | `example.com` | `pr-12.example.com` |
+| `pr-12` | none | none |
+| `app-template_main` | none | `main.app-template.localhost` |
+| `app-template_main-preview` | none | `preview.main.app-template.localhost` |
+| `main` | none | none |
+
+`buildHosts('example.com')` gives `app.example.com` and `api.app.example.com`.
 
 ### `runtime/resources/web.resource.ts`: two Routers, the site attached whole
 
@@ -212,33 +253,63 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
 After:
 
 ```ts
+// The other imports stay; `Option` and `Struct` go.
 import type { ServerDevProps } from 'alchemy/Website/Server'
+import { ConfigProvider, Effect, Layer } from 'effect'
+
+import { AlchemyStage, appDomain, StageDomainMissingError } from '@app-template/kernel/config'
 
 /** The api's origin: the edge waits as long as the api's Lambda may run, past the Router's 20 s. */
 const apiOrigin = { timeouts: { readTimeout: 60 } } as const
 
+/** The stage's domain, or `StageDomainMissingError`: a deploy needs `DOMAIN`, as two hosts do. */
+const stageDomain = Effect.gen(function* () {
+  const stage = yield* Stage
+  const configured = yield* appDomain
+  const domain = AlchemyStage.buildDomain(stage, configured)
+  return yield* Effect.fromOption(domain, () => new StageDomainMissingError({ stage }))
+})
+
+/**
+ * The zone a stage's Routers put their records in: a tree's domain gets one in floci, from this
+ * stack; a deploy's exists, and Alchemy finds it by the host (`AW/Website/shared.ts:75-82`).
+ */
+const zoneOf = Effect.fn('WebSite.zone')(function* (domain: string) {
+  const stage = yield* Stage
+  if (AlchemyStage.buildKind(stage) === 'deploy') return {}
+  const zone = yield* AWS.Route53.HostedZone('zone', { name: domain })
+  return { hostedZoneId: zone.id }
+})
+
+/**
+ * The api's settings that name the web's origin, which its CORS allows with the identity cookie;
+ * `WebOriginSettings` provides them as `ApiSettings` does.
+ */
+export const webOriginSettings = Effect.map(stageDomain, (domain) => ({
+  WEB_ORIGIN: `https://${AlchemyStage.buildHosts(domain).web}`,
+}))
+
+export const WebOriginSettings = webOriginSettings.pipe(
+  Effect.map((settings) =>
+    ConfigProvider.layerAdd(ConfigProvider.fromUnknown(settings), { asPrimary: true }),
+  ),
+  Layer.unwrap,
+)
+
 /**
  * The web and the api, each on its own host of the stage's domain behind a CloudFront `Router`:
  * the web `AWS.Website.EffectUI` attached to one, its build on a deploy, Vite or its build under
- * `alchemy dev` as `dev` says; the api the other's one route. A tree's domain gets its hosted
- * zone in floci; a deploy's zone exists, and Alchemy finds it by the host.
+ * `alchemy dev` as `dev` says; the api the other's one route.
  */
 export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>, dev: ServerDevProps) {
-  const stage = yield* Stage
-  const domain = AlchemyStage.buildDomain(stage, yield* appDomain)
-  const zone =
-    AlchemyStage.buildKind(stage) === 'dev' && Option.isSome(domain)
-      ? { hostedZoneId: (yield* AWS.Route53.HostedZone('zone', { name: domain.value })).id }
-      : {}
-  const domainOf = (host: 'web' | 'api') =>
-    Option.getOrNull(
-      Option.map(domain, (name) => ({ name: AlchemyStage.buildHosts(name)[host], ...zone })),
-    )
+  const domain = yield* stageDomain
+  const zone = yield* zoneOf(domain)
+  const hosts = AlchemyStage.buildHosts(domain)
 
-  const router = yield* AWS.Website.Router('router', { domain: domainOf('web') })
+  const router = yield* AWS.Website.Router('router', { domain: { name: hosts.web, ...zone } })
   const apiRouter = yield* AWS.Website.Router('api-router', {
     routes: { '/*': { url: apiUrl, origin: apiOrigin } },
-    domain: domainOf('api'),
+    domain: { name: hosts.api, ...zone },
   })
   yield* AWS.Website.EffectUI('web', {
     rootDir: webRoot,
@@ -259,6 +330,8 @@ APIs:
 - An `http://` url route stays on http: `AW/Website/Router.ts:194-198`.
 - `router.url` is `https://<domain.name>` when a domain is set: `AW/Website/Router.ts:418-427`.
 - `HostedZone` and its `id` output: `AW/Route53/HostedZone.ts:62-69`, `:110-115`.
+- `Effect.fromOption(option, onNone)`: `EF/Effect.ts:2006-2018`. `ConfigProvider.layerAdd` over
+  `fromUnknown`, as `runtime/settings/api.settings.ts:13-15` builds `ApiSettings`.
 - `EffectUI`'s `dev` is `ServerDevProps` (`AW/Website/FrameworkSite.ts:50-54`). Today its
   modes are `"server"`, with `port`, `strictPort` and `host`, and `"external"`
   (`AL/Website/Server.ts:75-116`). Under `alchemy dev`, a site attached to a Router binds Vite to
@@ -285,7 +358,8 @@ After, the stack yields it for both computes, each compute handing its api's URL
 ```
 
 **Also:** `appsByCompute`'s `satisfies` (`:70`) names `{ apiUrl: Input<string>; webDev:
-ServerDevProps }` in place of `unknown`. `web.resource.ts` imports no app, so the stack may import
+ServerDevProps }` in place of `unknown`, and `StageDomainMissingError` beside
+`Config.ConfigError`, as both computes now read the stage's domain. `web.resource.ts` imports no app, so the stack may import
 it at the top (`runtime/CLAUDE.md`, "loads no app").
 
 ### `runtime/resources/host.resource.ts`: no `web-host`
@@ -293,13 +367,16 @@ it at the top (`runtime/CLAUDE.md`, "loads no app").
 **Waits on** F2, A11, F7, F8 and F9: the roadmap's first row.
 
 ```diff
- // runtime/resources/host.resource.ts:92-112
+ // runtime/resources/host.resource.ts:90-112
+   const leaves = { ...flociClientEnv, ...queueUrls, ...databaseEnv }
++  const webOrigin = yield* webOriginSettings
+
    const api = yield* Command.Dev('api-host', {
      command: buildCommand('api'),
      cwd: root,
      port: base + portOffset.api,
 -    env: { ...leaves, ...apiSettings },
-+    env: { ...leaves, ...apiSettings, ...webOriginSettings },
++    env: { ...leaves, ...apiSettings, ...webOrigin },
    })
 -  const webPort = base + portOffset.web
 -  const web = yield* Command.Dev('web-host', {
@@ -321,8 +398,8 @@ it at the top (`runtime/CLAUDE.md`, "loads no app").
 ```
 
 `webRoot` (`:22-23`) goes. `api.url` is `string | undefined` (`AL/Command/Dev.ts:55`), so
-`WebSite`'s `Input<string>` may need it narrowed: not checked. `webOriginSettings` is under
-[The api](#the-api).
+`WebSite`'s `Input<string>` may need it narrowed: not checked. `webOriginSettings` is in
+[`web.resource.ts`](#runtimeresourceswebresourcets-two-routers-the-site-attached-whole).
 
 ### `runtime/resources/cloud.resource.ts`: no cast
 
@@ -506,16 +583,15 @@ export const ApiCors = webOrigin.pipe(
   ),
   Layer.unwrap,
 )
-
-// runtime/resources/web.resource.ts: `WEB_ORIGIN` for the api, from the stage's domain
-export const webOriginSettings = … // { WEB_ORIGIN: `https://${buildHosts(domain).web}` }
-export const WebOriginSettings = … // the same record as a ConfigProvider layer, as ApiSettings
 ```
 
 `HttpRouter.cors`: `EF/http/HttpRouter.ts:1338-1347`; its options, `allowedOrigins` and
-`credentials`, are in `EF/http/HttpMiddleware.ts:591-606`. The two `WebOriginSettings` lines are
-elided: they are the record and the layer `runtime/settings/api.settings.ts:4-15` already shows.
-**Also:** a deploy needs `DOMAIN` (see [the cost](#two-hosts-the-cost)). The Router allows
+`credentials`, are in `EF/http/HttpMiddleware.ts:591-606`. `WEB_ORIGIN` reaches the api from
+`webOriginSettings` (a process's env) and `WebOriginSettings` (a Lambda's layer), both in
+[`web.resource.ts`](#runtimeresourceswebresourcets-two-routers-the-site-attached-whole): effects,
+as the origin needs the stage and `DOMAIN`. `webOrigin` stays an option for the e2e, which runs
+the api with no stack. **Also:** a deploy without `DOMAIN` fails with `StageDomainMissingError`
+(see [the cost](#two-hosts-the-cost)). The Router allows
 `OPTIONS` and forwards every viewer header but `Host`, `Origin` among them
 (`AW/Website/Router.ts:287`, `:291`). No preflight through it has been run.
 
@@ -765,7 +841,9 @@ Their callers go with them: `scripts/worktree/worktree.service.ts:19`, `:89`, `:
 
 | File | Removed or changed | Waits on |
 |---|---|---|
-| `kernel/config/config-stage.ts` | `:16-18` → `buildDomain`, `buildHosts` | ours; F7, F8 to serve it |
+| `kernel/config/config-stage.ts`, its test | `:1`, `:16-18` → `buildDomain`, `buildHosts`; test `:26-33` | ours; F7, F8 to serve it |
+| `kernel/config/config.ts` | `:60-64` (`appDomain`'s doc) | ours |
+| `kernel/config/config.model.ts`, `index.ts` | + `StageDomainMissingError` | ours |
 | `runtime/resources/web.resource.ts` | `:30-34`, `:44-72` → two Routers, `router` whole, `dev` | N1, N2, F7, F8, F9, A11; preview: A7, F2 |
 | `runtime/app.stack.ts` | `:70`, `:83-86` → `WebSite` in every mode | as above |
 | `runtime/resources/host.resource.ts` | `:22-23`, `:98-105`, `:112` (web-host) | F2, A11, F7, F8, F9 |
@@ -788,7 +866,9 @@ Their callers go with them: `scripts/worktree/worktree.service.ts:19`, `:89`, `:
 | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | `:26-32` | A17 (reach not checked) |
 | `scripts/worktree/worktree-policy.ts`, `worktree-state.ts`, callers | `:56-67`; `:7`, `:17-21` | A9, A22 (unfiled) |
 
-The docs that restate these go in the same commits: `docs/knowledge/aws.md` (its local stand-in),
+The docs that restate these go in the same commits: `docs/knowledge/aws.md` (its local stand-in,
+and `:56`, a deploy's host by `buildHostName`), `docs/knowledge/architecture.md:205`
+(`buildHostName`),
 `docs/knowledge/tooling.md:227` and `.claude/rules/tooling.md:16` (`API_PROXY_URL` as an example),
 and `runtime/CLAUDE.md` (the host processes and the web's Vite).
 
