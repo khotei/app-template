@@ -21,6 +21,12 @@ them: [errors-and-logs.md](errors-and-logs.md).
 + readonly getOne: (where: OrderWhere) => Effect.Effect<Order, OrderNotFoundError>
 ```
 
+### failure-raised-with-return
+- **Subject:** a failure raised in a generator.
+- **Requirement:** `return yield* new <Model><Problem>Error(…)`, always behind `return`.
+- **Purpose:** TypeScript then knows the function does not continue past it
+  (`repos/effect/LLMS.md › Using Effect.gen`: "Always return when raising an error").
+
 ### not-found-is-a-value-below-its-reader
 - **Subject:** not-found from a repository or a port.
 - **Requirement:** a value (`Option`, an id left out); its reader turns it into the
