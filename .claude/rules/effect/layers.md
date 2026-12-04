@@ -21,7 +21,10 @@ The services they build: [services.md](services.md).
   every `layer` over them: the first two sit past the import guard of a module's `services/`
   ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
   and a client is built from the settings by a process's entry or a Lambda's init
-  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)).
+  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
+  `<Event>Queue` and its assistant, each what its `infrastructure/` implements, stay open as a
+  port's implementation does: the process picks the implementation, the real one or a test's
+  double.
 - **Purpose:** the wiring sits with the service, so no root repeats the services' graph: the
   Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in
   `repos/effect/ai-docs/src/01_effect/03_services/` and `10_basics.ts` in
