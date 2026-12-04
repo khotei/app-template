@@ -241,8 +241,9 @@ left.
     emulator alone: an AWS stage takes a private instance in a VPC, encrypted at creation (it
     cannot be added later), with deletion protection and a password RDS manages.
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
-    `SecurityHeadersPolicy`, and `NODE_ENV` set on every deployed process, as the cookie is
-    `Secure` under `production` alone (`apps/api/identity/identity.handler.ts`).
+    `SecurityHeadersPolicy`; the api's `NODE_ENV` is `production` on a deploy since the lab
+    `alchemy-move` (`runtime/settings/api.settings.ts`), as the cookie is `Secure` under
+    `production` alone (`apps/api/identity/identity.handler.ts`).
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
@@ -397,7 +398,8 @@ left.
     (`SameSite=Lax`), so a page elsewhere can replace a visitor's user, whose chats are then out
     of reach for good; the endpoint requires what a form cannot send.
   - **A process states its environment.** `NODE_ENV` defaults to `development`
-    (`kernel/config/config.ts`), under which the cookie is not `Secure`.
+    (`kernel/config/config.ts`), under which the cookie is not `Secure`; a deploy's api states
+    `production` (`runtime/settings/api.settings.ts`).
   - **The local stand listens on loopback.** The containers of `deployment/local/` and the three
     dev servers bind every interface, with no authentication on MiniStack, Postgres (`app`/`app`)
     or Grafana.

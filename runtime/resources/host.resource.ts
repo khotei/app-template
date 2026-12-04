@@ -13,7 +13,7 @@ import { QueueUrl } from '@app-template/packages/aws/queue'
 import { Database, databaseName, localMasterUser } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { WebDev } from '#runtime/resources/web.resource'
-import { apiSettings } from '#runtime/settings/api.settings'
+import { apiSettingsByKind } from '#runtime/settings/api.settings'
 import { workerSettings } from '#runtime/settings/worker.settings'
 
 /** The repository's root, where the api's and the worker's processes run their entries. */
@@ -79,7 +79,7 @@ export const HostApps = Effect.gen(function* () {
     command: buildCommand('api'),
     cwd: root,
     port: base,
-    env: { ...leaves, ...apiSettings },
+    env: { ...leaves, ...apiSettingsByKind.dev },
   })
   const web = yield* WebDev(api.url, base + 1)
   yield* Command.Dev('worker-host', {

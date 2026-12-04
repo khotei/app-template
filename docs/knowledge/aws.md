@@ -70,7 +70,9 @@ environment holds, never a binding: the api and the worker from their entries
 imports, and the web as Vite's dev server of `apps/web`. The stack starts the api and the worker
 as Alchemy's `Command.Dev` (`runtime/resources/host.resource.ts`) and hands each, as variables,
 the queues' URLs, the database's address and name with the fixed master user the cluster has on
-floci, floci's address, region and CA, the settings the app's Lambda gets,
+floci, floci's address, region and CA, the app's settings, of which the api's `NODE_ENV` is
+`development` here and `production` on a deploy, where it makes the identity's cookie `Secure`
+(`apiSettingsByKind` in `runtime/settings/api.settings.ts`),
 and the api's port, the tree's port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
 address each gets also reads the cluster's writer, which applies the migrations as it is made, so
 Alchemy starts both after it, and the web after the api: on a fresh stage the first request finds
