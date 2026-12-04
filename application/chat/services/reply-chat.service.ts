@@ -3,7 +3,6 @@ import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } 
 import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
 
-import type { ChatContext } from '#chat/domain/chat.model'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import {
@@ -97,31 +96,27 @@ export class ReplyChatService extends Context.Service<
     // One short transaction once the model has answered: the cut context and the reply are
     // written together or not at all, the reply first, as the Run names it; a Run another worker
     // settled meanwhile dies on its update, and the transaction takes the cut and the reply back.
-    const complete = (started: Run) =>
-      Effect.fnUntraced(function* ({
-        answered: { text, usage },
+    const complete = Effect.fnUntraced(function* (
+      started: Run,
+      { answered: { text, usage }, cut }: Effect.Success<ReturnType<typeof answer>>,
+    ) {
+      yield* pipe(
         cut,
-      }: {
-        readonly answered: AssistantReply
-        readonly cut: Option.Option<ChatContext>
-      }) {
-        yield* pipe(
-          cut,
-          Option.map((context) =>
-            chats.update(
-              { context: Option.some(context) },
-              { id: started.chatId, userId: started.userId },
-            ),
+        Option.map((context) =>
+          chats.update(
+            { context: Option.some(context) },
+            { id: started.chatId, userId: started.userId },
           ),
-          Effect.transposeOption,
-        )
-        const message = yield* messages.create({
-          ...Struct.pick(started, ['chatId', 'userId']),
-          text,
-          author: 'assistant',
-        })
-        yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
-      }, transaction.run)
+        ),
+        Effect.transposeOption,
+      )
+      const message = yield* messages.create({
+        ...Struct.pick(started, ['chatId', 'userId']),
+        text,
+        author: 'assistant',
+      })
+      yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
+    }, transaction.run)
 
     // Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
     // for it, so the Run it started is always there to fail and never stays `generating`, and one
@@ -131,7 +126,7 @@ export class ReplyChatService extends Context.Service<
         const started = yield* start(where)
 
         yield* answer(started).pipe(
-          Effect.flatMap(complete(started)),
+          Effect.flatMap((answered) => complete(started, answered)),
           Effect.onError(failUnanswered(started)),
         )
       },
