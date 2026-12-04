@@ -76,8 +76,7 @@ export const HostApps = Effect.gen(function* () {
     port: base,
     env: { ...leaves, ...apiSettings },
   })
-  // Cast: `Command.Dev` types its `url` `string | undefined`, though one given a `port` names it.
-  const web = yield* WebDev(api.url.as<string>())
+  const web = yield* WebDev(api.url)
   yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,

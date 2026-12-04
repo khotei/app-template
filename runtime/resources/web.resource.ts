@@ -80,9 +80,11 @@ const buildDevPort = (base: number) => base + 1
  * `strictPort` fails the run only when the port is taken on `127.0.0.1`: held on every address
  * alone, Vite moves to the next port, which the site's `url` then names. The server takes the
  * api's address as `API_PROXY_URL`, which `apps/web/vite.config.ts` passes the page's `/api` on
- * to: the browser reaches both on the web's one origin, as through the Router on a deploy.
+ * to: the browser reaches both on the web's one origin, as through the Router on a deploy. The
+ * address is typed as `Command.Dev` types its `url`, absent when it has no `port`: Vite would then
+ * pass `/api` on to nothing, with no error.
  */
-export const WebDev = Effect.fn('WebDev')(function* (apiUrl: Input<string>) {
+export const WebDev = Effect.fn('WebDev')(function* (apiUrl: Input<string | undefined>) {
   const base = yield* portBase
 
   return yield* AWS.Website.EffectUI('web', {
