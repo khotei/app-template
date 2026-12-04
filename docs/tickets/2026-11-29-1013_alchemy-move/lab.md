@@ -2161,6 +2161,45 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `bind({ env })` and a missing one fails the deploy; the state holds `Redacted` as plain text
   without `stateEncryption`. aws.md, runtime/CLAUDE.md, anthropic.resource.ts and the inventory's
   A3/A16 corrected (L8.186).
+- [N:ai] P7, one origin (L8.187-L8.191): the web is `AWS.Website.EffectUI` attached to an
+  `AWS.Website.Router`, which sends `/api/*` to the api's Function URL with the prefix taken off
+  (`rewrite { regex: '^/api/?', to: '/' }`). The page calls `/api` on its own origin, so the
+  api-url `<meta>`, `API_URL`, CORS, `CORS_ORIGIN` and `Alchemy.remote()` are gone, and the stack's
+  output is one `url`. Under `make dev`, Vite proxies `/api` to the api's process
+  (`API_PROXY_URL`). An optional `DOMAIN` serves `prod` on `DOMAIN` and `pr-<n>` on
+  `pr-<n>.DOMAIN`; the deployer needs a public Route 53 zone holding the host, and Alchemy makes
+  the us-east-1 certificate and the records. `runAsRequestRoot` stays for the identity cookie,
+  set by a pre-response handler (`HttpApiBuilder.ts:636-649`), so A2 (alchemy#4079) still bites;
+  F1 no longer does (no preflight), F2 and #2197 do not reach `make dev`. `make dev`: page 200,
+  `/api/health` 200, identity 201 with `Set-Cookie`, chat 201, message 202, headless Chrome "API
+  status: ok", no CORS header. No deploy or plan ran (no credentials). L8.187 rewrapped my
+  L8.186, which had passed the commit hook but failed `make doc-lint`.
+- [N:ai] Review of the one origin, fixes L8.192-L8.194: Vite's proxy took `/api` as a bare
+  prefix, so `/apifoo` reached the api as `foo` where the Router serves the web; its key is now
+  `^/api(/|\?|$)` and its rewrite the Router's (test: Vite's dev server in front of a Bun server,
+  red with `/foo` and `/-docs/x`; L8.192). The Router's origin waits 20 s (`Router.ts:279`) and
+  the api may run 60 s, so its route passes `origin.timeouts.readTimeout: 60`, no test, a deploy
+  shows it (L8.193). The README figure draws the browser reaching the api through the web's
+  `/api` (L8.194). Rejected: reverting `runtime/CLAUDE.md`'s rewrap (40-line limit); stubs inside
+  the test (one test in the file); printing `apiUrl` under `make dev` (one `url` keeps dev and
+  deploy alike; the api keeps its port); folding L8.191 into L8.188 (the PR is squash-merged).
+- [D:ai] The `/api` route is written three times: `apps/web/shared/api.client.ts:12`
+  (`apiPathPrefix`), `runtime/resources/web.resource.ts:28-34` (`apiRoute`),
+  `apps/web/vite.config.ts:35-38`; a change to one leaves the others, and dev and deploy route a
+  path differently, as `/apifoo` did before L8.192 (shown). A: one value in `packages/`
+  (`{ prefix, pattern, rewrite }`) read by the client, the Router and Vite; cost, a new export.
+  B: keep the copies; L8.192's test catches Vite drifting from the paths it lists, not a change of
+  the Router's. Recommendation: A (review of L8.188, design 1).
+- [D:ai] The web under `make dev` could be EffectUI's own dev mode instead of the hand-written
+  `Command.Dev('web-host', 'bun --bun vite …')` (`runtime/resources/host.resource.ts:99-105`):
+  under `alchemy dev` EffectUI's `Server` starts Vite with `port`, `strictPort`, `host`, `runtime`
+  and `env` (`repos/alchemy/packages/alchemy/src/Website/Server.ts:75-105`, `:519-563`), needing no
+  Router. Claimed, not run: whether it reloads on a save as fast. Recommendation: a probe in a
+  worktree first; it meets the local-domain research (no ports, by stage) (review of L8.188,
+  design 2).
+- [N:ai] `make dev` prints the web's `url` alone, as a deploy does; the api still answers on its
+  own port. L8.188 imports `@alchemy.run/frontend-frameworks/effect-ui` before L8.191 declares it
+  in `runtime`; the squash merge leaves no commit on `main` without it.
 
 ### Pieces
 
@@ -2742,21 +2781,21 @@ Settled by the owner on 2026-11-29, during L1:
 - The page calls only `/health`; a call of a route behind the identity cookie from the page
   needs `credentials: 'include'` in its fetch, `HttpRouter.cors({ credentials: true })` with a
   named origin (never `*`), and the cookie `SameSite=None; Secure`, as the web and the api are two
-  sites — `apps/api/identity/identity.handler.ts:24-26`, `kernel/config/config.ts:52` — open
+  sites — `apps/api/identity/identity.handler.ts:24-26`, `kernel/config/config.ts:52` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - `CORS_ORIGIN: '*'` sits in the stack's settings for every stage, primary over the CLI's env;
   a stage on AWS needs the web's domain there, with `NODE_ENV` beside it, in `aws-deployment` —
-  `runtime/app.stack.ts:24-25` — open
+  `runtime/app.stack.ts:24-25` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - A page without `<meta name="api-url">` calls the api on its own origin, as `baseUrl` is then
   `undefined`, and the panel says only "API unavailable"; the server always renders it under the
   name both share (piece 10's review, `claimed`); the layer dies naming the missing `<meta>`, as
   `apps/web/app/main.ts:7` does for the panel, once a unit test has a DOM (the root
-  `vitest.config.ts` has none) — `apps/web/shared/api.client.ts:20` — open
+  `vitest.config.ts` has none) — `apps/web/shared/api.client.ts:20` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - `API_URL` is read as `Config.String`, where the forward read `Config.URL`, so a malformed value
   reaches the page unchecked; the stack binds it from the api's URL
   (`runtime/app.stack.ts:65`) (piece 10's review, `claimed`); `Config.URL`, rendering its
-  `href` — `apps/web/layer.ts:16` — open
+  `href` — `apps/web/layer.ts:16` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - Each browser `POST` with JSON pays a preflight (13 ms warm on floci), as the CORS layer sets
-  no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — open
+  no `maxAge`; set it if the round trip shows on AWS — `kernel/config/config.ts:52` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - The README's table and its picture still show `apps/api` and `apps/web` as host processes on
   :3000 and :3001; L9 rewrites both for the Lambdas — `README.md:66-80`,
   `.misc/readme/build.py:322-345` — open
@@ -3088,7 +3127,7 @@ Settled by the owner on 2026-11-29, during L1:
   it; what needs it is the optional peer of `alchemy` and `@alchemy.run/aws` in `runtime`, which
   resolves through the lock's peer variant alone; move it to `runtime/package.json` with the
   EffectUI piece's first import of it (review of L8.113, hunt 3, claimed) —
-  `apps/web/package.json:13` — open
+  `apps/web/package.json:13` — done in L8.191
 - A framework site cannot deploy into floci from `alchemy dev`: `AWS.Website.EffectUI` reads
   one mode for all its resources, so it runs Vite there, or with `Alchemy.remote()` sends the
   bucket, CloudFront and its Lambda to AWS; L8.119 composes Alchemy's pieces by hand instead,
@@ -3108,7 +3147,7 @@ Settled by the owner on 2026-11-29, during L1:
   name an asset not yet uploaded, the browser gets a 403 and CloudFront may cache it until the
   invalidation; `FrameworkSite` has the same race; options: the Lambda waits on the asset
   files' version, or the race is accepted (review of L8.119, hunt 4, claimed) —
-  `runtime/resources/web.resource.ts` — open
+  `runtime/resources/web.resource.ts` — since L8.188 in Alchemy, `repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:343-367` — open
 - Alchemy's Node serve entry answers a thrown handler with `error.stack` as the body, so a
   deploy would show viewers the stack; upstream (review of L8.119, hunt 5) —
   `repos/alchemy/packages/frontend-frameworks/src/core/NodeServe.ts:408` — open
@@ -3134,7 +3173,7 @@ Settled by the owner on 2026-11-29, during L1:
 - With the api a `Function`, which has a `precreate`, the cycle web ↔ api may now plan on a fresh
   stage (`runtime/node_modules/alchemy/src/Plan.ts:2435-2453` resolves a node with `precreate`
   first, then those whose dependencies are resolved; not run), so `CORS_ORIGIN` could name the
-  web's URL instead of `*`; left as it is until asked — `runtime/settings/api.settings.ts` — open
+  web's URL instead of `*`; left as it is until asked — `runtime/settings/api.settings.ts` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - floci answers a Function URL's `OPTIONS` itself, so a browser's preflight to the api gets no
   CORS headers under `make preview`; upstream draft
   `research/upstream/floci-function-url-options.md` — dropped: the owner removed `make preview`, 2026-12-03 ("ok let's remove preview completely. I see this is a lot of issues", then "ok, remove preview"; L8.146)
@@ -3160,13 +3199,13 @@ Settled by the owner on 2026-11-29, during L1:
   `alchemy dev`) and pins its build with `Alchemy.remote()`, a no-op on a deploy
   (`repos/alchemy/packages/alchemy/src/ProviderMode.ts:115-117`), hold for no command today; the
   site whole may serve a deploy, though `SsrSite`'s edge for a `public/` file is a reason of its own
-  (L8.146) — `runtime/resources/web.resource.ts:33-42` — open
+  (L8.146) — `runtime/resources/web.resource.ts:33-42` — done in L8.188: the web is `AWS.Website.EffectUI` behind an `AWS.Website.Router`; a `public/` file is served from S3 through the site's key-value file list
 - `APP_COMPUTE` now follows the stage's kind (`make dev` on a `dev` stage passes `host`,
   `make deploy` on a `deploy` stage `cloud`), so the stack could read the kind instead of a
   variable every run names; kept, as `make deploy` reads it (L8.146) — `kernel/config/config.ts:41`
   — open
 - `CORS_ORIGIN`'s comment says any origin may call the api "on floci", but the Lambdas now run on
-  AWS alone and the value is `*` there too — `runtime/settings/api.settings.ts:7` — open
+  AWS alone and the value is `*` there too — `runtime/settings/api.settings.ts:7` — done in L8.188-L8.189: the page calls `/api` on its own origin and the api sends no CORS
 - The first deploy shows whether each Lambda's environment holds `DATABASE_HOST`,
   `DATABASE_PORT`, `DATABASE_NAME` and `NODE_EXTRA_CA_CERTS` from `bindDatabase` (a port the
   cluster leaves unset would be the text `undefined`) (L8.154) —
@@ -3227,6 +3266,22 @@ Settled by the owner on 2026-11-29, during L1:
   (`repos/alchemy/packages/aws/src/Lambda/Function.ts:1976`), with `stateEncryption` on the state
   store, dropping `AnthropicApiKey` and `AnthropicApiKeyFromSecret`; the owner accepted it as a
   Later line (2026-12-04) — `runtime/resources/anthropic.resource.ts` — open
+- The api's errors may be cached for 10 s by CloudFront: the Router sets no custom error
+  responses and its cache key holds no cookie (`repos/alchemy/packages/aws/src/Website/Router.ts:252-262`),
+  so a 404 or 5xx of a `GET /api/...` could reach every caller of that path; claimed from AWS's
+  default error caching, a deploy checks it; fix by `Cache-Control: no-store` on the api's errors or
+  an upstream option (review of L8.188, hunt 2) — `runtime/resources/web.resource.ts:47` — open
+- `WebSite`'s doc is a five-clause sentence; one for what it returns, the `DOMAIN` and Route 53
+  clause a second paragraph (review of L8.188, rules) — `runtime/resources/web.resource.ts:36-42` — open
+- `.env.example`'s first paragraph has a 116-character line since L8.190 (review of L8.190,
+  rules) — `.env.example:3` — open
+- The api's Function URL stays public (auth `NONE`), so the api is reachable around the Router;
+  the roadmap's "An edge in front of the api" stays open (L8.188) — `runtime/functions/api.function.ts:30` — open
+- `NODE_ENV` stays `development` on a deploy, so the identity cookie is set without `Secure`
+  (`apps/api/identity/identity.handler.ts:26`); decide before the first deploy (L8.188) —
+  `runtime/settings/api.settings.ts:5` — open
+- Whether `/` can be prerendered now that the page names no address; hydration state not checked
+  (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
   reads the chat, then writes title and context together under `{ id, userId }`; a rename or
   `TitleChatService.title` committing between the reply's read and write gets its title reset by

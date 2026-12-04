@@ -72,7 +72,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | id | title | upstream state (rechecked) | check | fixed in | recommendation |
 |---|---|---|---|---|---|
 | A1 | Bundler always externalizes `@aws-sdk/*`, so a Web Function cannot load | alchemy#3753 OPEN, 1 comment (ours) | VERIFIED | — | wait |
-| A2 | Function URL handler runs no pre-response handlers | filed alchemy#4079 (2026-12-04) | VERIFIED | — | file issue |
+| A2 | Function URL handler runs no pre-response handlers | filed alchemy#4079 (2026-12-04) | VERIFIED | — | filed; since P7 (L8.188) it bites through the identity cookie, not CORS |
 | A3 | Config hook copies each `Config` an init reads into the Lambda env, above bound env | none | VERIFIED, re-rated 2026-12-04 | — | by design, not filed |
 | A4 | `WebFunction` has no `precreate` | filed alchemy#4081 (2026-12-04) | VERIFIED | — | file issue |
 | A5 | `WebFunction` is not rebuilt under `alchemy dev` | #3427 OPEN, PR #3516 OPEN | VERIFIED | — | drop |
@@ -97,8 +97,8 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | A24 | `Bootstrap/*` exports point types at `src/` | #3492 CLOSED, PR #3532 MERGED | VERIFIED | `alchemy` package only | drop |
 | A25 | distilled's peer `effect ~4.1.7` against `~4.2.0` | not searched | VERIFIED (npm) | — | wait |
 | A26 | Lambda on Bun; IAM user per host process | none | UNVERIFIED (citations not rechecked) | — | drop |
-| F1 | floci Function URL answers `OPTIONS` itself, ignores `Cors` | filed floci-io#10138 (2026-12-04) | VERIFIED (floci-io 2.6.0 and main) | — | file issue (floci-io) |
-| F2 | floci CloudFront edge path blocks floci-hosted origins | filed alchemy#4082 (2026-12-04) | CORRECTED (target repo) | — | file issue (alchemy-run/alchemy) |
+| F1 | floci Function URL answers `OPTIONS` itself, ignores `Cors` | filed floci-io#10138 (2026-12-04) | VERIFIED (floci-io 2.6.0 and main) | — | filed; no longer reaches us since P7 (no preflight) |
+| F2 | floci CloudFront edge path blocks floci-hosted origins | filed alchemy#4082 (2026-12-04) | CORRECTED (target repo) | — | filed; `make dev` uses Vite's proxy since P7, not the Router |
 | F3 | floci JVM image ships the app twice | none | VERIFIED (2.6.0 `Dockerfile:49-50`) | — | file issue (floci-io) |
 | F4 | floci Lambdas ignore host `HTTPS_PROXY` | none | VERIFIED (no forwarding in `Local/`) | — | drop |
 | F5 | X-Ray `POST /TraceSegments` answers 500 | floci-io PR #7733 MERGED 2026-11-11 | CORRECTED | floci-io 2.5.0 (I assume; not in the fork) | drop |
