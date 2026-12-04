@@ -6,7 +6,7 @@ import { ApiClient } from '#web/shared/api.client'
 
 const getHealth = Effect.gen(function* () {
   const api = yield* ApiClient
-  return yield* api.health.healthGet()
+  return yield* api.health.get()
 })
 
 const failureMessages = {

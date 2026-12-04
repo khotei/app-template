@@ -1210,8 +1210,8 @@ each, are a method each, which the service or use case holding them commits in o
   transaction leaves the caller's whole.
 - **Sources:** Effect SQL's `withTransaction`, which `Transaction.layer` wraps:
   `makeWithTransaction` "uses savepoints for nested transactions"
-  (`node_modules/.bun/effect@4.1.5/node_modules/effect/src/sql/SqlClient.ts:620-621`, its
-  `SAVEPOINT` at `:339` and `:359`); the cases of `Transaction` that nest a `run` in a `run`
+  (`node_modules/.bun/effect@4.2.0/node_modules/effect/src/sql/SqlClient.ts:666-667`, its
+  `SAVEPOINT` at `:383` and `:403`); the cases of `Transaction` that nest a `run` in a `run`
   (`packages/db/__e2e__/db-transaction.e2e.ts`); the owner's words "use single transaction" and
   "allow transaction in services if it doesn't breake upper transactions".
 - **Rejected:** a repository method that opens its own transaction for one record's rows in two

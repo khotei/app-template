@@ -274,46 +274,46 @@ export const CookieSecurity = HttpApiSecurity.apiKey({ key: "user_secret", in: "
 export class CookieSecurityMiddleware extends HttpApiMiddleware.Service<CookieSecurityMiddleware>()("cookie security", { security: { "cookie": CookieSecurity } }) {}
 
 class ChatsGroup extends HttpApiGroup.make("chats")
-  .add(HttpApiEndpoint.get("chatsList", "/chats", { success: ChatsList200, error: [ChatsList400.pipe(HttpApiSchema.status(400)), ChatsList401.pipe(HttpApiSchema.status(401))] })
+  .add(HttpApiEndpoint.get("list", "/chats", { success: ChatsList200, error: [ChatsList400.pipe(HttpApiSchema.status(400)), ChatsList401.pipe(HttpApiSchema.status(401))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.list"), 
-    HttpApiEndpoint.post("chatsCreate", "/chats", { success: ChatsCreate201.pipe(HttpApiSchema.status(201)), error: [ChatsCreate400.pipe(HttpApiSchema.status(400)), ChatsCreate401.pipe(HttpApiSchema.status(401))] })
+    HttpApiEndpoint.post("create", "/chats", { success: ChatsCreate201.pipe(HttpApiSchema.status(201)), error: [ChatsCreate400.pipe(HttpApiSchema.status(400)), ChatsCreate401.pipe(HttpApiSchema.status(401))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.create"), 
-    HttpApiEndpoint.get("chatsGet", "/chats/:chatId", { params: ChatsGetPathParams, success: ChatsGet200, error: [ChatsGet400.pipe(HttpApiSchema.status(400)), ChatsGet401.pipe(HttpApiSchema.status(401)), ChatsGet404.pipe(HttpApiSchema.status(404))] })
+    HttpApiEndpoint.get("get", "/chats/:chatId", { params: ChatsGetPathParams, success: ChatsGet200, error: [ChatsGet400.pipe(HttpApiSchema.status(400)), ChatsGet401.pipe(HttpApiSchema.status(401)), ChatsGet404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.get"), 
-    HttpApiEndpoint.delete("chatsDelete", "/chats/:chatId", { params: ChatsDeletePathParams, success: HttpApiSchema.Empty(204), error: [ChatsDelete400.pipe(HttpApiSchema.status(400)), ChatsDelete401.pipe(HttpApiSchema.status(401)), ChatsDelete404.pipe(HttpApiSchema.status(404))] })
+    HttpApiEndpoint.delete("delete", "/chats/:chatId", { params: ChatsDeletePathParams, success: HttpApiSchema.Empty(204).annotate({ description: "<No Content>" }), error: [ChatsDelete400.pipe(HttpApiSchema.status(400)), ChatsDelete401.pipe(HttpApiSchema.status(401)), ChatsDelete404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.delete"), 
-    HttpApiEndpoint.patch("chatsRename", "/chats/:chatId", { params: ChatsRenamePathParams, payload: ChatsRenameRequestJson, success: ChatsRename200, error: [ChatsRename400.pipe(HttpApiSchema.status(400)), ChatsRename401.pipe(HttpApiSchema.status(401)), ChatsRename404.pipe(HttpApiSchema.status(404))] })
+    HttpApiEndpoint.patch("rename", "/chats/:chatId", { params: ChatsRenamePathParams, payload: ChatsRenameRequestJson, success: ChatsRename200, error: [ChatsRename400.pipe(HttpApiSchema.status(400)), ChatsRename401.pipe(HttpApiSchema.status(401)), ChatsRename404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.rename"), 
-    HttpApiEndpoint.get("chatsListMessages", "/chats/:chatId/messages", { params: ChatsListMessagesPathParams, success: ChatsListMessages200, error: [ChatsListMessages400.pipe(HttpApiSchema.status(400)), ChatsListMessages401.pipe(HttpApiSchema.status(401)), ChatsListMessages404.pipe(HttpApiSchema.status(404))] })
+    HttpApiEndpoint.get("listMessages", "/chats/:chatId/messages", { params: ChatsListMessagesPathParams, success: ChatsListMessages200, error: [ChatsListMessages400.pipe(HttpApiSchema.status(400)), ChatsListMessages401.pipe(HttpApiSchema.status(401)), ChatsListMessages404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.listMessages"), 
-    HttpApiEndpoint.post("chatsAsk", "/chats/:chatId/messages", { params: ChatsAskPathParams, payload: ChatsAskRequestJson, success: ChatsAsk202.pipe(HttpApiSchema.status(202)), error: [ChatsAsk400.pipe(HttpApiSchema.status(400)), ChatsAsk401.pipe(HttpApiSchema.status(401)), ChatsAsk404.pipe(HttpApiSchema.status(404)), ChatsAsk409.pipe(HttpApiSchema.status(409))] })
+    HttpApiEndpoint.post("ask", "/chats/:chatId/messages", { params: ChatsAskPathParams, payload: ChatsAskRequestJson, success: ChatsAsk202.pipe(HttpApiSchema.status(202)), error: [ChatsAsk400.pipe(HttpApiSchema.status(400)), ChatsAsk401.pipe(HttpApiSchema.status(401)), ChatsAsk404.pipe(HttpApiSchema.status(404)), ChatsAsk409.pipe(HttpApiSchema.status(409))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.ask"), 
-    HttpApiEndpoint.post("chatsRetryRun", "/chats/:chatId/runs", { params: ChatsRetryRunPathParams, success: ChatsRetryRun202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryRun400.pipe(HttpApiSchema.status(400)), ChatsRetryRun401.pipe(HttpApiSchema.status(401)), ChatsRetryRun404.pipe(HttpApiSchema.status(404)), ChatsRetryRun409.pipe(HttpApiSchema.status(409))] })
+    HttpApiEndpoint.post("retryRun", "/chats/:chatId/runs", { params: ChatsRetryRunPathParams, success: ChatsRetryRun202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryRun400.pipe(HttpApiSchema.status(400)), ChatsRetryRun401.pipe(HttpApiSchema.status(401)), ChatsRetryRun404.pipe(HttpApiSchema.status(404)), ChatsRetryRun409.pipe(HttpApiSchema.status(409))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.retryRun"), 
-    HttpApiEndpoint.get("chatsGetMessage", "/chats/:chatId/messages/:messageId", { params: ChatsGetMessagePathParams, success: ChatsGetMessage200, error: [ChatsGetMessage400.pipe(HttpApiSchema.status(400)), ChatsGetMessage401.pipe(HttpApiSchema.status(401)), ChatsGetMessage404.pipe(HttpApiSchema.status(404))] })
+    HttpApiEndpoint.get("getMessage", "/chats/:chatId/messages/:messageId", { params: ChatsGetMessagePathParams, success: ChatsGetMessage200, error: [ChatsGetMessage400.pipe(HttpApiSchema.status(400)), ChatsGetMessage401.pipe(HttpApiSchema.status(401)), ChatsGetMessage404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.getMessage"), 
-    HttpApiEndpoint.get("chatsGetRun", "/chats/:chatId/runs/:runId", { params: ChatsGetRunPathParams, success: ChatsGetRun200, error: [ChatsGetRun400.pipe(HttpApiSchema.status(400)), ChatsGetRun401.pipe(HttpApiSchema.status(401)), ChatsGetRun404.pipe(HttpApiSchema.status(404))] })
+    HttpApiEndpoint.get("getRun", "/chats/:chatId/runs/:runId", { params: ChatsGetRunPathParams, success: ChatsGetRun200, error: [ChatsGetRun400.pipe(HttpApiSchema.status(400)), ChatsGetRun401.pipe(HttpApiSchema.status(401)), ChatsGetRun404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.getRun")) {}
 
 class HealthGroup extends HttpApiGroup.make("health")
-  .add(HttpApiEndpoint.get("healthGet", "/health", { success: HealthGet200, error: HealthGet400.pipe(HttpApiSchema.status(400)) })
+  .add(HttpApiEndpoint.get("get", "/health", { success: HealthGet200, error: HealthGet400.pipe(HttpApiSchema.status(400)) })
       .annotate(OpenApi.Identifier, "health.get")) {}
 
 class IdentityGroup extends HttpApiGroup.make("identity")
-  .add(HttpApiEndpoint.get("identityGet", "/identity", { success: IdentityGet200, error: [IdentityGet400.pipe(HttpApiSchema.status(400)), IdentityGet401.pipe(HttpApiSchema.status(401))] })
+  .add(HttpApiEndpoint.get("get", "/identity", { success: IdentityGet200, error: [IdentityGet400.pipe(HttpApiSchema.status(400)), IdentityGet401.pipe(HttpApiSchema.status(401))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "identity.get"), 
-    HttpApiEndpoint.post("identityRecognise", "/identity", { success: IdentityRecognise201.pipe(HttpApiSchema.status(201)), error: IdentityRecognise400.pipe(HttpApiSchema.status(400)) })
+    HttpApiEndpoint.post("recognise", "/identity", { success: IdentityRecognise201.pipe(HttpApiSchema.status(201)), error: IdentityRecognise400.pipe(HttpApiSchema.status(400)) })
       .annotate(OpenApi.Identifier, "identity.recognise")) {}
 
 export class Api extends HttpApi.make("Api")
