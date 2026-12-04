@@ -1,6 +1,0 @@
-export * from '#testing/clock.test-fixture'
-export * from '#testing/log.test-fake'
-export * from '#testing/png.test-fixture'
-export * from '#testing/schema.test-util'
-export * from '#testing/stream.test-util'
-export * from '#testing/uuid.test-util'

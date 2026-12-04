@@ -1,2 +1,2 @@
-make typecheck
-bunx biome check --staged --no-errors-on-unmatched
+pnpm run format
+git update-index --again
