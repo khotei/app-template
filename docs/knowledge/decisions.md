@@ -149,7 +149,8 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   makes a handler's requirement per request the served layer's
   (`repos/effect/packages/effect/src/http/HttpRouter.ts:1343-1373`), but every service of the
   flow is then a requirement of each handler that calls it, and nothing stands in for the use
-  case itself. The services provided in each handler group: a handler's own requirement is a
+  case itself. The class with its `Shape` inferred from `make`: its layer and provide lists
+  stay. The services provided in each handler group: a handler's own requirement is a
   request's (`repos/effect/packages/effect/src/http-api/HttpApiBuilder.ts:222-232`), which the
   group's provide never reaches, so `tsc` refuses the process. A use case per endpoint that reads
   the user's chat and then makes one call: a pass-through over one read, a unit of no purpose of
@@ -389,7 +390,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `domain/`, but repeated one error's status at every listing (12 listings for 7 errors), each a
   place to forget it. A status on the class only for an error HTTP alone raises, at the listing
   for the rest: two forms for one fact. A constant per error with its status: a second name for
-  one class, the alias `.claude/rules/effect/composing.md` refuses. A `pick`
+  one class, the alias `.claude/rules/effect/callbacks.md` refuses. A `pick`
   of the wire's fields: every field listed again. Each wire shape omitting by name what stays
   off (`<Model>.mapFields(Struct.omit([…]))`): every shape that nests the record repeats the
   omission, where the model's field now says it once. A client generated at build time:
