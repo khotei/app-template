@@ -9,34 +9,43 @@ The services they build: [services.md](services.md).
 
 ## Layers
 
-### layer-provides-single-implementations
+### layer-provides-its-dependencies
 - **Subject:** a service's layers.
-- **Requirement:** statics on the class. `static readonly layer` provides each dependency that
-  has one implementation, the services it is composed over included, and leaves open the leaves
-  that vary (a port, a client, a platform service, the transaction). A service composed over
-  services builds its `layer` on `layerNoDeps`, every dependency open, which a process or test
-  provides instead when it gives a wrap or a double of one of those services; one over leaves
-  alone has `layer = Layer.effect(this, this.make)`, never a `layerNoDeps` equal to it.
-- **Purpose:** no root repeats the services' graph in levels of provides
-  ([decision](../../../docs/knowledge/decisions.md#composition-wrap-or-compose)).
+- **Requirement:** statics on the class. `static readonly layer` provides every dependency the
+  service yields, each by its own `layer`: the services it is composed over, its repositories,
+  the transaction, a port's implementation, a platform service. `static readonly layerNoDeps` is
+  the same build with every dependency open, which a test, or a process that gives a wrap, a
+  double or another implementation of one, provides instead. A service that yields nothing has
+  `layer = Layer.effect(this, this.make)` alone, never a `layerNoDeps` equal to it.
+- **Applicability:** a client the top level builds from the settings stays open through every
+  `layer` over it; a process's entry or a Lambda's init provides it
+  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)).
+- **Purpose:** the wiring sits with the service, so no root repeats the services' graph: the
+  Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in
+  `repos/effect/ai-docs/src/01_effect/03_services/` and `10_basics.ts` in
+  `repos/effect/ai-docs/src/40_sql/` ("Provide the layers locally, so lots of messy wiring
+  doesn't need to happen in the 'main' entrypoint").
 
 ```ts
 static readonly layerNoDeps = Layer.effect(this, this.make)
-static readonly layer = this.layerNoDeps.pipe(Layer.provide([OrderService.layer, StockService.layer]))
+static readonly layer = this.layerNoDeps.pipe(
+  Layer.provide([OrderRepository.layer, StockService.layer, Transaction.layer]),
+)
 ```
 
 ### root-provides-what-it-reads
 - **Subject:** what a root provides.
-- **Requirement:** only what its handlers and flows read.
+- **Requirement:** only what its handlers and flows read, and the clients their layers leave
+  open.
 - **Purpose:** the same layer value, given twice, builds once, so a root need not provide what a
   service's `layer` already carries.
 
 ### layer-variant-is-a-static
 - **Subject:** a variant of a service's layer, and a layer for a service declared elsewhere.
-- **Requirement:** a variant that closes a leaf, or wraps the service, is `static layer<Variant>`,
-  a function when it takes options, in the service's file; a layer for a service declared
-  elsewhere (a domain port) is a constant in the workspace that implements it
-  ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
+- **Requirement:** a variant that gives a dependency another implementation, or wraps the
+  service, is `static layer<Variant>`, a function when it takes options, in the service's file;
+  a layer for a service declared elsewhere (a domain port) is a constant in the workspace that
+  implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 
 ### provide-from-the-nearest-dependency

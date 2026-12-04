@@ -1355,7 +1355,9 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 ### Clients from the context
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
-needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; the
+needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's `layer` what
+it is built over, each leaving the clients open
+([effect/layers.md](../../.claude/rules/effect/layers.md)); the
 top level builds them from the settings, the same way in a process's entry in `runtime/host/`
 and in a Lambda's init in `runtime/functions/` (`layerPgClientFromConfig`,
 `SqsServiceFromConfig`), and provides those its repositories need (none provides `S3Bucket` while
