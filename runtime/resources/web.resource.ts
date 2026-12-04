@@ -7,8 +7,14 @@ import { Effect, Option, Struct } from 'effect'
 
 import { AlchemyStage, appDomain } from '@app-template/kernel/config'
 
-/** The web's folder, where Vite reads its config, as the dev server and as effect/ui's build. */
-const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
+/**
+ * What `AWS.Website.EffectUI` takes of the web as the dev server and as effect/ui's build alike:
+ * its folder, where Vite reads its config, and the server entry effect's plugin emits, to run.
+ */
+const webProps = {
+  rootDir: fileURLToPath(new URL('../../apps/web', import.meta.url)),
+  output: 'server',
+} as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
@@ -52,8 +58,7 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
     domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
   })
   yield* AWS.Website.EffectUI('web', {
-    rootDir: webRoot,
-    output: 'server',
+    ...webProps,
     memo: webBuildMemo,
     // The fields a site attached by path alone reads; the whole Router fails to type under
     // `exactOptionalPropertyTypes`, as its `bindTargets` may hold an `undefined` certificate.
@@ -83,8 +88,7 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
  */
 export const WebDev = Effect.fn('WebDev')((apiUrl: Input<string | undefined>, port: number) =>
   AWS.Website.EffectUI('web', {
-    rootDir: webRoot,
-    output: 'server',
+    ...webProps,
     dev: { host: '127.0.0.1', port, strictPort: true },
     env: { API_PROXY_URL: apiUrl },
   }),
