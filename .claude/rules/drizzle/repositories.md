@@ -8,6 +8,17 @@ paths:
 
 The two forms of a `where`: [where.md](where.md).
 
+### drizzle-questions-go-to-its-skill
+- **Subject:** a question about Drizzle: its schema and query code, drizzle-kit, its migrations.
+- **Requirement:** read the Drizzle team's own skill at the vendored version first,
+  `repos/drizzle/drizzle-kit/skills/drizzle/SKILL.md` and the topic files beside it; the API
+  itself is checked in `repos/drizzle/drizzle-orm/src` ([effect/core.md](../effect/core.md)).
+- **Applicability:** where the skill and this repository differ, the repository holds: a
+  command runs through its `make` target, and the migrations are as
+  [database.md › Migrations](../../../docs/knowledge/database.md#migrations) says.
+- **Purpose:** Drizzle's rc line changes, and the skill is its team's guidance for the version
+  pinned here.
+
 ## A deep repository
 
 ```ts
