@@ -36,13 +36,13 @@ export class RunRepository extends Context.Service<
             .set(Struct.pick(set, RunStatement.setColumns))
             .where(DbFilter.encode(runs, where))
             .returning({ id: runs.id }),
-        Effect.filterOrFail(Arr.isReadonlyArrayNonEmpty),
+        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
         DbQuery.orDie,
       ),
       selectOne: Effect.fn('RunRepository.selectOne')(
         (where) => db.select().from(runs).where(DbFilter.encode(runs, where)).limit(1),
-        Effect.map(Arr.head),
+        Effect.map((rows) => Arr.head(rows)),
         DbQuery.orDie,
       ),
     }

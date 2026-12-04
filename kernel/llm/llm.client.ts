@@ -8,16 +8,20 @@ import { anthropicApiKey } from '@app-template/kernel/config'
 // arrives whole only at the end, so the idle limit is raised to 10 minutes, Anthropic SDK's own.
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
-const waitForAnswer = HttpClient.transformResponse(
-  Effect.provideService(FetchHttpClient.RequestInit, answerIdleLimit),
-)
-
 /** Anthropic's client with the key of `ANTHROPIC_API_KEY`, over the `HttpClient` in context. */
 export const AnthropicClientFromConfig: Layer.Layer<
   AnthropicClient.AnthropicClient,
   Config.ConfigError,
   HttpClient.HttpClient
 > = anthropicApiKey.pipe(
-  Effect.map((apiKey) => AnthropicClient.layer({ apiKey, transformClient: waitForAnswer })),
+  Effect.map((apiKey) =>
+    AnthropicClient.layer({
+      apiKey,
+      transformClient: (client) =>
+        HttpClient.transformResponse(client, (response) =>
+          Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
+        ),
+    }),
+  ),
   Layer.unwrap,
 )

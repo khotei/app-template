@@ -10,7 +10,6 @@ import {
   Layer,
   Number as Num,
   Option,
-  Predicate,
   pipe,
   Sink,
   String as Str,
@@ -46,9 +45,9 @@ class ObjectMetadata {
 
   static readonly buildInlineFileName = (disposition: string | undefined): Option.Option<string> =>
     Option.fromNullishOr(disposition).pipe(
-      Option.flatMap(Str.match(ObjectMetadata.inlineFileName)),
-      Option.flatMap(Arr.get(1)),
-      Option.map(decodeURIComponent),
+      Option.flatMap((value) => Str.match(value, ObjectMetadata.inlineFileName)),
+      Option.flatMap((groups) => Arr.get(groups, 1)),
+      Option.map((encoded) => decodeURIComponent(encoded)),
     )
 
   static readonly decode = ({
@@ -70,7 +69,7 @@ class ObjectMetadata {
   static readonly build = ({ contentType, fileName }: PutOptions) => ({
     ContentType: contentType,
     ContentDisposition: Option.fromNullishOr(fileName).pipe(
-      Option.map(ObjectMetadata.buildInlineDisposition),
+      Option.map((name) => ObjectMetadata.buildInlineDisposition(name)),
       Option.getOrUndefined,
     ),
   })
@@ -117,13 +116,13 @@ class ObjectUpload {
     content.pipe(
       Stream.transduce(
         Sink.reduceWhile(
-          Arr.empty<Uint8Array>,
+          () => Arr.empty<Uint8Array>(),
           (held) => ObjectUpload.countBytes(held) < ObjectUpload.partSize,
           (held, chunk) => Arr.append(held, chunk),
         ),
       ),
-      Stream.map(Bytes.concat),
-      Stream.filter(ObjectUpload.hasBytes),
+      Stream.map((chunks) => Bytes.concat(chunks)),
+      Stream.filter((part) => ObjectUpload.hasBytes(part)),
     )
 }
 
@@ -137,7 +136,10 @@ class ObjectDelete {
     Errors,
   }: {
     readonly Errors?: ReadonlyArray<unknown> | undefined
-  }) => Option.fromNullishOr(Errors).pipe(Option.exists(Arr.isReadonlyArrayNonEmpty))
+  }) =>
+    Option.fromNullishOr(Errors).pipe(
+      Option.exists((errors) => Arr.isReadonlyArrayNonEmpty(errors)),
+    )
 }
 
 const readBody = Effect.fnUntraced(function* ({
@@ -196,7 +198,7 @@ export class S3Bucket extends Context.Service<
       const sendPart = Effect.fnUntraced(function* (state: UploadState, bytes: Uint8Array) {
         const uploadId = yield* Option.match(state.uploadId, {
           onNone: () => openUpload,
-          onSome: Effect.succeed,
+          onSome: (opened) => Effect.succeed(opened),
         })
         const PartNumber = state.parts.length + 1
         const { ETag } = yield* s3.uploadPart({
@@ -248,7 +250,10 @@ export class S3Bucket extends Context.Service<
       const upload = createUpload(key, options)
       const state = yield* content.pipe(
         ObjectUpload.cutParts,
-        Stream.runFoldEffect(() => ObjectUpload.initialState, upload.receivePart),
+        Stream.runFoldEffect(
+          () => ObjectUpload.initialState,
+          (state, part) => upload.receivePart(state, part),
+        ),
       )
       return yield* upload.finishUpload(state)
     }, Effect.scoped)
@@ -265,7 +270,7 @@ export class S3Bucket extends Context.Service<
 
     const head = Effect.fn('S3Bucket.head')(
       (key: string) => s3.headObject(buildObjectRef(key)),
-      Effect.flatMap(ObjectMetadata.decode),
+      Effect.flatMap((object) => ObjectMetadata.decode(object)),
       Effect.asSome,
       Effect.catchTag('NotFound', () => Effect.succeedNone),
       Effect.orDie,
@@ -289,7 +294,7 @@ export class S3Bucket extends Context.Service<
         })
         .pipe(
           Effect.filterOrFail(
-            Predicate.not(ObjectDelete.hasKeptKeys),
+            (deleted) => !ObjectDelete.hasKeptKeys(deleted),
             ({ Errors }) => new Error('S3 kept keys asked to delete', { cause: Errors }),
           ),
           Effect.asVoid,
@@ -300,7 +305,7 @@ export class S3Bucket extends Context.Service<
       pipe(
         keys,
         Arr.chunksOf(ObjectDelete.batchSize),
-        Effect.forEach(deleteBatch, { discard: true }),
+        Effect.forEach((batch) => deleteBatch(batch), { discard: true }),
       ),
     )
 

@@ -11,7 +11,8 @@ export class Transaction extends Context.Service<
   make: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     return {
-      run: (self) => sql.withTransaction(self).pipe(Effect.catchTag('SqlError', Effect.die)),
+      run: (self) =>
+        sql.withTransaction(self).pipe(Effect.catchTag('SqlError', (error) => Effect.die(error))),
     }
   }),
 }) {

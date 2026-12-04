@@ -77,13 +77,13 @@ export class QueueWorker<Name extends string, R> {
         Effect.tapError((error) =>
           Effect.logError('queue message does not decode', Cause.fail(error)),
         ),
-        Effect.flatMap(runHandlers),
+        Effect.flatMap((body) => runHandlers(body)),
         Effect.mapError(() => ({ itemIdentifier: record.messageId })),
         Effect.annotateLogs({ queueMessageId: record.messageId }),
       )
 
     return new QueueWorker(message.queue.name, (event) =>
-      Effect.partition(event.Records, run, { concurrency: 'unbounded' }).pipe(
+      Effect.partition(event.Records, (record) => run(record), { concurrency: 'unbounded' }).pipe(
         Effect.map(([, batchItemFailures]) => ({ batchItemFailures })),
         Effect.annotateLogs({ queue: message.queue.name }),
       ),
