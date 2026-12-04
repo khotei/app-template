@@ -17,9 +17,11 @@ server renders and the browser hydrates).
   feature's view from its `init`, its queries still initial; the browser builds it fresh and asks.
   `ApiRoutes` leaves open the `application/` services and use cases the api's handlers read, which
   each group yields at its build; `queueWorkers` is each queue's `QueueWorker`, over the services
-  `WorkerServices` gives its handlers. The app's unit tests run those two over mocks; its
-  `./testing` runs the app's layer for the e2e, the api on an ephemeral port, the worker under a
-  receive loop. Where those e2e and the apps' unit suites live and what they run on:
+  `WorkerServices` gives its handlers. The app's unit tests run those two over the modules'
+  services, each by its `layerNoDeps`, over mocks, so none builds a service's `layer`; the e2e
+  does, through the app's `./testing`, which runs the app's layer, the api on an ephemeral port,
+  the worker under a receive loop. Where those e2e and the apps' unit suites live and what they
+  run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
 - **Apps never import each other.** Shared code moves down into `application` or `packages/*`.
 - **The web declares no workspace of the app but `packages`:** its client is generated from the
