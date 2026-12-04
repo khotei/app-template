@@ -17,6 +17,13 @@ What to test: [tests.md](tests.md).
   `assert`.
 - **Purpose:** an effect runs under the test services, and a failure is read as a value.
 
+### test-returns-its-effect
+- **Subject:** how a test runs its effect.
+- **Requirement:** the effect is what `it.effect` or `it.live` returns: never `Effect.runSync` in
+  a unit test, and never an `Effect.scoped` wrapped around the body.
+- **Purpose:** `it.effect` and `it.live` provide and close a `Scope` themselves
+  (`repos/effect/.agents/skills/test-development/runtime.md`).
+
 ### failure-compared-whole
 - **Subject:** an assertion on a failure.
 - **Requirement:** compare it whole with
