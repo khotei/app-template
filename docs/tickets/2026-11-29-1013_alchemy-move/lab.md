@@ -2127,6 +2127,15 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   so `decisions.md › Clients from the context` names the gap (L8.164) and a deploy shows it.
   `make dev`: `/health` 200, chat 201, message 202, worker's reply a `TransportError` behind the
   proxy. Review: intent's lab lines settled here; hunt's gap recorded (L8.164); no other finding.
+- [D] Owner, 2026-12-04: the runtimes and the host entries stay in `runtime/` ("leave it in
+  runtime"); the piece that moved them into `apps/` is dropped. Next, one piece each: the short
+  reply transaction, then one origin through `AWS.Website.Router` with the web on
+  `AWS.Website.EffectUI`. The rest (ApiClient, source map, Q1-Q3, the upstream issues left, the
+  old preview stage) waits until after them.
+- [D] Owner, 2026-12-04: the database stays as its parts, `DATABASE_HOST`, `_PORT`, `_NAME` bound
+  and the master user read from its secret at a Lambda's start; neither a URL the stack would
+  assemble (the password in the Lambda's environment and the state, stale after a rotation) nor
+  a secret of our own holding it. `.env.example` lists every setting (L8.168-L8.171).
 
 ### Pieces
 
@@ -3184,3 +3193,7 @@ Settled by the owner on 2026-11-29, during L1:
   `kernel/config/config.ts`, `QueueUrl.buildKey`, the web's `API_URL`); a name added without its
   commented line goes unseen until someone reads the file (owner's request after L8.167) —
   `.env.example:1` — open
+- One layer that reads a list of secrets at a Lambda's start into its settings, each secret's JSON
+  keys mapped to setting names, would replace `DatabaseUserFromSecret` and
+  `AnthropicApiKeyFromSecret` and take a new secret in one line; the owner left it for now
+  (2026-12-04) — `runtime/resources/database.resource.ts` (`DatabaseUserFromSecret`) — open
