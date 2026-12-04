@@ -2032,8 +2032,9 @@ An instruction file, a `CLAUDE.md`, a rule, a skill or an agent, names a pattern
   the modules, every `CLAUDE.md` edit was a path rename, never a changed constraint. Source files
   are the instances that move, and Claude reads an instruction file in every session it matches,
   so a stale path there misleads the most.
-- **Sources:** `.claude/rules/workflow/claude-md.md` (the pattern, not the instance); the audit of
-  [the ticket that made this decision](../tickets/2026-11-02-1820_lean-instructions/feature.md).
+- **Sources:** `.claude/rules/workflow/instruction-patterns.md` (the pattern, not the instance); the
+  audit of [the ticket that made this
+  decision](../tickets/2026-11-02-1820_lean-instructions/feature.md).
 - **Rejected:** a separate check with allowed prefixes and a depth limit: four heuristics for the
   few source paths the files then named. An allowlist of names: itself a copy that goes stale.
 - **Cost:** a bare file name or a folder (`shared/`) passes until it goes stale; `make doc-lint`
@@ -2093,7 +2094,7 @@ A `CLAUDE.md` and a rule each have a line limit; the numbers live only in the li
 ### Rounds by commit
 
 Every round of a lab's step is a commit of one scope
-(`.claude/rules/workflow/commits.md › A commit's scope`), named by its step, round and source
+(`.claude/rules/workflow/commit-scope.md`), named by its step, round and source
 (`.claude/skills/lab/SKILL.md › Rounds`), committed by whoever wrote it, the main session or an
 `implementer`, as soon as `make check` is green and before the user reads it; the user's own edits,
 found between rounds, are a round of their own, and no commit the user has seen is rewritten
@@ -2144,10 +2145,10 @@ the session, or by an `implementer` once its Shape is settled.
 - **Sources:** `.claude/skills/lab/SKILL.md`; `docs/knowledge/sdd.md › Why each part`.
 - **Rejected:** two cycles routed by a table in a human doc, each with its own rules: the agent
   loaded both, and the table had no row for the one in use. Plans in stages: never run. A
-  verification phase with its verifiers: its two recorded catches that every step review had
-  passed (an HTTP response changed with no requirement asking, a guard a re-export bypassed) are
-  the branch review's Intent and Hunt duties now. Replay R3 holds the first in 2 of 3 runs; the
-  second rests on the guard-probe line of `.claude/rules/workflow/tooling.md` and the Hunt on a guard's
+  verification phase with its verifiers: its two recorded catches that every step review had passed
+  (an HTTP response changed with no requirement asking, a guard a re-export bypassed) are the branch
+  review's Intent and Hunt duties now. Replay R3 holds the first in 2 of 3 runs; the second rests on
+  the `guard-change-seen-red` block of `.claude/rules/workflow/tooling.md` and the Hunt on a guard's
   range, with no replay (R3's Hunt named the manifest gap in 0 of 3). A Design pass on every new
   interface: 12 of its 22 findings were taken, the rate of Standards, but the owner writes the
   Shape, so it runs on the owner's request. A `simplify` round: 2 of 4 findings taken, its time
@@ -2172,7 +2173,7 @@ the session, or by an `implementer` once its Shape is settled.
 A change to a skill, an agent, a rule or a `CLAUDE.md` lands when `make check` passes; the agent
 then asks the owner whether to run the replays of
 [sdd.md › Evaluating the toolkit](sdd.md#evaluating-the-toolkit), naming their cost, and runs
-them only on the owner's word (`.claude/rules/workflow/claude-md.md › The toolkit`). The no-op experiment
+them only on the owner's word (`.claude/rules/workflow/toolkit.md`). The no-op experiment
 for one disputed line stays the agent's own.
 
 - **Why:** the replays cost more than they told. Twelve replay sessions for one day's rule
@@ -2186,7 +2187,7 @@ for one disputed line stays the agent's own.
 - **Cost:** `make check` sees only a rule file's form (its length, links and paths), so a wording
   that makes agents work worse goes unseen until it shows in their work, or until the owner asks
   for a run.
-- **Guarded by:** `make check`; the ask, by review against `.claude/rules/workflow/claude-md.md`.
+- **Guarded by:** `make check`; the ask, by review against `.claude/rules/workflow/toolkit.md`.
 - **If reversed:** the replays run before and after every toolkit change again, and a change lands
   only when no replay gets worse.
 - **Revisit when:** a toolkit change that passed `make check` is found to have made agents' work

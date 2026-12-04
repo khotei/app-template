@@ -5,11 +5,12 @@ paths:
   - "docs/knowledge/**"
 ---
 
-# Maintaining `CLAUDE.md`, rules, docs and the toolkit
+# Maintaining `CLAUDE.md`, rules and docs
 
 A `CLAUDE.md` or rule caches what the **code cannot say**: the *why*, and the constraints that are
 not local to one file. Every line is paid for in every matching session, so a line earns its place
-only by changing behaviour.
+only by changing behaviour. How a line names code: [instruction-patterns.md](instruction-patterns.md);
+the toolkit's own rules: [toolkit.md](toolkit.md).
 
 ## The test, before writing any line
 
@@ -21,13 +22,15 @@ What passes: binding decisions plus the rejected alternative (the ones a reader 
 back) · invariants types cannot express · cross-workspace coupling · non-obvious gotchas
 (ordering, version quirks) · boundaries (import direction, ownership) · one pointer to the file
 where a surface lives. What fails: behaviour narration (per-function descriptions, signatures,
-test walkthroughs). When in doubt, cut. A dispute over whether a line changes what an agent does
-is settled by the no-op experiment, a cheap run of that one line, never argued
-([how](../../../docs/knowledge/sdd.md#evaluating-the-toolkit)).
+test walkthroughs). When in doubt, cut.
 
 ## The owner
 
-Each fact has one author; every other file links it by name and never restates it.
+### one-author-per-fact
+- **Subject:** where a fact is written.
+- **Requirement:** each fact has one author, its home by the table; every other file links it by
+  name and never restates it.
+- **Purpose:** a restated fact goes stale in one of its copies.
 
 | Fact | Home |
 |---|---|
@@ -38,39 +41,17 @@ Each fact has one author; every other file links it by name and never restates i
 | One change's intent, steps and decisions | its `lab.md` in `docs/tickets/`, or a micro's first commit |
 | What changed and why | `git log` |
 
-A `CLAUDE.md` or rule states only the *currently binding* constraint and links its decision: its
-history lives in commit `Decision:` paragraphs and the lab's Knowledge, so no dates, superseded
-chains, ticket numbers or tombstones. A lesson learned from building changes a skill, a rule or a
-check, never a `CLAUDE.md`, only on the user's OK, and a line it adds names the line it replaces.
-
-## The pattern
-
-Write the pattern, not the instance, so a refactor leaves the line true: placeholders
-(`<Name>Repository`, `<verb>-<object>`) and a short neutral snippet in a fence (an `Order`, not a
-model of this app). A live name only for a stable anchor: a workspace, a `make` target, a library
-API, the template's own infrastructure (the transaction, the event queue, the test harnesses).
-Before stating a fact, grep for it: when another file owns it, link there. Never list what `ls`
-or `grep` reproduces. If a rename forces a doc edit, the doc held *what*, not *why*: delete the
-line, don't update it.
-
-A line a reader could apply two ways carries one example in that neutral domain: inline
-`wrong → right`, or a fenced `diff` whose `-` line ends in `// why` and whose `+` line passes;
-its API is checked like code. None where a check prints the fix.
+### only-the-binding-constraint
+- **Subject:** what a `CLAUDE.md` or rule states.
+- **Requirement:** only the *currently binding* constraint, with a link to its decision: no
+  dates, superseded chains, ticket numbers or tombstones.
+- **Purpose:** its history lives in commit `Decision:` paragraphs and the lab's Knowledge.
 
 ## The limits and the checks
 
-- **Limits, checked by `make doc-lint`:** a `CLAUDE.md` 40 lines, a rule 80.
-  Over a limit, cut; never append
+### size-limits
+- **Subject:** the length of a `CLAUDE.md` and of a rule.
+- **Requirement:** a `CLAUDE.md` 40 lines, a rule 80, checked by `make doc-lint`.
+  Over a limit, cut; never append.
+- **Purpose:** a file is paid for in every session it matches, and files grow by appending
   ([why](../../../docs/knowledge/decisions.md#instructions-within-size-limits)).
-
-## The toolkit
-
-- Procedures are skills: a colon is reserved for plugin namespaces, and there is no
-  `.claude/commands/`. Why the toolkit is cut so: `docs/knowledge/sdd.md`.
-- Tool limits live on the agent (`disallowedTools`); an agent that cannot edit has its skill
-  persist its output.
-- A change to a skill, an agent, a rule or a `CLAUDE.md` lands when `make check` passes. Then
-  ask the owner whether to run the replays of
-  [sdd.md › Evaluating the toolkit](../../../docs/knowledge/sdd.md#evaluating-the-toolkit), naming
-  their cost (hours and millions of tokens), and run them only on the owner's word
-  ([why](../../../docs/knowledge/decisions.md#toolkit-changes-gated-by-make-check)).

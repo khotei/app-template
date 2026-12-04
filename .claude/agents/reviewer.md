@@ -29,7 +29,7 @@ more only when the diff touches a contract they do not quote, and say so.
 - **Rules:** a break of a line of the rules and `CLAUDE.md` files the brief lists, cited by that
   line; read each whole, and name each in the report with its findings or `none`. No finding
   without a line to cite, and none on the shape. On an instruction file, also judge it by
-  `mattpocock-skills:writing-for-agents`; where it and `.claude/rules/workflow/claude-md.md` disagree,
+  `mattpocock-skills:writing-for-agents`; where it and a rule of `.claude/rules/workflow/` disagree,
   the rule wins. Where a rule's line asks for a name, a body or a doc that
   `.claude/rules/design/name-and-body.md` refuses, report that line (`judgement`). A finding where two
   rule lines pull apart names both and the trade-off, as that rule's *When two rules pull apart*

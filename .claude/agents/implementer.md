@@ -33,7 +33,7 @@ fix pass for either. You take it to ready for review and stop.
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names; a step that adds
   a check proves it red on the break it catches. A step past ~400 changed lines of code and tests
   comes back with a proposed split.
-- **A round per scope** (`.claude/rules/workflow/commits.md › A commit's scope`). Before
+- **A round per scope** (`.claude/rules/workflow/commit-scope.md`). Before
   `make check` on a scope, `git status --short` lists that scope's files alone; once green, stage
   them by name and commit the scope as the step's next round, its subject opening with the id,
   counted from the first one the brief gives (`L3.5`, then `L3.6`); a micro plan's rounds carry

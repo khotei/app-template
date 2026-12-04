@@ -31,9 +31,9 @@ owner's explicit word lifts one, for one step.
    is meant to catch.
 5. **Small, honest commits.** A piece is what the owner reads at one sitting, about 100 lines of
    code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is green,
-   before the owner reads it (`.claude/rules/workflow/commits.md`). A commit the owner has seen is
-   never amended or squashed: revert it while it is the branch's last, else fix forward. The owner's
-   "don't commit" holds until their next "commit", which covers only what exists then.
+   before the owner reads it (`.claude/rules/workflow/commit-scope.md`). A commit the owner has seen
+   is never amended or squashed: revert it while it is the branch's last, else fix forward. The
+   owner's "don't commit" holds until their next "commit", which covers only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
    hand it to a `researcher`; ask the owner only to decide. A claim carries its `path:line` or its
    run, else says "I assume".

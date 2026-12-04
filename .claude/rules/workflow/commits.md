@@ -1,8 +1,10 @@
 # Commit messages
 
-Every commit follows this format, so `git log -p` rebuilds the context without the ticket.
-
-## Format
+### commit-format
+- **Subject:** every commit's message.
+- **Requirement:** the format below, its parts as the blocks after it say; what one commit holds
+  and what its body may state: [commit-scope.md](commit-scope.md).
+- **Purpose:** `git log -p` rebuilds the context without the ticket.
 
 ```
 <gitmoji> <type>(<scope>): <Subject>
@@ -14,24 +16,42 @@ Decision: <non-obvious choice: trade-off, rejected alternative, or downstream im
 Refs: docs/tickets/<ticket folder>/
 ```
 
-- **Subject:** imperative, capitalised, no trailing period, ≤ 50 characters past the prefix,
+### subject-line
+- **Subject:** a commit's subject.
+- **Requirement:** imperative, capitalised, no trailing period, ≤ 50 characters past the prefix,
   round id and source; the gitmoji as its `:code:` shortcode, not the emoji character.
-- **Scope:** the lab's slug (`monorepo-setup`), else the area (`api`, `domain`, `ci`, `tooling`).
-- **Decision:** required whenever a choice is non-obvious; add one paragraph per decision.
-- **Refs:** the ticket folder, when there is one, the last paragraph before any trailers.
-- A lab's commit opens its subject with its round: `.claude/skills/lab/SKILL.md › Rounds`.
+- **Purpose:** `git log --oneline` lists what each commit does, and a search of subjects finds a
+  gitmoji by its text.
 
-## A commit's scope
+### scope-of-the-subject
+- **Subject:** the `<scope>` of a subject.
+- **Requirement:** the lab's slug (`monorepo-setup`), else the area (`api`, `domain`, `ci`,
+  `tooling`).
+- **Purpose:** a lab's commits are found by its slug, any other commit by its area.
 
-- **One change a reader can judge alone, green under `make check`.** Independent parts of a step
-  or task are separate commits; a part that cannot be green alone joins the one it needs.
-- **The body says what and why.** A fact (a number, a behaviour, "X fails") is written only when a
-  command's output showed it, naming the command and its result. A `Decision:` paragraph states the
-  choice and its trade-off without a test run, but a fact inside it follows the same rule.
+### decision-paragraph
+- **Subject:** a non-obvious choice a commit makes.
+- **Requirement:** a `Decision:` paragraph, required whenever a choice is non-obvious; one
+  paragraph per decision.
+- **Purpose:** a constraint's history lives in these paragraphs, so a reader of `git log` learns
+  why without the session.
+
+### refs-paragraph
+- **Subject:** the commit of a change that has a ticket folder.
+- **Requirement:** `Refs:` names the ticket folder, as the last paragraph before any trailers.
+- **Purpose:** the commit leads back to its ticket.
+
+### lab-round-id
+- **Subject:** a lab's commit.
+- **Requirement:** it opens its subject with its round: `.claude/skills/lab/SKILL.md › Rounds`.
+- **Purpose:** `git log --oneline` shows the step and the round a change belongs to.
 
 ## Vocabulary
 
-Only these:
+### gitmoji-and-type
+- **Subject:** a commit's gitmoji and type.
+- **Requirement:** only the pairs of this table.
+- **Purpose:** a closed list keeps the kinds of change few, so a search by type finds them all.
 
 | Gitmoji | Type | Use |
 |---|---|---|
