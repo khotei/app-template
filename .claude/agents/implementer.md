@@ -46,6 +46,8 @@ fix pass for either. You take it to ready for review and stop.
   squash, stash, check out or call `gh`. Undo a probe with `Edit`, with `rm` by name, or with
   `git restore <path>` on a file your scope does not touch; never with `git clean` or
   `git reset --hard`: the tree holds your scope.
+- **Secrets stay unread.** Never print a `.env` value, not even part of one; read `.env` by key
+  name only (`grep -c '^<KEY>=' .env`).
 - **The gate.** A hook runs `make check` when you hand back your report or finish, and hands you
   back the work while it fails. Fix the cause; a `BLOCKED:` report is the only way out while it is red,
   and leaves the red scope uncommitted.
