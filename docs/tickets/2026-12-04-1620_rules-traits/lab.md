@@ -97,6 +97,27 @@ binds; the answers and their sources are in the Notes.
   with its source path; `drizzle/repositories.md` points to
   `repos/drizzle/drizzle-kit/skills/drizzle/SKILL.md`. `claude-md.md` states the block shape.
 
+### Notes
+
+- [D:ai] → [D] (owner, "B", 2026-12-04): keep the traits blocks and the split files; rewrite
+  `docs/knowledge/decisions.md › Instructions within size limits` so a rule over its limit splits
+  into files of its folder, stating the cost: a `.ts` session loads 972 rule lines, 467 before
+  (Intent review, `wc -l`); `workflow/claude-md.md` drops "Over a limit, cut; never append".
+- [D:ai] → [D] (owner, "OK", 2026-12-04): keep the implementer's five additions (a pipe step by
+  name is no tacit call; `<Verb><Object>UseCase`; clients stay open under E4;
+  `layerTest<Variant>` and `<Model>Test`; a method handed an effect passes its `R`); E4 narrows to
+  services and repositories, a port's implementation and platform services stay open. The owner
+  on the use case: "use case с одним методом, it could have methods, if it complex to split
+  logic" — one method by default, more when its logic is complex enough to split.
+- [N:ai] Review fixes for one pass: `design/handlers.md:15` (E4 leftover), `application/CLAUDE.md:20`
+  (E5 leftover), E2 alignment (`effect/failures.md:26,41`, `effect/test-writing.md:30`,
+  `design/handlers.md:14` vs `:29`, `effect/error-classes.md:13` vs `:26`, `:32`), restore the
+  Rejected line of `decisions.md:124`, `decisions.md:392` link to `effect/callbacks.md`, revert the
+  `glossary.md:225` reflow, `// why` on `drizzle/where.md:45`, Purpose lines that restate a
+  prohibition (`design/minimal.md:32`, `design/modules.md:39`, `drizzle/where.md:26`,
+  `effect/services.md:16`, `design/naming-messages.md:24`, `design/module-reactions.md:20`), the
+  `layerTest` fact restated in `design/naming.md:52`, `effect/tests.md:43,57`.
+
 ## Knowledge
 
 - A rule's flat requirement is a traits block (`Subject`, `Requirement`, `Applicability`,
