@@ -1,12 +1,8 @@
 import * as AWS from '@alchemy.run/aws'
-import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, ConfigProvider, Duration, Effect, Layer, pipe, Record } from 'effect'
+import { Array as Arr, Duration, Effect, Layer, pipe, Record } from 'effect'
 
 import { type QueueName, ResourceName, resources } from '@app-template/kernel/aws'
 import type { Resources } from '@app-template/packages/aws'
-import { QueueUrl } from '@app-template/packages/aws/queue'
-
-import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
 
 /**
  * A queue of the inventory with its dead-letter queue, which takes a message once it was
@@ -29,50 +25,18 @@ export const Queues: Record<QueueName, ReturnType<typeof Queue>> = pipe(
 )
 
 /**
- * Grants `lambda` the send to every queue, each queue's URL bound into its environment under the
- * variable an event's queue reads it by.
+ * `eventQueue`'s service over Alchemy's `SendMessage` binding to its queue of the inventory, for a
+ * Lambda's init: the binding grants the Lambda the send to that queue alone and puts the queue's
+ * URL in its environment, which the send reads where the Lambda runs.
  */
-export const bindQueueSends = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) {
-  const queues = yield* Effect.all(Queues)
-
-  yield* lambda.bind`SendEvents`({
-    env: Record.mapEntries(queues, (queue, name) => [QueueUrl.buildKey(name), queue.queueUrl]),
-    policyStatements: [
-      {
-        Effect: 'Allow',
-        Action: ['sqs:SendMessage'],
-        Resource: pipe(
-          queues,
-          Record.values,
-          Arr.map((queue) => queue.queueArn),
-        ),
-      },
-    ],
-  })
-})
-
-/** An empty URL per queue, as the deploy's init reads them. */
-const unboundQueueUrls = ConfigProvider.fromUnknown(
-  pipe(
-    Queues,
-    Record.keys,
-    Arr.map((name) => [QueueUrl.buildKey(name), ''] as const),
-    Record.fromEntries,
-  ),
-  { preserveEmptyStrings: true },
-)
-
-/**
- * The SQS client and every queue's URL for an event's queue in a Lambda's init: where it runs, read
- * from the environment, which `bindQueueSends` fills. At the deploy the init reads neither: Alchemy's
- * config hook would put what it reads in the Lambda's environment, over the bound URLs, so there it
- * gets a client that never sends and an empty URL per queue.
- */
-export const SqsFromBindings = Effect.sync(() =>
-  globalThis.__ALCHEMY_RUNTIME__
-    ? SqsServiceFromConfig
-    : Layer.mergeAll(
-        SQSService.layer({}),
-        ConfigProvider.layerAdd(unboundQueueUrls, { asPrimary: true }),
-      ),
-).pipe(Layer.unwrap)
+export const layerEventQueueFromBinding = <Self>(eventQueue: {
+  readonly queue: { readonly name: QueueName }
+  readonly layerOver: (
+    sendBody: (MessageBody: string) => Effect.Effect<unknown, unknown>,
+  ) => Layer.Layer<Self>
+}) =>
+  Effect.gen(function* () {
+    const queue = yield* Queues[eventQueue.queue.name]
+    const sendMessage = yield* AWS.SQS.SendMessage(queue)
+    return eventQueue.layerOver((MessageBody) => sendMessage({ MessageBody }))
+  }).pipe(Layer.unwrap, Layer.provide(AWS.SQS.SendMessageHttp))

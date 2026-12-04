@@ -1356,7 +1356,11 @@ and in a Lambda's init in `runtime/functions/` (`layerPgClientFromConfig`,
 no module stores files). The stack hands the settings: a process's as variables of its
 `Command.Dev`, a Lambda's bound into its environment with the IAM its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
-it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). At the
+it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). The
+api's event queues are a leaf too, built two ways: a process and the e2e send over the SQS client
+to the URL a setting holds (`ApiQueues`), the api's Lambda over Alchemy's `SendMessage` binding to
+each queue, yielded in its init (`layerEventQueueFromBinding`), which grants the send and passes
+the URL itself, so no setting, stack bind or stand-in exists for it. At the
 deploy the init reads none of what the stack binds (`*FromBindings` give a client that never
 calls), as Alchemy's config hook would put it in the Lambda's environment. A Lambda's pool
 differs by its app alone: the api's is one connection kept across invocations, a worker's is
@@ -1564,7 +1568,7 @@ redelivery then runs: [aws.md › Queues](aws.md#queues).
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its events' queue files, so the ask service's guard admits those files of infrastructure, whose
   `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
-  (`ApiQueues` in `apps/api/layer.ts`); a send inside its transaction would send
+  (`apiEventQueues` in `apps/api/layer.ts`); a send inside its transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/layering.md` and review hold
   it. A queue's name changes only as a new queue, as SQS renames none: each stack's next deploy
   replaces it, and what the old one held is lost. A handler's failure runs every handler of its

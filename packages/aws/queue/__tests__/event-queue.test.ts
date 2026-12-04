@@ -66,6 +66,23 @@ describe('EventQueue', () => {
       }),
   )
 
+  it.effect('sends the event, encoded by its schema, through the function its layer is over', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<ReadonlyArray<string>>([])
+
+      yield* Effect.gen(function* () {
+        const queue = yield* PingedQueue
+        yield* queue.send(pinged)
+      }).pipe(
+        Effect.provide(
+          PingedQueue.layerOver((MessageBody) => Ref.update(sent, Arr.append(MessageBody))),
+        ),
+      )
+
+      assert.deepStrictEqual(yield* Ref.get(sent), ['{"chatId":"c1","messageId":"m1"}'])
+    }),
+  )
+
   it.effect("fails a send SQS refuses with its QueueError, logged under the event's ids", () => {
     const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
     return Effect.gen(function* () {

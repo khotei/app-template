@@ -1,13 +1,13 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Http from 'alchemy/Http'
-import { Deferred, Duration, Effect, Layer } from 'effect'
+import { Array as Arr, Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
-import { ApiApp } from '@app-template/api'
+import { ApiApp, apiEventQueues } from '@app-template/api'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { layerPgClientFromBindings } from '#runtime/resources/database.resource'
-import { SqsFromBindings } from '#runtime/resources/queue.resource'
+import { layerEventQueueFromBinding } from '#runtime/resources/queue.resource'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
@@ -26,8 +26,11 @@ const apiFunctionProps = {
  */
 const apiPool = { maxConnections: 1, connectTimeout: Duration.seconds(45) } as const
 
+/** Each of the api's event queues over its `SendMessage` binding. */
+const ApiQueuesFromBindings = Layer.mergeAll(...Arr.map(apiEventQueues, layerEventQueueFromBinding))
+
 /**
- * The api's routes over their leaves: a pool per environment, the SQS client with each queue's URL
+ * The api's routes over their leaves: a pool per environment, each event's queue over its binding
  * and the log level.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
@@ -35,7 +38,7 @@ const apiPool = { maxConnections: 1, connectTimeout: Duration.seconds(45) } as c
 const ApiLive = ApiApp.pipe(
   Layer.provide([
     layerPgClientFromBindings(apiPool),
-    SqsFromBindings,
+    ApiQueuesFromBindings,
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
     MinimumLogLevelFromConfig,

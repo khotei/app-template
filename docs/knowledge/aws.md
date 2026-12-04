@@ -65,7 +65,8 @@ Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 Under `make dev` each app runs as a process of its own over the leaves and settings its
-environment holds, never a binding: the api and the worker from their entries
+environment holds, where a Lambda takes its send to a queue and its secrets' reads over Alchemy's
+bindings, which only a deploy gives: the api and the worker from their entries
 `runtime/host/<app>.host.ts` under `bun --watch`, which starts each again on a save of any file it
 imports, and the web as Vite's dev server of `apps/web`. The stack starts the api and the worker
 as Alchemy's `Command.Dev` (`runtime/resources/host.resource.ts`) and hands each, as variables,
@@ -210,7 +211,8 @@ deletes the old two with the messages they held; an e2e stage is new on every e2
 1. Add the entry to `resources.ts`; a queue's dead-letter queue is derived, not listed.
 2. For a queue, add its event and `<Event>Queue` in
    `application/<module>/infrastructure/<event>.queue.ts`, its definition reading `name` from the
-   entry, its layer in the api's `ApiQueues`, and its row in the worker's handlers
+   entry, its class in the api's `apiEventQueues` (`apps/api/layer.ts`), which a process's root
+   and the Lambda's both build their layers from, and its row in the worker's handlers
    (`apps/worker/layer.ts`), which typecheck asks for. A bucket's
    entry alone reaches no code: a module that stores files adds its client
    ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
@@ -246,13 +248,19 @@ gone.
 
 `EventQueue` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first encodes
 an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
-decodes each body by it. A module declares an `<Event>Queue` per event, which reads its queue's URL
-from `<NAME>_QUEUE_URL` (`QueueUrl.buildKey`): the stack binds each URL into the api Lambda's
-environment with the send's IAM (`bindQueueSends`), hands it to an app run as a process of its own,
-and the e2e creates a queue of the test's own per name (`layerQueueUrlsTest`).
+decodes each body by it. A module declares an `<Event>Queue` per event, and the api's root gives
+each of the api's (`apiEventQueues` in `apps/api/layer.ts`) one of its two layers. A process and
+the e2e give `layer` (`ApiQueues`), the send over the `SQSService` in context to the URL
+`<NAME>_QUEUE_URL` holds (`QueueUrl.buildKey`), which the stack hands an app run as a process of
+its own, and the e2e sets to a queue of the test's own per name (`layerQueueUrlsTest`). The api's
+Lambda gives `layerOver` Alchemy's `SendMessage` binding to the queue
+(`layerEventQueueFromBinding` in `runtime/resources/queue.resource.ts`, yielded in its init):
+the binding grants the Lambda `sqs:SendMessage` on that queue alone and puts the queue's URL in
+its environment under a key of its own, so the init reads no setting for it. No Lambda runs on
+this machine, so the send over the binding shows on a deploy alone.
 `EventQueue` is the base of one event's queue,
-`class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: its `send` puts the
-event on the queue over the `SQSService` in context, at the URL its `<NAME>_QUEUE_URL` holds, and
+`class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: its `send` encodes
+the event, puts it on the queue through what its layer is over, and
 logs a refused send as `event not queued` under the queue's name and the event's fields; its
 static `queue` is the definition `QueueWorker.make` decodes the queue's records by.
 

@@ -233,13 +233,14 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **How we hit it:**
   - L7 and L8 (the "Nothing checks that the stack yields `AnthropicApiKey` before the worker
     Lambdas" line in LAB Later).
-  - `SqsFromBindings` reading queue URLs at plan would overwrite the bound URLs.
+  - `SqsFromBindings` reading queue URLs at plan would overwrite the bound URLs (gone since
+    L8.233: the api's Lambda sends over `AWS.SQS.SendMessage(queue)`, which reads no `Config`).
   - `FLOCI_ENDPOINT` (moot since L8.147).
   - The `WORKTREE_N` redaction side effect (LAB Later, "The secrets reach `Command.Dev`'s env
     unredacted").
 - **Workaround:**
-  - A deploy-time stand-in: `T/runtime/resources/queue.resource.ts:68-81` (`SqsFromBindings`
-    branches on `globalThis.__ALCHEMY_RUNTIME__`).
+  - A deploy-time stand-in: `T/runtime/resources/database.resource.ts` (`layerPgClientFromBindings`
+    branches on `globalThis.__ALCHEMY_RUNTIME__`); the queues' went with the binding (L8.233).
   - Secrets read over a binding at runtime: `T/runtime/resources/anthropic.resource.ts:28-55`.
   - The rule in `T/runtime/CLAUDE.md` (settings provided outside the init).
 - **Impact now:** costs. Every new Lambda setting needs this care.

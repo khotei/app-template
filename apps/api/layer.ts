@@ -1,5 +1,5 @@
 import { BunCrypto } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
+import { Array as Arr, Effect, Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
@@ -55,19 +55,26 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ApiServices),
 )
 
-/** The queues of the events the api's flows send, each over SQS, to the URL its setting holds. */
-const ApiQueues = Layer.mergeAll(
-  UserMessageCreatedQueue.layer,
-  MessageRetriedQueue.layer,
-  ChatInitializedQueue.layer,
+/**
+ * The queues of the events the api's flows send, which its root gives it: a process's over SQS
+ * (`ApiQueues`), a Lambda's each over its binding.
+ */
+export const apiEventQueues = [
+  UserMessageCreatedQueue,
+  MessageRetriedQueue,
+  ChatInitializedQueue,
+] as const
+
+/** Each of the api's event queues over SQS, to the URL its setting holds. */
+export const ApiQueues = Layer.mergeAll(
+  ...Arr.map(apiEventQueues, (eventQueue) => eventQueue.layer),
 )
 
 /**
- * The api's routes over Postgres's repositories, the transaction, the event queues and Bun's
- * crypto, leaving the leaves to its root: the database's client, the SQS client with each queue's
- * URL, and the HTTP platform.
+ * The api's routes over Postgres's repositories, the transaction and Bun's crypto, leaving the
+ * leaves to its root: the database's client, the event queues and the HTTP platform.
  */
 export const ApiApp = ApiRoutes.pipe(
-  Layer.provide([PostgresRepositories, Transaction.layer, ApiQueues, BunCrypto.layer]),
+  Layer.provide([PostgresRepositories, Transaction.layer, BunCrypto.layer]),
   Layer.provide(Db.layer),
 )

@@ -226,8 +226,9 @@ Alchemy installed has no image to compare.
   `layerConfig` (`AnthropicClientFromConfig`). The exceptions are what a Lambda's or a process's environment
   holds for it and no deployer sets: the web's Vite config reads `API_PROXY_URL`, the api's address
   it proxies `/api` to under `make dev`, since the web declares no kernel. An event's queue, built
-  on `EventQueue` (`packages/aws/queue`), reads its queue's URL, `<NAME>_QUEUE_URL`, where its layer
-  is built, as the top level that provides its `SQSService` sets it.
+  on `EventQueue` (`packages/aws/queue`), reads its queue's URL, `<NAME>_QUEUE_URL`, where its
+  `layer` is built, as the top level that provides its `SQSService` sets it; a Lambda's root gives
+  it the queue's binding and reads none.
   Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
   reads no `.env` either, so a test without its object fails with a `ConfigError`.
 
