@@ -143,6 +143,7 @@ row stays for its link, and nothing of ours is retried at its release.
 | N1 | `Router` not assignable to `domain: { router }` under `exactOptionalPropertyTypes` | filed alchemy#4103 (2026-12-04); open PR #3043 covers it | VERIFIED (tsc) | — | filed; we pass `Struct.pick` |
 | N2 | `domain.hostedZoneId` is `string`, not `Input<string>` | filed alchemy#4102 (2026-12-04) | VERIFIED (tsc, run with a cast) | — | filed; matters only for a zone in the same stack |
 | N3 | ACM `Certificate` plans an update and keeps the old name when another prop is unresolved | filed alchemy#4101 (2026-12-04) | VERIFIED (run, no cast) | — | filed; check before renaming `DOMAIN` on a live stage |
+| N4 | A framework site's dev server that exits is never started again under `alchemy dev` | none; not searched | NEW, VERIFIED (run, 2026-12-04) | — | wait: not filed, its section is the draft; until then a restart of `make dev` |
 
 Count by recommendation (second pass): file issue 11 (A2, A3, A4, A8, A9, A14, A15, A16, F1, F2,
 F3), wait 11 (A1, A10, A11, A17, A18, A19, A22, A25, M2, M3, M4), drop 16 (A5, A6, A7, A12, A13,
@@ -728,3 +729,26 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
   to `plugin` from `effect/ui/html/HtmlServerVite`. LAB Later: "Upstream, no draft yet". The
   upstream is Effect, not Alchemy. Fixed in: —.
 - **Recommendation:** drop from this list (an Effect issue, if any).
+
+## N4. A framework site's dev server that exits is never started again
+
+- **Check:** NEW, VERIFIED by a run on 2026-12-04 (`alchemy` beta.88), not searched upstream.
+  Under `alchemy dev` a site's build is the local `Website.Server`, whose `start` takes
+  `{ news }` alone (`repos/alchemy/packages/alchemy/src/Website/Server.ts:506`) and never uses
+  the `invalidate` a local provider is handed for "processes that can die on their own"
+  (`src/Local/LocalProvider.ts:67-75`), where `Command.Dev` forks it on its child's exit
+  (`src/Command/Dev.ts:173`, `:278-282`). So a dev server that died stays in the running
+  registry. The run, the provider inline over `apps/web` with our `dev` props
+  (`bun --bun <scratchpad>/hunt/dead-web.ts <tree>`): started, `GET http://127.0.0.1:39411/` 200;
+  its listener killed, `ECONNREFUSED`; the next `diff` `{"action":"noop"}`; the next `reconcile`
+  logged `No changes, using existing instance` and returned the same `url`, still refused.
+  Fixed in: —.
+- **Impact now:** `WebDev` (`runtime/resources/web.resource.ts`). A Vite that crashed or was
+  killed under `make dev` stays dead through every save, the stack's `url` naming its address;
+  only stopping `make dev` and starting it again brings the web back
+  ([aws.md › The local stand-in](../../../../knowledge/aws.md#the-local-stand-in)).
+- **Proposal:** `ServerProviderLocal`'s `start` forks `invalidate` on its dev child's exit, as
+  `DevProviderLocal` does, so the next plan reports an update and starts it again.
+- **Recommendation:** wait. File it with the other issues at the lab's pass over them; no
+  workaround of ours, as a process of our own that watched Vite would be the hand-started web
+  that `WebDev` replaced.

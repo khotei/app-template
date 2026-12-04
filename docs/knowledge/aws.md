@@ -77,10 +77,13 @@ holds its port, the web's when the port is taken on `127.0.0.1`: held on every a
 Vite moves to the next port, which `url` then names, and held on `::1` alone, `localhost` at the
 port can answer from that process, so reach the web by its `url`. `Command.Dev` starts a process
 that exited again only at the stack's next run, which a save of a file the stack imports
-triggers. `make deploy` starts none of the three, as it runs the stack with `APP_COMPUTE=cloud`;
-an `alchemy deploy` run by hand with `APP_COMPUTE=host` would start no process, yet make the web
-a site of its own (a bucket, a distribution and a Web Function), as `AWS.Website.EffectUI`,
-unlike `Command.Dev`, declares resources outside dev. Under `make dev`:
+triggers; the web's dev server, once it exits, starts again only with `make dev` itself, as
+Alchemy's local provider of the site's build never learns of the exit and its next run plans no
+change, `url` still naming the dead address. `make deploy` starts none of the three, as it runs
+the stack with `APP_COMPUTE=cloud`; an `alchemy deploy` run by hand with `APP_COMPUTE=host` would
+start no process, yet make the web a site of its own (a bucket, a distribution and a Web
+Function), as `AWS.Website.EffectUI`, unlike `Command.Dev`, declares resources outside dev. Under
+`make dev`:
 
 - the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
   password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
