@@ -2146,6 +2146,15 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `reply failed` over a stored reply, now `reply interrupted` (L8.176, hunt 1); rules and design
   cuts (L8.177-L8.179); Later: a lost update on a chat (hunt 2), an e2e rollback of the cut
   (hunt 3), the README figure. `make dev`: message 202, Run `failed` on the proxied model call.
+- [N:ai] The chat's lost update (L8.181-L8.184, owner's yes on option A): `RowCodec.makeUpdate`
+  writes the input's fields and `updatedAt` alone, so a field left out no longer takes the
+  variant's default; `ChatService.update` passes `{ id, ...fields }`, so a rename, a title and a
+  reply's cut each write their one column; models.md › An update passes the fields it changes,
+  decisions.md › Models with variants and database.md › Guards rewritten. Test: the set handed to
+  the repository holds one column for a title and for a cut, red on `{ ...chat, ...fields }`.
+  Review: the race replay over the mocked repository gave way to each write's set (L8.183); the
+  kept keys built once (L8.184); rejected a model without update defaults (moves the fix into
+  every model) and a doc on the returned chat's stale column (no caller reads it).
 
 ### Pieces
 
@@ -3213,7 +3222,9 @@ Settled by the owner on 2026-11-29, during L1:
   the cut, and in the other order the rename's set carries `context: null` and erases a `done`
   Run's cut (probe P2 of P6's hunt: `expected null to equal 'Trip'`; predates P6). Fix: the
   repository gets the changed columns and `updatedAt` alone, as `docs/knowledge/database.md:256`
-  says, which changes `models.md › An update passes every field` (review of L8.174, hunt 2) — open
+  says, which changes `models.md › An update passes every field` (review of L8.174, hunt 2) — done
+  in L8.181 (`RowCodec.makeUpdate` writes the input's fields and `updatedAt` alone) and L8.182
+  (`ChatService.update` passes `{ id, ...fields }`); L8.183 asserts each write's set
 - No run on Postgres shows the reply's cut rolled back with it: an e2e case where the reply passes
   its context limit and the Run's move to `done` is refused (as `apps/e2e/api/chat.e2e.ts:184`
   does) would assert `chats.context` stays null; the unit fake takes nothing back (review of
