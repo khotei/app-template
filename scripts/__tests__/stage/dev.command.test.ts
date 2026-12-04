@@ -21,24 +21,22 @@ const runIn = (
   tree: Layer.Layer<FileSystem.FileSystem>,
 ) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
-const alchemy = ['APP_COMPUTE=host', 'bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stack = ['-c', 'runtime/app.stack.ts']
 const treeDotEnv = layerDotEnvTest('ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n')
 
 describe('dev', () => {
-  it.effect(
-    'takes the flag over the .env and runs the stage as drift then dev, the apps as processes',
-    () =>
-      Effect.gen(function* () {
-        const spawner = yield* recordSpawner()
+  it.effect('takes the flag over the .env and runs the stage as drift then dev', () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
 
-        yield* runIn(spawner, ['-s', 'app-template_flag'], treeDotEnv)
+      yield* runIn(spawner, ['-s', 'app-template_flag'], treeDotEnv)
 
-        assert.deepStrictEqual(yield* spawner.calls, [
-          [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_flag'],
-          [...alchemy, 'dev', ...stack, '--stage=app-template_flag'],
-        ])
-      }),
+      assert.deepStrictEqual(yield* spawner.calls, [
+        [...alchemy, 'drift', '--repair', ...stack, '--stage=app-template_flag'],
+        [...alchemy, 'dev', ...stack, '--stage=app-template_flag'],
+      ])
+    }),
   )
 
   it.effect("takes the .env's STAGE without a flag", () =>

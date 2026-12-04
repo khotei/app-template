@@ -74,21 +74,26 @@ What we filed or follow, checked 2026-12-04, and what to do when each fix reache
 `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`). Each release of Alchemy comes in as its own PR to
 `main`, as beta.88 did.
 
+A row marked `— (dropped)` waited on the goal that
+[roadmap 37](../../../../knowledge/roadmap.md#37-dev-as-deploy) left under Out of scope on
+2026-12-04 (the deploy's Router, a domain and https in dev; the deployed web run locally): the
+row stays for its link, and nothing of ours is retried at its release.
+
 | id | upstream | state | blocks for us | on release |
 |---|---|---|---|---|
 | A2 | alchemy#4079 | fixed, PR #4092 merged | nothing (`runAsRequestRoot` works around it) | drop `runAsRequestRoot` (`runtime/functions/api.function.ts:55`), check `Set-Cookie` |
 | A4 | alchemy#4081 | fixed, PR #4089 merged | nothing since P7 | — |
 | F1 | floci-io#10138 | fixed, floci-io#10142 merged | nothing since P7 | — |
 | A8 | alchemy#4080 | PR #4090 open (`fix(core)!`, breaking) | `make dev`'s `drift --repair` after a lost floci | read what breaks, upgrade |
-| F2 | alchemy#4082 | alchemy-run/floci#39 open | a local run of the deploy's web (with A7) | retry with the new floci image |
+| F2 | alchemy#4082 | alchemy-run/floci#39 open | nothing since the goal was dropped (a local run of the deploy's web, with A7) | — (dropped) |
 | A1 | alchemy#3753 (our comment) | assigned, no PR | the api as a `WebFunction` | may move the api back to `WebFunction` |
-| A7 | alchemy#4100 | open | a local run of the deploy's web (`dev: { mode: "preview" }`) | try it with F2's fix |
+| A7 | alchemy#4100 | open | nothing since the goal was dropped (a local run of the deploy's web, `dev: { mode: "preview" }`) | — (dropped) |
 | N3 | alchemy#4101 | open | renaming `DOMAIN` on a live stage together with its zone | until then rename the certificate's id |
-| N2 | alchemy#4102 | open | the Router on a domain in dev (zone in the same stack) | drop the cast |
+| N2 | alchemy#4102 | open | nothing since the goal was dropped (the Router on a domain in dev, its zone in the same stack) | — (dropped) |
 | N1 | alchemy#4103 | open (PR #3043 covers it) | nothing (`Struct.pick` in `runtime/resources/web.resource.ts`) | pass the Router whole |
-| F7 | alchemy#4104 | open | the Router on a `.localhost` domain in dev | retry the probe |
-| F8 | alchemy#4105 | open | any https domain in a browser in dev | retry the probe |
-| F9 | alchemy#4106 | open | HMR through the Router in dev | retry the probe |
+| F7 | alchemy#4104 | open | nothing since the goal was dropped (the Router on a `.localhost` domain in dev) | — (dropped) |
+| F8 | alchemy#4105 | open | nothing since the goal was dropped (any https domain in a browser in dev) | — (dropped) |
+| F9 | alchemy#4106 | open | nothing since the goal was dropped (HMR through the Router in dev) | — (dropped) |
 
 ## Summary
 
@@ -138,6 +143,7 @@ What we filed or follow, checked 2026-12-04, and what to do when each fix reache
 | N1 | `Router` not assignable to `domain: { router }` under `exactOptionalPropertyTypes` | filed alchemy#4103 (2026-12-04); open PR #3043 covers it | VERIFIED (tsc) | — | filed; we pass `Struct.pick` |
 | N2 | `domain.hostedZoneId` is `string`, not `Input<string>` | filed alchemy#4102 (2026-12-04) | VERIFIED (tsc, run with a cast) | — | filed; matters only for a zone in the same stack |
 | N3 | ACM `Certificate` plans an update and keeps the old name when another prop is unresolved | filed alchemy#4101 (2026-12-04) | VERIFIED (run, no cast) | — | filed; check before renaming `DOMAIN` on a live stage |
+| N4 | A framework site's dev server that exits is never started again under `alchemy dev` | none; not searched | NEW, VERIFIED (run, 2026-12-04) | — | wait: not filed, its section is the draft; until then a restart of `make dev` |
 
 Count by recommendation (second pass): file issue 11 (A2, A3, A4, A8, A9, A14, A15, A16, F1, F2,
 F3), wait 11 (A1, A10, A11, A17, A18, A19, A22, A25, M2, M3, M4), drop 16 (A5, A6, A7, A12, A13,
@@ -227,13 +233,15 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **How we hit it:**
   - L7 and L8 (the "Nothing checks that the stack yields `AnthropicApiKey` before the worker
     Lambdas" line in LAB Later).
-  - `SqsFromBindings` reading queue URLs at plan would overwrite the bound URLs.
+  - `SqsFromBindings` reading queue URLs at plan would overwrite the bound URLs (gone since
+    L8.233: the api's Lambda sends over `AWS.SQS.SendMessage(queue)`, which reads no `Config`).
   - `FLOCI_ENDPOINT` (moot since L8.147).
   - The `WORKTREE_N` redaction side effect (LAB Later, "The secrets reach `Command.Dev`'s env
     unredacted").
 - **Workaround:**
-  - A deploy-time stand-in: `T/runtime/resources/queue.resource.ts:68-81` (`SqsFromBindings`
-    branches on `globalThis.__ALCHEMY_RUNTIME__`).
+  - Settings read on an invocation's first statement, never by the init:
+    `T/runtime/resources/database.resource.ts` (`PgClientPerInvocation`); the queues' stand-in
+    went with the binding (L8.233), the api's pool's with its pool per invocation (L8.234).
   - Secrets read over a binding at runtime: `T/runtime/resources/anthropic.resource.ts:28-55`.
   - The rule in `T/runtime/CLAUDE.md` (settings provided outside the init).
 - **Impact now:** costs. Every new Lambda setting needs this care.
@@ -433,9 +441,11 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **What happens:** `AWS.SecretsManager.GetSecretValue.execute(secret)` at plan fails with
   "Service not found: RuntimeContext" (LAB Later).
 - **Why:** `AW/SecretsManager/BindingHttp.ts:33` yields `secret.secretArn`, which is a runtime read.
-- **Workaround:** distilled's `getSecretValue` over `flociServices()` in
-  `T/runtime/resources/host.resource.ts:43-62` (`DatabaseUrl`).
-- **Impact now:** costs. The workaround is floci-specific code in the stack.
+- **Workaround:** none since 2026-12-04: the cluster's master user is fixed on floci by the
+  provider mode (`localMasterUser`, `T/runtime/resources/database.resource.ts`), which the host
+  processes take as plain settings, so nothing of ours reads a secret at plan. Until then,
+  distilled's `getSecretValue` over `flociServices()` in `T/runtime/resources/host.resource.ts`.
+- **Impact now:** none.
 - **Upstream:** none found.
 - **Draft:** none.
 - **Recommendation:** file issue, reframed after PR #4025: type SecretsManager bindings with
@@ -723,3 +733,26 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
   to `plugin` from `effect/ui/html/HtmlServerVite`. LAB Later: "Upstream, no draft yet". The
   upstream is Effect, not Alchemy. Fixed in: —.
 - **Recommendation:** drop from this list (an Effect issue, if any).
+
+## N4. A framework site's dev server that exits is never started again
+
+- **Check:** NEW, VERIFIED by a run on 2026-12-04 (`alchemy` beta.88), not searched upstream.
+  Under `alchemy dev` a site's build is the local `Website.Server`, whose `start` takes
+  `{ news }` alone (`repos/alchemy/packages/alchemy/src/Website/Server.ts:506`) and never uses
+  the `invalidate` a local provider is handed for "processes that can die on their own"
+  (`src/Local/LocalProvider.ts:67-75`), where `Command.Dev` forks it on its child's exit
+  (`src/Command/Dev.ts:173`, `:278-282`). So a dev server that died stays in the running
+  registry. The run, the provider inline over `apps/web` with our `dev` props
+  (`bun --bun <scratchpad>/hunt/dead-web.ts <tree>`): started, `GET http://127.0.0.1:39411/` 200;
+  its listener killed, `ECONNREFUSED`; the next `diff` `{"action":"noop"}`; the next `reconcile`
+  logged `No changes, using existing instance` and returned the same `url`, still refused.
+  Fixed in: —.
+- **Impact now:** `WebDev` (`runtime/resources/web.resource.ts`). A Vite that crashed or was
+  killed under `make dev` stays dead through every save, the stack's `url` naming its address;
+  only stopping `make dev` and starting it again brings the web back
+  ([aws.md › The local stand-in](../../../../knowledge/aws.md#the-local-stand-in)).
+- **Proposal:** `ServerProviderLocal`'s `start` forks `invalidate` on its dev child's exit, as
+  `DevProviderLocal` does, so the next plan reports an update and starts it again.
+- **Recommendation:** wait. File it with the other issues at the lab's pass over them; no
+  workaround of ours, as a process of our own that watched Vite would be the hand-started web
+  that `WebDev` replaced.

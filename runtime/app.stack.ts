@@ -12,12 +12,7 @@ import { type Config, Effect, Layer, Record } from 'effect'
 import type { HttpClient } from 'effect/http'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import {
-  AlchemyStage,
-  type AppCompute,
-  appCompute,
-  type StageKind,
-} from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
@@ -43,8 +38,8 @@ const StateByStage = Layer.unwrap(
 
 /**
  * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, the web's build's,
- * the AWS client the processes read the database's secret with when the stack plans, and what the
- * web's site reads of the run (its mode, the stack and the stage).
+ * the AWS client the database's network reads the region's zones with when the stack plans, and
+ * what the web's site reads of the run (its mode, the stack and the stage).
  */
 type AppsServices =
   | AWS.Providers
@@ -58,16 +53,19 @@ type AppsServices =
   | Stack
   | Stage
 
-/** How the stack runs the apps, by where `make` asks for them: the host or the cloud. */
-const appsByCompute = {
-  host: HostApps,
+/**
+ * How the stack runs the apps, by the stage's kind: a tree's on this machine, `prod` and `pr-<n>`
+ * in the cloud.
+ */
+const appsByKind = {
+  dev: HostApps,
   // Imported when the stack runs them: imported at the top, the Lambdas' files would load the
   // apps' code under `make dev` too, where `alchemy dev` plans the stack again on a save of any
   // file it loaded.
-  cloud: Effect.promise(() => import('#runtime/resources/cloud.resource')).pipe(
+  deploy: Effect.promise(() => import('#runtime/resources/cloud.resource')).pipe(
     Effect.flatMap((cloud) => cloud.CloudApps),
   ),
-} as const satisfies Record<AppCompute, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
+} as const satisfies Record<StageKind, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
 
 export default Alchemy.Stack(
   ResourceName.project,
@@ -76,11 +74,11 @@ export default Alchemy.Stack(
     state: StateByStage,
   },
   Effect.gen(function* () {
-    const compute = yield* appCompute
+    const stage = yield* Stage
     const queues = yield* Effect.all(Queues)
     const attachments = yield* Attachments
     const database = yield* Database
-    const apps = yield* appsByCompute[compute]
+    const apps = yield* appsByKind[AlchemyStage.buildKind(stage)]
 
     return {
       ...apps,

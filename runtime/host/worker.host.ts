@@ -6,7 +6,7 @@ import { StageQueueReceiver } from '@app-template/kernel/aws'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { queueWorkers, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
-import { layerPgClientFromConfig } from '#runtime/clients/database.client'
+import { PgClientFromConfig } from '#runtime/clients/database.client'
 import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
 
 /**
@@ -15,10 +15,7 @@ import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
  */
 const WorkerHost = Layer.mergeAll(
   WorkerApp.pipe(
-    Layer.provide([
-      layerPgClientFromConfig({}),
-      WorkerAssistant.pipe(Layer.provide(FetchHttpClient.layer)),
-    ]),
+    Layer.provide([PgClientFromConfig, WorkerAssistant.pipe(Layer.provide(FetchHttpClient.layer))]),
   ),
   SqsServiceFromConfig,
   MinimumLogLevelFromConfig,

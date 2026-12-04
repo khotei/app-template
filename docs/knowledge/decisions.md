@@ -1366,19 +1366,27 @@ The data layer takes its clients from the context: `Db` needs `PgClient` and `Fi
 needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's `layer` what
 it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)); the
-top level builds them from the settings, the same way in a process's entry in `runtime/host/`
-and in a Lambda's init in `runtime/functions/` (`layerPgClientFromConfig`,
-`SqsServiceFromConfig`), and provides those its repositories need (none provides `S3Bucket` while
-no module stores files). The stack hands the settings: a process's as variables of its
-`Command.Dev`, a Lambda's bound into its environment with the IAM its calls need
+top level builds them from the settings, a process's entry in `runtime/host/`
+(`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/functions/`
+(`PgClientPerInvocation`, on the URL the same settings make), and provides those its repositories
+need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
+process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
+its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
-it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). At the
-deploy the init reads none of what the stack binds (`*FromBindings` give a client that never
-calls), as Alchemy's config hook would put it in the Lambda's environment. A Lambda's pool
-differs by its app alone: the api's is one connection kept across invocations, a worker's is
-opened per invocation (`PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`), so a frozen
-Lambda holds no socket and the database can pause; each pool's layer is given the secret's user
-itself, so no init can build a pool without it. The e2e provides a test's leaves
+it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). The
+api's event queues are a leaf too, built two ways: a process and the e2e send over the SQS client
+to the URL a setting holds (`ApiQueues`), the api's Lambda over Alchemy's `SendMessage` binding to
+each queue, yielded in its init (`layerEventQueueFromBinding`), which grants the send and passes
+the URL itself, so no setting, stack bind or stand-in exists for it. At the
+deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
+Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
+Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
+invocation's first statement and closes it when the invocation settles (`PgClientPerInvocation`,
+Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
+(`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen Lambda holds no socket
+and the database can pause, and a connection waits up to 45 s for one that wakes; the pool's
+layer is given the secret's user itself, so no init can build a pool without it. The e2e provides
+a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
 of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 
@@ -1387,12 +1395,25 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
 - **Rejected:** the database's client built in `kernel/data`, or in a kernel part of its own: the
   centre would read the boundary's configuration, and the kernel would name a store's client
-  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes).
+  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes). One
+  pool per environment of the api's Lambda, kept across its invocations, as Drizzle's serverless
+  guide declares a connection outside the handler to reuse it
+  ([perf-serverless](https://orm.drizzle.team/docs/perf-serverless)): an init would hold a
+  connection, which Alchemy forbids, an environment's finalizers running at best in a 500 ms
+  window at its shutdown (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), a frozen
+  environment its socket, and a live one kept the database from pausing (the owner, 2026-12-04);
+  what the guide saves is the connection of the Cost below.
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements. Each client is built two ways: from the settings for
-  a process and a Lambda, from a test's leaves on floci for the e2e; a Lambda's also has the
-  deploy's stand-in. The e2e's database client connects by the URL its setup builds
-  (`PgClientTest`), so it runs neither `databaseConfig` nor `layerPgClientFromConfig`: it proves
+  a type error in the init's requirements, an event's queue too, as `EventQueue` types each
+  queue's class by its key, so the queues of events with the same fields stay apart, and each
+  root names each queue it gives. The database's client is built three
+  ways: a pool for a process's life, one per invocation in a Lambda, a test's leaves on floci for
+  the e2e.
+  Every invocation pays a connection: a pool opened, its first statement and its close took 28
+  to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection took
+  1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not measured
+  from a Lambda to Aurora). The e2e's database client connects by the URL its setup builds
+  (`PgClientTest`), so it runs neither `databaseConfig` nor `PgClientFromConfig`: it proves
   the repositories, and a wrong variable name or TLS mode in the settings shows under `make dev`
   or a deploy alone. No process runs a Lambda's pool layer: one that drops its
   `DatabaseUserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
@@ -1400,7 +1421,8 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   settings read it, and a mismatch fails the Lambda's init on a deploy alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
-  requirements in `tsc -b`.
+  requirements in `tsc -b`; `EventQueue`'s case that two queues whose services have the same
+  shape stay apart at compile time.
 - **If reversed:** the data layer builds its clients from `/config`, and every test of it needs
   the configuration of a real store.
 - **Revisit when:** a store's client needs data-layer knowledge to be built.
@@ -1581,16 +1603,15 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its events' queue files, so the ask service's guard admits those files of infrastructure, whose
   `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
-  (`ApiQueues` in `apps/api/layer.ts`); a send inside its transaction would send before the commit,
-  which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md` and review hold
-  it. A
-  queue's name changes only as a new queue, as SQS renames none: each stack's next deploy replaces
-  it, and what the old one held is lost. A handler's failure runs every handler of its queue again
-  on the next delivery, so each is safe to run twice, and a bug's record waits in the dead-letter
-  queue, which nothing reads. Every repository dies on a store error, so while the store is
-  unavailable through three deliveries a reply's handler can neither run nor write the Run's
-  failure: its record is dead-lettered and the Run stays active, its chat refusing every ask, until
-  the Run is repaired by hand.
+  (`ApiQueues` in `apps/api/layer.ts`, a call per queue in the api's Lambda); a send inside its
+  transaction would send before the commit, which no check refuses: the rule in
+  `.claude/rules/design/writes-and-sends.md` and review hold it. A queue's name changes only as a new queue, as SQS
+  renames none: each stack's next deploy replaces it, and what the old one held is lost. A handler's
+  failure runs every handler of its queue again on the next delivery, so each is safe to run twice,
+  and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
+  store error, so while the store is unavailable through three deliveries a reply's handler can
+  neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
+  chat refusing every ask, until the Run is repaired by hand.
 - **Guarded by:** `EventQueue`'s and `QueueWorker.make`'s unit tests; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its events' `*.queue` files,

@@ -2,7 +2,7 @@ import { Config, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 import { defineConfig, type Plugin } from 'vite'
 
-import { apiPathPrefix } from '#web/shared/api.client'
+import { apiRoute } from '@app-template/packages/ui'
 
 /**
  * Reloads the open page on a save of a module the server renders it from: Vite reloads it on a
@@ -17,32 +17,35 @@ const reloadOnServerSave: Plugin = {
 }
 
 /**
- * The api's address under `make dev`, which the stack hands Vite's process; `vite build` runs
- * without it.
+ * The api's address under `make dev`, which the stack's `WebDev` hands Vite's dev server
+ * (`runtime/resources/web.resource.ts`); `vite build` runs without it.
  */
 const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
 
 /**
  * The page's calls of the api on its own origin, sent on to the api without the prefix, as the
  * web's CloudFront `Router` does on a deploy; not that Router on floci, whose edge answers 502 for
- * an origin floci runs and keeps only the last `Set-Cookie` of a response. A key without `^` is a
- * bare prefix to Vite, which would send `/apis` too, where the Router takes only the prefix's own
- * path and those below it.
+ * an origin floci runs and keeps only the last `Set-Cookie` of a response. The key is the route's
+ * regular expression: Vite takes one that opens with `^` as such and any other as a bare prefix,
+ * which would send `/apis` too, where the Router takes only the prefix's own path and those below
+ * it.
  */
 const apiProxy = Option.match(apiProxyUrl, {
   onNone: () => ({}),
   onSome: (target) => ({
-    [`^${apiPathPrefix}(/|\\?|$)`]: {
+    [apiRoute.match]: {
       target,
-      rewrite: (path: string) => path.replace(new RegExp(`^${apiPathPrefix}/?`), '/'),
+      rewrite: (path: string) =>
+        path.replace(new RegExp(apiRoute.rewrite.regex), apiRoute.rewrite.to),
     },
   }),
 })
 
 /**
- * The web: under `vite dev` the server renders the page from `server/main.ts`; `vite build`, which
- * Alchemy's `AWS.Website.EffectUI` runs on a deploy (`runtime/resources/web.resource.ts`), writes
- * the client to `dist/client` and that entry's handler to `dist/server`.
+ * The web, which Alchemy's `AWS.Website.EffectUI` runs (`runtime/resources/web.resource.ts`): under
+ * `make dev` as Vite's dev server, whose server renders the page from `server/main.ts`, and on a
+ * deploy as `vite build`, which writes the client to `dist/client` and that entry's handler to
+ * `dist/server`.
  */
 export default defineConfig({
   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],

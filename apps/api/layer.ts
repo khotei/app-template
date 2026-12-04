@@ -31,8 +31,11 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
 )
 
-/** The queues of the events the api's flows send, each over SQS, to the URL its setting holds. */
-const ApiQueues = Layer.mergeAll(
+/**
+ * Each of the api's event queues over SQS, to the URL its setting holds: a process's and the
+ * e2e's. The api's Lambda builds its own over its bindings, in `runtime/functions/api.function.ts`.
+ */
+export const ApiQueues = Layer.mergeAll(
   UserMessageCreatedQueue.layer,
   MessageRetriedQueue.layer,
   ChatInitializedQueue.layer,
@@ -40,8 +43,8 @@ const ApiQueues = Layer.mergeAll(
 
 /**
  * The api's routes over their services and use case, which bring Postgres's repositories and the
- * transaction, the event queues and Bun's crypto, leaving the leaves to its root: the database's
- * client, the SQS client with each queue's URL, and the HTTP platform.
+ * transaction, and Bun's crypto, leaving the leaves to its root: the database's client, the event
+ * queues and the HTTP platform.
  */
 export const ApiApp = ApiRoutes.pipe(
   Layer.provide([
@@ -52,6 +55,6 @@ export const ApiApp = ApiRoutes.pipe(
     RunService.layer,
     IdentityService.layer,
   ]),
-  Layer.provide([ApiQueues, BunCrypto.layer]),
+  Layer.provide(BunCrypto.layer),
   Layer.provide(Db.layer),
 )

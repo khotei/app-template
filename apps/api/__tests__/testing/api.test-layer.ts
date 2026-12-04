@@ -17,17 +17,18 @@ import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
-import { ApiApp, ApiRoutes } from '#api/layer'
+import { ApiApp, ApiQueues, ApiRoutes } from '#api/layer'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
 const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
   HttpRouter.serve(app).pipe(Layer.provideMerge(BunHttpServer.layerTest))
 
 /**
- * The api on an ephemeral TCP port over Postgres's repositories, leaving the database's client
- * and the SQS client, with each queue's URL, to the e2e stand that runs it beside the worker.
+ * The api on an ephemeral TCP port over Postgres's repositories and its events' queues over SQS,
+ * leaving the database's client and the SQS client, with each queue's URL, to the e2e stand that
+ * runs it beside the worker.
  */
-export const ApiServerTest = serveTest(ApiApp)
+export const ApiServerTest = serveTest(ApiApp.pipe(Layer.provide(ApiQueues)))
 
 /** The api's own client, decoding into the domain's models and errors, for its tests and the e2e. */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(

@@ -2,25 +2,22 @@ import { fileURLToPath } from 'node:url'
 
 import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
 import { FLOCI_CA_PATH } from '@alchemy.run/aws/Local/Floci'
-import { FLOCI_REGION, flociServices } from '@alchemy.run/aws/Local/FlociServices'
-import * as secretsManager from '@distilled.cloud/aws/secrets-manager'
+import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Effect, pipe, Record, Redacted } from 'effect'
+import { Effect, pipe, Record } from 'effect'
 
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 import { QueueUrl } from '@app-template/packages/aws/queue'
 
-import { Database, databaseName, decodeMasterUser } from '#runtime/resources/database.resource'
+import { Database, databaseName, localMasterUser } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
-import { apiSettings } from '#runtime/settings/api.settings'
+import { WebDev } from '#runtime/resources/web.resource'
+import { apiSettingsByKind } from '#runtime/settings/api.settings'
 import { workerSettings } from '#runtime/settings/worker.settings'
 
 /** The repository's root, where the api's and the worker's processes run their entries. */
 const root = fileURLToPath(new URL('../..', import.meta.url))
-
-/** The web's folder, where `vite` reads its config. */
-const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
 /**
  * What a process reads to reach floci: Alchemy's own address and region for it, credentials,
@@ -36,47 +33,36 @@ const flociClientEnv = {
 } as const
 
 /**
- * The database's settings for a process, its master user read from its secret in floci when the
- * stack plans: a process holds no binding to read it, and Alchemy's `GetSecretValue` cannot run at
- * plan time, as its client reads the secret's ARN from a runtime context.
+ * The database's settings for a process: the cluster's address, the database's name and the fixed
+ * master user the cluster has on floci. The address also reads the writer, which applies the
+ * migrations as it is made: Alchemy starts a `Command.Dev` once every resource its props read is
+ * ready, and the cluster alone is ready seconds before its writer on a fresh stage, where a
+ * process started then finds no table.
  */
 const DatabaseEnv = Effect.gen(function* () {
-  const { cluster, secret } = yield* Database
-
-  const masterUser = secret.secretArn.pipe(
-    Output.mapEffect(
-      Effect.fnUntraced(
-        function* (secretId) {
-          const { SecretString } = yield* secretsManager.getSecretValue({ SecretId: secretId })
-          return yield* decodeMasterUser(SecretString)
-        },
-        Effect.provide(flociServices()),
-        Effect.orDie,
-      ),
-    ),
-  )
+  const { cluster, writer } = yield* Database
 
   return {
-    DATABASE_HOST: cluster.endpoint,
+    DATABASE_HOST: Output.all(cluster.endpoint, writer.migrationsHashes).pipe(
+      Output.map(([endpoint]) => endpoint),
+    ),
     DATABASE_PORT: Output.map(cluster.port, (port) => String(port)),
     DATABASE_NAME: databaseName,
-    DATABASE_USER: Output.map(masterUser, ({ username }) => username),
-    DATABASE_PASSWORD: Output.map(masterUser, ({ password }) => Redacted.make(password)),
+    DATABASE_USER: localMasterUser.username,
+    DATABASE_PASSWORD: localMasterUser.password,
   }
 })
-
-/** An app's port, by its offset from the tree's port base. */
-const portOffset = { api: 0, web: 1 } as const
 
 /** The command that runs an app's entry in `runtime/host/`, again on each save of its imports. */
 const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 
 /**
- * The api, the web and the worker, each a process on this machine under `alchemy dev`, over the
- * stack's queues and database: the api and the web on ports from the tree's port base, the web
- * served by `vite`, which rebuilds and reloads its client on a save and passes the page's `/api`
- * on to the api, so the browser reaches both on the web's one origin. A deploy starts none of
- * them, as `Command.Dev` runs in dev alone.
+ * The api, the web and the worker under `alchemy dev`, each on this machine over the stack's
+ * queues and database: the api and the worker a process, the api on the tree's port base, and the
+ * web Vite's dev server (`WebDev`) on the port past it, which passes the page's `/api` on to the
+ * api. The stack runs them on a tree's stage alone, which `make deploy` refuses: outside dev a
+ * `Command.Dev` starts nothing, while `WebDev` would declare a site of its own (a bucket, a
+ * distribution, a Web Function).
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
@@ -92,17 +78,10 @@ export const HostApps = Effect.gen(function* () {
   const api = yield* Command.Dev('api-host', {
     command: buildCommand('api'),
     cwd: root,
-    port: base + portOffset.api,
-    env: { ...leaves, ...apiSettings },
+    port: base,
+    env: { ...leaves, ...apiSettingsByKind.dev },
   })
-  const webPort = base + portOffset.web
-  const web = yield* Command.Dev('web-host', {
-    // On every address as the api is, and on this port or none, the one `url` names.
-    command: `bun --bun vite --port ${webPort} --strictPort --host`,
-    cwd: webRoot,
-    port: webPort,
-    env: { API_PROXY_URL: api.url },
-  })
+  const web = yield* WebDev(api.url, base + 1)
   yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,

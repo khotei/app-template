@@ -7,7 +7,7 @@ server renders and the browser hydrates).
   which a Lambda's init, a process's entry in `runtime/` and the e2e run; the web is Vite's, served
   from its own folder. That layer provides the app's services by their `layer`
   ([effect/layers.md](../.claude/rules/effect/layers.md)) and reads no setting of a store: its
-  leaves, the clients, the HTTP platform and the assistant, stay open for its root
+  leaves, the clients, the api's event queues, the HTTP platform and the assistant, stay open for its root
   ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:

@@ -1,5 +1,11 @@
 # Target code and behaviour: dev, preview and deploy once the upstream fixes land
 
+> **Superseded, 2026-12-04.** The owner replaced this target the same day by the minimal shape of
+> [roadmap › 37 `dev-as-deploy`](../../../../knowledge/roadmap.md#37-dev-as-deploy): no Router,
+> domain or https in dev, one origin, the web as `AWS.Website.EffectUI`'s dev server. Nothing
+> below is planned; it stays as the record of what two hosts behind the deploy's Router in dev
+> would take, and of the upstream issues that design met.
+
 What the app does, and the code it holds, once the issues of
 [roadmap › 37 `dev-as-deploy`](../../../../knowledge/roadmap.md#37-dev-as-deploy) reach a release.
 The ids (A1, F2, N1, M4 and so on) are [the inventory's](./inventory.md); its

@@ -27,6 +27,12 @@ class PingedQueue extends EventQueue<PingedQueue>()(
   { name: 'pinged', schema: Pinged },
 ) {}
 
+/** A second queue of the same event, so its service has the same shape as `PingedQueue`'s. */
+class RepingedQueue extends EventQueue<RepingedQueue>()(
+  '@app-template/packages/aws/queue/__tests__/RepingedQueue',
+  { name: 'repinged', schema: Pinged },
+) {}
+
 const queueUrl = 'http://sqs.test/000000000000/pinged'
 
 /** `PingedQueue` over a mock of SQS that answers `sendMessage` alone, at the URL its setting holds. */
@@ -68,6 +74,23 @@ describe('EventQueue', () => {
       }),
   )
 
+  it.effect('sends the event, encoded by its schema, through the function its layer is over', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<ReadonlyArray<string>>([])
+
+      yield* Effect.gen(function* () {
+        const queue = yield* PingedQueue
+        yield* queue.send(pinged)
+      }).pipe(
+        Effect.provide(
+          PingedQueue.layerOver((MessageBody) => Ref.update(sent, Arr.append(MessageBody))),
+        ),
+      )
+
+      assert.deepStrictEqual(yield* Ref.get(sent), ['{"chatId":"c1","messageId":"m1"}'])
+    }),
+  )
+
   it.effect("fails a send SQS refuses with its QueueError, logged under the event's ids", () => {
     const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
     return Effect.gen(function* () {
@@ -92,6 +115,11 @@ describe('EventQueue', () => {
         [['Error', 'event not queued', 'pinged', 'c1', 'm1', true]],
       )
     }).pipe(Effect.provide(logger))
+  })
+
+  it('tells apart at compile time the queues whose services have the same shape', () => {
+    // @ts-expect-error a root that provides PingedQueue alone leaves RepingedQueue unprovided
+    PingedQueue.layerOver(() => Effect.void) satisfies Layer.Layer<RepingedQueue, unknown, unknown>
   })
 
   it.effect(

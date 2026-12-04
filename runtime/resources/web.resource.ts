@@ -6,9 +6,16 @@ import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Struct } from 'effect'
 
 import { AlchemyStage, appDomain } from '@app-template/kernel/config'
+import { apiRoute } from '@app-template/packages/ui'
 
-/** The web's folder, where effect/ui's `vite build` reads its config. */
-const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
+/**
+ * What `AWS.Website.EffectUI` takes of the web as the dev server and as effect/ui's build alike:
+ * its folder, where Vite reads its config, and the server entry effect's plugin emits, to run.
+ */
+const webProps = {
+  rootDir: fileURLToPath(new URL('../../apps/web', import.meta.url)),
+  output: 'server',
+} as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
@@ -21,17 +28,11 @@ const webBuildMemo = {
 }
 
 /**
- * The api's paths on the web's origin, `apiPathPrefix` of `apps/web/shared/api.client.ts`, which
- * the stack does not import: the route takes the prefix off, so the api's own routes stay as they
- * are (`/api/health` reaches it as `/health`). The edge waits for the api's answer as long as the
- * api's Lambda may run, 60 s, past the 45 s it may wait for a database that wakes: the Router's
- * origin waits 20 s alone, and a write the api commits after the edge gave up looks failed.
+ * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
+ * the 45 s it may wait for a database that wakes. The Router's origin waits 20 s alone, and a
+ * write the api commits after the edge gave up looks failed.
  */
-const apiRoute = {
-  pattern: '/api/*',
-  rewrite: { regex: '^/api/?', to: '/' },
-  origin: { timeouts: { readTimeout: 60 } },
-} as const
+const apiOrigin = { timeouts: { readTimeout: 60 } } as const
 
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
@@ -47,13 +48,12 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
 
   const router = yield* AWS.Website.Router('router', {
     routes: {
-      [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiRoute.origin },
+      [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
     },
     domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
   })
   yield* AWS.Website.EffectUI('web', {
-    rootDir: webRoot,
-    output: 'server',
+    ...webProps,
     memo: webBuildMemo,
     // The fields a site attached by path alone reads; the whole Router fails to type under
     // `exactOptionalPropertyTypes`, as its `bindTargets` may hold an `undefined` certificate.
@@ -70,3 +70,21 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
 
   return router
 })
+
+/**
+ * The web under `make dev`: `AWS.Website.EffectUI` attached to no Router, which under
+ * `alchemy dev` runs Vite's dev server of `apps/web` on this machine, on `port`, and makes nothing
+ * in floci. `strictPort` fails the run only when the port is taken on `127.0.0.1`: held on every
+ * address alone, Vite moves to the next port, which the site's `url` then names. The server takes the
+ * api's address as `API_PROXY_URL`, which `apps/web/vite.config.ts` passes the page's `/api` on
+ * to: the browser reaches both on the web's one origin, as through the Router on a deploy. The
+ * address is typed as `Command.Dev` types its `url`, absent when it has no `port`: Vite would then
+ * pass `/api` on to nothing, with no error.
+ */
+export const WebDev = Effect.fn('WebDev')((apiUrl: Input<string | undefined>, port: number) =>
+  AWS.Website.EffectUI('web', {
+    ...webProps,
+    dev: { host: '127.0.0.1', port, strictPort: true },
+    env: { API_PROXY_URL: apiUrl },
+  }),
+)

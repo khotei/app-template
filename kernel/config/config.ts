@@ -42,16 +42,6 @@ export const awsConfig = Config.all({
 export const treeStage = Config.option(Config.String('STAGE'))
 
 /**
- * Where the app stack runs the apps: `host`, each app a `bun --watch` process on this machine,
- * which `make dev` asks for, or `cloud`, in the shape the cloud runs them (Lambdas today), which
- * `make deploy` asks for. It has no default, so every run of the stack's program names it, as each
- * `make` command does: one left to a default would plan the other shape on a stage that holds this
- * one's apps, and delete them.
- */
-export const appCompute = Config.Literals(['host', 'cloud'], 'APP_COMPUTE')
-export type AppCompute = Config.Success<typeof appCompute>
-
-/**
  * The first of the ports a tree's processes listen on under `make dev`, from the tree's `.env`:
  * `make setup` writes the main tree's, `make worktree` one no other tree holds.
  */
