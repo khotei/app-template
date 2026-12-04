@@ -13,9 +13,9 @@ import {
 } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import { type AssistantReply, ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
+import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
-import { ContextChatService, type ContextChatWhere } from '#chat/services/context-chat.service'
+import { ContextChatService } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
 
@@ -70,17 +70,6 @@ export class ReplyChatService extends Context.Service<
       return yield* runs.update(queued, yield* RunMove.start(queued))
     })
 
-    // Over the limit, the cut of the chat's context the reply passes; none under it.
-    const summariseOverLimit = Effect.fnUntraced(function* (
-      where: ContextChatWhere,
-      { usage }: AssistantReply,
-    ) {
-      const tokensSize = ChatContextTokenizer.usageTokensSize(usage)
-      if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit)) return Option.none()
-
-      return yield* contexts.summarise(where)
-    })
-
     // The model's calls, writing nothing, so no transaction is open while they run: the reply,
     // then the cut of its chat's context, as a Run is done only with its context cut.
     // Interruptible, so the worker can still stop during them.
@@ -88,9 +77,12 @@ export class ReplyChatService extends Context.Service<
       const where = Struct.pick(started, ['chatId', 'userId'])
       const context = yield* contexts.getMessages(where)
       const answered = yield* assistant.reply(context)
-      const cut = yield* summariseOverLimit(where, answered)
 
-      return { answered, cut }
+      const tokensSize = ChatContextTokenizer.usageTokensSize(answered.usage)
+      if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit))
+        return { answered, cut: Option.none() }
+
+      return { answered, cut: yield* contexts.summarise(where) }
     }, Effect.interruptible)
 
     // One short transaction once the model has answered: the cut context and the reply are
