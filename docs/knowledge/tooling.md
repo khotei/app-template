@@ -216,9 +216,7 @@ Alchemy installed has no image to compare.
   reads its settings there at deploy and Alchemy passes them on in the process's env. An
   app's own settings, which its `runtime/settings/<app>.settings.ts` exports and the stack
   provides where it yields that app's Lambdas ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win
-  over the file's and the shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself, which
-  the api's process on a tree's stage must not take: its `NODE_ENV` is `development` there and
-  `production` on a deploy.
+  over the file's and the shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
   the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
   Variables exported in the shell work without a file, which is how CI runs.
