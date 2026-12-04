@@ -3,10 +3,11 @@ import type { SetRequired } from 'type-fest'
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { Chat, ChatBusyError, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { Chat } from '#chat/domain/chat.model'
+import type { ChatError } from '#chat/domain/chat-error'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 import { Message } from '#chat/domain/message.model'
-import type { Run, RunNotRetryableError } from '#chat/domain/run.model'
+import type { Run } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { MessageRetried, MessageRetriedQueue } from '#chat/infrastructure/message-retried.queue'
@@ -33,14 +34,12 @@ export class AskChatService extends Context.Service<
      * queued Run, then sends the message's event; returns the message with the Run sent, or failed
      * with the full text of SQS's refusal.
      */
-    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, ChatBusyError>
+    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, ChatError>
     /**
      * Retries the failed newest Run of the user's chat `where` names: stores a new queued Run of
      * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
      */
-    readonly retry: (
-      where: AskChatWhere,
-    ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
+    readonly retry: (where: AskChatWhere) => Effect.Effect<Run, ChatError>
   }
 >()('@app-template/application/chat/services/AskChatService', {
   make: Effect.gen(function* () {
@@ -113,6 +112,6 @@ export class AskChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer, RunService.layer]),
+    Layer.provide([ChatService.layer, MessageService.layer, RunService.layer, Transaction.layer]),
   )
 }

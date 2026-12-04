@@ -27,7 +27,9 @@ function recordAnthropic(respond: () => Response) {
   >([])
   const httpClient = HttpClient.make((request) =>
     Clock.currentTimeMillis.pipe(
-      Effect.flatMap((at) => Ref.update(requests, Arr.append({ body: readBody(request), at }))),
+      Effect.flatMap((at) =>
+        Ref.update(requests, (all) => Arr.append(all, { body: readBody(request), at })),
+      ),
       Effect.as(HttpClientResponse.fromWeb(request, respond())),
     ),
   )

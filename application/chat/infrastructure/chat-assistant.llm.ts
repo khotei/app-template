@@ -3,10 +3,9 @@ import {
   Array as Arr,
   Context,
   Effect,
-  flow,
-  identity,
   Layer,
   Option,
+  pipe,
   Schema,
   SchemaTransformation,
   String as Str,
@@ -77,7 +76,10 @@ export class AssistantReply extends Schema.Class<AssistantReply>('AssistantReply
   text: Schema.String.pipe(
     Schema.decodeTo(
       Message.fields.text,
-      SchemaTransformation.transform({ decode: Str.replaceAll('\u0000', ''), encode: identity }),
+      SchemaTransformation.transform({
+        decode: (text) => Str.replaceAll(text, '\u0000', ''),
+        encode: (text) => text,
+      }),
     ),
   ),
   usage: RunUsage,
@@ -133,7 +135,9 @@ export class ChatAssistant extends Context.Service<
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
     const reply = Effect.fn('ChatAssistant.reply')(
       (messages: ReadonlyArray<ContextMessage>) =>
-        replyModel.generateText({ prompt: Arr.map(messages, ChatAssistantPrompt.buildMessage) }),
+        replyModel.generateText({
+          prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
+        }),
       LlmCall.ask,
       // The usage as the provider counted it; a count or the name it left out fails the decode.
       Effect.map(({ text, usage, content }) => ({
@@ -149,7 +153,7 @@ export class ChatAssistant extends Context.Service<
           cacheWriteTokens: usage.inputTokens.cacheWrite,
         },
       })),
-      Effect.flatMap(Schema.decodeUnknownEffect(AssistantReply)),
+      Effect.flatMap((answer) => Schema.decodeUnknownEffect(AssistantReply)(answer)),
       Effect.catchTag('SchemaError', ({ message }) =>
         Effect.fail(new LlmError({ cause: message })),
       ),
@@ -161,7 +165,7 @@ export class ChatAssistant extends Context.Service<
       LlmCall.ask,
       Effect.map(({ text }) => text),
       Effect.filterOrFail(
-        flow(Str.trim, Str.isNonEmpty),
+        (summary) => pipe(summary, Str.trim, Str.isNonEmpty),
         () => new LlmError({ cause: 'a blank summary' }),
       ),
     )

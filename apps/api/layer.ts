@@ -1,6 +1,5 @@
 import { BunCrypto } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
-import { HttpRouter } from 'effect/http'
+import { Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import {
@@ -14,8 +13,8 @@ import {
 } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
+import { AskChatUseCase } from '@app-template/application/use-cases'
+import { Db } from '@app-template/kernel/data'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
@@ -24,35 +23,12 @@ import { IdentityMiddlewareLayer } from '#api/identity/identity.layer'
 import { SchemaErrorsLayer } from '#api/shared/request.layer'
 
 /**
- * The queue `askChat` sends a new chat's event on, which it reads per request: the routes' own
- * leaf, which their root provides.
- */
-const ChatInitializedQueueOfRoutes = Layer.effect(
-  ChatInitializedQueue,
-  Effect.gen(function* () {
-    return yield* ChatInitializedQueue
-  }),
-)
-
-const ApiServices = Layer.mergeAll(
-  AskChatService.layer,
-  ChatService.layer,
-  MessageService.layer,
-  RunService.layer,
-  IdentityService.layer,
-  ChatInitializedQueueOfRoutes,
-)
-
-/**
- * The api's routes with the services their handlers read, over the repositories, the transaction,
- * the event queues and the crypto its root provides. A handler group yields its services
- * when it is built, a use case a handler calls reads its own per request, so both get them.
+ * The api's routes, leaving open the services and the use case their handlers read, which each
+ * handler group yields when it is built.
  */
 export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
-  HttpRouter.provideRequest(ApiServices),
-  Layer.provide(ApiServices),
 )
 
 /**
@@ -66,10 +42,19 @@ export const ApiQueues = Layer.mergeAll(
 )
 
 /**
- * The api's routes over Postgres's repositories, the transaction and Bun's crypto, leaving the
- * leaves to its root: the database's client, the event queues and the HTTP platform.
+ * The api's routes over their services and use case, which bring Postgres's repositories and the
+ * transaction, and Bun's crypto, leaving the leaves to its root: the database's client, the event
+ * queues and the HTTP platform.
  */
 export const ApiApp = ApiRoutes.pipe(
-  Layer.provide([PostgresRepositories, Transaction.layer, BunCrypto.layer]),
+  Layer.provide([
+    AskChatUseCase.layer,
+    AskChatService.layer,
+    ChatService.layer,
+    MessageService.layer,
+    RunService.layer,
+    IdentityService.layer,
+  ]),
+  Layer.provide(BunCrypto.layer),
   Layer.provide(Db.layer),
 )

@@ -29,7 +29,7 @@ describe('QueueWorker.make', () => {
 
       const response = yield* QueueWorker.make(Pinged, {
         record: ({ ping }) =>
-          Ref.update(seen, Arr.append(ping)).pipe(
+          Ref.update(seen, (all) => Arr.append(all, ping)).pipe(
             Effect.andThen(ping === 'boom' ? Effect.fail('boom') : Effect.void),
           ),
       }).consume(event)
@@ -58,11 +58,11 @@ describe('QueueWorker.make', () => {
       yield* QueueWorker.make(Pinged, {
         reply: Effect.fnUntraced(function* ({ ping }: Pinged) {
           const { label } = yield* Replies
-          yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
+          yield* Ref.update(seen, (all) => Arr.append(all, `${label} ${ping}`))
         }),
         title: Effect.fnUntraced(function* ({ ping }: Pinged) {
           const { label } = yield* Titles
-          yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
+          yield* Ref.update(seen, (all) => Arr.append(all, `${label} ${ping}`))
         }),
       }).consume({ Records: [buildRecord('a', '{"ping":"ok"}')] })
 
@@ -96,7 +96,7 @@ describe('QueueWorker.make', () => {
         yield* QueueWorker.make(Pinged, {
           reply: () => Effect.die('boom'),
           title: ({ ping }) =>
-            Effect.yieldNow.pipe(Effect.andThen(Ref.update(seen, Arr.append(ping)))),
+            Effect.yieldNow.pipe(Effect.andThen(Ref.update(seen, (all) => Arr.append(all, ping)))),
         }).consume({ Records: [buildRecord('a', '{"ping":"ok"}')] })
 
         assert.deepStrictEqual(yield* Ref.get(seen), ['ok'])

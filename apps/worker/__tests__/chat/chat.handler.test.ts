@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Effect, Exit, Fiber, Option } from 'effect'
+import { Array as Arr, Effect, Exit, Fiber } from 'effect'
 
 import { Chat, Message, Run, UserMessageCreated } from '@app-template/application/chat'
 import {
@@ -29,9 +29,9 @@ const reply = replyToMessage(
   }),
 )
 
-const readRun = (run: Run) => () => SchemaCodec.encode(Run)(run).pipe(Effect.map(Option.some))
+const readRun = (run: Run) => () => SchemaCodec.encode(Run)(run).pipe(Effect.asSome)
 
-const readChat = () => SchemaCodec.encode(Chat)(chat).pipe(Effect.map(Option.some))
+const readChat = () => SchemaCodec.encode(Chat)(chat).pipe(Effect.asSome)
 
 const generating = new Run({ ...queuedRun, status: 'generating' })
 

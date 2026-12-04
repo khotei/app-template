@@ -13,6 +13,6 @@ export class StageQueueReceiver {
    */
   static readonly pollUrl = <R>(worker: QueueWorker<QueueName, R>) =>
     QueueUrl.buildConfig(worker.queue).pipe(
-      Effect.flatMap((url) => QueueReceiver.poll(url, worker.consume)),
+      Effect.flatMap((url) => QueueReceiver.poll(url, (event) => worker.consume(event))),
     )
 }

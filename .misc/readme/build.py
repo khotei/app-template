@@ -497,16 +497,16 @@ def module_design():
 # ==========================================================================================
 def rules_and_style():
     f = Fig("rules-and-style", "The rules and the code style",
-            "The fifteen files of .claude/rules grouped by what they bind, then the six questions "
+            "The five folders of .claude/rules by domain, then the six questions "
             "of name-and-body.md, the file names and the two kinds of error.")
     f.text(28, 42, "The rules in `.claude/rules/`, and the ones met first", "h")
     lx, lw = 28, 330
     groups = [
-        ("beh", "every `.ts` file", ["`name-and-body.md` `naming.md`", "`composition.md` `effect.md`",
-                                   "`effect-style.md` `effect-services.md`"]),
-        ("beh", "`application/`, `apps/`, `kernel/`", ["`layering.md` `modules.md`", "`repositories.md` `models.md`"]),
-        ("beh", "the tests", ["`effect-tests.md`"]),
-        ("neu", "the repository and the toolkit", ["`tooling.md` `claude-md.md`", "`commits.md` `pull-requests.md`"]),
+        ("beh", "`effect/`", ["its API, schemas and failures", "services, layers, style and tests"]),
+        ("beh", "`drizzle/`", ["models and their variants", "repositories and their `where`"]),
+        ("beh", "`alchemy/`", ["where its API and its guides are"]),
+        ("beh", "`design/`", ["composition, layering, modules", "`name-and-body.md` `naming.md`"]),
+        ("neu", "`workflow/`", ["commits and pull requests", "instruction files and tooling"]),
     ]
     y = 66
     for kind, t, lines in groups:
@@ -532,7 +532,7 @@ def rules_and_style():
     cw = (rw - 16) / 2
     wire = ["`Schema.TaggedError`", "`ChatBusyError` → `409`", "`RunNotFoundError` → `404`", ("m", "the api serves it as it is")]
     inner = ["`Data.TaggedError`", "`RunStatusInvalidError`", "`RunStartedError`", ("m", "never reaches a response")]
-    f.box(rx, y, cw, "bnd", "on the wire: `effect.md`", wire)
+    f.box(rx, y, cw, "bnd", "on the wire: `effect/error-classes.md`", wire)
     f.box(rx + cw + 16, y, cw, "beh", "inside the process", inner)
     return f
 

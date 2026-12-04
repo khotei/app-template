@@ -16,7 +16,7 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
             HttpServerRequest.HttpServerRequest,
             HttpServerRequest.fromWeb(request),
           ),
-          Effect.map(HttpServerResponse.toWeb),
+          Effect.map((response) => HttpServerResponse.toWeb(response)),
         ),
     ),
   )

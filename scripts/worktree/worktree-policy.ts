@@ -42,7 +42,7 @@ export class WorktreePolicy {
     tree: string,
     worktrees: ReadonlyArray<string>,
   ) {
-    const held = Arr.findFirst(worktrees, Str.startsWith(`${tree}/`))
+    const held = Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree, `${tree}/`))
     if (Option.isSome(held)) {
       return yield* new WorktreeNestedError({ dir: tree, worktree: held.value })
     }

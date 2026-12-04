@@ -8,7 +8,7 @@ library's or a protocol's sense of a word, the entry's last sentence names that 
 form that tells it apart: a capital (Run), a qualifier (a queue message, a language model), code
 font (`queued`) or the library's own name (`Effect.retry`). The `_Avoid_` lists name the banned
 synonyms, a parenthesis the sense such a word keeps elsewhere. The verbs a name opens with and the
-file suffixes: [naming.md](../../.claude/rules/naming.md); the rings, folders and imports:
+file suffixes: [naming.md](../../.claude/rules/design/naming.md); the rings, folders and imports:
 [architecture.md](architecture.md); why each boundary holds: [decisions.md](decisions.md).
 
 ## Chat
@@ -70,7 +70,7 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `askChat`). A chat no ask has
+(`POST /chats/:chatId/messages`, `AskChatUseCase`). A chat no ask has
 reached is new and `idle`; asking a `queued` chat is refused as busy. The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
 act, asking for an answer. Never an event put on its queue, which is a send.
@@ -154,7 +154,7 @@ _Avoid_: Barrel, entry point, public API
 
 **Unit**:
 A piece of code with one purpose that a change edits or composes: a model's function, a domain
-service, a util or a use case ([composition.md](../../.claude/rules/composition.md)). A *unit
+service, a util or a use case ([composition.md](../../.claude/rules/design/composition.md)). A *unit
 test* is its own term.
 _Avoid_: Part (a folder others import), component, building block
 
@@ -225,7 +225,7 @@ _Avoid_: DTO layer, SDK, wire schemas, shared domain
 **Use case**:
 One scenario that composes domain services and model rules over modules, their writes in one
 transaction; what a handler calls when a flow is more than one service method and
-no one service owns it ([which flow](../../.claude/rules/layering.md#use-cases)). It holds only its
+no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
 flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records,
 jobs and events stay in its models and services, and an order over one module's services is that
 module's `<Verb><Model>Service`.
@@ -321,8 +321,8 @@ guards goes through it. A model starts with `<Model>Service` over its repository
 is a service composed over it, named for what it adds (`File<Model>Service`). The last grouping
 of a module's logic before a handler or use case is a `<Verb><Model>Service` (`AskChatService`,
 `ReplyChatService`, `TitleChatService`): its role in
-[layering.md](../../.claude/rules/layering.md#ports-and-domain-services), its form in
-[naming.md](../../.claude/rules/naming.md#symbols).
+[layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
+[naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Composition**:
@@ -419,8 +419,10 @@ _Avoid_: Edge, terminal service
 
 **Fake**:
 The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
-the whole promise of what it stands for (`FileRepositoryTest`); one that also keeps the calls it
-takes is built by `record<Thing>()` and returns `{ <handle>, layer }` (`recordChatAssistant`).
+the whole promise of what it stands for, built by `<verb><Thing>()`, which returns
+`{ <handle>, layer }`; one that also keeps the calls it takes is `record<Thing>()`
+(`recordChatAssistant`). A service's plain double is the `layerTest` static of its class
+(`Transaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 

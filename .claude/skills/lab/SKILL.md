@@ -19,7 +19,7 @@ owner's explicit word lifts one, for one step.
    When a review finds an edge case in code this branch wrote, first try deleting its cause.
    This rail weighs behaviour, never units: a unit that takes a purpose out of another, or wraps
    or composes one instead of editing it, adds no behaviour, and a fold for fewer lines is no
-   deletion (`.claude/rules/composition.md`).
+   deletion (`.claude/rules/design/composition.md`).
 3. **Stop.** `[!]`, or a phrase such as "too much", "hack?", "do we need this?", stops the whole
    move; then show by a run what goes: delete the candidate, run, show what broke. Stop yourself
    on something not asked for, the same thing fixed twice, or a test weakened; after two failed
@@ -30,9 +30,9 @@ owner's explicit word lifts one, for one step.
    `Effect.die('todo')` while the body is missing). A check is first seen failing on the break it
    is meant to catch.
 5. **Small, honest commits.** A piece is what the owner reads at one sitting, about 100 lines of
-   code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is
-   green, before the owner reads it (`.claude/rules/commits.md`). A commit the owner has seen is
-   never amended or squashed: revert it while it is the branch's last, else fix forward. The
+   code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is green,
+   before the owner reads it (`.claude/rules/workflow/commit-scope.md`). A commit the owner has seen
+   is never amended or squashed: revert it while it is the branch's last, else fix forward. The
    owner's "don't commit" holds until their next "commit", which covers only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
    hand it to a `researcher`; ask the owner only to decide. A claim carries its `path:line` or its
@@ -181,9 +181,10 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      and the `CLAUDE.md` of each touched workspace; on an instruction file, also
      `mattpocock-skills:writing-for-agents`;
    - **Design**, only given `design`, on `opus high`: the range's files and their callers,
-     [stops.md](stops.md), `.claude/rules/repositories.md`, `.claude/rules/composition.md`,
-     `docs/knowledge/architecture.md`
-     and the decisions of `docs/knowledge/decisions.md` that bind those files.
+     [stops.md](stops.md), the rules of `.claude/rules/drizzle/`,
+     `.claude/rules/design/composition.md` and `minimal.md` beside it,
+     `docs/knowledge/architecture.md` and the decisions of `docs/knowledge/decisions.md` that bind
+     those files.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;

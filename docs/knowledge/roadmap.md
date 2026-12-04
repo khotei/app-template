@@ -479,18 +479,18 @@ left.
      alone; none is needed for 2 to hold.
   The smallest that answers the owner's aim (no one person spends the 150 USD) is 1 and 2 with
   3: the provider's limit behind, the record and the sums in front, the day as the unit of loss.
-- **Open questions for its Shape.** The period: the owner's figures read as a month's, and
-  against a month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily
-  share of the month for the service (about 5 USD) is to weigh, and for a user a calendar period
-  or a rolling one, which is one `sum` over the record's last hours and renews no two users at
-  once; what an ask holds before its call, its prompt and `max_tokens` at the output's price
-  being the upper bound, and what frees a hold whose worker died; what a user reads when a
-  budget is spent; totals read by a `sum` over an index or kept in a counter row, the second
-  being what `.claude/rules/repositories.md` leans to and one row every ask contends for; how an
+- **Open questions for its Shape.** The period: the owner's figures read as a month's, and against a
+  month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily share of the
+  month for the service (about 5 USD) is to weigh, and for a user a calendar period or a rolling
+  one, which is one `sum` over the record's last hours and renews no two users at once; what an ask
+  holds before its call, its prompt and `max_tokens` at the output's price being the upper bound,
+  and what frees a hold whose worker died; what a user reads when a budget is spent; totals read by
+  a `sum` over an index or kept in a counter row, the second being what
+  `.claude/rules/drizzle/entities.md` leans to and one row every ask contends for; how an
   unfinished answer's usage reaches the record, `LlmCall.ask` discarding it with the answer; the
-  limit's floor, as a limit small against one message summarises on every turn (seen at a limit
-  of 100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the
-  service's totals are public at all, no project read for the facts below showing them.
+  limit's floor, as a limit small against one message summarises on every turn (seen at a limit of
+  100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the service's
+  totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
     (`application/chat/services/ask-chat.service.ts`); a user's chats are unbounded, one active
@@ -716,16 +716,16 @@ moves it into its own `Later` and deletes it here.
   Left on the owner's word. Ways out to weigh: a retry of the failure's write inside the process,
   the owner's; a sweep of active Runs ([database.md › Stuck Runs](database.md#stuck-runs)).
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
-  `askChat`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
+  `AskChatUseCase`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
   precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
   which titles the chat if the first title is not written yet. Left: the window is a whole reply
   wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
 - (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskChatService.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a store error on that write.
-  `askChat` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
+  `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
   the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
-  `askChat`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
+  `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
@@ -855,7 +855,7 @@ moves it into its own `Later` and deletes it here.
   (found by the audit, not verified).
 - (2026-11-19) `"sideEffects": false` weighed against its decision's 27 KB clause (found by the last
   audit, not verified).
-- (2026-11-19) Tables of effects drop the type scaffolding `effect-style.md` forces (found by the
+- (2026-11-19) Tables of effects drop the type scaffolding `effect/style.md` forces (found by the
   audit, not verified).
 - (2026-11-19) Toolkit housekeeping: Makefile defaults (found by the audit, not verified).
 - (2026-11-19) Drop the `RETURNING` read-back of a known id where nothing reads it: an update
@@ -931,13 +931,13 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
   admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [models.md](../../.claude/rules/models.md) has a service code its rows through `RowCodec` alone.
-  A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left on the
-  owner's word: no guard before the harm is seen. The package cannot leave that override's
-  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the
-  package only the name `RowCodec`, with an `importNamePattern` as the override admits only
-  `Transaction` of `@app-template/packages/db`, and name `RowCodec` in the message, once a
-  service has slipped; or leave it to the rule.
+  [row-codec.md](../../.claude/rules/drizzle/row-codec.md) has a service code its rows through `RowCodec`
+  alone. A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left
+  on the owner's word: no guard before the harm is seen. The package cannot leave that override's
+  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the package
+  only the name `RowCodec`, with an `importNamePattern` as the override admits only `Transaction` of
+  `@app-template/packages/db`, and name `RowCodec` in the message, once a service has slipped; or
+  leave it to the rule.
 - (2026-11-25) `kernel/aws/__e2e__/queue.sender.e2e.ts` keeps its `sampleQueue` as a separate
   definition object, the form the job classes left for a `queue` static. It is a package test
   with no job class, so it was left. Way out: a job class of its own in the test, if the two
@@ -1007,6 +1007,24 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-26) A summary's headings are English in a chat of any language, and the assistant's
   form of address is whatever the summary settled on, as the reply's system prompt names none.
   Seen in a run on the provider's API. Way out: a form of address in the reply's system prompt.
+
+### From `rules-traits`
+
+- A failed Run stores `ChatNotFoundError: ` without the chat's id
+  (`application/chat/services/reply-chat.service.ts`, `failUnanswered`), so an operator cannot tell
+  which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
+  text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
+  as `RunStartedError` has.
+- `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/` and
+  `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
+  Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
+- `reply`'s doc (`application/chat/services/reply-chat.service.ts`) promises an interrupt in the
+  stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc, or
+  build the text from the cause's reasons.
+- Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
+  `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
+  `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`). Left: no
+  write of many rows yet. Way out: move to `postgres/effect` when one comes.
 
 ## Ideas to weigh
 

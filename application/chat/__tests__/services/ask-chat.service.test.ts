@@ -14,6 +14,7 @@ import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { Chat, ChatBusyError, ChatNotFoundError } from '#chat/domain/chat.model'
+import { ChatError } from '#chat/domain/chat-error'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunNotRetryableError } from '#chat/domain/run.model'
 import { MessageRetried } from '#chat/infrastructure/message-retried.queue'
@@ -83,7 +84,7 @@ function recordUpdates(queue: Required<ChatLeaves>['queue'], mocks: ChatReposito
 
 /** The chat read of `read`, whatever the where. */
 const reading = (read: Chat): ChatRepositoryMocks => ({
-  chats: { selectOne: () => SchemaCodec.encode(Chat)(read).pipe(Effect.map(Option.some)) },
+  chats: { selectOne: () => SchemaCodec.encode(Chat)(read).pipe(Effect.asSome) },
 })
 
 const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
@@ -325,7 +326,11 @@ describe('AskChatService', () => {
     return Effect.gen(function* () {
       const refused = yield* ask('And in Porto?', withNewest(queuedRun)).pipe(Effect.flip)
 
-      assertSchemaEquals(ChatBusyError, refused, new ChatBusyError({ id: chat.id }))
+      assertSchemaEquals(
+        ChatError,
+        refused,
+        new ChatError({ reason: new ChatBusyError({ id: chat.id }) }),
+      )
       assertEquals(yield* events.sent, [])
     }).pipe(Effect.provide(layerChatTest({}, { queue: events.layer })))
   })
@@ -338,7 +343,7 @@ describe('AskChatService', () => {
     return Effect.gen(function* () {
       const refused = yield* retry().pipe(Effect.flip)
 
-      assertSchemaEquals(RunNotRetryableError, refused, new RunNotRetryableError())
+      assertSchemaEquals(ChatError, refused, new ChatError({ reason: new RunNotRetryableError() }))
       assertEquals(yield* events.sent, [])
     }).pipe(Effect.provide(layerChatTest(reading(read), { queue: events.layer })))
   })
@@ -386,7 +391,11 @@ describe('AskChatService', () => {
       return Effect.gen(function* () {
         const error = yield* retry().pipe(Effect.flip)
 
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+        assertSchemaEquals(
+          ChatError,
+          error,
+          new ChatError({ reason: new ChatNotFoundError({ id: chat.id }) }),
+        )
         assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }])
         assertEquals(yield* events.sent, [])
       }).pipe(
@@ -455,7 +464,7 @@ describe('AskChatService', () => {
                 selectOne: () =>
                   held.hold.pipe(
                     Effect.andThen(SchemaCodec.encode(Chat)(withNewest(failedRun))),
-                    Effect.map(Option.some),
+                    Effect.asSome,
                   ),
               },
             }),

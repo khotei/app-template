@@ -9,7 +9,10 @@ type Worker = (typeof queueWorkers)[keyof typeof queueWorkers]
 /** Runs the worker on each batch of its queue at the URL its setting holds, while its scope lasts. */
 const pollQueue = Effect.fnUntraced(function* (worker: Worker) {
   const url = yield* QueueUrl.buildConfig(worker.queue)
-  yield* QueueReceiver.poll(url, worker.consume).pipe(Effect.orDie, Effect.forkScoped)
+  yield* QueueReceiver.poll(url, (event) => worker.consume(event)).pipe(
+    Effect.orDie,
+    Effect.forkScoped,
+  )
 })
 
 /**
@@ -18,5 +21,8 @@ const pollQueue = Effect.fnUntraced(function* (worker: Worker) {
  * assistant, the SQS client and each queue's URL.
  */
 export const WorkerTest = Layer.effectDiscard(
-  pipe(Record.values(queueWorkers), Effect.forEach(pollQueue, { discard: true })),
+  pipe(
+    Record.values(queueWorkers),
+    Effect.forEach((worker) => pollQueue(worker), { discard: true }),
+  ),
 ).pipe(Layer.provide(WorkerApp))

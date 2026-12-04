@@ -1,16 +1,12 @@
-import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
 import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
-import {
-  activeRunStatuses,
-  type Run,
-  type RunNotFoundError,
-  type RunStartedError,
-} from '#chat/domain/run.model'
+import type { ChatError } from '#chat/domain/chat-error'
+import { activeRunStatuses, type Run } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
@@ -39,9 +35,7 @@ export class ReplyChatService extends Context.Service<
      * interrupt and `RunStartedError`, for a Run some worker started, included. A message with no
      * active Run in that chat of that user fails `RunNotFoundError`, unwritten.
      */
-    readonly reply: (
-      where: ReplyChatWhere,
-    ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
+    readonly reply: (where: ReplyChatWhere) => Effect.Effect<void, ChatError | ChatAssistantError>
   }
 >()('@app-template/application/chat/services/ReplyChatService', {
   make: Effect.gen(function* () {
@@ -53,18 +47,22 @@ export class ReplyChatService extends Context.Service<
     const assistant = yield* ChatAssistant
     const { chatContextTokensLimit } = yield* chatContextConfig
 
-    // Fails `run` with what ended its work; a Run settled meanwhile makes that write die.
-    const failUnanswered = (run: Run) =>
-      Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
-        return yield* runs.update(run, yield* RunMove.fail(run, cause))
-      })
+    // Fails `run` with what ended its work, the module's error as its reason, so the Run's text
+    // names the reason; a Run settled meanwhile makes that write die.
+    const failUnanswered = Effect.fnUntraced(function* (
+      run: Run,
+      cause: Cause.Cause<ChatError | ChatAssistantError>,
+    ) {
+      const ended = Cause.map(cause, (error) => (error._tag === 'ChatError' ? error.reason : error))
+      return yield* runs.update(run, yield* RunMove.fail(run, ended))
+    })
 
     // Reads the message's active Run and starts it; a Run some worker started was left by a worker that
     // died, so it fails as it is read.
     const start = Effect.fnUntraced(function* (where: ReplyChatWhere) {
       const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
       const queued = yield* RunPolicy.ensureUnstarted(active).pipe(
-        Effect.onError(failUnanswered(active)),
+        Effect.onError((cause) => failUnanswered(active, cause)),
       )
 
       return yield* runs.update(queued, yield* RunMove.start(queued))
@@ -119,11 +117,11 @@ export class ReplyChatService extends Context.Service<
 
         yield* answer(started).pipe(
           Effect.flatMap((answered) => complete(started, answered)),
-          Effect.onError(failUnanswered(started)),
+          Effect.onError((cause) => failUnanswered(started, cause)),
         )
       },
       // A Run's chat is there while the Run is, so a chat not found is a defect.
-      Effect.catchTag('ChatNotFoundError', Effect.die),
+      Effect.catchReason('ChatError', 'ChatNotFoundError', (reason) => Effect.die(reason)),
       Effect.uninterruptible,
     )
 
@@ -137,6 +135,7 @@ export class ReplyChatService extends Context.Service<
       ContextChatService.layer,
       MessageService.layer,
       RunService.layer,
+      Transaction.layer,
     ]),
   )
 }

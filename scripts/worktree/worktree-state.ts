@@ -1,8 +1,4 @@
-import { Array as Arr, Filter, flow, Option, String as Str } from 'effect'
-
-const worktreePath = Filter.fromPredicateOption(
-  flow(Str.match(/^worktree (.+)$/), Option.flatMap(Arr.get(1))),
-)
+import { Array as Arr, Filter, Option, pipe, String as Str } from 'effect'
 
 const flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
 
@@ -12,11 +8,30 @@ export class WorktreeState {
   static readonly isLinked = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
 
   /** The paths of `git worktree list --porcelain` but the first, the main tree, which no removal takes. */
-  static readonly buildLinkedPaths = flow(Str.split('\n'), Arr.filterMap(worktreePath), Arr.drop(1))
+  static readonly buildLinkedPaths = (printed: string) =>
+    pipe(
+      printed,
+      Str.split('\n'),
+      Arr.filterMap(
+        Filter.fromPredicateOption((line: string) =>
+          pipe(
+            line,
+            Str.match(/^worktree (.+)$/),
+            Option.flatMap((groups) => Arr.get(groups, 1)),
+          ),
+        ),
+      ),
+      Arr.drop(1),
+    )
 
   /**
    * The floci image a tree's installed Alchemy pins, from the source that declares it; no stack
    * of ours pins another. None when no pin is found.
    */
-  static readonly buildFlociImage = flow(Str.match(flociImage), Option.flatMap(Arr.get(1)))
+  static readonly buildFlociImage = (source: string) =>
+    pipe(
+      source,
+      Str.match(flociImage),
+      Option.flatMap((groups) => Arr.get(groups, 1)),
+    )
 }

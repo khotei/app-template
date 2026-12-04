@@ -3,26 +3,19 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- No app holds a process: `layer.ts` exports the app's one open layer, which a Lambda's init or a
-  process's entry in `runtime/` runs, save the web, which Vite serves from its own folder through
-  its config and the plugin's server entry, under `vite dev` in `make dev` and as the `vite build`
-  `AWS.Website.EffectUI` runs on a deploy. `ApiApp` and `WorkerApp`, which the e2e
-  run too, are the app over Postgres's repositories and the transaction, its leaves (the clients,
-  the api's event queues, the HTTP platform, the assistant) left to its root; it reads no setting
-  of a store.
-  The web's pages are effect/ui's `layerHttp` over its routes, built in `server/`; the browser
-  calls the api under `/api` on the page's own origin, which the edge passes on to the api.
-  A web feature that asks the api is a component provided with `{ server: false }`: the server
-  never builds `ApiClient`, which resolves `/api` on the browser's origin, and renders the
-  feature's view from its `init`, its queries still initial; the browser builds it fresh and asks.
-  `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
-  and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
-  request; `queueWorkers` is each queue's `QueueWorker`, over the services `WorkerServices` gives
-  its handlers. The app's unit tests run those two over mocks; its `./testing` runs the
-  app's layer for the e2e, the api on an ephemeral port, the worker under a receive loop. Where
-  those e2e and the apps' unit suites live and what they run on:
+- **No app holds a process:** `layer.ts` exports the app's one open layer (`ApiApp`, `WorkerApp`),
+  which a Lambda's init, a process's entry in `runtime/` and the e2e run; the web is Vite's, served
+  from its own folder. That layer provides the app's services by their `layer`
+  ([effect/layers.md](../.claude/rules/effect/layers.md)) and reads no setting of a store: its
+  leaves, the clients, the api's event queues, the HTTP platform and the assistant, stay open for its root
+  ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). What each export is:
+  [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
+  the apps' unit suites and the e2e build and run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
-- **Apps never import each other.** Shared code moves down into `application` or `packages/*`.
+- **A web feature that asks the api is provided with `{ server: false }`:** the server never
+  builds `ApiClient`, which resolves `/api` on the browser's origin.
+- **Apps never import each other.** Shared code moves down into `application` or `packages/*`
+  ([decision](../docs/knowledge/decisions.md#independent-apps)).
 - **The web declares no workspace of the app but `packages`:** its client is generated from the
   API contract's OpenAPI snapshot, which it reads by path, and checked in; `make api-snapshot`
   rewrites both, never by hand. A folder of `packages` it starts to import joins the `memo` of

@@ -1,9 +1,9 @@
 # Tooling
 
-How to run, check and extend the monorepo, and why it is set up this way. Its traps for agents
-also load from [.claude/rules/tooling.md](../../.claude/rules/tooling.md); the rest lives only
-here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`, the
-rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats it.
+How to run, check and extend the monorepo, and why it is set up this way. Its traps for agents also
+load from [.claude/rules/workflow/tooling.md](../../.claude/rules/workflow/tooling.md); the rest
+lives only here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`,
+the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats it.
 
 ## Commands
 
@@ -54,7 +54,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 - **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
   and use cases, and needs no process outside vitest. An e2e test proves an
   adapter, a service's or use case's transaction or the journey on the e2e run's floci.
-  What each kind checks and how to write it: [effect-tests.md › Unit and e2e](../../.claude/rules/effect-tests.md#unit-and-e2e).
+  What each kind checks and how to write it: [effect/tests.md › Unit and e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
   mirrors its source path there, and a suite with no source is named for what it checks. A module
@@ -62,18 +62,17 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
   (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`). Why, and what refuses a test in the wrong
   place: [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
-  ([naming.md › Files](../../.claude/rules/naming.md#files)), imported as
+  ([naming.md › Files](../../.claude/rules/design/naming.md#files)), imported as
   `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
   of one part, as an app). The support only the e2e use, since it reads the e2e run's
   floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s),
   behind an `index.ts` of its own that `__tests__/testing/index.ts` does not re-export: imported as
   `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part
   alone reads keeps the alias and no entry. Suites compose these barrels instead of copying them.
-  A unit test mocks each repository it calls with `Layer.mock`, in the test; the fake
-  `FileRepositoryTest` lives in `kernel/data/__tests__/testing/`, and a module's fakes of its
-  leaves ([which](../../application/CLAUDE.md)) in that module's. The shared `packages/testing`
-  holds only the support several parts use; a package's own (its Postgres or SQS and S3 clients)
-  lives in that package, as a kernel part's does.
+  A unit test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of
+  its leaves ([which](../../application/CLAUDE.md)) live in that module's. The shared
+  `packages/testing` holds only the support several parts use; a package's own (its Postgres or
+  SQS and S3 clients) lives in that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
   the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
   imports e2e support. The `apps/e2e` test app holds e2e alone, the suites through the api in
@@ -84,11 +83,11 @@ Which suite runs where:
 
 | Ring | Suite | Runs on |
 |---|---|---|
-| behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, the kernel's `FileRepositoryTest` (`@app-template/kernel/data/testing`), a module's fakes of its leaves (`@app-template/application/<module>/testing`), `TransactionTest` |
+| behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, over mocks of the repositories and the fakes of the leaves; the worker's queue workers (`queueWorkers`) over mocks of the repositories and of the assistant, and its jobs over a module's test layer |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the worker's queue workers (`queueWorkers`) and jobs, each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
@@ -344,7 +343,7 @@ version.
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
   our call, by building the object without the key. Which absence is spelled how:
-  [effect.md › Schemas](../../.claude/rules/effect.md#schemas).
+  [effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values).
 - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
 - **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be

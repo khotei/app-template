@@ -8,7 +8,7 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   `make typecheck` refuses the clock, `crypto.randomUUID()`, `fetch` and `process.env` anywhere
   in the ring. A pure operation reads no clock: a time or an id it decides by is an argument,
   and a record's new id and times are the defaults of its model's insert and update variants
-  (`.claude/rules/models.md`). An adapter in `infrastructure/` does the
+  (`.claude/rules/drizzle/models.md`). An adapter in `infrastructure/` does the
   I/O, over the clients the process provides (`HttpClient`) and the settings of
   `@app-template/kernel/config`, never `Bun.env`.
 - **A module's `domain/` is pure:** it imports `effect`, another module's contract and
@@ -18,8 +18,9 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   in `services/`, never beside a model.
   Decision: [A module's layers](../docs/knowledge/decisions.md#a-modules-layers).
 - **An infrastructure service a test stands in for, a leaf (a port's adapter, a client-backed
-  service), has one fake** in its module's test support, for every workspace's unit tests; a
-  service built over a leaf runs real over the leaf's fake:
+  service), has one double** for every workspace's unit tests
+  ([its form](../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static)); a
+  service built over a leaf runs real over the leaf's double:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
 - **A module's `infrastructure/` holds what connects to the environment**
   ([decision](../docs/knowledge/decisions.md#a-modules-layers)). An adapter of a port, or a

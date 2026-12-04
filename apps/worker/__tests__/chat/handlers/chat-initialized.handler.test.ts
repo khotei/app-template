@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Effect, Option } from 'effect'
+import { Effect } from 'effect'
 
 import { ChatInitialized, ChatTitle, Message } from '@app-template/application/chat'
 import {
@@ -17,8 +17,7 @@ import { recordLogs } from '@app-template/packages/testing'
 import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
 
 /** A message read that finds `firstMessage`. */
-const selectsFirstMessage = () =>
-  SchemaCodec.encode(Message)(firstMessage).pipe(Effect.map(Option.some))
+const selectsFirstMessage = () => SchemaCodec.encode(Message)(firstMessage).pipe(Effect.asSome)
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 

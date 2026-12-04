@@ -17,9 +17,9 @@ entity or a store's client: [architecture.md](../docs/knowledge/architecture.md)
   workspace nor the unnamed `catalog:`
   ([tooling.md › Add a dependency](../docs/knowledge/tooling.md#add-a-dependency)).
 - **Before naming an Effect or Drizzle API, in a plan as in code, read
-  `.claude/rules/effect.md`.**
+  `.claude/rules/effect/core.md`.**
 - **Composition: a unit keeps its one purpose; new behaviour wraps or composes it.** Before shaping
-  a model, service, util or use case, in a plan as in code, read `.claude/rules/composition.md`.
+  a model, service, util or use case, in a plan as in code, read `.claude/rules/design/composition.md`.
 - Update `docs/knowledge/` and `.claude/` in the commit that changes what they describe.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
   alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
@@ -30,7 +30,7 @@ entity or a store's client: [architecture.md](../docs/knowledge/architecture.md)
 - **`main` changes only through a squash-merged PR.** A change is one branch `<type>/<slug>` cut
   from `main`; commit on that branch, never on `main`
   ([sdd.md › Roadmap and history](../docs/knowledge/sdd.md#roadmap-and-history)).
-- Before opening or pushing to a PR, read `.claude/rules/pull-requests.md`: its title and body.
+- Before opening or pushing to a PR, read `.claude/rules/workflow/pull-requests.md`: its title and body.
 - **The domain glossary is `docs/knowledge/glossary.md`.** Never create `GLOSSARY.md`,
   `CONTEXT.md` or `docs/adr/`, even when a skill asks for them.
 - **The architecture decisions are `docs/knowledge/decisions.md`.** Asked to change a module

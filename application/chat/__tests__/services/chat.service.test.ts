@@ -15,6 +15,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
+import { ChatError } from '#chat/domain/chat-error'
 import { Run } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import {
@@ -30,11 +31,10 @@ const chatServiceOver = ({
   chats = {},
 }: {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
-}) => ChatService.layer.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
+}) => ChatService.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
 
 /** A `selectOne` that returns `found` as its row. */
-const selectsOne = (found: Chat) => () =>
-  SchemaCodec.encode(Chat)(found).pipe(Effect.map(Option.some))
+const selectsOne = (found: Chat) => () => SchemaCodec.encode(Chat)(found).pipe(Effect.asSome)
 
 const trip = ChatTitle.make('Trip')
 
@@ -60,7 +60,7 @@ type ChatCall = (
   service: ChatService['Service'],
   userId: UserId,
   chatId: ChatId,
-) => Effect.Effect<unknown, ChatNotFoundError>
+) => Effect.Effect<unknown, ChatError>
 
 const chatCalls: ReadonlyArray<{ readonly name: string; readonly call: ChatCall }> = [
   { name: 'getOne', call: (service, userId, chatId) => service.getOne({ id: chatId, userId }) },
@@ -253,7 +253,11 @@ describe('ChatService', () => {
 
         const missing = yield* call(service, owner, unknownChatId).pipe(Effect.flip)
 
-        assertSchemaEquals(ChatNotFoundError, missing, new ChatNotFoundError({ id: unknownChatId }))
+        assertSchemaEquals(
+          ChatError,
+          missing,
+          new ChatError({ reason: new ChatNotFoundError({ id: unknownChatId }) }),
+        )
       }).pipe(Effect.provide(chatServiceOver({ chats: { selectOne: () => Effect.succeedNone } }))),
   )
 })
@@ -265,7 +269,7 @@ describe("a Chat's rows, as its service codes them", () => {
 
       // @ts-expect-error a row without createdAt is no Chat's
       const decoded = RowCodec.decodeOne(Chat)(Option.some(drifted))
-      const defect = yield* decoded.pipe(Effect.catchDefect(Effect.succeed))
+      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
     }),

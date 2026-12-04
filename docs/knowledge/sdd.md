@@ -48,7 +48,7 @@ settled steps run unattended only on your word, as a workflow.
 | A piece read at one sitting, committed green | a diff you cannot judge alone | your rule since the design audit's unit commits; DORA 2025 on small batches |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
-| Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `.claude/rules/tooling.md` |
+| Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `.claude/rules/workflow/tooling.md` |
 | Rules pass; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round |
 | Design pass, on request | a shape question raised when you are not deciding shape | 12 of 22 Design findings taken; you write the Shape, so it runs when you ask |
 | One review round; an edge case met by deleting first | review rounds that add guards | the observability branch: about half of ~4,700 lines cut; "a reviewer … will always find something" |
@@ -64,7 +64,7 @@ What the flow replaced, and why:
 A feature runs in three passes, each on your word, so you judge it on code that runs before
 anything is built for a case nobody has hit: **minimal**, the whole feature in its smallest form,
 the least behaviour and never the fewest units
-([composition.md](../../.claude/rules/composition.md)), in vertical slices, played from a script
+([composition.md](../../.claude/rules/design/composition.md)), in vertical slices, played from a script
 you can repeat; **right**, its design adjusted to what the play showed, while little code depends
 on it; **hard**, the items of `Later` you pick.
 `Later` is the one open list, and before the PR each item is done, moved to

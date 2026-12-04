@@ -109,14 +109,14 @@ export class WorktreeService extends Context.Service<
         '--path-format=absolute',
         '--git-dir',
         '--git-common-dir',
-      ).pipe(Effect.map(Str.split('\n')))
+      ).pipe(Effect.map((printed) => Str.split(printed, '\n')))
       const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
       return path.dirname(commonDir)
     })
 
     const list = Effect.fn('WorktreeService.list')(
       () => programs.read('git', ['worktree', 'list', '--porcelain']),
-      Effect.map(WorktreeState.buildLinkedPaths),
+      Effect.map((printed) => WorktreeState.buildLinkedPaths(printed)),
     )
 
     const create = Effect.fn('WorktreeService.create')(function* ({
@@ -151,17 +151,16 @@ export class WorktreeService extends Context.Service<
       const here = path.basename(tree)
       const link = path.join(path.dirname(tree), name)
       if (here !== name)
-        yield* fs
-          .symlink(here, link)
-          .pipe(
-            Effect.catchReason('PlatformError', 'AlreadyExists', () =>
-              fs
-                .lstat(link)
-                .pipe(
-                  Effect.filterOrFail(isLink, () => new WorktreeNameTakenError({ path: link })),
-                ),
+        yield* fs.symlink(here, link).pipe(
+          Effect.catchReason('PlatformError', 'AlreadyExists', () =>
+            fs.lstat(link).pipe(
+              Effect.filterOrFail(
+                (info) => isLink(info),
+                () => new WorktreeNameTakenError({ path: link }),
+              ),
             ),
-          )
+          ),
+        )
 
       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
 
@@ -182,7 +181,7 @@ export class WorktreeService extends Context.Service<
       yield* WorktreePolicy.ensureClean(tree, status)
 
       const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
-        Effect.map(WorktreeState.buildFlociImage),
+        Effect.map((source) => WorktreeState.buildFlociImage(source)),
         Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
       )
       if (Option.isSome(image)) {

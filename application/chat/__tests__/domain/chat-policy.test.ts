@@ -5,6 +5,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ChatBusyError } from '#chat/domain/chat.model'
 import { ChatId } from '#chat/domain/chat.util'
+import { ChatError } from '#chat/domain/chat-error'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 
 const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000002')
@@ -18,15 +19,18 @@ describe('ChatPolicy.ensureNotBusy', () => {
   )
 
   it.effect.each([{ status: 'queued' }, { status: 'generating' }] as const)(
-    'refuses a chat whose newest Run is $status with ChatBusyError, the check passed as a value',
+    'refuses a chat whose newest Run is $status with ChatBusyError',
     ({ status }) =>
       Effect.gen(function* () {
-        const error = yield* Effect.succeed(Option.some({ chatId, status })).pipe(
-          Effect.flatMap(ChatPolicy.ensureNotBusy),
+        const error = yield* ChatPolicy.ensureNotBusy(Option.some({ chatId, status })).pipe(
           Effect.flip,
         )
 
-        assertSchemaEquals(ChatBusyError, error, new ChatBusyError({ id: chatId }))
+        assertSchemaEquals(
+          ChatError,
+          error,
+          new ChatError({ reason: new ChatBusyError({ id: chatId }) }),
+        )
       }),
   )
 })
