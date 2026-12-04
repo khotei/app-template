@@ -158,13 +158,17 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   is not the user's, or none, would answer `200` with an empty list in place of `404
   ChatNotFoundError`.
 - **Cost:** a class, a key, a `Shape` and a layer per use case: its method's type is written in
-  the `Shape` as well as in its body, the endpoint's errors among it, and the process provides
+  the `Shape` as well as in its body, and the process provides
   one more layer for each. One endpoint, the list of a chat's messages, whose handler makes two
   calls, the chat's read and the list. `retry` cannot be called with a `Chat` already read: a
-  caller that holds one passes its key and owner, and the service reads it again.
-- **Guarded by:** `tsc`: a use case's layer the process does not provide, an error the endpoint
-  does not list, a job's failure at `QueueWorker.make`; `.claude/rules/design/handlers.md` and
-  review, a handler composing more than the user's record's read and one call.
+  caller that holds one passes its key and owner, and the service reads it again. Its method fails
+  with its module's one error, so a handler names the reasons its endpoint serves and dies on any
+  other: a reason a flow starts to raise is a `500` until the handler and the endpoint list it,
+  where `tsc` refused an error the endpoint did not list.
+- **Guarded by:** `tsc`: a use case's layer the process does not provide, a module's error a
+  handler leaves unsettled, a job's failure at `QueueWorker.make`;
+  `.claude/rules/design/handlers.md` and review, a handler composing more than the user's record's
+  read and one call, or leaving out a reason its flow raises.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
   inferred, and the process provides the services each one reads.
 - **Revisit when:** every use case's `Shape` and layer repeat what its body says, while no test,
