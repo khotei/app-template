@@ -2061,8 +2061,8 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   design's stale docs, L8.157); P4's note hid that the host's processes now verify the database's
   certificate (intent 1, L8.158). Later: the IAM of the secret's binding (intent 3); a setting
   missing in a worker Lambda (hunt 2, with the hunt's risk of the deployer's value). The unit
-  tests the brief asked for (intent 4, hunt 1) stay the open Later line on `runtime/`'s runner,
-  which the second `[D:ai]` below would close. Rejected: the master user's decode leaking the
+  tests the brief asked for (intent 4, hunt 1) stay the Later line on `runtime/`'s runner,
+  which the second decision below closed (L8.160, L8.161). Rejected: the master user's decode leaking the
   secret into the logs (hunt 3): a probe of `decodeMasterUser`'s schema under `Effect.orDie` with
   a numeric password, a text that is no JSON and a missing key printed `SchemaError: Expected
   string at ["password"]`, `Expected a valid JSON string` and `Missing key at ["password"]`, and
@@ -2070,7 +2070,7 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   renaming `layerPgClientFromBindings` (rules 2): it reads what `bindDatabase` binds and the user
   over the secret's binding, named as `SqsFromBindings` is. Runs: `make check` green after each
   round (unit 325, e2e 86); no `make dev`, as no round changed code.
-- [D:ai] **The e2e builds the database's client from a URL, not from the settings** (intent 2,
+- [D] Owner, 2026-12-04: C (L8.163). **The e2e builds the database's client from a URL, not from the settings** (intent 2,
   `claimed`; `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:47`,
   `runtime/__tests__/testing/e2e/e2e.test-setup.ts:29`): you asked the clients built "the same
   way on the host, in the e2e test layer and in the Lambdas"; `PgClientTest` copies a database per
@@ -2085,7 +2085,7 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   which `Clients from the context` rejects. Option C: keep the e2e on its URL, the decision's Cost
   line naming it; cost, the e2e proves the repositories, not the client's settings.
   Recommendation: C, as `make dev` runs `layerPgClientFromConfig` on every start. Keep C?
-- [D:ai] **The database's settings become a client in two places** (design 2, strong, `claimed`;
+- [D] Owner, 2026-12-04: A (L8.160, L8.161). **The database's settings become a client in two places** (design 2, strong, `claimed`;
   `runtime/clients/database.client.ts:18`, `runtime/resources/database.resource.ts:150`):
   `layerPgClientFromConfig` builds pool options with `ssl: true`; `databaseUrlFromConfig`, in
   `resources/`, builds a URL with `sslmode=verify-full` for Alchemy's `SQL.PostgresLayer`. A
@@ -2097,7 +2097,7 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   still spelled twice (`ssl: true`, `sslmode`). Option B: keep both; cost, two edits per change,
   caught by a deploy alone. Recommendation: A, as it gives `runtime/` the unit tests the brief
   asked for. Do A?
-- [D:ai] **A worker's pool takes the secret's user through the context alone** (design 1, strong,
+- [D] Owner, 2026-12-04: A (L8.162, L8.164). **A worker's pool takes the secret's user through the context alone** (design 1, strong,
   `claimed`; `runtime/functions/worker/worker.init.ts:49`,
   `runtime/resources/database.resource.ts:166`): `PgClientPerInvocation` reads `DATABASE_USER`
   and `DATABASE_PASSWORD` on each invocation's first statement from the `ConfigProvider` that
@@ -2110,7 +2110,7 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   from the settings and that user; cost, a settings read without the user beside
   `databaseConfig`. Option C: keep it; cost, as above. Recommendation: A, as it keeps one
   settings read for every client. Do A?
-- [D:ai] **`awsConfig` (`RESOURCE_STAGE`) has a test as its one reader** (design 3, worth
+- [D] Owner, 2026-12-04: B, no change. **`awsConfig` (`RESOURCE_STAGE`) has a test as its one reader** (design 3, worth
   exploring, `claimed`; `kernel/config/config.ts:33`,
   `kernel/data/__e2e__/file/file.repository.e2e.ts:32,53`): P4 deleted `S3BucketOfStage`, its
   last app caller, and `composition.md` holds that what only tests use is no interface. Option A:
@@ -2119,6 +2119,14 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   layer, not the settings. Option B: keep it for the module that stores files next; cost, a
   setting no process reads. Recommendation: B until that module's design, as I assume its client
   reads the stage again. Keep B?
+- [N:ai] P4's decisions (L8.160-L8.164): `buildDatabaseUrl` is the one place the settings become
+  a URL (`runtime/clients/database.client.ts`); `runtime/` has `@effect/vitest` and unit tests of
+  it and of `decodeMasterUser` (331 unit); `PgClientPerInvocation` is given
+  `DatabaseUserFromSecret` itself, and the worker init's merge is gone. D3's aim, that dropping it
+  fails a check, is not met: a probe removing the `Layer.provide` left `make typecheck` at exit 0,
+  so `decisions.md › Clients from the context` names the gap (L8.164) and a deploy shows it.
+  `make dev`: `/health` 200, chat 201, message 202, worker's reply a `TransportError` behind the
+  proxy. Review: intent's lab lines settled here; hunt's gap recorded (L8.164); no other finding.
 
 ### Pieces
 
@@ -3138,9 +3146,10 @@ Settled by the owner on 2026-11-29, during L1:
   Aurora with the certificate verified against `/var/runtime/ca-cert.pem` (L8.154) —
   `runtime/resources/database.resource.ts` (`layerPgClientFromBindings`) — open
 - The first deploy shows whether a worker's per-invocation pool reads `DATABASE_USER` and
-  `DATABASE_PASSWORD` at its first statement from the context the handler is given
-  (`Effect.provideContext` of the built `WorkerLive`); if not, each invocation fails with a
-  `ConfigError` naming `DATABASE_USER` (L8.154) — `runtime/functions/worker/worker.init.ts` — open
+  `DATABASE_PASSWORD` at its first statement from the `ConfigProvider` its layer was built with
+  (`DatabaseUserFromSecret`, provided to `PgClientPerInvocation`); if not, each invocation fails
+  with a `SqlError` over a `ConfigError` naming `DATABASE_USER` (L8.154, L8.162) —
+  `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — open
 - A worker's pool waits 5 s to connect (`@effect/sql-pg`'s default, `internal/config.ts:103`),
   the api's 45 s, so a worker's first statement after Aurora paused may fail where the api's
   waits; as before L8.154, whose `PostgresLayer` set no timeout either —
@@ -3157,7 +3166,7 @@ Settled by the owner on 2026-11-29, during L1:
   (L8.155) — `docs/knowledge/architecture.md` (Add a store's client) — open
 - `runtime/` has no unit test runner (`@effect/vitest`), so its seams (the secret's decode into the
   settings, the api's pool options) have no unit test; adding it is a dependency and a
-  `node_modules` change (L8.154) — `runtime/package.json` — open
+  `node_modules` change (L8.154) — `runtime/package.json` — done: L8.160, L8.161
 - The first deploy shows whether the `AWS.SecretsManager.GetSecretValue(secret)` binding in
   `DatabaseUserFromSecret` grants `secretsmanager:GetSecretValue` on the cluster's secret to the
   api and each worker, as `bindDatabase`'s `.bind` names no policy (`SecretsManager/BindingHttp.ts`
