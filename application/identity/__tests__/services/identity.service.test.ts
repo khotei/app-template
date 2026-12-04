@@ -112,6 +112,7 @@ describe('IdentityService', () => {
         error,
         new IdentityError({ reason: new IdentityUnknownError() }),
       )
+      assert.strictEqual(error.message, 'IdentityUnknownError: ')
     }).pipe(Effect.provide(layerIdentityTest({ selectOne: () => Effect.succeed(Option.none()) }))),
   )
 })
