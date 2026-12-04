@@ -12,7 +12,8 @@ paths:
   it at most the read of the record it acts in for the user (`<Model>Service.getOne` with the
   owner); an api one returns the model (`Effect.map((order) => buildApiOrder(order))` where the wire
   adds a field) and fails with the domain's errors as they are. It composes nothing else, holds no rule
-  and imports no repository or data layer, which only the process's `layer.ts` provides.
+  and imports no repository or data layer, which a service's `layer` provides
+  ([effect/layers.md](../effect/layers.md)).
 - **Purpose:** a handler adds only its transport: a status, a cookie, the shape on the wire.
 
 ### message-handled-once
