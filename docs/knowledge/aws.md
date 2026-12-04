@@ -167,6 +167,7 @@ store is given `stateEncryption`, which is off by default
 | Docker is not running | `make dev` fails starting floci; start Docker and run it again |
 | `make dev` fails `Busy` on a port | another process listens on one of the tree's ports: a `make dev` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
+| the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage made before its master user was fixed, or one whose `localMasterUser` changed since; `make reset`, then `make dev`, at the cost of the tree's dev data |
 | you want a clean slate | `make reset`, then `make dev`: a new database, queues and bucket |
 
 ## The inventory
