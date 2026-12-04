@@ -280,9 +280,9 @@ savepoint of the outer one: it rolls back alone on its own failure and commits w
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
 inside a longer flow: `IdentityService`'s
 new user and its credential, `AskChatService.ask`'s the user's message and its queued Run,
-`ReplyChatService.reply`'s answer the chat's history, the assistant's call and the reply with the
-Run's `done`, so that transaction,
-and the pooled connection it holds, stays open for the language model's call. Every
+`ReplyChatService.reply`'s the cut of the chat's context and the reply with the Run's `done`,
+written once the language model's calls end, so no transaction or pooled connection waits on
+them. Every
 repository call inside joins the transaction through the connection `@effect/sql` keeps in the
 fiber's context, so no repository takes a transaction parameter. The guards above decide every
 race inside Postgres, with no lock in the process, and two api processes behave as two fibers. S3
