@@ -11,14 +11,16 @@ The services they build: [services.md](services.md).
 
 ### layer-provides-its-dependencies
 - **Subject:** a service's layers.
-- **Requirement:** statics on the class. `static readonly layer` provides every dependency the
-  service yields, each by its own `layer`: the services it is composed over, its repositories,
-  the transaction, a port's implementation, a platform service. `static readonly layerNoDeps` is
-  the same build with every dependency open, which a test, or a process that gives a wrap, a
-  double or another implementation of one, provides instead. A service that yields nothing has
-  `layer = Layer.effect(this, this.make)` alone, never a `layerNoDeps` equal to it.
-- **Applicability:** a client the top level builds from the settings stays open through every
-  `layer` over it; a process's entry or a Lambda's init provides it
+- **Requirement:** statics on the class. `static readonly layer` provides the services the
+  service is composed over, its repositories and the transaction, each by its own `layer`.
+  `static readonly layerNoDeps` is the same build with every dependency open, which a test, or a
+  process that gives a wrap, a double or another implementation of one, provides instead. A
+  service that yields nothing has `layer = Layer.effect(this, this.make)` alone, never a
+  `layerNoDeps` equal to it.
+- **Applicability:** a port's implementation, a platform service and a client stay open through
+  every `layer` over them: the first two sit past the import guard of a module's `services/`
+  ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
+  and a client is built from the settings by a process's entry or a Lambda's init
   ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)).
 - **Purpose:** the wiring sits with the service, so no root repeats the services' graph: the
   Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in
@@ -35,8 +37,7 @@ static readonly layer = this.layerNoDeps.pipe(
 
 ### root-provides-what-it-reads
 - **Subject:** what a root provides.
-- **Requirement:** only what its handlers and flows read, and the clients their layers leave
-  open.
+- **Requirement:** only what its handlers and flows read, and what their layers leave open.
 - **Purpose:** the same layer value, given twice, builds once, so a root need not provide what a
   service's `layer` already carries.
 
