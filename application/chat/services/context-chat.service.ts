@@ -2,8 +2,9 @@ import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect
 
 import { chatContextConfig } from '@app-template/kernel/config'
 
-import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { Chat, ChatContext } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
+import type { ChatError } from '#chat/domain/chat-error'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
@@ -26,7 +27,7 @@ export class ContextChatService extends Context.Service<
      */
     readonly getMessages: (
       where: ContextChatWhere,
-    ) => Effect.Effect<ReadonlyArray<Message | ContextMessage>, ChatNotFoundError>
+    ) => Effect.Effect<ReadonlyArray<Message | ContextMessage>, ChatError>
     /**
      * The cut of the context of the chat `where` names, whatever its size, for its caller to
      * store: the summary of the messages its split drops, of those that remain when it drops
@@ -35,7 +36,7 @@ export class ContextChatService extends Context.Service<
      */
     readonly summarise: (
       where: ContextChatWhere,
-    ) => Effect.Effect<Option.Option<ChatContext>, ChatNotFoundError | ChatAssistantError>
+    ) => Effect.Effect<Option.Option<ChatContext>, ChatError | ChatAssistantError>
   }
 >()('@app-template/application/chat/services/ContextChatService', {
   make: Effect.gen(function* () {

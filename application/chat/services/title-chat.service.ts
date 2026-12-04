@@ -1,7 +1,6 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
-import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { MessageNotFoundError } from '#chat/domain/message.model'
+import type { ChatError } from '#chat/domain/chat-error'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService, type MessageWhere } from '#chat/services/message.service'
@@ -19,9 +18,7 @@ export class TitleChatService extends Context.Service<
      * `MessageNotFoundError`, and a chat found titled or gone when `ChatService.update` reads it
      * `ChatNotFoundError`.
      */
-    readonly title: (
-      where: MessageWhere,
-    ) => Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | ChatAssistantError>
+    readonly title: (where: MessageWhere) => Effect.Effect<void, ChatError | ChatAssistantError>
   }
 >()('@app-template/application/chat/services/TitleChatService', {
   make: Effect.gen(function* () {

@@ -5,12 +5,8 @@ import { Transaction } from '@app-template/packages/db'
 
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
-import {
-  activeRunStatuses,
-  type Run,
-  type RunNotFoundError,
-  type RunStartedError,
-} from '#chat/domain/run.model'
+import type { ChatError } from '#chat/domain/chat-error'
+import { activeRunStatuses, type Run } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
@@ -39,9 +35,7 @@ export class ReplyChatService extends Context.Service<
      * interrupt and `RunStartedError`, for a Run some worker started, included. A message with no
      * active Run in that chat of that user fails `RunNotFoundError`, unwritten.
      */
-    readonly reply: (
-      where: ReplyChatWhere,
-    ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
+    readonly reply: (where: ReplyChatWhere) => Effect.Effect<void, ChatError | ChatAssistantError>
   }
 >()('@app-template/application/chat/services/ReplyChatService', {
   make: Effect.gen(function* () {
@@ -122,7 +116,7 @@ export class ReplyChatService extends Context.Service<
         )
       },
       // A Run's chat is there while the Run is, so a chat not found is a defect.
-      Effect.catchTag('ChatNotFoundError', (error) => Effect.die(error)),
+      Effect.catchReason('ChatError', 'ChatNotFoundError', (reason) => Effect.die(reason)),
       Effect.uninterruptible,
     )
 

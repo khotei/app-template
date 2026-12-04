@@ -15,6 +15,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
+import { ChatError } from '#chat/domain/chat-error'
 import { Run } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import {
@@ -59,7 +60,7 @@ type ChatCall = (
   service: ChatService['Service'],
   userId: UserId,
   chatId: ChatId,
-) => Effect.Effect<unknown, ChatNotFoundError>
+) => Effect.Effect<unknown, ChatError>
 
 const chatCalls: ReadonlyArray<{ readonly name: string; readonly call: ChatCall }> = [
   { name: 'getOne', call: (service, userId, chatId) => service.getOne({ id: chatId, userId }) },
@@ -252,7 +253,11 @@ describe('ChatService', () => {
 
         const missing = yield* call(service, owner, unknownChatId).pipe(Effect.flip)
 
-        assertSchemaEquals(ChatNotFoundError, missing, new ChatNotFoundError({ id: unknownChatId }))
+        assertSchemaEquals(
+          ChatError,
+          missing,
+          new ChatError({ reason: new ChatNotFoundError({ id: unknownChatId }) }),
+        )
       }).pipe(Effect.provide(chatServiceOver({ chats: { selectOne: () => Effect.succeedNone } }))),
   )
 })

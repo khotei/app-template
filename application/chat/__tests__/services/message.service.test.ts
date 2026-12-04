@@ -6,6 +6,7 @@ import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { ChatError } from '#chat/domain/chat-error'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageService } from '#chat/services/message.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
@@ -45,7 +46,11 @@ describe('MessageService', () => {
 
       const error = yield* service.getOne(where).pipe(Effect.flip)
 
-      assertSchemaEquals(MessageNotFoundError, error, new MessageNotFoundError({ id: where.id }))
+      assertSchemaEquals(
+        ChatError,
+        error,
+        new ChatError({ reason: new MessageNotFoundError({ id: where.id }) }),
+      )
     }).pipe(Effect.provide(layerChatTest({ messages: { selectOne: () => Effect.succeedNone } }))),
   )
 

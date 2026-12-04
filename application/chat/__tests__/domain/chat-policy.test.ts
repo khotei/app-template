@@ -5,6 +5,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ChatBusyError } from '#chat/domain/chat.model'
 import { ChatId } from '#chat/domain/chat.util'
+import { ChatError } from '#chat/domain/chat-error'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 
 const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000002')
@@ -26,7 +27,11 @@ describe('ChatPolicy.ensureNotBusy', () => {
           Effect.flip,
         )
 
-        assertSchemaEquals(ChatBusyError, error, new ChatBusyError({ id: chatId }))
+        assertSchemaEquals(
+          ChatError,
+          error,
+          new ChatError({ reason: new ChatBusyError({ id: chatId }) }),
+        )
       }),
   )
 })

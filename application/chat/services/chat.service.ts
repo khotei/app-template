@@ -6,6 +6,7 @@ import { ChatRepository, Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import { ChatError } from '#chat/domain/chat-error'
 
 /**
  * A chat by id, narrowed by its owner or by the title it must still hold, none for untitled. A
@@ -24,7 +25,7 @@ export class ChatService extends Context.Service<
     /** The chat of the user `where` names; another's is not found. */
     readonly getOne: (
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
-    ) => Effect.Effect<Chat, ChatNotFoundError>
+    ) => Effect.Effect<Chat, ChatError>
     /**
      * Sets `fields` alone, a user's rename the title, a cut the context, on the chat `where`
      * finds and moves its `updatedAt`.
@@ -32,11 +33,11 @@ export class ChatService extends Context.Service<
     readonly update: (
       fields: Partial<Pick<Chat, 'title' | 'context'>>,
       where: ChatWhere,
-    ) => Effect.Effect<Chat, ChatNotFoundError>
+    ) => Effect.Effect<Chat, ChatError>
     /** Removes the chat of the user `where` names, with its messages and Runs; another's is not found. */
     readonly delete: (
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
-    ) => Effect.Effect<void, ChatNotFoundError>
+    ) => Effect.Effect<void, ChatError>
   }
 >()('@app-template/application/chat/services/ChatService', {
   make: Effect.gen(function* () {
@@ -59,7 +60,10 @@ export class ChatService extends Context.Service<
       Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
       (found, where) =>
         Effect.flatMap(found, (chat) =>
-          Effect.fromOption(chat, () => new ChatNotFoundError({ id: where.id })),
+          Effect.fromOption(
+            chat,
+            () => new ChatError({ reason: new ChatNotFoundError({ id: where.id }) }),
+          ),
         ),
     )
 

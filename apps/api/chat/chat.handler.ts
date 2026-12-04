@@ -3,6 +3,7 @@ import { HttpApiBuilder } from 'effect/http-api'
 
 import {
   AskChatService,
+  type ChatError,
   ChatService,
   MessageService,
   RunService,
@@ -11,6 +12,19 @@ import { Api, Identity } from '@app-template/application/http-api'
 import { AskChatUseCase } from '@app-template/application/use-cases'
 
 import { buildApiChat } from '#api/chat/chat.mapper'
+
+/**
+ * Fails with the chat not found, the reason every endpoint in a chat lists; these endpoints' flows
+ * raise no other reason of the module's error.
+ */
+const failChatNotFound = <A, E, R>(self: Effect.Effect<A, E | ChatError, R>) =>
+  Effect.catchReason(
+    self,
+    'ChatError',
+    'ChatNotFoundError',
+    (reason) => Effect.fail(reason),
+    (reason) => Effect.die(reason),
+  )
 
 export const ChatHandler = HttpApiBuilder.group(
   Api,
@@ -42,6 +56,7 @@ export const ChatHandler = HttpApiBuilder.group(
           const identity = yield* Identity
           return yield* chatService.getOne({ id: params.chatId, userId: identity.userId })
         },
+        failChatNotFound,
         Effect.map((chat) => buildApiChat(chat)),
       ),
       rename: Effect.fn('ChatHandler.rename')(
@@ -52,41 +67,78 @@ export const ChatHandler = HttpApiBuilder.group(
             { id: params.chatId, userId: identity.userId },
           )
         },
+        failChatNotFound,
         Effect.map((chat) => buildApiChat(chat)),
       ),
       delete: Effect.fn('ChatHandler.delete')(function* ({ params }) {
         const identity = yield* Identity
         yield* chatService.delete({ id: params.chatId, userId: identity.userId })
-      }),
+      }, failChatNotFound),
       listMessages: Effect.fn('ChatHandler.listMessages')(function* ({ params }) {
         const identity = yield* Identity
         yield* chatService.getOne({ id: params.chatId, userId: identity.userId })
         return yield* messageService.getMany({ chatId: params.chatId })
-      }),
-      ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
-        const identity = yield* Identity
-        return yield* askUseCase.ask({ id: params.chatId, userId: identity.userId }, payload.text)
-      }),
-      retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* askService.retry({ id: params.chatId, userId: identity.userId })
-      }),
-      getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* messageService.getOne({
-          id: params.messageId,
-          chatId: params.chatId,
-          userId: identity.userId,
-        })
-      }),
-      getRun: Effect.fn('ChatHandler.getRun')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* runService.getOne({
-          id: params.runId,
-          chatId: params.chatId,
-          userId: identity.userId,
-        })
-      }),
+      }, failChatNotFound),
+      ask: Effect.fn('ChatHandler.ask')(
+        function* ({ params, payload }) {
+          const identity = yield* Identity
+          return yield* askUseCase.ask({ id: params.chatId, userId: identity.userId }, payload.text)
+        },
+        Effect.catchReasons(
+          'ChatError',
+          {
+            ChatNotFoundError: (reason) => Effect.fail(reason),
+            ChatBusyError: (reason) => Effect.fail(reason),
+          },
+          (reason) => Effect.die(reason),
+        ),
+      ),
+      retryRun: Effect.fn('ChatHandler.retryRun')(
+        function* ({ params }) {
+          const identity = yield* Identity
+          return yield* askService.retry({ id: params.chatId, userId: identity.userId })
+        },
+        Effect.catchReasons(
+          'ChatError',
+          {
+            ChatNotFoundError: (reason) => Effect.fail(reason),
+            RunNotRetryableError: (reason) => Effect.fail(reason),
+          },
+          (reason) => Effect.die(reason),
+        ),
+      ),
+      getMessage: Effect.fn('ChatHandler.getMessage')(
+        function* ({ params }) {
+          const identity = yield* Identity
+          return yield* messageService.getOne({
+            id: params.messageId,
+            chatId: params.chatId,
+            userId: identity.userId,
+          })
+        },
+        Effect.catchReason(
+          'ChatError',
+          'MessageNotFoundError',
+          (reason) => Effect.fail(reason),
+          (reason) => Effect.die(reason),
+        ),
+      ),
+      getRun: Effect.fn('ChatHandler.getRun')(
+        function* ({ params }) {
+          const identity = yield* Identity
+          return yield* runService.getOne({
+            id: params.runId,
+            chatId: params.chatId,
+            userId: identity.userId,
+          })
+        },
+        Effect.catchReason(
+          'ChatError',
+          'RunNotFoundError',
+          (reason) => Effect.fail(reason),
+          (reason) => Effect.die(reason),
+        ),
+      ),
     })
   }),
 )

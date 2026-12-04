@@ -29,6 +29,7 @@ import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
+import { ChatError } from '#chat/domain/chat-error'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunNotFoundError, RunStatus } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
@@ -363,7 +364,7 @@ describe('ReplyChatService', () => {
       return Effect.gen(function* () {
         const error = yield* reply.pipe(Effect.flip)
 
-        assert.strictEqual(error._tag, 'RunStartedError')
+        assert.nestedPropertyVal(error, 'reason._tag', 'RunStartedError')
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
         assert.include(
           lastWrite(writes).cause,
@@ -738,7 +739,7 @@ describe('ReplyChatService', () => {
         yield* held.release
         const againExit = yield* Fiber.join(again)
 
-        assert.strictEqual(own._tag, 'RunStartedError')
+        assert.nestedPropertyVal(own, 'reason._tag', 'RunStartedError')
         assert.isTrue(Exit.hasDies(againExit))
         assert.deepStrictEqual(
           Arr.map(writes.runs, ([set, where]) => [where.id, `${where.status} → ${set.status}`]),
@@ -795,9 +796,11 @@ describe('ReplyChatService', () => {
         const error = yield* reply.pipe(Effect.flip)
 
         assertSchemaEquals(
-          RunNotFoundError,
+          ChatError,
           error,
-          new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          new ChatError({
+            reason: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          }),
         )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
@@ -820,9 +823,11 @@ describe('ReplyChatService', () => {
         const error = yield* replies.reply(event).pipe(Effect.flip)
 
         assertSchemaEquals(
-          RunNotFoundError,
+          ChatError,
           error,
-          new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          new ChatError({
+            reason: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          }),
         )
         assert.deepStrictEqual(writes, noWrites())
         assertEquals(yield* assistant.contexts, [])

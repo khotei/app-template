@@ -3,10 +3,9 @@ import { Context, Effect, Layer, Struct } from 'effect'
 import {
   AskChatService,
   type AskChatWhere,
-  type ChatBusyError,
+  type ChatError,
   ChatInitialized,
   ChatInitializedQueue,
-  type ChatNotFoundError,
   ChatService,
   ChatState,
   type Message,
@@ -20,10 +19,7 @@ export class AskChatUseCase extends Context.Service<
      * Asks the user's chat `where` names for a reply to `text`, then sends a new chat's
      * initialization; returns the message with its Run. Another user's chat is not found.
      */
-    readonly ask: (
-      where: AskChatWhere,
-      text: string,
-    ) => Effect.Effect<Message, ChatNotFoundError | ChatBusyError>
+    readonly ask: (where: AskChatWhere, text: string) => Effect.Effect<Message, ChatError>
   }
 >()('@app-template/application/use-cases/chat/AskChatUseCase', {
   make: Effect.gen(function* () {

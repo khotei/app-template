@@ -4,6 +4,7 @@ import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
 
 import {
   Chat,
+  ChatError,
   ChatInitialized,
   ChatNotFoundError,
   type Message,
@@ -126,7 +127,11 @@ describe('AskChatUseCase', () => {
 
         const error = yield* useCase.ask(answeredChat, 'Hi').pipe(Effect.flip)
 
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+        assertSchemaEquals(
+          ChatError,
+          error,
+          new ChatError({ reason: new ChatNotFoundError({ id: chat.id }) }),
+        )
         assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }])
         assertEquals(yield* events.sent, [])
       }).pipe(
