@@ -83,11 +83,12 @@ one more user turn, `@effect/ai-anthropic` folded the request into a last user m
 model took it for the user's words.
 
 Only then the answer is stored and the Run ends `done`, so a Run is done only with its chat's
-context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. One
-transaction holds the answer, the cut and the store, so the cut context and the reply are written
-together or not at all. The summary and the start are one write, so two replies of one chat that
-cut at once each store a whole pair. A cut context always holds a summary: one that fails fails
-the Run as a failed answer does, no reply stored and the context left as it was.
+context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. The
+assistant's calls, the reply's and the summary's, run before any transaction opens; then one short
+transaction writes the cut and the reply, so they are written together or not at all. The summary
+and the start are one write, so two replies of one chat that cut at once each store a whole pair.
+A cut context always holds a summary: one that fails fails the Run as a failed answer does, no
+reply stored and the context left as it was.
 
 The e2e journey runs no language model: its stand gives the worker a scripted `ChatAssistant`
 ([tooling.md › Tests](tooling.md#tests)), so only the assistant's suite

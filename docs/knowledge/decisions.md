@@ -1599,9 +1599,10 @@ api:    askChat ──────new chat──────────▶ Chat
 
 `ReplyChatService.reply` does the reply's work, given the user's message, its chat and its user the
 event names: its start moves that message's active Run to `generating` if unstarted, in one
-uninterruptible step, then the chat's context, the assistant's reply, the cut of a context over its
-limit, and the assistant's message with the Run's `done` in one transaction that stays open across
-the assistant's calls; one tail fails the Run the start wrote on whatever ends the answer. A Run
+uninterruptible step, then the chat's context, the assistant's reply and the summary of a context
+over its limit, with no transaction open, and then one short transaction writing the cut, the
+assistant's message and the Run's `done`; one tail fails the Run the start wrote on whatever ends
+the answer. A Run
 some worker started fails `RunStartedError`, whose text says its worker stopped, and the start fails
 it with it; a message with no active Run fails `RunNotFoundError`, unwritten.
 `TitleChatService.title` does the title's work, given the ids of the first message `ChatInitialized`
@@ -1638,8 +1639,10 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   settlement and the Run's create, so one unit holds them. The repeated verb shows the tier in every
   call (`asks.ask`, `replies.reply`) with no word, suffix or folder of its own.
 - **Sources:** the owner's call in the design audit, the reply in its job's service; the owner's
-  split at the queue (2026-11-21); the owner's call that the reply's answer, the model's call
-  included, runs whole in one transaction; the owner's call that a service takes what its process
+  split at the queue (2026-11-21); the owner's call that the reply's model calls run outside any
+  transaction and its writes in one short one ("Fix transaction. so it will not block database",
+  2026-12-04), which reverses the earlier call that the answer, the model's call included, runs
+  whole in one transaction; the owner's call that a service takes what its process
   provides in its `make`, so its methods require nothing; the owner's names, `AskChatService { ask,
   retry }`, `ReplyChatService { reply }` and `TitleChatService { title }` (2026-11-21), on the
   design audit's research into naming this tier (Graça's application service under a command
@@ -1667,9 +1670,10 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   process's dependency, against Effect's guidance that a service's operations require nothing. For
   the sender, a provider exported by the queue file, an effect returning a function, harder to read
   than the task; or the sends' context read by their type (`Effect.context`), which keeps that type.
-  A `storeReply` beside the answer holding the reply and the Run's `done` alone, the model's call
-  outside the transaction: it frees the connection during the call, but splits the answer into a
-  second function the owner did not want.
+  One transaction across the model's calls, the reply's and the summary's: each reply in flight held
+  a pooled Postgres connection and an open transaction for minutes at worst, so concurrent replies
+  could drain `PgPool`'s 10 connections (`repos/effect/packages/sql/pg/src/PgPool.ts:234`), and
+  RDS Proxy could not share a connection pinned by a transaction.
 - **Cost:** three services and three Biome overrides, each of one process. `ReplyChatService` comes
   near a use case in reach (a transaction, an assistant, other models' services): its own Biome
   override admits it by its path (`reply-chat.service.ts`), and review keeps it to the reply's job;
@@ -1680,11 +1684,11 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   argument, never per call. A service's transaction nests in a caller's as a savepoint
   ([One way to open a transaction](#one-way-to-open-a-transaction)), but the jobs a service sends
   after its own commit, as `AskChatService` does, go out before the caller's transaction commits
-  ([roadmap.md › Later](roadmap.md#later)). The reply's transaction stays open for the model's calls,
-  the reply's and a summary's when the context is cut, so each reply in flight holds one pooled
-  Postgres connection for their length: `PgPool`
-  opens at most 10 unless told otherwise (`repos/effect/packages/sql/pg/src/PgPool.ts:234`), and the
-  kernel's client passes only its url.
+  ([roadmap.md › Later](roadmap.md#later)). The model's calls come before the reply's transaction,
+  so a Run another worker settled meanwhile is found only at the `done` write: the reply and the
+  summary, already paid for, are thrown away as the transaction takes their writes back. The cut is
+  summarised from the chat as it stood before the transaction, which holds as the chat stays busy
+  through the reply, so no message of its user arrives.
 - **Guarded by:** the unit tests of `ReplyChatService`, of `TitleChatService` and of each job's
   end and its logs in its worker handler; the reply and the title service's Biome overrides, each
   adding to the services' the chat's assistant's `.llm` file alone; the ask service's, which adds
@@ -1693,7 +1697,8 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   Run outside the service that holds the rule, and the title's reads and write go back into
   theirs.
 - **Revisit when:** a job of the chat is handled in the api, or one the worker sends, so a side would
-  need the other process's requirement; or the pool runs short under concurrent replies.
+  need the other process's requirement; or the logs show replies thrown away for a Run settled
+  meanwhile.
 
 ### A Run's job on interrupt and on two deliveries
 

@@ -425,24 +425,27 @@ describe('ReplyChatService', () => {
   )
 
   it.effect(
-    "reply opens one transaction before its context is cut and closes it with the cut, the reply and its Run's end written",
+    "reply opens one transaction once the assistant has answered and summarised, and closes it with the cut, the reply and its Run's end written",
     () => {
       const assistant = recordChatAssistant({
         reply: Effect.succeed(sure),
         summary: Effect.succeed('A summary.'),
       })
       const writes = noWrites()
-      const written: Array<ReadonlyArray<number>> = []
-      const count = Effect.sync(() => {
-        written.push([writes.chats.length, writes.messages.length])
+      // At the transaction's open and close: the assistant's answers, then the chat and message writes.
+      const counted: Array<ReadonlyArray<number>> = []
+      const count = Effect.gen(function* () {
+        const answers = (yield* assistant.contexts).length
+        const summaries = (yield* assistant.summarised).length
+        counted.push([answers, summaries, writes.chats.length, writes.messages.length])
       })
       return Effect.gen(function* () {
         const replies = yield* ReplyChatService
         yield* replies.reply(eventOf(queuedRun))
 
-        assert.deepStrictEqual(written, [
-          [0, 0],
-          [1, 1],
+        assert.deepStrictEqual(counted, [
+          [1, 1, 0, 0],
+          [1, 1, 1, 1],
         ])
         assert.deepStrictEqual(moves(writes), ['queued → generating', 'generating → done'])
       }).pipe(
@@ -450,6 +453,49 @@ describe('ReplyChatService', () => {
           layerChatTest(
             replyingTo(writes, {
               runs: storeRuns(writes, queuedRun),
+              history: [
+                userMessageAt(1, 'x'.repeat(300)),
+                answeredBy(assistantMessageAt(2, 'x'.repeat(100))),
+                userMessageAt(3, 'x'.repeat(100)),
+              ],
+            }),
+            {
+              assistant: assistant.layer,
+              chatContextTokensLimit: 150,
+              transaction: layerTransactionAround(count),
+            },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'reply whose Run was settled while the assistant summarised dies in the transaction that holds the cut and the reply, failing no Run',
+    () => {
+      const writes = noWrites()
+      const runs = storeRuns(writes, queuedRun)
+      const assistant = recordChatAssistant({
+        reply: Effect.succeed(sure),
+        summary: runs.settle(doneElsewhere).pipe(Effect.as('A summary.')),
+      })
+      // At the transaction's open, and at its close once its writes all succeed.
+      const counted: Array<ReadonlyArray<number>> = []
+      const count = Effect.sync(() => {
+        counted.push([writes.chats.length, writes.messages.length])
+      })
+      return Effect.gen(function* () {
+        const exit = yield* reply.pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(counted, [[0, 0]])
+        assert.deepStrictEqual([writes.chats.length, writes.messages.length], [1, 1])
+        assert.deepStrictEqual(moves(writes), ['queued → generating'])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            replyingTo(writes, {
+              runs,
               history: [
                 userMessageAt(1, 'x'.repeat(300)),
                 answeredBy(assistantMessageAt(2, 'x'.repeat(100))),

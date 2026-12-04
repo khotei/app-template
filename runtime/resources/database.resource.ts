@@ -51,7 +51,7 @@ export const databaseProps = Effect.gen(function* () {
     databaseName,
     engineVersion: '18',
     parameterGroup: { family: 'aurora-postgresql18' },
-    // A reply's transaction lives minutes, past what the Data API holds open.
+    // The app connects over Postgres's protocol through its pool, never the Data API.
     dataApi: false,
     instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
     cluster: { serverlessV2ScalingConfiguration: capacityByMode[mode] },

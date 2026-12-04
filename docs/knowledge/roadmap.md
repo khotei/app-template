@@ -925,7 +925,7 @@ moves it into its own `Later` and deletes it here.
   chat's message for a context that can grow no more.
 - (2026-11-26) A reply and its summary that together outlast the worker's 600 s
   (`kernel/aws/resources/resources.ts`) are killed, no reply stored, and the redelivery fails
-  the Run; the reply's transaction holds a pooled connection for both calls. Reachable only with
+  the Run. Reachable only with
   a limit near the model's window. Way out: the summary in a job of its own, with the cut applied
   before the chat's next reply.
 - (2026-11-26) With Anthropic's `fallbacks` on, a response holds two `response-metadata` parts

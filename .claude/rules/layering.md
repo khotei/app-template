@@ -44,8 +44,8 @@ Words: [glossary.md › Architecture language](../../docs/knowledge/glossary.md#
 
 - All checks precede every write; a step's own guard may repeat a check its flow made.
 - The writes commit in one transaction, `Transaction`'s `run` piped on them or their function's last
-  argument, spanning a language-model call only to store its answer, never a send. An object store
-  joins none: keep the bytes before the row that binds them, delete them once the rows are gone.
+  argument, never spanning a send or a language-model call, whose answer is stored after it. An object
+  store joins none: keep the bytes before the row that binds them, delete them once rows are gone.
 - Send a job or an event after the commit of the writes it reads, so a delivery finds its record,
   through its `<Name>Queue`'s `send`, which logs a refusal and fails with it; a caller that
   settles no record on it ignores it ([decision](../../docs/knowledge/decisions.md#jobs-as-queue-messages)).

@@ -1,8 +1,9 @@
-import { type Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
 import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
 
+import type { ChatContext } from '#chat/domain/chat.model'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import {
@@ -15,7 +16,7 @@ import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { type AssistantReply, ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
-import { ContextChatService } from '#chat/services/context-chat.service'
+import { ContextChatService, type ContextChatWhere } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
 
@@ -70,50 +71,67 @@ export class ReplyChatService extends Context.Service<
       return yield* runs.update(queued, yield* RunMove.start(queued))
     })
 
-    const answer = Effect.fnUntraced(function* (started: Run) {
-      const context = yield* contexts.getMessages(Struct.pick(started, ['chatId', 'userId']))
+    // Over the limit, the cut of the chat's context the reply passes; none under it.
+    const summariseOverLimit = Effect.fnUntraced(function* (
+      where: ContextChatWhere,
+      { usage }: AssistantReply,
+    ) {
+      const tokensSize = ChatContextTokenizer.usageTokensSize(usage)
+      if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit)) return Option.none()
 
-      return yield* assistant.reply(context)
+      return yield* contexts.summarise(where)
     })
 
-    // Before the reply is stored: a Run is done only with its chat's context cut.
-    const compactOverLimit = (started: Run) =>
-      Effect.fnUntraced(function* ({ usage }: AssistantReply) {
-        const tokensSize = ChatContextTokenizer.usageTokensSize(usage)
-        if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit)) return
+    // The model's calls, writing nothing, so no transaction is open while they run: the reply,
+    // then the cut of its chat's context, as a Run is done only with its context cut.
+    // Interruptible, so the worker can still stop during them.
+    const answer = Effect.fnUntraced(function* (started: Run) {
+      const where = Struct.pick(started, ['chatId', 'userId'])
+      const context = yield* contexts.getMessages(where)
+      const answered = yield* assistant.reply(context)
+      const cut = yield* summariseOverLimit(where, answered)
 
-        const cut = yield* contexts.summarise(Struct.pick(started, ['chatId', 'userId']))
-        if (Option.isNone(cut)) return
+      return { answered, cut }
+    }, Effect.interruptible)
 
-        yield* chats.update({ context: cut }, { id: started.chatId, userId: started.userId })
-      })
-
-    // The reply first, as the Run names it; a Run another worker settled meanwhile dies on its
-    // update, and the transaction takes the reply and the cut back.
+    // One short transaction once the model has answered: the cut context and the reply are
+    // written together or not at all, the reply first, as the Run names it; a Run another worker
+    // settled meanwhile dies on its update, and the transaction takes the cut and the reply back.
     const complete = (started: Run) =>
-      Effect.fnUntraced(function* ({ text, usage }: AssistantReply) {
+      Effect.fnUntraced(function* ({
+        answered: { text, usage },
+        cut,
+      }: {
+        readonly answered: AssistantReply
+        readonly cut: Option.Option<ChatContext>
+      }) {
+        yield* pipe(
+          cut,
+          Option.map((context) =>
+            chats.update(
+              { context: Option.some(context) },
+              { id: started.chatId, userId: started.userId },
+            ),
+          ),
+          Effect.transposeOption,
+        )
         const message = yield* messages.create({
           ...Struct.pick(started, ['chatId', 'userId']),
           text,
           author: 'assistant',
         })
         yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
-      })
+      }, transaction.run)
 
-    // One transaction, open across the model's calls, holds the answer, its cut and its store: the
-    // cut context and the reply are written together or not at all.
-    // Uninterruptible but for the answer, its cut and its store: an interrupt that lands while the
-    // Run starts waits for them, so the Run it started is always there to fail and never stays
-    // `generating`; they are interruptible, so the worker can still stop during the model's calls.
+    // Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
+    // for it, so the Run it started is always there to fail and never stays `generating`, and one
+    // that lands while the Run's end is written waits for the commit.
     const reply = Effect.fn('ReplyChatService.reply')(
       function* (where: ReplyChatWhere) {
         const started = yield* start(where)
 
         yield* answer(started).pipe(
-          Effect.tap(compactOverLimit(started)),
           Effect.flatMap(complete(started)),
-          transaction.run,
-          Effect.interruptible,
           Effect.onError(failUnanswered(started)),
         )
       },
