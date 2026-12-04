@@ -117,7 +117,7 @@ describe('EventQueue', () => {
 
   it('tells apart at compile time the queues whose services have the same shape', () => {
     // @ts-expect-error a root that provides PingedQueue alone leaves RepingedQueue unprovided
-    PingedQueue.layerOver(() => Effect.void) satisfies Layer.Layer<RepingedQueue>
+    PingedQueue.layerOver(() => Effect.void) satisfies Layer.Layer<RepingedQueue, unknown, unknown>
   })
 
   it.effect(
