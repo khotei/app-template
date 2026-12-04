@@ -62,8 +62,9 @@ Code reads top to bottom, grows by a row or a unit, not a branch
 ### check-is-filter-or-fail
 - **Subject:** a check on an effect's result.
 - **Requirement:** `Effect.filterOrFail` over a named predicate, called in a lambda
-  ([callbacks.md](callbacks.md#callback-is-a-lambda)); a predicate built from others uses
-  `Predicate.and` / `Predicate.not`, not an inline `&&`.
+  ([callbacks.md](callbacks.md#callback-is-a-lambda)), which also holds its negation
+  (`(order) => !OrderState.isShipped(order)`); a predicate built from two uses `Predicate.and`,
+  not an inline `&&`.
 - **Purpose:** the predicate's name says the rule, and its pieces are tested alone.
 
 ### rule-by-key-indexes-a-table
