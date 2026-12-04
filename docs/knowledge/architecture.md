@@ -342,8 +342,9 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 
 ## Add a store's client
 
-The data layer names the client it needs; the top level builds it from the settings, the same way
-in a process's entry and a Lambda's init, and the stack hands those settings to each. Decision:
+The data layer names the client it needs; the top level builds it from the settings, a process's
+entry for the process's life and a Lambda's init for each invocation, and the stack hands those
+settings to each. Decision:
 [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
@@ -353,8 +354,10 @@ make: Effect.gen(function* () { const client = yield* <Client>; return { … } }
 export const <Client>FromConfig: Layer.Layer<<Client>, Config.ConfigError>
 // runtime/resources/<concern>.resource.ts, beside the store: its settings and IAM bound to a Lambda
 export const bind<Store> = Effect.fnUntraced(function* (lambda: AWS.Lambda.Function) { … })
-// what the init of a Lambda that uses the store adds: the repository, over the client
+// what the entry of a process that uses the store adds: the repository, over the client
 Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>FromConfig))
+// a Lambda's init, over a client that connects on an invocation's first call
+Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>PerInvocation))
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
