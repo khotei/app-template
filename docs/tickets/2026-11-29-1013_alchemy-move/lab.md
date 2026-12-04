@@ -2251,6 +2251,9 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `AWS.SQS.SendMessage(queue)` (`binding.mdx:105-106`), A3 rechecked first; the api's pool opens per
   invocation, as the worker's (`repos/alchemy/AGENTS.md:716`); `runtime/CLAUDE.md` stops allowing a
   direct `alchemy` call (`environments/worktrees.mdx:134`).
+- [D] Owner, 2026-12-04, on the database's variant (VPC with a NAT ~$18-65/month, or the RDS
+  Data API): "Don't do this. For no $0 ok". The database stays public on 5432 for now, to keep the
+  stack at ~$0 idle; the Later line stays open with this word, the risk accepted by the owner.
 
 ### Pieces
 
@@ -3349,8 +3352,8 @@ Settled by the owner on 2026-11-29, during L1:
   (`runtime/resources/database.resource.ts:43`; `docs/knowledge/aws.md:24`). Alchemy: "A database
   has no public address" (`repos/alchemy/website/src/content/docs/aws/data/rds.mdx:30`), private
   subnets and `AWS.RDS.Connect(cluster, { auth: 'iam' })` (`aws/data/drizzle-aurora.mdx:57-66`).
-  A security hole, never deferred: closed before the first deploy, its variant the owner's
-  (from the rules-traits lab, 2026-12-04) — open
+  A security hole the lab would never defer; the owner kept it for now to stay at ~$0 idle
+  (2026-12-04, "Don't do this. For no $0 ok") (from the rules-traits lab) — open
 - The api sends to its queues by env and `policyStatements`
   (`runtime/resources/queue.resource.ts:38`; `aws.md:66` "never a binding"), where Alchemy writes
   `yield* AWS.SQS.SendMessage(queue)` (`infrastructure-as-effects/binding.mdx:105-106`,
