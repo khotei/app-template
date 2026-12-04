@@ -31,13 +31,11 @@ describe('RunPolicy.ensureUnstarted', () => {
 })
 
 describe('RunPolicy.ensureRetryable', () => {
-  it.effect('returns a failed newest Run, the check passed as a value', () =>
+  it.effect('returns a failed newest Run', () =>
     Effect.gen(function* () {
       const failed = { status: 'failed' } as const
 
-      const newest = yield* Effect.succeed(Option.some(failed)).pipe(
-        Effect.flatMap(RunPolicy.ensureRetryable),
-      )
+      const newest = yield* RunPolicy.ensureRetryable(Option.some(failed))
 
       assert.strictEqual(newest, failed)
     }),

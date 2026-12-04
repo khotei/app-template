@@ -19,11 +19,10 @@ describe('ChatPolicy.ensureNotBusy', () => {
   )
 
   it.effect.each([{ status: 'queued' }, { status: 'generating' }] as const)(
-    'refuses a chat whose newest Run is $status with ChatBusyError, the check passed as a value',
+    'refuses a chat whose newest Run is $status with ChatBusyError',
     ({ status }) =>
       Effect.gen(function* () {
-        const error = yield* Effect.succeed(Option.some({ chatId, status })).pipe(
-          Effect.flatMap(ChatPolicy.ensureNotBusy),
+        const error = yield* ChatPolicy.ensureNotBusy(Option.some({ chatId, status })).pipe(
           Effect.flip,
         )
 

@@ -15,7 +15,7 @@ export const recordSpawner = Effect.fnUntraced(function* (
 
   const spawn: ChildProcessSpawner.ChildProcessSpawner['Service']['spawn'] = (command) => {
     if (command._tag !== 'StandardCommand') return Effect.die('a piped command')
-    const argv = [command.command, ...command.args.map(String)]
+    const argv = [command.command, ...command.args.map((arg) => String(arg))]
     const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
 
     return Ref.update(calls, (recorded) => [
