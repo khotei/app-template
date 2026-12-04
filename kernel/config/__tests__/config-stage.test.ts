@@ -22,3 +22,12 @@ describe('AlchemyStage.buildPreview', () => {
     assert.strictEqual(AlchemyStage.buildPreview('app-template_main'), 'app-template_main-preview')
   })
 })
+
+describe('AlchemyStage.buildHostName', () => {
+  it.each([
+    { stage: 'prod', hostName: 'example.com' },
+    { stage: 'pr-12', hostName: 'pr-12.example.com' },
+  ])('$stage serves $hostName', ({ stage, hostName }) => {
+    assert.strictEqual(AlchemyStage.buildHostName(stage, 'example.com'), hostName)
+  })
+})

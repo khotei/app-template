@@ -50,7 +50,14 @@ uploads the client's files to S3, lists each in the edge's key-value store so a 
 a `public/` file too, is served from S3, and sends every other path to its server entry on a
 Lambda `WebFunction`; the client hydrates the page and calls the api under `/api` on the page's
 own origin (`apps/web/shared/api.client.ts`), so the page names no address and the api
-answers no CORS. The stack's output `url` is the Router's domain over HTTPS.
+answers no CORS. The stack's output `url` is the Router's domain over HTTPS. With `DOMAIN` set
+where `make deploy` runs, the Router serves `prod` on `https://<DOMAIN>` and `pr-<n>` on
+`https://pr-<n>.<DOMAIN>`, which `url` then names (`AlchemyStage.buildHostName`), the CloudFront
+domain still serving too: Alchemy requests the certificate in ACM in `us-east-1`, validates it
+and writes the alias records in the account's public Route 53 hosted zone that holds the host,
+found by walking its parent domains (`repos/alchemy/packages/aws/src/Website/shared.ts`,
+`hostedZoneId`). The deployer needs that zone in the account and nothing more: no certificate
+and no zone id.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 

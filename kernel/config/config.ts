@@ -57,6 +57,12 @@ export type AppCompute = Config.Success<typeof appCompute>
  */
 export const portBase = Config.Port('PORT_BASE')
 
+/**
+ * The domain a deploy serves the app on, `AlchemyStage.buildHostName` naming each stage's host in
+ * it; absent, a deploy serves it on its CloudFront domain alone.
+ */
+export const appDomain = Config.option(Config.String('DOMAIN'))
+
 /** The port a process's HTTP server listens on, which `make dev` gives each app's. */
 export const httpPort = Config.Port('PORT')
 

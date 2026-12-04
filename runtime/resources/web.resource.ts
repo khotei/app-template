@@ -2,7 +2,10 @@ import { fileURLToPath } from 'node:url'
 
 import * as AWS from '@alchemy.run/aws'
 import type { Input } from 'alchemy/Input'
-import { Effect, Struct } from 'effect'
+import { Stage } from 'alchemy/Stage'
+import { Effect, Option, Struct } from 'effect'
+
+import { AlchemyStage, appDomain } from '@app-template/kernel/config'
 
 /** The web's folder, where effect/ui's `vite build` reads its config. */
 const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
@@ -29,11 +32,16 @@ const apiRoute = { pattern: '/api/*', rewrite: { regex: '^/api/?', to: '/' } } a
  * to its Function URL and every other path to the web, `AWS.Website.EffectUI` attached to it, which
  * runs effect/ui's `vite build` of `apps/web`, serves each client file it wrote from S3 and every
  * other path from its server entry on a Lambda `WebFunction`. The page calls the api on its own
- * origin, so neither needs CORS nor the other's address.
+ * origin, so neither needs CORS nor the other's address. With `DOMAIN` set, the Router also serves
+ * the stage's host in it, its certificate and records made in the domain's Route 53 hosted zone.
  */
 export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
+  const stage = yield* Stage
+  const domain = yield* appDomain
+
   const router = yield* AWS.Website.Router('router', {
     routes: { [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite } },
+    domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
   })
   yield* AWS.Website.EffectUI('web', {
     rootDir: webRoot,

@@ -13,6 +13,10 @@ export class AlchemyStage {
   static readonly buildKind = (stage: string): StageKind =>
     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
 
+  /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
+  static readonly buildHostName = (stage: string, domain: string) =>
+    stage === 'prod' ? domain : `${stage}.${domain}`
+
   /**
    * A tree's preview stage, on floci; `reset` destroys one a tree holds.
    */
