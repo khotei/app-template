@@ -1371,7 +1371,9 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   deploy's stand-in. The e2e's database client connects by the URL its setup builds
   (`PgClientTest`), so it runs neither `databaseConfig` nor `layerPgClientFromConfig`: it proves
   the repositories, and a wrong variable name or TLS mode in the settings shows under `make dev`
-  or a deploy alone. A variable's name is written twice, where the stack binds it and where the
+  or a deploy alone. No process runs a Lambda's pool layer: one that drops its
+  `DatabaseUserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
+  A variable's name is written twice, where the stack binds it and where the
   settings read it, and a mismatch fails the Lambda's init on a deploy alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
