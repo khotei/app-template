@@ -60,9 +60,9 @@ The language models and the tokens a chat's context may hold are the worker's se
 `runtime/settings/worker.settings.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev; floci
-  with the SQS queues, the S3 bucket and the RDS database; the Anthropic API, reached by the
-  worker alone"
+  alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev, the
+  browser reaching the api through the web's /api; floci with the SQS queues, the S3 bucket and
+  the RDS database; the Anthropic API, reached by the worker alone"
   width="830">
 
 `make dev` deploys the tree's stage of the Alchemy stack into floci and runs the api, the web and
@@ -73,7 +73,7 @@ save, and Vite reloads the web's open page. The ports are the main tree's; a wor
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
-| `apps/web` | <http://localhost:3001> | the health panel, whose page calls the api directly |
+| `apps/web` | <http://localhost:3001> | the health panel, whose page calls the api under `/api` through the web |
 | `apps/worker` | none, a process that reads each queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:

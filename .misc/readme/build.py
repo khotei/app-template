@@ -341,8 +341,8 @@ def infrastructure():
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
-    f.arrow([(178, r1 + 32), (355, r1 + 32), (355, r2)])
-    f.label(363, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
+    f.arrow([(178, r2 + 48), (240, r2 + 48)])
+    f.label(209, r2 + 40, "/api")
     f.arrow([(725, r2), (725, r1 + h1)])
     f.label(733, (r1 + h1 + r2) / 2 + 5, "reply, title", anchor="start")
 

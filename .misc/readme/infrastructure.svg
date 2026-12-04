@@ -58,10 +58,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="103,214 98,204 108,204" class="hd"/>
 <rect x="108" y="170.1" width="45.4783" height="16.1" class="lbg"/>
 <text x="111" y="182" class="m" xml:space="preserve">HTTP</text>
-<polyline points="178,108 355,108 355,205" class="ln"/>
-<polygon points="355,214 350,204 360,204" class="hd"/>
-<rect x="360" y="170.1" width="97.5667" height="16.1" class="lbg"/>
-<text x="363" y="182" class="m" xml:space="preserve">HTTP</text>
+<polyline points="178,262 231,262" class="ln"/>
+<polygon points="240,262 230,267 230,257" class="hd"/>
+<rect x="193.813" y="242.1" width="30.3734" height="16.1" class="lbg"/>
+<text x="209" y="254" class="m" text-anchor="middle" xml:space="preserve">/api</text>
 <polyline points="725,214 725,149" class="ln"/>
 <polygon points="725,140 730,150 720,150" class="hd"/>
 <rect x="730" y="170.1" width="70.6985" height="16.1" class="lbg"/>
