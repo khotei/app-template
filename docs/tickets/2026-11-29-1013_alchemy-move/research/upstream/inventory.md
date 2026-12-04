@@ -74,21 +74,26 @@ What we filed or follow, checked 2026-12-04, and what to do when each fix reache
 `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`). Each release of Alchemy comes in as its own PR to
 `main`, as beta.88 did.
 
+A row marked `— (dropped)` waited on the goal that
+[roadmap 37](../../../../knowledge/roadmap.md#37-dev-as-deploy) left under Out of scope on
+2026-12-04 (the deploy's Router, a domain and https in dev; the deployed web run locally): the
+row stays for its link, and nothing of ours is retried at its release.
+
 | id | upstream | state | blocks for us | on release |
 |---|---|---|---|---|
 | A2 | alchemy#4079 | fixed, PR #4092 merged | nothing (`runAsRequestRoot` works around it) | drop `runAsRequestRoot` (`runtime/functions/api.function.ts:55`), check `Set-Cookie` |
 | A4 | alchemy#4081 | fixed, PR #4089 merged | nothing since P7 | — |
 | F1 | floci-io#10138 | fixed, floci-io#10142 merged | nothing since P7 | — |
 | A8 | alchemy#4080 | PR #4090 open (`fix(core)!`, breaking) | `make dev`'s `drift --repair` after a lost floci | read what breaks, upgrade |
-| F2 | alchemy#4082 | alchemy-run/floci#39 open | a local run of the deploy's web (with A7) | retry with the new floci image |
+| F2 | alchemy#4082 | alchemy-run/floci#39 open | nothing since the goal was dropped (a local run of the deploy's web, with A7) | — (dropped) |
 | A1 | alchemy#3753 (our comment) | assigned, no PR | the api as a `WebFunction` | may move the api back to `WebFunction` |
-| A7 | alchemy#4100 | open | a local run of the deploy's web (`dev: { mode: "preview" }`) | try it with F2's fix |
+| A7 | alchemy#4100 | open | nothing since the goal was dropped (a local run of the deploy's web, `dev: { mode: "preview" }`) | — (dropped) |
 | N3 | alchemy#4101 | open | renaming `DOMAIN` on a live stage together with its zone | until then rename the certificate's id |
-| N2 | alchemy#4102 | open | the Router on a domain in dev (zone in the same stack) | drop the cast |
+| N2 | alchemy#4102 | open | nothing since the goal was dropped (the Router on a domain in dev, its zone in the same stack) | — (dropped) |
 | N1 | alchemy#4103 | open (PR #3043 covers it) | nothing (`Struct.pick` in `runtime/resources/web.resource.ts`) | pass the Router whole |
-| F7 | alchemy#4104 | open | the Router on a `.localhost` domain in dev | retry the probe |
-| F8 | alchemy#4105 | open | any https domain in a browser in dev | retry the probe |
-| F9 | alchemy#4106 | open | HMR through the Router in dev | retry the probe |
+| F7 | alchemy#4104 | open | nothing since the goal was dropped (the Router on a `.localhost` domain in dev) | — (dropped) |
+| F8 | alchemy#4105 | open | nothing since the goal was dropped (any https domain in a browser in dev) | — (dropped) |
+| F9 | alchemy#4106 | open | nothing since the goal was dropped (HMR through the Router in dev) | — (dropped) |
 
 ## Summary
 
