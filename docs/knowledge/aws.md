@@ -44,7 +44,8 @@ when one of them has no `precreate`, as a `WebFunction` has none. The browser re
 and the api on one origin
 (`runtime/resources/web.resource.ts`): an `AWS.Website.Router`, one CloudFront distribution whose
 edge function sends `/api/*` to the api's Function URL with the prefix taken off
-(`/api/health` reaches the api as `/health`), and every other path to the web, an
+(`/api/health` reaches the api as `/health`), waiting 60 s for its answer, the api Lambda's
+timeout, where the Router's origin waits 20 s, and every other path to the web, an
 `AWS.Website.EffectUI` attached to it. That site runs effect/ui's `vite build` of `apps/web`,
 uploads the client's files to S3, lists each in the edge's key-value store so a request for one,
 a `public/` file too, is served from S3, and sends every other path to its server entry on a
