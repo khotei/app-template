@@ -17,8 +17,8 @@ const reloadOnServerSave: Plugin = {
 }
 
 /**
- * The api's address under `make dev`, which the stack hands Vite's process; `vite build` runs
- * without it.
+ * The api's address under `make dev`, which the stack's `WebDev` hands Vite's dev server
+ * (`runtime/resources/web.resource.ts`); `vite build` runs without it.
  */
 const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
 
@@ -40,9 +40,10 @@ const apiProxy = Option.match(apiProxyUrl, {
 })
 
 /**
- * The web: under `vite dev` the server renders the page from `server/main.ts`; `vite build`, which
- * Alchemy's `AWS.Website.EffectUI` runs on a deploy (`runtime/resources/web.resource.ts`), writes
- * the client to `dist/client` and that entry's handler to `dist/server`.
+ * The web, which Alchemy's `AWS.Website.EffectUI` runs (`runtime/resources/web.resource.ts`): under
+ * `make dev` as Vite's dev server, whose server renders the page from `server/main.ts`, and on a
+ * deploy as `vite build`, which writes the client to `dist/client` and that entry's handler to
+ * `dist/server`.
  */
 export default defineConfig({
   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],

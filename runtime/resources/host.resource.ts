@@ -13,14 +13,12 @@ import { QueueUrl } from '@app-template/packages/aws/queue'
 
 import { Database, databaseName, decodeMasterUser } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
+import { WebDev } from '#runtime/resources/web.resource'
 import { apiSettings } from '#runtime/settings/api.settings'
 import { workerSettings } from '#runtime/settings/worker.settings'
 
 /** The repository's root, where the api's and the worker's processes run their entries. */
 const root = fileURLToPath(new URL('../..', import.meta.url))
-
-/** The web's folder, where `vite` reads its config. */
-const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
 /**
  * What a process reads to reach floci: Alchemy's own address and region for it, credentials,
@@ -65,18 +63,15 @@ const DatabaseEnv = Effect.gen(function* () {
   }
 })
 
-/** An app's port, by its offset from the tree's port base. */
-const portOffset = { api: 0, web: 1 } as const
-
 /** The command that runs an app's entry in `runtime/host/`, again on each save of its imports. */
 const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 
 /**
- * The api, the web and the worker, each a process on this machine under `alchemy dev`, over the
- * stack's queues and database: the api and the web on ports from the tree's port base, the web
- * served by `vite`, which rebuilds and reloads its client on a save and passes the page's `/api`
- * on to the api, so the browser reaches both on the web's one origin. A deploy starts none of
- * them, as `Command.Dev` runs in dev alone.
+ * The api, the web and the worker under `alchemy dev`, each on this machine over the stack's
+ * queues and database: the api and the worker a process, the api on the tree's port base, and the
+ * web Vite's dev server (`WebDev`), which passes the page's `/api` on to the api. A deploy starts
+ * none of them: `Command.Dev` runs in dev alone, and the stack yields `HostApps` for a tree's
+ * stage only.
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
@@ -92,17 +87,11 @@ export const HostApps = Effect.gen(function* () {
   const api = yield* Command.Dev('api-host', {
     command: buildCommand('api'),
     cwd: root,
-    port: base + portOffset.api,
+    port: base,
     env: { ...leaves, ...apiSettings },
   })
-  const webPort = base + portOffset.web
-  const web = yield* Command.Dev('web-host', {
-    // On every address as the api is, and on this port or none, the one `url` names.
-    command: `bun --bun vite --port ${webPort} --strictPort --host`,
-    cwd: webRoot,
-    port: webPort,
-    env: { API_PROXY_URL: api.url },
-  })
+  // Set: given a port, a `Command.Dev` names its address on it.
+  const web = yield* WebDev(api.url.as<string>())
   yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,

@@ -11,9 +11,9 @@ entry's default export; the init several Lambdas share sits in their folder
 default export (`functions/<app>/<app>.function.ts`); in `clients/`, a store's client built from
 the settings, which a process's entry and a Lambda's init provide (`<store>.client.ts`); in
 `settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`); in
-`host/`, an app run as a process (`<app>.host.ts`; the web's is Vite in `apps/web`), over the
-leaves and settings its environment holds, so it imports nothing of Alchemy, nor does `clients/`;
-the stack starts each as a `Command.Dev` under `APP_COMPUTE=host`, the Lambdas under `cloud`.
+`host/`, an app run as a process (`<app>.host.ts`), over the leaves and settings its environment
+holds, so it imports nothing of Alchemy, nor does `clients/`; `APP_COMPUTE=host` starts each as a
+`Command.Dev` and the web as `AWS.Website.EffectUI`'s dev server, `cloud` the Lambdas.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image

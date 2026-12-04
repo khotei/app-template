@@ -65,14 +65,18 @@ Alchemy names every resource after the stack, its logical id and the stage
 Under `make dev` each app runs as a process of its own over the leaves and settings its
 environment holds, never a binding: the api and the worker from their entries
 `runtime/host/<app>.host.ts` under `bun --watch`, which starts each again on a save of any file it
-imports, and the web as `vite` in `apps/web`. The stack starts each as Alchemy's `Command.Dev`
-(`runtime/resources/host.resource.ts`) and hands it, as variables, the queues' URLs, the
-database's address and name with the master user (its secret, read from floci when the stack
-plans), floci's address, region and CA, the settings the app's Lambda gets, and the api's and the
-web's port, the tree's port base and the next port
-([tooling.md › Worktrees](tooling.md#worktrees)). `Command.Dev` fails when another process holds
-the port, and starts a process that exited again only at the stack's next run, which a save of
-a file the stack imports triggers; a deploy starts none:
+imports, and the web as Vite's dev server of `apps/web`. The stack starts the api and the worker
+as Alchemy's `Command.Dev` (`runtime/resources/host.resource.ts`) and hands each, as variables,
+the queues' URLs, the database's address and name with the master user (its secret, read from
+floci when the stack plans), floci's address, region and CA, the settings the app's Lambda gets,
+and the api's port, the tree's port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
+web is `AWS.Website.EffectUI` with no Router (`WebDev` in `runtime/resources/web.resource.ts`),
+which under `alchemy dev` starts Vite itself, on `127.0.0.1` at the port past the api's, and
+makes nothing in floci; the stack's `url` is its address. A unit fails when another process
+holds its port, the web's when the port is taken on `127.0.0.1`: held on every address alone,
+Vite moves to the next port, which `url` then names. `Command.Dev` starts a process that exited
+again only at the stack's next run, which a save of a file the stack imports triggers; a deploy
+starts none:
 
 - the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
   password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
@@ -84,10 +88,11 @@ a file the stack imports triggers; a deploy starts none:
   (`apps/web/server/main.ts`) into `apps/web/index.html`, serves the client's modules from the
   sources, reloads the open page on a save of any module of the client or the server, the
   server's taken again on the next request, and passes the page's `/api` on to the api's process
-  without the prefix, its address in `API_PROXY_URL`, as the Router does on a deploy. Not the
-  Router on floci: its CloudFront edge answers 502 for an origin floci runs itself and keeps
-  only the last `Set-Cookie` of a response (alchemy-run/alchemy#4082, #2197). `vite build` runs
-  on a deploy alone, in `AWS.Website.EffectUI`.
+  without the prefix, its address in `API_PROXY_URL`, which `WebDev` gives the dev server from
+  the api's `url`, as the Router does on a deploy. No Router, domain or https under `make dev`:
+  floci's CloudFront edge answers 502 for an origin floci runs itself and keeps only the last
+  `Set-Cookie` of a response (alchemy-run/alchemy#4082, #2197). `vite build` runs on a deploy
+  alone, in the same `AWS.Website.EffectUI`, attached to the Router (`WebSite`).
 
 A save showed in the open page within half a second, measured in headless Chrome from the write
 to the page showing the new text, in the lab `alchemy-move`: the client's entry `app/main.ts` 71
