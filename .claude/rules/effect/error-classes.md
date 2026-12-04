@@ -20,11 +20,31 @@ How a failure is raised and crossed: [failures.md](failures.md).
   client call's retries; failures it does not tell apart, one.
 - **Purpose:** a class exists for a branch some caller takes.
 
+### module-error-with-reasons
+- **Subject:** a new error of a module.
+- **Requirement:** it is a reason of the module's one error: `<Module>Error` is a
+  `Schema.TaggedError` whose `reason` field is the `Schema.Union` of the module's reason classes,
+  each a `Schema.TaggedError` of its own. A new failure adds its class to the union and is raised
+  as `new <Module>Error({ reason: new <Reason>(…) })`. A caller settles one reason with
+  `Effect.catchReason`, several with `Effect.catchReasons`; a handler that serves the reasons
+  moves them into the error channel with `Effect.unwrapReason`.
+- **Applicability:** an error written from now on; a class that exists keeps its form.
+- **Purpose:** a service's and an endpoint's error type names one class per module, not one per
+  failure: `UserErrors.ts` in `repos/effect/ai-docs/src/51_http-server/fixtures/domain/` and
+  `20_reason-errors.ts` in `repos/effect/ai-docs/src/01_effect/04_errors/`.
+
+```ts
+export class OrderError extends Schema.TaggedError<OrderError>()('OrderError', {
+  reason: Schema.Union([OrderNotFoundError, OrderShippedError]),
+}) {}
+// in a generator: return yield* new OrderError({ reason: new OrderShippedError({ id }) })
+```
+
 ### one-name-per-failure
 - **Subject:** the names of a failure and of a value.
-- **Requirement:** one name each: never an error that only wraps another, a table from error tags
-  to a second list or a schema alias; a field nobody reads (no branch, no operator) is not
-  written.
+- **Requirement:** one name each: never an error that only wraps another, a module's error over
+  its reasons aside; never a table from error tags to a second list or a schema alias; a field
+  nobody reads (no branch, no operator) is not written.
 - **Purpose:** a second name for one thing is a second place to keep in step.
 
 ### failed-record-keeps-its-text

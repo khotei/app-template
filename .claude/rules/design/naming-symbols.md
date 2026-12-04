@@ -13,10 +13,11 @@ Files: [naming.md](naming.md). Whether a name passes: [name-and-body.md](name-an
 ### type-names
 - **Subject:** a type's name.
 - **Requirement:** `PascalCase` `<Name><Role>`: `<Model><Problem>Error`, a port's
-  `<Port><Problem>Error`, `<Model>Service` (`<Aspect><Model>Service` composed over it) or, for one
-  operation of no model, that operation; the last grouping before a handler or use case is
-  `<Verb><Model>Service`, its main method `<verb>`, the verb it names, any other named for its
-  own act in the model's words.
+  `<Port><Problem>Error`, a module's `<Module>Error` over them
+  ([error-classes.md](../effect/error-classes.md#module-error-with-reasons)), `<Model>Service`
+  (`<Aspect><Model>Service` composed over it) or, for one operation of no model, that operation; the
+  last grouping before a handler or use case is `<Verb><Model>Service`, its main method `<verb>`,
+  the verb it names, any other named for its own act in the model's words.
 - **Purpose:** the role in a name says what kind of unit a caller holds.
 
 ### method-argument-types-from-the-model
