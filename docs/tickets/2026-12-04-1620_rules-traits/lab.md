@@ -55,6 +55,24 @@ its services, repositories and the transaction, `layerNoDeps` leaves them open, 
 implementations and platform services stay open; E5 each service's double a `layerTest` static.
 `docs/knowledge/` lines that describe the old form change in the commit that changes the code.
 
+### Notes
+
+- [D:ai] → [D] (owner, "apply all", 2026-12-04): a failed Run stores the reason, not the module
+  error, so its text stays `<Reason>: …` (`application/chat/services/reply-chat.service.ts`, the
+  two tails); `decisions.md:508` stays true.
+- [D:ai] → [D] (owner, "apply all", 2026-12-04): a handler settles the reasons its endpoint lists
+  and dies on the rest; `tsc` no longer refuses an unlisted reason, review does. The wire stays.
+  `effect/error-classes.md:31-32` (`Effect.unwrapReason`) is rewritten to that form, and
+  `decisions.md:165-171` names review, not `tsc`, as the guard.
+- [N:ai] Review fixes, one pass, on the owner's "apply all": `IdentityError` a `message` getter
+  like `ChatError` (`application/identity/domain/identity.model.ts:20`); E1 leftovers
+  (`application/chat/__tests__/domain/chat-policy.test.ts:26`, `run-policy.test.ts:39`,
+  `packages/ui/ui-class-name.ts:3`, `scripts/__tests__/testing/spawner.test-fake.ts:18`); the
+  stateful files fake back to `<verb><Thing>()` per `design/naming-symbols.md:66`, `FileObjects`
+  no longer exported (`kernel/data/file/file.repository.ts:51,140`); `reply-chat.service.test.ts:367,742`
+  assert the outer error too; `apps/CLAUDE.md:20` true for `apps/worker/__tests__/layer.test.ts:36`;
+  drop the class doc of `AskChatUseCase` (`ask-chat.use-case.ts:14`); the Hunt review's findings.
+
 ## Knowledge
 
 - A rule's flat requirement is a traits block (`Subject`, `Requirement`, `Applicability`,
