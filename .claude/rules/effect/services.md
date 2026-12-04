@@ -30,6 +30,17 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 - **Purpose:** a port over one implementation repeats its methods
   ([decision](../../../docs/knowledge/decisions.md#a-modules-layers)).
 
+### service-method-requires-nothing
+- **Subject:** the type of a service's method.
+- **Requirement:** its effect requires nothing (`R` is `never`): what the method needs, the
+  service's `make` yields once, at build.
+- **Applicability:** a method handed an effect passes that effect's `R` through and adds none.
+- **Purpose:** a requirement on a method leaks the service's dependencies to every caller: the
+  Effect team's
+  [Avoiding Requirement Leakage](https://effect.website/docs/requirements-management/layers/#avoiding-requirement-leakage)
+  ("service operations should have the `Requirements` parameter set to `never`"), as the service
+  of `repos/effect/LLMS.md › Writing Effect services` is typed.
+
 ### service-key-names-its-folder
 - **Subject:** a service's key.
 - **Requirement:** `'@app-template/<folder>/<Name>'`, `<folder>` its file's folder from the
