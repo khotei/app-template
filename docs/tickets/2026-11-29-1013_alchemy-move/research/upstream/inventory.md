@@ -72,7 +72,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | id | title | upstream state (rechecked) | check | fixed in | recommendation |
 |---|---|---|---|---|---|
 | A1 | Bundler always externalizes `@aws-sdk/*`, so a Web Function cannot load | alchemy#3753 OPEN, 1 comment (ours) | VERIFIED | — | wait |
-| A2 | Function URL handler runs no pre-response handlers | none (#402 CLOSED, Cloudflare) | VERIFIED | — | file issue |
+| A2 | Function URL handler runs no pre-response handlers | filed alchemy#4079 (2026-12-04) | VERIFIED | — | file issue |
 | A3 | Config hook copies each `Config` an init reads into the Lambda env, above bound env | none | VERIFIED | — | file issue |
 | A4 | `WebFunction` has no `precreate` | none | VERIFIED | — | file issue |
 | A5 | `WebFunction` is not rebuilt under `alchemy dev` | #3427 OPEN, PR #3516 OPEN | VERIFIED | — | drop |
@@ -97,7 +97,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | A24 | `Bootstrap/*` exports point types at `src/` | #3492 CLOSED, PR #3532 MERGED | VERIFIED | `alchemy` package only | drop |
 | A25 | distilled's peer `effect ~4.1.7` against `~4.2.0` | not searched | VERIFIED (npm) | — | wait |
 | A26 | Lambda on Bun; IAM user per host process | none | UNVERIFIED (citations not rechecked) | — | drop |
-| F1 | floci Function URL answers `OPTIONS` itself, ignores `Cors` | none | VERIFIED (floci-io 2.6.0 and main) | — | file issue (floci-io) |
+| F1 | floci Function URL answers `OPTIONS` itself, ignores `Cors` | filed floci-io#10138 (2026-12-04) | VERIFIED (floci-io 2.6.0 and main) | — | file issue (floci-io) |
 | F2 | floci CloudFront edge path blocks floci-hosted origins | floci-io#5980 CLOSED by PR #6022 (Host path only) | CORRECTED (target repo) | — | file issue (alchemy-run/alchemy) |
 | F3 | floci JVM image ships the app twice | none | VERIFIED (2.6.0 `Dockerfile:49-50`) | — | file issue (floci-io) |
 | F4 | floci Lambdas ignore host `HTTPS_PROXY` | none | VERIFIED (no forwarding in `Local/`) | — | drop |
@@ -177,7 +177,7 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **Upstream:** none found. https://github.com/alchemy-run/alchemy/issues/402 is CLOSED
   (2026-05-30) and covers the same class on the Cloudflare Worker.
 - **Draft:** DR/function-url-pre-response-handlers.md. It cites `:55-104`, which still matches beta.88.
-- **Recommendation:** file issue, and link #402 as the Worker precedent.
+- **Filed:** https://github.com/alchemy-run/alchemy/issues/4079 (2026-12-04), linking #402.
 
 ## A3. The config hook copies each `Config` value an init reads into the Lambda's env
 
@@ -554,8 +554,7 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **Upstream:** none found on floci-io or alchemy-run/floci. floci-io fixed comparable CORS gaps
   elsewhere (#5935 apigatewayv2, #8006 Cognito).
 - **Draft:** DR/floci-function-url-options.md.
-- **Recommendation:** file issue on floci-io/floci, which owns the controller. It is moot for
-  us, but cheap and concrete.
+- **Filed:** https://github.com/floci-io/floci/issues/10138 (2026-12-04).
 
 ## F2. CloudFront edge path answers 502 for floci-hosted origins
 
