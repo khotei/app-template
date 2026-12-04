@@ -5,11 +5,19 @@ paths:
 
 # A name, its signature, its body and its doc say one thing
 
-A reader sees the call, not the body: name, parameters, result and doc are all they act on. Ask
-these six in order of every public name a change adds, renames or gives a new body. This rule
-heads the naming rules: another rule's line that asks for a name, body or doc these refuse is a
-defect of that line, fixed or reported with the change ([naming.md](naming.md) holds the words,
-[composition.md](composition.md) one purpose per unit). Examples: `-` wrong, why; `+` passes.
+A reader sees the call, not the body: name, parameters, result and doc are all they act on.
+[naming.md](naming.md) and [naming-symbols.md](naming-symbols.md) hold the words,
+[composition.md](composition.md) one purpose per unit, [comments.md](comments.md) what stays as a
+comment, [rule-conflicts.md](rule-conflicts.md) what to do when two rules pull apart.
+
+### six-questions-head-the-naming-rules
+- **Subject:** every public name a change adds, renames or gives a new body.
+- **Requirement:** ask the six questions below of it, in order. Another rule's line that asks for
+  a name, body or doc these refuse is a defect of that line, fixed or reported with the change.
+- **Purpose:** two naming lines that disagree are settled by one rule, not by whichever was read
+  last ([decision](../../../docs/knowledge/decisions.md#names-judged-by-one-rule)).
+
+Examples: `-` wrong, why; `+` passes.
 
 1. **The name tells the intent.** Read the call aloud: it says what is true after it, not how
    (`orders.update(order, { status: 'shipped' })` → `shipments.ship(order)`). A call that needs a
@@ -50,31 +58,10 @@ defect of that line, fixed or reported with the change ([naming.md](naming.md) h
    (`Validates the order and saves it` → `placeOrder`, two steps). A name that will not come is a
    design finding: report it, never settle it with a vaguer word.
 
-## What stays as a comment
-
-None by default: a stale comment is acted on with full confidence. The sentence of 6 stays as a
-TSDoc `/** … */` only when a caller cannot get it from the name, the types or a rule; an optional
-second paragraph says why. A comment says why, never what: a decision and its rejected
-alternative, a gotcha or a coupling surprising from a distance, an invariant the type cannot
-express (once, on the port or the repository), a usage constraint.
-```diff
-- // loop over the lines and add up the totals
-+ // the queue may deliver a job twice, so this write must stay idempotent
-```
-Never step markers, a doc that repeats the name, a `@param` that restates a type, `@since`,
-`@category`, layering or a ticket id (the commit's `Refs:`). A change that makes a comment wrong
-shows it restated code: delete it. `biome-ignore`, `@ts-expect-error` and pragmas are code: keep.
-
-## When two rules pull apart
-
-Before settling a choice, list each rule line that applies. When two ask for different code,
-never pick silently: say what each protects and what goes wrong here if it loses; apply the one
-whose loss does concrete harm, and when neither does, leave the code. Write the trade-off as one
-`Decision:` paragraph; when both losses are concrete, give both options with their cost and ask.
-The owner's word is no rule line: it stands, and the line it changes is named with its cost. A flow
-read whole comes before 4: a step leaves it for a declaration only when two places use it.
-
 ## In a review
 
-A finding names the question's number, quotes the call or comment that shows it, and gives the
-name or cut that passes. A rename that swaps a word for its synonym is no fix.
+### finding-names-the-question
+- **Subject:** a review finding under this rule.
+- **Requirement:** it names the question's number, quotes the call or comment that shows it, and
+  gives the name or cut that passes. A rename that swaps a word for its synonym is no fix.
+- **Purpose:** the author can check the finding and apply the fix without a second round.

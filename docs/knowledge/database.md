@@ -144,7 +144,7 @@ never a condition built on the `chats` constant.
 ## Repositories
 
 A repository is a `Layer` over `Db` in its entity's `.repository.ts` (names:
-[naming.md › Symbols](../../.claude/rules/design/naming.md#symbols)). The data layer's, in
+[naming-symbols.md](../../.claude/rules/design/naming-symbols.md)). The data layer's, in
 `kernel/data/<store>/`, `FileRepository` over the bucket's objects among them
 ([aws.md › Files](aws.md#files)), speak entities: they take a table's row (an
 object store a `<Name>EntityInsert`), a `<Name>EntitySet` and a `<Name>EntityWhere` and return

@@ -69,7 +69,7 @@ paths:
   ```
   A variant that closes a leaf, or wraps the service, is `static layer<Variant>`, a function when
   it takes options; a layer for a service declared elsewhere (a domain port) is a constant in the
-  workspace that implements it (`naming.md`); a variant lives in the service's file, as a separate
+  workspace that implements it (`naming-symbols.md`); a variant lives in the service's file, as a separate
   file would import the class while the class referenced it, a cycle.
 - Chain `Layer.provide` from the nearest dependency outward; `Layer.provide([a, b])` only for
   siblings that cannot feed each other. `Layer.provideMerge` publishes internals: only for the

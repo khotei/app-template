@@ -224,7 +224,7 @@ _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**: One scenario that composes domain services and model rules over modules, their writes
 in one transaction; what a handler calls when a flow is more than one service method and no one
-service owns it ([which flow](../../.claude/rules/design/layering.md#use-cases)). It holds only its
+service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
 flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records,
 jobs and events stay in its models and services, and an order over one module's services is that
 module's `<Verb><Model>Service`. _Avoid_: Interactor, orchestrator, workflow, application service,
@@ -321,7 +321,7 @@ is a service composed over it, named for what it adds (`File<Model>Service`). Th
 of a module's logic before a handler or use case is a `<Verb><Model>Service` (`AskChatService`,
 `ReplyChatService`, `TitleChatService`): its role in
 [layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
-[naming.md](../../.claude/rules/design/naming.md#symbols).
+[naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Composition**:

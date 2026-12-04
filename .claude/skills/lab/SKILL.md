@@ -181,9 +181,10 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      and the `CLAUDE.md` of each touched workspace; on an instruction file, also
      `mattpocock-skills:writing-for-agents`;
    - **Design**, only given `design`, on `opus high`: the range's files and their callers,
-     [stops.md](stops.md), the rules of `.claude/rules/drizzle/`, `.claude/rules/design/composition.md`,
-     `docs/knowledge/architecture.md`
-     and the decisions of `docs/knowledge/decisions.md` that bind those files.
+     [stops.md](stops.md), the rules of `.claude/rules/drizzle/`,
+     `.claude/rules/design/composition.md` and `minimal.md` beside it,
+     `docs/knowledge/architecture.md` and the decisions of `docs/knowledge/decisions.md` that bind
+     those files.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;

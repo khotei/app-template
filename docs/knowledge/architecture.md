@@ -107,7 +107,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
   apps' entries, which its Lambdas' inits and its processes' entries (`runtime/host/`) run, and a
   module's entry, whose services it provides ([One kernel](decisions.md#one-kernel)). What a
-  handler may call and import: [layering.md › Handlers](../../.claude/rules/design/layering.md#handlers).
+  handler may call and import: [handlers.md](../../.claude/rules/design/handlers.md).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -120,7 +120,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   ([A module's layers](decisions.md#a-modules-layers)).
 - **A dependency on a module's contract counts as one on the module**, so two modules that import
   each other's contracts form a cycle, refused by review where no tool sees it
-  ([modules.md](../../.claude/rules/design/modules.md)).
+  ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **A ✓ is permission, not a declaration.** The dependency must also be in the importer's
   `package.json`, or the isolated linker and `tsc -b` refuse it. A package imports only the
   packages below it.
@@ -131,7 +131,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   `AwsTest`, through its entry and `/testing/e2e`). Biome refuses a part reaching another part's
   files (`biome-imports.grit`) and `kernel/data`'s source importing any part (its override); a
   part importing one beside it, `/aws` the `/llm` entry say, passes Biome unless the two form a
-  cycle, and review alone refuses it ([modules.md](../../.claude/rules/design/modules.md)).
+  cycle, and review alone refuses it ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
 ## Imports: `#<workspace>/` vs `@app-template/`
@@ -217,7 +217,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The
-file suffixes and the naming verbs: [.claude/rules/design/naming.md](../../.claude/rules/design/naming.md).
+file suffixes and the naming verbs: [naming.md](../../.claude/rules/design/naming.md) and
+[naming-symbols.md](../../.claude/rules/design/naming-symbols.md).
 
 ## Where tests live
 
@@ -236,8 +237,9 @@ goes](../../.claude/rules/design/composition.md#where-a-change-goes)), save the 
 which adds an entry's own steps to one service's call: the read of the chat `AskChatService.ask`
 takes, and the event a new chat raises ([Use cases above the
 modules](decisions.md#use-cases-above-the-modules)). When a flow becomes one and how it orders its
-writes: [.claude/rules/design/layering.md](../../.claude/rules/design/layering.md). One that spans
-modules has the same shape as one that does not:
+writes: [use-cases.md](../../.claude/rules/design/use-cases.md) and
+[writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md). One that spans modules has
+the same shape as one that does not:
 
 ```ts
 // application/use-cases/order/place-order.use-case.ts
@@ -409,8 +411,9 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
 
 Each import rule of [Dependency rules](#dependency-rules) is held once, by the guard that can see
 it; what no guard sees, review refuses
-([.claude/rules/design/modules.md](../../.claude/rules/design/modules.md), and
-[layering.md](../../.claude/rules/design/layering.md) for a handler). Decision:
+([modules.md](../../.claude/rules/design/modules.md),
+[module-imports.md](../../.claude/rules/design/module-imports.md), and
+[handlers.md](../../.claude/rules/design/handlers.md) for a handler). Decision:
 [Guards are configuration](decisions.md#guards-are-configuration).
 
 | Guard | Catches | Reports |

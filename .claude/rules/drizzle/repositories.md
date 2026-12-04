@@ -47,7 +47,7 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 - **Subject:** a write and the transaction around it.
 - **Requirement:** a write is one statement and opens no transaction: rows that commit together, one
   table's each, are a write per table that the service commits through `Transaction`'s `run`
-  ([layering.md](../design/layering.md#writes-and-sends-in-services-and-use-cases)), the one way to
+  ([writes-and-sends.md](../design/writes-and-sends.md)), the one way to
   open a transaction.
 - **Purpose:** one place decides what commits together, the service that orders the writes
   ([decision](../../../docs/knowledge/decisions.md#one-way-to-open-a-transaction)).

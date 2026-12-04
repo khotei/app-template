@@ -4,18 +4,30 @@ paths:
   - "**/package.json"
 ---
 
-# Naming and imports
+# Naming: files
+
+Symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
+[name-and-body.md](name-and-body.md).
 
 ## Files
 
-`kebab-case`, `<name>.<role>.ts` with one suffix of the table, `<name>` singular like its folder; a
-new suffix is a row added here first. A file whose role no row names is `<owner>-<what>.ts`, the
-owner being its package's, kernel part's or app's name, or its sub-entry's (a folder with its own
-`index.ts`; a model's, in a module; never a layer folder), unless its name as it stands already is
-its owner's name or the kebab form of the one name it exports, or a name its tool writes or reads;
-entries (`index.ts`, `main.ts`, a process's `layer.ts`), `<tool>.config.ts` and `*.generated.ts`
-keep theirs. What each role holds and may import, with this app's files of each:
-[architecture.md › Where things live](../../../docs/knowledge/architecture.md#where-things-live).
+### file-name-carries-its-role
+- **Subject:** a file's name.
+- **Requirement:** `kebab-case`, `<name>.<role>.ts` with one suffix of the table, `<name>`
+  singular like its folder; a new suffix is a row added here first.
+- **Applicability:** entries (`index.ts`, `main.ts`, a process's `layer.ts`), `<tool>.config.ts`
+  and `*.generated.ts` keep theirs.
+- **Purpose:** the suffix says what a file holds and may import, with this app's files of each:
+  [architecture.md › Where things live](../../../docs/knowledge/architecture.md#where-things-live).
+
+### file-without-a-role-names-its-owner
+- **Subject:** a file whose role no row names.
+- **Requirement:** `<owner>-<what>.ts`, the owner being its package's, kernel part's or app's
+  name, or its sub-entry's (a folder with its own `index.ts`; a model's, in a module; never a
+  layer folder).
+- **Applicability:** not where its name as it stands already is its owner's name or the kebab
+  form of the one name it exports, or a name its tool writes or reads.
+- **Purpose:** a reader finds a file by what owns it, and no suffix is made for one file.
 
 | Suffix | Holds | Where |
 |---|---|---|
@@ -38,42 +50,3 @@ keep theirs. What each role holds and may import, with this app's files of each:
 | `.test` · `.e2e` | a unit test · a test on the e2e run's floci, each named for its source | `__tests__/` · `__e2e__/`, `apps/e2e` |
 | `.test-fixture` · `.test-util` | sample values, plain data · a helper, building no layer and doubling nothing | `__tests__/testing/` |
 | `.test-fake` · `.test-layer` · `.test-setup` | one service's double · the layer a test provides · the e2e run's `globalSetup` | `__tests__/testing/`, `e2e/` for e2e support |
-
-## Symbols
-
-- Types are `PascalCase` `<Name><Role>`: `<Model><Problem>Error`, a port's `<Port><Problem>Error`,
-  `<Model>Service` (`<Aspect><Model>Service` composed over it) or, for one operation of no model,
-  that operation; the last grouping before a handler or use case is `<Verb><Model>Service`, its
-  main method `<verb>`, the verb it names, any other named for its own act in the model's words.
-- A domain service's method types an object it takes from its model: new or changed fields are a
-  variant (`typeof Order.jsonCreate.Type`, `typeof Order.jsonUpdate.Type`), a where the model's one
-  `<Model>Where`, which a method narrows in place (`SetRequired<OrderWhere, 'customerId'>`, a
-  `Pick`). Only what neither gives is a type of its own, `<Model><Method>` with the argument's
-  role when the method takes two (`OrderCreate`, `OrderUpdateWhere`).
-- Functions are verb-first, and the verb marks the kind of work (whether a name passes:
-  [name-and-body.md](name-and-body.md)):
-  - `create<Thing>`: a factory that takes dependencies and assembles them, or a write that takes
-    a new record's fields and stores it (a domain service's `create`, a use case's step over it);
-  - `layer<Variant>`: a static building one variant of a service's `Layer`; a `Layer` that runs
-    work is named for it;
-  - `build` / `ensure`: a pure function that derives a value or guards an invariant; a pure
-    transition, a static of `<Model>Move`, is named for the move, as a verb (`start`,
-    `complete`, `fail`), which wins over this list;
-  - `generate`: an impure function that makes a fresh value; `is` / `has`: a predicate;
-  - `getOne` / `getMany`: a domain service's read over a `where`, returning the records or their
-    `*NotFoundError`; `get<Payload>` a payload a record's store holds (its bytes), or its
-    `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;
-  - `list`: a domain service's read by the user alone, with no `where`, of the set a user browses;
-  - `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates.
-- A job is named `<Verb><Object>` in the glossary's words for the work it asks of its worker
-  (`ShipOrder`), never after a method, its queue or one step of the work; its queue
-  (`ship-order`), its `<Job>Queue` and the handler that ends it (`shipOrder`) take that name.
-- An event is named `<Object><PastVerb>` for the fact its sender's commit made true
-  (`OrderShipped`), never after a listener or the work one does; its queue (`order-shipped`) and
-  its `<Event>Queue` and its handler (`OrderShippedHandler.handle`) take that name, the handler's
-  id in its queue's `QueueWorker` named for its own work (`notifyCustomer`).
-- Other constants are `camelCase`, `as const` for literal objects and arrays; a `Layer` constant
-  is `PascalCase`, `<Service><Variant>` for a service declared elsewhere.
-- A test-only layer ends in `Test`: a fake `<Service>Test`, a model's real services over fakes
-  `<Model>Test` (`layer<Model>Test(…)`). A stateful fake `<verb><Thing>()` returns
-  `{ <handle>, layer }`.

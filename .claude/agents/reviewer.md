@@ -32,7 +32,7 @@ more only when the diff touches a contract they do not quote, and say so.
   `mattpocock-skills:writing-for-agents`; where it and a rule of `.claude/rules/workflow/` disagree,
   the rule wins. Where a rule's line asks for a name, a body or a doc that
   `.claude/rules/design/name-and-body.md` refuses, report that line (`judgement`). A finding where two
-  rule lines pull apart names both and the trade-off, as that rule's *When two rules pull apart*
+  rule lines pull apart names both and the trade-off, as `.claude/rules/design/rule-conflicts.md`
   asks.
 - **Design:** at most five changes to the shape, most valuable first: a narrower interface; a
   purpose edited into a unit not made for it, moved to a unit that wraps or composes it
@@ -62,5 +62,5 @@ A rule finding is `hard` when the cited line forbids or requires the thing outri
 Prefer removal in tests: never propose a new test helper, fake or test wrapper unless a rule
 asks for one; for a weak test, propose a plainer test or a dropped assertion. In code, removal
 is of pass-throughs and dead code, never of a unit that holds a purpose of its own
-(`.claude/rules/design/composition.md`). Write the report in English, for the
+(`.claude/rules/design/minimal.md`). Write the report in English, for the
 main session, without the status block the owner's style asks for.

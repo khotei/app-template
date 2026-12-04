@@ -55,7 +55,7 @@ contract's key `Identity`, and it imports `user`, never the reverse.
   their one owner ([layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services))
   outside the user's module.
 - **Guarded by:** review; no tool sees a capability, nor `user` importing `identity`'s contract,
-  which forms no cycle of files ([modules.md](../../.claude/rules/design/modules.md)).
+  which forms no cycle of files ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **If reversed:** modules split by table, and a flow over one capability spans several; `user`
   folded back into `identity`, every reader of the user's id imports `identity` again.
 - **Revisit when:** files come back with a life outside a chat
@@ -76,7 +76,7 @@ module's services, a request's checks with the writes that commit together and t
 sent after them, sits in that module's `<Verb><Model>Service`, the transaction piped on those writes
 (`AskChatService`, [Composition: wrap or compose](#composition-wrap-or-compose), [The chat's jobs in
 their services](#the-chats-jobs-in-their-services),
-[layering.md](../../.claude/rules/design/layering.md#writes-and-sends-in-services-and-use-cases)), save
+[writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)), save
 `askChat`, the owner's use case inside the chat module: it reads the user's chat, hands it to
 `AskChatService.ask`, which checks it, stores the message with its Run and sends the message's
 event, and then sends a new chat's `ChatInitialized`, so the fact about the chat leaves the service
@@ -112,8 +112,9 @@ that stores the message, and the request, the ask and the chat's event read as o
   dies before sending is lost.
 - **Guarded by:** the rows of a module's layers in
   [architecture.md › Dependency rules](architecture.md#dependency-rules);
-  `.claude/rules/design/layering.md › Use cases` refuses a rule or a capability in a use case, and
-  `.claude/rules/design/modules.md` a reaction sent as a job and an ordered flow sent as events.
+  `.claude/rules/design/use-cases.md` refuses a rule or a capability in a use case, and
+  `.claude/rules/design/module-reactions.md` a reaction sent as a job and an ordered flow sent as
+  events.
 - **If reversed:** each reaction becomes a step of its sender's use case, run in the request, or a
   job its sender sends, and the sender names every listener.
 - **Revisit when:** a module must be extracted into its own process, or a flow must outlive the
@@ -123,7 +124,7 @@ that stores the message, and the request, the ask and the chat's event read as o
 ### Use cases as functions
 
 A use case is an `Effect.fn` that yields what it composes, its type inferred; which flow is one:
-[layering.md › Use cases](../../.claude/rules/design/layering.md#use-cases). A job's end over one
+[use-cases.md](../../.claude/rules/design/use-cases.md). A job's end over one
 method of a `<Verb><Model>Service` is no use case but the worker's handler of the job: [The chat's
 jobs in their services](#the-chats-jobs-in-their-services). A flow inside the module is that
 service's, so `AskChatService.retry` takes `{ id, userId }` and reads the user's chat itself, save
@@ -157,7 +158,7 @@ service's: [Jobs as queue messages](#jobs-as-queue-messages).
   its doubles into the layer it provides (`Layer.provideMerge`), since the flow reads them itself;
   the worker's route test mocks the leaves, not the handlers; a span is the function's name.
 - **Guarded by:** `tsc`: a service the process does not provide, an error the endpoint does not
-  list, a job's failure at `QueueWorker.make`; `.claude/rules/design/layering.md › Handlers` and
+  list, a job's failure at `QueueWorker.make`; `.claude/rules/design/handlers.md` and
   review, a handler composing more than the user's record's read and one call.
 - **If reversed:** each use case becomes a `Context.Service` whose layer provides
   the services it composes, and each handler group and the worker's route provide those layers.
@@ -212,8 +213,8 @@ module.
   contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
   the contract's admitting of its module only `domain/` files, never their index, a policy or a move
   group (`*-policy`, `*-move`), the entry, the services or the infrastructure;
-  `.claude/rules/design/modules.md` refuses a name past the contract, a module importing one above
-  it and a cycle through contracts.
+  `.claude/rules/design/modules.md` refuses a name past the contract, `module-imports.md` beside it
+  a module importing one above it and a cycle through contracts.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its contract holds: grow the
@@ -240,7 +241,8 @@ the data layer's repository directly.
   data layer's repository already is the contract a service needs, and a port with an adapter
   over it would repeat its methods; the aliases keep the layer in every import line, so each
   layer's Biome override matches the others by glob (`#*/services/**`). A handler and a use case
-  call services, never a repository ([layering.md](../../.claude/rules/design/layering.md)), so each
+  call services, never a repository ([handlers.md](../../.claude/rules/design/handlers.md),
+  [use-cases.md](../../.claude/rules/design/use-cases.md)), so each
   record has one owner every caller goes through.
 - **Sources:** the guide's "Keep internal layering per module"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
@@ -280,7 +282,7 @@ the data layer's repository directly.
   each adding the chat's assistant's `.llm` file alone
   ([The chat's jobs in their services](#the-chats-jobs-in-their-services)): the rows of a
   module's layers in [architecture.md › Dependency rules](architecture.md#dependency-rules);
-  `.claude/rules/design/layering.md`, a repository or the data layer in an app's handler.
+  `.claude/rules/design/handlers.md`, a repository or the data layer in an app's handler.
 - **If reversed:** a port per repository comes back with an adapter each that only delegates; an
   export per layer brings back the subpaths and a ban per layer by path; a domain that imports
   the data layer's values drops its own copies, and its guard admits the values by name.
@@ -301,7 +303,7 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
 - **Sources:** departs from the guide's "Keep internal layering per module (API → domain →
   infrastructure)"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
-  `.claude/rules/design/composition.md › Minimal means inside each unit` (a copy per variant becomes
+  `.claude/rules/design/minimal.md` (a copy per variant becomes
   one unit over the varying value).
 - **Rejected:** the id's schema spelled out per module: two copies of a format no module owns.
   The id format in `packages/db` beside the `id()` column, or in `kernel/data`: the domain and
@@ -545,7 +547,7 @@ other change is a new unit that wraps it (the same interface, adding one respons
 its calls for every holder) or composes it (a new name built from it, for the callers that need
 what it adds). A use case composes services, ports and model rules and holds only its flow.
 Minimal means less code inside each unit and no dead code, never fewer units. The rule:
-`.claude/rules/design/composition.md`.
+`.claude/rules/design/composition.md`, and `minimal.md` beside it.
 
 A model's records are served by domain services composed over each other, each named for what it
 adds; which services a model may have and over which: [layering.md › Ports and domain
@@ -687,7 +689,7 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   fields, variants and codecs. A group names the kind of a rule at its call, so a reader tells a
   check from a move by the class alone. `this` in a static is the class only when called on it:
   passed as a value (`Effect.flatMap(RunPolicy.ensureRetryable)`), it is `undefined`.
-- **Sources:** `.claude/rules/design/layering.md › Ports and domain services`; the owner's review of
+- **Sources:** `.claude/rules/design/domain-rules.md`; the owner's review of
   the members (2026-11-25): "models should stay model but could injected into methods. Because we
   could have anywhere chat (any shape) and these methods could be applied as clean functions and
   business rules"; and of the files (2026-11-25): "ChatGuard -> ensure, ChatStatus -> buildStatus,
@@ -716,7 +718,8 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   Each rule's signature names the fields it reads, a check that returns its record a type
   parameter, and a model with moves one exported `<Model>Fields` type; a combination keeps its
   name however few its callers ([Composition: wrap or compose](#composition-wrap-or-compose)).
-- **Guarded by:** review, by `layering.md` and `.claude/rules/drizzle/model-rules.md`; the groups'
+- **Guarded by:** review, by `.claude/rules/design/domain-rules.md` and
+  `.claude/rules/drizzle/model-rules.md`; the groups'
   unit tests, in `__tests__/domain/<group file>.test.ts`, calling the rules with plain structs,
   which `make typecheck` refuses once a rule is typed over the class, and passing a static as a
   value (`move: RunMove.start`); the model's test that two records of the same fields are equal.
@@ -952,7 +955,7 @@ then `done` (or `failed`), and a client polling it sees only `queued`, `generati
   the same way. `update` takes two Runs a caller could mismatch: a `to` made from another Run than
   `from` writes that Run's status, failure and reply onto `from`'s row, and the Run it returns
   carries `to`'s id; only the call's form (`runs.update(run, yield* RunMove.<move>(run, …))`), the
-  line of `.claude/rules/design/layering.md` and review hold it. `RunService.update`'s form departs
+  block of `.claude/rules/design/domain-rules.md` and review hold it. `RunService.update`'s form departs
   from the other services' `update(to, where)`. A where that fits both of `RunWhere`'s members
   compiles, and is read under every field it holds. The api's `404` for a Run carries
   `where: { id }`, and its schema lists the `userMessageId` key the api never sends. A refused send
@@ -969,8 +972,7 @@ then `done` (or `failed`), and a client polling it sees only `queued`, `generati
   still starts the Run and then fails it, a reply that dies after its Run was failed elsewhere and
   retried fails no Run, a delivery losing the start to a rival fails none; `AskChatService`'s, a
   refused send that fails the Run it stored by its id, reading no Run, and one whose Run a worker
-  settled that dies on the guard; review, by `.claude/rules/design/layering.md › Ports and domain
-  services`.
+  settled that dies on the guard; review, by `.claude/rules/design/domain-rules.md`.
 - **If reversed:** `RunService.move(run, transition)` returns over `update(to, where)`, the
   callers passing the transition, a lambda where it takes an argument; with the moves out of the
   callers, `MoveRunService` returns over `RunService`, holding the guard, the job's start and
@@ -1014,8 +1016,8 @@ no app.
   uses.
 - **Guarded by:** the kernel's, `packages/*`'s and `runtime`'s rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), what their *Refused by*
-  leaves to review held by `.claude/rules/design/modules.md`, which also refuses a service rule or a
-  model in the kernel.
+  leaves to review held by `.claude/rules/design/module-imports.md`; `modules.md` beside it refuses
+  a service rule or a model in the kernel.
 - **If reversed:** split into packages, the kernel's parts gain a manifest and a project each;
   with service rules in it, the kernel becomes the shared domain the guide calls a smell.
 - **Revisit when:** a kernel part grows dependencies most modules must not reach; `/data` is the
@@ -1205,8 +1207,7 @@ that misses the row it names dies, so the loser of a race writes nothing and rol
 - **Why:** the checks run as pure functions over a plain read, before every write; a lock would
   tie the check to the transaction and hold rows while other work runs.
 - **Sources:** [database.md › Guards](database.md#guards);
-  [layering.md › Writes and sends, in services and use
-  cases](../../.claude/rules/design/layering.md#writes-and-sends-in-services-and-use-cases).
+  [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md).
 - **Rejected:** a `FOR UPDATE` read before the check: the loser would wait and then get its
   domain error, but the read would carry an option that changes its contract.
 - **Cost:** a loser that read before the winner committed dies with a `500`, not a typed refusal; a
@@ -1409,7 +1410,8 @@ per stage, which the bindings deliver: a name is no longer known from the stage 
 - **Cost:** one interface over a store that joins no transaction: the bytes are stored before the
   row that binds them and deleted once the rows are gone. Every read signs a URL, which sends no
   request.
-- **Guarded by:** the repository's doc comment and `.claude/rules/design/layering.md` (the order); the
+- **Guarded by:** the repository's doc comment and `.claude/rules/design/writes-and-sends.md` (the
+  order); the
   file repository's e2e; the `runtime` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules).
 - **If reversed:** the port goes back into `chat`'s `domain/` with its adapter in
@@ -1565,7 +1567,8 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   its events' queue files, so the ask service's guard admits those files of infrastructure, whose
   `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
   (`ApiQueues` in `apps/api/layer.ts`); a send inside its transaction would send before the commit,
-  which no check refuses: the rule in `.claude/rules/design/layering.md` and review hold it. A
+  which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md` and review hold
+  it. A
   queue's name changes only as a new queue, as SQS renames none: each stack's next deploy replaces
   it, and what the old one held is lost. A handler's failure runs every handler of its queue again
   on the next delivery, so each is safe to run twice, and a bug's record waits in the dead-letter
@@ -1787,8 +1790,8 @@ regenerates it, and every local database is recreated
 ### Guards are configuration
 
 The guards are `exports`, the isolated linker, `tsc -b` and Biome with its GritQL plugin; what no
-configuration expresses are the review rules `.claude/rules/design/modules.md` and, for a handler,
-`layering.md`, never hand-written test code. Each import rule is held once,
+configuration expresses are the review rules `.claude/rules/design/modules.md`, `module-imports.md`
+and, for a handler, `handlers.md`, never hand-written test code. Each import rule is held once,
 by the guard that can see it: the linker and `tsc -b` see a workspace but no part inside a
 folder, since `kernel/`, `packages/` and `application/` are one workspace and one
 `tsconfig.json` project each; `.misc/lint/biome.base.json` has one override per layer, never
@@ -1811,7 +1814,7 @@ what:
   each part below it: an override per part and per test folder, since Biome replaces an earlier
   override's options instead of merging them, most of them repeating TS2307. A `tsconfig.json`
   project per part beside a list: its `references` would repeat the list, one rule in two places.
-- **Cost:** what only review refuses, the lists in `modules.md` and `layering.md`, passes
+- **Cost:** what only review refuses, the blocks of `module-imports.md` and `handlers.md`, passes
   `make check` when review misses it; `noImportCycles` refuses a part importing one above it only
   where a cycle of value imports forms, and `make test-unit` e2e support in a unit test only where
   the test builds it, since it starts no database. A refusal by TS2307 names no decision. `tsc -b`
@@ -1966,8 +1969,8 @@ what a test may import: [tooling.md › Tests](tooling.md#tests).
   the e2e stack every workspace's e2e uses. No tool refuses an import of e2e support a unit test never
   builds, nor test support in source: review does.
 - **Guarded by:** `make test-unit`: its vitest project has no `globalSetup`, so a unit test that
-  builds e2e support finds no database and fails; `.claude/rules/design/modules.md` refuses e2e support
-  in a unit test and test support in source; the vitest projects include by folder and suffix.
+  builds e2e support finds no database and fails; `.claude/rules/design/module-imports.md` refuses e2e
+  support in a unit test and test support in source; the vitest projects include by folder and suffix.
 - **If reversed:** a rename of the folders.
 - **Revisit when:** a workspace needs a third kind of test.
 
@@ -2018,7 +2021,7 @@ its decision.
 - **Cost:** each decision is written twice: in its ticket as history, here as the binding rule.
 - **Guarded by:** `make doc-lint` (every backticked repo path exists); review against
   `.claude/rules/workflow/claude-md.md`. A ticket id is refused in a code comment by
-  `.claude/rules/design/name-and-body.md` and in an instruction file by
+  `.claude/rules/design/comments.md` and in an instruction file by
   `.claude/rules/workflow/claude-md.md`, by review alone: the user wants no check for it.
 - **If reversed:** the decisions go back to the tickets, and the pointer in `CLAUDE.md` goes.
 - **Revisit when:** the decisions outgrow one page.
