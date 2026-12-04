@@ -9,7 +9,11 @@ import { ConfigProvider, Effect, Layer, Redacted, Schema } from 'effect'
 import { databaseConfig } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data/migrations'
 
-import { layerPgClientFromConfig, type PoolOptions } from '#runtime/clients/database.client'
+import {
+  buildDatabaseUrl,
+  layerPgClientFromConfig,
+  type PoolOptions,
+} from '#runtime/clients/database.client'
 
 /** The one database of the cluster, which the app's tables live in. */
 export const databaseName = 'app_template'
@@ -146,21 +150,12 @@ export const layerPgClientFromBindings = (pool: PoolOptions) =>
     Layer.orDie,
   )
 
-/** The database's URL from its settings, asking for the certificate verified. */
-const databaseUrlFromConfig = databaseConfig.pipe(
-  Effect.map(({ host, port, database, username, password }) => {
-    const url = new URL(`postgresql://${host}:${port}/${database}`)
-    url.username = encodeURIComponent(username)
-    url.password = encodeURIComponent(Redacted.value(password))
-    url.searchParams.set('sslmode', 'verify-full')
-    return Redacted.make(url.href)
-  }),
-)
-
 /**
  * `PgClient` and `SqlClient` whose pool Alchemy opens on an invocation's first statement and closes
  * when the invocation settles: a frozen Lambda keeps no socket, and none keeps the database awake.
  * The settings are read on that statement, so the deploy reads none, and the invocation's context
  * holds the secret's user (`DatabaseUserFromSecret`).
  */
-export const PgClientPerInvocation = SQL.PostgresLayer({ url: databaseUrlFromConfig })
+export const PgClientPerInvocation = SQL.PostgresLayer({
+  url: databaseConfig.pipe(Effect.map(buildDatabaseUrl)),
+})

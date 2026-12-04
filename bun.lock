@@ -142,6 +142,7 @@
       },
       "devDependencies": {
         "@alchemy.run/test": "catalog:alchemy",
+        "@effect/vitest": "catalog:effect",
       },
     },
     "scripts": {
