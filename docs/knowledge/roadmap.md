@@ -505,8 +505,8 @@ left.
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
     (`application/chat/infrastructure/chat-assistant.llm.ts`); `LLM_CHAT_CONTEXT_TOKENS_LIMIT` is
-    1 000 000 in `.env.example`. Run locally: 19 992 characters of English counted 4 294 prompt
-    tokens, 20 000 CJK characters 41 901.
+    1 000 000 in `runtime/settings/worker.settings.ts`. Run locally: 19 992 characters of English
+    counted 4 294 prompt tokens, 20 000 CJK characters 41 901.
   - **The cache.** Run locally: a turn 17 s after the last read 41 897 tokens from the cache, a
     turn 5 min 41 s after read none and wrote them all again; the summary's model sets no cache.
   - **Estimates, not run**, from the provider's pricing and rate-limit pages as an agent read
