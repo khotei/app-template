@@ -159,7 +159,7 @@ research (worktree `wt/native-probe`, N=2), each with its source in Notes.
 - **Sends.** One `Context.Service` per queue, which `<Model>Queue` yields; `deployment/` provides
   each from a layer over `AWS.SQS.SendMessage(queue)`. `traceparent` goes: no collector reads it.
 - **Database.** Aurora Serverless v2 PostgreSQL through `AWS.RDS.Connect` and one `@effect/sql-pg`
-  pool per environment; no Data API (the reply's transaction lives minutes). Sleep and wake are
+  pool per environment; no Data API (the app connects over Postgres's protocol through its pool). Sleep and wake are
   settled later.
 - **Floci on Alchemy's defaults:** no `FlociImage`, no `floci-ui` 0.8.0 container, no collector;
   locally, logs on stdout.
@@ -2136,6 +2136,16 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   and the master user read from its secret at a Lambda's start; neither a URL the stack would
   assemble (the password in the Lambda's environment and the state, stale after a rotation) nor
   a secret of our own holding it. `.env.example` lists every setting (L8.168-L8.171).
+- [N:ai] P6, the short reply transaction (L8.173-L8.179): `ContextChatService.summarise` returns
+  the cut unwritten; the reply makes its model calls (answer, then the summary over the limit)
+  outside any transaction, then one short `transaction.run` writes the cut through `ChatService`,
+  the message and the Run's guarded move to `done`; an interrupt or failure fails the Run as
+  before; layering.md and decisions.md › The chat's jobs in their services rewritten (cost: a reply
+  computed for a Run settled meanwhile is thrown away). Test: both assistant calls counted before
+  the transaction opens, red on the old code. Review: an interrupt during the short write logged
+  `reply failed` over a stored reply, now `reply interrupted` (L8.176, hunt 1); rules and design
+  cuts (L8.177-L8.179); Later: a lost update on a chat (hunt 2), an e2e rollback of the cut
+  (hunt 3), the README figure. `make dev`: message 202, Run `failed` on the proxied model call.
 
 ### Pieces
 
@@ -2527,7 +2537,7 @@ Settled by the owner on 2026-11-29, during L1:
   `repos/alchemy/packages/alchemy/src/EvalStack.ts:38-49`, `repos/alchemy/packages/alchemy-test/src/Core.ts:364-374` — open
 - Aurora's sleep and wake: the 15-30 s resume from 0 ACU, whether a Lambda's pool keeps it awake, warm-up options; the owner settles it after L5 — research of 2026-12-01 — open
 - Connection caps for AWS: api `maxConnections` and `maxEnvironments`, a `MaximumConcurrency` per queue (`consumeQueueMessages` passes only `batchSize`, `Lambda/QueueEventSource.ts:54-60`); the network stays public, no VPC or NAT, on the owner's word of 2026-12-01 — for the AWS deployment ticket — open
-- The reply's transaction stays open across the model's calls (`reply-chat.service.ts:98`); closing it before the call is what lets RDS Proxy help replies — open
+- The reply's transaction stays open across the model's calls (`reply-chat.service.ts:98`); closing it before the call is what lets RDS Proxy help replies — done: the model's calls run before one short transaction that writes the cut, the reply and the Run (L8.173-L8.179)
 - Stream the reply (`streamText`) so no idle cut applies on any runtime — open
 - Upstream drafts: `Lambda.QueueEventSource` filters no ARN (`QueueEventSource.ts:65-72`, Kinesis does at `StreamEventSource.ts:91`); `SQS.SendMessage` writes no `traceparent` though the consumer reads it; floci is recreated silently on an image mismatch, wiping every stage (`Local/Floci.ts:547-574`) — `research/upstream/` — open
 - A deployed stack per journey stand, timed against the in-process stand, with a fixture worker faking the assistant — after L5 piece 3 — open
@@ -3197,3 +3207,16 @@ Settled by the owner on 2026-11-29, during L1:
   keys mapped to setting names, would replace `DatabaseUserFromSecret` and
   `AnthropicApiKeyFromSecret` and take a new secret in one line; the owner left it for now
   (2026-12-04) — `runtime/resources/database.resource.ts` (`DatabaseUserFromSecret`) — open
+- Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
+  reads the chat, then writes title and context together under `{ id, userId }`; a rename or
+  `TitleChatService.title` committing between the reply's read and write gets its title reset by
+  the cut, and in the other order the rename's set carries `context: null` and erases a `done`
+  Run's cut (probe P2 of P6's hunt: `expected null to equal 'Trip'`; predates P6). Fix: the
+  repository gets the changed columns and `updatedAt` alone, as `docs/knowledge/database.md:256`
+  says, which changes `models.md › An update passes every field` (review of L8.174, hunt 2) — open
+- No run on Postgres shows the reply's cut rolled back with it: an e2e case where the reply passes
+  its context limit and the Run's move to `done` is refused (as `apps/e2e/api/chat.e2e.ts:184`
+  does) would assert `chats.context` stays null; the unit fake takes nothing back (review of
+  L8.174, hunt 3) — `application/chat/__tests__/services/reply-chat.service.test.ts:473` — open
+- The README's patterns figure shows `logFailed` and an older reply signature, sketch code already
+  stale before P6 (review of L8.176) — `.misc/readme/build.py:580` — open
