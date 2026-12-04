@@ -2333,7 +2333,7 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   PlatformServices'"); cost: the Lambda's init names its three queues, `apiEventQueues` stays only
   for `ApiQueues` or goes, L8.236's exception in decisions.md is cut again; only `make typecheck`
   ran on the probe. (B) keep: the list guards both roots. Without A the system loses the type error
-  for a missing queue. Recommendation: A. Question: do A?
+  for a missing queue. Recommendation: A. Question: do A? Owner, 2026-12-04: "ok", A.
 - [D:ai] 2 (review of L8.233-L8.234, intent 1 and design 3; claimed, floci never pauses)
   `runtime/resources/database.resource.ts:186`: L8.234 put the api's 45 s connect wait into the
   shared `PgClientPerInvocation`, so a worker's connection waits 45 s where it waited 5 s, though
@@ -2346,14 +2346,16 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   stay open; cost: the layer becomes a function with an option, which L8.234 removed. (C) A, with
   the 45 s as one exported `databaseWakeWait`: today `runtime/functions/api.function.ts:13` and
   `runtime/resources/web.resource.ts:32` depend on it through comments alone; nothing computes from
-  it. Recommendation: A, without the name. Question: keep 45 s for both (A)?
+  it. Recommendation: A, without the name. Question: keep 45 s for both (A)? Owner, 2026-12-04:
+  "ok", A, 45 s for both.
 - [D:ai] 3 (review of L8.233-L8.234, design 2; claimed)
   `runtime/resources/queue.resource.ts:32-37`: `layerEventQueueFromBinding` restates the type of
   `layerOver`'s argument, which `packages/aws/queue/event-queue.ts:23` declares as the unexported
   `SendBody`. Option: export `SendBody` from `packages/aws/queue/index.ts` and name it in the
   adapter; cost: one more public name of the package for one reader. Without it the system loses
   nothing a run shows: tsc holds the copy against `layerOver` at the call, so a drift that still
-  compiles still sends rightly. Recommendation: no. Question: leave it?
+  compiles still sends rightly. Recommendation: no. Question: leave it? Owner, 2026-12-04: "ok",
+  left as is.
 
 ### Pieces
 
@@ -2861,12 +2863,12 @@ Settled by the owner on 2026-11-29, during L1:
 - The worker's connection waits `@effect/sql-pg`'s default 5 s
   (`repos/effect/packages/sql/pg/src/internal/config.ts:103`), as `PgClientPerInvocation` gives
   `SQL.PostgresLayer` no `connectTimeout`, while the api's pool waits 45 s; on AWS the cluster
-  pauses after 300 idle s (`runtime/resources/database.resource.ts:20`), so the first message
-  after an idle spell may fail its connect and, as the Later line on the worker's missing
-  database check says, be deleted with its Run `queued` (piece 8's review, `claimed`);
-  `SQL.PostgresLayer` takes the pool's options beside `url`
-  (`repos/alchemy/packages/sql/src/Postgres.ts:16-18`); part of the owner's sleep question —
-  `runtime/resources/database.resource.ts:124` — open
+  pauses after 300 idle s (`runtime/resources/database.resource.ts:20`), so the first message after
+  an idle spell may fail its connect and, as the Later line on the worker's missing database check
+  says, be deleted with its Run `queued` (piece 8's review, `claimed`); `SQL.PostgresLayer` takes
+  the pool's options beside `url` (`repos/alchemy/packages/sql/src/Postgres.ts:16-18`); part of the
+  owner's sleep question — `runtime/resources/database.resource.ts:124` — done in L8.234 (45 s for
+  both, the owner's ok to [D:ai] 2)
 - `NODE_EXTRA_CA_CERTS=/var/runtime/ca-cert.pem` is documented for managed Lambda Node runtimes
   (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:93`); the api and the web
   are `WebFunction`s, built on `lambda-web`
@@ -3386,10 +3388,11 @@ Settled by the owner on 2026-11-29, during L1:
   layer was built with (`DatabaseUserFromSecret`, provided to `PgClientPerInvocation`); if not,
   each invocation fails with a `SqlError` over a `ConfigError` naming `DATABASE_USER` (L8.154,
   L8.162, L8.234) — `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — open
-- A worker's pool waits 5 s to connect (`@effect/sql-pg`'s default, `internal/config.ts:103`),
-  the api's 45 s, so a worker's first statement after Aurora paused may fail where the api's
-  waits; as before L8.154, whose `PostgresLayer` set no timeout either —
-  `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — open
+- A worker's pool waits 5 s to connect (`@effect/sql-pg`'s default, `internal/config.ts:103`), the
+  api's 45 s, so a worker's first statement after Aurora paused may fail where the api's waits; as
+  before L8.154, whose `PostgresLayer` set no timeout either —
+  `runtime/resources/database.resource.ts` (`PgClientPerInvocation`) — done in L8.234 (45 s for
+  both, the owner's ok to [D:ai] 2)
 - The name of each database variable is written twice, where `bindDatabase` and `HostApps` set
   it and where `databaseConfig` reads it, and a mismatch fails a Lambda's init on a deploy alone;
   one record of the names, as `QueueUrl.buildKey` is for the queues (review of L8.126, design 1),
