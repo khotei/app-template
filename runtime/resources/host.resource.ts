@@ -2,16 +2,15 @@ import { fileURLToPath } from 'node:url'
 
 import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
 import { FLOCI_CA_PATH } from '@alchemy.run/aws/Local/Floci'
-import { FLOCI_REGION, flociServices } from '@alchemy.run/aws/Local/FlociServices'
-import * as secretsManager from '@distilled.cloud/aws/secrets-manager'
+import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Effect, pipe, Record, Redacted } from 'effect'
+import { Effect, pipe, Record } from 'effect'
 
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 import { QueueUrl } from '@app-template/packages/aws/queue'
 
-import { Database, databaseName, decodeMasterUser } from '#runtime/resources/database.resource'
+import { Database, databaseName, localMasterUser } from '#runtime/resources/database.resource'
 import { Queues } from '#runtime/resources/queue.resource'
 import { WebDev } from '#runtime/resources/web.resource'
 import { apiSettings } from '#runtime/settings/api.settings'
@@ -34,32 +33,18 @@ const flociClientEnv = {
 } as const
 
 /**
- * The database's settings for a process, its master user read from its secret in floci when the
- * stack plans: a process holds no binding to read it, and Alchemy's `GetSecretValue` cannot run at
- * plan time, as its client reads the secret's ARN from a runtime context.
+ * The database's settings for a process: the cluster's address, the database's name and the fixed
+ * master user the cluster has on floci.
  */
 const DatabaseEnv = Effect.gen(function* () {
-  const { cluster, secret } = yield* Database
-
-  const masterUser = secret.secretArn.pipe(
-    Output.mapEffect(
-      Effect.fnUntraced(
-        function* (secretId) {
-          const { SecretString } = yield* secretsManager.getSecretValue({ SecretId: secretId })
-          return yield* decodeMasterUser(SecretString)
-        },
-        Effect.provide(flociServices()),
-        Effect.orDie,
-      ),
-    ),
-  )
+  const { cluster } = yield* Database
 
   return {
     DATABASE_HOST: cluster.endpoint,
     DATABASE_PORT: Output.map(cluster.port, String),
     DATABASE_NAME: databaseName,
-    DATABASE_USER: Output.map(masterUser, ({ username }) => username),
-    DATABASE_PASSWORD: Output.map(masterUser, ({ password }) => Redacted.make(password)),
+    DATABASE_USER: localMasterUser.username,
+    DATABASE_PASSWORD: localMasterUser.password,
   }
 })
 

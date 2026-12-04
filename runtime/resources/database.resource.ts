@@ -69,12 +69,44 @@ export const decodeMasterUser = (secretString: string | Redacted.Redacted<string
     Redacted.isRedacted(secretString) ? Redacted.value(secretString) : secretString,
   )
 
-/** The app's Postgres, its master password in a secret the cluster's helper generates. */
+/**
+ * The cluster's master user on floci, fixed, so a process under `make dev` takes it as plain
+ * settings (`HostApps`); AWS never gets it.
+ */
+export const localMasterUser = { username: 'app', password: Redacted.make('dev-floci-only') }
+
+/** The master user's secret by the mode: the fixed user's on floci, none on AWS. */
+const secretByMode = {
+  local: {
+    secret: {
+      secretString: Redacted.make(
+        JSON.stringify({
+          username: localMasterUser.username,
+          password: Redacted.value(localMasterUser.password),
+        }),
+      ),
+    },
+  },
+  live: {},
+} as const satisfies Record<ProviderMode, Pick<AWS.RDS.AuroraProps, 'secret'>>
+
+/**
+ * What the cluster's secret is made from, by the mode its stage runs in: left out on AWS, the
+ * cluster's helper generates the password.
+ */
+export const masterUserSecret: Effect.Effect<Pick<AWS.RDS.AuroraProps, 'secret'>> = Effect.map(
+  defaultProviderMode,
+  (mode) => secretByMode[mode],
+)
+
+/** The app's Postgres, its master user in a secret: fixed on floci, generated on AWS. */
 export const Database = Effect.gen(function* () {
   const props = yield* databaseProps
+  const secret = yield* masterUserSecret
 
   return yield* AWS.RDS.Aurora('database', {
     ...props,
+    ...secret,
     // Applied from this machine at each deploy; drizzle-kit's own history is converted once.
     migrations: migrationsFolder,
     migrationsTransport: 'direct',

@@ -439,9 +439,11 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **What happens:** `AWS.SecretsManager.GetSecretValue.execute(secret)` at plan fails with
   "Service not found: RuntimeContext" (LAB Later).
 - **Why:** `AW/SecretsManager/BindingHttp.ts:33` yields `secret.secretArn`, which is a runtime read.
-- **Workaround:** distilled's `getSecretValue` over `flociServices()` in
-  `T/runtime/resources/host.resource.ts:43-62` (`DatabaseUrl`).
-- **Impact now:** costs. The workaround is floci-specific code in the stack.
+- **Workaround:** none since 2026-12-04: the cluster's master user is fixed on floci by the
+  provider mode (`localMasterUser`, `T/runtime/resources/database.resource.ts`), which the host
+  processes take as plain settings, so nothing of ours reads a secret at plan. Until then,
+  distilled's `getSecretValue` over `flociServices()` in `T/runtime/resources/host.resource.ts`.
+- **Impact now:** none.
 - **Upstream:** none found.
 - **Draft:** none.
 - **Recommendation:** file issue, reframed after PR #4025: type SecretsManager bindings with

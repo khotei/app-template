@@ -43,8 +43,8 @@ const StateByStage = Layer.unwrap(
 
 /**
  * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, the web's build's,
- * the AWS client the processes read the database's secret with when the stack plans, and what the
- * web's site reads of the run (its mode, the stack and the stage).
+ * the AWS client the database's network reads the region's zones with when the stack plans, and
+ * what the web's site reads of the run (its mode, the stack and the stage).
  */
 type AppsServices =
   | AWS.Providers
