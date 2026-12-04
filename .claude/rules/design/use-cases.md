@@ -15,9 +15,10 @@ paths:
 
 ### use-case-is-a-service
 - **Subject:** the form of a use case.
-- **Requirement:** a `Context.Service`, `<Verb><Object>UseCase`, its one method `<verb>`: its
-  `make` yields the services, ports, `Transaction` and `<Event>Queue` it composes, and its layers
-  are as [effect/layers.md](../effect/layers.md) says.
+- **Requirement:** a `Context.Service`, `<Verb><Object>UseCase`, with one method, `<verb>`, by
+  default; it has more methods when its logic is complex enough to split, each named for its own
+  act. Its `make` yields the services, ports, `Transaction` and `<Event>Queue` it composes, and
+  its layers are as [effect/layers.md](../effect/layers.md) says.
 - **Purpose:** services are how the Effect team structures behaviour, "modular, testable, and
   maintainable" (`repos/effect/LLMS.md › Writing Effect services`): a handler requires the use
   case alone, and a test or a wrap stands in for it by its tag. Decision:

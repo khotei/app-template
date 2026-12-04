@@ -123,15 +123,15 @@ that stores the message, and the request, the ask and the chat's event read as o
 
 ### Use cases as services
 
-A use case is a `Context.Service`, `<Verb><Object>UseCase`, whose one method is its verb: its
-`make` yields the services, ports, `Transaction` and `<Event>Queue` it composes, its method
-requires nothing, and its layers are statics on the class; which flow is one:
-[use-cases.md](../../.claude/rules/design/use-cases.md). A job's end over one method of
-a `<Verb><Model>Service` is no use case but the worker's handler of the job: [The chat's jobs in
-their services](#the-chats-jobs-in-their-services). A flow inside the module is that service's, so
-`AskChatService.retry` takes `{ id, userId }` and reads the user's chat itself, save the ask, whose
-chat the ask's use case reads for `AskChatService.ask` ([Use cases above the
-modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
+A use case is a `Context.Service`, `<Verb><Object>UseCase`, with one method by default, its verb,
+and more when its logic is complex enough to split: its `make` yields the services, ports,
+`Transaction` and `<Event>Queue` it composes, its method requires nothing, and its layers are
+statics on the class; which flow is one: [use-cases.md](../../.claude/rules/design/use-cases.md). A
+job's end over one method of a `<Verb><Model>Service` is no use case but the worker's handler of the
+job: [The chat's jobs in their services](#the-chats-jobs-in-their-services). A flow inside the
+module is that service's, so `AskChatService.retry` takes `{ id, userId }` and reads the user's chat
+itself, save the ask, whose chat the ask's use case reads for `AskChatService.ask` ([Use cases above
+the modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
 handler's: the list of a chat's messages reads the user's chat (`ChatService.getOne`), then lists
 (`MessageService.getMany`). The process provides the layer of each use case its handlers call. A
 job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).

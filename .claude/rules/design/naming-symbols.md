@@ -19,7 +19,8 @@ a name passes: [name-and-body.md](name-and-body.md).
   (`<Aspect><Model>Service` composed over it) or, for one operation of no model, that operation; the
   last grouping before a handler or use case is `<Verb><Model>Service`, its main method `<verb>`,
   the verb it names, any other named for its own act in the model's words; a use case is
-  `<Verb><Object>UseCase`, its one method `<verb>`.
+  `<Verb><Object>UseCase`, its main method `<verb>`
+  ([use-cases.md](use-cases.md#use-case-is-a-service)).
 - **Purpose:** the role in a name says what kind of unit a caller holds.
 
 ### method-argument-types-from-the-model
