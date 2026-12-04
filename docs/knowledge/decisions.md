@@ -1380,9 +1380,13 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 - **Rejected:** the database's client built in `kernel/data`, or in a kernel part of its own: the
   centre would read the boundary's configuration, and the kernel would name a store's client
   that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes). One
-  pool per environment of the api's Lambda, kept across its invocations: an init would hold a
-  connection, a frozen environment its socket, and a live one kept the database from pausing
-  (the owner, 2026-12-04).
+  pool per environment of the api's Lambda, kept across its invocations, as Drizzle's serverless
+  guide declares a connection outside the handler to reuse it
+  ([perf-serverless](https://orm.drizzle.team/docs/perf-serverless)): an init would hold a
+  connection, which Alchemy forbids, an environment's finalizers running at best in a 500 ms
+  window at its shutdown (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), a frozen
+  environment its socket, and a live one kept the database from pausing (the owner, 2026-12-04);
+  what the guide saves is the connection of the Cost below.
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
   a type error in the init's requirements, an event's queue excepted: the queues of events with
   the same fields are one type to tsc, so a root that leaves one out still passes `tsc -b`, and
