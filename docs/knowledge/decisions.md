@@ -1587,15 +1587,14 @@ redelivery then runs: [aws.md › Queues](aws.md#queues).
   its events' queue files, so the ask service's guard admits those files of infrastructure, whose
   `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
   (`ApiQueues` in `apps/api/layer.ts`, a call per queue in the api's Lambda); a send inside its
-  transaction would send
-  before the commit, which no check refuses: the rule in `.claude/rules/layering.md` and review hold
-  it. A queue's name changes only as a new queue, as SQS renames none: each stack's next deploy
-  replaces it, and what the old one held is lost. A handler's failure runs every handler of its
-  queue again on the next delivery, so each is safe to run twice, and a bug's record waits in the
-  dead-letter queue, which nothing reads. Every repository dies on a store error, so while the
-  store is unavailable through three deliveries a reply's handler can neither run nor write the
-  Run's failure: its record is dead-lettered and the Run stays active, its chat refusing every ask,
-  until the Run is repaired by hand.
+  transaction would send before the commit, which no check refuses: the rule in
+  `.claude/rules/layering.md` and review hold it. A queue's name changes only as a new queue, as SQS
+  renames none: each stack's next deploy replaces it, and what the old one held is lost. A handler's
+  failure runs every handler of its queue again on the next delivery, so each is safe to run twice,
+  and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
+  store error, so while the store is unavailable through three deliveries a reply's handler can
+  neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
+  chat refusing every ask, until the Run is repaired by hand.
 - **Guarded by:** `EventQueue`'s and `QueueWorker.make`'s unit tests; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its events' `*.queue` files,
