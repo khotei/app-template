@@ -1,10 +1,8 @@
 import { fileURLToPath } from 'node:url'
 
 import * as AWS from '@alchemy.run/aws'
-import * as Alchemy from 'alchemy'
 import type { Input } from 'alchemy/Input'
-import { Server } from 'alchemy/Website/Server'
-import { Effect } from 'effect'
+import { Effect, Struct } from 'effect'
 
 /** The web's folder, where effect/ui's `vite build` reads its config. */
 const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
@@ -20,38 +18,39 @@ const webBuildMemo = {
 }
 
 /**
- * The web as a deploy serves it: effect/ui's `vite build` of `apps/web`, its server entry a
- * Lambda `WebFunction` that renders the page naming the api's URL, and CloudFront in front, the
- * client's hashed files from S3 under `/assets/*` and every other path from the Lambda. Alchemy's
- * own pieces, the build and the Lambda as `AWS.Website.EffectUI` makes them
- * (`repos/alchemy/packages/aws/src/Website/FrameworkSite.ts:297-305`, `:358-374`), as that site
- * reads one mode for all its resources and, under `alchemy dev`, runs Vite or sends them all to
- * AWS (`FrameworkSite.ts:277-279`). The edge is `SsrSite`, not that site's `makeKvSite`, which is
- * `@internal` (`StaticSite.ts:333-338`): it routes `/assets/*` alone to S3, so a client file
- * outside that folder (a `public/` file) reaches the Lambda instead.
+ * The api's paths on the web's origin, `apiPathPrefix` of `apps/web/shared/api.client.ts`, which
+ * the stack does not import: the route takes the prefix off, so the api's own routes stay as they
+ * are (`/api/health` reaches it as `/health`).
+ */
+const apiRoute = { pattern: '/api/*', rewrite: { regex: '^/api/?', to: '/' } } as const
+
+/**
+ * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
+ * to its Function URL and every other path to the web, `AWS.Website.EffectUI` attached to it, which
+ * runs effect/ui's `vite build` of `apps/web`, serves each client file it wrote from S3 and every
+ * other path from its server entry on a Lambda `WebFunction`. The page calls the api on its own
+ * origin, so neither needs CORS nor the other's address.
  */
 export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
-  // The build alone runs as on a deploy: under `alchemy dev` its local mode would start Vite.
-  // It calls no cloud, so it needs no credentials.
-  const build = yield* Server('web-build', {
-    framework: '@alchemy.run/frontend-frameworks/effect-ui',
-    target: '@alchemy.run/frontend-frameworks/effect-ui/node',
-    root: webRoot,
-    options: { output: 'server' },
+  const router = yield* AWS.Website.Router('router', {
+    routes: { [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite } },
+  })
+  yield* AWS.Website.EffectUI('web', {
+    rootDir: webRoot,
+    output: 'server',
     memo: webBuildMemo,
-  }).pipe(Alchemy.remote())
-
-  const server = yield* AWS.Lambda.WebFunction('web-server', {
-    // Read when the Lambda is bundled, after the build; `undefined` only for a build with no
-    // server entry, which `output: 'server'` fails instead.
-    main: build.serverEntry as unknown as string,
-    authType: 'ApplicationManaged',
-    env: { API_URL: apiUrl },
+    // The fields a site attached by path alone reads; the whole Router fails to type under
+    // `exactOptionalPropertyTypes`, as its `bindTargets` may hold an `undefined` certificate.
+    domain: {
+      router: Struct.pick(router, [
+        'kvStoreArn',
+        'kvNamespace',
+        'distributionId',
+        'distributionArn',
+        'url',
+      ]),
+    },
   })
 
-  return yield* AWS.Website.SsrSite('web-site', {
-    server: { type: 'url', url: server.url },
-    assets: { sourcePath: build.clientDir as unknown as string, pathPattern: '/assets/*' },
-    // Its one failure is a domain with `dns: false` and no certificate; the site names no domain.
-  }).pipe(Effect.orDie)
+  return router
 })

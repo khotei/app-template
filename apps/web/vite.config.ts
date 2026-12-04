@@ -1,5 +1,8 @@
+import { Config, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 import { defineConfig, type Plugin } from 'vite'
+
+import { apiPathPrefix } from '#web/shared/api.client'
 
 /**
  * Reloads the open page on a save of a module the server renders it from: Vite reloads it on a
@@ -14,11 +17,33 @@ const reloadOnServerSave: Plugin = {
 }
 
 /**
+ * The api's address under `make dev`, which the stack hands Vite's process; `vite build` runs
+ * without it.
+ */
+const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
+
+/**
+ * The page's calls of the api on its own origin, sent on to the api without the prefix, as the
+ * web's CloudFront `Router` does on a deploy; not that Router on floci, whose edge answers 502 for
+ * an origin floci runs and keeps only the last `Set-Cookie` of a response.
+ */
+const apiProxy = Option.match(apiProxyUrl, {
+  onNone: () => ({}),
+  onSome: (target) => ({
+    [apiPathPrefix]: {
+      target,
+      rewrite: (path: string) => path.slice(apiPathPrefix.length),
+    },
+  }),
+})
+
+/**
  * The web: under `vite dev` the server renders the page from `server/main.ts`; `vite build`, which
- * Alchemy's effect/ui build runs on the cloud path (`runtime/resources/web.resource.ts`), writes
+ * Alchemy's `AWS.Website.EffectUI` runs on a deploy (`runtime/resources/web.resource.ts`), writes
  * the client to `dist/client` and that entry's handler to `dist/server`.
  */
 export default defineConfig({
   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
+  server: { proxy: apiProxy },
   build: { outDir: 'dist/client' },
 })

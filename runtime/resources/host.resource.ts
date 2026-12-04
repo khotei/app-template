@@ -74,8 +74,9 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 /**
  * The api, the web and the worker, each a process on this machine under `alchemy dev`, over the
  * stack's queues and database: the api and the web on ports from the tree's port base, the web
- * naming the api's URL, served by `vite`, which rebuilds and reloads its client on a save. A
- * deploy starts none of them, as `Command.Dev` runs in dev alone.
+ * served by `vite`, which rebuilds and reloads its client on a save and passes the page's `/api`
+ * on to the api, so the browser reaches both on the web's one origin. A deploy starts none of
+ * them, as `Command.Dev` runs in dev alone.
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
@@ -100,7 +101,7 @@ export const HostApps = Effect.gen(function* () {
     command: `bun --bun vite --port ${webPort} --strictPort --host`,
     cwd: webRoot,
     port: webPort,
-    env: { API_URL: api.url },
+    env: { API_PROXY_URL: api.url },
   })
   yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
@@ -108,5 +109,5 @@ export const HostApps = Effect.gen(function* () {
     env: { ...leaves, ...workerSettings, ANTHROPIC_API_KEY: yield* anthropicApiKey },
   })
 
-  return { webUrl: web.url, apiUrl: api.url }
+  return { url: web.url }
 })

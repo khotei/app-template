@@ -2,8 +2,10 @@ import * as AWS from '@alchemy.run/aws'
 import type { Credentials } from '@distilled.cloud/aws/Credentials'
 import type { Region } from '@distilled.cloud/aws/Region'
 import * as Alchemy from 'alchemy'
+import type { AlchemyContext } from 'alchemy/AlchemyContext'
 import type * as Command from 'alchemy/Command'
 import type { Provider } from 'alchemy/Provider'
+import type { Stack } from 'alchemy/Stack'
 import { Stage } from 'alchemy/Stage'
 import type { Server } from 'alchemy/Website/Server'
 import { type Config, Effect, Layer, Record } from 'effect'
@@ -41,15 +43,20 @@ const StateByStage = Layer.unwrap(
 
 /**
  * What a way of running the apps requires: the AWS providers, `Command.Dev`'s, the web's build's,
- * and the AWS client the processes read the database's secret with when the stack plans.
+ * the AWS client the processes read the database's secret with when the stack plans, and what the
+ * web's site reads of the run (its mode, the stack and the stage).
  */
 type AppsServices =
   | AWS.Providers
   | Provider<Command.Dev>
+  | Provider<Command.Build>
   | Provider<Server>
   | Credentials
   | Region
   | HttpClient.HttpClient
+  | AlchemyContext
+  | Stack
+  | Stage
 
 /** How the stack runs the apps, by where `make` asks for them: the host or the cloud. */
 const appsByCompute = {

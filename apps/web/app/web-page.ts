@@ -3,7 +3,6 @@ import { Html } from 'effect/ui/html'
 
 import { WebRoute } from '#web/app/web-route'
 import { checkingText, HealthPanel } from '#web/features/health/health-panel'
-import { apiUrlMetaName } from '#web/shared/api.client'
 
 /** The id of the element the page is rendered into and hydrated in. */
 export const rootId = 'root'
@@ -23,11 +22,3 @@ export const WebPage = Html.component({
   view: (h) =>
     h.div(HealthPanel(h, { fallback: () => h.p.attr('class', 'health').children(checkingText) })),
 })
-
-/** `value` as an HTML attribute's text: each character that could end the attribute, escaped. */
-const escapeAttribute = (value: string) =>
-  value.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`)
-
-/** The page's `<meta>` naming the api's address, which the client calls. */
-export const buildApiUrlMeta = (apiUrl: string) =>
-  `<meta name="${apiUrlMetaName}" content="${escapeAttribute(apiUrl)}" />`

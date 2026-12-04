@@ -24,5 +24,5 @@ export default Layer.mergeAll(
   }),
 )
 
-/** No page is prerendered: the page names the api's address, which each stage sets. */
+/** No page is prerendered; named all the same, as the plugin's server entry imports it. */
 export const prerender: ReadonlyArray<string> = []

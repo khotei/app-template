@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { ConfigProvider, Effect, type Layer } from 'effect'
+import { Effect, type Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
@@ -21,12 +21,8 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
     ),
   )
 
-const apiUrlConfig = ConfigProvider.layer(
-  ConfigProvider.fromUnknown({ API_URL: 'https://api.test/?stage=a&b' }),
-)
-
 describe('layerWebPages', () => {
-  it.effect('fills the page into the document it is given, naming the api', () =>
+  it.effect('fills the page into the document it is given', () =>
     Effect.gen(function* () {
       const template =
         '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
@@ -38,16 +34,12 @@ describe('layerWebPages', () => {
       const html = yield* Effect.promise(() => response.text())
 
       assert.strictEqual(response.status, 200)
-      assert.include(
-        html,
-        '<head><meta name="api-url" content="https://api.test/?stage=a&#38;b" /></head>',
-      )
       assert.match(html, /<main id="root">.*<p class="health">API status: checking…<\/p>.*<\/main>/)
       // No query settled on the server: the health check is left to the browser.
       assert.match(
         html,
         /<script type="application\/json" id="state">\{.*"~query":\{\}.*\}<\/script><\/body>/,
       )
-    }).pipe(Effect.scoped, Effect.provide(apiUrlConfig)),
+    }).pipe(Effect.scoped),
   )
 })

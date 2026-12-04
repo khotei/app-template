@@ -13,7 +13,7 @@ paths:
 
 - Settings are read only through the `Config` values of `@app-template/kernel/config`. A value a
   Lambda's or a process's environment holds for it, set by the stack and never by the deployer,
-  is read where it is used (the web's `API_URL`).
+  is read where it is used (the web's `API_PROXY_URL`).
 - A change to a guard (a Biome override or plugin, a manifest's `exports` or dependencies, a
   `tsconfig` reference, a check script) is first seen red on one probe per ban it adds, changes or
   removes, and per ban of every override matching the same files, since a later Biome override

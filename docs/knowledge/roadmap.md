@@ -93,8 +93,8 @@ left.
     state there and asks the api from the browser, as the health panel does; rendering a user's
     chats on the server needs their cookie sent on from the web's Lambda to the api, and a
     render `budget`.
-  - How the user cookie reaches the api from a page on another origin: the browser's request
-    with its credentials under the api's CORS, or the web's server in front of the api.
+  - Settled: the user cookie reaches the api as a first-party cookie, as the page calls the api
+    under `/api` on its own origin ([aws.md › The local stand-in](./aws.md#the-local-stand-in)).
   - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`
     for what components share; whether any `effect/reactivity` atom is needed at all.
   - The styles: the kit draws no style and Chakra UI is React's; plain CSS from `packages/ui` or

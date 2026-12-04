@@ -29,7 +29,7 @@ name. It never pauses on floci
 (`runtime/resources/database.resource.ts`). On a deploy the worker runs as a Lambda per queue
 (`runtime/functions/worker/<queue>.function.ts`), which Lambda starts when its queue has a
 message. The api runs as a plain Lambda `Function` (`runtime/functions/api.function.ts`) on its
-Function URL, the stack's output `apiUrl`.
+Function URL, which the web's CloudFront fronts.
 Not a `WebFunction`: Alchemy's bundle always leaves `@aws-sdk/*` out
 (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`), which a Function's Node runtime
 provides and a Web Function's runtime does not, by design, so a Web Function api that sends on a
@@ -37,21 +37,19 @@ queue dies on load (alchemy-run/alchemy#3753). A Function serves one request at 
 api holds one pool connection per environment, kept across invocations: an api environment alive
 keeps the database from pausing. Alchemy serves a Function URL's request on the bare effect, which
 runs no pre-response handler, so the api's init runs its routes as a request root, where the CORS
-headers reach every response. The web runs as a deploy serves it
-(`runtime/resources/web.resource.ts`): Alchemy's effect/ui build of `apps/web` (`Website.Server`,
-its `vite build`), its server entry a Lambda `WebFunction` that renders the page naming the api's
-URL, its `API_URL`, and a CloudFront distribution in front that serves the client's hashed files
-from S3 under `/assets/*` and every other path from that Lambda; the client hydrates the page and
-asks the api from the browser. The stack's output `webUrl` is the distribution's domain over
-HTTPS. These are Alchemy's pieces, not its `AWS.Website.EffectUI`: that site reads one mode for
-all its resources, so under `alchemy dev` it runs Vite's dev server, and with `Alchemy.remote()`
-it sends every one of them to AWS; the build alone is pinned live by `remote()`, as it calls no
-cloud. The build and the Lambda are made as that site makes them; the edge is
-`AWS.Website.SsrSite`, as the site's own edge is internal to Alchemy, and it sends a client file
-outside `/assets/` (a `public/` file) to the Lambda. The browser calls the api on its URL, which
-allows the page's origin by CORS (`CORS_ORIGIN`): a setting, not the web's URL, as Alchemy
-refuses the cycle of the two URLs on a deploy that creates or replaces both, as a fresh stage
-does, the web's `WebFunction` having no `precreate`.
+headers reach every response. A Lambda takes another's URL in one direction only: Alchemy
+refuses the cycle of two URLs on a deploy that creates or replaces both, as a fresh stage does,
+when one of them has no `precreate`, as a `WebFunction` has none. The browser reaches the web
+and the api on one origin
+(`runtime/resources/web.resource.ts`): an `AWS.Website.Router`, one CloudFront distribution whose
+edge function sends `/api/*` to the api's Function URL with the prefix taken off
+(`/api/health` reaches the api as `/health`), and every other path to the web, an
+`AWS.Website.EffectUI` attached to it. That site runs effect/ui's `vite build` of `apps/web`,
+uploads the client's files to S3, lists each in the edge's key-value store so a request for one,
+a `public/` file too, is served from S3, and sends every other path to its server entry on a
+Lambda `WebFunction`; the client hydrates the page and calls the api under `/api` on the page's
+own origin (`apps/web/shared/api.client.ts`), so the page names no address and needs no
+CORS. The stack's output `url` is the Router's domain over HTTPS.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
@@ -75,10 +73,13 @@ a file the stack imports triggers; a deploy starts none:
   over the same database and the assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
   (`apps/web/vite.config.ts`): it renders `/` through the plugin's server entry
-  (`apps/web/server/main.ts`), naming `API_URL`, into `apps/web/index.html`, serves the client's
-  modules from the sources, and reloads the open page on a save of any module of the client or
-  the server, the server's taken again on the next request. `vite build` runs on the cloud path
-  alone, in Alchemy's effect/ui build.
+  (`apps/web/server/main.ts`) into `apps/web/index.html`, serves the client's modules from the
+  sources, reloads the open page on a save of any module of the client or the server, the
+  server's taken again on the next request, and passes the page's `/api` on to the api's process
+  without the prefix, its address in `API_PROXY_URL`, as the Router does on a deploy. Not the
+  Router on floci: its CloudFront edge answers 502 for an origin floci runs itself and keeps
+  only the last `Set-Cookie` of a response (alchemy-run/alchemy#4082, #2197). `vite build` runs
+  on a deploy alone, in `AWS.Website.EffectUI`.
 
 A save showed in the open page within half a second, measured in headless Chrome from the write
 to the page showing the new text, in the lab `alchemy-move`: the client's entry `app/main.ts` 71

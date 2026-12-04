@@ -52,7 +52,7 @@ The development process also needs
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
 make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then the api,
-             # the web and the worker as processes on the host; prints apiUrl and webUrl
+             # the web and the worker as processes on the host; prints the web's url
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.

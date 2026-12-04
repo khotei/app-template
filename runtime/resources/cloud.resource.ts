@@ -11,9 +11,8 @@ import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /**
  * The api and the worker, each a Lambda bound to the database, the api granted the send to every
- * queue, and the web's
- * site naming the api's URL; Anthropic's key yielded before the worker's Lambdas, which read it,
- * so it never reaches their environment.
+ * queue, and the web's site, which serves the web and the api on one origin; Anthropic's key
+ * yielded before the worker's Lambdas, which read it, so it never reaches their environment.
  */
 export const CloudApps = Effect.gen(function* () {
   yield* AnthropicApiKey
@@ -22,13 +21,11 @@ export const CloudApps = Effect.gen(function* () {
   yield* bindQueueSends(api)
   yield* Effect.forEach([api, ...Record.values(workers)], bindDatabase, { discard: true })
   // Set: the api's props ask for a Function URL.
-  const apiUrl = api.functionUrl.as<string>()
-  const web = yield* WebSite(apiUrl)
+  const site = yield* WebSite(api.functionUrl.as<string>())
 
   return {
     // The CloudFront domain over HTTPS.
-    webUrl: web.url,
-    apiUrl,
+    url: site.url,
     workerFunctions: Record.map(workers, (worker) => worker.functionName),
   }
 })

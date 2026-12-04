@@ -1,24 +1,22 @@
-import { Context, Effect, Layer } from 'effect'
+import { Context, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
 import { Api } from '#web/shared/api.generated'
 
-/** The name of the page's `<meta>` whose content is the api's address. */
-export const apiUrlMetaName = 'api-url'
+/**
+ * The path the api answers under on the page's own origin: on a deploy the web's CloudFront routes
+ * it to the api, under `make dev` Vite's dev server proxies it (`vite.config.ts`), each removing it
+ * before the api sees the path.
+ */
+export const apiPathPrefix = '/api'
 
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
   '@app-template/apps/web/shared/ApiClient',
 ) {
-  /**
-   * Calls the api at the address the server rendered into the page, on another origin. The page
-   * is read when the layer is built, as the server imports this file too.
-   */
+  /** Calls the api on the page's own origin, so it needs no CORS. */
   static readonly layer = Layer.effect(
     this,
-    Effect.suspend(() => {
-      const apiUrlMeta = document.querySelector<HTMLMetaElement>(`meta[name="${apiUrlMetaName}"]`)
-      return HttpApiClient.make(Api, { baseUrl: apiUrlMeta?.content })
-    }),
+    HttpApiClient.make(Api, { baseUrl: apiPathPrefix }),
   ).pipe(Layer.provide(FetchHttpClient.layer))
 }

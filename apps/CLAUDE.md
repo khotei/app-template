@@ -6,14 +6,14 @@ server renders and the browser hydrates).
 - No app holds a process: `layer.ts` exports the app's one open layer, which a Lambda's init or a
   process's entry in `runtime/` runs, save the web, which Vite serves from its own folder through
   its config and the plugin's server entry, under `vite dev` in `make dev` and as the `vite build`
-  Alchemy's effect/ui build runs on the cloud path. `ApiApp` and `WorkerApp`, which the e2e
+  `AWS.Website.EffectUI` runs on a deploy. `ApiApp` and `WorkerApp`, which the e2e
   run too, are the app over Postgres's repositories and the transaction, its leaves (the clients,
   the HTTP platform, the assistant) left to its root; it reads no setting of a store.
-  The web's pages are effect/ui's `layerHttp` over its routes, built in `server/`, which names
-  the api's URL for the browser to call in the `document` its entry passes.
+  The web's pages are effect/ui's `layerHttp` over its routes, built in `server/`; the browser
+  calls the api under `/api` on the page's own origin, which the edge passes on to the api.
   A web feature that asks the api is a component provided with `{ server: false }`: the server
-  never builds `ApiClient`, which reads the page, and renders the feature's view from its `init`,
-  its queries still initial; the browser builds it fresh and asks.
+  never builds `ApiClient`, which resolves `/api` on the browser's origin, and renders the
+  feature's view from its `init`, its queries still initial; the browser builds it fresh and asks.
   `ApiRoutes` gives the `application/` services the api's handlers read both at the group's build
   and per request (`HttpRouter.provideRequest`), as a use case a handler calls reads them per
   request; `queueWorkers` is each queue's `QueueWorker`, over the services `WorkerServices` gives
