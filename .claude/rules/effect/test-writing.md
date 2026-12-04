@@ -27,10 +27,10 @@ What to test: [tests.md](tests.md).
 ### failure-compared-whole
 - **Subject:** an assertion on a failure.
 - **Requirement:** compare it whole with
-  `assertSchemaEquals(<Model><Problem>Error, error, new <Model><Problem>Error({ … }))` from
-  `@app-template/packages/testing` (`Schema.Array(<Class>)` for a list); a `Data.TaggedError`,
-  which has no schema, by `assert.instanceOf` and its fields (`Struct.pick`). Never
-  `Equal.equals` (`assertEquals`) on errors, nor `assert.deepStrictEqual`.
+  `assertSchemaEquals(<Module>Error, error, new <Module>Error({ reason: new <Reason>({ … }) }))`
+  from `@app-template/packages/testing` (`Schema.Array(<Class>)` for a list); a
+  `Data.TaggedError`, which has no schema, by `assert.instanceOf` and its fields (`Struct.pick`).
+  Never `Equal.equals` (`assertEquals`) on errors, nor `assert.deepStrictEqual`.
 - **Purpose:** `Equal.equals` on errors fails at random under Bun, and `assert.deepStrictEqual`
   judges an `Error` by its message alone.
 

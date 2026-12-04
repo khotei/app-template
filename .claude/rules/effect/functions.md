@@ -30,7 +30,11 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 - const getOne = Effect.fn('OrderService.getOne')((where: OrderWhere) =>
 -   orders.selectOne(Where.encode(where)).pipe(       // the whole result, piped in the body
 -     Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
--     Effect.flatMap((found) => Effect.fromOption(found, () => new OrderNotFoundError({ id: where.id }))),
+-     Effect.flatMap((found) =>
+-       Effect.fromOption(found, () =>
+-         new OrderError({ reason: new OrderNotFoundError({ id: where.id }) }),
+-       ),
+-     ),
 -   ),
 - )
 + const getOne = Effect.fn('OrderService.getOne')(
@@ -38,7 +42,9 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 +   Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
 +   (found, where) =>
 +     Effect.flatMap(found, (order) =>
-+       Effect.fromOption(order, () => new OrderNotFoundError({ id: where.id })),
++       Effect.fromOption(order, () =>
++         new OrderError({ reason: new OrderNotFoundError({ id: where.id }) }),
++       ),
 +     ),
 + )
 ```

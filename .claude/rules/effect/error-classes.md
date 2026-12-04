@@ -11,6 +11,8 @@ How a failure is raised and crossed: [failures.md](failures.md).
 - **Subject:** the class of an error.
 - **Requirement:** one that reaches the wire is a `Schema.TaggedError` tagged with its class
   name; one that never reaches the wire is a `Data.TaggedError`.
+- **Applicability:** a module's error and each of its reasons is a `Schema.TaggedError` whether
+  or not it reaches the wire, as `Schema.Union` takes schemas.
 - **Purpose:** the api serves a wire error as it is, with the status its class carries
   (`application/CLAUDE.md`).
 
@@ -29,9 +31,10 @@ How a failure is raised and crossed: [failures.md](failures.md).
   `Effect.catchReason`, several with `Effect.catchReasons`; a handler that serves the reasons
   moves them into the error channel with `Effect.unwrapReason`.
 - **Applicability:** an error written from now on; a class that exists keeps its form.
-- **Purpose:** a service's and an endpoint's error type names one class per module, not one per
-  failure: `UserErrors.ts` in `repos/effect/ai-docs/src/51_http-server/fixtures/domain/` and
-  `20_reason-errors.ts` in `repos/effect/ai-docs/src/01_effect/04_errors/`.
+- **Purpose:** a service's error type names one class per module, not one per failure, while an
+  endpoint lists the reasons it serves: `UserErrors.ts` in
+  `repos/effect/ai-docs/src/51_http-server/fixtures/domain/` and `20_reason-errors.ts` in
+  `repos/effect/ai-docs/src/01_effect/04_errors/`.
 
 ```ts
 export class OrderError extends Schema.TaggedError<OrderError>()('OrderError', {
