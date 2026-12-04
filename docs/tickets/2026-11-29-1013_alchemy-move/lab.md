@@ -2189,7 +2189,8 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   path differently, as `/apifoo` did before L8.192 (shown). A: one value in `packages/`
   (`{ prefix, pattern, rewrite }`) read by the client, the Router and Vite; cost, a new export.
   B: keep the copies; L8.192's test catches Vite drifting from the paths it lists, not a change of
-  the Router's. Recommendation: A (review of L8.188, design 1).
+  the Router's. Recommendation: A (review of L8.188, design 1). Done on the owner's OK of
+  2026-12-04: `packages/ui/ui-api-route.ts` (L8.228, L8.229).
 - [D:ai] The web under `make dev` could be EffectUI's own dev mode instead of the hand-written
   `Command.Dev('web-host', 'bun --bun vite …')` (`runtime/resources/host.resource.ts:99-105`):
   under `alchemy dev` EffectUI's `Server` starts Vite with `port`, `strictPort`, `host`, `runtime`
@@ -2275,6 +2276,21 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   `make dev` in both at once, api on 3010 and 3050, web on 3011 and 3051, `/` 200, `/api/health`
   200, identity 201, chat 201, message 202 in each; SIGINT freed every port; the worktree removed
   by `make worktree-remove` (its stage's 29 and 19 resources destroyed).
+- [N:ai] Dev follow-ups on the owner's word (2026-12-04: start race "YES", `NODE_ENV` and one
+  `/api` value "OK"), L8.226-L8.228: `DatabaseEnv` builds `DATABASE_HOST` from the endpoint and
+  the writer's `migrationsHashes`, so the api, the worker and (through `api.url`) the web start
+  after the migrations (L8.226; fresh stage before: identity 500 `relation "users" does not
+  exist`, after: 201); `apiSettingsByKind` gives a deploy's api `NODE_ENV=production` and the
+  dev process `development` (L8.227; on AWS not shown, no deploy); `apiRoute` in
+  `packages/ui/ui-api-route.ts` is read by the client, the Router and Vite (L8.228), its cost
+  `packages/CLAUDE.md:3` "A package knows no app", taken on the owner's "в packages/". Review
+  fixes: Vite's key comes from `apiRoute.match` (L8.229); the dev case of the settings test, green
+  with the row's `NODE_ENV` removed, deleted (L8.230); `NODE_ENV` by kind said in aws.md alone
+  (L8.231). Rejected: a repaired dev test (a copy of Alchemy's env merge), `buildApiSettings(kind)`,
+  `migratedEndpoint` now (one reader, Later), the Router's `rewrite` shape out of `packages/ui`.
+  `make check` green (unit 339, e2e 86); `make dev`: `/` 200, `/api/health` 200, `/apifoo` 404,
+  identity 201 with a cookie not `Secure`, chat 201, message 202. L8.226-L8.231 carry the Fable
+  5.2 trailer.
 
 ### Pieces
 
@@ -3354,7 +3370,7 @@ Settled by the owner on 2026-11-29, during L1:
   the roadmap's "An edge in front of the api" stays open (L8.188) — `runtime/functions/api.function.ts:30` — open
 - `NODE_ENV` stays `development` on a deploy, so the identity cookie is set without `Secure`
   (`apps/api/identity/identity.handler.ts:26`); decide before the first deploy (L8.188) —
-  `runtime/settings/api.settings.ts:5` — open
+  `runtime/settings/api.settings.ts:5` — done in L8.227 (`apiSettingsByKind`)
 - Alchemy#4092 (`d34f7d08a0`, merged 2026-12-04, closes #4079) runs pre-response handlers in the
   Lambda bridge through a shared `serveAsRequestRoot`, which also opens the `http.server` span;
   at the first release past beta.88, drop `runAsRequestRoot` and check the identity cookie's
@@ -3406,7 +3422,7 @@ Settled by the owner on 2026-11-29, during L1:
   migrations are ready: requests in the first ~10 s answered 500 `relation "users" does not exist`
   (2026-12-04, both trees after the floci wipe; the plan's `Done` came 4 s after the web's
   `ready`); the processes could wait on the writer, or the docs name the wait —
-  `runtime/resources/host.resource.ts` (`HostApps`) — open
+  `runtime/resources/host.resource.ts` (`HostApps`) — done in L8.226
 - A hand-run `alchemy` may pair a stage's kind with the other mode, which nothing checks since
   `APP_COMPUTE` went (L8.218); `make` refuses both (`StagePolicy.ensureKind`) and
   `runtime/CLAUDE.md` forbids the hand run; a check in the stack that kind and
@@ -3414,6 +3430,16 @@ Settled by the owner on 2026-11-29, during L1:
 - At the merge every tree whose stage was made before L8.217 answers `POST /api/identity` 500 until
   its `make reset`, the main tree's at the cost of the owner's dev data; the PR's body should say
   so — `docs/knowledge/aws.md:170` — open
+- Under `make dev` Vite does not watch the api's route: its config's watched files are
+  `vite.config.ts` alone, a package import being left out of the config's bundle; a save of
+  `packages/ui/ui-api-route.ts` would move the client's prefix while the proxy keeps the old one
+  until `make dev` restarts (claimed, not run) (review of L8.228, hunt 2) —
+  `apps/web/vite.config.ts:5` — open
+- The order "a process starts after the writer's migrations" lives in `DatabaseEnv`
+  (`Output.all(cluster.endpoint, writer.migrationsHashes)`); a fresh deploy is not ordered so,
+  `bindDatabase` reading `cluster.endpoint` alone; when a deploy shows the race, move the read to
+  `database.resource.ts` as `migratedEndpoint` for both (review of L8.226, design 2) —
+  `runtime/resources/host.resource.ts:46`, `runtime/resources/database.resource.ts:143` — open
 - Whether `/` can be prerendered now that the page names no address; hydration state not checked
   (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
