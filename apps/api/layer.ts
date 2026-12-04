@@ -14,8 +14,7 @@ import {
 } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
-import { Db, PostgresRepositories } from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
+import { Db } from '@app-template/kernel/data'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
@@ -61,13 +60,13 @@ const ApiQueues = Layer.mergeAll(
 )
 
 /**
- * The api's routes over Postgres's repositories, the transaction, the event queues and Bun's
- * crypto, leaving the leaves to its root: the database's client, the SQS client with each queue's
- * URL, and the HTTP platform.
+ * The api's routes over their services, which bring Postgres's repositories and the transaction,
+ * the event queues and Bun's crypto, leaving the leaves to its root: the database's client, the
+ * SQS client with each queue's URL, and the HTTP platform.
  */
 export const ApiApp = ApiRoutes.pipe(
   HttpRouter.provideRequest(ApiServices),
   Layer.provide(ApiServices),
-  Layer.provide([PostgresRepositories, Transaction.layer, ApiQueues, BunCrypto.layer]),
+  Layer.provide([ApiQueues, BunCrypto.layer]),
   Layer.provide(Db.layer),
 )
