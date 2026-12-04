@@ -69,9 +69,9 @@ export class ChatService extends Context.Service<
       where: ChatWhere,
     ) {
       const chat = yield* getOne(where)
-      const { set, row } = yield* RowCodec.makeUpdate(Chat)({ ...chat, ...fields })
+      const { set, row } = yield* RowCodec.makeUpdate(Chat)({ id: chat.id, ...fields })
 
-      // Only the update variant's fields, under the `where` again.
+      // Only `fields` and the time, under the `where` again, so a rival's column keeps its value.
       yield* chats.update(row, Where.encode(where))
       return new Chat({ ...chat, ...set })
     })

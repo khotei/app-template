@@ -40,6 +40,18 @@ const trip = ChatTitle.make('Trip')
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
+const cut = { compacted: 'A summary.', headMessageId: firstMessage.id }
+
+/** A chat's two writes, a user's rename and a reply's cut, each the other's rival. */
+const rivalWrites: ReadonlyArray<{
+  readonly name: string
+  readonly fields: Partial<Pick<Chat, 'title' | 'context'>>
+  readonly rival: Partial<Pick<Chat, 'title' | 'context'>>
+}> = [
+  { name: 'the title', fields: { context: Option.some(cut) }, rival: { title: Option.some(trip) } },
+  { name: 'the cut', fields: { title: Option.some(trip) }, rival: { context: Option.some(cut) } },
+]
+
 type ChatCall = (
   service: ChatService['Service'],
   userId: UserId,
@@ -127,12 +139,7 @@ describe('ChatService', () => {
         )
         assert.deepStrictEqual(updates, [
           [
-            {
-              id: chat.id,
-              title: trip,
-              context: null,
-              updatedAt: DateTime.toDateUtc(updated.updatedAt),
-            },
+            { id: chat.id, title: trip, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
             { id: chat.id, userId: owner },
           ],
         ])
@@ -152,47 +159,39 @@ describe('ChatService', () => {
     },
   )
 
-  it.live('update writes a context with the title the chat was read with', () => {
-    const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
-    const titled = new Chat({ ...chat, title: Option.some(trip) })
-    const cut = { compacted: 'A summary.', headMessageId: firstMessage.id }
-    return Effect.gen(function* () {
-      const service = yield* ChatService
+  it.effect.each(rivalWrites)(
+    'update keeps $name a rival wrote between its read and its write',
+    ({ fields, rival }) => {
+      const writes: Array<ChatEntitySet> = []
+      return Effect.gen(function* () {
+        const service = yield* ChatService
 
-      const updated = yield* service.update(
-        { context: Option.some(cut) },
-        { id: chat.id, userId: owner },
-      )
+        yield* service.update(fields, { id: chat.id, userId: owner })
 
-      assertEquals(
-        updated,
-        new Chat({ ...titled, context: Option.some(cut), updatedAt: updated.updatedAt }),
-      )
-      assert.deepStrictEqual(updates, [
-        [
-          {
-            id: chat.id,
-            title: trip,
-            context: { compacted: 'A summary.', headMessageId: firstMessage.id },
-            updatedAt: DateTime.toDateUtc(updated.updatedAt),
-          },
-          { id: chat.id, userId: owner },
-        ],
-      ])
-    }).pipe(
-      Effect.provide(
-        chatServiceOver({
-          chats: {
-            selectOne: selectsOne(titled),
-            update: (...update) =>
-              Effect.sync(() => {
-                updates.push(update)
+        // The row as Postgres leaves it: each write's set over the row, in the order they commit.
+        const stored = Object.assign(yield* SchemaCodec.encode(Chat)(chat), ...writes)
+        const both = new Chat({ ...chat, ...rival, ...fields })
+        assert.deepStrictEqual(stored, yield* SchemaCodec.encode(Chat)(both))
+      }).pipe(
+        Effect.provide(
+          chatServiceOver({
+            chats: {
+              selectOne: Effect.fnUntraced(function* () {
+                const read = yield* selectsOne(chat)()
+                const { row } = yield* RowCodec.makeUpdate(Chat)({ id: chat.id, ...rival })
+                writes.push(row)
+                return read
               }),
-          },
-        }),
-      ),
-    )
-  })
+              update: (set) =>
+                Effect.sync(() => {
+                  writes.push(set)
+                }),
+            },
+          }),
+        ),
+      )
+    },
+  )
 
   it.effect.each(titleWheres)(
     'update where the title is $name reads and writes only while the chat holds it',

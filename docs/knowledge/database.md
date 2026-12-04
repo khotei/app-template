@@ -260,7 +260,9 @@ whose `NoSuchElementError` the method's `DbQuery.orDie` turns into the defect):
   `where` of a key and any field the row must still hold, rendered by `DbFilter.encode`
   (above). The worked case is a chat's rename: the title renames `where` `title` is still
   `none`, so a rename landing between its read and its write wins, and the title's handling dies
-  and fails.
+  and fails. A write sends no column it leaves as read: a rename and a reply's cut set their own,
+  so whichever commits second keeps the other's (`RowCodec.makeUpdate` keeps the input's fields
+  alone, [models.md](../../.claude/rules/models.md)).
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
 `ChatService.delete` is all the api's delete calls. It takes the chat's id with its owner, both

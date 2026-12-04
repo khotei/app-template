@@ -30,12 +30,7 @@ describe('TitleChatService', () => {
       assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: owner }])
       assert.deepStrictEqual(updates, [
         [
-          {
-            id: chatId,
-            title: lisbonWeekend,
-            context: null,
-            updatedAt: DateTime.toDateUtc(epoch),
-          },
+          { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
           { id: chatId, userId: owner, title: { isNull: true } },
         ],
       ])
