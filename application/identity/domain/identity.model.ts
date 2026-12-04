@@ -16,6 +16,11 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
   { httpApiStatus: 401 },
 ) {}
 
+/** The identity module's error: what one of its services fails with, by its reason. */
+export class IdentityError extends Schema.TaggedError<IdentityError>()('IdentityError', {
+  reason: Schema.Union([IdentityUnknownError]),
+}) {}
+
 /** The 32 random bytes a user signs in with, as base64url; only its hash is stored. */
 export type UserSecret = Redacted.Redacted<string>
 
