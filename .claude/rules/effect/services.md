@@ -12,8 +12,8 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 ### service-is-one-of-four-kinds
 - **Subject:** what is a `Context.Service`.
 - **Requirement:** one of the four kinds below; anything else is a plain function or constant.
-- **Purpose:** a service exists where a holder needs another implementation, one shared build or
-  a value provided to it, never as a wrapper for functions.
+- **Purpose:** each kind is something only the context gives a holder: another implementation,
+  one shared build, or a value provided to it.
 
 - one a test or a second implementation stands in for: a port, a repository, `Transaction`, an
   event's queue (`<Event>Queue`);

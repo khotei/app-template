@@ -29,7 +29,7 @@ Where a change goes, and what a wrap and a composed unit are: [composition.md](c
   field, a model field), never a new name; another purpose is a unit of its own (2 and 3 of
   [where a change goes](composition.md#where-a-change-goes)), never a method or an option
   stretched to hold it.
-- **Purpose:** the interface stays few methods, and a unit never serves two purposes.
+- **Purpose:** the interface stays deep: few methods for a caller to learn, one question each.
 
 ### tests-are-no-caller
 - **Subject:** what only tests use.

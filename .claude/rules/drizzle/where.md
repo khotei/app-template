@@ -23,7 +23,8 @@ Decision: [A where's two forms](../../../docs/knowledge/decisions.md#a-wheres-tw
   range; a field a caller asks any of the three ways is `WhereValue<T>`. Its key, and the owner
   on a type only a user's calls take, are required fields; a narrowing the caller may leave out
   is an absent key, `key?: T` ([effect/schemas.md](../effect/schemas.md#absent-values)).
-- **Purpose:** a service's caller speaks the model's values, never Drizzle's.
+- **Purpose:** a caller writes a where from the values it holds, knowing nothing of the store's
+  filter.
 
 ### where-encoded-once
 - **Subject:** how a method hands its repository a `where`.

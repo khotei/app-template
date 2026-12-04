@@ -36,7 +36,8 @@ What `make check` cannot see, so review refuses it. The imports review refuses:
 - **Subject:** what another module's other layers take through its whole entry.
 - **Requirement:** only the names its contract exports, never a service, a rule's group, a mapper
   or a namespace import (`import * as`).
-- **Purpose:** a module depends on another's few names, never its inside. Decision:
+- **Purpose:** a change inside a module reaches only the readers of the few names its contract
+  lists. Decision:
   [Module contracts](../../../docs/knowledge/decisions.md#module-contracts).
 
 ## A service rule or a model in the kernel
