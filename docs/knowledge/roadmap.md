@@ -665,9 +665,9 @@ left.
   | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/functions/api.function.ts:45-64`, `:73` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
   | The api a `Function`, not a `WebFunction`, with one pool connection | `runtime/functions/api.function.ts:23-27`, `:76-85` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction`, a pool of more connections |
-  | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) and a `Command.Dev`'s `url`, set whenever it is given a `port` (`alchemy` beta.88, `src/Command/Dev.ts:35`, `:55`) | `runtime/resources/cloud.resource.ts:23-24`; `runtime/resources/host.resource.ts:78-79` | none filed | the casts go |
+  | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) and a `Command.Dev`'s `url`, set whenever it is given a `port` (`alchemy` beta.88, `src/Command/Dev.ts:35`, `:55`) | `runtime/resources/cloud.resource.ts:23-24`; `runtime/resources/host.resource.ts:79-80` | none filed | the casts go |
   | No code: the web's dev server, once it exits, starts again only with `make dev` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
-  | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:22-33`, `:62-68` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
+  | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:20-27`, `:44-50` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
   | floci's CA handed to each `Command.Dev` | `runtime/resources/host.resource.ts:22-33` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
   | Stand-ins for the deploy's run of an init, under `globalThis.__ALCHEMY_RUNTIME__`, as Alchemy's config hook puts what an init reads over the bound env | `runtime/resources/queue.resource.ts:65-78`; `runtime/resources/database.resource.ts:108-151`; `runtime/resources/anthropic.resource.ts:7-56` | A3, rated by design, none filed | each the runtime's layer alone, once bound env wins or an opt-out exists |
@@ -677,11 +677,9 @@ left.
   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |
 
 - **Ours, no upstream.** `AlchemyStage.buildPreview` and `make reset`'s destroy of a tree's
-  `<stage>-preview` (`kernel/config/config-stage.ts:20-23`, `scripts/stage/stage-command.ts:53-60`)
+  `<stage>-preview` (`kernel/config/config-stage.ts:20-23`, `scripts/stage/stage-command.ts:37-42`)
   outlived `make preview`, kept so a preview stage left in floci can go (the lab's L8.146); they
   go, with their tests and the docs that name the preview stage, once no tree holds one.
-- **Open questions for its Shape.** The lab's Notes hold one for the owner: the stage's kind in
-  place of `APP_COMPUTE`.
 - **Facts (2026-12-04).** `npm view alchemy dist-tags` gives `latest` `2.0.0-beta.88`; Alchemy
   pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
 - **Status.** Planned: waits on upstream.

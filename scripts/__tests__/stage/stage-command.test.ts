@@ -7,12 +7,10 @@ const e2eStack = ['-c', 'runtime/e2e.stack.ts'] as const
 const stage = 'app-template_main'
 
 describe('StageCommand.buildDev', () => {
-  it("repairs the stage's drift, then runs dev on it, each asking for the apps as processes", () => {
-    const env = { APP_COMPUTE: 'host' }
-
+  it("repairs the stage's drift, then runs dev on it", () => {
     assert.deepStrictEqual(StageCommand.buildDev(stage), [
-      { args: ['drift', '--repair', ...appStack], stage, env },
-      { args: ['dev', ...appStack], stage, env },
+      { args: ['drift', '--repair', ...appStack], stage },
+      { args: ['dev', ...appStack], stage },
     ])
   })
 })
@@ -21,10 +19,8 @@ describe('StageCommand.buildDeploy', () => {
   it.each([
     { yes: false, args: ['deploy', ...appStack] },
     { yes: true, args: ['deploy', ...appStack, '--yes'] },
-  ])('deploys the apps as Lambdas, --yes $yes, as $args', ({ yes, args }) => {
-    assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [
-      { args, stage: 'prod', env: { APP_COMPUTE: 'cloud' } },
-    ])
+  ])('deploys the stage, --yes $yes, as $args', ({ yes, args }) => {
+    assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [{ args, stage: 'prod' }])
   })
 })
 

@@ -13,10 +13,10 @@ the apps' Lambdas and their processes under `make dev`); the e2e support,
 `make dev` runs `alchemy dev` on the tree's stage, `<app name>_<tree name>`
 ([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, with the apps as
 processes on this machine; `make deploy` runs `alchemy deploy` on `prod` or `pr-<n>` with the apps
-as Lambdas on AWS. The stack picks where the apps run by `APP_COMPUTE`, `host` (this machine) or
-`cloud` (the shape the cloud runs them in, Lambdas today): `make dev` passes `host`, `make deploy`
-passes `cloud`, and the variable has no default, so an `alchemy dev` or `alchemy deploy` run by
-hand names it too; the stage's name picks floci or AWS. Under
+as Lambdas on AWS. The stack picks how it runs the apps by the stage's kind
+(`AlchemyStage.buildKind` of `@app-template/kernel/config`), as it picks the state's store: a
+tree's stage runs them on this machine, `prod` and `pr-<n>` as Lambdas; `make dev` refuses a
+deploy's stage and `make deploy` a tree's. Under
 `alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
 Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
 tree: the queues, the bucket and the Aurora Serverless v2 cluster with its network, Postgres 18
@@ -81,10 +81,11 @@ port can answer from that process, so reach the web by its `url`. `Command.Dev` 
 that exited again only at the stack's next run, which a save of a file the stack imports
 triggers; the web's dev server, once it exits, starts again only with `make dev` itself, as
 Alchemy's local provider of the site's build never learns of the exit and its next run plans no
-change, `url` still naming the dead address. `make deploy` starts none of the three, as it runs
-the stack with `APP_COMPUTE=cloud`; an `alchemy deploy` run by hand with `APP_COMPUTE=host` would
-start no process, yet make the web a site of its own (a bucket, a distribution and a Web
-Function), as `AWS.Website.EffectUI`, unlike `Command.Dev`, declares resources outside dev. Under
+change, `url` still naming the dead address. `make deploy` starts none of the three, as it takes
+`prod` or `pr-<n>` alone, whose kind runs the Lambdas; an `alchemy deploy` of a tree's stage run
+by hand, which `make` never runs, would start no process, yet make the web a site of its own (a
+bucket, a distribution and a Web Function), as `AWS.Website.EffectUI`, unlike `Command.Dev`,
+declares resources outside dev. Under
 `make dev`:
 
 - the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
@@ -124,8 +125,8 @@ every setting an init read: `make` runs the CLI at the root (`-c runtime/app.sta
 the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
 whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
 request's `pr-<n>`, in lower case) keeps it in `AWS.state()`. The stack tells them apart by the
-stage's kind, `AlchemyStage.buildKind` of `@app-template/kernel/config`, not by dev mode, as the
-CLI's `destroy` and `drift` run a floci stage in live mode. A restart of
+stage's kind too, not by dev mode, as the CLI's `destroy` and `drift` run a floci stage in live
+mode. A restart of
 floci, or of Docker, loses every resource of every stage while the states keep them: `make dev`
 first runs `alchemy drift --repair`, which recreates the lost ones under the same names and
 applies the migrations again (13 s after a restart, about 1.5 s on a healthy stage, measured in
@@ -135,7 +136,7 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_COMPUTE=host`: deploys what changed, starts the api, the web and the worker as processes, and watches; Ctrl-C stops the watch and the processes, the resources stay. |
+| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, starts the api, the web and the worker as processes, and watches; Ctrl-C stops the watch and the processes, the resources stay. |
 | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database; then of its preview stage's dev stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings

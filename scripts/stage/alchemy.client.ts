@@ -8,10 +8,9 @@ export class AlchemyClient extends Context.Service<
   AlchemyClient,
   {
     /**
-     * Runs one command of Alchemy's CLI on its stage, in the foreground, its variables over this
-     * process's. At the root, where it runs, the state of every stage lands in `.alchemy/`, the
-     * CLI loads the root `.env` itself, and `alchemy dev` reloads on a save of any file the stack
-     * imports, `apps/` included.
+     * Runs one command of Alchemy's CLI on its stage, in the foreground. At the root, where it
+     * runs, the state of every stage lands in `.alchemy/`, the CLI loads the root `.env` itself,
+     * and `alchemy dev` reloads on a save of any file the stack imports, `apps/` included.
      */
     readonly run: (
       command: AlchemyCommand,
@@ -23,12 +22,13 @@ export class AlchemyClient extends Context.Service<
 
     // The stage goes as one `--stage=<stage>` token, so Alchemy checks it as a name even when it
     // reads as a flag: a separate `-h` would print the help and exit 0.
-    const run = Effect.fn('AlchemyClient.run')(({ args, stage, env = {} }: AlchemyCommand) =>
-      programs.run(
-        'bun',
-        ['--bun', 'runtime/node_modules/.bin/alchemy', ...args, `--stage=${stage}`],
-        { env },
-      ),
+    const run = Effect.fn('AlchemyClient.run')(({ args, stage }: AlchemyCommand) =>
+      programs.run('bun', [
+        '--bun',
+        'runtime/node_modules/.bin/alchemy',
+        ...args,
+        `--stage=${stage}`,
+      ]),
     )
 
     return { run }
