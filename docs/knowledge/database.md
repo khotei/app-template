@@ -106,7 +106,7 @@ moves `updatedAt`, and neither holds a nested record, which is a field of the se
 const { set, row } = yield* RowCodec.makeInsert(Chat)({ userId })
 const found = yield* chats
   .selectOne(Where.encode(where))
-  .pipe(Effect.flatMap(RowCodec.decodeOne(Chat)))
+  .pipe(Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)))
 ```
 
 - A model's encoded side is the row of its one store. A second stored form of a model brings
