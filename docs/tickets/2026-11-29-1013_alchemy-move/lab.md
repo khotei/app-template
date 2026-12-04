@@ -2356,6 +2356,25 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   nothing a run shows: tsc holds the copy against `layerOver` at the call, so a drift that still
   compiles still sends rightly. Recommendation: no. Question: leave it? Owner, 2026-12-04: "ok",
   left as is.
+- [N:ai] L8.242 (OWNER, [D:ai] 1 A): `EventQueue` types its key as the literal (`<Key extends
+  string, …>(key: Key, …): Context.ServiceClass<Self, Key, EventQueueShape<A>>`,
+  packages/aws/queue/event-queue.ts:41-44), so each `<Event>Queue` is its own type. The api
+  Lambda's init names its three queues, a call per queue (runtime/functions/api.function.ts:29);
+  `apiEventQueues` is gone and `ApiQueues` names its three layers (apps/api/layer.ts:62), its doc
+  pointing to the Lambda's over its bindings. Probes with `MessageRetriedQueue` left out: the
+  Lambda exit 0 before and exit 2 after (TS2379, 'Type MessageRetriedQueue is not assignable to
+  type FunctionServices | PlatformServices'); `ApiQueues` exit 2 (TS377004 in
+  runtime/host/api.host.ts:22 and apps/e2e); `chatQueues` exit 2 (TS377004 in the chat's unit
+  tests). EventQueue's unit test pins it with a `@ts-expect-error` over `satisfies
+  Layer.Layer<RepingedQueue, unknown, unknown>` (event-queue.test.ts:118), which fails as unused
+  (TS2578) on a `string` key, even with an error type on `layerOver` (L8.243). The review's fixes:
+  L8.243 that pin, L8.244 no `const` on `Key` (tsc infers the literal), L8.245 `ApiQueues`' doc,
+  L8.246 a rewrap in decisions.md. L8.236's exception is cut from decisions.md › Clients from the
+  context; aws.md and architecture.md no longer name the one list. Rejected: a second list of the
+  chat's queues (typecheck already names each place) and dropping the type pin under
+  effect-tests.md (it checks our own generic, as queue-worker.test.ts:109 does). make check green;
+  make dev: identity 201, chat 201, message 202 through the web's /api, chat-initialized and
+  user-message-created reaching the worker.
 
 ### Pieces
 
@@ -3527,7 +3546,7 @@ Settled by the owner on 2026-11-29, during L1:
   provides one satisfies all three (probe at HEAD: `MessageRetriedQueue` left out of the Lambda's
   merge, `make typecheck` exit 0); `apiEventQueues` keeps the two roots in step, but a test or a
   third root that lists them by hand is unguarded; [D:ai] 1's literal key makes it a type error
-  (L8.233, L8.236) — `packages/aws/queue/event-queue.ts:38` — open
+  (L8.233, L8.236) — `packages/aws/queue/event-queue.ts:41` — done: L8.242
 - Every api invocation opens a connection, 28-41 ms at the median on floci; Aurora from a Lambda is
   not measured, nor is RDS Proxy weighed (L8.234) — `runtime/resources/database.resource.ts:179` —
   open
