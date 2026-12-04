@@ -6,6 +6,8 @@ paths:
 
 # Repositories: how they are asked, what they return and what the tables store
 
+The two forms of a `where`: [where.md](where.md).
+
 ## A deep repository
 
 ```ts
@@ -19,62 +21,48 @@ selectMany(where: OrderEntityWhere): Effect<ReadonlyArray<OrderEntity>>
 update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 ```
 
-- One method per verb over a `where` typed from the entity; reads that filter alike share one
-  `where`, and a new filter is a field. A write finds its row by the key, never matching every
-  row. A value a store derives per record (a signed URL) is a field its reads fill, never a verb
-  of its own; a payload few callers need (an object's bytes) is one verb returning the entity
-  extended with it (`Downloaded<Name>Entity`).
-- A write returns `void` and dies where it misses a row it names: the caller checked the rule, so
-  a miss is a lost race. An object store's writes are idempotent and never die on a missing
-  object; a write that measures what it stores returns the measure.
-- A write is one statement and opens no transaction: rows that commit together, one table's
-  each, are a write per table that the service commits through `Transaction`'s `run`
-  ([layering.md](../design/layering.md#writes-and-sends-in-services-and-use-cases)), the one way
-  to open a transaction ([decision](../../../docs/knowledge/decisions.md#one-way-to-open-a-transaction)).
-- One shape per entity: a related entity is a field the same relational query fills, one level
-  deep as the neighbour's `<Name>Columns`, and never becomes a second type
-  (`<Name>EntityWith<Thing>`); an option never changes the return type. A model's insert and
-  update variants, which a write encodes ([models.md](models.md)), are no second shape either.
-- The filter lives in the `where`, a relation in the database (`ON DELETE CASCADE`), never in code
-  after the read.
-- An entity's file holds, beside the entity and its verbs' types, what shapes the entity (the
-  columns an update writes, the entity built from a read) as statics of `<Name>Statement`
-  (`OrderStatement.setColumns`; `<Name>Object` over an object store), and the orders every table
-  shares a static group beside the entities. What one repository's statement alone uses (a
-  read's nesting) is module-level in its file, unexported: an entity file is exported whole. A
-  table, a `pgEnum` and `<Name>Columns` stay exports: drizzle-kit reads exports alone.
+### one-method-per-verb
+- **Subject:** a repository's methods.
+- **Requirement:** one method per verb over a `where` typed from the entity; reads that filter
+  alike share one `where`, and a new filter is a field. A write finds its row by the key, never
+  matching every row.
+- **Purpose:** the question is data, so a new question adds no method and no second answer type.
 
-## A where's two forms
+### store-derived-value-and-payload
+- **Subject:** a value a store derives per record (a signed URL), and a payload few callers need
+  (an object's bytes).
+- **Requirement:** the first is a field its reads fill, never a verb of its own; the second is
+  one verb returning the entity extended with it (`Downloaded<Name>Entity`).
+- **Purpose:** every read returns the entity's one shape, and only the caller that asks pays for
+  the payload.
 
-- A repository's `where` is Drizzle's filter object over its table, its key required (`Keyed`). A
-  relational query (`db.query.<table>`) takes it as it is; a core-builder statement (`update`,
-  `delete`, a plain `select`) takes `DbFilter.encode(<table>, where)`, the one function over it.
-- A service's `where` is model values alone, one plain type: a branded id, an `Option`, a list,
-  a range; a field a caller asks any of the three ways is `WhereValue<T>`.
-  Its key, and the owner on a type only a user's calls take, are required fields; a narrowing the
-  caller may leave out is an absent key, `key?: T` ([effect/core.md › Schemas](../effect/core.md#schemas)).
-- A method hands its repository `Where.encode(where)`, the service form's encoder as
-  `DbFilter.encode` is the repository form's: an `Option` of none is `{ isNull: true }`, a list
-  `{ in: […] }`, a range `{ from, to }` its bounds (`{ gte, lte }`, either left out), any other
-  value itself. Every field becomes a condition, so a caller writes a where as a literal of its
-  type's fields, never a record whole. No method writes a Drizzle operator, copies a field, picks
-  a where's fields or tests which it holds. A read by either of two keys, as its repository's
-  `Keyed` names them, takes a where per key. The types and the alias of a relational query:
-  [database.md › Repositories](../../../docs/knowledge/database.md#repositories).
+### write-returns-void
+- **Subject:** what a write returns, and a write that misses.
+- **Requirement:** it returns `void` and dies where it misses a row it names.
+- **Applicability:** an object store's writes are idempotent and never die on a missing object; a
+  write that measures what it stores returns the measure.
+- **Purpose:** the caller checked the rule, so a miss is a lost race.
 
-```diff
-- orders.getOne({ id, note: { isNull: true } })             // the caller speaks Drizzle
-+ orders.getOne({ id, note: Option.none() })
-- orders.getMany({ customerId, status: Option.fromUndefinedOr(query.status) })  // a null column
-+ orders.getMany({ customerId, ...(query.status === undefined ? {} : { status: query.status }) })
-- repository.selectOne({ id, note: Option.getOrElse(note, () => ({ isNull: true })) })
-+ repository.selectOne(Where.encode(where))
-- orders.getOne(order)                                      // every field of the record a condition
-+ orders.getOne({ id: order.id, customerId: order.customerId })
-```
+### write-is-one-statement
+- **Subject:** a write and the transaction around it.
+- **Requirement:** a write is one statement and opens no transaction: rows that commit together, one
+  table's each, are a write per table that the service commits through `Transaction`'s `run`
+  ([layering.md](../design/layering.md#writes-and-sends-in-services-and-use-cases)), the one way to
+  open a transaction.
+- **Purpose:** one place decides what commits together, the service that orders the writes
+  ([decision](../../../docs/knowledge/decisions.md#one-way-to-open-a-transaction)).
 
-## What is stored
+### one-shape-per-entity
+- **Subject:** the type a repository's reads return.
+- **Requirement:** one shape per entity: a related entity is a field the same relational query
+  fills, one level deep as the neighbour's `<Name>Columns`, and never becomes a second type
+  (`<Name>EntityWith<Thing>`); an option never changes the return type.
+- **Applicability:** a model's insert and update variants, which a write encodes
+  ([models.md](models.md)), are no second shape.
+- **Purpose:** a caller decodes one type whatever it asked.
 
-A value another table implies is a column the transactions that change it move, not derived on
-each read; one a model function derives from the one row its read already nests stays derived
-([decision](../../../docs/knowledge/decisions.md#state-from-the-newest-run)).
+### filter-in-the-where
+- **Subject:** where a filter and a relation live.
+- **Requirement:** the filter in the `where`, a relation in the database (`ON DELETE CASCADE`),
+  never in code after the read.
+- **Purpose:** the store answers the question whole, so no caller sees rows it must drop.

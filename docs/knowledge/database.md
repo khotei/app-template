@@ -92,14 +92,14 @@ and the repository maps every read through it.
 
 A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
 holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
-(`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its
-entity and its type side is what the rules read. No mapper sits between them: a service codes a
-row through the statics of `RowCodec` (`@app-template/packages/schema`), which take the model: a
-read's through `decodeOne` or `decodeMany`, a write's through `makeInsert` or `makeUpdate` over
-its variant ([models.md](../../.claude/rules/drizzle/models.md)). A read decodes the entity with the
-model in the read's shape, whose nested models decode their own rows. A write builds and encodes a variant:
-`insert` makes the id and both times, `update` holds only the fields an update may set and moves
-`updatedAt`, and neither holds a nested record, which is a field of the select variant alone
+(`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its entity
+and its type side is what the rules read. No mapper sits between them: a service codes a row through
+the statics of `RowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+`decodeOne` or `decodeMany`, a write's through `makeInsert` or `makeUpdate` over its variant
+([row-codec.md](../../.claude/rules/drizzle/row-codec.md)). A read decodes the entity with the model
+in the read's shape, whose nested models decode their own rows. A write builds and encodes a
+variant: `insert` makes the id and both times, `update` holds only the fields an update may set and
+moves `updatedAt`, and neither holds a nested record, which is a field of the select variant alone
 ([Models with variants](decisions.md#models-with-variants)):
 
 ```ts
@@ -260,7 +260,7 @@ whose `NoSuchElementError` the method's `DbQuery.orDie` turns into the defect):
   `none`, so a rename landing between its read and its write wins, and the title's handling dies
   and fails. A write sends no column it leaves as read: a rename and a reply's cut set their own,
   so whichever commits second keeps the other's (`RowCodec.makeUpdate` keeps the input's fields
-  alone, [models.md](../../.claude/rules/drizzle/models.md)).
+  alone, [row-codec.md](../../.claude/rules/drizzle/row-codec.md)).
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
 `ChatService.delete` is all the api's delete calls. It takes the chat's id with its owner, both

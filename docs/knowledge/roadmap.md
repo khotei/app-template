@@ -484,7 +484,7 @@ left.
   holds before its call, its prompt and `max_tokens` at the output's price being the upper bound,
   and what frees a hold whose worker died; what a user reads when a budget is spent; totals read by
   a `sum` over an index or kept in a counter row, the second being what
-  `.claude/rules/drizzle/repositories.md` leans to and one row every ask contends for; how an
+  `.claude/rules/drizzle/entities.md` leans to and one row every ask contends for; how an
   unfinished answer's usage reaches the record, `LlmCall.ask` discarding it with the answer; the
   limit's floor, as a limit small against one message summarises on every turn (seen at a limit of
   100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the service's
@@ -955,7 +955,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
   admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [models.md](../../.claude/rules/drizzle/models.md) has a service code its rows through `RowCodec`
+  [row-codec.md](../../.claude/rules/drizzle/row-codec.md) has a service code its rows through `RowCodec`
   alone. A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left
   on the owner's word: no guard before the harm is seen. The package cannot leave that override's
   exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the package

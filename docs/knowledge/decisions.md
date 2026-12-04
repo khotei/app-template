@@ -716,10 +716,10 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   Each rule's signature names the fields it reads, a check that returns its record a type
   parameter, and a model with moves one exported `<Model>Fields` type; a combination keeps its
   name however few its callers ([Composition: wrap or compose](#composition-wrap-or-compose)).
-- **Guarded by:** review, by `layering.md` and `.claude/rules/drizzle/models.md`; the groups' unit tests,
-  in `__tests__/domain/<group file>.test.ts`, calling the rules with plain structs, which
-  `make typecheck` refuses once a rule is typed over the class, and passing a static as a value
-  (`move: RunMove.start`); the model's test that two records of the same fields are equal.
+- **Guarded by:** review, by `layering.md` and `.claude/rules/drizzle/model-rules.md`; the groups'
+  unit tests, in `__tests__/domain/<group file>.test.ts`, calling the rules with plain structs,
+  which `make typecheck` refuses once a rule is typed over the class, and passing a static as a
+  value (`move: RunMove.start`); the model's test that two records of the same fields are equal.
 - **If reversed:** the groups go and their statics become functions of the model's file, or
   members of the class; with the rules out of the domain, they move back into the services'
   bodies, and their tests need layers.
@@ -856,7 +856,7 @@ message hold their Run as that select-only field.
   stays off the wire; the `@ts-expect-error` pins of `RowCodec`'s and the chat services' tests,
   where a row of another shape, a field written once and a kept field of another type fail to
   compile; `RowCodec`'s test that a field the input leaves out stays off the row, though the
-  variant defaults it; review, by `.claude/rules/drizzle/models.md`. Nothing mechanical refuses a
+  variant defaults it; review, by `.claude/rules/drizzle/row-codec.md`. Nothing mechanical refuses a
   `new <Model>(…)` with an id or a time made by hand, nor a record as read passed to an update
   under a `where` no rival write breaks.
 - **If reversed:** the models are `Schema.Class` again: a struct of each model's own fields
@@ -1266,7 +1266,7 @@ the SQL: `Where.encode`, in the data layer, then `DbFilter.encode`, in `packages
 - **Why:** the least code of ours: Drizzle types and renders the filter, and a service's caller
   speaks the model's values.
 - **Sources:** [database.md › Repositories](database.md#repositories);
-  `.claude/rules/drizzle/repositories.md › A where's two forms`.
+  `.claude/rules/drizzle/where.md`.
 - **Rejected:** an encoder of our own that builds every where's SQL itself, in place of
   Drizzle's filter object (PR #58, closed). A pick of a where's fields in
   every method: a where is written as a literal of its type's fields, which the compiler checks.
@@ -1321,7 +1321,7 @@ alone returns newest first.
 A chat has no state column: `ChatState.build` derives the chat's state from its newest Run,
 which every read of a chat nests, and the wire carries it as the chat's `state`; a Run keeps its
 stored `status`. Any other value another table implies is a column the
-transactions that change it move (`.claude/rules/drizzle/repositories.md › What is stored`).
+transactions that change it move (`.claude/rules/drizzle/entities.md › What is stored`).
 
 - **Why:** the Run's status holds the state already; a column would be its second copy, written by each
   of the Run's moves (its creation, a retry, `generating`, `done`, `failed`) in that
@@ -1340,7 +1340,7 @@ transactions that change it move (`.claude/rules/drizzle/repositories.md › Wha
 - **Cost:** a query over chats by state joins each chat's newest Run, and a read that needs the
   state has to nest that Run. The rename changed the wire: a client that read a chat's `status`
   reads `state`.
-- **Guarded by:** review, by `.claude/rules/drizzle/repositories.md`; nothing mechanical.
+- **Guarded by:** review, by `.claude/rules/drizzle/entities.md`; nothing mechanical.
 - **If reversed:** a migration adds the column, each Run move writes it in its transaction, and
   `ChatState.build` moves from the reads to the writes.
 - **Revisit when:** a read lists or filters chats by state, or reads a chat's state without its

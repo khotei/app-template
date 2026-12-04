@@ -11,7 +11,7 @@ takes it as a parameter.
 - Every exported function that is not a service is a static of a group, a class named for its
   meaning in `<package>-<what>.ts`, called `<Group>.<verb>`, a group of one member included; a
   static calls another by the class's name, never `this`
-  ([models.md](../.claude/rules/drizzle/models.md)), and a type stays a type beside its class.
+  ([model-rules.md](../.claude/rules/drizzle/model-rules.md)), and a type stays a type beside its class.
   Except: a private helper one flow uses stays module-level beside it; test support
   (`packages/testing`, a `__tests__/testing/` folder) stays functions; a `Layer` constant keeps its
   `<Service><Variant>` name; a function returning the class a caller extends

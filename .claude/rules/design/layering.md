@@ -13,11 +13,11 @@ Words: [glossary.md › Architecture language](../../../docs/knowledge/glossary.
 - A model imports of another aggregate only its `.util` file, save a model it holds as a field it
   never writes; a port may `import type` another aggregate's model.
 - A port speaks the domain's words, never a client's type or error ([failures](../effect/core.md#failures)).
-- A domain service owns its model's records for every caller above it: `<Model>Service` the reads
-  a rule needs and the plain reads and writes a handler asks for (a list, a create, a record by
-  key with its `*NotFoundError`), coding the rows through `RowCodec` over the model
-  ([models.md](../drizzle/models.md); no port between, [why](../effect/services.md#services)). It
-  sees the repositories, its ports, the clock, `SecureRandom`, `Digest` and `Transaction`; never
+- A domain service owns its model's records for every caller above it: `<Model>Service` the reads a
+  rule needs and the plain reads and writes a handler asks for (a list, a create, a record by key
+  with its `*NotFoundError`), coding the rows through `RowCodec` over the model
+  ([row-codec.md](../drizzle/row-codec.md); no port between, [why](../effect/services.md#services)).
+  It sees the repositories, its ports, the clock, `SecureRandom`, `Digest` and `Transaction`; never
   another model's service or its infrastructure but as below ([composition.md](composition.md)).
 - A service composed over `<Model>Service` holds the purpose it adds and reaches the model's records
   only through it, a repository only for what it adds, so each row has one owner: a model that
@@ -27,7 +27,7 @@ Words: [glossary.md › Architecture language](../../../docs/knowledge/glossary.
   `Transaction` and what one process provides, the api's its events' `<Event>Queue`, the worker's
   its `.llm` file, each admitted by its file's own Biome override, and calls no use case
   ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
-- A status move is a pure transition, a static of `<Model>Move` ([models.md](../drizzle/models.md)):
+- A status move is a pure transition, a static of `<Model>Move` ([model-rules.md](../drizzle/model-rules.md)):
   it checks one table of allowed moves and dies with `<Model>StatusInvalidError { id, from, to }`,
   as its callers move a record just read or moved; a refusal the user can reach is a check of its
   own before it, failing its own error (`<Model>BusyError`). A status move is written as
