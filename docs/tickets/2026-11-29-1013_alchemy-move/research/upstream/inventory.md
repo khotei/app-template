@@ -73,7 +73,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 |---|---|---|---|---|---|
 | A1 | Bundler always externalizes `@aws-sdk/*`, so a Web Function cannot load | alchemy#3753 OPEN, 1 comment (ours) | VERIFIED | — | wait |
 | A2 | Function URL handler runs no pre-response handlers | filed alchemy#4079 (2026-12-04) | VERIFIED | — | file issue |
-| A3 | Config hook copies each `Config` an init reads into the Lambda env, above bound env | none | VERIFIED | — | file issue |
+| A3 | Config hook copies each `Config` an init reads into the Lambda env, above bound env | none | VERIFIED, re-rated 2026-12-04 | — | by design, not filed |
 | A4 | `WebFunction` has no `precreate` | filed alchemy#4081 (2026-12-04) | VERIFIED | — | file issue |
 | A5 | `WebFunction` is not rebuilt under `alchemy dev` | #3427 OPEN, PR #3516 OPEN | VERIFIED | — | drop |
 | A6 | `WebFunction` has no log retention | #3849 OPEN | VERIFIED | — | drop |
@@ -186,8 +186,13 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **Component:** Alchemy core (`Platform`).
 - **What happens:** during plan, every `Config` an init reads is stored with `ctx.set(key,
   Output.literal(Redacted.make(value)))`. That env is then spread *after* the props' `env`, so it
-  wins over values bound through `bind({ env })`. A secret an init reads lands in the Lambda's
-  environment and state as plain text.
+  wins over values bound through `bind({ env })`, and a value missing at plan fails the deploy
+  with a `ConfigError`. Correction (2026-12-04): the value is `Redacted`, and since beta.88
+  (#3741/#3744) a Lambda keeps its `Redacted` env in an SSM `SecureString` (`ALCHEMY_SECRET_ENV`,
+  `AW/Lambda/Function.ts:1976` `separateSecretEnv`), not in its plain environment; earlier lines
+  of this file and of the lab saying "the Lambda's env as plain text" are wrong at beta.88. It
+  stays plain text only in the state, without `stateEncryption` (A16). Re-rated: by design; our
+  conflict was one key read both by the init and bound, so not filed.
 - **Why:** `AL/Platform.ts:612-633` (the plan-phase `ConfigProvider`) and `AL/Platform.ts:703-707`
   (`env: { ...props?.env, ...runtimeContext.env }`).
 - **How we hit it:**
@@ -432,6 +437,8 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
 - **Verification:** I did not re-run anything or open a state file.
 - **Upstream:** none found.
 - **Recommendation:** file issue (docs, or encrypt the value).
+- **Correction (2026-12-04):** a `Redacted` Lambda env no longer reaches the function's plain
+  environment at beta.88 (A3); the state is the one place left that holds it as plain text.
 
 ## A17. A `Command.Dev` process lacks `NODE_EXTRA_CA_CERTS`
 

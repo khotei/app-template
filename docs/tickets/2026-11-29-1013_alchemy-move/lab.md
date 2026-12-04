@@ -2155,6 +2155,12 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
   Review: the race replay over the mocked repository gave way to each write's set (L8.183); the
   kept keys built once (L8.184); rejected a model without update defaults (moves the fix into
   every model) and a doc on the returned chat's stale column (no caller reads it).
+- [N:ai] Correction of my words: "Alchemy puts what an init reads into the Lambda's environment as
+  plain text" is wrong at beta.88: a `Redacted` env goes to an SSM `SecureString`
+  (`separateSecretEnv`). The reasons that stand: a value an init reads at the plan wins over
+  `bind({ env })` and a missing one fails the deploy; the state holds `Redacted` as plain text
+  without `stateEncryption`. aws.md, runtime/CLAUDE.md, anthropic.resource.ts and the inventory's
+  A3/A16 corrected (L8.186).
 
 ### Pieces
 
@@ -3216,6 +3222,11 @@ Settled by the owner on 2026-11-29, during L1:
   keys mapped to setting names, would replace `DatabaseUserFromSecret` and
   `AnthropicApiKeyFromSecret` and take a new secret in one line; the owner left it for now
   (2026-12-04) — `runtime/resources/database.resource.ts` (`DatabaseUserFromSecret`) — open
+- At the first deploy, Anthropic's key could go to the worker Lambdas as a `Redacted` env through
+  `bind({ env })`, which Alchemy keeps in an SSM `SecureString` since beta.88
+  (`repos/alchemy/packages/aws/src/Lambda/Function.ts:1976`), with `stateEncryption` on the state
+  store, dropping `AnthropicApiKey` and `AnthropicApiKeyFromSecret`; the owner accepted it as a
+  Later line (2026-12-04) — `runtime/resources/anthropic.resource.ts` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
   reads the chat, then writes title and context together under `{ id, userId }`; a rename or
   `TitleChatService.title` committing between the reply's read and write gets its title reset by

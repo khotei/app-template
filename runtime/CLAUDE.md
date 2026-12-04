@@ -30,8 +30,9 @@ the stack starts each as a `Command.Dev` under `APP_COMPUTE=host`, the Lambdas u
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
 - An app's process takes its settings' record; the stack provides their layer where it yields the
   app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
-  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:609-635`),
-  which puts what an init reads in the Lambda's environment as plain text, so a secret is read
+  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`),
+  which records what an init reads at the plan as the Lambda's environment, above `bind({ env })`
+  (`:703-707`), and fails the deploy when the deployer's machine lacks it; so a secret is read
   over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
 - The stack imports the resource of the Lambdas only when it runs them, and loads no app:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
