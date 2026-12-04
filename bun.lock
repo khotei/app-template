@@ -66,7 +66,6 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@alchemy.run/frontend-frameworks": "catalog:alchemy",
         "@effect/openapi-generator": "catalog:effect",
         "@effect/platform-node": "catalog:effect",
         "@effect/vitest": "catalog:effect",
@@ -125,6 +124,7 @@
       "name": "@app-template/runtime",
       "dependencies": {
         "@alchemy.run/aws": "catalog:alchemy",
+        "@alchemy.run/frontend-frameworks": "catalog:alchemy",
         "@alchemy.run/sql": "catalog:alchemy",
         "@app-template/api": "workspace:*",
         "@app-template/application": "workspace:*",
