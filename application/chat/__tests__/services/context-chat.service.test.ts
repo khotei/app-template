@@ -2,11 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Effect, Option } from 'effect'
 
-import type {
-  ChatEntitySelectWhere,
-  ChatEntitySet,
-  MessageEntityWhere,
-} from '@app-template/kernel/data'
+import type { ChatEntitySelectWhere, MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 
 import { Chat } from '#chat/domain/chat.model'
@@ -33,25 +29,15 @@ const cut = new Chat({
   context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
 })
 
-/** A store that holds `asked` and `stored`, keeping each chat write. */
-const storing = (asked: Chat, stored: ReadonlyArray<Message>) => {
-  const writes: Array<Partial<ChatEntitySet>> = []
-  return {
-    writes,
-    mocks: {
-      chats: {
-        selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.map(Option.some)),
-        update: (set: Partial<ChatEntitySet>) =>
-          Effect.sync(() => {
-            writes.push(set)
-          }),
-      },
-      messages: {
-        selectMany: () => Effect.forEach(stored, (message) => SchemaCodec.encode(Message)(message)),
-      },
-    },
-  }
-}
+/** A store that holds `asked` and `stored`; it has no chat `update`, so a write dies on it. */
+const holding = (asked: Chat, stored: ReadonlyArray<Message>) => ({
+  chats: {
+    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.map(Option.some)),
+  },
+  messages: {
+    selectMany: () => Effect.forEach(stored, (message) => SchemaCodec.encode(Message)(message)),
+  },
+})
 
 // 135 tokens over 500 characters, under a limit of 150: a cut keeps a third, the last message.
 const long = userMessageAt(1, 'x'.repeat(300))
@@ -107,27 +93,26 @@ describe('ContextChatService', () => {
   })
 
   it.effect(
-    'compact summarises the messages a cut leaves out, with the summary the context had, and stores the summary with the first message kept',
+    'summarise summarises the messages a cut leaves out, with the summary the context had, and returns the summary with the first message kept, writing no chat',
     () => {
       const assistant = recordChatAssistant({
         summary: Effect.succeed('A newer summary.'),
       })
-      const store = storing(cut, [long, longReply, short])
       return Effect.gen(function* () {
         const contexts = yield* ContextChatService
 
-        yield* contexts.compact(where)
+        const summarised = yield* contexts.summarise(where)
 
         assertEquals(yield* assistant.summarised, [
           [{ author: 'user', text: `${summaryLead}\n\nA summary.` }, long, longReply],
         ])
         assert.deepStrictEqual(
-          store.writes.map(({ context }) => context),
-          [{ compacted: 'A newer summary.', headMessageId: short.id }],
+          summarised,
+          Option.some({ compacted: 'A newer summary.', headMessageId: short.id }),
         )
       }).pipe(
         Effect.provide(
-          layerChatTest(store.mocks, {
+          layerChatTest(holding(cut, [long, longReply, short]), {
             assistant: assistant.layer,
             chatContextTokensLimit: 150,
           }),
@@ -136,21 +121,19 @@ describe('ContextChatService', () => {
     },
   )
 
-  it.effect('compact whose summary fails fails as the assistant did and writes no chat', () => {
+  it.effect('summarise whose summary fails fails as the assistant did', () => {
     const assistant = recordChatAssistant({
       summary: Effect.fail(assistantOverloaded),
     })
-    const store = storing(chat, [long, longReply, short])
     return Effect.gen(function* () {
       const contexts = yield* ContextChatService
 
-      const error = yield* contexts.compact(where).pipe(Effect.flip)
+      const error = yield* contexts.summarise(where).pipe(Effect.flip)
 
       assert.strictEqual(error, assistantOverloaded)
-      assert.deepStrictEqual(store.writes, [])
     }).pipe(
       Effect.provide(
-        layerChatTest(store.mocks, {
+        layerChatTest(holding(chat, [long, longReply, short]), {
           assistant: assistant.layer,
           chatContextTokensLimit: 150,
         }),
@@ -159,24 +142,23 @@ describe('ContextChatService', () => {
   })
 
   it.effect(
-    'compact of a context whose split drops none summarises those that remain and keeps its head',
+    'summarise of a context whose split drops none summarises those that remain and keeps its head',
     () => {
       const assistant = recordChatAssistant({ summary: Effect.succeed('A summary.') })
       const answered = answeredBy(longReply)
-      const store = storing(chat, [long, answered])
       return Effect.gen(function* () {
         const contexts = yield* ContextChatService
 
-        yield* contexts.compact(where)
+        const summarised = yield* contexts.summarise(where)
 
         assertEquals(yield* assistant.summarised, [[long, answered]])
         assert.deepStrictEqual(
-          store.writes.map(({ context }) => context),
-          [{ compacted: 'A summary.', headMessageId: long.id }],
+          summarised,
+          Option.some({ compacted: 'A summary.', headMessageId: long.id }),
         )
       }).pipe(
         Effect.provide(
-          layerChatTest(store.mocks, {
+          layerChatTest(holding(chat, [long, answered]), {
             assistant: assistant.layer,
             chatContextTokensLimit: 1000,
           }),
@@ -185,19 +167,18 @@ describe('ContextChatService', () => {
     },
   )
 
-  it.effect('compact of a chat with no message asks for no summary and writes no chat', () => {
+  it.effect('summarise of a chat with no message asks for no summary and returns none', () => {
     const assistant = recordChatAssistant()
-    const store = storing(chat, [])
     return Effect.gen(function* () {
       const contexts = yield* ContextChatService
 
-      yield* contexts.compact(where)
+      const summarised = yield* contexts.summarise(where)
 
       assertEquals(yield* assistant.summarised, [])
-      assert.deepStrictEqual(store.writes, [])
+      assert.deepStrictEqual(summarised, Option.none())
     }).pipe(
       Effect.provide(
-        layerChatTest(store.mocks, {
+        layerChatTest(holding(chat, []), {
           assistant: assistant.layer,
           chatContextTokensLimit: 150,
         }),

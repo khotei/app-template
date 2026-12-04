@@ -1,4 +1,4 @@
-import { type Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { type Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
 import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
@@ -14,6 +14,7 @@ import {
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { type AssistantReply, ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
+import { ChatService } from '#chat/services/chat.service'
 import { ContextChatService } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
@@ -44,6 +45,7 @@ export class ReplyChatService extends Context.Service<
   }
 >()('@app-template/application/chat/services/ReplyChatService', {
   make: Effect.gen(function* () {
+    const chats = yield* ChatService
     const contexts = yield* ContextChatService
     const messages = yield* MessageService
     const runs = yield* RunService
@@ -80,7 +82,10 @@ export class ReplyChatService extends Context.Service<
         const tokensSize = ChatContextTokenizer.usageTokensSize(usage)
         if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit)) return
 
-        yield* contexts.compact(Struct.pick(started, ['chatId', 'userId']))
+        const cut = yield* contexts.summarise(Struct.pick(started, ['chatId', 'userId']))
+        if (Option.isNone(cut)) return
+
+        yield* chats.update({ context: cut }, { id: started.chatId, userId: started.userId })
       })
 
     // The reply first, as the Run names it; a Run another worker settled meanwhile dies on its
@@ -122,6 +127,11 @@ export class ReplyChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ContextChatService.layer, MessageService.layer, RunService.layer]),
+    Layer.provide([
+      ChatService.layer,
+      ContextChatService.layer,
+      MessageService.layer,
+      RunService.layer,
+    ]),
   )
 }

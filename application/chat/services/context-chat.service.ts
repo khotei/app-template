@@ -2,7 +2,7 @@ import { Array as Arr, Context, Effect, identity, Layer, Option, type Types } fr
 
 import { chatContextConfig } from '@app-template/kernel/config'
 
-import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
@@ -15,7 +15,7 @@ type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summ
 /** The chat `chatId` names, of the user `userId` names, so none reads another's context. */
 export type ContextChatWhere = Types.Simplify<Pick<Message, 'chatId'> & Pick<Chat, 'userId'>>
 
-/** Reads a chat's context, what its reply sends the model, and cuts one over its limit. */
+/** Reads a chat's context, what its reply sends the model, and summarises one for its cut. */
 export class ContextChatService extends Context.Service<
   ContextChatService,
   {
@@ -28,14 +28,14 @@ export class ContextChatService extends Context.Service<
       where: ContextChatWhere,
     ) => Effect.Effect<ReadonlyArray<Message | ContextMessage>, ChatNotFoundError>
     /**
-     * Compacts the context of the chat `where` names, whatever its size: the messages its split
-     * drops are summarised, those that remain when it drops none, and the summary is stored with
-     * the context's new head. A summary that fails is the assistant's failure, the context left
-     * as it was.
+     * The cut of the context of the chat `where` names, whatever its size, for its caller to
+     * store: the summary of the messages its split drops, of those that remain when it drops
+     * none, with the context's new head; none for a chat with no message. It writes nothing; a
+     * summary that fails is the assistant's failure.
      */
-    readonly compact: (
+    readonly summarise: (
       where: ContextChatWhere,
-    ) => Effect.Effect<void, ChatNotFoundError | ChatAssistantError>
+    ) => Effect.Effect<Option.Option<ChatContext>, ChatNotFoundError | ChatAssistantError>
   }
 >()('@app-template/application/chat/services/ContextChatService', {
   make: Effect.gen(function* () {
@@ -64,7 +64,7 @@ export class ContextChatService extends Context.Service<
       return ChatContextTokenizer.withContext(chat.context, stored)
     })
 
-    const compact = Effect.fn('ContextChatService.compact')(function* ({
+    const summarise = Effect.fn('ContextChatService.summarise')(function* ({
       chatId,
       userId,
     }: ContextChatWhere) {
@@ -74,21 +74,18 @@ export class ContextChatService extends Context.Service<
         contextMessages,
         chatContextTokensLimit,
       )
-      if (!Arr.isReadonlyArrayNonEmpty(remain)) return
+      if (!Arr.isReadonlyArrayNonEmpty(remain)) return Option.none()
 
-      // Nothing dropped: what remains is compacted, so a compaction asked for always writes one.
+      // Nothing dropped: what remains is summarised, so a cut asked for always returns one.
       const toCompact = Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: identity })
       // Opened by what the context held compacted, so the new summary carries it over.
       const compacted = yield* assistant.summarise(
         ChatContextTokenizer.withContext(chat.context, toCompact),
       )
-      yield* chats.update(
-        { context: Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id }) },
-        { id: chatId, userId },
-      )
+      return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
     })
 
-    return { getMessages, compact }
+    return { getMessages, summarise }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

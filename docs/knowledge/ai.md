@@ -59,19 +59,19 @@ list. Inside each reply's Run, after the answer and before it is stored, `ReplyC
 
 - while the prompt's tokens and the answer's fit 0.8 of `LLM_CHAT_CONTEXT_TOKENS_LIMIT`, the
   context stays as it is, and the chat is not written;
-- past that, it calls `ContextChatService.compact`: the chat and its messages are read again, the
+- past that, it calls `ContextChatService.summarise`: the chat and its messages are read again, the
   user's question last among them, and `ChatContextTokenizer.splitToCompact` takes the usage of
   the last message a done Run wrote, the previous reply, as the context's size, and keeps the
   messages from the oldest whose tail holds at most 0.3 of the limit, a user's or the
   assistant's, the tokens taken as spread over the messages like their characters; the rest are
-  summarised, and the summary is stored on the chat with the first message kept
-  (`chats.context`: `compacted`, `headMessageId`).
+  summarised, and the summary comes back with the first message kept, unwritten, for the reply to
+  store on the chat (`chats.context`: `compacted`, `headMessageId`).
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
 of the assistant's suite holds. When no tail fits 0.3 of the limit, the last message alone is
 kept. A compacted context opens with its summary, a user message, so its first stored message
-may be the assistant's. `compact` asks no policy: called on a context whose split drops nothing,
+may be the assistant's. `summarise` asks no policy: called on a context whose split drops nothing,
 it summarises the messages that remain and keeps them, so its one caller asks the policy first.
 
 A cut keeps a summary of what it leaves out: `ChatAssistant.summarise` asks the reply's
