@@ -162,13 +162,15 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   one more layer for each. One endpoint, the list of a chat's messages, whose handler makes two
   calls, the chat's read and the list. `retry` cannot be called with a `Chat` already read: a
   caller that holds one passes its key and owner, and the service reads it again. Its method fails
-  with its module's one error, so a handler names the reasons its endpoint serves and dies on any
-  other: a reason a flow starts to raise is a `500` until the handler and the endpoint list it,
-  where `tsc` refused an error the endpoint did not list.
-- **Guarded by:** `tsc`: a use case's layer the process does not provide, a module's error a
-  handler leaves unsettled, a job's failure at `QueueWorker.make`;
-  `.claude/rules/design/handlers.md` and review, a handler composing more than the user's record's
-  read and one call, or leaving out a reason its flow raises.
+  with its module's one error, so a handler settles the reasons its endpoint lists or its job ends
+  on and dies on the rest, where `tsc` refused an error the endpoint did not list: a reason a flow
+  starts to raise is a `500` in the api until the handler and the endpoint list it, and in the
+  worker a defect, so `QueueWorker` returns its record in `batchItemFailures` and SQS delivers it
+  again until the queue dead-letters it.
+- **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
+  `QueueWorker.make`; review, by `.claude/rules/design/handlers.md` and
+  `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
+  and one call, and a reason a flow raises that its handler or its endpoint leaves out.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
   inferred, and the process provides the services each one reads.
 - **Revisit when:** every use case's `Shape` and layer repeat what its body says, while no test,

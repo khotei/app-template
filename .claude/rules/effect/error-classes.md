@@ -28,8 +28,11 @@ How a failure is raised and crossed: [failures.md](failures.md).
   `Schema.TaggedError` whose `reason` field is the `Schema.Union` of the module's reason classes,
   each a `Schema.TaggedError` of its own. A new failure adds its class to the union and is raised
   as `new <Module>Error({ reason: new <Reason>(…) })`. A caller settles one reason with
-  `Effect.catchReason`, several with `Effect.catchReasons`; a handler that serves the reasons
-  moves them into the error channel with `Effect.unwrapReason`.
+  `Effect.catchReason`, several with `Effect.catchReasons`; a handler settles the reasons its
+  endpoint lists, failing each as it is, or its job ends on, and dies on the rest, in the `orElse`
+  of either; `Effect.unwrapReason` only where the endpoint lists every reason of its module.
+  Review refuses a reason a flow raises that its handler leaves out: `tsc` does not
+  ([decision](../../../docs/knowledge/decisions.md#use-cases-as-services)).
 - **Applicability:** an error written from now on; a class that exists keeps its form.
 - **Purpose:** a service's error type names one class per module, not one per failure, while an
   endpoint lists the reasons it serves: `UserErrors.ts` in
@@ -41,6 +44,13 @@ export class OrderError extends Schema.TaggedError<OrderError>()('OrderError', {
   reason: Schema.Union([OrderNotFoundError, OrderShippedError]),
 }) {}
 // in a generator: return yield* new OrderError({ reason: new OrderShippedError({ id }) })
+// a handler's argument after its body, for an endpoint that lists `OrderNotFoundError`:
+Effect.catchReason(
+  'OrderError',
+  'OrderNotFoundError',
+  (reason) => Effect.fail(reason),
+  (reason) => Effect.die(reason),
+)
 ```
 
 ### one-name-per-failure
