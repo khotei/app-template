@@ -122,8 +122,9 @@ setting a Lambda's init reads as that Lambda's environment
 (`:703-707`), and a setting missing on the deployer's machine fails the deploy with a
 `ConfigError`. The value is `Redacted`, so the Lambda keeps it in an SSM `SecureString`, not in
 its plain environment (`separateSecretEnv`, `repos/alchemy/packages/aws/src/Lambda/Function.ts:1976`),
-but the stage's state holds it as plain text (below). Anthropic's key is a Secrets Manager secret instead, `anthropic-api-key`, which the
-stack creates from the deployer's `ANTHROPIC_API_KEY` before the worker Lambdas
+but the stage's state holds it as plain text (below). Anthropic's key is a Secrets Manager
+secret instead, `anthropic-api-key`, which the stack creates from the deployer's
+`ANTHROPIC_API_KEY` before the worker Lambdas
 (`runtime/resources/anthropic.resource.ts`); each reads it once per environment through a
 `GetSecretValue` binding, as each Lambda reads the database's master user from the cluster's
 secret (`DatabaseUserFromSecret`) into `DATABASE_USER` and `DATABASE_PASSWORD`, the settings a

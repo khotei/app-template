@@ -23,11 +23,10 @@ the stack starts each as a `Command.Dev` under `APP_COMPUTE=host`, the Lambdas u
   stage and the plan it hits. `make reset` destroys this tree's stage, its dev stack with the
   owner's data and its e2e stack, then the dev stack of its preview stage.
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
-- A Lambda's file never imports another Lambda's class (their folder's registry does, holding
-  none): yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's
-  URL as a prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one
-  direction only, never both ways
-  ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
+- A Lambda's file never imports another Lambda's class (their folder's registry does, holding none):
+  yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's URL as a
+  prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one direction only,
+  never both ways ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
 - An app's process takes its settings' record; the stack provides their layer where it yields the
   app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
   would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`),
