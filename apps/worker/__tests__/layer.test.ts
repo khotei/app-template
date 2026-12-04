@@ -10,7 +10,7 @@ import {
   type RunEntitySelectWhere,
   RunRepository,
 } from '@app-template/kernel/data'
-import { TransactionTest } from '@app-template/packages/db/testing'
+import { Transaction } from '@app-template/packages/db'
 import { recordLogs } from '@app-template/packages/testing'
 
 import { queueWorkers, WorkerServices } from '#worker/layer'
@@ -56,7 +56,7 @@ describe('queueWorkers', () => {
         }),
         Layer.mock(ChatRepository, {}),
         Layer.mock(ChatAssistant, {}),
-        TransactionTest,
+        Transaction.layerTest,
         ConfigProvider.layer(
           ConfigProvider.fromUnknown({ LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000 }),
         ),

@@ -12,7 +12,7 @@ import {
   UserRepository,
 } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { TransactionTest } from '@app-template/packages/db/testing'
+import { Transaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
 import { ApiApp, ApiRoutes } from '#api/layer'
@@ -98,7 +98,7 @@ export const layerApiServerTest = ({
 }: ApiRepositoryMocks = {}) =>
   serveTest(ApiRoutes).pipe(
     Layer.provide([
-      TransactionTest,
+      Transaction.layerTest,
       recordMessages(chatQueues).layer,
       Layer.mock(UserRepository, users),
       Layer.mock(ChatRepository, chats),

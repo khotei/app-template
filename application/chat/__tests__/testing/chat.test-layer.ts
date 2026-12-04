@@ -2,8 +2,7 @@ import { ConfigProvider, type Context, Effect, Layer } from 'effect'
 
 import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
 import { layerQueuesTest } from '@app-template/packages/aws/queue/testing'
-import type { Transaction } from '@app-template/packages/db'
-import { layerTransactionAround, TransactionTest } from '@app-template/packages/db/testing'
+import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { AskChatService } from '#chat/services/ask-chat.service'
@@ -16,10 +15,10 @@ import { TitleChatService } from '#chat/services/title-chat.service'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
 
 /**
- * For a case that reads what a transaction holds: a service's test reaches the package's test
- * support through this file.
+ * For a case that reads what a transaction holds (`Transaction.layerTestAround`): a service's test
+ * reaches the package's class through this file.
  */
-export { layerTransactionAround }
+export { Transaction }
 
 /** What each repository returns in a case, as `Layer.mock` takes it; a method left out dies. */
 export interface ChatRepositoryMocks {
@@ -49,7 +48,7 @@ export const layerChatTest = (
   {
     queue = layerQueuesTest(chatQueues, () => Effect.die(new Error('the case sends no event'))),
     assistant = Layer.mock(ChatAssistant, {}),
-    transaction = TransactionTest,
+    transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
 ) =>

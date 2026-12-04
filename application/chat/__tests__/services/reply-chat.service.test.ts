@@ -47,11 +47,7 @@ import {
   unknownChatId,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
-import {
-  type ChatRepositoryMocks,
-  layerChatTest,
-  layerTransactionAround,
-} from '#testing/chat/chat.test-layer'
+import { type ChatRepositoryMocks, layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
 import { holdCall } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 
@@ -459,7 +455,7 @@ describe('ReplyChatService', () => {
             {
               assistant: assistant.layer,
               chatContextTokensLimit: 150,
-              transaction: layerTransactionAround(count),
+              transaction: Transaction.layerTestAround(count),
             },
           ),
         ),
@@ -502,7 +498,7 @@ describe('ReplyChatService', () => {
             {
               assistant: assistant.layer,
               chatContextTokensLimit: 150,
-              transaction: layerTransactionAround(count),
+              transaction: Transaction.layerTestAround(count),
             },
           ),
         ),
