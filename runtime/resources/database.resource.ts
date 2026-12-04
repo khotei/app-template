@@ -153,9 +153,17 @@ export const layerPgClientFromBindings = (pool: PoolOptions) =>
 /**
  * `PgClient` and `SqlClient` whose pool Alchemy opens on an invocation's first statement and closes
  * when the invocation settles: a frozen Lambda keeps no socket, and none keeps the database awake.
- * The settings are read on that statement, so the deploy reads none, and the invocation's context
- * holds the secret's user (`DatabaseUserFromSecret`).
+ * The settings are read on that statement, so the deploy reads none, from the provider of the
+ * layer's build, which holds the secret's user (`DatabaseUserFromSecret`), whatever context the
+ * invocation runs in.
  */
-export const PgClientPerInvocation = SQL.PostgresLayer({
-  url: databaseConfig.pipe(Effect.map(buildDatabaseUrl)),
-})
+export const PgClientPerInvocation = Layer.unwrap(
+  Effect.gen(function* () {
+    const settings = yield* ConfigProvider.ConfigProvider
+    const url = databaseConfig.pipe(
+      Effect.map(buildDatabaseUrl),
+      Effect.provideService(ConfigProvider.ConfigProvider, settings),
+    )
+    return SQL.PostgresLayer({ url })
+  }),
+).pipe(Layer.provide(DatabaseUserFromSecret))

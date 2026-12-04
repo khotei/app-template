@@ -1354,7 +1354,8 @@ deploy the init reads none of what the stack binds (`*FromBindings` give a clien
 calls), as Alchemy's config hook would put it in the Lambda's environment. A Lambda's pool
 differs by its app alone: the api's is one connection kept across invocations, a worker's is
 opened per invocation (`PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`), so a frozen
-Lambda holds no socket and the database can pause. The e2e provides a test's leaves
+Lambda holds no socket and the database can pause; each pool's layer is given the secret's user
+itself, so no init can build a pool without it. The e2e provides a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
 of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 
