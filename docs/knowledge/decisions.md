@@ -1384,8 +1384,11 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   connection, a frozen environment its socket, and a live one kept the database from pausing
   (the owner, 2026-12-04).
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements. The database's client is built three ways: a pool
-  for a process's life, one per invocation in a Lambda, a test's leaves on floci for the e2e.
+  a type error in the init's requirements, an event's queue excepted: the queues of events with
+  the same fields are one type to tsc, so a root that leaves one out still passes `tsc -b`, and
+  both roots map the one list `apiEventQueues` instead. The database's client is built three
+  ways: a pool for a process's life, one per invocation in a Lambda, a test's leaves on floci for
+  the e2e.
   Every invocation pays a connection: a pool opened, its first statement and its close took 28
   to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection took
   1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not measured
