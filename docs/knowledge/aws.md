@@ -72,6 +72,9 @@ as Alchemy's `Command.Dev` (`runtime/resources/host.resource.ts`) and hands each
 the queues' URLs, the database's address and name with the fixed master user the cluster has on
 floci, floci's address, region and CA, the settings the app's Lambda gets,
 and the api's port, the tree's port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
+address each gets also reads the cluster's writer, which applies the migrations as it is made, so
+Alchemy starts both after it, and the web after the api: on a fresh stage the first request finds
+its tables (before, the api started beside the writer and answered 500 for about ten seconds). The
 web is `AWS.Website.EffectUI` with no Router (`WebDev` in `runtime/resources/web.resource.ts`),
 which under `alchemy dev` starts Vite itself, on `127.0.0.1` at the port past the api's, and
 makes nothing in floci; the stack's `url` is its address. A unit fails when another process

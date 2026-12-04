@@ -34,13 +34,18 @@ const flociClientEnv = {
 
 /**
  * The database's settings for a process: the cluster's address, the database's name and the fixed
- * master user the cluster has on floci.
+ * master user the cluster has on floci. The address also reads the writer, which applies the
+ * migrations as it is made: Alchemy starts a `Command.Dev` once every resource its props read is
+ * ready, and the cluster alone is ready seconds before its writer on a fresh stage, where a
+ * process started then finds no table.
  */
 const DatabaseEnv = Effect.gen(function* () {
-  const { cluster } = yield* Database
+  const { cluster, writer } = yield* Database
 
   return {
-    DATABASE_HOST: cluster.endpoint,
+    DATABASE_HOST: Output.all(cluster.endpoint, writer.migrationsHashes).pipe(
+      Output.map(([endpoint]) => endpoint),
+    ),
     DATABASE_PORT: Output.map(cluster.port, String),
     DATABASE_NAME: databaseName,
     DATABASE_USER: localMasterUser.username,
