@@ -1,11 +1,24 @@
-import { type Brand, Effect, Predicate, Schema, Struct } from 'effect'
+import {
+  Array as Arr,
+  type Brand,
+  Effect,
+  Predicate,
+  pipe,
+  Schema,
+  Struct,
+  type Types,
+} from 'effect'
 import type { Model } from 'effect/schema'
 
 import { SchemaCodec } from '#schema/schema-codec'
 
 /** A model whose update variant is a struct, as a `Model.Class`'s is. */
 type UpdatableModel = Model.Any & {
-  readonly update: Schema.Top & { readonly fields: Schema.Struct.Fields }
+  readonly update: Schema.Top & {
+    readonly fields: Schema.Struct.Fields
+    readonly Type: object
+    readonly Encoded: object
+  }
 }
 
 /**
@@ -53,6 +66,24 @@ const makeRowWith = <Variant extends Schema.Top>(variant: Variant) =>
   )
 
 /**
+ * Of an update's `value`, the keys `input` holds and the `renewed` ones, whatever the input. The
+ * type of a model's variant left generic names none of its keys, so the type of what is kept is
+ * asserted.
+ */
+const keepWritten = <A extends object, K extends string>(
+  value: A,
+  renewed: ReadonlyArray<K>,
+  input: object,
+) => {
+  const written = pipe(
+    value,
+    Struct.keys,
+    Arr.filter((key) => Object.hasOwn(input, key) || Arr.contains<string>(renewed, key)),
+  )
+  return Struct.pick(value, written) as Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
+}
+
+/**
  * How a service codes a model's rows: a read's row decodes into the model, a write's value is
  * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
  */
@@ -69,16 +100,20 @@ export class RowCodec {
     makeRowWith<M['insert']>(model.insert)
 
   /**
-   * Makes an update through the update variant, from an input without the keys the variant
-   * renews (`updatedAt`), so they move to now whether it holds fields or a record as read.
+   * Makes an update through the update variant: `set` and `row` hold the fields the input holds
+   * and the keys the variant renews (`updatedAt`), moved to now, so a field left out keeps its
+   * column, where the variant's default would reset it.
    */
   static readonly makeUpdate = <M extends UpdatableModel>(model: M) => {
     const make = makeRowWith<M['update']>(model.update)
     const renewed = renewedKeys(model)
-    return (
+    return Effect.fnUntraced(function* (
       input: Omit<M['update']['~type.make.in'], Renewed<M>> & {
         readonly [K in Renewed<M>]?: unknown
       },
-    ) => make(Struct.omit(input, renewed))
+    ) {
+      const { set, row } = yield* make(Struct.omit(input, renewed))
+      return { set: keepWritten(set, renewed, input), row: keepWritten(row, renewed, input) }
+    })
   }
 }

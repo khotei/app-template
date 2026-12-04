@@ -129,6 +129,20 @@ describe('RowCodec.makeUpdate', () => {
     }),
   )
 
+  it.effect('leaves a field the input leaves out off the row, though the variant defaults it', () =>
+    Effect.gen(function* () {
+      const { set, row } = yield* RowCodec.makeUpdate(Order)({ id: order.id, note: order.note })
+
+      assert.deepStrictEqual(
+        [set, row],
+        [
+          { id: order.id, note: order.note, updatedAt: epoch },
+          { id: order.id, note: 'fragile', updatedAt: new Date(0) },
+        ],
+      )
+    }),
+  )
+
   it.effect('refuses at compile time a field written once, and leaves it out of the row', () =>
     Effect.gen(function* () {
       const update = RowCodec.makeUpdate(Order)
@@ -136,12 +150,7 @@ describe('RowCodec.makeUpdate', () => {
       // @ts-expect-error customerId is written once, by the insert
       const { row } = yield* update({ id: order.id, customerId: order.customerId })
 
-      assert.deepStrictEqual(row, {
-        id: order.id,
-        status: 'placed',
-        note: null,
-        updatedAt: new Date(0),
-      })
+      assert.deepStrictEqual(row, { id: order.id, updatedAt: new Date(0) })
     }),
   )
 

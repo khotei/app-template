@@ -62,19 +62,19 @@ export class OrderMove {                                              // order-m
   write, the variant's `makeEffect` and its encode in one call; never `SchemaCodec`'s `encode`
   or `decode` at the call, nor a codec static on the model. It hands `row` to the repository
   and returns `new <Model>(…)` over `set`; never `new <Model>(…)` with an id or a time made by hand
-  (`DateTime.now`, a generator of its own). `makeUpdate` drops the keys the update variant renews
-  (`updatedAt`), so the variant moves them to now whether the caller passes fields or a record as
-  read ([decision](../../docs/knowledge/decisions.md#models-with-variants)).
+  (`DateTime.now`, a generator of its own). `makeUpdate`'s `set` and `row` hold the input's fields
+  and the keys the variant renews (`updatedAt`), moved to now whatever the input holds
+  ([decision](../../docs/knowledge/decisions.md#models-with-variants)).
 ```ts
 const { set, row } = yield* RowCodec.makeInsert(Order)({ customerId })
 const found = yield* orders
   .selectOne(Where.encode(where))
   .pipe(Effect.flatMap(RowCodec.decodeOne(Order)))
 ```
-- **An update passes every field it must keep:** a default on an updatable field fills it when
-  left out, and the write then resets the column.
-
+- **An update passes the fields it changes,** so a column a rival changed between the read and
+  the write keeps its value; a record as read writes every column, under a `where` on the field
+  each rival write moves (a status).
 ```diff
-- yield* Order.update.makeEffect({ id: order.id, note })        // `status` defaults to 'placed'
-+ yield* RowCodec.makeUpdate(Order)(shipped)                     // whole, the time moved
+- yield* RowCodec.makeUpdate(Order)({ ...order, note })         // every column: a rival's lost
++ yield* RowCodec.makeUpdate(Order)({ id: order.id, note })     // `note` and the time alone
 ```

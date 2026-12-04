@@ -780,7 +780,10 @@ the issue's text its message. `makeUpdate` drops from its input the keys the upd
 renews, found by Effect's own marker, never by name: a field the select variant holds whose
 update field is `Overrideable`, typed with the `Override` brand (`updatedAt` of a Chat and a Run),
 one rule for the type and the run time, so the variant moves it to now whatever the caller passes,
-fields or a record as read, and keeps any other value the type accepts. A model holds no codec
+fields or a record as read, and keeps any other value the type accepts. Its `set` and `row` hold
+the input's fields and the renewed keys alone, so a write sends the columns it changes, and a
+column another writer changed between a service's read and its write keeps that writer's value
+([database.md › Guards](database.md#guards)). A model holds no codec
 static and imports no codec. The insert variant makes a new record's id (`Model.UuidV7Insert`)
 and both its times, the update variant moves `updatedAt`, a field written once by the insert is
 left out of the update variants, a field no client may see out of the json ones
@@ -836,8 +839,11 @@ message hold their Run as that select-only field.
   of 200000 Runs built under `it.live`), and nothing may rely on their being equal. `Model` and
   `VariantSchema` are `@stability unstable`, so an Effect release may change them
   (`repos/effect/MIGRATION.md › Unstable Module System`). A constructor default applies in the
-  update variant too: an update that leaves a defaulted field out writes the default over the
-  column, so an update passes every field it must keep. A model carries six variants and the app
+  update variant too, so `makeUpdate` makes the whole value and keeps of it the input's keys and
+  the renewed ones; generic over the model, its types name none of the variant's keys, so
+  `RowCodec` asserts the kept shape, the variant's fields optional and the renewed ones present.
+  A record as read still writes every column it holds, safe only under a `where` that holds the
+  field each rival write moves, as a Run's status. A model carries six variants and the app
   reads four of them (the class, `insert`, `update`, `json`). A service still names its model
   at each read and write and builds the record it returns from what the variant made. A class
   of statics alone trips Biome's `noStaticOnlyClass`, turned off for `packages/`
@@ -850,9 +856,10 @@ message hold their Run as that select-only field.
   and each write's row or set; the api's snapshot test and its two assertions that a failure
   stays off the wire; the `@ts-expect-error` pins of `RowCodec`'s and the chat services' tests,
   where a row of another shape, a field written once and a kept field of another type fail to
-  compile; review, by `.claude/rules/models.md`. Nothing mechanical refuses a
-  `new <Model>(…)` with an id or a time made by hand, nor an update that leaves a defaulted field
-  out.
+  compile; `RowCodec`'s test that a field the input leaves out stays off the row, though the
+  variant defaults it; review, by `.claude/rules/models.md`. Nothing mechanical refuses a
+  `new <Model>(…)` with an id or a time made by hand, nor a record as read passed to an update
+  under a `where` no rival write breaks.
 - **If reversed:** the models are `Schema.Class` again: a struct of each model's own fields
   returns for its writes, an id generator over `SecureRandom` for its ids and a `DateTime.now` in
   each service for its times, and each wire shape omits by name what no client may see.
