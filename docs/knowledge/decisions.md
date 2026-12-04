@@ -2089,22 +2089,35 @@ body or a doc the questions refuse is a defect of that line.
 ### Instructions within size limits
 
 A `CLAUDE.md` and a rule each have a line limit; the numbers live only in the limits line of
-`.claude/rules/workflow/claude-md.md`, which `make doc-lint` reads.
+`.claude/rules/workflow/claude-md.md`, which `make doc-lint` reads. A rule over its limit splits
+into files of its folder, each with its parent's `paths:`.
 
 - **Why:** a `CLAUDE.md` or a rule is paid for in every session it matches, and files grow by
   appending: rules sat at or over the limit while the limits were advice that nothing checked.
-  A hard limit makes the next fix cut a line instead of adding one.
-- **Sources:** `.claude/rules/workflow/claude-md.md` (the test a line must pass, the limits); the
-  audit of [the ticket that made this
-  decision](../tickets/2026-11-02-1820_lean-instructions/feature.md).
+  A hard limit keeps each file to one topic a reader takes in whole. A rule written as traits
+  blocks ([claude-md.md](../../.claude/rules/workflow/claude-md.md#the-shape-of-a-requirement))
+  takes about twice the lines of its flat form, so a rule that outgrows its limit splits by
+  topic and keeps every requirement.
+- **Sources:** `.claude/rules/workflow/claude-md.md` (the test a line must pass, the limits, the
+  shape of a requirement); the audit of [the ticket that made this
+  decision](../tickets/2026-11-02-1820_lean-instructions/feature.md); the owner's decision of
+  2026-12-04 to keep the traits blocks and the split files, in
+  `docs/tickets/2026-12-04-1620_rules-traits/`.
 - **Rejected:** the numbers in the doc lint's config, the rule pointing to them: a reader of the
   rule must open the config to learn a limit. Soft limits ("about" a number): nothing refuses them.
+  "Over a limit, cut; never append", the form this decision held before: a rule rewritten as
+  blocks passes its limit with every line still binding, so a cut would drop a requirement.
 - **Cost:** the check depends on one line's shape, so a reworded limits line makes it exit 2,
-  naming the line it expects; a file at its limit takes no line without giving one up.
-- **Guarded by:** `make doc-lint`, which fails on a file over its limit, naming file and length.
-- **If reversed:** drop the `over-limit` rule of the doc lint; the limits go back to advice.
-- **Revisit when:** a constraint that passes the test of `claude-md.md` no longer fits its file
-  after every other line has been cut.
+  naming the line it expects. The limit holds a file, not a session: a `.ts` session loads 984
+  rule lines in 19 files where it loaded 467 in 6 (`wc -l` over the rules whose `paths:` hold
+  `**/*.ts`), and nothing limits that sum; a reader looks for a requirement in more files.
+- **Guarded by:** `make doc-lint`, which fails on a file over its limit, naming file and length,
+  and on a rule whose filter matches no file. Nothing checks that a split file keeps its
+  parent's `paths:`.
+- **If reversed:** drop the `over-limit` rule of the doc lint, and the limits go back to advice;
+  or fold the split files back and cut each rule to its limit, which drops requirements.
+- **Revisit when:** the rule lines one session loads grow until an agent's work shows
+  requirements missed, or a split leaves a file whose blocks share no topic.
 
 ### Rounds by commit
 

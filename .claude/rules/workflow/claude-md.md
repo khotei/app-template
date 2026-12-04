@@ -54,8 +54,7 @@ test walkthroughs). When in doubt, cut.
 - **Requirement:** a block as this one is: `### <kebab-name>`, then `- **Subject:**` what it
   applies to, `- **Requirement:**` what must be true, `- **Applicability:**` when, and the
   exceptions, left out when there is none, `- **Purpose:**` why; its example follows the block.
-  Everything that binds is in Requirement or Applicability. A rule that passes its limit as
-  blocks splits into files of its folder, each with its own `paths:`.
+  Everything that binds is in Requirement or Applicability.
 - **Applicability:** an ordered list of questions, where the first yes decides, stays a list; a
   lookup stays a table.
 - **Purpose:** a reader finds what binds, when and why at the same place of every rule; the
@@ -67,6 +66,7 @@ test walkthroughs). When in doubt, cut.
 ### size-limits
 - **Subject:** the length of a `CLAUDE.md` and of a rule.
 - **Requirement:** a `CLAUDE.md` 40 lines, a rule 80, checked by `make doc-lint`.
-  Over a limit, cut; never append.
-- **Purpose:** a file is paid for in every session it matches, and files grow by appending
+  A rule over its limit splits into files of its folder, each with its parent's `paths:`.
+- **Purpose:** a file is paid for in every session it matches, and a rule that outgrows its
+  limit keeps every requirement
   ([why](../../../docs/knowledge/decisions.md#instructions-within-size-limits)).
