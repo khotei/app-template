@@ -63,6 +63,7 @@ graph LR
 | 34 | [`spend-limits`](#34-spend-limits) | `feat` | 33 | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
 | 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | in progress: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md) |
+| 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
 
 The ticket `2026-10-16-1607_effect-setup` is **superseded at S12**; later tickets built what it
 left.
@@ -616,6 +617,91 @@ left.
     codes and a real JWKS endpoint; an email code needs its Essentials plan and SES, whose
     default sender is held to 50 emails a day; a pre sign-up trigger can refuse a sign-up.
 - **Status.** Planned.
+
+### 37. `dev-as-deploy`
+
+- **Goal.** A tree's stage runs as a deploy does, and no line of ours works around a gap in
+  Alchemy, floci or Effect once a release fixes it. Check: `make dev` serves
+  `https://<tree>.app-template.localhost` through the deploy's `AWS.Website.Router`, a save
+  updates the open page through it, and each row of the two tables below is gone or says what
+  it still waits on.
+- **Scope.**
+  - **A domain per stage, in dev as on a deploy:** `prod` on `DOMAIN`, `pr-<n>` on
+    `pr-<n>.<DOMAIN>`, a tree on `<tree>.app-template.localhost`, each over https.
+  - **The deploy's Router in dev:** `WebSite`'s Router in floci in front of the web's Vite and the
+    api's process, Vite's HMR socket through it; Vite's `/api` proxy goes.
+  - **The deployed web run locally:** its `vite build`, `WebFunction`, S3 files and Router in
+    floci, beside dev's Vite.
+  - **Two hosts, as an option:** the web on `app.<domain>`, the api on `api.app.<domain>`
+    answering CORS for the web's origin, beside today's one origin.
+  - **Each workaround below removed** at the release that fixes its cause, with what restates it:
+    [aws.md › The local stand-in](./aws.md#the-local-stand-in) and `runtime/CLAUDE.md`.
+- **Out of scope.** The api's Function URL left public and the edge's rules
+  ([`aws-deployment`](#9-aws-deployment), 9: "An edge in front of the api"); a move off AWS.
+- **Decided by the owner (2026-12-05).** The goal above. Until its fixes are released the one
+  origin stays: `/api/*` through the Router on a deploy, Vite's proxy under `make dev`.
+- **Waits on upstream.** Each issue's state and what to do at its release:
+  [the lab's Watch list](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#watch-list),
+  its one author; the ids below are that file's. `npm view alchemy dist-tags` gave `latest`
+  `2.0.0-beta.88` on 2026-12-05, Alchemy pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
+- **The target's workarounds** (lines checked 2026-12-05):
+
+  | Workaround | Code | Waits on | When it lands |
+  |---|---|---|---|
+  | Vite's `/api` proxy copies the Router's route and rewrite | `apps/web/vite.config.ts:19-40`, `:49`; `runtime/resources/host.resource.ts:104` (`API_PROXY_URL`); `.env.example:70-72` | F2 [alchemy#4082](https://github.com/alchemy-run/alchemy/issues/4082) (fix: [alchemy-run/floci#39](https://github.com/alchemy-run/floci/pull/39)); A11 [#2197](https://github.com/alchemy-run/alchemy/issues/2197) (PR [#2826](https://github.com/alchemy-run/alchemy/pull/2826)); F7 [#4104](https://github.com/alchemy-run/alchemy/issues/4104); F8 [#4105](https://github.com/alchemy-run/alchemy/issues/4105); F9 [#4106](https://github.com/alchemy-run/alchemy/issues/4106) | the proxy and `API_PROXY_URL` go; `HostApps` puts `WebSite`'s Router in front of Vite and the api's process |
+  | Vite started by hand, the only web in dev | `runtime/resources/host.resource.ts:98-105` | A7 [#4100](https://github.com/alchemy-run/alchemy/issues/4100) (`dev: { mode: "preview" }`) with F2 | the deployed web runs in floci too, Vite kept for the edit loop |
+  | A tree's stage has no domain: `buildHostName` names a deploy's host alone, dev serves `http://localhost:<PORT_BASE+1>` | `kernel/config/config-stage.ts:16-18`; `kernel/config/config.ts:60-64`; `runtime/resources/host.resource.ts:98` | F7, F8; N2 [#4102](https://github.com/alchemy-run/alchemy/issues/4102) for a hosted zone in the same stack | `buildHostName` names a tree's host too, which the Router serves over https |
+  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/resources/web.resource.ts:58-67` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
+  | One origin, so the api answers no CORS | `runtime/resources/web.resource.ts:30-43`; `apps/web/shared/api.client.ts:7-12`, `:17-20` | its causes are fixed, unreleased: A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) by PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092); F1 [floci-io/floci#10138](https://github.com/floci-io/floci/issues/10138) by [floci-io/floci#10142](https://github.com/floci-io/floci/pull/10142), not in the image Alchemy pins | the second host is new work: the gaps below |
+  | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/functions/api.function.ts:45-64`, `:73` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079), fixed by PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), unreleased | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
+  | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
+
+- **Other workarounds, the same rule** (lines checked 2026-12-05):
+
+  | Workaround | Code | Waits on | When it lands |
+  |---|---|---|---|
+  | The api a `Function`, not a `WebFunction`, with one pool connection | `runtime/functions/api.function.ts:23-27`, `:76-85` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction`, a pool of more connections |
+  | `api.functionUrl.as<string>()`: `functionUrl` is `string \| undefined` whatever the props (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/resources/cloud.resource.ts:23-24` | none filed | the cast goes |
+  | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:22-33`, `:62-68` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090), breaking) | `dev` alone; `buildRepairE2e` goes |
+  | floci's CA handed to each `Command.Dev` | `runtime/resources/host.resource.ts:25-36` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
+  | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
+  | The master user read from floci at the plan, past Alchemy's bindings | `runtime/resources/host.resource.ts:38-66` | A14, none filed (its draft in the inventory, reframed after PR [#4025](https://github.com/alchemy-run/alchemy/pull/4025)); M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | a binding on the host process |
+  | Stand-ins for the deploy's run of an init, under `globalThis.__ALCHEMY_RUNTIME__`, as Alchemy's config hook puts what an init reads over the bound env | `runtime/resources/queue.resource.ts:65-78`; `runtime/resources/database.resource.ts:108-151`; `runtime/resources/anthropic.resource.ts:7-56` | A3, rated by design, none filed | each the runtime's layer alone, once bound env wins or an opt-out exists |
+  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/functions/worker/worker.init.ts:28-34` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
+  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts:56-67`; `scripts/worktree/worktree-state.ts:7`, `:17-21` | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
+  | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts:7-17` | M5, Effect, none filed | the plugin goes |
+  | `prerender = []`, exported for the plugin's server entry, which reads `entry.prerender ?? []` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |
+
+- **Gaps of the target, none filed.**
+  - **Two hosts on one Router.** A url route's entry in the Router's store leaves its third field
+    empty (`@alchemy.run/aws` beta.88, `src/Website/Router.ts:207`), which the inventory's A12
+    reads as the host, its edge function's parser not read. The api on its own host can take
+    `AWS.Lambda.Function`'s `domain` instead, an API Gateway HTTP API in front of the Function
+    (`src/Lambda/Function.ts:284-299`), which `alchemy dev` does not compose.
+  - **The api's CORS.** No CORS code or setting exists: `git grep -i cors` finds only comments
+    saying none is needed. The allowed origin is the web's host, from `DOMAIN` through
+    `buildHostName`, or the Router's URL handed to the api while the Router takes the api's:
+    a cycle. Whether `HttpRouter.cors` or the URL's `cors` prop answers it on AWS is not run.
+  - **floci's CORS fix in the image Alchemy pins.** F1's fix is floci-io's; nothing asks
+    alchemy-run/floci, whose issues are off, to take it. It matters for the api as a Lambda in
+    floci asked from another origin.
+  - **A tree's host name.** No builder for `<tree>.app-template.localhost` beside
+    `buildHostName`: ours to write.
+  - **https in a browser.** How a browser trusts floci's CA is written nowhere here and asked of
+    no upstream; F8 covers HTTP/2 alone. Not checked.
+  - **The cookie across two hosts.** The identity cookie set by `api.app.<domain>` reaches the
+    api from a page on `app.<domain>` only with the client's credentials and CORS's
+    `Access-Control-Allow-Credentials`, which reopens [`web-app`](#7-web-app)'s settled first-party
+    cookie. Not run.
+- **Open questions for its Shape.** Whether two hosts earn their cost beside the one origin;
+  `.localhost` through the Router or portless in front of Vite, the owner's open option in the
+  lab's Later.
+- **Facts (2026-12-05).** The issues' and PRs' states above were read from GitHub's API that day
+  and match the Watch list. A probe of 2026-12-04 built the Router on floci in front of dev on
+  `https://<tree>.app-template.localhost` (the lab's Later, worktree
+  `alchemy-move-router-dev-probe`, uncommitted): blocked by F7, F8 and F9, it typed around N1 and
+  N2 by casts and sent the HMR socket to Vite directly, the lines to drop as those close.
+- **Status.** Planned: waits on upstream.
 
 ## Later
 
