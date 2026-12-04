@@ -27,8 +27,9 @@ How a failure is raised and crossed: [failures.md](failures.md).
 - **Requirement:** it is a reason of the module's one error: `<Module>Error` is a
   `Schema.TaggedError` whose `reason` field is the `Schema.Union` of the module's reason classes,
   each a `Schema.TaggedError` of its own. A new failure adds its class to the union and is raised
-  as `new <Module>Error({ reason: new <Reason>(…) })`. A caller settles one reason with
-  `Effect.catchReason`, several with `Effect.catchReasons`; a handler settles the reasons its
+  as `new <Module>Error({ reason: new <Reason>(…) })`. A caller settles one reason, the others
+  passing on, with `Effect.catchReason`; several, or every one, with `Effect.catchReasons`, which
+  leaves no `<Module>Error` in its type once it settles them all; a handler settles the reasons its
   endpoint lists, failing each as it is, or its job ends on, and dies on the rest, in the `orElse`
   of either; `Effect.unwrapReason` only where the endpoint lists every reason of its module.
   Review refuses a reason a flow raises that its handler leaves out: `tsc` does not
