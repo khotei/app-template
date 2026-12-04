@@ -22,7 +22,7 @@ blocks inside the rule (variant A); a decision tree such as "Where a change goes
 |---|---|---|---|---|
 | L1 | How traits.sh writes and creates rules; the Effect, Alchemy and Drizzle teams' agent rules and where they conflict with ours · visible: the step's Output | minimal | learn | done |
 | L2 | `.claude/rules/` in a folder per domain, each rule in the traits pattern, E1–E5 and the four missing Effect rules written in, no code changed · visible: `make check`, `ls -R .claude/rules` | minimal | build | done |
-| L3 | The code follows E1–E5, one commit per item · visible: `make check` | minimal | build | in progress |
+| L3 | The code follows E1–E5, one commit per item · visible: `make check` | minimal | build | done |
 
 ## L1 — What traits.sh and the library teams say
 
@@ -46,32 +46,16 @@ at the cost of 984 rule lines loaded for a `.ts` file, 467 before
 
 ## L3 — The code follows E1–E5
 
-### Shape
+### Output
 
-One commit per item, each green: E1 lambdas in place of `flow` and tacit calls; E2 one error per
-module with a `reason` union, the existing errors moved to it; E3 each use case a service,
-`<Verb><Object>UseCase`, one method unless its logic splits; E4 each service's `layer` provides
-its services, repositories and the transaction, `layerNoDeps` leaves them open, clients, ports'
-implementations and platform services stay open; E5 each service's double a `layerTest` static.
-`docs/knowledge/` lines that describe the old form change in the commit that changes the code.
-
-### Notes
-
-- [D:ai] → [D] (owner, "apply all", 2026-12-04): a failed Run stores the reason, not the module
-  error, so its text stays `<Reason>: …` (`application/chat/services/reply-chat.service.ts`, the
-  two tails); `decisions.md:508` stays true.
-- [D:ai] → [D] (owner, "apply all", 2026-12-04): a handler settles the reasons its endpoint lists
-  and dies on the rest; `tsc` no longer refuses an unlisted reason, review does. The wire stays.
-  `effect/error-classes.md:31-32` (`Effect.unwrapReason`) is rewritten to that form, and
-  `decisions.md:165-171` names review, not `tsc`, as the guard.
-- [N:ai] Review fixes, one pass, on the owner's "apply all": `IdentityError` a `message` getter
-  like `ChatError` (`application/identity/domain/identity.model.ts:20`); E1 leftovers
-  (`application/chat/__tests__/domain/chat-policy.test.ts:26`, `run-policy.test.ts:39`,
-  `packages/ui/ui-class-name.ts:3`, `scripts/__tests__/testing/spawner.test-fake.ts:18`); the
-  stateful files fake back to `<verb><Thing>()` per `design/naming-symbols.md:66`, `FileObjects`
-  no longer exported (`kernel/data/file/file.repository.ts:51,140`); `reply-chat.service.test.ts:367,742`
-  assert the outer error too; `apps/CLAUDE.md:20` true for `apps/worker/__tests__/layer.test.ts:36`;
-  drop the class doc of `AskChatUseCase` (`ask-chat.use-case.ts:14`); the Hunt review's findings.
+The code follows E1–E5: lambdas in place of `flow` and tacit calls; `Transaction.layerTest`;
+each service's `layer` provides its services, repositories and the transaction, the processes'
+`layer.ts` keep what stays open; `AskChatUseCase` is a service; `chat` and `identity` each fail
+one error with a `reason` union. The wire is unchanged (`apps/api/openapi.json`, the status and
+body tests untouched); a failed Run still stores `<Reason>: …`, pinned by
+`reply-chat.service.test.ts`. Seen from outside: the span `askChat` is now
+`AskChatUseCase.ask`; `tsc` no longer refuses a reason a handler leaves out, review does
+(`decisions.md › Use cases as services`). Visible: `make check` (337 unit, 86 e2e).
 
 ## Knowledge
 
@@ -87,9 +71,14 @@ implementations and platform services stay open; E5 each service's double a `lay
 
 ## Later
 
-- `docs/knowledge/database.md:222`, `decisions.md:351`, `decisions.md:696`: tacit calls describing today's code — L3
-- `docs/knowledge/architecture.md:214,236`, `decisions.md:1435,2004`, `glossary.md:421`, `tooling.md:73`: the old test-fake form and `askChat` — L3
-- `.misc/readme/infrastructure.svg` is stale against `python3 .misc/readme/build.py` (11 lines), already on `feat/alchemy-move` — open
-- Commit bodies of L2.5 ("every rule but one passed 80 lines") and L2.6 ("the plugin's tests") hold a false sentence; not amended — dropped: history
-
-- Drizzle rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` exist only on `drizzle-orm/postgres/effect`, not on our `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md:177,187`) — open
+- `docs/knowledge/` lines in the old form — done in L3 (L3.2, L3.24, L3.25)
+- `.misc/readme/infrastructure.svg` stale against `python3 .misc/readme/build.py`, already on `feat/alchemy-move` — dropped: `alchemy-move`'s
+- False sentences in the bodies of L2.5, L2.6, L3.1 and L3.8's subject length — dropped: commits are not amended
+- Drizzle rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` only on `drizzle-orm/postgres/effect`, not our `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md:177,187`) — open
+- `ChatNotFoundError` stored in a Run without its id (`application/chat/services/reply-chat.service.ts:56`); `effect/failures.md` asks for the full text — open
+- `.misc/lint/biome.base.json:529,534` admit test support in all of `application/*/` and `application/use-cases/**`, not only their tests — open
+- `reply-chat.service.ts:31-36` promises an interrupt in the stored text; `Cause.pretty` drops one beside a fail — open
+- `effect/test-support.md` and `drizzle/row-codec.md`, `drizzle/model-rules.md`: `paths:` miss `packages/testing/**`, `packages/schema/**`, `scripts/**/*.model.ts` — open
+- `application/CLAUDE.md:25-31` restates `naming.md` and `design/handlers.md` on the API contract — open
+- `effect/style.md` still asks for `Predicate.and` over two named predicates; whether E1 covers it — open
+- `ChatError`'s `message` getter has no reader in code since L3.16; kept for logs — open
