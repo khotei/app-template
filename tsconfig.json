@@ -1,13 +1,9 @@
 {
-  "files": [],
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "include": [],
   "references": [
-    { "path": "./application" },
-    { "path": "./kernel" },
-    { "path": "./packages" },
-    { "path": "./apps/api" },
-    { "path": "./apps/worker" },
-    { "path": "./apps/web" },
-    { "path": "./apps/e2e" },
-    { "path": "./deployment" }
+    { "path": "tsconfig.packages.json" },
+    { "path": "tsconfig.tests.json" },
+    { "path": "tsconfig.tests-ui.json" }
   ]
 }
