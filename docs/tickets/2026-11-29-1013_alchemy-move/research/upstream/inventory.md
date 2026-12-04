@@ -77,7 +77,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | A4 | `WebFunction` has no `precreate` | filed alchemy#4081 (2026-12-04) | VERIFIED | — | fixed upstream by alchemy#4089 (`13abc8be8c`, merged 2026-12-04), not released after beta.88; no longer reaches us since P7: the api is a `Function` and no two Lambdas bind each other |
 | A5 | `WebFunction` is not rebuilt under `alchemy dev` | #3427 OPEN, PR #3516 OPEN | VERIFIED | — | drop |
 | A6 | `WebFunction` has no log retention | #3849 OPEN | VERIFIED | — | drop |
-| A7 | A framework site has no emulator mode | none | VERIFIED | — | drop |
+| A7 | A framework site has no emulator mode | filed alchemy#4100 (2026-12-04, feature: `dev: { mode: "preview" }`) | VERIFIED | — | filed; needs alchemy-run/floci#39 for server routes |
 | A8 | `drift --repair` recreates from stale props | filed alchemy#4080 (2026-12-04) | VERIFIED | — | file issue |
 | A9 | Shared `alchemy-floci` recreated on image or `FLOCI_*` mismatch, wiping every stage | none | VERIFIED | — | file issue |
 | A10 | Floci state lost on restart; the bucket skips its create | #2724 OPEN (0 comments), PR #2822 OPEN | CORRECTED (line) | — | wait |
@@ -98,7 +98,7 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | A25 | distilled's peer `effect ~4.1.7` against `~4.2.0` | not searched | VERIFIED (npm) | — | wait |
 | A26 | Lambda on Bun; IAM user per host process | none | UNVERIFIED (citations not rechecked) | — | drop |
 | F1 | floci Function URL answers `OPTIONS` itself, ignores `Cors` | filed floci-io#10138 (2026-12-04) | VERIFIED (floci-io 2.6.0 and main) | — | filed; no longer reaches us since P7 (no preflight) |
-| F2 | floci CloudFront edge path blocks floci-hosted origins | filed alchemy#4082 (2026-12-04) | CORRECTED (target repo) | — | filed; `make dev` uses Vite's proxy since P7, not the Router |
+| F2 | floci CloudFront edge path blocks floci-hosted origins | filed alchemy#4082 (2026-12-04) | CORRECTED (target repo) | — | filed; fix in alchemy-run/floci#39 (open, 2026-12-04); `make dev` uses Vite's proxy since P7, not the Router |
 | F3 | floci JVM image ships the app twice | none | VERIFIED (2.6.0 `Dockerfile:49-50`) | — | file issue (floci-io) |
 | F4 | floci Lambdas ignore host `HTTPS_PROXY` | none | VERIFIED (no forwarding in `Local/`) | — | drop |
 | F5 | X-Ray `POST /TraceSegments` answers 500 | floci-io PR #7733 MERGED 2026-11-11 | CORRECTED | floci-io 2.5.0 (I assume; not in the fork) | drop |
@@ -109,6 +109,12 @@ Router work is paused (LAB:2017). So most "floci runs the Lambdas" problems no l
 | M3 | Deploy-time migrations use a fixed 15 s connect timeout | not searched | NEW, VERIFIED | — | wait |
 | M4 | Bindings for a process Alchemy does not deploy | #3288 OPEN | NEW, VERIFIED | — | wait |
 | M5 | `effect/ui` `HtmlServerVite` never reloads the browser on a server-only save | Effect, not Alchemy | NEW, VERIFIED (ours: `apps/web/vite.config.ts:8`) | — | drop |
+| F7 | floci: a `.localhost` alias of a distribution with a function answers S3 `NoSuchBucket` (edge filter sets no routed marker) | filed alchemy#4104 (2026-12-04; alchemy-run/floci has issues disabled) | VERIFIED (run) | — | filed; blocks the Router on a local domain |
+| F8 | floci: over HTTP/2 the function event has no `host`, the Router's function throws, 502 | filed alchemy#4105 (2026-12-04) | VERIFIED (run) | — | filed; blocks any https domain in a browser |
+| F9 | floci: a WebSocket handshake skips the viewer-request function (placeholder origin) or loses `Upgrade` on the edge port | filed alchemy#4106 (2026-12-04) | VERIFIED (run) | — | filed; blocks HMR through the Router |
+| N1 | `Router` not assignable to `domain: { router }` under `exactOptionalPropertyTypes` | filed alchemy#4103 (2026-12-04); open PR #3043 covers it | VERIFIED (tsc) | — | filed; we pass `Struct.pick` |
+| N2 | `domain.hostedZoneId` is `string`, not `Input<string>` | filed alchemy#4102 (2026-12-04) | VERIFIED (tsc, run with a cast) | — | filed; matters only for a zone in the same stack |
+| N3 | ACM `Certificate` plans an update and keeps the old name when another prop is unresolved | filed alchemy#4101 (2026-12-04) | VERIFIED (run, no cast) | — | filed; check before renaming `DOMAIN` on a live stage |
 
 Count by recommendation (second pass): file issue 11 (A2, A3, A4, A8, A9, A14, A15, A16, F1, F2,
 F3), wait 11 (A1, A10, A11, A17, A18, A19, A22, A25, M2, M3, M4), drop 16 (A5, A6, A7, A12, A13,

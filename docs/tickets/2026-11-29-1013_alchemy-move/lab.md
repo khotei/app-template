@@ -3284,6 +3284,16 @@ Settled by the owner on 2026-11-29, during L1:
   Lambda bridge through a shared `serveAsRequestRoot`, which also opens the `http.server` span;
   at the first release past beta.88, drop `runAsRequestRoot` and check the identity cookie's
   `Set-Cookie` on the api Lambda — `runtime/functions/api.function.ts:55` — open
+- `make dev` on one origin with the deploy's Router, a domain per tree
+  (`https://<tree>.app-template.localhost`), TLS and HMR: a probe (2026-12-04, worktree
+  `alchemy-move-router-dev-probe`, its diff uncommitted) built it on floci, blocked by floci
+  alchemy#4104 (alias → S3), #4105 (HTTP/2 → 502), #4106 (WebSocket skips the function) and typed
+  around #4102 (`hostedZoneId`); #4101 (certificate kept on a rename) bites a renamed `DOMAIN`;
+  until fixed, Vite's `/api` proxy stays, portless in front of Vite is the owner's open option —
+  `runtime/resources/host.resource.ts:99-105` — open
+- A local run of the deploy's web (build, `WebFunction`, S3, Router in floci) waits for
+  alchemy#4100 (`dev: { mode: "preview" }`) and alchemy-run/floci#39; the owner keeps Vite under
+  `alchemy dev` meanwhile (2026-12-04) — `runtime/resources/web.resource.ts` — open
 - Whether `/` can be prerendered now that the page names no address; hydration state not checked
   (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
