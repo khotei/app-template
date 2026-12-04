@@ -20,12 +20,29 @@ blocks inside the rule (variant A); a decision tree such as "Where a change goes
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | How traits.sh writes and creates rules; the Effect, Alchemy and Drizzle teams' agent rules and where they conflict with ours · visible: the step's Output | minimal | learn | in progress |
-| L2 | `.claude/rules/` in a folder per domain, each rule in the traits pattern, the teams' rules applied · visible: `make check` | minimal | build | todo |
+| L1 | How traits.sh writes and creates rules; the Effect, Alchemy and Drizzle teams' agent rules and where they conflict with ours · visible: the step's Output | minimal | learn | done |
+| L2 | `.claude/rules/` in a folder per domain, each rule in the traits pattern, E1–E5 and the four missing Effect rules written in, no code changed · visible: `make check`, `ls -R .claude/rules` | minimal | build | in progress |
+| L3 | The code follows E1–E5, one commit per item · visible: `make check` | minimal | build | todo |
 
 ## L1 — What traits.sh and the library teams say
 
+### Output
+
+traits.sh gives a shape inside a rule, not a file layout we can copy: its schema rejects `paths:`,
+and it brings no evidence of a quality gain. The Effect team conflicts with ours on six points
+(E1–E6), the Alchemy team on four points of `alchemy-move`'s infrastructure, Drizzle on none that
+binds; the answers and their sources are in the Notes.
+
 ### Notes
+
+- [D:ai] → [D] (owner, "ok", 2026-12-04): accept E1 lambdas instead of tacit calls and `flow`, E2
+  one error per module with a `reason` union for new errors, E3 a use case is a service, E4
+  `layer` provides its dependencies and `layerNoDeps` leaves them open, E5 test layers as a
+  `layerTest` static; reject E6 (`| undefined` is for Effect's own API); where the team
+  contradicts itself, `repos/effect/LLMS.md` decides. Rules in L2, code in L3.
+- [D:ai] → [D] (owner, "ok", 2026-12-04): the four Alchemy conflicts (public database, queue
+  binding, pool per invocation, direct `alchemy` calls) go to `alchemy-move`'s Later, sent to
+  its session; none is handled here.
 
 - [R] How traits.sh shapes a trait and derives it from feedback (site and `crosshatch/traits`).
   - [A:ai] One flat file per trait, `.agents/traits/<name>.md`, median 15 lines; frontmatter
@@ -61,6 +78,31 @@ blocks inside the rule (variant A); a decision tree such as "Where a change goes
     Drizzle rc.6's `bulkInsert`/`bulkUpdate` exist only on `drizzle-orm/postgres` and its new
     `postgres/effect` driver, not on our `drizzle-orm/effect-postgres`.
 
+## L2 — Rules in folders, in the traits pattern
+
+### Shape
+
+- Folders under `.claude/rules/`, each file moved with `git mv`, every link to it updated in the
+  same commit: `effect/` (`effect.md`→`core.md`, `effect-services.md`→`services.md`,
+  `effect-style.md`→`style.md`, `effect-tests.md`→`tests.md`), `drizzle/` (`repositories.md`,
+  `models.md`), `alchemy/` (`alchemy.md`), `design/` (`composition.md`, `layering.md`,
+  `modules.md`, `name-and-body.md`, `naming.md`), `workflow/` (`commits.md`, `pull-requests.md`,
+  `claude-md.md`, `tooling.md`).
+- Each flat requirement becomes a block: `### <kebab-name>` then `Subject`, `Requirement`,
+  optional `Applicability`, `Purpose`, and its example; everything binding lives in Requirement or
+  Applicability. A decision tree (an ordered list of questions) stays a tree. `paths:` stays.
+- A rule over the 80-line limit splits into files of its folder; no requirement is dropped.
+- E1–E5 and the four missing Effect rules (`return yield* new <Error>`, `R = never` on a
+  service's methods, no `runSync` or `Effect.scoped` in tests, `it.effect.prop`) written in, each
+  with its source path; `drizzle/repositories.md` points to
+  `repos/drizzle/drizzle-kit/skills/drizzle/SKILL.md`. `claude-md.md` states the block shape.
+
 ## Knowledge
 
+- A rule's flat requirement is a traits block (`Subject`, `Requirement`, `Applicability`,
+  `Purpose`) inside the rule file, which keeps its `paths:`; traits.sh's one-file-per-trait
+  layout is not taken, because its schema rejects `paths:` and Claude Code loads rules by it.
+
 ## Later
+
+- Drizzle rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` exist only on `drizzle-orm/postgres/effect`, not on our `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md:177,187`) — open
