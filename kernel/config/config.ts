@@ -1,5 +1,4 @@
-import { Config, Effect, Layer, References } from 'effect'
-import { HttpRouter } from 'effect/http'
+import { Config, Layer, References } from 'effect'
 
 /**
  * The database a process connects to, as the stack hands it: its address and name, and the master
@@ -84,12 +83,3 @@ export const chatContextConfig = Config.all({
 })
 
 export const MinimumLogLevelFromConfig = Layer.effect(References.MinimumLogLevel, logLevel)
-
-/** The origin a browser may call the api from: the web's, or `*` for any. */
-export const corsOrigin = Config.String('CORS_ORIGIN')
-
-/** The CORS headers on every response of the router it is provided to, preflights included. */
-export const CorsFromConfig = corsOrigin.pipe(
-  Effect.map((origin) => HttpRouter.cors({ allowedOrigins: [origin] })),
-  Layer.unwrap,
-)

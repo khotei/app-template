@@ -4,8 +4,6 @@ import { ConfigProvider } from 'effect'
 export const apiSettings = {
   NODE_ENV: 'development',
   LOG_LEVEL: 'Info',
-  // Any origin may call the api on floci; a stage on AWS names the web's domain.
-  CORS_ORIGIN: '*',
 } as const
 
 /**

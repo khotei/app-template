@@ -4,7 +4,7 @@ import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
-import { CorsFromConfig, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { layerPgClientFromBindings } from '#runtime/resources/database.resource'
 import { SqsFromBindings } from '#runtime/resources/queue.resource'
@@ -27,8 +27,8 @@ const apiFunctionProps = {
 const apiPool = { maxConnections: 1, connectTimeout: Duration.seconds(45) } as const
 
 /**
- * The api's routes over their leaves: a pool per environment, the SQS client with each queue's URL,
- * the log level, and the CORS headers that let the web's page, on another origin, call it.
+ * The api's routes over their leaves: a pool per environment, the SQS client with each queue's URL
+ * and the log level.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
  */
@@ -39,14 +39,14 @@ const ApiLive = ApiApp.pipe(
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
     MinimumLogLevelFromConfig,
-    CorsFromConfig,
   ]),
 )
 
 /**
  * Runs `handler` as a request root, so each response it ends in, an unhandled failure's too, passes
- * the handlers a middleware appends to it (the CORS headers): Alchemy serves a Function URL's
- * request on the bare effect, which skips them, as a server's root does not.
+ * the handlers a handler appends to it (the identity's cookie, `HttpApiBuilder.securitySetCookie`):
+ * Alchemy serves a Function URL's request on the bare effect, which skips them, as a server's root
+ * does not.
  *
  * On an unhandled failure `toHandled` sends the failure's response, then fails with its cause: the
  * response sent is the one to return, and the cause is dropped, as `HttpMiddleware.logger` inside

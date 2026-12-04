@@ -36,8 +36,9 @@ provides and a Web Function's runtime does not, by design, so a Web Function api
 queue dies on load (alchemy-run/alchemy#3753). A Function serves one request at a time, so the
 api holds one pool connection per environment, kept across invocations: an api environment alive
 keeps the database from pausing. Alchemy serves a Function URL's request on the bare effect, which
-runs no pre-response handler, so the api's init runs its routes as a request root, where the CORS
-headers reach every response. A Lambda takes another's URL in one direction only: Alchemy
+runs no pre-response handler, so the api's init runs its routes as a request root, where the
+identity's cookie (`HttpApiBuilder.securitySetCookie`, a pre-response handler) reaches its
+response. A Lambda takes another's URL in one direction only: Alchemy
 refuses the cycle of two URLs on a deploy that creates or replaces both, as a fresh stage does,
 when one of them has no `precreate`, as a `WebFunction` has none. The browser reaches the web
 and the api on one origin
@@ -48,8 +49,8 @@ edge function sends `/api/*` to the api's Function URL with the prefix taken off
 uploads the client's files to S3, lists each in the edge's key-value store so a request for one,
 a `public/` file too, is served from S3, and sends every other path to its server entry on a
 Lambda `WebFunction`; the client hydrates the page and calls the api under `/api` on the page's
-own origin (`apps/web/shared/api.client.ts`), so the page names no address and needs no
-CORS. The stack's output `url` is the Router's domain over HTTPS.
+own origin (`apps/web/shared/api.client.ts`), so the page names no address and the api
+answers no CORS. The stack's output `url` is the Router's domain over HTTPS.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
@@ -67,8 +68,7 @@ a file the stack imports triggers; a deploy starts none:
 
 - the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
   password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
-  `NODE_EXTRA_CA_CERTS`) and the queues at their URLs, with
-  `CORS_ORIGIN` and `LOG_LEVEL`;
+  `NODE_EXTRA_CA_CERTS`) and the queues at their URLs, with `LOG_LEVEL`;
 - the worker runs each queue's `QueueWorker` under `QueueReceiver.poll` on the queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
