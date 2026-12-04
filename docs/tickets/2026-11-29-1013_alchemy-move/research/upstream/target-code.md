@@ -36,8 +36,10 @@ api ──SendMessage──▶ SQS ──▶ worker (process │ Lambda)
   `https://api.app.<tree>.app-template.localhost`. `make dev` prints the web's.
 - **https.** Each Router gets a certificate from floci's ACM, signed by floci's CA. The browser
   trusts that CA only after a step nobody has written yet (roadmap › 37, "https in a browser").
-- **HMR.** Vite's socket goes through the web's Router (F9). With `server.hmr` unset, Vite's
-  client opens it on the page's own host and port (`vite@8.3.4`, `dist/client/client.mjs:938-940`).
+- **HMR.** Vite's socket goes through the web's Router (F9). With `server.ws` unset (Vite 8 moved
+  `server.hmr`'s socket options there, `dist/node/chunks/node.js:2823`), the port the client gets
+  is `null` (`:17285`) and the client opens the socket on the page's own host and port
+  (`vite@8.3.4`, `dist/client/client.mjs:938-940`).
 - **Cookies.** The api on its own host sets the identity cookie. The page sends it with
   `credentials: 'include'` under the api's CORS (see the [two-hosts cost](#two-hosts-the-cost)).
 - **For** the edit loop, in the deploy's shape: the same Routers, hosts and CORS.
@@ -335,9 +337,19 @@ APIs:
 - `EffectUI`'s `dev` is `ServerDevProps` (`AW/Website/FrameworkSite.ts:50-54`). Today its
   modes are `"server"`, with `port`, `strictPort` and `host`, and `"external"`
   (`AL/Website/Server.ts:75-116`). Under `alchemy dev`, a site attached to a Router binds Vite to
-  `0.0.0.0` (`AW/Website/FrameworkSite.ts:283-293`) and registers it with the Router; `alchemy
-  deploy` ignores `dev` (`:277-279`, `:307`).
+  `0.0.0.0` (`AW/Website/FrameworkSite.ts:283-293`) and registers it with the Router. On a
+  deploy `dev` still reaches the site's `Build` resource (`:297-305`), and only `Server`'s local
+  provider reads it (`AL/Website/Server.ts:510-519`), so a deploy runs no dev server.
 - `domain: { router }` matches any host on that Router (`AW/Website/shared.ts:128-166`).
+
+Why the zone waits on N2 and does not go through `dns: AWS.Route53.Adapter({ hostedZoneId:
+zone.id })`, which takes `Input<string>` today (`AW/Route53/Adapter.ts:29`, `:53-56`) and types on
+a `Router`, as #4102's own repro shows: the adapter pins the alias records alone. The Router
+hands its certificate `domain.hostedZoneId` (`AW/Website/Router.ts:105-116`), and with Route 53
+as `dns` the certificate takes those props as given (`AW/CustomDomain.ts:71-72`). With no
+`hostedZoneId`, the certificate looks a public zone up by its name
+(`AW/ACM/Certificate.ts:722-723`), with no dependency on the `HostedZone`, so a first run may look
+before the zone exists and leave the certificate pending (`:709-710`). Read, not run.
 
 ### `runtime/app.stack.ts`: the site in every mode
 
@@ -393,12 +405,18 @@ it at the top (`runtime/CLAUDE.md`, "loads no app").
    })
 
 -  return { url: web.url }
-+  // Vite runs under `AWS.Website.EffectUI`, on this port or none, behind the web's Router.
-+  return { apiUrl: api.url, webDev: { port: base + portOffset.web, strictPort: true } }
++  return {
++    // Set: `port` is given.
++    apiUrl: api.url.as<string>(),
++    // Vite runs under `AWS.Website.EffectUI`, on this port or none, behind the web's Router.
++    webDev: { port: base + portOffset.web, strictPort: true },
++  }
 ```
 
-`webRoot` (`:22-23`) goes. `api.url` is `string | undefined` (`AL/Command/Dev.ts:55`), so
-`WebSite`'s `Input<string>` may need it narrowed: not checked. `webOriginSettings` is in
+`webRoot` (`:22-23`) goes. `api.url` is `string | undefined` (`AL/Command/Dev.ts:55`), which
+`WebSite`'s `Input<string>` refuses; with `port` it is `http://localhost:<port>` (`:52-53`), so
+the cast holds, as `cloud.resource.ts:23-24` holds its own today. The file imports
+`webOriginSettings` from `#runtime/resources/web.resource`, beside `:14-17`; it is in
 [`web.resource.ts`](#runtimeresourceswebresourcets-two-routers-the-site-attached-whole).
 
 ### `runtime/resources/cloud.resource.ts`: no cast
@@ -438,7 +456,15 @@ a `WebFunction` passes there is not checked.
 **Waits on** the api's CORS (below).
 
 ```diff
- // apps/web/shared/api.client.ts:7-21
+ // apps/web/shared/api.client.ts:1-21
+-import { Context, Layer } from 'effect'
+-import { FetchHttpClient } from 'effect/http'
++import { Context, Effect, Layer } from 'effect'
++import { FetchHttpClient, HttpClient } from 'effect/http'
+ import { HttpApiClient } from 'effect/http-api'
+
+ import { Api } from '#web/shared/api.generated'
+
 -/**
 - * The path the api answers under on the page's own origin: on a deploy the web's CloudFront routes
 - * it to the api, under `make dev` Vite's dev server proxies it (`vite.config.ts`), each removing it
@@ -489,9 +515,14 @@ beta.88. Then A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) for
 **Also:** the identity cookie's `Set-Cookie`, and the CORS headers on a 404 and a 500, are seen
 on the api's Lambda.
 
-Step 1, at A2's release (`runtime/functions/api.function.ts:45-74`):
+Step 1, at A2's release (`runtime/functions/api.function.ts:3-4`, `:45-74`):
 
 ```diff
+-import { Deferred, Duration, Effect, Layer } from 'effect'
+-import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
++import { Duration, Effect, Layer } from 'effect'
++import { HttpMiddleware, HttpRouter } from 'effect/http'
+ // …
 -/**
 - * Runs `handler` as a request root, so each response it ends in, an unhandled failure's too, passes
 - * …
@@ -507,6 +538,10 @@ Step 1, at A2's release (`runtime/functions/api.function.ts:45-74`):
 -    return yield* Deferred.await(sent)
 -  })
 -
+ /**
+  * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
+  * environment on its scope, served as one `fetch`.
+  */
  const apiInit = Effect.gen(function* () {
    const routes = yield* HttpRouter.toHttpEffect(ApiLive)
    // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
@@ -547,7 +582,13 @@ Step 2, at A1's release (`:12-27`, `:76-85`):
 +  connectTimeout: Duration.seconds(45),
 +} as const
  // …
+-/**
+- * The Lambda that serves the api's routes on its Function URL. A `Function`, not a `WebFunction`:
+- * Alchemy's bundle leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide
+- * (alchemy-run/alchemy#3753).
+- */
 -export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
++/** The Web Function that serves the api's routes on its URL, many requests per environment. */
 +export default class ApiFunction extends AWS.Lambda.WebFunction<ApiFunction>()(
    'api',
    { main: import.meta.url, ...apiFunctionProps },
@@ -631,6 +672,14 @@ hook an opt-out (`AL/Platform.ts:612-633`, `:703-707`). No issue proposes either
 -/** An empty URL per queue, as the deploy's init reads them. */
 -const unboundQueueUrls = ConfigProvider.fromUnknown( … )
 -
+ /**
+- * The SQS client and every queue's URL for an event's queue in a Lambda's init: where it runs, read
+- * from the environment, which `bindQueueSends` fills. At the deploy the init reads neither: Alchemy's
+- * config hook would put what it reads in the Lambda's environment, over the bound URLs, so there it
+- * gets a client that never sends and an empty URL per queue.
++ * The SQS client and every queue's URL for an event's queue in a Lambda's init, read from the
++ * environment, which `bindQueueSends` fills.
+  */
 -export const SqsFromBindings = Effect.sync(() =>
 -  globalThis.__ALCHEMY_RUNTIME__
 -    ? SqsServiceFromConfig
@@ -641,6 +690,9 @@ hook an opt-out (`AL/Platform.ts:612-633`, `:703-707`). No issue proposes either
 -).pipe(Layer.unwrap)
 +export const SqsFromBindings = SqsServiceFromConfig
 ```
+
+The imports only those lines read go with them (`ConfigProvider`, `SQSService`, and what builds
+`unboundQueueUrls`).
 
 ```diff
  // runtime/resources/database.resource.ts:141-151
@@ -674,13 +726,21 @@ init runs at the deploy.
 
 ```diff
  // runtime/functions/worker/worker.init.ts:27-34, :44
+-/**
+- * The assistant's `HttpClient`: undici's in the Lambda, which waits out a long answer that Node's
+- * `fetch` cuts at 300 s. The deploy runs the init on Bun, whose undici cannot close its `Agent`,
+- * and asks no model, so there it is `fetch`'s.
+- */
 -const AnswerHttpClient = Effect.sync(() =>
 -  globalThis.__ALCHEMY_RUNTIME__ ? NodeHttpClient.layerUndici : FetchHttpClient.layer,
 -).pipe(Layer.unwrap)
  // …
 -      WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKeyFromSecret])),
++      // undici's, which waits out a long answer that Node's `fetch` cuts at 300 s.
 +      WorkerAssistant.pipe(Layer.provide([NodeHttpClient.layerUndici, AnthropicApiKeyFromSecret])),
 ```
+
+`FetchHttpClient` (`:5`) goes from the imports.
 
 ## Dev loop
 
@@ -691,18 +751,37 @@ issue, none filed. Its fix would be that `HtmlServerVite`'s plugin sends a `full
 of a module the server renders from; no issue proposes it.
 
 ```diff
- // apps/web/vite.config.ts:1-51, whole
+ // apps/web/vite.config.ts:1-51, whole; `…` stands for lines left out
 -import { Config, Effect, Option } from 'effect'
  import { plugin } from 'effect/ui/html/HtmlServerVite'
 -import { defineConfig, type Plugin } from 'vite'
 -
 -import { apiPathPrefix } from '#web/shared/api.client'
 -
+-/**
+- * Reloads the open page on a save of a module the server renders it from: …
+- */
 -const reloadOnServerSave: Plugin = { … }
+-
+-/**
+- * The api's address under `make dev`, which the stack hands Vite's process; …
+- */
 -const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
+-
+-/**
+- * The page's calls of the api on its own origin, sent on to the api without the prefix, …
+- */
 -const apiProxy = Option.match(apiProxyUrl, { … })
 +import { defineConfig } from 'vite'
 
+ /**
+- * The web: under `vite dev` the server renders the page from `server/main.ts`; `vite build`, which
+- * Alchemy's `AWS.Website.EffectUI` runs on a deploy (`runtime/resources/web.resource.ts`), writes
+- * the client to `dist/client` and that entry's handler to `dist/server`.
++ * The web, which Alchemy's `AWS.Website.EffectUI` runs (`runtime/resources/web.resource.ts`):
++ * under `alchemy dev` its dev server renders the page from `server/main.ts`; its `vite build`
++ * writes the client to `dist/client` and that entry's handler to `dist/server`.
+  */
  export default defineConfig({
 -  plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
 -  server: { proxy: apiProxy },
@@ -711,9 +790,9 @@ of a module the server renders from; no issue proposes it.
  })
 ```
 
-No `server.hmr` is set: Vite's client opens its socket on the page's host and port
-(`vite@8.3.4`, `dist/client/client.mjs:938-940`), which is the Router's, and the Router forwards
-the socket once F9 is fixed. `apps/web/__tests__/vite.config.test.ts` goes with the proxy, and so
+No `server.ws` is set (nor the deprecated `server.hmr.*`): Vite's client opens its socket on the
+page's host and port (`vite@8.3.4`, `dist/client/client.mjs:938-940`), which is the Router's, and
+the Router forwards the socket once F9 is fixed. `apps/web/__tests__/vite.config.test.ts` goes with the proxy, and so
 do `.env.example:70-72`. `reloadOnServerSave` goes only at M5's fix. `EffectUI` runs Vite on this
 same config (`rootDir`), so the plugin works under it unchanged until then.
 
