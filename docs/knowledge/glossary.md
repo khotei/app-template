@@ -222,13 +222,14 @@ schemas, taken through the module contracts, and the OpenAPI document the api wr
 `apps/api/openapi.json`, from which the web's client is generated. Never a module contract.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
-**Use case**: One scenario that composes domain services and model rules over modules, their writes
-in one transaction; what a handler calls when a flow is more than one service method and no one
-service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
+**Use case**:
+One scenario that composes domain services and model rules over modules, their writes in one
+transaction; what a handler calls when a flow is more than one service method and
+no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
 flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records,
 jobs and events stay in its models and services, and an order over one module's services is that
-module's `<Verb><Model>Service`. _Avoid_: Interactor, orchestrator, workflow, application service,
-job
+module's `<Verb><Model>Service`.
+_Avoid_: Interactor, orchestrator, workflow, application service, job
 
 **Boundary**:
 The outer ring, everything that touches the world outside the process.
