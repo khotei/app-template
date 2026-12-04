@@ -1605,8 +1605,8 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
   (`ApiQueues` in `apps/api/layer.ts`, a call per queue in the api's Lambda); a send inside its
   transaction would send before the commit, which no check refuses: the rule in
-  `.claude/rules/design/writes-and-sends.md` and review hold it. A queue's name changes only as a new queue, as SQS
-  renames none: each stack's next deploy replaces it, and what the old one held is lost. A handler's
+  `.claude/rules/design/writes-and-sends.md` and review hold it. A queue's name changes only as a
+  new queue, as SQS renames none: each stack's next deploy replaces it, and what the old one held is lost. A handler's
   failure runs every handler of its queue again on the next delivery, so each is safe to run twice,
   and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
   store error, so while the store is unavailable through three deliveries a reply's handler can
