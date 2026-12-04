@@ -42,7 +42,7 @@ Decision: [A where's two forms](../../../docs/knowledge/decisions.md#a-wheres-tw
 + orders.getOne({ id, note: Option.none() })
 - orders.getMany({ customerId, status: Option.fromUndefinedOr(query.status) })  // a null column
 + orders.getMany({ customerId, ...(query.status === undefined ? {} : { status: query.status }) })
-- repository.selectOne({ id, note: Option.getOrElse(note, () => ({ isNull: true })) })
+- repository.selectOne({ id, note: Option.getOrElse(note, () => ({ isNull: true })) })  // a method writes an operator
 + repository.selectOne(Where.encode(where))
 - orders.getOne(order)                                      // every field of the record a condition
 + orders.getOne({ id: order.id, customerId: order.customerId })
