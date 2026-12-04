@@ -647,6 +647,7 @@ left.
   [the lab's upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md),
   their one author, its Watch list for what we filed or follow and its Summary for the rest; the
   ids below are that file's.
+- **Target code and behaviour:** [`target-code.md`](../tickets/2026-11-29-1013_alchemy-move/research/upstream/target-code.md).
 - **The target's workarounds** (lines checked 2026-12-04):
 
   | Workaround | Code | Waits on | When it lands |
