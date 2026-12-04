@@ -223,7 +223,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 `RETURNING`, whose `NoSuchElementError` the method's `DbQuery.orDie` turns into the defect):
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
-  active Run in a chat fails on the index and dies. `askChat` reads the chat with its
+  active Run in a chat fails on the index and dies. `AskChatUseCase` reads the chat with its
   newest Run and `AskChatService.ask` refuses a chat whose Run is active (`ChatPolicy.ensureNotBusy`,
   `ChatBusyError`, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the

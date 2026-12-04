@@ -8,7 +8,7 @@ import {
   RunService,
 } from '@app-template/application/chat'
 import { Api, Identity } from '@app-template/application/http-api'
-import { askChat } from '@app-template/application/use-cases'
+import { AskChatUseCase } from '@app-template/application/use-cases'
 
 import { buildApiChat } from '#api/chat/chat.mapper'
 
@@ -20,6 +20,7 @@ export const ChatHandler = HttpApiBuilder.group(
     const messageService = yield* MessageService
     const runService = yield* RunService
     const askService = yield* AskChatService
+    const askUseCase = yield* AskChatUseCase
 
     return handlers.handleAll({
       create: Effect.fn('ChatHandler.create')(
@@ -64,7 +65,7 @@ export const ChatHandler = HttpApiBuilder.group(
       }),
       ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
         const identity = yield* Identity
-        return yield* askChat({ id: params.chatId, userId: identity.userId }, payload.text)
+        return yield* askUseCase.ask({ id: params.chatId, userId: identity.userId }, payload.text)
       }),
       retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
         const identity = yield* Identity

@@ -77,7 +77,7 @@ sent after them, sits in that module's `<Verb><Model>Service`, the transaction p
 (`AskChatService`, [Composition: wrap or compose](#composition-wrap-or-compose), [The chat's jobs in
 their services](#the-chats-jobs-in-their-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)), save
-`askChat`, the owner's use case inside the chat module: it reads the user's chat, hands it to
+`AskChatUseCase`, the owner's use case inside the chat module: it reads the user's chat, hands it to
 `AskChatService.ask`, which checks it, stores the message with its Run and sends the message's
 event, and then sends a new chat's `ChatInitialized`, so the fact about the chat leaves the service
 that stores the message, and the request, the ask and the chat's event read as one flow. The shape:
@@ -570,10 +570,10 @@ model's service stays a use case's, save in the last grouping of a module's logi
 or use case, a `<Verb><Model>Service` named for its verb, its main method that verb, which they
 share: the chat's services of its events ([The chat's jobs in their
 services](#the-chats-jobs-in-their-services)). `AskChatService`, the api's, checks a request to the
-user's chat, which `askChat` reads for an ask and `retry` reads itself (an ask of a busy chat; a
-retry of a newest Run that is not failed, one in work included), stores what the events read, the
-user's message with its queued Run in one transaction, or a retry's new Run of the failed Run's
-message, and sends the reply's events after the commit; the worker's, one per event's work,
+user's chat, which `AskChatUseCase` reads for an ask and `retry` reads itself (an ask of a busy
+chat; a retry of a newest Run that is not failed, one in work included), stores what the events
+read, the user's message with its queued Run in one transaction, or a retry's new Run of the failed
+Run's message, and sends the reply's events after the commit; the worker's, one per event's work,
 `ReplyChatService` and `TitleChatService`, write other models' records of its module.
 
 ```ts
@@ -1086,7 +1086,7 @@ fake, and the suite builds its layer over a recording client.
   assistant from another's, so nothing but review keeps the title service off `reply`. The
   worker's handlers match the assistant's error by its tag (`'LlmError'`) and import
   nothing of `kernel/llm`. The `application/use-cases/**` override, the layer's guard, covers
-  `askChat`; it admits `@app-template/kernel/llm/model`, for names matching
+  `AskChatUseCase`; it admits `@app-template/kernel/llm/model`, for names matching
   `Llm…Error` only, so a use case may name a kernel error; the domain's admits none. A use case
   that names one imports a class whose file names the provider's package, so loading it loads
   `@effect/ai-anthropic`; a second provider adds a `layer<Variant>` to the assistant, not a
@@ -1479,7 +1479,7 @@ the owner made events. The chat's queue messages are three events, each
 `UserMessageCreatedQueue` for each user message an ask stores, and `MessageRetried`, on
 `message-retried`, sent on `MessageRetriedQueue` for a retry, heard by their handlers, which both
 call `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`, sent on
-`ChatInitializedQueue` from `askChat`, when a chat gets its first user message and heard by
+`ChatInitializedQueue` from `AskChatUseCase`, when a chat gets its first user message and heard by
 `ChatInitializedHandler.handle`. The reply reads the user's message with its chat and user and
 starts its active Run, read by all three, so an event naming another chat's or user's ids finds
 none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
@@ -1490,7 +1490,7 @@ api's half, sends `UserMessageCreated` from `ask` and `MessageRetried` from `ret
 commit and fails the Run through `RunService.update` and the Run's `fail`, with the error's full
 text as its failure; the request responds with `202` and that failed Run, an ask's inside its
 message; what a client's abort leaves: [A Run's job on interrupt and on two
-deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `askChat` ignores `ChatInitialized`'s
+deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `AskChatUseCase` ignores `ChatInitialized`'s
 refused send, which the send logs, as it settles nothing. Which services a Run has and over which:
 [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
@@ -1599,19 +1599,19 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 ### The chat's jobs in their services
 
 A chat's queue messages are split at the queue: `AskChatService`, in the api, stores a request and
-sends its events after the commit ([Jobs as queue messages](#jobs-as-queue-messages)), `askChat` a
-new chat's `ChatInitialized` after the ask, and the worker does each one's work in a service of its
-own. Each is the last grouping of the module's logic before the worker's handler of the event: its
-class is named for its verb and its main method repeats that verb, any other method named for its
-own act in the model's words. The two sides meet by one grammar: an event's handler is named for
-the event, `<Event>Handler.handle`, and the work it does for that work
+sends its events after the commit ([Jobs as queue messages](#jobs-as-queue-messages)),
+`AskChatUseCase` a new chat's `ChatInitialized` after the ask, and the worker does each one's work
+in a service of its own. Each is the last grouping of the module's logic before the worker's handler
+of the event: its class is named for its verb and its main method repeats that verb, any other
+method named for its own act in the model's words. The two sides meet by one grammar: an event's
+handler is named for the event, `<Event>Handler.handle`, and the work it does for that work
 (`ChatHandler.replyToMessage`, which both reply events' handlers call, over
 `ReplyChatService.reply`; `ChatInitializedHandler.handle` over `TitleChatService.title`); a job,
 where one exists, is `<Verb><Object>`, and the worker's `<Verb><Model>Service.<verb>` does that
 work.
 
 ```text
-api:    askChat ──────new chat──────────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ────▶ TitleChatService.title
+api:    AskChatUseCase.ask ─new chat────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ────▶ TitleChatService.title
           └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ UserMessageCreatedHandler.handle ─▶ ChatHandler.replyToMessage ─▶ ReplyChatService.reply
         AskChatService.retry ───────────▶ MessageRetried ─────▶ MessageRetriedHandler.handle ─────▶ (the same)
 ```
@@ -1724,7 +1724,7 @@ services, `ChatService` reading the user's chat each retry names, for the reques
 What a Run's job accepts when it is cut short or handled twice. `ReplyChatService.reply` starts the
 Run in one uninterruptible step, and its tail fails the Run that step wrote on any failure, an
 interrupt included: a worker interrupted while the reply reads its Run starts it, then fails it, and
-one interrupted while the assistant answers leaves the Run `failed`, not started. `askChat` and
+one interrupted while the assistant answers leaves the Run `failed`, not started. `AskChatUseCase` and
 `AskChatService.retry` run whole, uninterruptible, and `AskChatService.ask` too, for any caller, so
 a client that aborts still leaves the Run stored with its events sent, or failed by a refused send.
 Two deliveries at the same instant both read the Run queued; the loser's guarded `generating` write
@@ -1763,16 +1763,17 @@ fails no later Run ([A Run's guarded moves](#a-runs-guarded-moves)).
   on a Run whose chat was deleted meanwhile ends the handling as a defect, not as a warning. An
   interrupt waits for the start's read and write to end. A new chat whose ask dies after its commit
   (a refused send's Run that a worker settled meanwhile, as SQS took the event after all, or a store
-  error on the failure's write) never sends `ChatInitialized`, which `askChat` sends after the ask,
-  and stays untitled, as every later ask reads a Run ([roadmap.md › Later](roadmap.md#later)).
+  error on the failure's write) never sends `ChatInitialized`, which `AskChatUseCase` sends after
+  the ask, and stays untitled, as every later ask reads a Run
+  ([roadmap.md › Later](roadmap.md#later)).
 - **Guarded by:** the unit tests of `AskChatService`, one interrupted mid-send, an ask and a retry
   interrupted while their Run is stored and a retry interrupted while its chat is read, and of
-  `askChat`, a new chat's ask interrupted while its chat is read and while its Run is stored, and of
-  `ReplyChatService`, one while the assistant answers, one while the reply reads its Run, one losing
-  the `generating` write to a rival, one of a failed Run's event delivered again after its retry,
-  one that dies after its Run was failed elsewhere and retried, and `AskChatService`'s of a refused
-  send whose Run a worker settled, which fails no later Run; the reply's handler's test of an
-  interrupt's end and its log.
+  `AskChatUseCase`, a new chat's ask interrupted while its chat is read and while its Run is stored,
+  and of `ReplyChatService`, one while the assistant answers, one while the reply reads its Run, one
+  losing the `generating` write to a rival, one of a failed Run's event delivered again after its
+  retry, one that dies after its Run was failed elsewhere and retried, and `AskChatService`'s of a
+  refused send whose Run a worker settled, which fails no later Run; the reply's handler's test of
+  an interrupt's end and its log.
 - **If reversed:** the handler on the whole function again, failing the message's active Run as
   it stands: a reply that dies late fails a retry's Run, and two deliveries at once lose the reply.
 - **Revisit when:** the logs show retries failed as started, or Runs left queued.

@@ -6,6 +6,7 @@ import { HttpApiClient } from 'effect/http-api'
 import { chatQueues, layerChatTest, owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
+import { AskChatUseCase } from '@app-template/application/use-cases'
 import {
   type ChatRepository,
   type MessageRepository,
@@ -85,22 +86,26 @@ export interface ApiRepositoryMocks {
 }
 
 /**
- * The api on an ephemeral TCP port, its routes over the modules' services, those over `mocks`, the
- * identity transaction and a queue that only records. Its `HttpClient` targets that TCP port.
+ * The api on an ephemeral TCP port, its routes over the modules' services and the use case, those
+ * over `mocks`, the identity transaction and a queue that only records. Its `HttpClient` targets
+ * that TCP port.
  *
  * A real server, not `HttpApiTest`: its client takes no cookie jar, and a defect is no response
  * there.
  */
 export const layerApiServerTest = ({ users = {}, ...chat }: ApiRepositoryMocks = {}) => {
   const services = Layer.mergeAll(
-    layerChatTest(chat, { queue: recordMessages(chatQueues).layer }),
+    AskChatUseCase.layerNoDeps.pipe(
+      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(chatQueues).layer })),
+    ),
     IdentityService.layerNoDeps.pipe(
       Layer.provide([Layer.mock(UserRepository, users), Transaction.layerTest, BunCrypto.layer]),
     ),
   )
-  return serveTest(
-    ApiRoutes.pipe(HttpRouter.provideRequest(services), Layer.provide(services)),
-  ).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))))
+  return serveTest(ApiRoutes).pipe(
+    Layer.provide(services),
+    Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+  )
 }
 
 /** The cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */

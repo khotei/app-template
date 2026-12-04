@@ -15,9 +15,8 @@ server renders and the browser hydrates).
   A web feature that asks the api is a component provided with `{ server: false }`: the server
   never builds `ApiClient`, which resolves `/api` on the browser's origin, and renders the
   feature's view from its `init`, its queries still initial; the browser builds it fresh and asks.
-  `ApiRoutes` leaves open the `application/` services the api's handlers read; what runs it gives
-  them at the group's build and per request (`HttpRouter.provideRequest`), as a use case a handler
-  calls reads them per request; `queueWorkers` is each queue's `QueueWorker`, over the services
+  `ApiRoutes` leaves open the `application/` services and use cases the api's handlers read, which
+  each group yields at its build; `queueWorkers` is each queue's `QueueWorker`, over the services
   `WorkerServices` gives its handlers. The app's unit tests run those two over mocks; its
   `./testing` runs the app's layer for the e2e, the api on an ephemeral port, the worker under a
   receive loop. Where those e2e and the apps' unit suites live and what they run on:

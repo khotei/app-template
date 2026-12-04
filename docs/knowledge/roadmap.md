@@ -740,16 +740,16 @@ moves it into its own `Later` and deletes it here.
   Left on the owner's word. Ways out to weigh: a retry of the failure's write inside the process,
   the owner's; a sweep of active Runs ([database.md › Stuck Runs](database.md#stuck-runs)).
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
-  `askChat`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
+  `AskChatUseCase`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
   precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
   which titles the chat if the first title is not written yet. Left: the window is a whole reply
   wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
 - (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskChatService.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a store error on that write.
-  `askChat` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
+  `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
   the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
-  `askChat`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
+  `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
