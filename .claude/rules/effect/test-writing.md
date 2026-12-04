@@ -47,6 +47,14 @@ What to test: [tests.md](tests.md).
   case is an effect, never a `for` loop around `it` or a lookup by key.
 - **Purpose:** each case is a test with its own name in the report.
 
+### property-test-is-it-effect-prop
+- **Subject:** a property test, a rule checked over generated inputs.
+- **Requirement:** `it.effect.prop` when its check is an effect, `it.prop` when it is
+  synchronous, its inputs given as Schemas or Arbitraries.
+- **Purpose:** `it.prop` rejects a callback that returns an Effect, and a falsified property
+  shrinks to a smaller failing input, an effect's failure included
+  (`repos/effect/packages/vitest/README.md`).
+
 ### log-test-asserts-the-level
 - **Subject:** a test of logging.
 - **Requirement:** it asserts the level with the message.
