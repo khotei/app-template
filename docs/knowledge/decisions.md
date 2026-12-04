@@ -1350,23 +1350,27 @@ transactions that change it move (`.claude/rules/repositories.md › What is sto
 
 The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
 needs `S3Bucket`. The app's `layer.ts` provides the repositories and leaves the clients open; the
-top level builds them from the settings, the same way in a process's entry in `runtime/host/`
-and in a Lambda's init in `runtime/functions/` (`layerPgClientFromConfig`,
-`SqsServiceFromConfig`), and provides those its repositories need (none provides `S3Bucket` while
-no module stores files). The stack hands the settings: a process's as variables of its
-`Command.Dev`, a Lambda's bound into its environment with the IAM its calls need
+top level builds them from the settings, a process's entry in `runtime/host/`
+(`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/functions/`
+(`PgClientPerInvocation`, on the URL the same settings make), and provides those its repositories
+need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
+process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
+its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
 it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). The
 api's event queues are a leaf too, built two ways: a process and the e2e send over the SQS client
 to the URL a setting holds (`ApiQueues`), the api's Lambda over Alchemy's `SendMessage` binding to
 each queue, yielded in its init (`layerEventQueueFromBinding`), which grants the send and passes
 the URL itself, so no setting, stack bind or stand-in exists for it. At the
-deploy the init reads none of what the stack binds (`*FromBindings` give a client that never
-calls), as Alchemy's config hook would put it in the Lambda's environment. A Lambda's pool
-differs by its app alone: the api's is one connection kept across invocations, a worker's is
-opened per invocation (`PgClientPerInvocation`, Alchemy's `SQL.PostgresLayer`), so a frozen
-Lambda holds no socket and the database can pause; each pool's layer is given the secret's user
-itself, so no init can build a pool without it. The e2e provides a test's leaves
+deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
+Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
+Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
+invocation's first statement and closes it when the invocation settles (`PgClientPerInvocation`,
+Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
+(`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen Lambda holds no socket
+and the database can pause, and a connection waits up to 45 s for one that wakes; the pool's
+layer is given the secret's user itself, so no init can build a pool without it. The e2e provides
+a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
 of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 
@@ -1375,12 +1379,18 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 - **Sources:** the ticket's design; `kernel/CLAUDE.md`.
 - **Rejected:** the database's client built in `kernel/data`, or in a kernel part of its own: the
   centre would read the boundary's configuration, and the kernel would name a store's client
-  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes).
+  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes). One
+  pool per environment of the api's Lambda, kept across its invocations: an init would hold a
+  connection, a frozen environment its socket, and a live one kept the database from pausing
+  (the owner, 2026-12-04).
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements. Each client is built two ways: from the settings for
-  a process and a Lambda, from a test's leaves on floci for the e2e; a Lambda's also has the
-  deploy's stand-in. The e2e's database client connects by the URL its setup builds
-  (`PgClientTest`), so it runs neither `databaseConfig` nor `layerPgClientFromConfig`: it proves
+  a type error in the init's requirements. The database's client is built three ways: a pool
+  for a process's life, one per invocation in a Lambda, a test's leaves on floci for the e2e.
+  Every invocation pays a connection: a pool opened, its first statement and its close took 28
+  to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection took
+  1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not measured
+  from a Lambda to Aurora). The e2e's database client connects by the URL its setup builds
+  (`PgClientTest`), so it runs neither `databaseConfig` nor `PgClientFromConfig`: it proves
   the repositories, and a wrong variable name or TLS mode in the settings shows under `make dev`
   or a deploy alone. No process runs a Lambda's pool layer: one that drops its
   `DatabaseUserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.

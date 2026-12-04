@@ -1,19 +1,14 @@
 import * as AWS from '@alchemy.run/aws'
 import * as SQL from '@alchemy.run/sql/Postgres'
-import { PgClient } from '@effect/sql-pg'
 import * as Output from 'alchemy/Output'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
-import { ConfigProvider, Effect, Layer, Redacted, Schema } from 'effect'
+import { ConfigProvider, Duration, Effect, Layer, Redacted, Schema } from 'effect'
 
 import { databaseConfig } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data/migrations'
 
-import {
-  buildDatabaseUrl,
-  layerPgClientFromConfig,
-  type PoolOptions,
-} from '#runtime/clients/database.client'
+import { buildDatabaseUrl } from '#runtime/clients/database.client'
 
 /** The one database of the cluster, which the app's tables live in. */
 export const databaseName = 'app_template'
@@ -174,27 +169,9 @@ export const DatabaseUserFromSecret = Layer.unwrap(
 ).pipe(Layer.provide(AWS.SecretsManager.GetSecretValueHttp))
 
 /**
- * `PgClient` and `SqlClient` for a Lambda's init, one pool of `pool` for the environment's life,
- * on the database its bound settings and its secret's user name. At the deploy the init reads
- * neither: Alchemy's config hook would put what it reads in the Lambda's environment, so there it
- * gets a client that never connects, its pool opening a connection only on a statement. A setting
- * the environment lacks fails the init.
- */
-export const layerPgClientFromBindings = (pool: PoolOptions) =>
-  Effect.sync(() =>
-    globalThis.__ALCHEMY_RUNTIME__
-      ? layerPgClientFromConfig(pool)
-      : PgClient.layer({ username: 'deploy' }),
-  ).pipe(
-    Layer.unwrap,
-    // Built at the deploy too, where it binds the read of the secret.
-    Layer.provide(DatabaseUserFromSecret),
-    Layer.orDie,
-  )
-
-/**
- * `PgClient` and `SqlClient` whose pool Alchemy opens on an invocation's first statement and closes
- * when the invocation settles: a frozen Lambda keeps no socket, and none keeps the database awake.
+ * `PgClient` and `SqlClient` for a Lambda's init, whose pool Alchemy opens on an invocation's first
+ * statement and closes when the invocation settles: a frozen Lambda keeps no socket, and none
+ * keeps the database awake, so a connection waits up to 45 s for one that wakes.
  * The settings are read on that statement, so the deploy reads none, from the provider of the
  * layer's build, which holds the secret's user (`DatabaseUserFromSecret`), whatever context the
  * invocation runs in.
@@ -206,6 +183,6 @@ export const PgClientPerInvocation = Layer.unwrap(
       Effect.map(buildDatabaseUrl),
       Effect.provideService(ConfigProvider.ConfigProvider, settings),
     )
-    return SQL.PostgresLayer({ url })
+    return SQL.PostgresLayer({ url, connectTimeout: Duration.seconds(45) })
   }),
 ).pipe(Layer.provide(DatabaseUserFromSecret))

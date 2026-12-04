@@ -5,7 +5,7 @@ import { HttpRouter } from 'effect/http'
 import { ApiApp, ApiQueues } from '@app-template/api'
 import { httpPort, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { layerPgClientFromConfig } from '#runtime/clients/database.client'
+import { PgClientFromConfig } from '#runtime/clients/database.client'
 import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
 
 /**
@@ -14,7 +14,7 @@ import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
  */
 const ApiHost = ApiApp.pipe(
   Layer.provide(ApiQueues),
-  Layer.provide([layerPgClientFromConfig({}), SqsServiceFromConfig, MinimumLogLevelFromConfig]),
+  Layer.provide([PgClientFromConfig, SqsServiceFromConfig, MinimumLogLevelFromConfig]),
   HttpRouter.serve,
   Layer.provide(BunHttpServer.layerConfig({ port: httpPort })),
 )

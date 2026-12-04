@@ -239,8 +239,9 @@ ones named in the table. GitHub search is keyword-based, so a match worded diffe
   - The `WORKTREE_N` redaction side effect (LAB Later, "The secrets reach `Command.Dev`'s env
     unredacted").
 - **Workaround:**
-  - A deploy-time stand-in: `T/runtime/resources/database.resource.ts` (`layerPgClientFromBindings`
-    branches on `globalThis.__ALCHEMY_RUNTIME__`); the queues' went with the binding (L8.233).
+  - Settings read on an invocation's first statement, never by the init:
+    `T/runtime/resources/database.resource.ts` (`PgClientPerInvocation`); the queues' stand-in
+    went with the binding (L8.233), the api's pool's with its pool per invocation (L8.234).
   - Secrets read over a binding at runtime: `T/runtime/resources/anthropic.resource.ts:28-55`.
   - The rule in `T/runtime/CLAUDE.md` (settings provided outside the init).
 - **Impact now:** costs. Every new Lambda setting needs this care.

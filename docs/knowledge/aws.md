@@ -35,9 +35,15 @@ Function URL, which the web's CloudFront fronts.
 Not a `WebFunction`: Alchemy's bundle always leaves `@aws-sdk/*` out
 (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`), which a Function's Node runtime
 provides and a Web Function's runtime does not, by design, so a Web Function api that sends on a
-queue dies on load (alchemy-run/alchemy#3753). A Function serves one request at a time, so the
-api holds one pool connection per environment, kept across invocations: an api environment alive
-keeps the database from pausing. Alchemy serves a Function URL's request on the bare effect, which
+queue dies on load (alchemy-run/alchemy#3753). No Lambda keeps a database pool across
+invocations, the api's as a worker's: Alchemy opens it on an invocation's first statement and
+closes it when the invocation settles (`PgClientPerInvocation`), as an init may acquire no
+connection (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen environment
+keeps no socket, none keeps the database from pausing, and a connection waits up to 45 s for one
+that wakes. The pool is opened on the scope of the request and closed with it: Alchemy's Lambda
+bridge gives each invocation a scope, and the api's request root, below, one of its own inside
+it, which the middlewares, the handler, its transaction and the cookie's handler all run in.
+Alchemy serves a Function URL's request on the bare effect, which
 runs no pre-response handler, so the api's init runs its routes as a request root, where the
 identity's cookie (`HttpApiBuilder.securitySetCookie`, a pre-response handler) reaches its
 response. A Lambda takes another's URL in one direction only: Alchemy

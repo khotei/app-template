@@ -9,7 +9,7 @@ props (`<name>.function.ts`), the class its `export default`, as Alchemy starts 
 entry's default export; the init several Lambdas share sits in their folder
 (`functions/<app>/<app>.init.ts`), and so does their registry, which the stack yields, with no
 default export (`functions/<app>/<app>.function.ts`); in `clients/`, a store's client built from
-the settings, which a process's entry and a Lambda's init provide (`<store>.client.ts`); in
+the settings, which a process's entry provides (`<store>.client.ts`); in
 `settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`); in
 `host/`, an app run as a process (`<app>.host.ts`), over the leaves and settings its environment
 holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage starts each as a

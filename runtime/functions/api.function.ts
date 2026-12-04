@@ -6,12 +6,12 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 import { ApiApp, apiEventQueues } from '@app-template/api'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { layerPgClientFromBindings } from '#runtime/resources/database.resource'
+import { PgClientPerInvocation } from '#runtime/resources/database.resource'
 import { layerEventQueueFromBinding } from '#runtime/resources/queue.resource'
 
 /**
- * The api Lambda's limits: a request is cut at `timeout`, past the 45 s a pool connection may
- * wait for a database that wakes; at 128 MB, Lambda's default, its init is killed (floci: exit 137).
+ * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait
+ * for a database that wakes; at 128 MB, Lambda's default, its init is killed (floci: exit 137).
  */
 const apiFunctionProps = {
   // Public: the api checks its callers itself.
@@ -20,24 +20,18 @@ const apiFunctionProps = {
   timeout: Duration.seconds(60),
 } as const
 
-/**
- * The pool one environment of the api holds, kept across its invocations: one connection, as a
- * `Function` serves one request at a time, which waits up to 45 s for a database that wakes.
- */
-const apiPool = { maxConnections: 1, connectTimeout: Duration.seconds(45) } as const
-
 /** Each of the api's event queues over its `SendMessage` binding. */
 const ApiQueuesFromBindings = Layer.mergeAll(...Arr.map(apiEventQueues, layerEventQueueFromBinding))
 
 /**
- * The api's routes over their leaves: a pool per environment, each event's queue over its binding
- * and the log level.
+ * The api's routes over their leaves: a database pool per invocation, each event's queue over its
+ * binding and the log level.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
  */
 const ApiLive = ApiApp.pipe(
   Layer.provide([
-    layerPgClientFromBindings(apiPool),
+    PgClientPerInvocation,
     ApiQueuesFromBindings,
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
