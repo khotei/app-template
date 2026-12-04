@@ -44,15 +44,13 @@ const ApiServices = Layer.mergeAll(
 )
 
 /**
- * The api's routes with the services their handlers read, over the repositories, the transaction,
- * the event queues and the crypto its root provides. A handler group yields its services
- * when it is built, a use case a handler calls reads its own per request, so both get them.
+ * The api's routes, leaving open the services their handlers read: a handler group yields its
+ * services when it is built, a use case a handler calls reads its own per request, so what runs
+ * the routes gives them both ways.
  */
 export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
-  HttpRouter.provideRequest(ApiServices),
-  Layer.provide(ApiServices),
 )
 
 /** The queues of the events the api's flows send, each over SQS, to the URL its setting holds. */
@@ -68,6 +66,8 @@ const ApiQueues = Layer.mergeAll(
  * URL, and the HTTP platform.
  */
 export const ApiApp = ApiRoutes.pipe(
+  HttpRouter.provideRequest(ApiServices),
+  Layer.provide(ApiServices),
   Layer.provide([PostgresRepositories, Transaction.layer, ApiQueues, BunCrypto.layer]),
   Layer.provide(Db.layer),
 )
