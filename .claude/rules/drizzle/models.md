@@ -10,8 +10,8 @@ A domain model of a stored record is a `Model.Class` of `effect/schema` (one no 
 `Schema.Class`): the class is what a read decodes, `<Model>.insert` and `<Model>.update` what a
 write encodes, `<Model>.json` what the api serves.
 `Model` and `VariantSchema` are `@stability unstable`: at an Effect upgrade, check each name used
-against the vendored module ([effect.md](effect.md)).
-Decision: [Models with variants](../../docs/knowledge/decisions.md#models-with-variants).
+against the vendored module ([effect/core.md](../effect/core.md)).
+Decision: [Models with variants](../../../docs/knowledge/decisions.md#models-with-variants).
 
 ```ts
 export class Order extends Model.Class<Order>('Order')({
@@ -50,7 +50,7 @@ export class Order extends Model.Class<Order>('Order')({
 - **A rule is typed over the fields it reads,** never the class, so a plain struct (a variant,
   another module's shape, a spread) passes: a check or a value takes a `Pick` of its fields, a
   check that returns it generic, a move `<Model>Fields`
-  ([why](../../docs/knowledge/decisions.md#rules-as-pure-functions)).
+  ([why](../../../docs/knowledge/decisions.md#rules-as-pure-functions)).
 ```ts
 export type OrderFields = Schema.Struct.Type<typeof Order.fields>     // in order.model.ts
 export class OrderMove {                                              // order-move.ts
@@ -64,7 +64,7 @@ export class OrderMove {                                              // order-m
   and returns `new <Model>(…)` over `set`; never `new <Model>(…)` with an id or a time made by hand
   (`DateTime.now`, a generator of its own). `makeUpdate`'s `set` and `row` hold the input's fields
   and the keys the variant renews (`updatedAt`), moved to now whatever the input holds
-  ([decision](../../docs/knowledge/decisions.md#models-with-variants)).
+  ([decision](../../../docs/knowledge/decisions.md#models-with-variants)).
 ```ts
 const { set, row } = yield* RowCodec.makeInsert(Order)({ customerId })
 const found = yield* orders

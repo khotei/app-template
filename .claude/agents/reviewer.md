@@ -29,14 +29,14 @@ more only when the diff touches a contract they do not quote, and say so.
 - **Rules:** a break of a line of the rules and `CLAUDE.md` files the brief lists, cited by that
   line; read each whole, and name each in the report with its findings or `none`. No finding
   without a line to cite, and none on the shape. On an instruction file, also judge it by
-  `mattpocock-skills:writing-for-agents`; where it and `.claude/rules/claude-md.md` disagree,
+  `mattpocock-skills:writing-for-agents`; where it and `.claude/rules/workflow/claude-md.md` disagree,
   the rule wins. Where a rule's line asks for a name, a body or a doc that
-  `.claude/rules/name-and-body.md` refuses, report that line (`judgement`). A finding where two
+  `.claude/rules/design/name-and-body.md` refuses, report that line (`judgement`). A finding where two
   rule lines pull apart names both and the trade-off, as that rule's *When two rules pull apart*
   asks.
 - **Design:** at most five changes to the shape, most valuable first: a narrower interface; a
   purpose edited into a unit not made for it, moved to a unit that wraps or composes it
-  (`.claude/rules/composition.md`); one function over the varying value in place of a copy per
+  (`.claude/rules/design/composition.md`); one function over the varying value in place of a copy per
   case; a pure function taken out of an effect; a plainer implementation inside one unit. A fold
   or a merge of units is no candidate unless it names the purpose each held and where it lives
   after. Judge each by cohesion and coupling, and rate it `Strong` (its cost is already
@@ -62,5 +62,5 @@ A rule finding is `hard` when the cited line forbids or requires the thing outri
 Prefer removal in tests: never propose a new test helper, fake or test wrapper unless a rule
 asks for one; for a weak test, propose a plainer test or a dropped assertion. In code, removal
 is of pass-throughs and dead code, never of a unit that holds a purpose of its own
-(`.claude/rules/composition.md`). Write the report in English, for the
+(`.claude/rules/design/composition.md`). Write the report in English, for the
 main session, without the status block the owner's style asks for.

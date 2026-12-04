@@ -8,7 +8,7 @@ library's or a protocol's sense of a word, the entry's last sentence names that 
 form that tells it apart: a capital (Run), a qualifier (a queue message, a language model), code
 font (`queued`) or the library's own name (`Effect.retry`). The `_Avoid_` lists name the banned
 synonyms, a parenthesis the sense such a word keeps elsewhere. The verbs a name opens with and the
-file suffixes: [naming.md](../../.claude/rules/naming.md); the rings, folders and imports:
+file suffixes: [naming.md](../../.claude/rules/design/naming.md); the rings, folders and imports:
 [architecture.md](architecture.md); why each boundary holds: [decisions.md](decisions.md).
 
 ## Chat
@@ -154,7 +154,7 @@ _Avoid_: Barrel, entry point, public API
 
 **Unit**:
 A piece of code with one purpose that a change edits or composes: a model's function, a domain
-service, a util or a use case ([composition.md](../../.claude/rules/composition.md)). A *unit
+service, a util or a use case ([composition.md](../../.claude/rules/design/composition.md)). A *unit
 test* is its own term.
 _Avoid_: Part (a folder others import), component, building block
 
@@ -222,14 +222,13 @@ schemas, taken through the module contracts, and the OpenAPI document the api wr
 `apps/api/openapi.json`, from which the web's client is generated. Never a module contract.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
-**Use case**:
-One scenario that composes domain services and model rules over modules, their writes in one
-transaction; what a handler calls when a flow is more than one service method and
-no one service owns it ([which flow](../../.claude/rules/layering.md#use-cases)). It holds only its
+**Use case**: One scenario that composes domain services and model rules over modules, their writes
+in one transaction; what a handler calls when a flow is more than one service method and no one
+service owns it ([which flow](../../.claude/rules/design/layering.md#use-cases)). It holds only its
 flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records,
 jobs and events stay in its models and services, and an order over one module's services is that
-module's `<Verb><Model>Service`.
-_Avoid_: Interactor, orchestrator, workflow, application service, job
+module's `<Verb><Model>Service`. _Avoid_: Interactor, orchestrator, workflow, application service,
+job
 
 **Boundary**:
 The outer ring, everything that touches the world outside the process.
@@ -321,8 +320,8 @@ guards goes through it. A model starts with `<Model>Service` over its repository
 is a service composed over it, named for what it adds (`File<Model>Service`). The last grouping
 of a module's logic before a handler or use case is a `<Verb><Model>Service` (`AskChatService`,
 `ReplyChatService`, `TitleChatService`): its role in
-[layering.md](../../.claude/rules/layering.md#ports-and-domain-services), its form in
-[naming.md](../../.claude/rules/naming.md#symbols).
+[layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
+[naming.md](../../.claude/rules/design/naming.md#symbols).
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Composition**:

@@ -8,7 +8,7 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   `make typecheck` refuses the clock, `crypto.randomUUID()`, `fetch` and `process.env` anywhere
   in the ring. A pure operation reads no clock: a time or an id it decides by is an argument,
   and a record's new id and times are the defaults of its model's insert and update variants
-  (`.claude/rules/models.md`). An adapter in `infrastructure/` does the
+  (`.claude/rules/drizzle/models.md`). An adapter in `infrastructure/` does the
   I/O, over the clients the process provides (`HttpClient`) and the settings of
   `@app-template/kernel/config`, never `Bun.env`.
 - **A module's `domain/` is pure:** it imports `effect`, another module's contract and

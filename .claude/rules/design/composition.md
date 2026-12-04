@@ -9,7 +9,7 @@ Every unit, a model's function, a domain service, a util or a use case, starts s
 the one purpose it was made for, one reason to change ([name-and-body.md](name-and-body.md), 5,
 measures it); the code grows by new units over it, and each interface stays deep: much
 behaviour behind few methods, argument and return shapes, error modes.
-Decision: [Composition: wrap or compose](../../docs/knowledge/decisions.md#composition-wrap-or-compose).
+Decision: [Composition: wrap or compose](../../../docs/knowledge/decisions.md#composition-wrap-or-compose).
 
 ## Where a change goes
 
@@ -22,7 +22,7 @@ Ask in order; the first yes decides:
    audit, a retry) → **wrap**: a unit of the same interface around the old one, which stays as
    it is. A service's wrap is a `layer<Variant>` that reads the same tag below and provides it
    again, the spread forwarding what it leaves as is; a service composed over the wrapped one
-   takes it under its `layerNoDeps` ([effect-services.md › Layers](effect-services.md#layers)).
+   takes it under its `layerNoDeps` ([effect/services.md › Layers](../effect/services.md#layers)).
 3. **A capability or rule only some callers need, over units of one model** → **compose**: a
    unit named for what it adds (`<Aspect><Model>Service`, `ensure<Combined>`), built from the old
    ones; a caller that needs only the old one keeps it.
@@ -30,7 +30,7 @@ Ask in order; the first yes decides:
    the module's `<Verb><Model>Service` ([its role](layering.md#ports-and-domain-services)); an
    order over modules, or what an entry adds to one service's call (the read of the record it
    takes, the event a module's fact raises after it), → a use case
-   ([decision](../../docs/knowledge/decisions.md#use-cases-above-the-modules)).
+   ([decision](../../../docs/knowledge/decisions.md#use-cases-above-the-modules)).
 
 ```ts
 // a wrap, a static beside `layer`: each holder from this layer gets the audit; `make` is unedited

@@ -22,4 +22,4 @@ paths:
   each class the rule names (a workspace, a built-in, an installed package).
 
 The rest, with the commands and why they are so: the catalogs, the environment files and the dev
-modes of [docs/knowledge/tooling.md](../../docs/knowledge/tooling.md).
+modes of [docs/knowledge/tooling.md](../../../docs/knowledge/tooling.md).

@@ -59,7 +59,7 @@ are `effect`, `http-api` and `packages/ui`.
   `CurrentUser` the user as it is; the handlers return `buildApi<Model>(value)` and fail with
   domain errors untouched. `__tests__/contract-twins.test.ts` is the parity check (D3).
   Invariant: a handler imports the contract and the module's services or a use case, never a
-  codec of its own ([layering.md › Handlers](../../../.claude/rules/layering.md#handlers), whose
+  codec of its own ([layering.md › Handlers](../../../.claude/rules/design/layering.md#handlers), whose
   "mapper" line gains the api's).
 - **`application/identity`.** `contract/` keeps `UserId`, which chat needs, and loses `auth.ts`;
   `UserUnknownError` moves to `domain/user.error.ts`, since no other module raises it. The

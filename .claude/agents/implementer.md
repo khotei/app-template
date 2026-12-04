@@ -29,17 +29,17 @@ fix pass for either. You take it to ready for review and stop.
   name; an edge case a review finds in code you wrote is first met by deleting that code. Lines
   count inside a unit, never across units: a new purpose is a unit that wraps or composes the
   existing ones, and a unit is edited only to fix it or extend its own purpose
-  (`.claude/rules/composition.md`).
+  (`.claude/rules/design/composition.md`).
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names; a step that adds
   a check proves it red on the break it catches. A step past ~400 changed lines of code and tests
   comes back with a proposed split.
-- **A round per scope** (`.claude/rules/commits.md › A commit's scope`). Before `make check` on
-  a scope, `git status --short` lists that scope's files alone; once green, stage them by name and
-  commit the scope as the step's next round, its subject opening with the id, counted from the
-  first one the brief gives (`L3.5`, then `L3.6`); a micro plan's rounds carry none. A fix pass's rounds
-  carry the source its message names (`L3.8 (REVIEW)`, a micro's `(REVIEW)` alone), each body
-  opening `Fixes <round>: <what was wrong>`, a micro's `Fixes "<the fixed subject>": …`. After
-  your last commit the tree is clean.
+- **A round per scope** (`.claude/rules/workflow/commits.md › A commit's scope`). Before
+  `make check` on a scope, `git status --short` lists that scope's files alone; once green, stage
+  them by name and commit the scope as the step's next round, its subject opening with the id,
+  counted from the first one the brief gives (`L3.5`, then `L3.6`); a micro plan's rounds carry
+  none. A fix pass's rounds carry the source its message names (`L3.8 (REVIEW)`, a micro's
+  `(REVIEW)` alone), each body opening `Fixes <round>: <what was wrong>`, a micro's
+  `Fixes "<the fixed subject>": …`. After your last commit the tree is clean.
 - **Leftovers.** Before the report, search code, docs, `.claude/` and the `CLAUDE.md` files for
   each name, number and phrase the step removed or renamed, and fix each hit.
 - **Yours is the code; the rest is the main session's.** Never edit `lab.md`, push, amend,

@@ -1,9 +1,9 @@
 # Tooling
 
-How to run, check and extend the monorepo, and why it is set up this way. Its traps for agents
-also load from [.claude/rules/tooling.md](../../.claude/rules/tooling.md); the rest lives only
-here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`, the
-rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats it.
+How to run, check and extend the monorepo, and why it is set up this way. Its traps for agents also
+load from [.claude/rules/workflow/tooling.md](../../.claude/rules/workflow/tooling.md); the rest
+lives only here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`,
+the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats it.
 
 ## Commands
 
@@ -54,7 +54,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 - **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
   and use cases, and needs no process outside vitest. An e2e test proves an
   adapter, a service's or use case's transaction or the journey on the e2e run's floci.
-  What each kind checks and how to write it: [effect-tests.md › Unit and e2e](../../.claude/rules/effect-tests.md#unit-and-e2e).
+  What each kind checks and how to write it: [effect/tests.md › Unit and e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
   mirrors its source path there, and a suite with no source is named for what it checks. A module
@@ -62,7 +62,7 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
   (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`). Why, and what refuses a test in the wrong
   place: [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
-  ([naming.md › Files](../../.claude/rules/naming.md#files)), imported as
+  ([naming.md › Files](../../.claude/rules/design/naming.md#files)), imported as
   `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
   of one part, as an app). The support only the e2e use, since it reads the e2e run's
   floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s),
@@ -343,7 +343,7 @@ version.
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
   our call, by building the object without the key. Which absence is spelled how:
-  [effect.md › Schemas](../../.claude/rules/effect.md#schemas).
+  [effect/core.md › Schemas](../../.claude/rules/effect/core.md#schemas).
 - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
 - **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be

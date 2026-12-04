@@ -11,7 +11,7 @@ paths:
   service method's span is `'<Service>.<method>'`; what applies to its whole result is an extra
   argument of `Effect.fn`, taking the method's arguments after the effect if it reads them, never
   a `.pipe` around or at the end of its body, where one step's plumbing is piped onto that step
-  ([effect-style.md](effect-style.md#composition)); a body that only delegates is passed as is
+  ([effect/style.md](style.md#composition)); a body that only delegates is passed as is
   (`Effect.fn('<Service>.<method>')(port.<method>)`). An `Effect.fnUntraced` body is a generator.
 ```diff
 - const getOne = Effect.fn('OrderService.getOne')((where: OrderWhere) =>
@@ -44,10 +44,10 @@ paths:
   - a client, or a service over a leaf, its layer builds once for every holder: the database, a
     bucket, the API client;
   - a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
-  - a domain service ([layering.md](layering.md)); a use case is a function.
+  - a domain service ([layering.md](../design/layering.md)); a use case is a function.
 - No port in front of one implementation: a service over a client (a language model, a store)
   is its own class with its layer, and a test provides a layer of that class; a port comes with
-  the second implementation ([decision](../../docs/knowledge/decisions.md#a-modules-layers)).
+  the second implementation ([decision](../../../docs/knowledge/decisions.md#a-modules-layers)).
 - Its key is `'@app-template/<folder>/<Name>'`, `<folder>` its file's folder from the repository
   root, so the key says where to look.
 - One built in a body beside its declaration is `Context.Service<Self, Shape>()(key, { make })`:
@@ -77,4 +77,4 @@ paths:
   read.
 - A client of ours takes its settings as options and never reads `Config`, an `<Event>Queue`'s
   URL aside; the kernel hands a library's client its settings, through its `layerConfig` if any:
-  [tooling.md › Environment](../../docs/knowledge/tooling.md#environment).
+  [tooling.md › Environment](../../../docs/knowledge/tooling.md#environment).

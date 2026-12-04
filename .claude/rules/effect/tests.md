@@ -8,7 +8,7 @@ paths:
 # Effect: tests
 
 Where each kind of test and its support live, and what a test may import:
-[tooling.md › Tests](../../docs/knowledge/tooling.md#tests).
+[tooling.md › Tests](../../../docs/knowledge/tooling.md#tests).
 
 ## What to test
 
@@ -32,7 +32,7 @@ Where each kind of test and its support live, and what a test may import:
   that provides its own dependency ignores a double given from outside. What the database
   accepts, refuses, races or rolls back has its case on the repository's e2e or through the api,
   never a unit test: `TransactionTest` takes nothing back
-  ([database.md › Tests](../../docs/knowledge/database.md#tests)).
+  ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
 - An e2e test proves an adapter on the e2e run's floci, or a flow through the api, never a call
   of the use case. Atomicity: the database refuses one write (a constraint the test adds) and no row
   and no job is kept. A race sends rival requests with `Effect.all(…, { concurrency: 'unbounded' })`
@@ -77,4 +77,4 @@ Where each kind of test and its support live, and what a test may import:
   `it.effect.each` when a case is an effect, never a `for` loop around `it` or a lookup by key.
 - A test of logging asserts the level with the message.
 - Configuration comes from `ConfigProvider.fromUnknown({ … })`
-  ([tooling.md › Environment](../../docs/knowledge/tooling.md#environment)).
+  ([tooling.md › Environment](../../../docs/knowledge/tooling.md#environment)).

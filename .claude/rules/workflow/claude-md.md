@@ -23,7 +23,7 @@ back) · invariants types cannot express · cross-workspace coupling · non-obvi
 where a surface lives. What fails: behaviour narration (per-function descriptions, signatures,
 test walkthroughs). When in doubt, cut. A dispute over whether a line changes what an agent does
 is settled by the no-op experiment, a cheap run of that one line, never argued
-([how](../../docs/knowledge/sdd.md#evaluating-the-toolkit)).
+([how](../../../docs/knowledge/sdd.md#evaluating-the-toolkit)).
 
 ## The owner
 
@@ -32,7 +32,7 @@ Each fact has one author; every other file links it by name and never restates i
 | Fact | Home |
 |---|---|
 | Binding constraints of one layer or workspace | `<layer>/CLAUDE.md` |
-| Repo-wide conventions | `.claude/rules/*.md` |
+| Repo-wide conventions | `.claude/rules/<domain>/*.md` |
 | How the system works, for humans | `docs/knowledge/*.md` |
 | Why a boundary holds, what guards it, what its reversal breaks | `docs/knowledge/decisions.md` |
 | One change's intent, steps and decisions | its `lab.md` in `docs/tickets/`, or a micro's first commit |
@@ -61,7 +61,7 @@ its API is checked like code. None where a check prints the fix.
 
 - **Limits, checked by `make doc-lint`:** a `CLAUDE.md` 40 lines, a rule 80.
   Over a limit, cut; never append
-  ([why](../../docs/knowledge/decisions.md#instructions-within-size-limits)).
+  ([why](../../../docs/knowledge/decisions.md#instructions-within-size-limits)).
 
 ## The toolkit
 
@@ -71,6 +71,6 @@ its API is checked like code. None where a check prints the fix.
   persist its output.
 - A change to a skill, an agent, a rule or a `CLAUDE.md` lands when `make check` passes. Then
   ask the owner whether to run the replays of
-  [sdd.md › Evaluating the toolkit](../../docs/knowledge/sdd.md#evaluating-the-toolkit), naming
+  [sdd.md › Evaluating the toolkit](../../../docs/knowledge/sdd.md#evaluating-the-toolkit), naming
   their cost (hours and millions of tokens), and run them only on the owner's word
-  ([why](../../docs/knowledge/decisions.md#toolkit-changes-gated-by-make-check)).
+  ([why](../../../docs/knowledge/decisions.md#toolkit-changes-gated-by-make-check)).

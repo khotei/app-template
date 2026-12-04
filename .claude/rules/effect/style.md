@@ -5,7 +5,7 @@ paths:
 
 # Effect: style
 
-Code reads top to bottom, grows by a row or a unit, not a branch ([composition.md](composition.md)).
+Code reads top to bottom, grows by a row or a unit, not a branch ([composition.md](../design/composition.md)).
 
 ## Signatures
 
@@ -39,7 +39,7 @@ Code reads top to bottom, grows by a row or a unit, not a branch ([composition.m
 - Business logic (later steps read several earlier values) is `Effect.gen` or `Effect.fn`, never
   `Effect.Do`; a one-step transformation is a combinator. Plumbing (encoding, error mapping,
   logging, retries, transactions, tracing) is piped onto the step it serves, or passed as
-  `Effect.fn`'s pipeables (`effect-services.md › Functions`), never a function taking the step
+  `Effect.fn`'s pipeables (`effect/services.md › Functions`), never a function taking the step
   (`withRetry(step)`) nor a branch that dies (`if (…) return yield* Effect.die(…)`).
 - A step used once stays in its flow, so the flow reads whole: statements in a generator, or a named
   function expression in the `pipe` or combinator that orders the steps, when its name says what a
@@ -77,4 +77,4 @@ pipe(orders, sumBy((order) => order.refunded))
   (`onError`, `catch*`) at the end of the smallest flow that owns it, the step whose failure it
   is, beside the logic it ends; never mid-flow, where the main path must branch around it.
 - A "nothing changed" check before a write or a snapshot compares models with `Equal.equals`,
-  and errors as tests do ([tooling.md › Tests](../../docs/knowledge/tooling.md#tests)).
+  and errors as tests do ([tooling.md › Tests](../../../docs/knowledge/tooling.md#tests)).

@@ -11,7 +11,7 @@ deleted here: the rule is its author.
 3. Is the rule a pure function in the model?
 4. Is each method named for what it returns, with no pass-through and no probe, and is each new
    purpose a unit that wraps or composes, the units below unedited? What is a pass-through:
-   [composition.md](../../rules/composition.md#minimal-means-inside-each-unit).
+   [composition.md](../../rules/design/composition.md#minimal-means-inside-each-unit).
 5. Does each test helper sit beside its one test?
 6. Who reads this type, field, error or method: a branch in code, an operator? None: not written.
 7. Does each unit know only its own, a service and a model nothing of who calls them (a queue, a

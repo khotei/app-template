@@ -477,18 +477,18 @@ left.
      alone; none is needed for 2 to hold.
   The smallest that answers the owner's aim (no one person spends the 150 USD) is 1 and 2 with
   3: the provider's limit behind, the record and the sums in front, the day as the unit of loss.
-- **Open questions for its Shape.** The period: the owner's figures read as a month's, and
-  against a month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily
-  share of the month for the service (about 5 USD) is to weigh, and for a user a calendar period
-  or a rolling one, which is one `sum` over the record's last hours and renews no two users at
-  once; what an ask holds before its call, its prompt and `max_tokens` at the output's price
-  being the upper bound, and what frees a hold whose worker died; what a user reads when a
-  budget is spent; totals read by a `sum` over an index or kept in a counter row, the second
-  being what `.claude/rules/repositories.md` leans to and one row every ask contends for; how an
+- **Open questions for its Shape.** The period: the owner's figures read as a month's, and against a
+  month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily share of the
+  month for the service (about 5 USD) is to weigh, and for a user a calendar period or a rolling
+  one, which is one `sum` over the record's last hours and renews no two users at once; what an ask
+  holds before its call, its prompt and `max_tokens` at the output's price being the upper bound,
+  and what frees a hold whose worker died; what a user reads when a budget is spent; totals read by
+  a `sum` over an index or kept in a counter row, the second being what
+  `.claude/rules/drizzle/repositories.md` leans to and one row every ask contends for; how an
   unfinished answer's usage reaches the record, `LlmCall.ask` discarding it with the answer; the
-  limit's floor, as a limit small against one message summarises on every turn (seen at a limit
-  of 100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the
-  service's totals are public at all, no project read for the facts below showing them.
+  limit's floor, as a limit small against one message summarises on every turn (seen at a limit of
+  100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the service's
+  totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
     (`application/chat/services/ask-chat.service.ts`); a user's chats are unbounded, one active
@@ -879,7 +879,7 @@ moves it into its own `Later` and deletes it here.
   (found by the audit, not verified).
 - (2026-11-19) `"sideEffects": false` weighed against its decision's 27 KB clause (found by the last
   audit, not verified).
-- (2026-11-19) Tables of effects drop the type scaffolding `effect-style.md` forces (found by the
+- (2026-11-19) Tables of effects drop the type scaffolding `effect/style.md` forces (found by the
   audit, not verified).
 - (2026-11-19) Toolkit housekeeping: Makefile defaults (found by the audit, not verified).
 - (2026-11-19) Drop the `RETURNING` read-back of a known id where nothing reads it: an update
@@ -955,13 +955,13 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
   admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [models.md](../../.claude/rules/models.md) has a service code its rows through `RowCodec` alone.
-  A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left on the
-  owner's word: no guard before the harm is seen. The package cannot leave that override's
-  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the
-  package only the name `RowCodec`, with an `importNamePattern` as the override admits only
-  `Transaction` of `@app-template/packages/db`, and name `RowCodec` in the message, once a
-  service has slipped; or leave it to the rule.
+  [models.md](../../.claude/rules/drizzle/models.md) has a service code its rows through `RowCodec`
+  alone. A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left
+  on the owner's word: no guard before the harm is seen. The package cannot leave that override's
+  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the package
+  only the name `RowCodec`, with an `importNamePattern` as the override admits only `Transaction` of
+  `@app-template/packages/db`, and name `RowCodec` in the message, once a service has slipped; or
+  leave it to the rule.
 - (2026-11-25) `kernel/aws/__e2e__/queue.sender.e2e.ts` keeps its `sampleQueue` as a separate
   definition object, the form the job classes left for a `queue` static. It is a package test
   with no job class, so it was left. Way out: a job class of its own in the test, if the two

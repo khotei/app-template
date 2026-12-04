@@ -18,7 +18,7 @@ defect of that line, fixed or reported with the change ([naming.md](naming.md) h
 2. **One word per concept, one concept per word.** Before a new name, grep the unit for its
    synonyms and for the word's other uses. One verb for two acts in one flow is a pun; one act
    under two words, across a method, its model's function, its errors and its tests, a synonym. A
-   word of the [glossary](../../docs/knowledge/glossary.md) means only what its entry says.
+   word of the [glossary](../../../docs/knowledge/glossary.md) means only what its entry says.
    ```diff
      yield* orders.place(cart)       // stores the order
    - yield* shipments.place(order)   // sends it to the warehouse: a pun on `place`

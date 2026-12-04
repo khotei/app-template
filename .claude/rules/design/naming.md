@@ -15,17 +15,17 @@ owner being its package's, kernel part's or app's name, or its sub-entry's (a fo
 its owner's name or the kebab form of the one name it exports, or a name its tool writes or reads;
 entries (`index.ts`, `main.ts`, a process's `layer.ts`), `<tool>.config.ts` and `*.generated.ts`
 keep theirs. What each role holds and may import, with this app's files of each:
-[architecture.md › Where things live](../../docs/knowledge/architecture.md#where-things-live).
+[architecture.md › Where things live](../../../docs/knowledge/architecture.md#where-things-live).
 
 | Suffix | Holds | Where |
 |---|---|---|
-| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([models.md](models.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
+| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([models.md](../drizzle/models.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
 | `.util` | `<model>.util.ts`: the model's branded id and the utils its module shares, importing only `effect`, `packages/schema` and other utils | `domain/` |
 | `.port` | a service the domain declares to reach outside, with the values it takes and returns | `domain/` |
 | `.service` | `<model>.service.ts`, `<aspect>-<model>.service.ts` composed over it, `<operation>.service.ts` for one of no model | `services/`, `scripts/`; a package's or kernel part's takes its role's (`.client`) |
 | `.use-case` | `<verb>-<object>.use-case.ts`: one use case | `application/use-cases/<module>/` |
 | `.queue` · `.llm` | `<event>.queue.ts`: one event, a `Schema` class of ids, and its `<Event>Queue` on `EventQueue`, its send · `<model>-assistant.llm.ts`: the module's one `<Model>Assistant`, a method per output asked of a language model, its prompts the statics of `<Model>AssistantPrompt` | `infrastructure/` |
-| `.table` · `.entity` · `.repository` | a table with any it alone owns (drizzle-kit reads `*/*.table.ts`) · `<Name>Entity`, its verbs' types and what its repository builds on ([repositories.md](repositories.md#a-deep-repository)) · one store's access | `kernel/data/<store>/` |
+| `.table` · `.entity` · `.repository` | a table with any it alone owns (drizzle-kit reads `*/*.table.ts`) · `<Name>Entity`, its verbs' types and what its repository builds on ([repositories.md](../drizzle/repositories.md#a-deep-repository)) · one store's access | `kernel/data/<store>/` |
 | `.client` | a client of one external system, or the layer that builds it | a package or its sub-entry, an app, `kernel/data`, a kernel part, `scripts/<topic>/`, `runtime/clients/` |
 | `.http` | a resource's `HttpApiGroup` | `application/http-api/<resource>/` |
 | `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |

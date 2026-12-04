@@ -102,12 +102,12 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   own files, its contract's too, through `#<module>/…`, never its entry. A module's `domain/`
   takes another module only through its contract's entry, which Biome holds; of another module's
   entry its other layers take only the names of its contract, which review holds
-  ([modules.md](../../.claude/rules/modules.md)).
+  ([modules.md](../../.claude/rules/design/modules.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
   apps' entries, which its Lambdas' inits and its processes' entries (`runtime/host/`) run, and a
   module's entry, whose services it provides ([One kernel](decisions.md#one-kernel)). What a
-  handler may call and import: [layering.md › Handlers](../../.claude/rules/layering.md#handlers).
+  handler may call and import: [layering.md › Handlers](../../.claude/rules/design/layering.md#handlers).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -120,7 +120,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   ([A module's layers](decisions.md#a-modules-layers)).
 - **A dependency on a module's contract counts as one on the module**, so two modules that import
   each other's contracts form a cycle, refused by review where no tool sees it
-  ([modules.md](../../.claude/rules/modules.md)).
+  ([modules.md](../../.claude/rules/design/modules.md)).
 - **A ✓ is permission, not a declaration.** The dependency must also be in the importer's
   `package.json`, or the isolated linker and `tsc -b` refuse it. A package imports only the
   packages below it.
@@ -131,7 +131,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   `AwsTest`, through its entry and `/testing/e2e`). Biome refuses a part reaching another part's
   files (`biome-imports.grit`) and `kernel/data`'s source importing any part (its override); a
   part importing one beside it, `/aws` the `/llm` entry say, passes Biome unless the two form a
-  cycle, and review alone refuses it ([modules.md](../../.claude/rules/modules.md)).
+  cycle, and review alone refuses it ([modules.md](../../.claude/rules/design/modules.md)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
 ## Imports: `#<workspace>/` vs `@app-template/`
@@ -177,11 +177,11 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 |---|---|---|
 | model with its errors, the codec of its own row | `application/chat/domain/chat.model.ts`, `message.model.ts` | `Chat`, `Message` (`Model.Class`, [Models with variants](decisions.md#models-with-variants)) |
 | a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/chat/domain/chat-policy.ts`, `run-move.ts`, `chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
-| util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `isBlank` |
+| util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over the data layer's `ChatRepository` |
 | an event and its queue, a file per event | `application/chat/infrastructure/user-message-created.queue.ts`, `message-retried.queue.ts`, `chat-initialized.queue.ts` | the event (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`), a `Schema` class of ids, and its queue (`UserMessageCreatedQueue`, …), an `EventQueue` whose `send` its sender calls and whose `layer` the api's root closes over the SQS client |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/infrastructure/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
-| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([repositories.md](../../.claude/rules/repositories.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
+| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([repositories.md](../../.claude/rules/drizzle/repositories.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
 | repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `Db`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts` | `Db`, over the `PgClient` in the context ([database.md](database.md)) |
 | database tools any app could use | `packages/db/` | `Transaction`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
@@ -217,7 +217,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The
-file suffixes and the naming verbs: [.claude/rules/naming.md](../../.claude/rules/naming.md).
+file suffixes and the naming verbs: [.claude/rules/design/naming.md](../../.claude/rules/design/naming.md).
 
 ## Where tests live
 
@@ -232,11 +232,11 @@ modules it touches: an order over modules, holding the transaction their writes 
 the modules' services and model rules and holds nothing else: a rule, a read or a write stays in its
 module's models and services, and an order over one module's services, with their transaction and
 their sends, is that module's `<Verb><Model>Service` ([composition.md › Where a change
-goes](../../.claude/rules/composition.md#where-a-change-goes)), save the owner's `askChat`, which
-adds an entry's own steps to one service's call: the read of the chat `AskChatService.ask` takes,
-and the event a new chat raises ([Use cases above the
-modules](decisions.md#use-cases-above-the-modules)). When a flow becomes one and how it
-orders its writes: [.claude/rules/layering.md](../../.claude/rules/layering.md). One that spans
+goes](../../.claude/rules/design/composition.md#where-a-change-goes)), save the owner's `askChat`,
+which adds an entry's own steps to one service's call: the read of the chat `AskChatService.ask`
+takes, and the event a new chat raises ([Use cases above the
+modules](decisions.md#use-cases-above-the-modules)). When a flow becomes one and how it orders its
+writes: [.claude/rules/design/layering.md](../../.claude/rules/design/layering.md). One that spans
 modules has the same shape as one that does not:
 
 ```ts
@@ -269,7 +269,7 @@ export const placeOrder = Effect.fn('placeOrder')(function* (
 - **A rule another module owns is called, never copied.** The order module may read the
   customer's row itself, but whether a customer may order is the customer module's rule, so the
   use case calls it. How to tell one rule from two that only look alike:
-  [modules.md › Another module's rule copied](../../.claude/rules/modules.md#another-modules-rule-copied).
+  [modules.md › Another module's rule copied](../../.claude/rules/design/modules.md#another-modules-rule-copied).
   Decision: [Records open, rules called](decisions.md#records-open-rules-called).
 - **A module reacts to another's write only by an event.** A flow with an order or one
   transaction over modules runs synchronously in one use case; a job carries work its sender asks
@@ -298,16 +298,16 @@ imports need.
    reads as absent, never a check after the read. Test the repository on `DbTest`, every guard
    the database adds included; the unit tests above it mock it
    ([tooling.md › Tests](tooling.md#tests)).
-2. **The model.** `application/<module>/domain/`: `<entity>.util.ts` (its id),
-   `<entity>.model.ts` (a `Model.Class`, its fields by `.claude/rules/models.md`, its rules in a
-   class per kind beside it, `<entity>-policy.ts`, which read no clock;
-   a limit, a pattern or an enum's values declared on its side, never imported from its table,
-   [Checks kept in the tables](decisions.md#checks-kept-in-the-tables); each stored value
-   declared as its row holds it, so the model is its row's codec and needs no mapper,
-   [database.md › Entities and models](database.md#entities-and-models); its errors in the same
-   file, `ChatNotFoundError` (`Schema.TaggedError`), one that reaches the wire carrying its
-   status, `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each
-   with its unit test.
+2. **The model.** `application/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
+   (a `Model.Class`, its fields by `.claude/rules/drizzle/models.md`, its rules in a class per kind
+   beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values
+   declared on its side, never imported from its table, [Checks kept in the
+   tables](decisions.md#checks-kept-in-the-tables); each stored value declared as its row holds it,
+   so the model is its row's codec and needs no mapper, [database.md › Entities and
+   models](database.md#entities-and-models); its errors in the same file, `ChatNotFoundError`
+   (`Schema.TaggedError`), one that reaches the wire carrying its status,
+   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with its
+   unit test.
 3. **The service.** `application/<module>/services/<entity>.service.ts`: `<Model>Service` over the
    repository, coding its rows through `RowCodec` over the model (`RowCodec.decodeOne(<Model>)`,
    `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of the
@@ -409,8 +409,8 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
 
 Each import rule of [Dependency rules](#dependency-rules) is held once, by the guard that can see
 it; what no guard sees, review refuses
-([.claude/rules/modules.md](../../.claude/rules/modules.md), and
-[layering.md](../../.claude/rules/layering.md) for a handler). Decision:
+([.claude/rules/design/modules.md](../../.claude/rules/design/modules.md), and
+[layering.md](../../.claude/rules/design/layering.md) for a handler). Decision:
 [Guards are configuration](decisions.md#guards-are-configuration).
 
 | Guard | Catches | Reports |

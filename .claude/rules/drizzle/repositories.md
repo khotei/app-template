@@ -29,8 +29,8 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
   object; a write that measures what it stores returns the measure.
 - A write is one statement and opens no transaction: rows that commit together, one table's
   each, are a write per table that the service commits through `Transaction`'s `run`
-  ([layering.md](layering.md#writes-and-sends-in-services-and-use-cases)), the one way to open a
-  transaction ([decision](../../docs/knowledge/decisions.md#one-way-to-open-a-transaction)).
+  ([layering.md](../design/layering.md#writes-and-sends-in-services-and-use-cases)), the one way
+  to open a transaction ([decision](../../../docs/knowledge/decisions.md#one-way-to-open-a-transaction)).
 - One shape per entity: a related entity is a field the same relational query fills, one level
   deep as the neighbour's `<Name>Columns`, and never becomes a second type
   (`<Name>EntityWith<Thing>`); an option never changes the return type. A model's insert and
@@ -52,7 +52,7 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 - A service's `where` is model values alone, one plain type: a branded id, an `Option`, a list,
   a range; a field a caller asks any of the three ways is `WhereValue<T>`.
   Its key, and the owner on a type only a user's calls take, are required fields; a narrowing the
-  caller may leave out is an absent key, `key?: T` ([effect.md › Schemas](effect.md#schemas)).
+  caller may leave out is an absent key, `key?: T` ([effect/core.md › Schemas](../effect/core.md#schemas)).
 - A method hands its repository `Where.encode(where)`, the service form's encoder as
   `DbFilter.encode` is the repository form's: an `Option` of none is `{ isNull: true }`, a list
   `{ in: […] }`, a range `{ from, to }` its bounds (`{ gte, lte }`, either left out), any other
@@ -60,7 +60,7 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
   type's fields, never a record whole. No method writes a Drizzle operator, copies a field, picks
   a where's fields or tests which it holds. A read by either of two keys, as its repository's
   `Keyed` names them, takes a where per key. The types and the alias of a relational query:
-  [database.md › Repositories](../../docs/knowledge/database.md#repositories).
+  [database.md › Repositories](../../../docs/knowledge/database.md#repositories).
 
 ```diff
 - orders.getOne({ id, note: { isNull: true } })             // the caller speaks Drizzle
@@ -77,4 +77,4 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 
 A value another table implies is a column the transactions that change it move, not derived on
 each read; one a model function derives from the one row its read already nests stays derived
-([decision](../../docs/knowledge/decisions.md#state-from-the-newest-run)).
+([decision](../../../docs/knowledge/decisions.md#state-from-the-newest-run)).

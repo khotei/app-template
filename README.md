@@ -142,7 +142,7 @@ From a model's rules up to a handler, each kind of code is built on the ones bef
 
 Rules and moves are plain functions, `<Model>Service` owns one model's records, and a purpose a
 unit was not made for is a new unit that wraps or composes it, never an edit of it:
-[composition.md](.claude/rules/composition.md), [layering.md](.claude/rules/layering.md).
+[composition.md](.claude/rules/design/composition.md), [layering.md](.claude/rules/design/layering.md).
 
 One name crosses the rings: a model's files read from the data outward, table, entity and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
@@ -195,9 +195,9 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | write a test | the kinds, where each goes, and time in `it.effect` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 
 <img src=".misc/readme/rules-and-style.svg"
-  alt="The fifteen files of .claude/rules grouped by what they bind, the six questions of name-
-  and-body.md, the two forms of a file name, and wire errors as Schema.TaggedError against
-  inner ones as Data.TaggedError"
+  alt="The five folders of .claude/rules by domain, the six questions of name-and-body.md, the
+  two forms of a file name, and wire errors as Schema.TaggedError against inner ones as
+  Data.TaggedError"
   width="830">
 
 A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are the six
@@ -244,7 +244,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How does a change get built, and why that way? | [docs/knowledge/sdd.md](docs/knowledge/sdd.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
-| How are commits and pull requests written? | [.claude/rules/commits.md](.claude/rules/commits.md), [.claude/rules/pull-requests.md](.claude/rules/pull-requests.md) |
+| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md) |
 | Why is it built this way? | [docs/knowledge/decisions.md](docs/knowledge/decisions.md): each binding decision with its reason, its rejected alternatives and what a reversal breaks; its history in the ticket that made it, under `docs/tickets/` |
 
 How a merged ticket's steps and reasoning stay findable in the history:

@@ -12,7 +12,7 @@
   │    imperative · Capitalised · ≤50 chars · no trailing period             │
   │    e.g.  :sparkles: feat(roster-import): Add roster CSV import            │
   │  Scope = ticket slug or area (api, domain, …).                           │
-  │  Format owned by .claude/rules/commits.md — see .claude/rules/pull-requests.md.
+  │  Format owned by .claude/rules/workflow/commits.md — see .claude/rules/workflow/pull-requests.md.
   │                                                                          │
   │  ── Author self-check (tick before requesting review) ──                 │
   │  [ ] Title is a commits.md subject (gitmoji + type(scope) + imperative ≤50)
@@ -44,7 +44,7 @@ Understandable on its own — not a restatement of the ticket title.
 
 Short note on the mechanism. Keep a diagram only if it earns its place.
 
-How to read (the order, and each main change's links; .claude/rules/pull-requests.md):
+How to read (the order, and each main change's links; .claude/rules/workflow/pull-requests.md):
 
 1. `<path>`: what it does. Calls [`<path>#L<a>-L<b>`](<permalink at the head sha>);
    docs: [<library or docs/knowledge anchor>](<link>).
