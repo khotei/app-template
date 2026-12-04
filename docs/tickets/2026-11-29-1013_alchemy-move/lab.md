@@ -2254,6 +2254,27 @@ floci and checked by a second agent; `effect@4.2.0`'s `effect/ui` (every module
 - [D] Owner, 2026-12-04, on the database's variant (VPC with a NAT ~$18-65/month, or the RDS
   Data API): "Don't do this. For no $0 ok". The database stays public on 5432 for now, to keep the
   stack at ~$0 idle; the Later line stays open with this word, the risk accepted by the owner.
+- [N:ai] Minimal dev, second pass (L8.217-L8.224), on the owner's ok of 2026-12-04 to the five
+  `[D:ai]` above, each done: the dev cluster's master user is fixed on floci (`localMasterUser`,
+  `masterUserSecret` by the provider mode; AWS still generates it on a deploy), so `DatabaseEnv`
+  reads nothing at the plan (L8.217); the stack picks `HostApps` or `CloudApps` by
+  `AlchemyStage.buildKind(stage)`, `APP_COMPUTE` gone (L8.218); `WebDev(apiUrl, port)` takes the
+  api's `url` uncast and its port from `HostApps` (L8.219, L8.220); `webProps` spells the web's
+  EffectUI props once (L8.221). Review fixes: roadmap 37's line refs (L8.222),
+  `buildMasterUserSecret(user)` for both fixed users (L8.223), aws.md names the `make reset` a
+  stage made before L8.217 needs, shown by identity 500 `password authentication failed` (L8.224).
+  Rejected: the secret by the stage's kind (by the kind a hand-run deploy of a tree's stage would
+  give AWS the source's password), failing `HostApps` on an absent api `url`, a test of the kinds'
+  table, one `StageKind` effect. `make check` green (unit 338, e2e 86). L8.217-L8.224 carry the
+  Fable 5.2 trailer, the model that wrote them.
+- [N:ai] On the owner's word (2026-12-04, "clean docker, reset alchemy, and test worktrees e2e"):
+  every floci container (`alchemy-floci`, 17 `floci-aws-rds-*`, `floci-aws-ecr-registry`) and the
+  old `app-template-local-ministack`/`-telemetry` removed, unused volumes pruned (2.53 GB), each
+  tree's floci stage state deleted (rules-traits asked and agreed). Then a fresh worktree beside
+  this one: `make test-e2e` in both at once, each `Plan: 19 to create`, 86 of 86, 25 s and 24 s;
+  `make dev` in both at once, api on 3010 and 3050, web on 3011 and 3051, `/` 200, `/api/health`
+  200, identity 201, chat 201, message 202 in each; SIGINT freed every port; the worktree removed
+  by `make worktree-remove` (its stage's 29 and 19 resources destroyed).
 
 ### Pieces
 
@@ -3380,7 +3401,19 @@ Settled by the owner on 2026-11-29, during L1:
   or a container no longer reaches a tree's web — `runtime/resources/web.resource.ts:91` — open
 - An `alchemy deploy` by hand with `APP_COMPUTE=host` would declare a standalone web site
   (`runtime/app.stack.ts:79-83`, `runtime/resources/host.resource.ts:68-74`); claimed; the
-  stage's kind in place of `APP_COMPUTE` removes the path — open
+  stage's kind in place of `APP_COMPUTE` removes the path — superseded by the line on a hand-run `alchemy` above (L8.218)
+- On a fresh stage `make dev` starts the api and the web before the database's writer and its
+  migrations are ready: requests in the first ~10 s answered 500 `relation "users" does not exist`
+  (2026-12-04, both trees after the floci wipe; the plan's `Done` came 4 s after the web's
+  `ready`); the processes could wait on the writer, or the docs name the wait —
+  `runtime/resources/host.resource.ts` (`HostApps`) — open
+- A hand-run `alchemy` may pair a stage's kind with the other mode, which nothing checks since
+  `APP_COMPUTE` went (L8.218); `make` refuses both (`StagePolicy.ensureKind`) and
+  `runtime/CLAUDE.md` forbids the hand run; a check in the stack that kind and
+  `defaultProviderMode` agree is the owner's call — `runtime/app.stack.ts:81` — open
+- At the merge every tree whose stage was made before L8.217 answers `POST /api/identity` 500 until
+  its `make reset`, the main tree's at the cost of the owner's dev data; the PR's body should say
+  so — `docs/knowledge/aws.md:170` — open
 - Whether `/` can be prerendered now that the page names no address; hydration state not checked
   (L8.188) — `apps/web/server/main.ts:28` — open
 - Lost update on a chat: `ChatService.update` (`application/chat/services/chat.service.ts:67-77`)
