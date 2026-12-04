@@ -22,7 +22,7 @@ Decision: [A where's two forms](../../../docs/knowledge/decisions.md#a-wheres-tw
 - **Requirement:** model values alone, one plain type: a branded id, an `Option`, a list, a
   range; a field a caller asks any of the three ways is `WhereValue<T>`. Its key, and the owner
   on a type only a user's calls take, are required fields; a narrowing the caller may leave out
-  is an absent key, `key?: T` ([effect/core.md › Schemas](../effect/core.md#schemas)).
+  is an absent key, `key?: T` ([effect/schemas.md](../effect/schemas.md#absent-values)).
 - **Purpose:** a service's caller speaks the model's values, never Drizzle's.
 
 ### where-encoded-once

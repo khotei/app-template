@@ -384,7 +384,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `domain/`, but repeated one error's status at every listing (12 listings for 7 errors), each a
   place to forget it. A status on the class only for an error HTTP alone raises, at the listing
   for the rest: two forms for one fact. A constant per error with its status: a second name for
-  one class, the alias `.claude/rules/effect/style.md › Composition` refuses. A `pick`
+  one class, the alias `.claude/rules/effect/composing.md` refuses. A `pick`
   of the wire's fields: every field listed again. Each wire shape omitting by name what stays
   off (`<Model>.mapFields(Struct.omit([…]))`): every shape that nests the record repeats the
   omission, where the model's field now says it once. A client generated at build time:
@@ -631,7 +631,7 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   have one caller, the file service, and `delete` only forwards to the repository with its span:
   they stay as the records' one owner, which a test that counts callers would delete. A service
   composed over others carries them in its `layer`
-  ([effect/services.md › Layers](../../.claude/rules/effect/services.md#layers)), so a wrap or a
+  ([effect/layers.md](../../.claude/rules/effect/layers.md)), so a wrap or a
   double of a composed-over service given at a root beside the holder's `layer` does not reach
   the holder: it must go under the holder's `layerNoDeps`. A rule over the
   reads that one flow applies is piped there, and a flow that forgets the pipe skips it; a rule
@@ -1057,7 +1057,7 @@ fake, and the suite builds its layer over a recording client.
   kernel configures the client from its settings, and the assistant,
   which holds Anthropic's request settings anyway, builds its models where it uses them; the
   client stays a leaf the worker provides once.
-- **Sources:** `docs/knowledge/ai.md`; `.claude/rules/effect/services.md` (a service's layers
+- **Sources:** `docs/knowledge/ai.md`; `.claude/rules/effect/layers.md` (a service's layers
   are statics, the client a leaf left open); `.claude/rules/design/name-and-body.md` (5: a unit
   below functional cohesion names its kind); the roadmap's `bedrock-provider`.
 - **Rejected:** an assistant per output (a reply's and a title's service, each with its fake):

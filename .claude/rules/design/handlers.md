@@ -29,6 +29,6 @@ paths:
 - **Subject:** the form and span of a handler.
 - **Requirement:** `Effect.fn('<Group>Handler.<endpoint|job>' | '<Event>Handler.handle')`; an api
   handler of a constant has no span; an effectful group or router builder is `Effect.fnUntraced`
-  ([why](../effect/services.md#functions)).
+  ([why](../effect/functions.md#effectful-function-follows-llms)).
 - **Purpose:** a trace names each handler by its group and endpoint, and a builder that runs once
   at start is no tracing boundary.

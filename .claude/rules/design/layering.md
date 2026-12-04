@@ -23,7 +23,7 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 ### port-speaks-the-domain
 - **Subject:** a port's values and errors.
 - **Requirement:** it speaks the domain's words, never a client's type or error
-  ([failures](../effect/core.md#failures)).
+  ([failures](../effect/failures.md)).
 - **Purpose:** the domain names no client, so another implementation fits the same port.
 
 ### domain-service-owns-its-records
