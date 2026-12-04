@@ -70,6 +70,25 @@ export const decodeMasterUser = (secretString: string | Redacted.Redacted<string
   )
 
 /**
+ * The secret of a fixed master user, as `AWS.RDS.Aurora` takes it, its value the JSON
+ * `decodeMasterUser` reads.
+ */
+export const buildMasterUserSecret = (user: {
+  readonly username: string
+  readonly password: Redacted.Redacted<string>
+}) =>
+  ({
+    secret: {
+      secretString: Redacted.make(
+        Schema.encodeSync(MasterUser)({
+          username: user.username,
+          password: Redacted.value(user.password),
+        }),
+      ),
+    },
+  }) satisfies Pick<AWS.RDS.AuroraProps, 'secret'>
+
+/**
  * The cluster's master user on floci, fixed, so a process under `make dev` takes it as plain
  * settings (`HostApps`); AWS never gets it.
  */
@@ -77,16 +96,7 @@ export const localMasterUser = { username: 'app', password: Redacted.make('dev-f
 
 /** The master user's secret by the mode: the fixed user's on floci, none on AWS. */
 const secretByMode = {
-  local: {
-    secret: {
-      secretString: Redacted.make(
-        JSON.stringify({
-          username: localMasterUser.username,
-          password: Redacted.value(localMasterUser.password),
-        }),
-      ),
-    },
-  },
+  local: buildMasterUserSecret(localMasterUser),
   live: {},
 } as const satisfies Record<ProviderMode, Pick<AWS.RDS.AuroraProps, 'secret'>>
 

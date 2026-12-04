@@ -4,7 +4,7 @@ import { Effect, Redacted } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 
-import { databaseProps } from '#runtime/resources/database.resource'
+import { buildMasterUserSecret, databaseProps } from '#runtime/resources/database.resource'
 
 /** The cluster's master user, fixed: this stack only ever runs on floci. */
 export const e2eMasterUser = { username: 'app', password: Redacted.make('e2e-floci-only') }
@@ -20,14 +20,7 @@ export default Alchemy.Stack(
     const props = yield* databaseProps
     const { cluster } = yield* AWS.RDS.Aurora('database', {
       ...props,
-      secret: {
-        secretString: Redacted.make(
-          JSON.stringify({
-            username: e2eMasterUser.username,
-            password: Redacted.value(e2eMasterUser.password),
-          }),
-        ),
-      },
+      ...buildMasterUserSecret(e2eMasterUser),
     })
     return { endpointAddress: cluster.endpoint, endpointPort: cluster.port }
   }),
