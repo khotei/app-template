@@ -42,14 +42,18 @@ const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
 const cut = { compacted: 'A summary.', headMessageId: firstMessage.id }
 
-/** A chat's two writes, a user's rename and a reply's cut, each the other's rival. */
-const rivalWrites: ReadonlyArray<{
+/** A chat's two writes, a user's rename and a reply's cut, and the row each hands the repository. */
+const updateFields: ReadonlyArray<{
   readonly name: string
   readonly fields: Partial<Pick<Chat, 'title' | 'context'>>
-  readonly rival: Partial<Pick<Chat, 'title' | 'context'>>
+  readonly row: Partial<Pick<ChatEntitySet, 'title' | 'context'>>
 }> = [
-  { name: 'the title', fields: { context: Option.some(cut) }, rival: { title: Option.some(trip) } },
-  { name: 'the cut', fields: { title: Option.some(trip) }, rival: { context: Option.some(cut) } },
+  { name: 'title', fields: { title: Option.some(trip) }, row: { title: 'Trip' } },
+  {
+    name: 'context',
+    fields: { context: Option.some(cut) },
+    row: { context: { compacted: 'A summary.', headMessageId: firstMessage.id } },
+  },
 ]
 
 type ChatCall = (
@@ -120,26 +124,20 @@ describe('ChatService', () => {
     },
   )
 
-  it.live(
-    "update writes the title and a moved updatedAt under the owner's where, and returns the chat",
-    () => {
+  it.live.each(updateFields)(
+    "update writes only the $name and a moved updatedAt under the owner's where, and returns the chat",
+    ({ fields, row }) => {
       const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
       return Effect.gen(function* () {
         const service = yield* ChatService
 
-        const updated = yield* service.update(
-          { title: Option.some(trip) },
-          { id: chat.id, userId: owner },
-        )
+        const updated = yield* service.update(fields, { id: chat.id, userId: owner })
 
         assert.isTrue(DateTime.isGreaterThan(updated.updatedAt, epoch))
-        assertEquals(
-          updated,
-          new Chat({ ...chat, title: Option.some(trip), updatedAt: updated.updatedAt }),
-        )
+        assertEquals(updated, new Chat({ ...chat, ...fields, updatedAt: updated.updatedAt }))
         assert.deepStrictEqual(updates, [
           [
-            { id: chat.id, title: trip, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
+            { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
             { id: chat.id, userId: owner },
           ],
         ])
@@ -151,40 +149,6 @@ describe('ChatService', () => {
               update: (...update) =>
                 Effect.sync(() => {
                   updates.push(update)
-                }),
-            },
-          }),
-        ),
-      )
-    },
-  )
-
-  it.effect.each(rivalWrites)(
-    'update keeps $name a rival wrote between its read and its write',
-    ({ fields, rival }) => {
-      const writes: Array<ChatEntitySet> = []
-      return Effect.gen(function* () {
-        const service = yield* ChatService
-
-        yield* service.update(fields, { id: chat.id, userId: owner })
-
-        // The row as Postgres leaves it: each write's set over the row, in the order they commit.
-        const stored = Object.assign(yield* SchemaCodec.encode(Chat)(chat), ...writes)
-        const both = new Chat({ ...chat, ...rival, ...fields })
-        assert.deepStrictEqual(stored, yield* SchemaCodec.encode(Chat)(both))
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              selectOne: Effect.fnUntraced(function* () {
-                const read = yield* selectsOne(chat)()
-                const { row } = yield* RowCodec.makeUpdate(Chat)({ id: chat.id, ...rival })
-                writes.push(row)
-                return read
-              }),
-              update: (set) =>
-                Effect.sync(() => {
-                  writes.push(set)
                 }),
             },
           }),
