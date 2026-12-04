@@ -217,9 +217,10 @@ deletes the old two with the messages they held; an e2e stage is new on every e2
 1. Add the entry to `resources.ts`; a queue's dead-letter queue is derived, not listed.
 2. For a queue, add its event and `<Event>Queue` in
    `application/<module>/infrastructure/<event>.queue.ts`, its definition reading `name` from the
-   entry, its class in the api's `apiEventQueues` (`apps/api/layer.ts`), which a process's root
-   and the Lambda's both build their layers from, and its row in the worker's handlers
-   (`apps/worker/layer.ts`), which typecheck asks for. A bucket's
+   entry. Once an api flow sends it, typecheck asks for it in each root that gives the api its
+   queues: `ApiQueues` (`apps/api/layer.ts`), the Lambda's `ApiQueuesFromBindings`
+   (`runtime/functions/api.function.ts`) and its module's test doubles (the chat's `chatQueues`);
+   it asks too for its row in the worker's handlers (`apps/worker/layer.ts`). A bucket's
    entry alone reaches no code: a module that stores files adds its client
    ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
    Code that names a missing entry fails typecheck.
@@ -254,8 +255,9 @@ gone.
 
 `EventQueue` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first encodes
 an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
-decodes each body by it. A module declares an `<Event>Queue` per event, and the api's root gives
-each of the api's (`apiEventQueues` in `apps/api/layer.ts`) one of its two layers. A process and
+decodes each body by it. A module declares an `<Event>Queue` per event, and each of the api's
+roots gives each queue the api sends one of its two layers; one it leaves out fails typecheck, as
+`EventQueue` types each queue's class by its key. A process and
 the e2e give `layer` (`ApiQueues`), the send over the `SQSService` in context to the URL
 `<NAME>_QUEUE_URL` holds (`QueueUrl.buildKey`), which the stack hands an app run as a process of
 its own, and the e2e sets to a queue of the test's own per name (`layerQueueUrlsTest`). The api's

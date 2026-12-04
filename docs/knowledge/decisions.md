@@ -1388,9 +1388,9 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   environment its socket, and a live one kept the database from pausing (the owner, 2026-12-04);
   what the guide saves is the connection of the Cost below.
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements, an event's queue excepted: the queues of events with
-  the same fields are one type to tsc, so a root that leaves one out still passes `tsc -b`, and
-  both roots map the one list `apiEventQueues` instead. The database's client is built three
+  a type error in the init's requirements, an event's queue too, as `EventQueue` types each
+  queue's class by its key, so the queues of events with the same fields stay apart, and each
+  root names each queue it gives. The database's client is built three
   ways: a pool for a process's life, one per invocation in a Lambda, a test's leaves on floci for
   the e2e.
   Every invocation pays a connection: a pool opened, its first statement and its close took 28
@@ -1405,7 +1405,8 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   settings read it, and a mismatch fails the Lambda's init on a deploy alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
-  requirements in `tsc -b`.
+  requirements in `tsc -b`; `EventQueue`'s case that two queues whose services have the same
+  shape stay apart at compile time.
 - **If reversed:** the data layer builds its clients from `/config`, and every test of it needs
   the configuration of a real store.
 - **Revisit when:** a store's client needs data-layer knowledge to be built.
@@ -1585,7 +1586,8 @@ redelivery then runs: [aws.md › Queues](aws.md#queues).
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its events' queue files, so the ask service's guard admits those files of infrastructure, whose
   `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
-  (`apiEventQueues` in `apps/api/layer.ts`); a send inside its transaction would send
+  (`ApiQueues` in `apps/api/layer.ts`, a call per queue in the api's Lambda); a send inside its
+  transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/layering.md` and review hold
   it. A queue's name changes only as a new queue, as SQS renames none: each stack's next deploy
   replaces it, and what the old one held is lost. A handler's failure runs every handler of its

@@ -1,9 +1,14 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Http from 'alchemy/Http'
-import { Array as Arr, Deferred, Duration, Effect, Layer } from 'effect'
+import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
-import { ApiApp, apiEventQueues } from '@app-template/api'
+import { ApiApp } from '@app-template/api'
+import {
+  ChatInitializedQueue,
+  MessageRetriedQueue,
+  UserMessageCreatedQueue,
+} from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { PgClientPerInvocation } from '#runtime/resources/database.resource'
@@ -21,7 +26,11 @@ const apiFunctionProps = {
 } as const
 
 /** Each of the api's event queues over its `SendMessage` binding. */
-const ApiQueuesFromBindings = Layer.mergeAll(...Arr.map(apiEventQueues, layerEventQueueFromBinding))
+const ApiQueuesFromBindings = Layer.mergeAll(
+  layerEventQueueFromBinding(UserMessageCreatedQueue),
+  layerEventQueueFromBinding(MessageRetriedQueue),
+  layerEventQueueFromBinding(ChatInitializedQueue),
+)
 
 /**
  * The api's routes over their leaves: a database pool per invocation, each event's queue over its

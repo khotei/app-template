@@ -1,5 +1,5 @@
 import { BunCrypto } from '@effect/platform-bun'
-import { Array as Arr, Effect, Layer } from 'effect'
+import { Effect, Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 import { HttpApiBuilder } from 'effect/http-api'
 
@@ -55,19 +55,11 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ApiServices),
 )
 
-/**
- * The queues of the events the api's flows send, which its root gives it: a process's over SQS
- * (`ApiQueues`), a Lambda's each over its binding.
- */
-export const apiEventQueues = [
-  UserMessageCreatedQueue,
-  MessageRetriedQueue,
-  ChatInitializedQueue,
-] as const
-
 /** Each of the api's event queues over SQS, to the URL its setting holds. */
 export const ApiQueues = Layer.mergeAll(
-  ...Arr.map(apiEventQueues, (eventQueue) => eventQueue.layer),
+  UserMessageCreatedQueue.layer,
+  MessageRetriedQueue.layer,
+  ChatInitializedQueue.layer,
 )
 
 /**

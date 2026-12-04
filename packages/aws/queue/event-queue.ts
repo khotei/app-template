@@ -30,14 +30,18 @@ type SendBody = (MessageBody: string) => Effect.Effect<unknown, unknown>
  * `QueueUrl.buildConfig` reads, and its `layerOver` the send through the function given, which
  * takes the encoded event: a root that reaches the queue another way passes its own.
  *
+ * The class's type keeps `key` as its literal: the queues of events with the same fields have
+ * services of one shape, so the key alone tells them apart, and a root that leaves one out fails
+ * typecheck.
+ *
  * The event's fields go into the logs, so an event carries ids, never a user's text.
  */
 export const EventQueue =
   <Self>() =>
-  <const Name extends string, A extends object, I>(
-    key: string,
+  <const Key extends string, const Name extends string, A extends object, I>(
+    key: Key,
     queue: QueueDefinition<Schema.Codec<A, I>> & { readonly name: Name },
-  ): Context.ServiceClass<Self, string, EventQueueShape<A>> & {
+  ): Context.ServiceClass<Self, Key, EventQueueShape<A>> & {
     readonly queue: typeof queue
     readonly layer: Layer.Layer<Self, Config.ConfigError, SQSService>
     readonly layerOver: (sendBody: SendBody) => Layer.Layer<Self>
