@@ -420,7 +420,7 @@ _Avoid_: Edge, terminal service
 **Fake**:
 The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
 the whole promise of what it stands for, built by `<verb><Thing>()`, which returns
-`{ <handle>, layer }` (`storeFiles`); one that also keeps the calls it takes is `record<Thing>()`
+`{ <handle>, layer }`; one that also keeps the calls it takes is `record<Thing>()`
 (`recordChatAssistant`). A service's plain double is the `layerTest` static of its class
 (`Transaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
