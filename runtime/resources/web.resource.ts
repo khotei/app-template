@@ -7,7 +7,7 @@ import { Effect, Option, Struct } from 'effect'
 
 import { AlchemyStage, appDomain, portBase } from '@app-template/kernel/config'
 
-/** The web's folder, where effect/ui's `vite build` reads its config. */
+/** The web's folder, where Vite reads its config, as the dev server and as effect/ui's build. */
 const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
 /**
