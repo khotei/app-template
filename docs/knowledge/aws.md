@@ -203,8 +203,8 @@ alone, as the stack loads no app; a rename on one side fails typecheck until the
 `ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/resources/queue-with-dead-letter.ts`),
 a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
 `ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
-and the queue with a redrive policy to it, under flat logical ids. Its statics keep `LogicalId`
-and `delivery`, its visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute
+and the queue with a redrive policy to it, under flat logical ids. Its static keeps `delivery`, its
+visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute
 below that visibility (`runtime/stack/worker.prod.ts`). A queue whose name changed is a new logical id, as SQS renames
 none: the next `make dev` creates the new queue and its dead-letter queue and deletes the old two
 with the messages they held.

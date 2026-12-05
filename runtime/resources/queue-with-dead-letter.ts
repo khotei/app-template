@@ -18,9 +18,8 @@ export interface QueueDelivery {
  * `class <Name>Queue extends QueueWithDeadLetter(id, delivery) {}` (`EffectClass`):
  * `yield* <Name>Queue` declares the dead-letter queue (`ResourceName.buildDeadLetter`) and the
  * queue, which hands a message to it once delivered `maxReceiveCount` times unacknowledged, and
- * returns the queue. Its statics keep
- * the logical id, which names the queue in a process's settings, and the delivery, which the
- * queue's consumer sets its timeout under.
+ * returns the queue. Its static keeps the delivery, which the queue's consumer sets its timeout
+ * under.
  */
 export const QueueWithDeadLetter = <const Id extends string>(id: Id, delivery: QueueDelivery) => {
   const queue = Effect.gen(function* () {
@@ -34,5 +33,5 @@ export const QueueWithDeadLetter = <const Id extends string>(id: Id, delivery: Q
     })
   })
 
-  return EffectClass(`QueueWithDeadLetter<${id}>`, queue, { LogicalId: id, delivery })
+  return EffectClass(`QueueWithDeadLetter<${id}>`, queue, { delivery })
 }
