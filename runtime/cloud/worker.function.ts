@@ -7,7 +7,7 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
 import { ChatQueue } from '#runtime/cloud/chat.queue'
-import { AnthropicApiKey, AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
+import { AnthropicApiKey } from '#runtime/resources/anthropic.resource'
 import { Database } from '#runtime/resources/database.resource'
 import { WorkerSettings } from '#runtime/settings/worker.settings'
 
@@ -40,7 +40,7 @@ const WorkerLive = Layer.mergeAll(
   WorkerApp.pipe(
     Layer.provide([
       Database.layerPgClient,
-      WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKeyFromSecret])),
+      WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKey.layerConfig])),
     ]),
   ),
   MinimumLogLevelFromConfig,
