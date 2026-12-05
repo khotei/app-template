@@ -293,8 +293,9 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
-  ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode is logged and
-  reported failed, unrun, so its third delivery leaves it in the dead-letter queue.
+  ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode, or whose
+  tag has no handler (`queue message has no handler`), is logged and reported failed, unrun, so
+  its third delivery leaves it in the dead-letter queue, while the batch's other records run.
 - **Delivery is at-least-once:** the reply fails a Run it finds started, as the worker that
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies

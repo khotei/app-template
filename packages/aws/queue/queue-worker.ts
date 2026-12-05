@@ -79,25 +79,33 @@ export class QueueWorker<Name extends string, R> {
     handlers: ExactHandlers<A, H>,
   ): QueueWorker<Name, HandlersServices<H>>
   // One `R` infers only the first handler's services; the signature above takes their union.
-  static make<Name extends string, Tag extends string, A extends { readonly _tag: Tag }, I, R>(
+  static make<Name extends string, A extends TaggedMessage, I, R>(
     message: QueueMessageClass<Name, A, I>,
-    handlers: Record<Tag, Record<string, (message: A) => Effect.Effect<unknown, unknown, R>>>,
+    // By any tag: a schema whose tag is a wider type decodes one the handlers lack.
+    handlers: Record<string, Record<string, (message: A) => Effect.Effect<unknown, unknown, R>>>,
   ): QueueWorker<Name, R> {
     const decode = Schema.decodeEffect(QueueMessage.buildCodec(message.queue))
     const handlersByTag = Record.map(handlers, (byId) => Record.toEntries(byId))
 
     // A defect becomes a failure, so the message's other handlers run to their end.
     const runHandlers = (body: A) =>
-      Effect.validate(
-        handlersByTag[body._tag],
-        ([id, handle]) =>
-          handle(body).pipe(
-            Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
-            Effect.sandbox,
-            Effect.annotateLogs({ handler: id }),
+      Record.get(handlersByTag, body._tag).pipe(
+        Effect.fromOption,
+        Effect.tapError(() => Effect.logError('queue message has no handler')),
+        Effect.flatMap((handlersById) =>
+          Effect.validate(
+            handlersById,
+            ([id, handle]) =>
+              handle(body).pipe(
+                Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
+                Effect.sandbox,
+                Effect.annotateLogs({ handler: id }),
+              ),
+            { concurrency: 'unbounded', discard: true },
           ),
-        { concurrency: 'unbounded', discard: true },
-      ).pipe(Effect.annotateLogs({ event: body._tag }))
+        ),
+        Effect.annotateLogs({ event: body._tag }),
+      )
 
     const run = (record: SqsRecord) =>
       decode(record.body).pipe(

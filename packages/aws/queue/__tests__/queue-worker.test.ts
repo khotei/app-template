@@ -146,6 +146,38 @@ describe('QueueWorker.make', () => {
     }),
   )
 
+  it.effect(
+    "reports a decoded message whose tag has no handler, logged, and runs the batch's others",
+    () => {
+      const { logs, layer: logger } = recordLogs('queue', 'queueMessageId', 'event')
+      return Effect.gen(function* () {
+        const seen = yield* Ref.make<ReadonlyArray<string>>([])
+        // A schema whose tag is any string decodes a tag the handlers lack.
+        const loose = {
+          queue: {
+            name: 'pinged',
+            schema: Schema.Struct({ _tag: Schema.String, ping: Schema.String }),
+          },
+        }
+
+        const response = yield* QueueWorker.make(loose, {
+          Pinged: { record: ({ ping }) => Ref.update(seen, Arr.append(ping)) },
+        }).consume({
+          Records: [
+            buildRecord('a', buildPinged('p1')),
+            buildRecord('b', JSON.stringify({ _tag: 'Ponged', ping: 'p2' })),
+          ],
+        })
+
+        assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
+        assert.deepStrictEqual(yield* Ref.get(seen), ['p1'])
+        assert.deepStrictEqual(logs, [
+          ['Error', 'queue message has no handler', 'pinged', 'b', 'Ponged'],
+        ])
+      }).pipe(Effect.provide(logger))
+    },
+  )
+
   it('refuses a worker with no handler at compile time', () => {
     // @ts-expect-error a tag with no handler would acknowledge its every message unrun
     QueueWorker.make(Pinged, { Pinged: {} })
