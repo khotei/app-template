@@ -8,9 +8,9 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   `make typecheck` refuses the clock, `crypto.randomUUID()`, `fetch` and `process.env` anywhere
   in the ring. A pure operation reads no clock: a time or an id it decides by is an argument,
   and a record's new id and times are the defaults of its model's insert and update variants
-  (`.claude/rules/models.md`). An adapter in `infrastructure/` does the
-  I/O, over the clients the process provides (`HttpClient`) and the settings of
-  `@app-template/kernel/config`, never `Bun.env`.
+  (`.claude/rules/drizzle/models.md`). An adapter in `infrastructure/` does the
+  I/O, over the clients the process provides (`HttpClient`) and the values its layer takes as
+  arguments, never `Config` nor `Bun.env`.
 - **A module's `domain/` is pure:** it imports `effect`, another module's contract and
   `@app-template/packages/schema` (the id schema), and no other workspace, Bun API or Node
   built-in. It never imports the kernel: a value its table declares too (a limit, an enum's
@@ -18,15 +18,15 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   in `services/`, never beside a model.
   Decision: [A module's layers](../docs/knowledge/decisions.md#a-modules-layers).
 - **An infrastructure service a test stands in for, a leaf (a port's adapter, a client-backed
-  service), has one fake** in its module's test support, for every workspace's unit tests; a
-  service built over a leaf runs real over the leaf's fake:
+  service), has one double** for every workspace's unit tests
+  ([its form](../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static)); a
+  service built over a leaf runs real over the leaf's double:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
 - **A module's `infrastructure/` holds what connects to the environment**
   ([decision](../docs/knowledge/decisions.md#a-modules-layers)). An adapter of a port, or a
   service its module calls there, keeps its client and prompts inside, so callers never see them.
-- A `<model>.queue.ts` in `infrastructure/` holds the module's queue definitions and its
-  `<Model>Queue`, which holds each job's `send<Job>` and each event's `send<Event>`; no adapter
-  wraps the worker.
+- A `<module>-event.queue.ts` in `infrastructure/` holds the module's events and their
+  `<Module>EventQueue`, the send, which names the queue; no adapter wraps the worker.
 - **`http-api/` is the API contract,** which the api implements, a folder per resource as the api
   has, the request's own included (`naming.md`), never a folder named as a module's layer: a
   `domain/` or `services/` there would fall under the modules' Biome overrides. A group takes the

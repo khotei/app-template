@@ -3,7 +3,7 @@
 This is a **reference**, not a template GitHub offers on PR creation (only
 `PULL_REQUEST_TEMPLATE.md` is). It shows a fully filled PR for an invented ticket,
 `order-export`, and the exact commit it squash-merges into. Use it to see the shape
-end-to-end. Source of truth for the format stays `.claude/rules/commits.md`.
+end-to-end. Source of truth for the format stays `.claude/rules/workflow/commits.md`.
 
 ---
 
@@ -28,7 +28,7 @@ end-to-end. Source of truth for the format stays `.claude/rules/commits.md`.
   [x] Ticket docs and docs/knowledge/ updated
 
   How to test:
-    make up && make dev
+    make dev
     export the orders from the orders page; open the downloaded CSV
 
   Screenshots / notes:

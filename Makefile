@@ -2,31 +2,22 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup stack up down reset worktree dev dev-api dev-worker dev-web debug-api \
-  debug-worker debug-web check doc-lint sh-lint link-check review-rules lint \
-  fmt typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
-  migrate migration migration-check api-snapshot api-client-check
+.PHONY: help setup reset worktree worktree-remove dev deploy check doc-lint sh-lint link-check review-rules lint fmt \
+  typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
+  migration migration-check api-snapshot api-client-check
 
-# The local Pulumi project: each tree's file backend under its .data/, named per command, so no
-# login is stored; the home (the provider plugins) is the main tree's .pulumi/, shared by every
-# worktree and kept by `make reset`. The passphrase is empty: the stack's one secret is the local
-# database's password, a constant in deployment/local/settings.ts.
-MAIN_TREE := $(shell dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")
-PULUMI = PULUMI_HOME=$(MAIN_TREE)/.pulumi PULUMI_BACKEND_URL=file://$(CURDIR)/.data/pulumi \
-  PULUMI_CONFIG_PASSPHRASE= pulumi -C deployment/local
-PROJECT := $(shell sed -n 's/^name: //p' deployment/local/Pulumi.yaml)
-CONTAINER_URNS = urn:pulumi:local::$(PROJECT)::docker:index/container:Container::*
-
-# A switch of the AWS provider's own test harness that skips its fixed waits; VCR_PATH only has to
-# be non-empty, nothing is recorded or replayed. Local stack only: docs/knowledge/aws.md.
-FAST_PROVIDER = VCR_MODE=REPLAY_ONLY VCR_PATH=unused
-
-# Why the recipes export .env: docs/knowledge/tooling.md › Environment.
-EXPORT_ENV = set -a && . ./.env && set +a
-# Every container and volume of the tree's stand holds the kernel's name prefix of its stage,
-# the database's container and volume, which MiniStack names, included.
-STAND = name=app-template-$$STAGE-
 DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
+
+# The tree's stage, `<app name>_<tree name>`, which make setup (the main tree's, `main`) and
+# make worktree write into .env; every stack of the tree deploys to it, each under its own name.
+# The scripts read it from .env themselves and fail without it; a STAGE on make's command line is
+# passed as -s and wins. One from the environment is not: a shell that loaded another tree's .env
+# would reset, or run, that tree's stage.
+APP_NAME = app-template
+# The main tree's first port under make dev; make worktree gives each worktree one a step of 10
+# past it that no other tree's .env holds (scripts/worktree/worktree-setup.ts).
+MAIN_PORT_BASE = 3000
+STAGE_ARG = $(if $(filter command line,$(origin STAGE)),$(if $(STAGE),-s $(STAGE)))
 
 help: ## List all targets
 	@echo 'App Template: make <target>'
@@ -35,41 +26,35 @@ help: ## List all targets
 
 # Claude Code fetches a plugin from an outside source only when user settings enable it, so setup
 # installs mattpocock-skills, whose skills /lab calls; a machine without claude skips it.
-setup: ## Install dependencies and the Claude Code plugins, create .env from .env.example if missing
+setup: ## Install dependencies and the Claude Code plugins, create .env from .env.example if missing, with the main tree's stage and port base
 	bun install
 	@if command -v claude >/dev/null; then \
 		claude plugin install mattpocock-skills@claude-plugins-official --scope project; fi
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
+	@[ "$$(git rev-parse --git-dir)" != "$$(git rev-parse --git-common-dir)" ] || \
+		grep -q '^STAGE=' .env || \
+		{ echo 'STAGE="$(APP_NAME)_main"' >> .env && echo 'wrote STAGE="$(APP_NAME)_main" into .env'; }
+	@[ "$$(git rev-parse --git-dir)" != "$$(git rev-parse --git-common-dir)" ] || \
+		grep -q '^PORT_BASE=' .env || \
+		{ echo 'PORT_BASE=$(MAIN_PORT_BASE)' >> .env && echo 'wrote PORT_BASE=$(MAIN_PORT_BASE) into .env'; }
 
-stack: ## Create the tree's Pulumi file backend and select or create the local stack
-	@mkdir -p .data/pulumi
-	@$(PULUMI) stack select --create local
+# floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
+reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks, then its preview stage; prod and pr-<n> refused
+	$(SCRIPTS) reset $(STAGE_ARG)
 
-# Refreshes the containers alone: docs/knowledge/aws.md. A wildcard target, unlike a full URN,
-# passes on a stack that holds none yet.
-up: stack ## Start MiniStack and the telemetry backend, create the database, bucket and queues, migrate
-	$(PULUMI) refresh --yes --skip-preview --target '$(CONTAINER_URNS)'
-	$(EXPORT_ENV) && $(FAST_PROVIDER) $(PULUMI) up --yes --skip-preview
-	$(PULUMI) stack output --shell > .env.pulumi
-	$(MAKE) migrate
-	@$(EXPORT_ENV) && echo "Grafana: http://localhost:$$GRAFANA_PORT (admin/admin)"
+# Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
+# comes first, as a fresh worktree has no node_modules to run the scripts with; without NAME the
+# command asks for it on a terminal, else it fails.
+worktree: ## Name a worktree, install it, write its .env: NAME=<name> [KEEP=1, the branch stays]
+	bun install
+	@$(SCRIPTS) create-worktree --app $(APP_NAME) $(if $(NAME),--name "$(NAME)") $(if $(KEEP),--keep)
 
-down: ## Stop MiniStack, which stops the database's container, and the telemetry backend; every resource keeps its data
-	$(EXPORT_ENV) && docker ps -q --filter "$(STAND)ministack" --filter "$(STAND)telemetry" | xargs -r docker stop
-
-# A killed MiniStack leaves the database's container running; why no destroy runs:
-# docs/knowledge/aws.md.
-reset: ## Remove MiniStack, the database's container and volume, the telemetry backend, the tree's MCP containers, .data/
-	$(EXPORT_ENV) && { docker ps -aq --filter "$(STAND)"; docker ps -aq --filter "label=app-template.mcp-tree=$(CURDIR)"; } | \
-		xargs -r docker rm -fv && docker volume ls -q --filter "$(STAND)" | xargs -r docker volume rm
-	rm -rf .data .env.pulumi
-
-# Run inside the new worktree; the TCP ports it moves: docs/knowledge/tooling.md › Worktrees.
-worktree: ## Name a worktree, install it, write its .env: N=<n> NAME=<name> [KEEP=1, the branch stays]
-	@sh .claude/skills/lab/worktree.sh "$$N" "$$NAME" "$$KEEP"
-
-migrate: ## Apply the pending migrations to the database in .env.pulumi
-	bun --env-file=.env --env-file=.env.pulumi kernel/postgres/postgres-migrate.ts
+# Without DIR it offers a pick of the worktrees, and without YES=1 (YES=0 counts as none) it asks
+# before it destroys the stage: both on a terminal only, else it fails. YES counts only on make's
+# command line, as STAGE does: one exported in the shell would destroy a stage unasked.
+worktree-remove: ## Destroy a worktree's stage, remove it and its symlink, keep its branch: DIR=<path> [YES=1]
+	@$(SCRIPTS) remove-worktree $(if $(DIR),--dir "$(DIR)") \
+		$(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
 
 # drizzle-kit is a root devDependency: the isolated linker links a workspace's binary only in that
 # workspace. The config's paths resolve against the working directory, the root.
@@ -99,26 +84,17 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 
-dev: migrate ## Run api, worker and web together in dev mode
-	bun --filter './apps/*' dev
+# The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
+SCRIPTS = bun scripts/main.ts
 
-dev-api: migrate ## Run the api
-	bun --filter @app-template/api dev
+dev: ## Deploy the tree's stage, or STAGE=<name>, into floci, run the apps as processes, watch; prod and pr-<n> refused
+	$(SCRIPTS) dev $(STAGE_ARG)
 
-dev-worker: migrate ## Run the worker
-	bun --filter @app-template/worker dev
-
-dev-web: ## Run the web dev server
-	bun --filter @app-template/web dev
-
-debug-api: ## Run the api with the inspector
-	bun --filter @app-template/api debug
-
-debug-worker: ## Run the worker with the inspector
-	bun --filter @app-template/worker debug
-
-debug-web: ## Run the web dev server with the inspector
-	bun --filter @app-template/web debug
+# Without YES=1 (YES=0 counts as none) Alchemy asks a terminal to approve the plan, and fails
+# without one. YES counts only on make's command line, as STAGE does: one exported in the shell
+# would approve a deploy unasked.
+deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [YES=1, the plan approved]
+	$(SCRIPTS) deploy $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 
@@ -147,7 +123,7 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD): no 
 
 # A plugin that errors on a file is skipped there with a notice, `  i <plugin> errored: <reason>`,
 # and Biome still exits 0: that line stops the lint with 2. The pattern is anchored, as the output
-# also quotes source lines. CI runs `make -k check BIOME=ci`.
+# also quotes source lines. CI runs `make lint BIOME=ci`.
 BIOME = check
 
 lint: ## Lint and format-check with Biome and its plugins, failing on a plugin that errored
@@ -172,8 +148,10 @@ test: test-unit test-e2e ## Run the unit and the e2e tests
 test-unit: ## Run the unit tests under __tests__/ (no Docker)
 	bun --bun vitest run --project unit
 
-test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on their own containers (Docker running)
-	bun --bun vitest run --project e2e
+# The run's setup deploys the e2e stack to the tree's stage, where it stays up between runs. One
+# run per tree at a time.
+test-e2e: ## Run the e2e tests under __e2e__/ and apps/e2e/ on the tree's stage in floci (Docker running)
+	$(SCRIPTS) test-e2e $(STAGE_ARG)
 
 outdated: ## List outdated dependencies in every workspace
 	bun outdated --recursive

@@ -62,45 +62,89 @@ graph LR
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
 | 34 | [`spend-limits`](#34-spend-limits) | `feat` | 33 | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
+| 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | in progress: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md) |
+| 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
 
 The ticket `2026-10-16-1607_effect-setup` is **superseded at S12**; later tickets built what it
 left.
 
 ### 7. `web-app`
 
-- **Goal.** The chat UI a user uses: TanStack Start on React 19, `@effect/atom-react` for
-  state over the typed client, Chakra UI v3 for components, streaming replies, inline
-  placeholders, a chat list, all server-rendered and hydrated.
-- **Scope.** `apps/web` rebuilt on TanStack Start (Vite 8, Nitro `bun` preset in dev); TanStack
-  Router, Query and DB where they fit (intent recorded; see the open question); `effect/reactivity`
-  atoms with `AtomHttpApi` over the web's generated client and `HydrationBoundary` for SSR; Chakra
-  UI v3 theme in `packages/ui`; a nested `biome.json` (`"root": false, "extends": "//"`) with the
-  `react` domain; the user cookie flowing through the Start server; the web `Dockerfile` or
-  Nitro output for 9.
-- **Out of scope.** Authentication; mobile; i18n.
-- **Open questions for its feature phase.** TanStack Query and TanStack DB overlap with
-  `AtomHttpApi` and atoms: which owns server state, which owns client state, or whether atoms alone
-  suffice and Query/DB stay out; whether web client code may now import `effect` (today it is
-  banned by Biome and must change for atoms); SSR of streams.
-- **Re-read against `chat-core` (2026-10-20).** "Streaming replies" means, today, polling the
-  assistant message until its status is terminal, since the api streams nothing and the worker
-  writes snapshots; an SSE tail is `llm-providers`' (6) open question, so this ticket depends on
-  3 alone for the reply, and on 6 only for assistant attachments and placeholders.
-- **Re-read against `llm-providers` (2026-10-29).** The reply now arrives whole: no snapshots, so
-  the client polls until the message is terminal and shows its text at once. The
-  SSE tail is this ticket's to decide, if it still earns its place. Assistant attachments and
-  placeholders moved to `assistant-files` (18).
-  The web's cookie is the user cookie the api's `IdentityMiddleware` reads to provide the request's
+- **Goal.** The chat UI a user uses, on `effect/ui` as the web's page already is: a chat list,
+  a chat's messages, an ask, a retry and a delete, a reply shown once it settles, each page
+  rendered by the web's server and hydrated in the browser. Check: each route in a browser under
+  `make dev`, and its server HTML in a unit test.
+- **Scope.** `apps/web` grown from its one page, with no framework beside `effect/ui`:
+  - routes for the chat list and a chat (`Route`, `BrowserRouter` in the browser,
+    `HtmlServerHttp.layerHttp` on the server, which answers an unknown URL 404);
+  - the api's reads as `Query` services over the web's generated client, a reply's message
+    polled by `refetchInterval` until it is terminal; an ask, a retry and a delete as
+    `Command`s that invalidate or write the queries they change;
+  - the ask's form on `Validation`, a reply's text through `Markdown`, which renders no raw HTML;
+  - components from `effect/ui/kit`, which ships them unstyled, with the app's styles in
+    `packages/ui`;
+  - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
+- **Fallback.** TanStack Start on React 19, `@effect/atom-react` over the generated client and
+  Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of the
+  Goal, and on the owner's word: every module of `effect/ui` is `@stability unstable`.
+- **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
+  ([`aws-deployment`](#9-aws-deployment), 9).
+- **Open questions for its feature phase.**
+  - What the server renders: a component provided with `{ server: false }` renders its loading
+    state there and asks the api from the browser, as the health panel does; rendering a user's
+    chats on the server needs their cookie sent on from the web's Lambda to the api, and a
+    render `budget`.
+  - Settled: the user cookie reaches the api as a first-party cookie, as the page calls the api
+    under `/api` on its own origin ([aws.md › The local stand-in](./aws.md#the-local-stand-in)).
+  - Where state lives: `Query` for the api's data, a component's Model for its own, `UiAtom`
+    for what components share; whether any `effect/reactivity` atom is needed at all.
+  - The styles: the kit draws no style and Chakra UI is React's; plain CSS from `packages/ui` or
+    a CSS library with no runtime.
+  - A long chat: `VirtualList` from the kit, the api's pagination
+    ([Later › From `pure-models`](#from-pure-models)), or both.
+  - How an `unstable` release is taken: what a bump of `effect` runs before it lands, beyond
+    `make check`.
+- **Inherits from `chat-core` and `llm-providers` (2026-10-29).** The api streams nothing and a
+  reply arrives whole, so the client polls the assistant message until its status is terminal
+  and shows its text at once; an SSE tail is this ticket's to decide, if it earns its place.
+  Assistant attachments and placeholders belong to `assistant-files` (18). The web's cookie is
+  the user cookie the api's `IdentityMiddleware` reads to provide the request's
   `IdentityClaims` under `Identity`.
-- **What the browser's bundle holds** is this ticket's to check, on the new bundler: `make check`
-  reads no bundle, and only the `apps/web/**` override and the web's manifest hold the browser's
-  imports (the owner's word, 2026-11-25:
-  [Later › From `pure-models`](#from-pure-models)).
-- **Facts (2026-10-17).** `@tanstack/react-start@1.169.3` (router 1.170, Vite ≥ 8, React 19 for
-  the Bun preset, `aws_lambda` preset with streaming); `@chakra-ui/react@3.37.0`; Effect v4 atoms
-  are `effect/reactivity/*` in core plus `@effect/atom-react@4.0.5` (React ≥ 19 only) with
-  `ReactHydration.HydrationBoundary`; `@effect-atom/*` is the v3 line; no official TanStack bridge
-  exists; nothing is called "Effect UI".
+- **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
+  and only the `apps/web/**` override and the web's manifest hold the browser's imports (the
+  owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
+- **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
+  fallback. The web already renders on it, since `alchemy-move` (36): its Lambda renders the
+  page (`apps/web/app/web-page.ts`) with `HtmlServerHttp.layerHttp`
+  (`apps/web/server/web-pages.ts`), the browser hydrates it with `HtmlHydrate`
+  (`apps/web/app/main.ts`) and asks the api itself.
+- **Facts (2026-12-02), `effect/ui` in `effect` 4.2.0**, read in its source; only the health
+  panel was run.
+  - Every module is `@stability unstable`, new in 4.2.0. It renders its own virtual DOM on a
+    host, `effect/ui/html` for the browser, with no React.
+  - A component is Schemas with a pure `init`, `update` and `view`; its side effects are
+    `Command`s and its streams `Subscription`s; a feature is a component swapped by a Layer.
+  - `Query`: a keyed cache with `staleTime`, `refetchInterval` (a function of the result, which
+    can stop the polling), `StreamService` (an entry that follows a Stream), `InfiniteService`
+    and `persist`; the server's state leaves out an entry whose Schema holds a
+    `Schema.Redacted`. A `Command` declares the queries it `invalidates`, its `optimistic`
+    patches and its `writes`.
+  - `HtmlServer.renderToHtml` renders until nothing is in flight or its `budget` is spent and
+    runs no Command; a Layer provided with `{ server: false }` is never built on the server.
+    `HtmlServerHttp.layerHttp` serves a routed app through `HttpRouter`; `HtmlServerVite` is a
+    Vite plugin for development and prerendering.
+  - `Route`, `Router`, `RouterStack` and `BrowserRouter`; `Validation` for forms; `Markdown`
+    with `MarkdownParser`, which has no dependency, runs in a browser and takes no raw HTML;
+    `UiAtom` shares `effect/reactivity` atoms with components.
+  - `effect/ui/kit`: unstyled components, such as `Dialog`, `Menu`, `Toast`, `Tooltip` and
+    `VirtualList`.
+  - `effect/ui/testing` (`Story`, `Scene`, `TestQuery`) and `effect/ui/html/testing` (`Ssr`,
+    `BrowserCase`).
+- **Facts of the fallback (2026-10-17).** `@tanstack/react-start@1.169.3` (router 1.170,
+  Vite ≥ 8, React 19 for the Bun preset, `aws_lambda` preset with streaming);
+  `@chakra-ui/react@3.37.0`; Effect v4 atoms are `effect/reactivity/*` in core plus
+  `@effect/atom-react@4.0.5` (React ≥ 19 only) with `ReactHydration.HydrationBoundary`;
+  `@effect-atom/*` is the v3 line; no official TanStack bridge exists.
 - **To weigh.** [Ideas to weigh › Smaller fits](#smaller-fits): `Sse`, and why not `eventlog`.
 
 ### 9. `aws-deployment`
@@ -142,7 +186,7 @@ left.
   remain the recommended worker pattern.
 - **Inherits from `aws-local` (2026-10-22).** Check on AWS what MiniStack cannot show: the
   `unbound` tag sent with `CreateMultipartUpload` and the lifecycle deletion it drives. Share one
-  AWS client builder between `kernel/aws/aws.client.ts` and the tests' clients, and
+  AWS client builder between the kernel's AWS clients and the tests' clients, and
   brand `Stage`.
 - **Inherits from `postgres-drizzle` (2026-10-23).** The bucket with its lifecycle rule, the
   queues with their dead-letter queues and the RDS instance are already Pulumi resources, created
@@ -170,14 +214,14 @@ left.
   Search, the keys and the log group must exist first; nothing was sent to a real account), and
   getting an invocation's telemetry out before Lambda freezes (Effect's exporter batches on an
   interval and the server span closes after the response; the reliable patterns are a flush
-  before the response in the worker's `POST /events`, which `OtlpExporter.Flusher` gives in three
+  before the response to the worker's invoke, which `OtlpExporter.Flusher` gives in three
   lines, a flush after it held by an `INVOKE`-registered process, or the Collector extension
   copied into the image, since no ADOT layer exists for `provided.al2023`; the shutdown window is
   2 s with LWA, below the exporter's 3 s default).
 - **Inherits from the design audit (2026-11-18).** A job's reader is released before its writer
   stops sending a field: a body with a field its schema no longer has decodes with the field
   dropped, while a reader of the old build refuses a body without it (`Missing key`), the case
-  [aws.md › Queues](aws.md#queues) logs and acknowledges unrun. The reply and title jobs lost `chatId`
+  [aws.md › Queues](aws.md#queues) logs and reports failed, unrun. The reply and title jobs lost `chatId`
   this way; the title's later took `chatId` in place of `messageId`, on a new queue (2026-11-21).
 - **Inherits from the security audit (2026-11-27).** What only the AWS stack can close, each read
   from AWS's documentation on that date and none run, as no stack exists and MiniStack 1.5.31
@@ -188,8 +232,6 @@ left.
     client to send the SHA-256 of a POST's body in `x-amz-content-sha256`, which a REST API as the
     origin does not. The api accepts requests through the edge alone, so the viewer's address it
     reads (`CloudFront-Viewer-Address`) is the edge's word.
-  - **The web without the hand-written proxy.** Static files from S3 and `/api/*` as a cache
-    behaviour replace `apps/web/main.ts`'s proxy outside development.
   - **The worker with no public listener.** A Lambda on its SQS mappings, no function URL of
     `AuthType NONE`; `scalingConfig.maximumConcurrency` on each mapping and an explicit pool size,
     as a reply holds a connection for its model's call
@@ -199,8 +241,8 @@ left.
     emulator alone: an AWS stage takes a private instance in a VPC, encrypted at creation (it
     cannot be added later), with deletion protection and a password RDS manages.
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
-    `SecurityHeadersPolicy`, and `NODE_ENV` set on every deployed process, as the cookie is
-    `Secure` under `production` alone (`apps/api/identity/identity.handler.ts`).
+    `SecurityHeadersPolicy`; the api's Lambda sets the identity's cookie `Secure`
+    (`layerApiApp({ secureCookie: true })` in `runtime/stack/api.prod.ts`).
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
@@ -210,8 +252,8 @@ left.
 - **To weigh.** [Ideas to weigh › Queue on SQS or in Postgres](#queue-on-sqs-or-in-postgres)
   decides whether the worker is a Lambda on SQS or a long-running poller;
   [Telemetry readable by an agent and on AWS](#telemetry-readable-by-an-agent-and-on-aws) the
-  CloudWatch and X-Ray path; [Alchemy in place of Pulumi](#alchemy-in-place-of-pulumi) whether
-  `deployment/` stays on Pulumi, weighed by its probe before the AWS stack is written.
+  CloudWatch and X-Ray path; [Alchemy in place of Pulumi](#alchemy-in-place-of-pulumi) the
+  move of `deployment/` to Alchemy, which the lab `alchemy-move` (36) builds first.
 
 ### 12. `template-handoff`
 
@@ -341,14 +383,10 @@ left.
   each with a test that fails before its fix: none waits for the AWS stack, and
   [sdd.md](./sdd.md) defers no security hole.
 - **Scope.**
-  - **The web's proxy targets the api alone.** `proxyToApi` (`apps/web/main.ts`) builds its target
-    from the request's path against the api's origin, so a path can name another host: the
-    request, its cookie included, goes there and the answer comes back on the web's origin. The
-    target is built from the fixed origin, its path and query set after.
   - **A title is asked for an untitled chat alone.** `TitleChatService.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
-  - **A batch runs bounded.** `QueueConsumer` runs a batch's records with
+  - **A batch runs bounded.** `QueueWorker` runs a batch's records with
     `concurrency: 'unbounded'`; a number takes its place.
   - **A request's body is bounded.** `BunHttpServer.layer` takes only a port in
     `apps/api/layer.ts` and `apps/worker/layer.ts`, so a body is buffered up to Bun's own cap
@@ -358,8 +396,9 @@ left.
     cookie with a new user and its cookie, and a cross-site form post carries none
     (`SameSite=Lax`), so a page elsewhere can replace a visitor's user, whose chats are then out
     of reach for good; the endpoint requires what a form cannot send.
-  - **A process states its environment.** `NODE_ENV` defaults to `development`
-    (`kernel/config/config.ts`), under which the cookie is not `Secure`.
+  - **A root states how it serves the api.** The cookie is `Secure` where the root passes
+    `secureCookie: true`: the api's Lambda (`runtime/stack/api.prod.ts`); the process under
+    `make dev` and the tests pass `false`.
   - **The local stand listens on loopback.** The containers of `deployment/local/` and the three
     dev servers bind every interface, with no authentication on MiniStack, Postgres (`app`/`app`)
     or Grafana.
@@ -439,18 +478,18 @@ left.
      alone; none is needed for 2 to hold.
   The smallest that answers the owner's aim (no one person spends the 150 USD) is 1 and 2 with
   3: the provider's limit behind, the record and the sums in front, the day as the unit of loss.
-- **Open questions for its Shape.** The period: the owner's figures read as a month's, and
-  against a month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily
-  share of the month for the service (about 5 USD) is to weigh, and for a user a calendar period
-  or a rolling one, which is one `sum` over the record's last hours and renews no two users at
-  once; what an ask holds before its call, its prompt and `max_tokens` at the output's price
-  being the upper bound, and what frees a hold whose worker died; what a user reads when a
-  budget is spent; totals read by a `sum` over an index or kept in a counter row, the second
-  being what `.claude/rules/repositories.md` leans to and one row every ask contends for; how an
+- **Open questions for its Shape.** The period: the owner's figures read as a month's, and against a
+  month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily share of the
+  month for the service (about 5 USD) is to weigh, and for a user a calendar period or a rolling
+  one, which is one `sum` over the record's last hours and renews no two users at once; what an ask
+  holds before its call, its prompt and `max_tokens` at the output's price being the upper bound,
+  and what frees a hold whose worker died; what a user reads when a budget is spent; totals read by
+  a `sum` over an index or kept in a counter row, the second being what
+  `.claude/rules/drizzle/entities.md` leans to and one row every ask contends for; how an
   unfinished answer's usage reaches the record, `LlmCall.ask` discarding it with the answer; the
-  limit's floor, as a limit small against one message summarises on every turn (seen at a limit
-  of 100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the
-  service's totals are public at all, no project read for the facts below showing them.
+  limit's floor, as a limit small against one message summarises on every turn (seen at a limit of
+  100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the service's
+  totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
     (`application/chat/services/ask-chat.service.ts`); a user's chats are unbounded, one active
@@ -463,9 +502,10 @@ left.
   - **Only a done Run holds a usage** (`RunMove.complete`, `runs_usage_check`); a failed or
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
-    (`application/chat/infrastructure/chat-assistant.llm.ts`); `LLM_CHAT_CONTEXT_TOKENS_LIMIT` is
-    1 000 000 in `.env.example`. Run locally: 19 992 characters of English counted 4 294 prompt
-    tokens, 20 000 CJK characters 41 901.
+    (`application/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
+    1 000 000 by default (`application/chat/services/chat-context-tokens-limit.ts`). Run
+    locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
+    41 901.
   - **The cache.** Run locally: a turn 17 s after the last read 41 897 tokens from the cache, a
     turn 5 min 41 s after read none and wrote them all again; the summary's model sets no cache.
   - **Estimates, not run**, from the provider's pricing and rate-limit pages as an agent read
@@ -580,6 +620,71 @@ left.
     default sender is held to 50 emails a day; a pre sign-up trigger can refuse a sign-up.
 - **Status.** Planned.
 
+### 37. `dev-as-deploy`
+
+- **Goal.** `make dev` and `make deploy` keep the minimal shape below, written the way Alchemy's
+  docs write it, and no line of ours works around a gap in Alchemy, floci or Effect once a
+  release fixes it. Check: no row of the table below remains whose upstream fix a release
+  carries.
+- **The shape, decided by the owner (2026-12-04).** It replaces that day's earlier goal, a
+  tree's stage run as a deploy on two hosts behind the deploy's Router.
+  - **dev:** three units on this machine over a stage's resources in floci, linked by localhost
+    URLs on ports from the tree's `PORT_BASE`: the api and the worker each a `Command.Dev`
+    process, the web `AWS.Website.EffectUI`'s dev server (Vite), which passes the page's `/api`
+    on to the api. No Router, domain or https; one stage per tree
+    ([aws.md › The local stand-in](./aws.md#the-local-stand-in)).
+  - **deploy:** `prod` and `pr-<n>` on AWS: the same `AWS.Website.EffectUI` attached to an
+    `AWS.Website.Router`, which sends `/api/*` to the api's Lambda, and the worker's Lambda; an
+    optional `DOMAIN`.
+  - **One origin in both,** so the api answers no CORS and the identity cookie stays first-party:
+    the Router's route on a deploy, Vite's proxy in dev. The two are the design, not workarounds;
+    both read the route, as the web's client does, from one value, `apiRoute`
+    (`packages/ui/ui-api-route.ts`).
+- **Scope.** Each workaround below removed at the release that fixes its cause, with what
+  restates it: [aws.md › The local stand-in](./aws.md#the-local-stand-in) and
+  `runtime/CLAUDE.md`.
+- **Out of scope.**
+  - **The deploy's Router, a domain, https and Vite's HMR socket through the Router in dev; the
+    web and the api on two hosts under CORS; the deployed web run locally:** dropped with the
+    earlier goal. They waited on F2, F7, F8, F9, A7, A11, N2 and on gaps nobody filed (two hosts
+    on one Router, a tree's host name, a browser's trust of floci's CA, the cookie across two
+    hosts), and a probe of the Router on floci in front of dev was blocked by F7, F8 and F9 (the
+    lab's Later). Their code as it would have been:
+    [`target-code.md`](../tickets/2026-11-29-1013_alchemy-move/research/upstream/target-code.md),
+    superseded.
+  - The api's Function URL left public and the edge's rules
+    ([`aws-deployment`](#9-aws-deployment), 9: "An edge in front of the api"); a move off AWS.
+- **Waits on upstream.** Each issue's state and what to do at its release:
+  [the lab's upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md),
+  their one author, its Watch list for what we filed or follow and its Summary for the rest; the
+  ids below are that file's.
+- **Workarounds** (lines checked 2026-12-04). The first four are a deploy's alone, as is the
+  worker's `HttpClient`:
+
+  | Workaround | Code | Waits on | When it lands |
+  |---|---|---|---|
+  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/stack/web.prod.ts:62-72` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
+  | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/stack/api.prod.ts:42-60`, `:69` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
+  | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
+  | The api a `Function`, not a `WebFunction` | `runtime/stack/api.prod.ts:73-81` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
+  | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.prod.stack.ts:27-28` | none filed | the cast goes |
+  | No code: the web's dev server, once it exits, starts again only with `make dev` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
+  | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:26-33`, `:50-56` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
+  | floci's CA handed to each `Command.Dev` | `runtime/app.dev.stack.ts:26-36` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
+  | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
+  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/stack/worker.prod.ts:27-33` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
+  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts:56-67`; `scripts/worktree/worktree-state.ts:7`, `:17-21` | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
+  | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts:7-17` | M5, Effect, none filed | the plugin goes |
+  | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |
+
+- **Ours, no upstream.** `AlchemyStage.buildPreview` and `make reset`'s destroy of a tree's
+  `<stage>-preview` (`kernel/config/config-stage.ts:20-23`, `scripts/stage/stage-command.ts:37-42`)
+  outlived `make preview`, kept so a preview stage left in floci can go (the lab's L8.146); they
+  go, with their tests and the docs that name the preview stage, once no tree holds one.
+- **Facts (2026-12-04).** `npm view alchemy dist-tags` gives `latest` `2.0.0-beta.88`; Alchemy
+  pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
+- **Status.** Planned: waits on upstream.
+
 ## Later
 
 What a ticket's `Later` leaves unresolved at its PR: edge cases, error paths, hardening, open
@@ -605,34 +710,31 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-27) A store unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`failUnanswered` in `application/chat/services/reply-chat.service.ts`), and the worker
-  acknowledges a record whose handler died (`QueueConsumer.consume`, `packages/aws/queue/queue.consumer.ts`).
+  (`failUnanswered` in `application/chat/services/reply-chat.service.ts`), and after three
+  deliveries the record whose handler died goes to the dead-letter queue, which nothing reads.
   Left on the owner's word. Ways out to weigh: a retry of the failure's write inside the process,
   the owner's; a sweep of active Runs ([database.md › Stuck Runs](database.md#stuck-runs)).
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
-  `askChat`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
+  `AskChatUseCase`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
   precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
   which titles the chat if the first title is not written yet. Left: the window is a whole reply
   wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
 - (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskChatService.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a store error on that write.
-  `askChat` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
+  `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
   the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
-  `askChat`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
+  `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
   before the ask's send, or on the ask's death too.
-- (2026-11-27) A dead-letter queue now fills only from a record whose process died three times
-  under it (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh dropping the
-  queues against a consumer of them.
-- (2026-11-27) `QueueConsumer.consume` (`packages/aws/queue/queue.consumer.ts`): no test that an
-  interrupt of the worker ends the handling with no response, which a probe showed; the `process <queue>`
-  span ends successful when a handler died, its own span alone failing; a handler that interrupts
-  itself is acknowledged.
+- (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
+  (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
+- (2026-11-27) `QueueWorker.make` (`packages/aws/queue/queue-worker.ts`): no test that an
+  interrupt of the worker ends the handling with no response, which a probe showed; a handler that
+  interrupts itself has its record reported failed, as a probe showed, with no test either.
 - (2026-11-27) The worker's handler test (`apps/worker/__tests__/chat/chat.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
-- (2026-11-27) `.claude/rules/layering.md` › Handlers gives a handler's span as
-  `'<Group>Handler.<endpoint|job>'`, which does not name a listener; `aws.md` › Queues does not
-  point to the store-outage cost that Jobs as queue messages states.
+- (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Jobs as queue
+  messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `TitleChatService.title` reads the message and asks
   `assistant.proposeTitle` (`application/chat/services/title-chat.service.ts:34`) before the
@@ -644,8 +746,8 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-09) A reply that never settles leaves its chat `queued` for good, so every next ask
   fails `ChatBusyError`: a job whose body no longer decodes is failed unrun, so the reply's use
-  case never runs; a job's handler dies, and the worker acknowledges the job; every delivery of
-  a job kills its process, 3 receives, and nothing reads the dead-letter queue; or the queue
+  case never runs; every delivery of a job fails its handler or kills its process, 3 receives,
+  and nothing reads the dead-letter queue; or the queue
   drops its messages (a purge, a replaced queue, SQS's retention, 4 days by default and unset in
   the inventory). Ways out to weigh: the handler gets the undecodable body
   to fail its own work, a consumer of the dead-letter queues, or a sweep of active Runs
@@ -734,9 +836,9 @@ moves it into its own `Later` and deletes it here.
   audit, not verified).
 - (2026-11-19) The imports plugin drops six loader forms no file uses (found by the audit, not
   verified).
-- (2026-11-19) The kernel's language-model client uses the library's `layerConfig`, as
-  `PgClientFromConfig` does (`kernel/llm/llm.client.ts` maps the config and unwraps a layer);
-  the AWS clients' packages export none. One rule bullet says who closes what (found by the
+- (2026-11-19) The kernel's language-model client uses the library's `layerConfig`
+  (`kernel/llm/llm.client.ts` maps the config and unwraps a layer); the AWS clients' packages
+  export none. One rule bullet says who closes what (found by the
   audit, not verified).
 - (2026-11-19) `/lab` is model-invocable again; `CLAUDE.md`, `sdd.md` and the README stop restating
   it (found by the audit, not verified).
@@ -752,7 +854,7 @@ moves it into its own `Later` and deletes it here.
   (found by the audit, not verified).
 - (2026-11-19) `"sideEffects": false` weighed against its decision's 27 KB clause (found by the last
   audit, not verified).
-- (2026-11-19) Tables of effects drop the type scaffolding `effect-style.md` forces (found by the
+- (2026-11-19) Tables of effects drop the type scaffolding `effect/style.md` forces (found by the
   audit, not verified).
 - (2026-11-19) Toolkit housekeeping: Makefile defaults (found by the audit, not verified).
 - (2026-11-19) Drop the `RETURNING` read-back of a known id where nothing reads it: an update
@@ -828,13 +930,13 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
   admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [models.md](../../.claude/rules/models.md) has a service code its rows through `RowCodec` alone.
-  A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left on the
-  owner's word: no guard before the harm is seen. The package cannot leave that override's
-  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the
-  package only the name `RowCodec`, with an `importNamePattern` as the override admits only
-  `Transaction` of `@app-template/packages/db`, and name `RowCodec` in the message, once a
-  service has slipped; or leave it to the rule.
+  [row-codec.md](../../.claude/rules/drizzle/row-codec.md) has a service code its rows through `RowCodec`
+  alone. A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left
+  on the owner's word: no guard before the harm is seen. The package cannot leave that override's
+  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the package
+  only the name `RowCodec`, with an `importNamePattern` as the override admits only `Transaction` of
+  `@app-template/packages/db`, and name `RowCodec` in the message, once a service has slipped; or
+  leave it to the rule.
 - (2026-11-25) `kernel/aws/__e2e__/queue.sender.e2e.ts` keeps its `sampleQueue` as a separate
   definition object, the form the job classes left for a `queue` static. It is a package test
   with no job class, so it was left. Way out: a job class of its own in the test, if the two
@@ -887,7 +989,7 @@ moves it into its own `Later` and deletes it here.
   chat's message for a context that can grow no more.
 - (2026-11-26) A reply and its summary that together outlast the worker's 600 s
   (`kernel/aws/resources/resources.ts`) are killed, no reply stored, and the redelivery fails
-  the Run; the reply's transaction holds a pooled connection for both calls. Reachable only with
+  the Run. Reachable only with
   a limit near the model's window. Way out: the summary in a job of its own, with the cut applied
   before the chat's next reply.
 - (2026-11-26) With Anthropic's `fallbacks` on, a response holds two `response-metadata` parts
@@ -904,6 +1006,24 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-26) A summary's headings are English in a chat of any language, and the assistant's
   form of address is whatever the summary settled on, as the reply's system prompt names none.
   Seen in a run on the provider's API. Way out: a form of address in the reply's system prompt.
+
+### From `rules-traits`
+
+- A failed Run stores `ChatNotFoundError: ` without the chat's id
+  (`application/chat/services/reply-chat.service.ts`, `failUnanswered`), so an operator cannot tell
+  which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
+  text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
+  as `RunStartedError` has.
+- `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/` and
+  `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
+  Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
+- `reply`'s doc (`application/chat/services/reply-chat.service.ts`) promises an interrupt in the
+  stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc, or
+  build the text from the cause's reasons.
+- Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
+  `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
+  `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`). Left: no
+  write of many rows yet. Way out: move to `postgres/effect` when one comes.
 
 ## Ideas to weigh
 
@@ -950,9 +1070,9 @@ For `aws-deployment` (9), and the decision
 [Jobs as queue messages](decisions.md#jobs-as-queue-messages).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
-  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`QueueConsumer.consume`,
+  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`QueueWorker.make`,
   `QueueSender` over SQS), the jobs' sends beside the queues' definitions, and the SQS
-  queues, their dead letters and the worker's event source mapping in `deployment/`.
+  queues, their dead letters and the worker's event source mapping in `runtime/`.
 - **What Postgres would bring.**
   - The job commits with its message: `offer` writes through the current `SqlClient`, so inside
     the send's transaction (assumed from the code, to prove by one e2e), and a process that dies
@@ -1016,7 +1136,7 @@ No ticket yet; `chat-core` decided that today's user later merges into an accoun
 - **Today.** `identity`'s `IdentityService` issues 32 random bytes as a base64url secret in an
   `HttpOnly` cookie, stores only its SHA-256, and resolves the user by that hash on every request
   through `IdentityMiddleware`. A session is revoked by deleting its row. No JWT exists.
-- **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.1.5`,
+- **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.2.0`,
   `@stability unstable`, on Web Crypto through the new `effect/crypto`, no third-party
   dependency. `Jwt.sign` and `Jwt.verify` decode claims with a `Schema`; `Jwt.verifyWithKeySet`
   resolves keys through `Jwks`; `Jwks.layerRemote({ url })` fetches and caches a provider's key
@@ -1052,37 +1172,34 @@ For `observability` (8) and `aws-deployment` (9).
 
 ### Alchemy in place of Pulumi
 
-For `aws-deployment` (9). [Alchemy](https://alchemy.run/) describes infrastructure as Effect
-programs in an `alchemy.run.ts`, run by `bun alchemy deploy | plan | destroy | drift`. Read on
-2026-11-22 from its site and README; nothing was run.
+For `aws-deployment` (9). Decided on 2026-11-29: `deployment/` moves to Alchemy
+(`alchemy@2.0.0-beta.88`, vendored in `repos/alchemy`), and
+MiniStack, Pulumi and testcontainers leave; the lab is [`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
+(36), its settled shape and the research it rests on in its `brief.md` and `research/`. An earlier
+attempt on Node Lambdas, PR #95 (`alchemy-stack`), was closed unmerged; its probe's numbers are in
+its `lab.md`.
 
-- **Brings:**
-  - **One language for the program:** the stack is an `Effect.gen` that reads `Config` and
-    layers as the apps do, with no Pulumi CLI to install and no `runtime: bun` limits.
-  - **IAM from the code:** a binding such as `AWS.S3.GetObject(bucket)` creates the policy, the
-    environment variable and the typed call. `deployment/` has no IAM yet: the worker's role is
-    a constant ARN in `deployment/local/index.ts`.
-  - **Lambda packaging:** `AWS.Lambda.Function` bundles its handler; this repo bundles nothing
-    for Lambda.
-  - **The rest it covers:** `Docker.Container` (ports, volumes, healthcheck) for MiniStack and
-    the telemetry container; typed `AWS.S3`, `AWS.SQS`, `AWS.RDS` and `AWS.Lambda` resources; a
-    state per stage in `.alchemy/`, or in DynamoDB or Postgres.
-- **Costs:**
-  - **A beta:** `alchemy@2.0.0-beta.87` (`npm view alchemy`, 2026-11-22), and its README says
-    "alchemy v2 is in beta. Expect breaking changes". It asks for `effect ^4.1.4`.
-  - **MiniStack is not documented:** its local mode runs its own emulator, a fork of floci in an
-    `alchemy-floci` container, and no page names an endpoint override for the AWS provider's own
-    calls. This repo relies on MiniStack starting a real Postgres for the RDS instance and on
-    `MINISTACK_LAMBDA_PROXY_URL` forwarding SQS batches to the worker on the host.
-  - **A rewrite of `deployment/`,** about 330 lines, and of the `make` targets around it.
-  - **Nothing for the tests:** they provision a stage per test through the SDK; Alchemy's
-    `Test.make` deploys once per suite.
-- **Check first:** a probe in a worktree: one bucket and one queue declared in Alchemy and
-  deployed to MiniStack through `AWS_ENDPOINT_URL`. If it deploys, compare its time with
-  `make up` (8 s) and move `deployment/` whole. If it does not, Pulumi stays for both: Alchemy
-  for AWS beside Pulumi for MiniStack would declare each resource twice.
-- **Not read:** state locking outside the Postgres store, whether secrets are encrypted in
-  `.alchemy/`, and the `drift`, `--adopt` and v1-migration pages.
+- **The shape:** three modes from one stack: local dev (the apps as host processes under
+  `bun --watch` on resources Alchemy declares in floci), local prod (the whole stack in floci) and
+  prod on AWS; the api and the worker as `AWS.ECS.Service` on Bun; resources reach the apps as
+  layers built from Alchemy's bindings in `deployment/`; telemetry to CloudWatch through an OTel
+  collector, no Grafana.
+- **What it waits on upstream** (each a `Later` item of the lab, to recheck on each release with
+  `npm view alchemy dist-tags`; `2.0.0-beta.88` is the latest on 2026-12-03):
+  - Bun on Lambda: a zip Lambda is Node only (`aws/src/Lambda/Function.ts:530`), an image Lambda
+    gets no typed bindings; no issue asks for it yet.
+  - One floci per worktree: port 4566 and the container `alchemy-floci` are fixed
+    (`aws/src/Local/FlociServices.ts:60`); no issue yet. A Docker restart drops every stage's
+    emulated state (issue 2724, open).
+  - A process Alchemy does not deploy reading its bindings (issue 3288, open): the lab's mode-1
+    dev host stands in for it.
+  - X-Ray in the floci Alchemy pins: absent at `2.4.0-alchemy.3` (beta.87's), a 500 at
+    `2.4.0-alchemy.6` (beta.88's, `PutTraceSegments` rechecked on 2026-12-03); the lab runs
+    Alchemy's default image without local traces.
+- **Costs that stay:** a beta (21 breaking commits between beta.87 and `main` on 2026-11-29, the
+  ECS default runtime moving to Node 26 among them); ECS forgoes Lambda's scale to zero, about
+  35 USD a month for two small tasks and an ALB before NAT
+  ([Queue on SQS or in Postgres](#queue-on-sqs-or-in-postgres)).
 
 ### Effect SQL and `Model.Class` in place of Drizzle
 

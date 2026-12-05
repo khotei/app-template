@@ -51,7 +51,7 @@ pattern two() {
 }
 
 predicate nested($call) {
-  register_diagnostic(span=$call, message="a combinator's subject is never another call: pipe the subject through it, x.pipe(f), pipe(x, f) or flow(…) without x (effect-style.md › Composition)")
+  register_diagnostic(span=$call, message="a combinator's subject is never another call: pipe the subject through it, x.pipe(f) or pipe(x, f) (effect/composing.md)")
 }
 
 pattern module_call() {
@@ -64,12 +64,12 @@ or {
   `$callee($subject, $_, $...)` as $call where {
     $callee <: r"Effect\.(?:flatMap|map|andThen|tap)",
     $subject <: r"[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*",
-    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never by an Effect combinator over it (effect-style.md › Composition)")
+    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never by an Effect combinator over it (effect/composing.md)")
   },
   `$subject.pipe($step, $...)` as $call where {
     $subject <: r"[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*",
     $step <: r"(?s)Effect\.(?:flatMap|map|andThen|tap)\(.*",
-    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never by an Effect combinator piped on it (effect-style.md › Composition)")
+    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never by an Effect combinator piped on it (effect/composing.md)")
   },
   // Effect's modules export a `use` that reads no service (`HttpRouter.use`, `Pool.use`,
   // `Scope.use`), which stays.
@@ -80,7 +80,7 @@ or {
     $accessor <: r"use(?:Sync)?",
     $service <: r"[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*",
     not $service <: r"(?:HttpRouter|Pool|Scope)",
-    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never through its use or useSync (effect-style.md › Composition)")
+    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never through its use or useSync (effect/composing.md)")
   },
   // An optional call names use and useSync, as a metavariable after `?.` fails to compile.
   or {
@@ -89,17 +89,17 @@ or {
   } as $call where {
     $service <: r"[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*",
     not $service <: r"(?:HttpRouter|Pool|Scope)",
-    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never through its use or useSync (effect-style.md › Composition)")
+    register_diagnostic(span=$call, message="a service is read with yield* in a generator, never through its use or useSync (effect/composing.md)")
   },
   or {
     `$value === undefined`,
     `$value !== undefined`
   } as $check where {
-    register_diagnostic(span=$check, message="a check against undefined is spelled by effect's UndefinedOr or Option (effect.md)")
+    register_diagnostic(span=$check, message="a check against undefined is spelled by effect's UndefinedOr or Option (effect/core.md)")
   },
   `$values.sort($compare)` as $call where {
     $compare <: JsArrowFunctionExpression(),
-    register_diagnostic(span=$call, message="a sort by a comparator lambda is spelled by effect's Order (effect.md)")
+    register_diagnostic(span=$call, message="a sort by a comparator lambda is spelled by effect's Order (effect/core.md)")
   },
   `$callee($subject, $...)` as $call where {
     $callee <: unary(),

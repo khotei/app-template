@@ -1,2 +1,18 @@
-/** The worker process, clients and all but its assistant, for the e2e journey that runs it beside the api. */
-export { WorkerProcess } from '#worker/layer'
+import { Effect, Layer } from 'effect'
+
+import { QueueReceiver } from '@app-template/packages/aws/queue'
+
+import { chatEventWorker, WorkerApp } from '#worker/layer'
+
+/**
+ * The chat's events' `QueueWorker` fed by a receive loop on its queue at `queueUrl`, as the event
+ * source feeds its Lambda, over `WorkerApp`, leaving its leaves to the e2e stand: the database's
+ * client, the assistant and the SQS client.
+ */
+export const layerWorkerTest = (queueUrl: string) =>
+  Layer.effectDiscard(
+    QueueReceiver.poll(queueUrl, (event) => chatEventWorker.consume(event)).pipe(
+      Effect.orDie,
+      Effect.forkScoped,
+    ),
+  ).pipe(Layer.provide(WorkerApp))

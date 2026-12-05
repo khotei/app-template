@@ -14,6 +14,7 @@ import { RowCodec } from '@app-template/packages/schema'
 
 import {
   IdentityClaims,
+  IdentityError,
   IdentityUnknownError,
   randomBytesPerSecret,
   type UserSecret,
@@ -30,9 +31,7 @@ export class IdentityService extends Context.Service<
     readonly recognise: (
       secret: UserSecret,
     ) => Effect.Effect<{ readonly claims: IdentityClaims; readonly secret: UserSecret }>
-    readonly authenticate: (
-      secret: UserSecret,
-    ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
+    readonly authenticate: (secret: UserSecret) => Effect.Effect<IdentityClaims, IdentityError>
   }
 >()('@app-template/application/identity/services/IdentityService', {
   make: Effect.gen(function* () {
@@ -47,10 +46,12 @@ export class IdentityService extends Context.Service<
     })
 
     const authenticate = Effect.fn('IdentityService.authenticate')(
-      hashSecret,
+      (secret: UserSecret) => hashSecret(secret),
       Effect.flatMap((credentials) => users.selectOne(Where.encode({ credentials }))),
-      Effect.flatMap(RowCodec.decodeOne(User)),
-      Effect.flatMap(Effect.fromOption(() => new IdentityUnknownError())),
+      Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
+      Effect.flatMap((found) =>
+        Effect.fromOption(found, () => new IdentityError({ reason: new IdentityUnknownError() })),
+      ),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
     )
 
@@ -78,11 +79,14 @@ export class IdentityService extends Context.Service<
         const claims = yield* authenticate(secret)
         return { claims, secret }
       },
-      Effect.catchTag('IdentityUnknownError', () => register()),
+      Effect.catchReasons('IdentityError', { IdentityUnknownError: () => register() }),
     )
 
     return { recognise, authenticate }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([UserRepository.layer, Transaction.layer]),
+  )
 }

@@ -22,5 +22,11 @@ export class DbQuery {
   static readonly orDie = <A, E, R>(
     self: Effect.Effect<A, E | EffectDrizzleQueryError, R>,
   ): Effect.Effect<A, never, R> =>
-    self.pipe(Effect.catchIf(isQueryError, DbQuery.unwrapError), Effect.orDie)
+    self.pipe(
+      Effect.catchIf(
+        (error) => isQueryError(error),
+        (error) => DbQuery.unwrapError(error),
+      ),
+      Effect.orDie,
+    )
 }

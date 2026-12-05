@@ -3,17 +3,15 @@ import {
   Array as Arr,
   Context,
   Effect,
-  flow,
-  identity,
   Layer,
   Option,
+  pipe,
   Schema,
   SchemaTransformation,
   String as Str,
 } from 'effect'
 import type { Prompt } from 'effect/ai'
 
-import { llmModels } from '@app-template/kernel/config'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
@@ -77,7 +75,10 @@ export class AssistantReply extends Schema.Class<AssistantReply>('AssistantReply
   text: Schema.String.pipe(
     Schema.decodeTo(
       Message.fields.text,
-      SchemaTransformation.transform({ decode: Str.replaceAll('\u0000', ''), encode: identity }),
+      SchemaTransformation.transform({
+        decode: (text) => Str.replaceAll(text, '\u0000', ''),
+        encode: (text) => text,
+      }),
     ),
   ),
   usage: RunUsage,
@@ -87,6 +88,14 @@ export class AssistantReply extends Schema.Class<AssistantReply>('AssistantReply
 const TitleObject = Schema.Struct({
   title: Schema.String.pipe(Schema.decodeTo(ChatTitle, SchemaTransformation.trim())),
 })
+
+/** The language models the assistant asks, by their names in Anthropic's API. */
+interface ChatAssistantModels {
+  /** Answers a reply and a summary. */
+  readonly replyModel: string
+  /** Proposes a title. */
+  readonly titleModel: string
+}
 
 export class ChatAssistant extends Context.Service<
   ChatAssistant,
@@ -104,11 +113,9 @@ export class ChatAssistant extends Context.Service<
     readonly proposeTitle: (text: string) => Effect.Effect<ChatTitle, LlmError>
   }
 >()('@app-template/application/chat/infrastructure/ChatAssistant', {
-  make: Effect.gen(function* () {
-    const names = yield* llmModels
-
+  make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
     const replyModel = yield* AnthropicLanguageModel.make({
-      model: names.replyModel,
+      model: models.replyModel,
       config: {
         system: ChatAssistantPrompt.reply,
         max_tokens: 16_000,
@@ -117,11 +124,11 @@ export class ChatAssistant extends Context.Service<
     })
     // The reply's model, as what a cut leaves out fits the window its context fitted.
     const summaryModel = yield* AnthropicLanguageModel.make({
-      model: names.replyModel,
+      model: models.replyModel,
       config: { system: ChatAssistantPrompt.summary, max_tokens: 8_000 },
     })
     const titleModel = yield* AnthropicLanguageModel.make({
-      model: names.titleModel,
+      model: models.titleModel,
       config: {
         system: ChatAssistantPrompt.title,
         max_tokens: 1_000,
@@ -133,7 +140,9 @@ export class ChatAssistant extends Context.Service<
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
     const reply = Effect.fn('ChatAssistant.reply')(
       (messages: ReadonlyArray<ContextMessage>) =>
-        replyModel.generateText({ prompt: Arr.map(messages, ChatAssistantPrompt.buildMessage) }),
+        replyModel.generateText({
+          prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
+        }),
       LlmCall.ask,
       // The usage as the provider counted it; a count or the name it left out fails the decode.
       Effect.map(({ text, usage, content }) => ({
@@ -149,7 +158,7 @@ export class ChatAssistant extends Context.Service<
           cacheWriteTokens: usage.inputTokens.cacheWrite,
         },
       })),
-      Effect.flatMap(Schema.decodeUnknownEffect(AssistantReply)),
+      Effect.flatMap((answer) => Schema.decodeUnknownEffect(AssistantReply)(answer)),
       Effect.catchTag('SchemaError', ({ message }) =>
         Effect.fail(new LlmError({ cause: message })),
       ),
@@ -161,7 +170,7 @@ export class ChatAssistant extends Context.Service<
       LlmCall.ask,
       Effect.map(({ text }) => text),
       Effect.filterOrFail(
-        flow(Str.trim, Str.isNonEmpty),
+        (summary) => pipe(summary, Str.trim, Str.isNonEmpty),
         () => new LlmError({ cause: 'a blank summary' }),
       ),
     )
@@ -175,5 +184,5 @@ export class ChatAssistant extends Context.Service<
     return { reply, summarise, proposeTitle }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layer = (models: ChatAssistantModels) => Layer.effect(this, this.make(models))
 }

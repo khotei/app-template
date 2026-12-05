@@ -1,48 +1,35 @@
-import { Config, Layer, References } from 'effect'
+import { Config } from 'effect'
 
-export const apiPort = Config.Port('API_PORT')
-
-export const workerPort = Config.Port('WORKER_PORT')
-
-export const databaseUrl = Config.Redacted('DATABASE_URL')
-
-/** `endpoint` is set for MiniStack and absent on AWS; credentials stay with the SDK's own chain. */
+/**
+ * The region and floci's endpoint an e2e test's clients use, and `stage`, which prefixes the names
+ * `ResourceName.build` gives the test's resources; it is not the tree's Alchemy stage, `STAGE`,
+ * which Alchemy names its resources after.
+ */
 export const awsConfig = Config.all({
   region: Config.String('AWS_REGION'),
   endpoint: Config.option(Config.URL('AWS_ENDPOINT_URL')),
-  stage: Config.String('STAGE'),
-})
-export type AwsConfig = Config.Success<typeof awsConfig>
-
-/** The local stand only: the host's TCP port MiniStack gives its first RDS instance. */
-export const rdsBasePort = Config.Port('RDS_BASE_PORT')
-
-/** The local stand only: where the telemetry backend takes OTLP and serves Grafana. */
-export const telemetryConfig = Config.all({
-  otlpEndpoint: Config.URL('OTEL_EXPORTER_OTLP_ENDPOINT'),
-  grafanaPort: Config.Port('GRAFANA_PORT'),
-})
-
-export const nodeEnv = Config.Literals(['development', 'test', 'production'], 'NODE_ENV').pipe(
-  Config.withDefault('development'),
-)
-
-export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info'))
-
-export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
-
-/** The models that answer replies and titles. */
-export const llmModels = Config.all({
-  replyModel: Config.String('LLM_REPLY_MODEL'),
-  titleModel: Config.String('LLM_TITLE_MODEL'),
+  stage: Config.String('RESOURCE_STAGE'),
 })
 
 /**
- * The tokens a chat's context may hold: at most the reply model's context window, lower to cut a
- * chat's context sooner.
+ * The tree's Alchemy stage, `<app name>_<tree name>`, which the scripts read from the tree's `.env`
+ * and hand the e2e run; absent on a deploy, where the CLI names the stage.
  */
-export const chatContextConfig = Config.all({
-  chatContextTokensLimit: Config.Int('LLM_CHAT_CONTEXT_TOKENS_LIMIT'),
-})
+export const treeStage = Config.option(Config.String('STAGE'))
 
-export const MinimumLogLevelFromConfig = Layer.effect(References.MinimumLogLevel, logLevel)
+/**
+ * The first of the ports a tree's processes listen on under `make dev`, from the tree's `.env`:
+ * `make setup` writes the main tree's, `make worktree` one no other tree holds.
+ */
+export const portBase = Config.Port('PORT_BASE')
+
+/**
+ * The domain a deploy serves the app on, `AlchemyStage.buildHostName` naming each stage's host in
+ * it; absent, a deploy serves it on its CloudFront domain alone.
+ */
+export const appDomain = Config.option(Config.String('DOMAIN'))
+
+/** The level a process under `make dev` logs from, `Info` unless its environment names one. */
+export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info'))
+
+export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')

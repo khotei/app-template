@@ -21,9 +21,9 @@ pattern specifier($source) {
   }
 }
 
-// The last ring folder on the absolute $filename (apps/<app>, application, deployment, kernel,
+// The last ring folder on the absolute $filename (apps/<app>, application, runtime, kernel,
 // packages) names the ring whose workspaces the ring rules below check.
-pattern ring($ring) { r".*/(apps/[a-z0-9-]+|application|deployment|kernel|packages)/.*"($ring) }
+pattern ring($ring) { r".*/(apps/[a-z0-9-]+|application|runtime|kernel|packages)/.*"($ring) }
 
 // $filename is absolute: the last application/, kernel/ or packages/ folder on the path names the
 // part; a #<part>/…, #kernel/<part>/… or #testing/<part>/… specifier names the part it reaches.
@@ -55,16 +55,29 @@ or {
       "kernel",
       "packages"
     },
-    register_diagnostic(span=$source, message="an app imports no other app and no deployment, whatever its manifest declares: only @app-template/{application,kernel,packages}/… (decisions.md › Independent apps)")
+    register_diagnostic(span=$source, message="an app imports no other app and no runtime, whatever its manifest declares: only @app-template/{application,kernel,packages}/… (decisions.md › Independent apps)")
   },
   specifier($source) where {
     $filename <: ring($ring),
-    $ring <: "deployment",
+    $ring <: "runtime",
     $source <: r"['\"`]@app-template/([a-z0-9-]+)/?([a-z0-9-]*).*['\"`]"($workspace, $kernelPart),
     or {
       not $workspace <: or {
+        "api",
+        "application",
         "kernel",
-        "packages"
+        "packages",
+        "worker"
+      },
+      and {
+        $workspace <: "application",
+        or {
+          not $source <: r"['\"`]@app-template/application/[a-z0-9-]+['\"`]",
+          $kernelPart <: or {
+            "http-api",
+            "use-cases"
+          }
+        }
       },
       and {
         $workspace <: "kernel",
@@ -73,9 +86,16 @@ or {
           "config",
           "data"
         }
+      },
+      and {
+        $workspace <: or {
+          "api",
+          "worker"
+        },
+        $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]"
       }
     },
-    register_diagnostic(span=$source, message="deployment imports no workspace but packages/* and of the kernel /config, /aws and /data, whatever its manifest declares (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config, /aws and /data, a module's entry, @app-template/application/<module>, and the entries of the api and the worker, @app-template/api and @app-template/worker, never a subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",

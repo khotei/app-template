@@ -15,6 +15,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
+import { ChatError } from '#chat/domain/chat-error'
 import { Run } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import {
@@ -30,21 +31,36 @@ const chatServiceOver = ({
   chats = {},
 }: {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
-}) => ChatService.layer.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
+}) => ChatService.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
 
 /** A `selectOne` that returns `found` as its row. */
-const selectsOne = (found: Chat) => () =>
-  SchemaCodec.encode(Chat)(found).pipe(Effect.map(Option.some))
+const selectsOne = (found: Chat) => () => SchemaCodec.encode(Chat)(found).pipe(Effect.asSome)
 
 const trip = ChatTitle.make('Trip')
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
+const cut = { compacted: 'A summary.', headMessageId: firstMessage.id }
+
+/** A chat's two writes, a user's rename and a reply's cut, and the row each hands the repository. */
+const updateFields: ReadonlyArray<{
+  readonly name: string
+  readonly fields: Partial<Pick<Chat, 'title' | 'context'>>
+  readonly row: Partial<Pick<ChatEntitySet, 'title' | 'context'>>
+}> = [
+  { name: 'title', fields: { title: Option.some(trip) }, row: { title: 'Trip' } },
+  {
+    name: 'context',
+    fields: { context: Option.some(cut) },
+    row: { context: { compacted: 'A summary.', headMessageId: firstMessage.id } },
+  },
+]
+
 type ChatCall = (
   service: ChatService['Service'],
   userId: UserId,
   chatId: ChatId,
-) => Effect.Effect<unknown, ChatNotFoundError>
+) => Effect.Effect<unknown, ChatError>
 
 const chatCalls: ReadonlyArray<{ readonly name: string; readonly call: ChatCall }> = [
   { name: 'getOne', call: (service, userId, chatId) => service.getOne({ id: chatId, userId }) },
@@ -108,31 +124,20 @@ describe('ChatService', () => {
     },
   )
 
-  it.live(
-    "update writes the title and a moved updatedAt under the owner's where, and returns the chat",
-    () => {
+  it.live.each(updateFields)(
+    "update writes only the $name and a moved updatedAt under the owner's where, and returns the chat",
+    ({ fields, row }) => {
       const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
       return Effect.gen(function* () {
         const service = yield* ChatService
 
-        const updated = yield* service.update(
-          { title: Option.some(trip) },
-          { id: chat.id, userId: owner },
-        )
+        const updated = yield* service.update(fields, { id: chat.id, userId: owner })
 
         assert.isTrue(DateTime.isGreaterThan(updated.updatedAt, epoch))
-        assertEquals(
-          updated,
-          new Chat({ ...chat, title: Option.some(trip), updatedAt: updated.updatedAt }),
-        )
+        assertEquals(updated, new Chat({ ...chat, ...fields, updatedAt: updated.updatedAt }))
         assert.deepStrictEqual(updates, [
           [
-            {
-              id: chat.id,
-              title: trip,
-              context: null,
-              updatedAt: DateTime.toDateUtc(updated.updatedAt),
-            },
+            { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
             { id: chat.id, userId: owner },
           ],
         ])
@@ -151,48 +156,6 @@ describe('ChatService', () => {
       )
     },
   )
-
-  it.live('update writes a context with the title the chat was read with', () => {
-    const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
-    const titled = new Chat({ ...chat, title: Option.some(trip) })
-    const cut = { compacted: 'A summary.', headMessageId: firstMessage.id }
-    return Effect.gen(function* () {
-      const service = yield* ChatService
-
-      const updated = yield* service.update(
-        { context: Option.some(cut) },
-        { id: chat.id, userId: owner },
-      )
-
-      assertEquals(
-        updated,
-        new Chat({ ...titled, context: Option.some(cut), updatedAt: updated.updatedAt }),
-      )
-      assert.deepStrictEqual(updates, [
-        [
-          {
-            id: chat.id,
-            title: trip,
-            context: { compacted: 'A summary.', headMessageId: firstMessage.id },
-            updatedAt: DateTime.toDateUtc(updated.updatedAt),
-          },
-          { id: chat.id, userId: owner },
-        ],
-      ])
-    }).pipe(
-      Effect.provide(
-        chatServiceOver({
-          chats: {
-            selectOne: selectsOne(titled),
-            update: (...update) =>
-              Effect.sync(() => {
-                updates.push(update)
-              }),
-          },
-        }),
-      ),
-    )
-  })
 
   it.effect.each(titleWheres)(
     'update where the title is $name reads and writes only while the chat holds it',
@@ -290,7 +253,11 @@ describe('ChatService', () => {
 
         const missing = yield* call(service, owner, unknownChatId).pipe(Effect.flip)
 
-        assertSchemaEquals(ChatNotFoundError, missing, new ChatNotFoundError({ id: unknownChatId }))
+        assertSchemaEquals(
+          ChatError,
+          missing,
+          new ChatError({ reason: new ChatNotFoundError({ id: unknownChatId }) }),
+        )
       }).pipe(Effect.provide(chatServiceOver({ chats: { selectOne: () => Effect.succeedNone } }))),
   )
 })
@@ -302,7 +269,7 @@ describe("a Chat's rows, as its service codes them", () => {
 
       // @ts-expect-error a row without createdAt is no Chat's
       const decoded = RowCodec.decodeOne(Chat)(Option.some(drifted))
-      const defect = yield* decoded.pipe(Effect.catchDefect(Effect.succeed))
+      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
     }),

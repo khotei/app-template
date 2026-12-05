@@ -11,6 +11,7 @@
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
     "@app-template/worker": "workspace:*",
+    "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/sql-pg": "catalog:effect",
     "@effect/vitest": "catalog:effect",
     "effect": "catalog:effect"

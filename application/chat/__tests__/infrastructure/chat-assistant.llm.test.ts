@@ -1,11 +1,11 @@
 import type { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Clock, ConfigProvider, Effect, Fiber, Layer, Ref } from 'effect'
+import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
+import { layerAnthropicClient } from '@app-template/kernel/llm'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { ChatTitle } from '#chat/domain/chat.model'
@@ -27,22 +27,18 @@ function recordAnthropic(respond: () => Response) {
   >([])
   const httpClient = HttpClient.make((request) =>
     Clock.currentTimeMillis.pipe(
-      Effect.flatMap((at) => Ref.update(requests, Arr.append({ body: readBody(request), at }))),
+      Effect.flatMap((at) =>
+        Ref.update(requests, (all) => Arr.append(all, { body: readBody(request), at })),
+      ),
       Effect.as(HttpClientResponse.fromWeb(request, respond())),
     ),
   )
-  const layer = ChatAssistant.layer.pipe(
-    Layer.provide(AnthropicClientFromConfig),
-    Layer.provide([
-      Layer.succeed(HttpClient.HttpClient, httpClient),
-      ConfigProvider.layer(
-        ConfigProvider.fromUnknown({
-          ANTHROPIC_API_KEY: 'sk-test-key',
-          LLM_REPLY_MODEL: 'claude-sonnet-5-5',
-          LLM_TITLE_MODEL: 'claude-haiku-5-5',
-        }),
-      ),
-    ]),
+  const layer = ChatAssistant.layer({
+    replyModel: 'claude-sonnet-5-5',
+    titleModel: 'claude-haiku-5-5',
+  }).pipe(
+    Layer.provide(layerAnthropicClient(Redacted.make('sk-test-key'))),
+    Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   return {
     bodies: Ref.get(requests).pipe(Effect.map(Arr.map(({ body }) => body))),

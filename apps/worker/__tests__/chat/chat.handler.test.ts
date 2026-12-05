@@ -1,15 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Effect, Exit, Fiber, Option } from 'effect'
+import { Array as Arr, Effect, Exit, Fiber } from 'effect'
 
-import {
-  Chat,
-  ChatInitialized,
-  ChatTitle,
-  Message,
-  Run,
-  UserMessageCreated,
-} from '@app-template/application/chat'
+import { Chat, Message, Run, UserMessageCreated } from '@app-template/application/chat'
 import {
   chat,
   chatId,
@@ -19,13 +12,14 @@ import {
   owner,
   queuedRun,
   recordChatAssistant,
+  sureReply,
 } from '@app-template/application/chat/testing'
 import type { RunEntitySet } from '@app-template/kernel/data'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { replyToMessage, titleChat } from '#worker/chat/chat.handler'
+import { replyToMessage } from '#worker/chat/chat.handler'
 
 const reply = replyToMessage(
   new UserMessageCreated({
@@ -35,9 +29,9 @@ const reply = replyToMessage(
   }),
 )
 
-const readRun = (run: Run) => () => SchemaCodec.encode(Run)(run).pipe(Effect.map(Option.some))
+const readRun = (run: Run) => () => SchemaCodec.encode(Run)(run).pipe(Effect.asSome)
 
-const readChat = () => SchemaCodec.encode(Chat)(chat).pipe(Effect.map(Option.some))
+const readChat = () => SchemaCodec.encode(Chat)(chat).pipe(Effect.asSome)
 
 const generating = new Run({ ...queuedRun, status: 'generating' })
 
@@ -218,7 +212,7 @@ describe('replyToMessage', () => {
       yield* held.reached
       yield* Fiber.interrupt(running)
 
-      assert.deepStrictEqual(logs, [['Warn', 'reply failed']])
+      assert.deepStrictEqual(logs, [['Warn', 'reply interrupted']])
     }).pipe(
       Effect.provide([
         layerChatTest(
@@ -233,74 +227,44 @@ describe('replyToMessage', () => {
       ]),
     )
   })
-})
 
-/** A message read that finds `firstMessage`. */
-const selectsFirstMessage = () =>
-  SchemaCodec.encode(Message)(firstMessage).pipe(Effect.map(Option.some))
-
-const lisbonWeekend = ChatTitle.make('Lisbon weekend')
-
-const chatInitialized = new ChatInitialized({ messageId: firstMessage.id, chatId, userId: owner })
-
-const title = titleChat(chatInitialized)
-
-describe('titleChat', () => {
-  it.effect('skips a chat the store finds titled or gone by the rename, and logs it', () => {
-    const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+  it.effect('reply interrupted while its end is written warns it interrupted, its Run done', () => {
+    const held = holdCall()
     const { logs, layer: logger } = recordLogs()
+    const updates: Array<RunEntitySet> = []
     return Effect.gen(function* () {
-      yield* title
+      const running = yield* Effect.forkChild(reply)
+      yield* held.reached
+      const interrupting = yield* Fiber.interrupt(running).pipe(
+        Effect.forkChild({ startImmediately: true }),
+      )
+      yield* held.release
+      yield* Fiber.join(interrupting)
 
-      assert.deepStrictEqual(logs, [['Info', 'title skipped: chat deleted or titled']])
+      assert.deepStrictEqual(
+        Arr.map(updates, ({ status }) => status),
+        ['generating', 'done'],
+      )
+      assert.deepStrictEqual(levels(logs), [['Warn', 'reply interrupted']])
     }).pipe(
       Effect.provide([
         layerChatTest(
           {
-            messages: { selectOne: selectsFirstMessage },
-            chats: { selectOne: () => Effect.succeedNone },
+            runs: {
+              selectOne: readRun(queuedRun),
+              update: (set) =>
+                Effect.sync(() => {
+                  updates.push(set)
+                }),
+            },
+            chats: { selectOne: readChat },
+            messages: {
+              selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
+              // The reply's write waits here, inside the transaction that ends the Run.
+              insert: () => held.hold,
+            },
           },
-          { assistant: assistant.layer },
-        ),
-        logger,
-      ]),
-    )
-  })
-
-  it.effect('skips a message the store finds none of, without asking, and logs it', () => {
-    const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
-    const { logs, layer: logger } = recordLogs()
-    return Effect.gen(function* () {
-      yield* title
-
-      assertEquals(yield* assistant.texts, [])
-      assert.deepStrictEqual(logs, [['Info', 'title skipped: message not found']])
-    }).pipe(
-      Effect.provide([
-        layerChatTest(
-          { messages: { selectOne: () => Effect.succeedNone } },
-          { assistant: assistant.layer },
-        ),
-        logger,
-      ]),
-    )
-  })
-
-  it.effect("leaves the chat untitled and logs the LlmError with the event's ids", () => {
-    const error = new LlmError({ cause: '529 overloaded' })
-    const assistant = recordChatAssistant({ title: Effect.fail(error) })
-    const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
-    return Effect.gen(function* () {
-      yield* title
-
-      assert.deepStrictEqual(logs, [
-        ['Warn', 'title skipped: the assistant failed', firstMessage.id, chatId, owner, error],
-      ])
-    }).pipe(
-      Effect.provide([
-        layerChatTest(
-          { messages: { selectOne: selectsFirstMessage } },
-          { assistant: assistant.layer },
+          { assistant: recordChatAssistant({ reply: Effect.succeed(sureReply) }).layer },
         ),
         logger,
       ]),

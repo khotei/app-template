@@ -29,8 +29,9 @@ import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
+import { ChatError } from '#chat/domain/chat-error'
 import { Message } from '#chat/domain/message.model'
-import { Run, RunNotFoundError, RunStatus } from '#chat/domain/run.model'
+import { Run, RunNotFoundError, RunStartedError, RunStatus } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
 import { ReplyChatService } from '#chat/services/reply-chat.service'
 import {
@@ -47,11 +48,7 @@ import {
   unknownChatId,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
-import {
-  type ChatRepositoryMocks,
-  layerChatTest,
-  layerTransactionAround,
-} from '#testing/chat/chat.test-layer'
+import { type ChatRepositoryMocks, layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
 import { holdCall } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 
@@ -118,22 +115,19 @@ const holds = <A>(condition: A | undefined, value: A) =>
   UndefinedOr.match(condition, { onUndefined: () => true, onDefined: (named) => named === value })
 
 /** Whether `run` holds where `where` holds, as the store filters. */
-const holdsWhere =
-  (
-    where: RunFilter,
-  ): Predicate.Predicate<
-    Pick<RunColumns, 'id' | 'userMessageId' | 'chatId' | 'userId' | 'status'>
-  > =>
-  (run) =>
-    holds(where.id, run.id) &&
-    holds(where.userMessageId, run.userMessageId) &&
-    holds(where.chatId, run.chatId) &&
-    holds(where.userId, run.userId) &&
-    UndefinedOr.match(where.status, {
-      onUndefined: () => true,
-      onDefined: (status) =>
-        Predicate.isString(status) ? status === run.status : Arr.contains(status.in, run.status),
-    })
+const holdsWhere = (
+  where: RunFilter,
+  run: Pick<RunColumns, 'id' | 'userMessageId' | 'chatId' | 'userId' | 'status'>,
+) =>
+  holds(where.id, run.id) &&
+  holds(where.userMessageId, run.userMessageId) &&
+  holds(where.chatId, run.chatId) &&
+  holds(where.userId, run.userId) &&
+  UndefinedOr.match(where.status, {
+    onUndefined: () => true,
+    onDefined: (status) =>
+      Predicate.isString(status) ? status === run.status : Arr.contains(status.in, run.status),
+  })
 
 /** The writes a reply makes, each as it was handed to its repository. */
 interface Writes {
@@ -151,7 +145,7 @@ const noWrites = (): Writes => ({ runs: [], messages: [], chats: [] })
  */
 function storeRuns(writes: Writes, ...runs: ReadonlyArray<Run>) {
   let stored = runs
-  const find = (where: RunFilter) => Arr.findFirst(stored, holdsWhere(where))
+  const find = (where: RunFilter) => Arr.findFirst(stored, (run) => holdsWhere(where, run))
   return {
     settle: (...settled: ReadonlyArray<Run>) =>
       Effect.sync(() => {
@@ -159,7 +153,7 @@ function storeRuns(writes: Writes, ...runs: ReadonlyArray<Run>) {
       }),
     selectOne: (where: RunEntitySelectWhere) =>
       find(decodeRunFilter(where)).pipe(
-        Option.map(SchemaCodec.encode(Run)),
+        Option.map((run) => SchemaCodec.encode(Run)(run)),
         Effect.transposeOption,
       ),
     update: (set: RunEntitySet, where: RunEntityWhere) =>
@@ -193,7 +187,7 @@ const replyingTo = (
 ): ChatRepositoryMocks => ({
   runs: { selectOne: runs.selectOne, update: runs.update },
   chats: {
-    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.map(Option.some)),
+    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.asSome),
     update: (set) =>
       Effect.sync(() => {
         writes.chats.push(set)
@@ -370,11 +364,15 @@ describe('ReplyChatService', () => {
       return Effect.gen(function* () {
         const error = yield* reply.pipe(Effect.flip)
 
-        assert.strictEqual(error._tag, 'RunStartedError')
+        assertSchemaEquals(
+          ChatError,
+          error,
+          new ChatError({ reason: new RunStartedError({ id: generating.id }) }),
+        )
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
-        assert.include(
-          lastWrite(writes).cause,
-          'the worker that started the Run stopped before it ended',
+        assert.match(
+          lastWrite(writes).cause ?? '',
+          /^RunStartedError: the worker that started the Run stopped before it ended(\n|$)/,
         )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
@@ -382,6 +380,30 @@ describe('ReplyChatService', () => {
           layerChatTest(replyingTo(writes, { runs: storeRuns(writes, generating) }), {
             assistant: assistant.layer,
           }),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'reply whose chat the store finds none of dies, failing the Run it started with ChatNotFoundError',
+    () => {
+      const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+      const writes = noWrites()
+      const mocks = replyingTo(writes, { runs: storeRuns(writes, queuedRun) })
+      return Effect.gen(function* () {
+        const exit = yield* reply.pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(moves(writes), ['queued → generating', 'generating → failed'])
+        assert.match(lastWrite(writes).cause ?? '', /^ChatNotFoundError: (\n|$)/)
+        assertEquals(yield* assistant.contexts, [])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { ...mocks, chats: { selectOne: () => Effect.succeedNone } },
+            { assistant: assistant.layer },
+          ),
         ),
       )
     },
@@ -425,24 +447,27 @@ describe('ReplyChatService', () => {
   )
 
   it.effect(
-    "reply opens one transaction before its context is cut and closes it with the cut, the reply and its Run's end written",
+    "reply opens one transaction once the assistant has answered and summarised, and closes it with the cut, the reply and its Run's end written",
     () => {
       const assistant = recordChatAssistant({
         reply: Effect.succeed(sure),
         summary: Effect.succeed('A summary.'),
       })
       const writes = noWrites()
-      const written: Array<ReadonlyArray<number>> = []
-      const count = Effect.sync(() => {
-        written.push([writes.chats.length, writes.messages.length])
+      // At the transaction's open and close: the assistant's answers, then the chat and message writes.
+      const counted: Array<ReadonlyArray<number>> = []
+      const count = Effect.gen(function* () {
+        const answers = (yield* assistant.contexts).length
+        const summaries = (yield* assistant.summarised).length
+        counted.push([answers, summaries, writes.chats.length, writes.messages.length])
       })
       return Effect.gen(function* () {
         const replies = yield* ReplyChatService
         yield* replies.reply(eventOf(queuedRun))
 
-        assert.deepStrictEqual(written, [
-          [0, 0],
-          [1, 1],
+        assert.deepStrictEqual(counted, [
+          [1, 1, 0, 0],
+          [1, 1, 1, 1],
         ])
         assert.deepStrictEqual(moves(writes), ['queued → generating', 'generating → done'])
       }).pipe(
@@ -459,7 +484,50 @@ describe('ReplyChatService', () => {
             {
               assistant: assistant.layer,
               chatContextTokensLimit: 150,
-              transaction: layerTransactionAround(count),
+              transaction: Transaction.layerTestAround(count),
+            },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'reply whose Run was settled while the assistant summarised dies in the transaction that holds the cut and the reply, failing no Run',
+    () => {
+      const writes = noWrites()
+      const runs = storeRuns(writes, queuedRun)
+      const assistant = recordChatAssistant({
+        reply: Effect.succeed(sure),
+        summary: runs.settle(doneElsewhere).pipe(Effect.as('A summary.')),
+      })
+      // At the transaction's open, and at its close once its writes all succeed.
+      const counted: Array<ReadonlyArray<number>> = []
+      const count = Effect.sync(() => {
+        counted.push([writes.chats.length, writes.messages.length])
+      })
+      return Effect.gen(function* () {
+        const exit = yield* reply.pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(counted, [[0, 0]])
+        assert.deepStrictEqual([writes.chats.length, writes.messages.length], [1, 1])
+        assert.deepStrictEqual(moves(writes), ['queued → generating'])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            replyingTo(writes, {
+              runs,
+              history: [
+                userMessageAt(1, 'x'.repeat(300)),
+                answeredBy(assistantMessageAt(2, 'x'.repeat(100))),
+                userMessageAt(3, 'x'.repeat(100)),
+              ],
+            }),
+            {
+              assistant: assistant.layer,
+              chatContextTokensLimit: 150,
+              transaction: Transaction.layerTestAround(count),
             },
           ),
         ),
@@ -699,7 +767,11 @@ describe('ReplyChatService', () => {
         yield* held.release
         const againExit = yield* Fiber.join(again)
 
-        assert.strictEqual(own._tag, 'RunStartedError')
+        assertSchemaEquals(
+          ChatError,
+          own,
+          new ChatError({ reason: new RunStartedError({ id: retried.id }) }),
+        )
         assert.isTrue(Exit.hasDies(againExit))
         assert.deepStrictEqual(
           Arr.map(writes.runs, ([set, where]) => [where.id, `${where.status} → ${set.status}`]),
@@ -707,6 +779,10 @@ describe('ReplyChatService', () => {
             [retried.id, 'queued → generating'],
             [retried.id, 'generating → failed'],
           ],
+        )
+        assert.match(
+          lastWrite(writes).cause ?? '',
+          /^RunStartedError: the worker that started the Run stopped before it ended(\n|$)/,
         )
       }).pipe(
         Effect.provide(
@@ -756,9 +832,11 @@ describe('ReplyChatService', () => {
         const error = yield* reply.pipe(Effect.flip)
 
         assertSchemaEquals(
-          RunNotFoundError,
+          ChatError,
           error,
-          new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          new ChatError({
+            reason: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          }),
         )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
@@ -781,9 +859,11 @@ describe('ReplyChatService', () => {
         const error = yield* replies.reply(event).pipe(Effect.flip)
 
         assertSchemaEquals(
-          RunNotFoundError,
+          ChatError,
           error,
-          new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          new ChatError({
+            reason: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+          }),
         )
         assert.deepStrictEqual(writes, noWrites())
         assertEquals(yield* assistant.contexts, [])

@@ -9,7 +9,7 @@ declare module 'vitest' {
 }
 
 /** The migrated database the `globalSetup` creates; `PgClientTest` copies it for each test. */
-export const templateDatabase = 'template'
+export const templateDatabase = 'e2e_template'
 
 function buildDatabaseUrl(url: string, database: string) {
   const target = new URL(url)

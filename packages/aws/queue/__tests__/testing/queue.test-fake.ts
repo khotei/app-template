@@ -1,22 +1,23 @@
-import { Array as Arr, Layer, Ref } from 'effect'
+import { Array as Arr, type Context, type Effect, Layer, Ref } from 'effect'
 
-import { QueueSender } from '#aws/queue/queue.sender'
+import type { EventQueueShape } from '#aws/queue/event-queue'
+import type { QueueError } from '#aws/queue/queue-error'
 
-/** A message the recording sender took, under its definition's name. */
-export interface SentMessage {
-  readonly queue: string
-  readonly message: unknown
-}
+/** The key of an event's queue, as `EventQueue` declares it. */
+type Key = Context.Key<unknown, EventQueueShape<never>>
 
-/** A `QueueSender` that keeps each message it sends in `sent`, in order. */
-export function recordMessages() {
-  const sent = Ref.makeUnsafe<ReadonlyArray<SentMessage>>([])
-  const layer = Layer.succeed(
-    QueueSender,
-    QueueSender.of({
-      send: (definition, message) =>
-        Ref.update(sent, Arr.append({ queue: definition.name, message })),
-    }),
-  )
+/** The event a queue's key sends. */
+type EventOf<K extends Key> = Parameters<Context.Service.Shape<K>['send']>[0]
+
+/** The key's service, sending every event through `send`. */
+export const layerQueueTest = <K extends Key>(
+  key: K,
+  send: (event: EventOf<K>) => Effect.Effect<void, QueueError>,
+): Layer.Layer<Context.Service.Identifier<K>> => Layer.succeed(key, { send })
+
+/** The key's service, keeping each event it sends in `sent`, in order. */
+export function recordMessages<K extends Key>(key: K) {
+  const sent = Ref.makeUnsafe<ReadonlyArray<EventOf<K>>>([])
+  const layer = layerQueueTest(key, (event) => Ref.update(sent, Arr.append(event)))
   return { sent: Ref.get(sent), layer }
 }

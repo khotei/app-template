@@ -31,8 +31,8 @@ const readEach =
     pipe(
       id,
       Arr.ensure,
-      Effect.forEach(read, { concurrency: 'unbounded' }),
-      Effect.map(Arr.getSomes),
+      Effect.forEach((one) => read(one), { concurrency: 'unbounded' }),
+      Effect.map((found) => Arr.getSomes(found)),
     )
 
 /**
@@ -77,20 +77,30 @@ export class FileRepository extends Context.Service<
       }))
     })
 
-    const selectMany = readEach(headFile)
+    const selectMany = readEach((id) => headFile(id))
 
     return {
       insert: Effect.fn('FileRepository.insert')(
         <E>({ id, content, mediaType, fileName }: FileEntityInsert<E>) =>
           bucket.put(FileObject.buildKey(id), content, { contentType: mediaType, fileName }),
       ),
-      selectOne: Effect.fn('FileRepository.selectOne')(selectMany, Effect.map(Arr.head)),
-      selectMany: Effect.fn('FileRepository.selectMany')(selectMany),
+      selectOne: Effect.fn('FileRepository.selectOne')(
+        (where: FileEntityWhere) => selectMany(where),
+        Effect.map((files) => Arr.head(files)),
+      ),
+      selectMany: Effect.fn('FileRepository.selectMany')((where: FileEntityWhere) =>
+        selectMany(where),
+      ),
       download: Effect.fn('FileRepository.download')(({ id }: FileEntityDownloadWhere) =>
         downloadFile(id),
       ),
       delete: Effect.fn('FileRepository.delete')(({ id }: FileEntityWhere) =>
-        pipe(id, Arr.ensure, Arr.map(FileObject.buildKey), bucket.deleteMany),
+        pipe(
+          id,
+          Arr.ensure,
+          Arr.map((one) => FileObject.buildKey(one)),
+          bucket.deleteMany,
+        ),
       ),
     }
   }),

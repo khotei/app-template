@@ -40,7 +40,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="46" y="120" xml:space="preserve"><tspan class="code">apps/api</tspan></text>
 <text x="142.32" y="120" xml:space="preserve"><tspan class="code">apps/worker</tspan></text>
 <text x="264.26" y="120" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
-<text x="46" y="144" xml:space="preserve">the kernel's clients: <tspan class="code">config</tspan> <tspan class="code">postgres</tspan> <tspan class="code">aws</tspan> <tspan class="code">llm</tspan></text>
+<text x="46" y="144" xml:space="preserve">the kernel's parts: <tspan class="code">config</tspan> <tspan class="code">aws</tspan> <tspan class="code">llm</tspan></text>
 <text x="46" y="168" xml:space="preserve">a module's <tspan class="code">infrastructure/</tspan>: queues, assistants</text>
 <rect x="64" y="194" width="488" height="334" rx="8" class="box k-beh"/>
 <text x="82" y="220" class="b a-beh" xml:space="preserve">behaviour</text>
@@ -82,5 +82,5 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="624" y="393" xml:space="preserve">a workspace its <tspan class="code">package.json</tspan> does not</text>
 <text x="624" y="413" xml:space="preserve">declare</text>
 <text x="612" y="456" class="m" xml:space="preserve">what no tool sees, review refuses</text>
-<text x="28" y="580" class="m" xml:space="preserve"><tspan class="code">packages/*</tspan> (generic tools) and <tspan class="code">deployment/</tspan> sit outside the rings.</text>
+<text x="28" y="580" class="m" xml:space="preserve"><tspan class="code">packages/*</tspan> (generic tools) and <tspan class="code">runtime/</tspan> sit outside the rings.</text>
 </svg>

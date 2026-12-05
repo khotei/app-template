@@ -3,6 +3,7 @@ import { Context, Effect, Layer, type Types } from 'effect'
 import { MessageRepository, Where, type WhereValue } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
+import { ChatError } from '#chat/domain/chat-error'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 
 /** A message by id in its chat, of the user `userId` names, so none reads another's. */
@@ -18,7 +19,7 @@ export class MessageService extends Context.Service<
   MessageService,
   {
     readonly create: (fields: typeof Message.jsonCreate.Type) => Effect.Effect<Message>
-    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
+    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, ChatError>
     /** The chat's messages `where` finds, in creation order. */
     readonly getMany: (where: MessageManyWhere) => Effect.Effect<ReadonlyArray<Message>>
   }
@@ -37,21 +38,24 @@ export class MessageService extends Context.Service<
 
     const getOne = Effect.fn('MessageService.getOne')(
       (where: MessageWhere) => messages.selectOne(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeOne(Message)),
+      Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
       (found, where) =>
-        Effect.flatMap(
-          found,
-          Effect.fromOption(() => new MessageNotFoundError({ id: where.id })),
+        Effect.flatMap(found, (message) =>
+          Effect.fromOption(
+            message,
+            () => new ChatError({ reason: new MessageNotFoundError({ id: where.id }) }),
+          ),
         ),
     )
 
     const getMany = Effect.fn('MessageService.getMany')(
       (where: MessageManyWhere) => messages.selectMany(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeMany(Message)),
+      Effect.flatMap((rows) => RowCodec.decodeMany(Message)(rows)),
     )
 
     return { create, getOne, getMany }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(MessageRepository.layer))
 }

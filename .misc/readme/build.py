@@ -268,7 +268,7 @@ def how_it_works():
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["a Lambda mapping posts each batch to `POST /events`", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
+          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
           ["`ReplyChatService.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
@@ -319,49 +319,43 @@ def how_it_works():
 
 
 # ==========================================================================================
-# 2. Infrastructure: what `make up` and `make dev` start, and who reaches what
+# 2. Infrastructure: what `make dev` deploys and runs, and who reaches what
 # ==========================================================================================
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
-            "make dev runs apps/web, apps/api and apps/worker on the host; make up runs MiniStack, "
-            "with the queues, the worker's Lambda mappings, the bucket and the database inside "
-            "it, and the telemetry backend. The worker alone reaches the language model.")
-    f.text(28, 42, "The local stand: three processes, MiniStack and Grafana", "h")
+            "make dev deploys the tree's stage of the Alchemy stack into floci, the queue, the "
+            "bucket, the database and the Lambda of apps/worker, and runs apps/web and "
+            "apps/api on the host. The worker alone reaches the language model.")
+    f.text(28, 42, "The local stand: two processes and floci", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
 
     # row 1
     r1, h1 = 76, 64
     f.box(28, r1, 150, "neu", "browser", [("m", "or `curl`")], h=h1)
-    f.box(240, r1, 260, "neu", "telemetry container", [("m", "Grafana :3003 · OTLP :4318")], h=h1)
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
-    # row 2: make dev
+    # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies `/api/*`"], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies /api"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["routes, handlers", "and the ask's sends"], h=h2)
-    f.box(600, r2, 230, "bnd", "`apps/worker` :3002", ["`POST /events`", "runs each job's handler"], h=h2)
+    f.box(600, r2, 230, "bnd", "`apps/worker` in floci", ["one Lambda", "runs its handlers"], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
     f.arrow([(178, r2 + 48), (240, r2 + 48)])
-    f.label(209, r2 + 40, "`/api/*`")
-    f.arrow([(355, r2), (355, r1 + h1)])
-    f.label(363, (r1 + h1 + r2) / 2 + 5, "traces, logs", anchor="start")
-    f.arrow([(612, r2), (612, 108), (500, 108)])
-    f.label(556, 102, "traces, logs")
+    f.label(209, r2 + 40, "/api")
     f.arrow([(725, r2), (725, r1 + h1)])
     f.label(733, (r1 + h1 + r2) / 2 + 5, "reply, title", anchor="start")
 
-    # MiniStack
+    # floci
     mt, mb = 396, 568
     f.rect(28, mt, 904, mb - mt, "box k-bg dash")
-    f.text(44, mt + 24, "MiniStack container :4566", "b")
+    f.text(44, mt + 24, "floci :4566, one per machine", "b")
     ra = mt + 40
     hA = 101
     f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
-    f.box(210, ra, 210, "dat", "SQS queues", ["`user-message-created`", "`message-retried`", "`chat-initialized`"], h=hA)
-    f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 15432")], h=hA)
-    f.box(660, ra, 230, "neu", "Lambda `worker`", ["a mapping per queue", ("m", "invokes go to the host")], h=hA)
-    # host → MiniStack
+    f.box(210, ra, 210, "dat", "SQS queue", ["`chat-events`", ("m", "each event told by its `_tag`")], h=hA)
+    f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
+    # host → floci
     f.arrow([(330, r2 + h2), (330, ra)])
     f.label(322, 352, "`SendMessage`,", anchor="end")
     f.label(322, 371, "after the commit", anchor="end")
@@ -369,18 +363,15 @@ def infrastructure():
     f.label(447, 362, "SQL", anchor="end")
     f.arrow([(625, r2 + h2), (625, ra)])
     f.label(617, 362, "SQL", anchor="end")
-    f.arrow([(760, ra), (760, r2 + h2)])
-    f.label(768, 352, "each batch to", anchor="start")
-    f.label(768, 371, "`POST /events`", anchor="start")
-    # SQS → Lambda, under the database
-    f.arrow([(315, ra + hA), (315, ra + hA + 24), (775, ra + hA + 24), (775, ra + hA)])
-    f.label(545, ra + hA + 29, "batches, through the mappings")
-    # Pulumi
+    f.arrow([(400, ra), (400, 384), (760, 384), (760, r2 + h2)])
+    f.label(768, 352, "invokes with", anchor="start")
+    f.label(768, 371, "one message", anchor="start")
+    # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Pulumi: `make up` runs `deployment/local`",
-          ["creates the MiniStack and telemetry containers, then inside MiniStack the queues with their dead-letter queues, the function and its mappings, the bucket and the database"])
+    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.dev.stack.ts`",
+          ["declares the queue, the bucket, the database and the worker's Lambda in floci,", "then starts the two processes with their bindings"])
     f.arrow([(480, py), (480, mb)], dashed=True)
-    f.label(488, py - 9, "provisions", anchor="start")
+    f.label(488, py - 9, "declares", anchor="start")
     return f
 
 
@@ -400,7 +391,7 @@ def architecture():
     x = 46
     for chip in ("`apps/api`", "`apps/worker`", "`apps/web`"):
         x = f.text(x, 120, chip)[1] + 28
-    f.text(46, 144, "the kernel's clients: `config` `postgres` `aws` `llm`")
+    f.text(46, 144, "the kernel's parts: `config` `aws` `llm`")
     f.text(46, 168, "a module's `infrastructure/`: queues, assistants")
 
     f.rect(64, 194, 488, 334, "box k-beh")
@@ -440,7 +431,7 @@ def architecture():
         hh = f.box(gx, y, gw, "neu", t, [d], title_accent=False)
         y += hh + 12
     f.text(gx, y + 14, "what no tool sees, review refuses", "m")
-    f.text(28, 580, "`packages/*` (generic tools) and `deployment/` sit outside the rings.", "m")
+    f.text(28, 580, "`packages/*` (generic tools) and `runtime/` sit outside the rings.", "m")
     return f
 
 
@@ -474,7 +465,7 @@ def module_design():
         f.label(sx + 68, (y0 + y1) / 2 + 5, "calls" if i < 2 else "applies", anchor="start")
     # side boxes
     vy, vh = tops[1]
-    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`chat.queue.ts`", "`ChatAssistant`"])
+    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`ChatEventQueue`", "`ChatAssistant`"])
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]
@@ -506,16 +497,16 @@ def module_design():
 # ==========================================================================================
 def rules_and_style():
     f = Fig("rules-and-style", "The rules and the code style",
-            "The fifteen files of .claude/rules grouped by what they bind, then the six questions "
+            "The five folders of .claude/rules by domain, then the six questions "
             "of name-and-body.md, the file names and the two kinds of error.")
     f.text(28, 42, "The rules in `.claude/rules/`, and the ones met first", "h")
     lx, lw = 28, 330
     groups = [
-        ("beh", "every `.ts` file", ["`name-and-body.md` `naming.md`", "`composition.md` `effect.md`",
-                                   "`effect-style.md` `effect-services.md`"]),
-        ("beh", "`application/`, `apps/`, `kernel/`", ["`layering.md` `modules.md`", "`repositories.md` `models.md`"]),
-        ("beh", "the tests", ["`effect-tests.md`"]),
-        ("neu", "the repository and the toolkit", ["`tooling.md` `claude-md.md`", "`commits.md` `pull-requests.md`"]),
+        ("beh", "`effect/`", ["its API, schemas and failures", "services, layers, style and tests"]),
+        ("beh", "`drizzle/`", ["models and their variants", "repositories and their `where`"]),
+        ("beh", "`alchemy/`", ["where its API and its guides are"]),
+        ("beh", "`design/`", ["composition, layering, modules", "`name-and-body.md` `naming.md`"]),
+        ("neu", "`workflow/`", ["commits and pull requests", "instruction files and tooling"]),
     ]
     y = 66
     for kind, t, lines in groups:
@@ -541,7 +532,7 @@ def rules_and_style():
     cw = (rw - 16) / 2
     wire = ["`Schema.TaggedError`", "`ChatBusyError` → `409`", "`RunNotFoundError` → `404`", ("m", "the api serves it as it is")]
     inner = ["`Data.TaggedError`", "`RunStatusInvalidError`", "`RunStartedError`", ("m", "never reaches a response")]
-    f.box(rx, y, cw, "bnd", "on the wire: `effect.md`", wire)
+    f.box(rx, y, cw, "bnd", "on the wire: `effect/error-classes.md`", wire)
     f.box(rx + cw + 16, y, cw, "beh", "inside the process", inner)
     return f
 
@@ -578,8 +569,8 @@ def patterns():
             "const { message, run } = yield* Effect.gen(…",
             "  … messages.create, then runs.create …",
             "}).pipe(transaction.run)",
-            "const sent = yield* queue",
-            "  .sendUserMessageCreated(message)",
+            "const sent = yield* userMessageCreated",
+            "  .send(event)",
             "  .pipe(failRunOnRefusal(run))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
