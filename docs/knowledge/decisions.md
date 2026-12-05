@@ -1375,27 +1375,27 @@ once, one `Config.all`, and passes each value down as an argument: `PgClient.lay
 `DATABASE_*` values, the queue's URL, Anthropic's key, the log level (`LOG_LEVEL`, `Info` by
 default); the SQS client reads floci's address and region itself, as the AWS SDK does, told
 only to keep to that endpoint (`useQueueUrlAsEndpoint: false`). A Lambda's init
-(`runtime/stack/<app>.prod.ts`) builds `Database.layerPgClient`, on the URL
-its bound address and the secret's user make. What a root decides is an argument it passes, never
-a setting: the assistant's models (`layerWorkerAssistant`), whether the cookie is `Secure`
-(`layerApiApp({ secureCookie })`); a value no root sets but a test does is a `Context.Reference`
-with its default (`ChatContextTokensLimit`). The stack hands what only it knows: a process's as
-variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM its calls need
-(`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
-it at start into the same setting (the database's master user, `UserFromSecret`). The
+(`runtime/stack/<app>.prod.ts`) builds `Database.layerPgClient` and reads no setting for the
+database: the layer yields Alchemy's `RDS.Connect` binding to the cluster and its secret, which
+grants the secret's read and resolves the address and the master user, kept once per
+environment. What a root decides is an argument it passes, never a setting: the assistant's
+models (`layerWorkerAssistant`), whether the cookie is `Secure` (`layerApiApp({ secureCookie })`);
+a value no root sets but a test does is a `Context.Reference` with its default
+(`ChatContextTokensLimit`). The stack hands what only it knows: a process's as variables of its
+`Command.Dev`; Anthropic's key a Lambda reads at start from its secret (`ConfigSecret`). The
 api's event queue is a leaf too, built two ways: a process and the e2e send over the SQS client
 to the queue at the URL their root gives (`ChatEventQueue.layer`), the api's Lambda over
 Alchemy's `SendMessage` binding to the queue, yielded in its init
 (`layerChatEventQueueFromBinding`), which grants the
 send and passes the URL itself, so no setting, stack bind or stand-in exists for it. At the
 deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
-Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
+Lambda's environment: a Lambda's pool resolves its URL on an invocation's first statement. No
 Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
 invocation's first statement and closes it when the invocation settles (`Database.layerPgClient`,
 Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
 (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen Lambda holds no socket
 and the database can pause, and a connection waits up to 45 s for one that wakes; the pool's
-layer is given the secret's user itself, so no init can build a pool without it. The e2e provides
+layer yields its binding itself, so no init can build a pool without it. The e2e provides
 a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queue's URL of a queue
 of the test's own (`createQueue`), and `AwsTest`'s stage with its bucket.
@@ -1433,13 +1433,12 @@ of the test's own (`createQueue`), and `AwsTest`'s stage with its bucket.
   from a Lambda to Aurora). The e2e's database client connects by the URL its setup builds
   (`PgClientTest`), so it runs neither `databaseConfig` nor a process's entry: it proves
   the repositories, and a wrong variable name or TLS mode in an entry shows under `make dev`
-  or a deploy alone. No process runs a Lambda's pool layer: one that drops its
-  `UserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
-  A variable's name is written twice, where the stack binds it and where the
-  entry or the init reads it, and a mismatch fails the process at start, a Lambda's init on a
-  deploy alone. A setting the dev entries read with a default (`LOG_LEVEL`) stays out of every
-  Lambda's init, which takes its values as constants: a default read there would bind the
-  deployer's shell value through Alchemy's config hook.
+  alone. No process runs a Lambda's pool layer: a wrong URL or TLS mode in it still passes
+  `tsc -b` and fails on a deploy's first statement alone. A variable's name is written twice,
+  where the dev stack hands it and where the entry reads it, and a mismatch fails the process's
+  start under `make dev`. A setting the dev entries read with a default (`LOG_LEVEL`) stays out
+  of every Lambda's init, which takes its values as constants: a default read there would bind
+  the deployer's shell value through Alchemy's config hook.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
   requirements in `tsc -b`; `EventQueue`'s case that two queues whose services have the same

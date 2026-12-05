@@ -64,16 +64,15 @@ export default class WorkerFunction extends AWS.Lambda.Function<WorkerFunction>(
 ) {}
 
 /**
- * The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda, bound
- * to the database. Anthropic's key is yielded before the Lambda: yielded
- * first by its init, the secret's props would read the key there, and Alchemy's config hook would
- * bind it into the Lambda's environment.
+ * The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda.
+ * Anthropic's key is yielded before the Lambda: yielded first by its init, the secret's props
+ * would read the key there, and Alchemy's config hook would bind it into the Lambda's
+ * environment.
  */
 export const Worker = Effect.gen(function* () {
   const queue = yield* ChatQueue
   yield* AnthropicApiKey
   const lambda = yield* WorkerFunction
-  yield* Database.bind(lambda)
 
   return { lambda, queue }
 })

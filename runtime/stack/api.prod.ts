@@ -75,9 +75,5 @@ export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
   apiInit,
 ) {}
 
-/** The api as a stack yields it: its Lambda, bound to the database. */
-export const Api = Effect.gen(function* () {
-  const lambda = yield* ApiFunction
-  yield* Database.bind(lambda)
-  return lambda
-})
+/** The api as a stack yields it: its Lambda. */
+export const Api = ApiFunction

@@ -1,39 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { AlchemyContext } from 'alchemy/AlchemyContext'
-import { Effect, Redacted, Schema } from 'effect'
+import { Effect, Redacted } from 'effect'
 
-import {
-  buildDatabaseUrl,
-  buildMasterUserSecretByMode,
-  decodeMasterUser,
-} from '#runtime/resources/postgres-database'
-
-const secretString = '{"username":"app_user","password":"fixture-password"}'
-
-describe('decodeMasterUser', () => {
-  it.effect.each([
-    { form: 'plain text', value: secretString },
-    { form: 'Redacted', value: Redacted.make(secretString) },
-  ])('reads the user of a secret handed back as $form', ({ value }) =>
-    Effect.gen(function* () {
-      const user = yield* decodeMasterUser(value)
-
-      assert.deepStrictEqual(user, { username: 'app_user', password: 'fixture-password' })
-    }),
-  )
-
-  it.effect.each([
-    { secret: 'no value', value: undefined },
-    { secret: 'no JSON', value: 'fixture-password' },
-    { secret: 'no password', value: '{"username":"app_user"}' },
-  ])('fails with a SchemaError on a secret of $secret', ({ value }) =>
-    Effect.gen(function* () {
-      const error = yield* decodeMasterUser(value).pipe(Effect.flip)
-
-      assert.isTrue(Schema.isSchemaError(error))
-    }),
-  )
-})
+import { buildDatabaseUrl, buildMasterUserSecretByMode } from '#runtime/resources/postgres-database'
 
 /** Alchemy's context of a run: `alchemy dev` (`dev`), where every provider is floci's, or a deploy. */
 const provideRun = ({ dev }: { readonly dev: boolean }) =>
@@ -42,14 +11,17 @@ const provideRun = ({ dev }: { readonly dev: boolean }) =>
 const localMasterUser = { username: 'app', password: Redacted.make('fixture-floci-only') }
 
 describe('buildMasterUserSecretByMode', () => {
-  it.effect('holds the fixed floci-only user under alchemy dev', () =>
+  it.effect('holds the fixed floci-only user, as RDS.Connect reads it, under alchemy dev', () =>
     Effect.gen(function* () {
       const { secret } = yield* buildMasterUserSecretByMode(localMasterUser).pipe(
         provideRun({ dev: true }),
       )
-      const user = yield* decodeMasterUser(secret?.secretString)
+      const secretString = secret?.secretString
 
-      assert.deepStrictEqual(user, { username: 'app', password: 'fixture-floci-only' })
+      assert.deepStrictEqual(secretString && JSON.parse(Redacted.value(secretString)), {
+        username: 'app',
+        password: 'fixture-floci-only',
+      })
     }),
   )
 
@@ -65,13 +37,12 @@ describe('buildMasterUserSecretByMode', () => {
 })
 
 describe('buildDatabaseUrl', () => {
-  it('names the database by its settings, the user escaped, the certificate verified', () => {
+  it("keeps the URL Alchemy's connection resolves, asking for the certificate verified", () => {
     const url = buildDatabaseUrl({
-      host: 'db.example',
-      port: 5432,
-      database: 'app_template',
-      username: 'app@user',
-      password: Redacted.make('p@ss/w:rd#'),
+      // As `RDS.Connect` formats it, which escapes the user and asks for no check of the certificate.
+      url: Redacted.make(
+        'postgresql://app%40user:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=no-verify',
+      ),
     })
 
     assert.strictEqual(

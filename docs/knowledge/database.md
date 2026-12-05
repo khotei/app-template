@@ -381,8 +381,8 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 `make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
 master password in a secret the cluster's helper generates, which the stack reads into the
 processes' `DATABASE_USER` and `DATABASE_PASSWORD`, beside the cluster's `DATABASE_HOST`,
-`DATABASE_PORT` and `DATABASE_NAME`; on a deploy the stack binds those three into each Lambda's
-environment and the Lambda reads the user from the secret at start:
+`DATABASE_PORT` and `DATABASE_NAME`; on a deploy a Lambda reads none of them, its client
+resolving the address and the user through Alchemy's `RDS.Connect` binding:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests
