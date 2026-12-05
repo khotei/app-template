@@ -242,7 +242,7 @@ left.
     cannot be added later), with deletion protection and a password RDS manages.
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
     `SecurityHeadersPolicy`; the api's `NODE_ENV` is `production` on a deploy since the lab
-    `alchemy-move` (`runtime/settings/api.settings.ts`), as the cookie is `Secure` under
+    `alchemy-move` (`runtime/stack/api.settings.ts`), as the cookie is `Secure` under
     `production` alone (`apps/api/identity/identity.handler.ts`).
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
@@ -399,7 +399,7 @@ left.
     of reach for good; the endpoint requires what a form cannot send.
   - **A process states its environment.** `NODE_ENV` defaults to `development`
     (`kernel/config/config.ts`), under which the cookie is not `Secure`; a deploy's api states
-    `production` (`runtime/settings/api.settings.ts`).
+    `production` (`runtime/stack/api.settings.ts`).
   - **The local stand listens on loopback.** The containers of `deployment/local/` and the three
     dev servers bind every interface, with no authentication on MiniStack, Postgres (`app`/`app`)
     or Grafana.
@@ -504,7 +504,7 @@ left.
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
     (`application/chat/infrastructure/chat-assistant.llm.ts`); `LLM_CHAT_CONTEXT_TOKENS_LIMIT` is
-    1 000 000 in `runtime/settings/worker.settings.ts`. Run locally: 19 992 characters of English
+    1 000 000 in `runtime/stack/worker.settings.ts`. Run locally: 19 992 characters of English
     counted 4 294 prompt tokens, 20 000 CJK characters 41 901.
   - **The cache.** Run locally: a turn 17 s after the last read 41 897 tokens from the cache, a
     turn 5 min 41 s after read none and wrote them all again; the summary's model sets no cache.
@@ -663,17 +663,17 @@ left.
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
-  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/resources/web.resource.ts:58-67` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
-  | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/cloud/api.function.ts:40-59`, `:68` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
+  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/stack/web.prod.ts:58-67` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
+  | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/stack/api.prod.ts:40-59`, `:68` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
-  | The api a `Function`, not a `WebFunction` | `runtime/cloud/api.function.ts:71-80` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
+  | The api a `Function`, not a `WebFunction` | `runtime/stack/api.prod.ts:71-80` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
   | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.stack.ts:70-71` | none filed | the cast goes |
   | No code: the web's dev server, once it exits, starts again only with `make dev` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:20-27`, `:44-50` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
   | floci's CA handed to each `Command.Dev` | `runtime/resources/host.resource.ts:22-33` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
   | Stand-ins for the deploy's run of an init, under `globalThis.__ALCHEMY_RUNTIME__`, as Alchemy's config hook puts what an init reads over the bound env | `runtime/resources/postgres-database.ts:146-185`; `runtime/resources/config-secret.ts:17-59` | A3, rated by design, none filed | each the runtime's layer alone, once bound env wins or an opt-out exists |
-  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/cloud/worker.function.ts:25-32` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
+  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/stack/worker.prod.ts:25-32` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
   | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts:56-67`; `scripts/worktree/worktree-state.ts:7`, `:17-21` | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts:7-17` | M5, Effect, none filed | the plugin goes |
   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |

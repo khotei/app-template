@@ -4,8 +4,8 @@ import { Effect, Redacted } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 
-import { Database } from '#runtime/resources/database.resource'
 import { PostgresDatabase } from '#runtime/resources/postgres-database'
+import { Database } from '#runtime/stack/database'
 
 /** The cluster's master user, fixed: this stack only ever runs on floci. */
 export const e2eMasterUser = { username: 'app', password: Redacted.make('e2e-floci-only') }

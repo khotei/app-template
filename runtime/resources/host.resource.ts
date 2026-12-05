@@ -9,10 +9,10 @@ import { Effect } from 'effect'
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 import { QueueUrl } from '@app-template/packages/aws/queue'
 
-import { ChatQueue } from '#runtime/cloud/chat.queue'
-import { Database } from '#runtime/resources/database.resource'
-import { apiSettingsByKind } from '#runtime/settings/api.settings'
-import { workerSettings } from '#runtime/settings/worker.settings'
+import { apiSettingsByKind } from '#runtime/stack/api.settings'
+import { ChatQueue } from '#runtime/stack/chat.queue'
+import { Database } from '#runtime/stack/database'
+import { workerSettings } from '#runtime/stack/worker.settings'
 
 /** The repository's root, where the api's and the worker's processes run their entries. */
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -33,8 +33,8 @@ const flociClientEnv = {
   NODE_EXTRA_CA_CERTS: FLOCI_CA_PATH,
 } as const
 
-/** The command that runs an app's entry in `runtime/host/`, again on each save of its imports. */
-const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
+/** The command that runs an app's entry in `runtime/stack/`, again on each save of its imports. */
+const buildCommand = (app: string) => `bun --watch runtime/stack/${app}.dev.ts`
 
 /**
  * The api, the web and the worker under `alchemy dev`, each a process on this machine, a

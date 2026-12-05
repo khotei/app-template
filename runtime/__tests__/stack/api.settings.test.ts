@@ -3,7 +3,7 @@ import { Effect } from 'effect'
 
 import { nodeEnv } from '@app-template/kernel/config'
 
-import { ApiSettings } from '#runtime/settings/api.settings'
+import { ApiSettings } from '#runtime/stack/api.settings'
 
 describe('ApiSettings', () => {
   it.effect("states production to the api's Lambda, whose cookie is then Secure", () =>

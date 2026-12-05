@@ -6,10 +6,10 @@ import { FetchHttpClient } from 'effect/http'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
-import { ChatQueue } from '#runtime/cloud/chat.queue'
-import { AnthropicApiKey } from '#runtime/resources/anthropic.resource'
-import { Database } from '#runtime/resources/database.resource'
-import { WorkerSettings } from '#runtime/settings/worker.settings'
+import { AnthropicApiKey } from '#runtime/stack/anthropic.secret'
+import { ChatQueue } from '#runtime/stack/chat.queue'
+import { Database } from '#runtime/stack/database'
+import { WorkerSettings } from '#runtime/stack/worker.settings'
 
 /**
  * The worker Lambda's limits: an invocation is interrupted at `timeout`, a minute below its queue's

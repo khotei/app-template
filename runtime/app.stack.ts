@@ -14,10 +14,10 @@ import type { HttpClient } from 'effect/http'
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
-import { Attachments } from '#runtime/resources/s3.resource'
-import { WebSite } from '#runtime/resources/web.resource'
+import { Attachments } from '#runtime/stack/attachments.bucket'
+import { Database } from '#runtime/stack/database'
+import { WebSite } from '#runtime/stack/web.prod'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -62,7 +62,7 @@ const CloudApps = Effect.gen(function* () {
   // apps' code under `make dev` too, where `alchemy dev` plans the stack again on a save of any
   // file it loaded.
   const [{ Api }, { Worker }] = yield* Effect.promise(() =>
-    Promise.all([import('#runtime/cloud/api.function'), import('#runtime/cloud/worker.function')]),
+    Promise.all([import('#runtime/stack/api.prod'), import('#runtime/stack/worker.prod')]),
   )
 
   const worker = yield* Worker

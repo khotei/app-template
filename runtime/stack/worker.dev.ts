@@ -6,8 +6,8 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { QueueReceiver } from '@app-template/packages/aws/queue'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
-import { PgClientFromConfig } from '#runtime/clients/database.client'
-import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
+import { PgClientFromConfig } from '#runtime/stack/database.client'
+import { SqsServiceFromConfig } from '#runtime/stack/sqs.client'
 
 /**
  * The worker's services over the database its `DATABASE_*` settings name and the assistant, with

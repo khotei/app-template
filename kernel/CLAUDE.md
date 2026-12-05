@@ -2,7 +2,8 @@
 
 This app's configuration of its tools (its settings, its resources and the rule that names them,
 the language model's client, the policy of its call and its errors) and its data in `data/`; the
-database's and AWS's clients the top level builds from the settings (`runtime/clients/`). A
+database's and AWS's clients the top level builds from the settings
+(`runtime/stack/<store>.client.ts`). A
 package takes what is this app's as a parameter (a bucket's name reaches `S3Bucket` as one). A
 queue's name is not the kernel's: it is written on its module's `<Module>EventQueue` class.
 Where each part sits in the rings and what it may import:

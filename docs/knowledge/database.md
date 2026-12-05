@@ -3,7 +3,7 @@
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
-the shared columns and the query helpers); `runtime/clients/database.client.ts`
+the shared columns and the query helpers); `runtime/stack/database.client.ts`
 (`PgClientFromConfig`, the client a process builds from its settings); the
 data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
 `PgClient` in the context, the tables, their entities, the migrations and the repositories over

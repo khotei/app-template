@@ -1022,7 +1022,8 @@ no app.
   import, as the stack loads no app, and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
-  config; the database's client it builds itself, from the settings (`runtime/clients/`), so no
+  config; the database's client it builds itself, from the settings
+  (`runtime/stack/database.client.ts`), so no
   kernel part builds a `PgClient`. The plugin admits those entries alone, never an app's or a
   module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
   never import `runtime`. Rejected: a module's services re-exported by an app's entry for
@@ -1367,9 +1368,9 @@ The data layer takes its clients from the context: `Db` needs `PgClient` and `Fi
 needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's `layer` what
 it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)); the
-top level builds them from the settings, a process's entry in `runtime/host/`
-(`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/cloud/`
-(`Database.layerPgClient`, on the URL the same settings make), and provides those its repositories
+top level builds them from the settings, a process's entry (`runtime/stack/<app>.dev.ts`:
+`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init (`runtime/stack/<app>.prod.ts`:
+`Database.layerPgClient`, on the URL the same settings make), and provides those its repositories
 need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
 process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
 its calls need
@@ -1464,7 +1465,7 @@ errors and two services, the reply's file parts, `Chat.attachments` and `Message
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
 and `FileObject` in `kernel/data/file`; the bucket in
-`kernel/aws/resources`, its declaration in `runtime/resources/s3.resource.ts`; `packages/aws`
+`kernel/aws/resources`, its declaration in `runtime/stack/attachments.bucket.ts`; `packages/aws`
 with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
 redesign starts from a store that works without renaming provisioned resources. No app wires the
 files today.

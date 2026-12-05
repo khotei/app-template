@@ -213,7 +213,7 @@ Alchemy installed has no image to compare.
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
   loads the root `.env` itself, the shell's variables winning over the file's; a process's init
   reads its settings there at deploy and Alchemy passes them on in the process's env. An
-  app's own settings, which its `runtime/settings/<app>.settings.ts` exports and the stack
+  app's own settings, which its `runtime/stack/<app>.settings.ts` exports and the stack
   provides where it yields that app's Lambdas ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win
   over the file's and the shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
@@ -432,5 +432,5 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
 | `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
 | `make dev` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
-| `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL: 'Info'` in the app's `runtime/settings/<app>.settings.ts` |
+| `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL: 'Info'` in the app's `runtime/stack/<app>.settings.ts` |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

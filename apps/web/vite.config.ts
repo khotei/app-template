@@ -45,7 +45,7 @@ const apiProxy = Option.match(apiProxyUrl, {
  * The web: under `make dev` Vite's dev server, which the stack starts as a process
  * (`runtime/resources/host.resource.ts`) and whose server renders the page from `server/main.ts`;
  * on a deploy `vite build`, which Alchemy's `AWS.Website.EffectUI` runs
- * (`runtime/resources/web.resource.ts`) and which writes the client to `dist/client` and that
+ * (`runtime/stack/web.prod.ts`) and which writes the client to `dist/client` and that
  * entry's handler to `dist/server`.
  */
 export default defineConfig({

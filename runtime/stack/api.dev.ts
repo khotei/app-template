@@ -6,8 +6,8 @@ import { ApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
 import { httpPort, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { PgClientFromConfig } from '#runtime/clients/database.client'
-import { SqsServiceFromConfig } from '#runtime/clients/sqs.client'
+import { PgClientFromConfig } from '#runtime/stack/database.client'
+import { SqsServiceFromConfig } from '#runtime/stack/sqs.client'
 
 /**
  * The api's routes on `PORT`, over the database its `DATABASE_*` settings name, the SQS client and

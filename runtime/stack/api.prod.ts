@@ -7,9 +7,9 @@ import { ApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { layerChatEventQueueFromBinding } from '#runtime/cloud/chat.queue'
-import { Database } from '#runtime/resources/database.resource'
-import { ApiSettings } from '#runtime/settings/api.settings'
+import { ApiSettings } from '#runtime/stack/api.settings'
+import { layerChatEventQueueFromBinding } from '#runtime/stack/chat.queue'
+import { Database } from '#runtime/stack/database'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait

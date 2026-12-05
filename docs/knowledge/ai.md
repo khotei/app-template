@@ -104,7 +104,7 @@ covers these steps.
 
 - **The title's language model must accept `thinking: { type: 'disabled' }`.** Sonnet 5.5 rejects
   it, so a title's language model set to Sonnet 5.5 fails every title request with a 400, which is
-  not retried; `runtime/settings/worker.settings.ts` names a language model that accepts it.
+  not retried; `runtime/stack/worker.settings.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
 - Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on

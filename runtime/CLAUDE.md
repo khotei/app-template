@@ -1,18 +1,18 @@
 # runtime
 
 The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of the apps' stack,
-and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy's file layout
-(`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder per
-role are ours. In `resources/`, a concern's resources with the app contracts' layers over their
-bindings (`<concern>.resource.ts`); in `cloud/`, what a deploy runs: a Lambda's class with its init
-and props (`<name>.function.ts`), the class its `export default`, which Alchemy starts it from, and
-the app as the stack yields it, and a module's queue with its binding layer (`<module>.queue.ts`),
-which loads no app, as `make dev` declares it too; in `clients/`, a store's client built from the
-settings, which a process's entry provides (`<store>.client.ts`); in `settings/`, an app's settings
-and the `ConfigProvider` layer over them (`<app>.settings.ts`); in `host/`, an app run as a process
-(`<app>.host.ts`), over the leaves and settings its environment holds, so it imports nothing of
-Alchemy, nor does `clients/`; a tree's stage starts each as a `Command.Dev` and the web as
-`AWS.Website.EffectUI`'s dev server, `prod` and `pr-<n>` the Lambdas.
+and `e2e.stack.ts`, the e2e run's database. Alchemy's file layout
+(`repos/alchemy/website/src/content/docs/project-structure/`) is one file per concern; the two
+folders and a role by suffix are ours ([naming.md](../.claude/rules/design/naming.md)). In
+`resources/`, class factories that know no app and no module, each used as
+`class <Name> extends <Factory>(id, props) {}`: the class is the resource's Effect, and its
+statics hand a consumer what it connects with. None wraps what Alchemy has (a bucket, a site, a
+Lambda). In `stack/`, this app's declarations, one file per thing: an app as a deploy runs it
+(`<app>.prod.ts`: a Lambda's class, the file's `export default`, which Alchemy starts it from,
+with its init, and the app as the stack yields it), as `make dev` runs it (`<app>.dev.ts`, a
+process's entry over the leaves and settings its environment holds) and its settings
+(`<app>.settings.ts`); a process's clients (`<store>.client.ts`); the resources, each a class on
+its factory or Alchemy's own. A `.dev` and a `.client` file import nothing of Alchemy.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
@@ -31,7 +31,7 @@ Alchemy, nor does `clients/`; a tree's stage starts each as a `Command.Dev` and 
   would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`),
   which records what an init reads at the plan as the Lambda's environment, above `bind({ env })`
   (`:703-707`), and fails the deploy when the deployer's machine lacks it; so a secret is read
-  over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
+  over a binding instead, from a secret the stack yields first (`ConfigSecret`).
 - The stack imports the Lambdas' files only when it runs them, and loads no app:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the

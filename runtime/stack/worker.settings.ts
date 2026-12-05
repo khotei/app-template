@@ -2,7 +2,7 @@ import { ConfigProvider } from 'effect'
 
 /**
  * The settings the worker reads, by their variables' names; Anthropic's key is the deployer's, a
- * Lambda's from its secret (`runtime/resources/anthropic.resource.ts`).
+ * Lambda's from its secret (`runtime/stack/anthropic.secret.ts`).
  */
 export const workerSettings = {
   LOG_LEVEL: 'Info',

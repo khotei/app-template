@@ -57,7 +57,7 @@ make dev     # the stack into floci (Postgres migrated, the bucket, the queues),
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models and the tokens a chat's context may hold are the worker's settings, in
-`runtime/settings/worker.settings.ts`.
+`runtime/stack/worker.settings.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev, the
@@ -104,7 +104,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `AskChatUseCase`, in `application/use-cases/<module>/` |
 | `kernel/` | the settings, the inventory and the language model's client (`config`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `runtime/` | the Alchemy stacks; in `resources/`, a file per concern (the database, the bucket, the secret, the web) with the layers over its bindings; in `cloud/`, what a deploy runs: a file per Lambda of the api and the worker, with its init, and the chat's queue; in `host/`, an entry per app run as a process under `make dev` |
+| `runtime/` | the Alchemy stacks; in `resources/`, class factories that know no app (a queue with its dead-letter queue, a Postgres database, a setting kept as a secret); in `stack/`, this app's declarations, a file per thing: each app as a deploy runs it (`.prod`: a Lambda with its init, the web's site) and as `make dev` runs it (`.dev`: a process's entry), its settings, a process's clients, the database, the chat's queue, the bucket and the secret |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
