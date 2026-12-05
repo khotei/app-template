@@ -1373,8 +1373,9 @@ top level builds them and provides those its repositories need (none provides `S
 no module stores files). A process's entry (`runtime/stack/<app>.dev.ts`) reads its environment
 once, one `Config.all`, and passes each value down as an argument: `PgClient.layer` on the
 `DATABASE_*` values, the queue's URL, Anthropic's key, the log level (`LOG_LEVEL`, `Info` by
-default); `SQSService.defaultLayer` reads floci's address and region itself, as the AWS SDK
-does. A Lambda's init (`runtime/stack/<app>.prod.ts`) builds `Database.layerPgClient`, on the URL
+default); the SQS client reads floci's address and region itself, as the AWS SDK does, told
+only to keep to that endpoint (`useQueueUrlAsEndpoint: false`). A Lambda's init
+(`runtime/stack/<app>.prod.ts`) builds `Database.layerPgClient`, on the URL
 its bound address and the secret's user make. What a root decides is an argument it passes, never
 a setting: the assistant's models (`layerWorkerAssistant`), whether the cookie is `Secure`
 (`layerApiApp({ secureCookie })`); a value no root sets but a test does is a `Context.Reference`

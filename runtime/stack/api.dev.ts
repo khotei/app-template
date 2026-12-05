@@ -26,7 +26,9 @@ const ApiHost = Effect.gen(function* () {
     Layer.provide(ChatEventQueue.layer(env.queueUrl)),
     Layer.provide([
       PgClient.layer({ ...env.database, ssl: true }),
-      SQSService.defaultLayer,
+      // floci's queue URLs are https, its endpoint http: the SDK would warn on each call and send
+      // to the URL's host, as it does unless the endpoint is given.
+      SQSService.layer({ useQueueUrlAsEndpoint: false }),
       Layer.succeed(References.MinimumLogLevel, env.logLevel),
     ]),
     HttpRouter.serve,
