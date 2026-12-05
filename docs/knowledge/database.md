@@ -379,9 +379,9 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 ## The local database
 
 `make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master user fixed there, and hands the processes one `DATABASE_URL`, the cluster's address and
-that user, which `yield* Database` returns as `url`; on a deploy a Lambda reads none, its client
-resolving the address and the user, which the cluster's helper generates, through Alchemy's
+master password an `Alchemy.Random`, and hands the processes one `DATABASE_URL`, the cluster's
+address and that user, which `yield* Database` returns as `url`, on floci and AWS alike; a
+Lambda reads none, its client resolving the address and the user through Alchemy's
 `RDS.Connect` binding:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 

@@ -1,43 +1,24 @@
 import { assert, describe, it } from '@effect/vitest'
-import { AlchemyContext } from 'alchemy/AlchemyContext'
-import { Effect, Redacted } from 'effect'
+import { Redacted } from 'effect'
 
 import {
   buildDatabaseUrl,
-  buildMasterUserSecretByMode,
+  buildMasterUserSecretString,
   buildUserDatabaseUrl,
 } from '#runtime/resources/postgres-database'
 
-/** Alchemy's context of a run: `alchemy dev` (`dev`), where every provider is floci's, or a deploy. */
-const provideRun = ({ dev }: { readonly dev: boolean }) =>
-  Effect.provideService(AlchemyContext, { dotAlchemy: '.alchemy', dev, adopt: false })
+describe('buildMasterUserSecretString', () => {
+  it('holds the master user as the JSON RDS.Connect reads', () => {
+    const secretString = buildMasterUserSecretString({
+      username: 'app',
+      password: Redacted.make('fixture-password'),
+    })
 
-const localMasterUser = { username: 'app', password: Redacted.make('fixture-floci-only') }
-
-describe('buildMasterUserSecretByMode', () => {
-  it.effect('holds the fixed floci-only user, as RDS.Connect reads it, under alchemy dev', () =>
-    Effect.gen(function* () {
-      const { secret } = yield* buildMasterUserSecretByMode(localMasterUser).pipe(
-        provideRun({ dev: true }),
-      )
-      const secretString = secret?.secretString
-
-      assert.deepStrictEqual(secretString && JSON.parse(Redacted.value(secretString)), {
-        username: 'app',
-        password: 'fixture-floci-only',
-      })
-    }),
-  )
-
-  it.effect('names no secret on a deploy, where AWS generates the password', () =>
-    Effect.gen(function* () {
-      const props = yield* buildMasterUserSecretByMode(localMasterUser).pipe(
-        provideRun({ dev: false }),
-      )
-
-      assert.deepStrictEqual(props, {})
-    }),
-  )
+    assert.deepStrictEqual(JSON.parse(Redacted.value(secretString)), {
+      username: 'app',
+      password: 'fixture-password',
+    })
+  })
 })
 
 describe('buildDatabaseUrl', () => {

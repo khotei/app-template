@@ -1,5 +1,6 @@
 import * as AWS from '@alchemy.run/aws'
 import * as SQL from '@alchemy.run/sql/Postgres'
+import * as Alchemy from 'alchemy'
 import * as Output from 'alchemy/Output'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import { RuntimeContext } from 'alchemy/RuntimeContext'
@@ -19,6 +20,9 @@ const capacityByMode = {
   AWS.RDS.DBClusterProps['serverlessV2ScalingConfiguration']
 >
 
+/** The name of a cluster's master user. */
+const masterUsername = 'app'
+
 /** A cluster's master user. */
 export interface MasterUser {
   readonly username: string
@@ -30,32 +34,13 @@ const MasterUser = Schema.fromJsonString(
   Schema.Struct({ username: Schema.String, password: Schema.String }),
 )
 
-/**
- * The secret of a fixed master user, as `AWS.RDS.Aurora` takes it, its value the JSON
- * `AWS.RDS.Connect` reads.
- */
-const buildMasterUserSecret = (user: MasterUser) =>
-  ({
-    secret: {
-      secretString: Redacted.make(
-        Schema.encodeSync(MasterUser)({
-          username: user.username,
-          password: Redacted.value(user.password),
-        }),
-      ),
-    },
-  }) satisfies Pick<AWS.RDS.AuroraProps, 'secret'>
-
-/**
- * What a cluster's secret is made from, by the mode its stage runs in: `localMasterUser`'s on
- * floci, fixed, so a process under `make dev` takes the database's `url` from the stack; left out
- * on AWS, which never gets it, as the cluster's helper generates the password there.
- */
-export const buildMasterUserSecretByMode = (
-  localMasterUser: MasterUser,
-): Effect.Effect<Pick<AWS.RDS.AuroraProps, 'secret'>> =>
-  Effect.map(defaultProviderMode, (mode) =>
-    mode === 'local' ? buildMasterUserSecret(localMasterUser) : {},
+/** The JSON of a cluster's secret, which `AWS.RDS.Connect` reads, holding its master user. */
+export const buildMasterUserSecretString = (user: MasterUser) =>
+  Redacted.make(
+    Schema.encodeSync(MasterUser)({
+      username: user.username,
+      password: Redacted.value(user.password),
+    }),
   )
 
 /**
@@ -96,8 +81,6 @@ const lambdaCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
 export interface PostgresDatabaseProps {
   /** The one database of the cluster. */
   readonly databaseName: string
-  /** The cluster's master user on floci, a user and password in the source; AWS never gets it. */
-  readonly localMasterUser: MasterUser
   /** The folder of the migrations each deploy applies from the deployer's machine; none, none. */
   readonly migrations?: string
 }
@@ -106,16 +89,13 @@ export interface PostgresDatabaseProps {
  * The base class of a Postgres database, declared as
  * `class <Name> extends PostgresDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
- * fixed on floci and generated on AWS, and returns the cluster's parts with `url`, the URL a
- * process on the host connects with. `url` names `localMasterUser`, so it holds on floci alone,
- * where `app.dev.stack.ts`, its one reader, runs: a deployed Lambda never takes it, as it would put
- * the password in the Lambda's plain environment and the stage's state, and connects through
- * `layerPgClient`. Its statics keep the database's name and hand a Lambda its client
- * (`layerPgClient`).
+ * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
+ * `url`, the master user's URL, on floci and AWS alike. Its statics keep the database's name and
+ * hand a Lambda its client (`layerPgClient`).
  */
 export const PostgresDatabase = <const Id extends string>(
   id: Id,
-  { databaseName, localMasterUser, migrations }: PostgresDatabaseProps,
+  { databaseName, migrations }: PostgresDatabaseProps,
 ) => {
   const database = Effect.gen(function* () {
     // Public subnets behind an internet gateway, no NAT, and the Postgres port open to any
@@ -133,7 +113,14 @@ export const PostgresDatabase = <const Id extends string>(
         onSome: (folder) => ({ migrations: folder, migrationsTransport: 'direct' as const }),
       }),
     )
-    const secret = yield* buildMasterUserSecretByMode(localMasterUser)
+    const password = yield* Alchemy.Random(`${id}-password`)
+    const secret = yield* AWS.SecretsManager.Secret(`${id}-secret`, {
+      secretString: password.text.pipe(
+        Output.map((password) =>
+          buildMasterUserSecretString({ username: masterUsername, password }),
+        ),
+      ),
+    })
 
     const aurora = yield* AWS.RDS.Aurora(id, {
       subnetIds: network.publicSubnetIds,
@@ -146,7 +133,8 @@ export const PostgresDatabase = <const Id extends string>(
       dataApi: false,
       instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
       cluster: { serverlessV2ScalingConfiguration: capacityByMode[mode] },
-      ...secret,
+      // The secret given whole: Aurora's own `secretString` takes no output.
+      secret: { resource: secret },
       ...migrationProps,
     })
     // Read through the writer, which applies the migrations as it is made: Alchemy starts a
@@ -156,10 +144,16 @@ export const PostgresDatabase = <const Id extends string>(
     const url = Output.all(
       aurora.cluster.endpoint.as<string>(),
       aurora.cluster.port.as<number>(),
+      password.text,
       aurora.writer.migrationsHashes,
     ).pipe(
-      Output.map(([host, port]) =>
-        buildUserDatabaseUrl({ host, port, databaseName, user: localMasterUser }),
+      Output.map(([host, port, password]) =>
+        buildUserDatabaseUrl({
+          host,
+          port,
+          databaseName,
+          user: { username: masterUsername, password },
+        }),
       ),
     )
 
