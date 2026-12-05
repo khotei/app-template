@@ -48,8 +48,8 @@ const buildMasterUserSecret = (user: MasterUser) =>
 
 /**
  * What a cluster's secret is made from, by the mode its stage runs in: `localMasterUser`'s on
- * floci, fixed, so a process under `make dev` takes it as plain settings; left out on AWS, which
- * never gets it, as the cluster's helper generates the password there.
+ * floci, fixed, so a process under `make dev` takes the database's `url` from the stack; left out
+ * on AWS, which never gets it, as the cluster's helper generates the password there.
  */
 export const buildMasterUserSecretByMode = (
   localMasterUser: MasterUser,

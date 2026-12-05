@@ -74,12 +74,13 @@ Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-chat-events-<stage>-<suffix>`), so two trees' stages share none.
 
 Under `make dev` each app runs as a process of its own over the leaves and settings its
-environment holds, where a Lambda takes its send to a queue and its secrets' reads over Alchemy's
-bindings, which only a deploy gives: the api and the worker from their entries
-`runtime/stack/<app>.dev.ts` under `bun --watch`, which starts each again on a save of any file it
-imports, and the web as Vite's dev server of `apps/web`. The stack starts the api and the worker
-as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its path, and hands
-each, as variables,
+environment holds, where a Lambda takes its send to a queue and the database's secret over
+Alchemy's bindings (`SendMessage`, `RDS.Connect`), which only a deploy gives, and the worker's
+Anthropic key through Alchemy's config hook, an SSM `SecureString`: the api and the worker from
+their entries `runtime/stack/<app>.dev.ts` under `bun --watch`, which starts each again on a save
+of any file it imports, and the web as Vite's dev server of `apps/web`. The stack starts the api
+and the worker as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its
+path, and hands each, as variables,
 the queue's URL, the database's URL (`DATABASE_URL`) with the fixed master user the cluster has
 on floci, floci's address, region and CA, the worker's Anthropic key, and the api's port, the tree's
 port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
