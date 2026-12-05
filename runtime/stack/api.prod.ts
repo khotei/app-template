@@ -3,11 +3,7 @@ import * as Http from 'alchemy/Http'
 import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
-import { layerApiApp } from '@app-template/api'
-import { ChatEventQueue } from '@app-template/application/chat'
-
-import { layerChatEventQueueFromBinding } from '#runtime/stack/chat.queue'
-import { Database } from '#runtime/stack/database'
+import { ApiApp } from '@app-template/api'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait
@@ -20,18 +16,8 @@ const apiFunctionProps = {
   timeout: Duration.seconds(60),
 } as const
 
-/**
- * The api's routes, its cookie `Secure` as a deploy serves it over HTTPS, over their leaves: a
- * database pool per invocation and the chat's event queue over its binding.
- */
-const ApiLive = layerApiApp({ secureCookie: true }).pipe(
-  Layer.provide([
-    Database.layerPgClient,
-    layerChatEventQueueFromBinding(ChatEventQueue),
-    // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
-    Http.Platform,
-  ]),
-)
+/** The api over the HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`). */
+const ApiLive = ApiApp.pipe(Layer.provide(Http.Platform))
 
 /**
  * Runs `handler` as a request root, so each response it ends in, an unhandled failure's too, passes
@@ -56,10 +42,16 @@ const runAsRequestRoot = <E, R>(
 
 /**
  * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
- * environment on its scope, served as one `fetch`.
+ * environment on its scope, served as one `fetch`. At the plan it returns nothing, so it reads no
+ * setting there: the stack binds the api's environment (`app.prod.stack.ts`), and Alchemy's
+ * config hook would record what a read at the plan finds in the deployer's shell above it.
  */
 const apiInit = Effect.gen(function* () {
-  const routes = yield* HttpRouter.toHttpEffect(ApiLive)
+  if (!globalThis.__ALCHEMY_RUNTIME__) return
+  const routes = yield* HttpRouter.toHttpEffect(ApiLive).pipe(
+    // The pool refuses a malformed `DATABASE_URL` as it is built, which an init types as no failure.
+    Effect.catchTag('SqlError', Effect.die),
+  )
   // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
   return { fetch: HttpMiddleware.logger(routes).pipe(runAsRequestRoot) }
 })

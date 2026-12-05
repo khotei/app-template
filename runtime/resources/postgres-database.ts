@@ -90,8 +90,9 @@ export interface PostgresDatabaseProps {
  * `class <Name> extends PostgresDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
- * `url`, the master user's URL, on floci and AWS alike. Its statics keep the database's name and
- * hand a Lambda its client (`layerPgClient`).
+ * `url`, the master user's URL, on floci and AWS alike. Its statics keep the database's name, the
+ * CAs a Lambda that connects with `url` binds (`lambdaCaEnv`), and hand a Lambda its client
+ * (`layerPgClient`).
  */
 export const PostgresDatabase = <const Id extends string>(
   id: Id,
@@ -187,6 +188,7 @@ export const PostgresDatabase = <const Id extends string>(
 
   return EffectClass(`PostgresDatabase<${id}>`, database, {
     databaseName,
+    lambdaCaEnv,
     layerPgClient,
   })
 }

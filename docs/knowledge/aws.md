@@ -265,11 +265,9 @@ each queue's class by its key. A process and
 the e2e give `layer(queueUrl)` (`ChatEventQueue.layer`), the send over the `SQSService` in context
 to the queue at the URL given: the process's entry reads it from `CHAT_EVENTS_QUEUE_URL`, which
 the stack hands it, and the e2e creates a queue of the test's own (`createQueue`). The api's
-Lambda gives `layerOver` Alchemy's `SendMessage` binding to the queue
-(`layerChatEventQueueFromBinding` in `runtime/stack/chat.queue.ts`, yielded in its init):
-the binding grants the Lambda `sqs:SendMessage` on that queue alone and puts the queue's URL in
-its environment under a key of its own, so the init reads no setting for it. No Lambda runs on
-this machine, so the send over the binding shows on a deploy alone.
+Lambda builds the same `ApiApp`, `layerConfig` on `CHAT_EVENTS_QUEUE_URL` inside it, which the
+prod stack binds into its environment with `sqs:SendMessage` on that queue alone (`api.bind` in
+`runtime/app.prod.stack.ts`).
 `EventQueue` is the base of a queue of events,
 `class <Module>EventQueue extends EventQueue<<Module>EventQueue>()(key, { name, schema })`: its
 `send` encodes the event, puts it on the queue through what its layer is over, and

@@ -66,7 +66,8 @@ export default Alchemy.Stack(
       command: `bun --watch ${buildPath('./stack/api.dev.ts')}`,
       cwd: root,
       port: base,
-      env,
+      // Served over http on this machine, the cookie not `Secure`.
+      env: { ...env, SECURE_COOKIE: 'false' },
     })
     const worker = yield* Command.Dev('worker-dev', {
       command: `bun --watch ${buildPath('./stack/worker.dev.ts')}`,
