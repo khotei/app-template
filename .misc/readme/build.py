@@ -368,7 +368,7 @@ def infrastructure():
     f.label(768, 371, "one message", anchor="start")
     # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.stack.ts`",
+    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.dev.stack.ts`",
           ["declares the queue, the bucket, the database and the worker's Lambda in floci,", "then starts the two processes with their bindings"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")

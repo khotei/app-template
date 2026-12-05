@@ -21,7 +21,7 @@ const runIn = (
 ) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
 const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
-const stack = ['-c', 'runtime/app.stack.ts']
+const stack = ['-c', 'runtime/app.prod.stack.ts']
 
 describe('deploy', () => {
   it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])('deploys $stage', ({ stage }) =>

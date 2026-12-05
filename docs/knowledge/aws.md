@@ -13,9 +13,11 @@ the apps' Lambdas and their processes under `make dev`); the e2e support,
 `make dev` runs `alchemy dev` on the tree's stage, `<app name>_<tree name>`
 ([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, with the apps as
 processes on this machine; `make deploy` runs `alchemy deploy` on `prod` or `pr-<n>` with the apps
-as Lambdas on AWS. The stack picks how it runs the apps by the stage's kind
-(`AlchemyStage.buildKind` of `@app-template/kernel/config`), as it picks the state's store: a
-tree's stage runs them on this machine, `prod` and `pr-<n>` as Lambdas; `make dev` refuses a
+as Lambdas on AWS. Each way is a stack of its own, both named `app-template`, and the scripts
+pick the file by the stage's kind (`AlchemyStage.buildKind` of `@app-template/kernel/config`;
+`scripts/stage/stage-command.ts`): a tree's stage takes `runtime/app.dev.stack.ts`, which runs
+the apps on this machine and keeps its state in the tree, `prod` and `pr-<n>` take
+`runtime/app.prod.stack.ts`, the Lambdas, its state in AWS's store; `make dev` refuses a
 deploy's stage and `make deploy` a tree's. Under
 `alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
 Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
@@ -76,7 +78,8 @@ environment holds, where a Lambda takes its send to a queue and its secrets' rea
 bindings, which only a deploy gives: the api and the worker from their entries
 `runtime/stack/<app>.dev.ts` under `bun --watch`, which starts each again on a save of any file it
 imports, and the web as Vite's dev server of `apps/web`. The stack starts the api and the worker
-as Alchemy's `Command.Dev` (`runtime/resources/host.resource.ts`) and hands each, as variables,
+as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its path, and hands
+each, as variables,
 the queue's URL, the database's address and name with the fixed master user the cluster has on
 floci, floci's address, region and CA, the app's settings, of which the api's `NODE_ENV` is
 `development` here and `production` on a deploy, where it makes the identity's cookie `Secure`
@@ -104,7 +107,7 @@ runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
   (`apps/web/server/main.ts`) into `apps/web/index.html`, serves the client's modules from the
   sources, reloads the open page on a save of any module of the client or the server, the
   server's taken again on the next request, and passes the page's `/api` on to the api's process
-  without the prefix, its address in `API_PROXY_URL`, which `HostApps` gives the dev server from
+  without the prefix, its address in `API_PROXY_URL`, which the stack gives the dev server from
   the api's `url`, as the Router does on a deploy: the client, the proxy and the Router read the
   prefix, the paths that are the api's (a glob for the Router, a regular expression for the
   proxy) and the rewrite from one value, `apiRoute` of `packages/ui`, the one package the web and
@@ -120,10 +123,9 @@ import, 135 to 175 ms in three; the server's `layer.ts` 147 to 151 ms in three; 
 `alchemy dev` plans the stack again on a save of any file the stack loaded, outside
 `node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), so the
 stack loads no app's code under `make dev`: it takes the settings from
-`runtime/stack/<app>.settings.ts`, the
-migrations folder alone from `@app-template/kernel/data/migrations`, the api's route from
-`packages/ui`, so a save there plans the stack again, and the Lambdas of
-`runtime/stack/<app>.prod.ts` only when it runs them, by a dynamic import in `app.stack.ts`.
+`runtime/stack/<app>.settings.ts`, the migrations folder alone from
+`@app-template/kernel/data/migrations`, and imports neither an app's entry, which it names by
+path, nor a `runtime/stack/<app>.prod.ts`, which `app.prod.stack.ts` alone imports.
 
 The AWS SDK's client reads `AWS_REGION`, `AWS_ENDPOINT_URL` and the credentials. Run by hand
 against a stage, the values come from the stage's outputs
@@ -132,12 +134,12 @@ against a stage, the values come from the stage's outputs
 environment, as Bun reads it before the file.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`, as a state file holds
-every setting an init read: `make` runs the CLI at the root (`-c runtime/app.stack.ts`), and
+every setting an init read: `make` runs the CLI at the root (`-c runtime/app.dev.stack.ts`), and
 the e2e run's setup deploys there too, since the harness keeps the folder in its working directory
 whatever its `dotAlchemy` option says. A stage CI deploys to AWS (`prod`, a pull
-request's `pr-<n>`, in lower case) keeps it in `AWS.state()`. The stack tells them apart by the
-stage's kind too, not by dev mode, as the CLI's `destroy` and `drift` run a floci stage in live
-mode. A restart of
+request's `pr-<n>`, in lower case) keeps it in `AWS.state()`. Each stack file names its own
+store, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
+tree's. A restart of
 floci, or of Docker, loses every resource of every stage while the states keep them: `make dev`
 first runs `alchemy drift --repair`, which recreates the lost ones under the same names and
 applies the migrations again (13 s after a restart, about 1.5 s on a healthy stage, measured in

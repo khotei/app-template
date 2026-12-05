@@ -1972,8 +1972,8 @@ command, refuse an unsafe run), lives in `scripts/`, the workspace `@app-templat
 Effect CLI (`effect/cli`) with a file per subcommand, which a Make target calls. It imports
 `kernel/config` and `packages/*` only, runs Alchemy's CLI as a child process, and nothing imports
 it. `dev` runs a tree's stage on floci, and `deploy` deploys
-`prod` or a pull request's `pr-<n>`, each refusing the other's; the stack's state store reads the
-same kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
+`prod` or a pull request's `pr-<n>`, each refusing the other's, and each on the stack file of its
+stage's kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 
 - **Why:** shell in a recipe has no types, no tests and no prompts, and its `sed` and string
   flags hid bugs a typed flag refuses; one CLI under one runtime gives one `--help`, and a command
@@ -1992,7 +1992,7 @@ same kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-
 - **Guarded by:** the `scripts` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); `scripts/CLAUDE.md`.
 - **If reversed:** the logic goes back into recipes and `.sh` files, untested, and the stage's
-  kind is read twice, by the stack and by a recipe's pattern.
+  kind is read by a recipe's pattern.
 - **Revisit when:** a command's start slows a target people run often; then a lazy `import()`
   per command, as Alchemy's CLI loads its own.
 
