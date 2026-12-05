@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 701" role="img" aria-labelledby="title desc">
 <title id="title">The local stand</title>
-<desc id="desc">make dev deploys the tree's stage of the Alchemy stack into floci, the queues, the bucket and the database, and runs apps/web, apps/api and apps/worker on the host. The worker alone reaches the language model.</desc>
+<desc id="desc">make dev deploys the tree's stage of the Alchemy stack into floci, the queue, the bucket, the database and the Lambda of apps/worker, and runs apps/web and apps/api on the host. The worker alone reaches the language model.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -34,8 +34,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
 <rect x="0.5" y="0.5" width="959" height="700" rx="12" class="panel"/>
-<text x="28" y="42" class="h" xml:space="preserve">The local stand: three processes and floci</text>
-<text x="932" y="42" class="m" text-anchor="end" xml:space="preserve">ports of the main tree; a worktree's start at its PORT_BASE</text>
+<text x="28" y="42" class="h" xml:space="preserve">The local stand: two processes and floci</text>
+<text x="932" y="42" class="m" text-anchor="end" xml:space="preserve">ports of the main tree; a worktree adds 10·N</text>
 <rect x="28" y="76" width="150" height="64" rx="8" class="box k-neu"/>
 <text x="40" y="100" class="b a-neu" xml:space="preserve">browser</text>
 <text x="40" y="119" class="m" xml:space="preserve">or <tspan class="code">curl</tspan></text>
@@ -51,8 +51,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="252" y="258" xml:space="preserve">routes, handlers</text>
 <text x="252" y="278" xml:space="preserve">and the ask's sends</text>
 <rect x="600" y="214" width="230" height="96" rx="8" class="box k-bnd"/>
-<text x="612" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/worker</tspan></text>
-<text x="612" y="258" xml:space="preserve">reads each queue</text>
+<text x="612" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/worker</tspan> in floci</text>
+<text x="612" y="258" xml:space="preserve">one Lambda</text>
 <text x="612" y="278" xml:space="preserve">runs its handlers</text>
 <polyline points="103,140 103,205" class="ln"/>
 <polygon points="103,214 98,204 108,204" class="hd"/>
@@ -73,10 +73,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="56" y="480" xml:space="preserve"><tspan class="code">attachments</tspan></text>
 <text x="56" y="499" class="m" xml:space="preserve">no app wires it</text>
 <rect x="210" y="436" width="210" height="101" rx="8" class="box k-dat"/>
-<text x="222" y="460" class="b a-dat" xml:space="preserve">SQS queues</text>
-<text x="222" y="480" xml:space="preserve"><tspan class="code">user-message-created</tspan></text>
-<text x="222" y="500" xml:space="preserve"><tspan class="code">message-retried</tspan></text>
-<text x="222" y="520" xml:space="preserve"><tspan class="code">chat-initialized</tspan></text>
+<text x="222" y="460" class="b a-dat" xml:space="preserve">SQS queue</text>
+<text x="222" y="480" xml:space="preserve"><tspan class="code">chat-events</tspan></text>
+<text x="222" y="499" class="m" xml:space="preserve">each event told by its <tspan class="code">_tag</tspan></text>
 <rect x="440" y="436" width="200" height="101" rx="8" class="box k-dat"/>
 <text x="452" y="460" class="b a-dat" xml:space="preserve">RDS <tspan class="code">database</tspan></text>
 <text x="452" y="480" xml:space="preserve">a Postgres container</text>
@@ -97,14 +96,14 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="617" y="362" class="m" text-anchor="end" xml:space="preserve">SQL</text>
 <polyline points="400,436 400,384 760,384 760,319" class="ln"/>
 <polygon points="760,310 765,320 755,320" class="hd"/>
-<rect x="765" y="340.1" width="66.2" height="16.1" class="lbg"/>
-<text x="768" y="352" class="m" xml:space="preserve">received</text>
-<rect x="765" y="359.1" width="81" height="16.1" class="lbg"/>
-<text x="768" y="371" class="m" xml:space="preserve">by its URL</text>
+<rect x="765" y="340.1" width="88.3435" height="16.1" class="lbg"/>
+<text x="768" y="352" class="m" xml:space="preserve">invokes with</text>
+<rect x="765" y="359.1" width="96.7654" height="16.1" class="lbg"/>
+<text x="768" y="371" class="m" xml:space="preserve">one message</text>
 <rect x="28" y="596" width="904" height="81" rx="8" class="box k-neu"/>
-<text x="40" y="620" class="b a-neu" xml:space="preserve">Alchemy: <tspan class="code">make dev</tspan> runs <tspan class="code">alchemy dev</tspan> on <tspan class="code">runtime/app.stack.ts</tspan></text>
-<text x="40" y="640" xml:space="preserve">declares the queues, the bucket and the database in floci,</text>
-<text x="40" y="660" xml:space="preserve">then starts the three processes with their URLs and settings</text>
+<text x="40" y="620" class="b a-neu" xml:space="preserve">Alchemy: <tspan class="code">make dev</tspan> runs <tspan class="code">alchemy dev</tspan> on <tspan class="code">runtime/app.dev.stack.ts</tspan></text>
+<text x="40" y="640" xml:space="preserve">declares the queue, the bucket, the database and the worker's Lambda in floci,</text>
+<text x="40" y="660" xml:space="preserve">then starts the two processes with their bindings</text>
 <polyline points="480,596 480,577" class="ln dash"/>
 <polygon points="480,568 485,578 475,578" class="hd"/>
 <rect x="485" y="575.1" width="63.1385" height="16.1" class="lbg"/>

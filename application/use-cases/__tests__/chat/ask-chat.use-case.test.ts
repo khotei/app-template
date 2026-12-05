@@ -5,6 +5,7 @@ import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
 import {
   Chat,
   ChatError,
+  ChatEventQueue,
   ChatInitialized,
   ChatNotFoundError,
   type Message,
@@ -14,7 +15,6 @@ import {
 import {
   type ChatRepositoryMocks,
   chat,
-  chatQueues,
   holdCall,
   layerChatTest,
   layerRefusingQueueTest,
@@ -59,7 +59,7 @@ describe('AskChatUseCase', () => {
   it.effect(
     "a new chat's ask sends its user message's event, then its chat's initialization, returning the message with its queued Run",
     () => {
-      const events = recordMessages(chatQueues)
+      const events = recordMessages(ChatEventQueue)
       return Effect.gen(function* () {
         const useCase = yield* AskChatUseCase
 
@@ -70,23 +70,23 @@ describe('AskChatUseCase', () => {
           Option.some('queued'),
         )
         assertEquals(yield* events.sent, [
-          { queue: 'user-message-created', message: new UserMessageCreated(idsOf(asked)) },
-          { queue: 'chat-initialized', message: new ChatInitialized(idsOf(asked)) },
+          new UserMessageCreated(idsOf(asked)),
+          new ChatInitialized(idsOf(asked)),
         ])
       }).pipe(Effect.provide(layerAskChatTest(asking(chat), { queue: events.layer })))
     },
   )
 
   it.effect("an ask of a chat with a Run sends its user message's event alone", () => {
-    const events = recordMessages(chatQueues)
+    const events = recordMessages(ChatEventQueue)
     return Effect.gen(function* () {
       const useCase = yield* AskChatUseCase
 
       yield* useCase.ask(inChat, 'And in Porto?')
 
       assert.deepStrictEqual(
-        Arr.map(yield* events.sent, ({ queue }) => queue),
-        ['user-message-created'],
+        Arr.map(yield* events.sent, ({ _tag }) => _tag),
+        ['UserMessageCreated'],
       )
     }).pipe(Effect.provide(layerAskChatTest(asking(answeredChat), { queue: events.layer })))
   })
@@ -121,7 +121,7 @@ describe('AskChatUseCase', () => {
     'an ask with a whole chat as its where reads the chat by its id and owner alone; one the store finds none of is ChatNotFoundError before any write or event',
     () => {
       const wheres: Array<ChatEntitySelectWhere> = []
-      const events = recordMessages(chatQueues)
+      const events = recordMessages(ChatEventQueue)
       return Effect.gen(function* () {
         const useCase = yield* AskChatUseCase
 
@@ -160,7 +160,7 @@ describe('AskChatUseCase', () => {
     },
   ])("a new chat's ask interrupted while $name still sends both its events", ({ holding }) => {
     const held = holdCall()
-    const events = recordMessages(chatQueues)
+    const events = recordMessages(ChatEventQueue)
     const mocks = holding(held.hold)
     return Effect.gen(function* () {
       const useCase = yield* AskChatUseCase
@@ -174,8 +174,8 @@ describe('AskChatUseCase', () => {
       yield* Fiber.join(interrupting)
 
       assert.deepStrictEqual(
-        Arr.map(yield* events.sent, ({ queue }) => queue),
-        ['user-message-created', 'chat-initialized'],
+        Arr.map(yield* events.sent, ({ _tag }) => _tag),
+        ['UserMessageCreated', 'ChatInitialized'],
       )
     }).pipe(Effect.provide(layerAskChatTest(mocks, { queue: events.layer })))
   })

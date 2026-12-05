@@ -25,13 +25,13 @@ describe('reset', () => {
       yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
-        [...alchemy, 'destroy', '-c', 'runtime/e2e.stack.ts', '--yes', stage],
+        [...alchemy, 'destroy', '-c', 'runtime/app.dev.stack.ts', '--yes', stage],
+        [...alchemy, 'destroy', '-c', 'runtime/app.e2e.stack.ts', '--yes', stage],
         [
           ...alchemy,
           'destroy',
           '-c',
-          'runtime/app.stack.ts',
+          'runtime/app.dev.stack.ts',
           '--yes',
           '--stage=app-template_main-preview',
         ],
@@ -80,7 +80,7 @@ describe('reset', () => {
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
+        [...alchemy, 'destroy', '-c', 'runtime/app.dev.stack.ts', '--yes', stage],
       ])
     }),
   )

@@ -1,10 +1,16 @@
-import { AlchemyStage } from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-/** A stage's stacks, each by the file that declares it, as Alchemy's CLI takes it. */
-const stacks = {
-  app: ['-c', 'runtime/app.stack.ts'],
-  e2e: ['-c', 'runtime/e2e.stack.ts'],
-} as const
+/**
+ * The apps' stack by the kind of stage it runs on, each by the file that declares it, as Alchemy's
+ * CLI takes it: a tree's stage runs the apps as processes, `prod` and `pr-<n>` as Lambdas.
+ */
+const appStackByKind = {
+  dev: ['-c', 'runtime/app.dev.stack.ts'],
+  deploy: ['-c', 'runtime/app.prod.stack.ts'],
+} as const satisfies Record<StageKind, ReadonlyArray<string>>
+
+/** The e2e run's stack, on a tree's stage. */
+const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
 
 /** One command of Alchemy's CLI: its arguments but the stage, and the stage it runs on. */
 export type AlchemyCommand = {
@@ -13,8 +19,8 @@ export type AlchemyCommand = {
 }
 
 /**
- * The Alchemy commands a script runs, in order, each on its stage, whose kind tells the stack how
- * to run the apps.
+ * The Alchemy commands a script runs, in order, each on its stage and on the stack of that stage's
+ * kind.
  */
 export class StageCommand {
   /**
@@ -22,8 +28,8 @@ export class StageCommand {
    * lost, until a release carries Alchemy's PR 2822; then the dev run, which deploys and watches.
    */
   static readonly buildDev = (stage: string): ReadonlyArray<AlchemyCommand> => [
-    { args: ['drift', '--repair', ...stacks.app], stage },
-    { args: ['dev', ...stacks.app], stage },
+    { args: ['drift', '--repair', ...appStackByKind.dev], stage },
+    { args: ['dev', ...appStackByKind.dev], stage },
   ]
 
   /** `deploy`'s, on `prod` or `pr-<n>`: `yes` approves its plan. */
@@ -31,14 +37,14 @@ export class StageCommand {
     stage: string,
     { yes }: { readonly yes: boolean },
   ): ReadonlyArray<AlchemyCommand> => [
-    { args: ['deploy', ...stacks.app, ...(yes ? ['--yes'] : [])], stage },
+    { args: ['deploy', ...appStackByKind.deploy, ...(yes ? ['--yes'] : [])], stage },
   ]
 
   /** `reset`'s: the tree's stage, its dev stack then the e2e run's database, then its preview's. */
   static readonly buildReset = (stage: string): ReadonlyArray<AlchemyCommand> => [
-    { args: ['destroy', ...stacks.app, '--yes'], stage },
-    { args: ['destroy', ...stacks.e2e, '--yes'], stage },
-    { args: ['destroy', ...stacks.app, '--yes'], stage: AlchemyStage.buildPreview(stage) },
+    { args: ['destroy', ...appStackByKind.dev, '--yes'], stage },
+    { args: ['destroy', ...e2eStack, '--yes'], stage },
+    { args: ['destroy', ...appStackByKind.dev, '--yes'], stage: AlchemyStage.buildPreview(stage) },
   ]
 
   /**
@@ -46,6 +52,6 @@ export class StageCommand {
    * what a floci restart lost, until a release carries Alchemy's PR 2822.
    */
   static readonly buildRepairE2e = (stage: string): ReadonlyArray<AlchemyCommand> => [
-    { args: ['drift', '--repair', ...stacks.e2e], stage },
+    { args: ['drift', '--repair', ...e2eStack], stage },
   ]
 }

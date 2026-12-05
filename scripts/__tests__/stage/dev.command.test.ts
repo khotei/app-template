@@ -22,7 +22,7 @@ const runIn = (
 ) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
 
 const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
-const stack = ['-c', 'runtime/app.stack.ts']
+const stack = ['-c', 'runtime/app.dev.stack.ts']
 const treeDotEnv = layerDotEnvTest('ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n')
 
 describe('dev', () => {

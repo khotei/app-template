@@ -1,19 +1,18 @@
 # runtime
 
-The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of the apps' stack,
-and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy's file layout
-(`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder
-per role are ours. In `resources/`, a concern's resources with the app contracts' layers over
-their bindings (`<concern>.resource.ts`); in `functions/`, a Lambda's class with its init and
-props (`<name>.function.ts`), the class its `export default`, as Alchemy starts a Lambda from its
-entry's default export; the init several Lambdas share sits in their folder
-(`functions/<app>/<app>.init.ts`), and so does their registry, which the stack yields, with no
-default export (`functions/<app>/<app>.function.ts`); in `clients/`, a store's client built from
-the settings, which a process's entry provides (`<store>.client.ts`); in
-`settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`); in
-`host/`, an app run as a process (`<app>.host.ts`), over the leaves and settings its environment
-holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage starts each as a
-`Command.Dev` and the web as `AWS.Website.EffectUI`'s dev server, `prod` and `pr-<n>` the Lambdas.
+The Alchemy stacks (`.stack`) at the root, each a composition root: `app.dev.stack.ts`, a tree's
+stage, the apps as processes; `app.prod.stack.ts`, `prod` and `pr-<n>`, the apps as Lambdas;
+`app.e2e.stack.ts`, the e2e run's database. The scripts pick the file. One file per concern is
+Alchemy's layout (`repos/alchemy/website/src/content/docs/project-structure/`); the two folders
+and a role by suffix are ours ([naming.md](../.claude/rules/design/naming.md)). In `resources/`,
+class factories that know no app and no module, each used as
+`class <Name> extends <Factory>(id, props) {}`: the class is the resource's Effect, its statics
+what a consumer connects with. None wraps what Alchemy has (a bucket, a site, a Lambda). In
+`stack/`, this app's declarations, one file per thing: an app as a deploy runs it (`<app>.prod.ts`:
+a Lambda's class, the file's `export default`, which Alchemy starts it from, with its init, and
+the app as the stack yields it) and as `make dev` runs it (`<app>.dev.ts`, a process's entry,
+which reads its environment once and passes the values down); the resources. A `.dev` file
+imports nothing of Alchemy.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
@@ -23,18 +22,19 @@ holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage sta
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its dev stack with the
   owner's data and its e2e stack, then the dev stack of its preview stage.
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
-- A Lambda's file never imports another Lambda's class (their folder's registry does, holding none):
-  yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's URL as a
+- A Lambda's file never imports another Lambda's class: yielding it builds that Lambda's init
+  into this one's bundle. A Lambda takes another's URL as a
   prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one direction only,
   never both ways ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
-- An app's process takes its settings' record; the stack provides their layer where it yields the
-  app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
-  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`),
-  which records what an init reads at the plan as the Lambda's environment, above `bind({ env })`
-  (`:703-707`), and fails the deploy when the deployer's machine lacks it; so a secret is read
-  over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
-- The stack imports the resource of the Lambdas only when it runs them, and loads no app:
+- What a root decides is an argument it passes, never a setting. A Lambda's init reads no
+  `Config` with a default: Alchemy's config hook
+  (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`) records what an init reads at the
+  plan as the Lambda's environment, above `bind({ env })` (`:703-707`), so a default binds the
+  deployer's shell value and a read without one fails where the deployer lacks it; a `Redacted`
+  read, Anthropic's key, is kept in SSM ([aws.md](../docs/knowledge/aws.md#the-local-stand-in)).
+- `app.dev.stack.ts` loads no app and no `.prod` file, and names a `.dev` entry by its path:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
-- Never give a resource a physical name: its logical id is the inventory's `name`
-  ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
-  stack and the stage, so the trees' stages never share one.
+- Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the
+  queue's name its module's `<Module>EventQueue` holds
+  ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)), and Alchemy names it after
+  the stack and the stage, so the trees' stages never share one.

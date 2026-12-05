@@ -3,8 +3,8 @@
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
-the shared columns and the query helpers); `runtime/clients/database.client.ts`
-(`PgClientFromConfig`, the client a process builds from its settings); the
+the shared columns and the query helpers); `PgClient.layer` in a process's entry
+(`runtime/stack/<app>.dev.ts`, on the `DATABASE_URL` it reads); the
 data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
 `PgClient` in the context, the tables, their entities, the migrations and the repositories over
 them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
@@ -273,7 +273,7 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
 writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
 `Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Db.layer` takes
-from the context, `PgClientFromConfig` in a process, `PgClientPerInvocation` in a Lambda and
+from the context, `PgClient.layer` in a process, `Database.layerPgClient` in a Lambda and
 `PgClientTest` in the e2e, so it runs
 on the connection `Db` uses), the one way to open a transaction. A `run` inside a `run` is a
 savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
@@ -329,11 +329,12 @@ A job or an event is a queue message, and no table holds it: the record of its w
 chat's title) is the one the worker reads
 ([decisions.md › Jobs as queue messages](decisions.md#jobs-as-queue-messages)).
 
-- **`<Event>Queue.send(message)`**, a module's `EventQueue` of one queue (`packages/aws/queue`),
-  encodes the queue message through its definition's schema to a JSON string and sends it to its
-  queue ([aws.md › Queues](aws.md#queues)). A
-  `<Verb><Model>Service`, or the use case over it, sends its events after the commit of what they
-  read, so a delivery always finds the record it names. A transaction that fails keeps no row and
+- **`<Module>EventQueue.send(event)`**, a module's `EventQueue` of its events' one queue
+  (`packages/aws/queue`), encodes the event through its definition's schema, the union of the
+  module's events, to a JSON string that carries the event's `_tag`, and sends it to the queue
+  ([aws.md › Queues](aws.md#queues)). A `<Verb><Model>Service`, or the use case over it, sends its
+  events after the commit of what they read, so a delivery always finds the record it names. A
+  transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, `AskChatService` also fails the
@@ -378,10 +379,10 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 ## The local database
 
 `make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master password in a secret the cluster's helper generates, which the stack reads into the
-processes' `DATABASE_USER` and `DATABASE_PASSWORD`, beside the cluster's `DATABASE_HOST`,
-`DATABASE_PORT` and `DATABASE_NAME`; on a deploy the stack binds those three into each Lambda's
-environment and the Lambda reads the user from the secret at start:
+master user fixed there, and hands the processes one `DATABASE_URL`, the cluster's address and
+that user, which `yield* Database` returns as `url`; on a deploy a Lambda reads none, its client
+resolving the address and the user, which the cluster's helper generates, through Alchemy's
+`RDS.Connect` binding:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests

@@ -268,7 +268,7 @@ def how_it_works():
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["each queue's Lambda gets one message and runs the queue's handlers", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
+          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
           ["`ReplyChatService.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
@@ -323,8 +323,8 @@ def how_it_works():
 # ==========================================================================================
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
-            "make dev deploys the tree's stage of the Alchemy stack into floci, the queues, the "
-            "bucket, the database and a Lambda of apps/worker per queue, and runs apps/web and "
+            "make dev deploys the tree's stage of the Alchemy stack into floci, the queue, the "
+            "bucket, the database and the Lambda of apps/worker, and runs apps/web and "
             "apps/api on the host. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: two processes and floci", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
@@ -337,7 +337,7 @@ def infrastructure():
     r2, h2 = 214, 96
     f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies /api"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["routes, handlers", "and the ask's sends"], h=h2)
-    f.box(600, r2, 230, "bnd", "`apps/worker` in floci", ["a Lambda per queue", "runs its handlers"], h=h2)
+    f.box(600, r2, 230, "bnd", "`apps/worker` in floci", ["one Lambda", "runs its handlers"], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
@@ -353,7 +353,7 @@ def infrastructure():
     ra = mt + 40
     hA = 101
     f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
-    f.box(210, ra, 210, "dat", "SQS queues", ["`user-message-created`", "`message-retried`", "`chat-initialized`"], h=hA)
+    f.box(210, ra, 210, "dat", "SQS queue", ["`chat-events`", ("m", "each event told by its `_tag`")], h=hA)
     f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
     # host → floci
     f.arrow([(330, r2 + h2), (330, ra)])
@@ -368,8 +368,8 @@ def infrastructure():
     f.label(768, 371, "one message", anchor="start")
     # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.stack.ts`",
-          ["declares the queues, the bucket, the database and the worker's Lambdas in floci,", "then starts the two processes with their bindings"])
+    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.dev.stack.ts`",
+          ["declares the queue, the bucket, the database and the worker's Lambda in floci,", "then starts the two processes with their bindings"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")
     return f
@@ -465,7 +465,7 @@ def module_design():
         f.label(sx + 68, (y0 + y1) / 2 + 5, "calls" if i < 2 else "applies", anchor="start")
     # side boxes
     vy, vh = tops[1]
-    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`<event>.queue.ts`", "`ChatAssistant`"])
+    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`ChatEventQueue`", "`ChatAssistant`"])
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]

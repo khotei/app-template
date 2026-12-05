@@ -24,7 +24,7 @@ describe('test-e2e', () => {
       yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', '-c', 'runtime/e2e.stack.ts', stage],
+        [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
         ['STAGE=app-template_main', 'bun', '--bun', 'vitest', 'run', '--project', 'e2e'],
       ])
     }),
@@ -42,7 +42,7 @@ describe('test-e2e', () => {
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
       assert.deepStrictEqual(yield* spawner.calls, [
-        [...alchemy, 'drift', '--repair', '-c', 'runtime/e2e.stack.ts', stage],
+        [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
       ])
     }),
   )

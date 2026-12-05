@@ -52,12 +52,12 @@ The development process also needs
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
 make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then the api,
-             # the web and the worker as processes on the host; prints the web's url
+             # the web and the worker as processes on the host; prints the web's `webUrl`
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
-The language models and the tokens a chat's context may hold are the worker's settings, in
-`runtime/settings/worker.settings.ts`.
+The language models are named in `apps/worker/layer.ts`, and the tokens a
+chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev, the
@@ -73,8 +73,8 @@ save, and Vite reloads the web's open page. The ports are the main tree's; a wor
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
-| `apps/web` | <http://127.0.0.1:3001>, the `url` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
-| `apps/worker` | none, a process that reads each queue | its reply shows in the chat's messages |
+| `apps/web` | <http://localhost:3001>, the `webUrl` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
@@ -104,7 +104,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `AskChatUseCase`, in `application/use-cases/<module>/` |
 | `kernel/` | the settings, the inventory and the language model's client (`config`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `runtime/` | the Alchemy stacks; in `resources/`, a file per concern (the database, the bucket, the queues) with the layers over its bindings; in `functions/`, a file per Lambda of the api, the web and the worker, with its init; in `host/`, an entry per app run as a process under `make dev` |
+| `runtime/` | the Alchemy stacks; in `resources/`, class factories that know no app (a queue with its dead-letter queue, a Postgres database); in `stack/`, this app's declarations, a file per thing: each app as a deploy runs it (`.prod`: a Lambda with its init, the web's site) and as `make dev` runs it (`.dev`: a process's entry), the database, the chat's queue and the bucket |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |

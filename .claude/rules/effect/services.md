@@ -9,19 +9,21 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 
 ## Services
 
-### service-is-one-of-four-kinds
+### service-is-one-of-five-kinds
 - **Subject:** what is a `Context.Service`.
-- **Requirement:** one of the four kinds below; anything else is a plain function or constant.
+- **Requirement:** one of the five kinds below; anything else is a plain function or constant.
 - **Purpose:** each kind is something only the context gives a holder: another implementation,
   one shared build, or a value provided to it.
 
-- one a test or a second implementation stands in for: a port, a repository, `Transaction`, an
-  event's queue (`<Event>Queue`);
+- one a test or a second implementation stands in for: a port, a repository, `Transaction`, a
+  module's event queue (`<Module>EventQueue`);
 - a client, or a service over a leaf, its layer builds once for every holder: the database, a
   bucket, the API client;
 - a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
 - a domain service ([layering.md](../design/layering.md)) or a use case
   ([use-cases.md](../design/use-cases.md#use-case-is-a-service)).
+- a value with a default that a test provides lower or higher, a `Context.Reference` (a chat's
+  context's limit of tokens).
 
 ### no-port-before-one-implementation
 - **Subject:** a service over a client (a language model, a store).

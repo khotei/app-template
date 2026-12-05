@@ -1,22 +1,16 @@
-import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
+import { Effect, Layer, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
-import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
-import { chatQueues } from '@app-template/application/chat/testing'
+import {
+  AssistantReply,
+  ChatAssistant,
+  ChatEventQueue,
+  ChatTitle,
+} from '@app-template/application/chat'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
-import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { layerQueueUrlsTest } from '@app-template/packages/aws/testing/e2e'
+import { createQueue } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
-import { WorkerTest } from '@app-template/worker/testing'
-
-/** The apps' settings beside `AwsTest`'s, which is asked first. */
-const StandConfig = ConfigProvider.layerAdd(
-  ConfigProvider.fromUnknown({
-    NODE_ENV: 'test',
-    LOG_LEVEL: 'Warn',
-    LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
-  }),
-)
+import { layerWorkerTest } from '@app-template/worker/testing'
 
 /** What the worker's assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
@@ -38,13 +32,20 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
   proposeTitle: () => Effect.succeed(scriptedAnswers.title),
 })
 
-/** The chat's queues, of the test's own, each URL in the settings the apps read it from. */
-const ChatQueuesTest = layerQueueUrlsTest(Arr.map(chatQueues, ({ queue }) => queue.name))
-
-/** Fresh, so the apps share no layer with the test but the database's client and the SDK's. */
-const Apps = Layer.merge(ApiServerTest, WorkerTest).pipe(
-  Layer.provide(ChatAssistantTest),
-  Layer.provide(MinimumLogLevelFromConfig),
+/**
+ * The api sending to the chat's event queue of the test's own and the worker polling it. Fresh, so
+ * the apps share no layer with the test but the database's client and the SDK's.
+ */
+const Apps = Layer.unwrap(
+  Effect.gen(function* () {
+    const queueUrl = yield* createQueue(ChatEventQueue.queue.name)
+    return ApiServerTest.pipe(
+      Layer.provide(ChatEventQueue.layer(queueUrl)),
+      Layer.merge(layerWorkerTest(queueUrl)),
+    )
+  }),
+).pipe(
+  Layer.provide([ChatAssistantTest, Layer.succeed(References.MinimumLogLevel, 'Warn')]),
   Layer.fresh,
 )
 
@@ -58,7 +59,5 @@ const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
  */
 export const StandTest = Browsers.pipe(
   Layer.provideMerge(Apps),
-  Layer.provide(StandConfig),
-  Layer.provide(ChatQueuesTest),
   Layer.provideMerge([PgClientTest, AwsTest]),
 )

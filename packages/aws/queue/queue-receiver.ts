@@ -1,9 +1,24 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Effect, Schema } from 'effect'
+import { Array as Arr, Effect, FiberSet, Schema, Semaphore } from 'effect'
 
 import { type SqsBatchResponse, SqsEvent } from '#aws/queue/queue-worker'
 
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
+
+/** A message as SQS's receive hands it, as far as the loop reads it. */
+interface ReceivedMessage {
+  readonly MessageId?: string | undefined
+  readonly ReceiptHandle?: string | undefined
+  readonly Body?: string | undefined
+}
+
+/**
+ * The batches a receive loop handles at once, up to 10 messages each: enough that a long reply
+ * holds up neither a title nor another user's events under `make dev`, few enough that a full queue
+ * opens no more than 100 handlers at once. The loop receives no batch past them, so no message
+ * waits unhandled while its visibility runs.
+ */
+const batchesInFlight = 10
 
 /**
  * A queue's receive loop, for a process no event source invokes: it hands a `QueueWorker`'s
@@ -13,21 +28,17 @@ export class QueueReceiver {
   /**
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which the queue delivers again after their visibility, until a
-   * receive or delete fails.
+   * receive or delete fails. It receives the next batch while earlier ones are handled, up to
+   * `batchesInFlight`; its end interrupts those still running.
    */
-  static readonly poll = Effect.fnUntraced(
-    function* <R>(
-      queueUrl: string,
-      consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-    ) {
-      const sqs = yield* SQSService
+  static readonly poll = Effect.fnUntraced(function* <R>(
+    queueUrl: string,
+    consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
+  ) {
+    const sqs = yield* SQSService
+    const inFlight = yield* Semaphore.make(batchesInFlight)
 
-      const { Messages = [] } = yield* sqs.receiveMessage({
-        QueueUrl: queueUrl,
-        MaxNumberOfMessages: 10,
-        WaitTimeSeconds: 1,
-      })
-      if (Arr.isReadonlyArrayEmpty(Messages)) return
+    const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
       const event = yield* decodeEvent({
         Records: Arr.map(Messages, (message) => ({
           messageId: message.MessageId,
@@ -47,7 +58,24 @@ export class QueueReceiver {
           ReceiptHandle: message.ReceiptHandle,
         })),
       })
-    },
-    (receive) => Effect.forever(receive),
-  )
+    })
+
+    const handling = yield* FiberSet.make<void, Effect.Error<ReturnType<typeof handleBatch>>>()
+    const receive = Effect.gen(function* () {
+      yield* inFlight.take(1)
+      const { Messages = [] } = yield* sqs.receiveMessage({
+        QueueUrl: queueUrl,
+        MaxNumberOfMessages: 10,
+        WaitTimeSeconds: 1,
+      })
+      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
+      yield* FiberSet.run(
+        handling,
+        handleBatch(Messages).pipe(Effect.ensuring(inFlight.release(1))),
+      )
+    })
+
+    // A failed delete ends the loop as a failed receive does.
+    return yield* Effect.forever(receive).pipe(Effect.raceFirst(FiberSet.join(handling)))
+  }, Effect.scoped)
 }

@@ -62,6 +62,8 @@ What to test: [tests.md](tests.md).
 
 ### config-from-config-provider
 - **Subject:** a test's configuration.
-- **Requirement:** it comes from `ConfigProvider.fromUnknown({ … })`
+- **Requirement:** a value the code takes is passed as the layer's argument, or a
+  `Context.Reference` provided; a `Config` the test reads itself comes from
+  `ConfigProvider.fromUnknown({ … })`
   ([tooling.md › Environment](../../../docs/knowledge/tooling.md#environment)).
 - **Purpose:** a test never needs `.env`.

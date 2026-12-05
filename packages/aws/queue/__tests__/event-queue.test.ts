@@ -1,15 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import {
-  Array as Arr,
-  Cause,
-  ConfigProvider,
-  type Context,
-  Effect,
-  Layer,
-  Ref,
-  Schema,
-} from 'effect'
+import { Array as Arr, Cause, type Context, Effect, Layer, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -17,7 +8,7 @@ import { EventQueue } from '#aws/queue/event-queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { QueueWorker } from '#aws/queue/queue-worker'
 
-class Pinged extends Schema.Class<Pinged>('Pinged')({
+class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
   chatId: Schema.String,
   messageId: Schema.String,
 }) {}
@@ -35,22 +26,16 @@ class RepingedQueue extends EventQueue<RepingedQueue>()(
 
 const queueUrl = 'http://sqs.test/000000000000/pinged'
 
-/** `PingedQueue` over a mock of SQS that answers `sendMessage` alone, at the URL its setting holds. */
+/** `PingedQueue` at `queueUrl` over a mock of SQS that answers `sendMessage` alone. */
 const layerPingedQueueTest = (
   sendMessage: Context.Service.Shape<typeof SQSService>['sendMessage'],
-) =>
-  PingedQueue.layer.pipe(
-    Layer.provide([
-      Layer.mock(SQSService, { sendMessage }),
-      ConfigProvider.layer(ConfigProvider.fromUnknown({ PINGED_QUEUE_URL: queueUrl })),
-    ]),
-  )
+) => PingedQueue.layer(queueUrl).pipe(Layer.provide(Layer.mock(SQSService, { sendMessage })))
 
 const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
 
 describe('EventQueue', () => {
   it.effect(
-    'sends the event, encoded by its schema, to the queue at the URL its setting holds',
+    'sends the event, encoded by its schema, to the queue at the URL its layer is given',
     () =>
       Effect.gen(function* () {
         const sent = yield* Ref.make<ReadonlyArray<unknown>>([])
@@ -69,7 +54,7 @@ describe('EventQueue', () => {
         )
 
         assert.deepStrictEqual(yield* Ref.get(sent), [
-          { QueueUrl: queueUrl, MessageBody: '{"chatId":"c1","messageId":"m1"}' },
+          { QueueUrl: queueUrl, MessageBody: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
         ])
       }),
   )
@@ -87,7 +72,9 @@ describe('EventQueue', () => {
         ),
       )
 
-      assert.deepStrictEqual(yield* Ref.get(sent), ['{"chatId":"c1","messageId":"m1"}'])
+      assert.deepStrictEqual(yield* Ref.get(sent), [
+        '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}',
+      ])
     }),
   )
 
@@ -126,12 +113,12 @@ describe('EventQueue', () => {
     "is consumed by a worker that reports a body that does not decode and a handler's failure",
     () =>
       Effect.gen(function* () {
-        const response = yield* QueueWorker.make(PingedQueue, {
-          handle: () => Effect.fail('boom'),
-        }).consume({
+        const response = yield* QueueWorker.make(PingedQueue, [
+          QueueWorker.on(Pinged, () => Effect.fail('boom')),
+        ]).consume({
           Records: [
-            { messageId: 'a', body: '{"chatId":"c1","messageId":"m1"}' },
-            { messageId: 'b', body: '{"chatId":1}' },
+            { messageId: 'a', body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
+            { messageId: 'b', body: '{"_tag":"Pinged","chatId":1}' },
           ],
         })
 

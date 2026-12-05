@@ -10,11 +10,11 @@ import { Message } from '#chat/domain/message.model'
 import type { Run } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import { MessageRetried, MessageRetriedQueue } from '#chat/infrastructure/message-retried.queue'
 import {
+  ChatEventQueue,
+  MessageRetried,
   UserMessageCreated,
-  UserMessageCreatedQueue,
-} from '#chat/infrastructure/user-message-created.queue'
+} from '#chat/infrastructure/chat-event.queue'
 import { ChatService, type ChatWhere } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
@@ -47,8 +47,7 @@ export class AskChatService extends Context.Service<
     const messages = yield* MessageService
     const runs = yield* RunService
     const transaction = yield* Transaction
-    const userMessageCreated = yield* UserMessageCreatedQueue
-    const messageRetried = yield* MessageRetriedQueue
+    const events = yield* ChatEventQueue
 
     // Piped on the send of the event the reply listens to, after the commit of `run`, so every
     // delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,
@@ -91,7 +90,7 @@ export class AskChatService extends Context.Service<
         ...Struct.pick(message, ['chatId', 'userId']),
         messageId: message.id,
       })
-      const sent = yield* userMessageCreated.send(event).pipe(failRunOnRefusal(run))
+      const sent = yield* events.send(event).pipe(failRunOnRefusal(run))
       return new Message({ ...message, run: Option.some(sent) })
     }, Effect.uninterruptible)
 
@@ -104,7 +103,7 @@ export class AskChatService extends Context.Service<
         ...Struct.pick(failed, ['chatId', 'userId']),
         messageId: failed.userMessageId,
       })
-      return yield* messageRetried.send(event).pipe(failRunOnRefusal(run))
+      return yield* events.send(event).pipe(failRunOnRefusal(run))
     }, Effect.uninterruptible)
 
     return { ask, retry }

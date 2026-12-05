@@ -1,13 +1,12 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { chatContextConfig } from '@app-template/kernel/config'
-
 import type { Chat, ChatContext } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ChatError } from '#chat/domain/chat-error'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
+import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
 import { MessageService } from '#chat/services/message.service'
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
@@ -43,7 +42,7 @@ export class ContextChatService extends Context.Service<
     const chats = yield* ChatService
     const messages = yield* MessageService
     const assistant = yield* ChatAssistant
-    const { chatContextTokensLimit } = yield* chatContextConfig
+    const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     // The messages a reply of `chat` sends: all of an uncompacted chat, those from its context's head.
     const getMessagesInContext = ({ id, context }: Chat) =>
