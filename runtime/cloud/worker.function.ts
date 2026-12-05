@@ -1,15 +1,26 @@
 import * as AWS from '@alchemy.run/aws'
 import { NodeHttpClient } from '@effect/platform-node'
-import { Effect, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
-import { workerFunctionProps } from '#runtime/functions/worker.props'
+import { ChatEvents, chatEventQueueDelivery } from '#runtime/cloud/chat.queue'
 import { AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
 import { PgClientPerInvocation } from '#runtime/resources/database.resource'
-import { ChatEvents } from '#runtime/resources/queue.resource'
+
+/**
+ * The worker Lambda's limits: an invocation is interrupted at `timeout`, a minute below its queue's
+ * visibility, and a failed reply's tail runs in the margin, inside that minute, so the queue
+ * delivers no message again while its handling runs.
+ */
+const workerFunctionProps = {
+  functionUrl: false,
+  memorySize: 256,
+  timeout: Duration.subtract(chatEventQueueDelivery.visibilityTimeout, Duration.minutes(1)),
+  timeoutMargin: Duration.seconds(10),
+} as const
 
 /**
  * The assistant's `HttpClient`: undici's in the Lambda, which waits out a long answer that Node's

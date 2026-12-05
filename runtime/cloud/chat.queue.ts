@@ -1,10 +1,8 @@
 import * as AWS from '@alchemy.run/aws'
-import { Effect, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 
 import type { ChatEventQueue } from '@app-template/application/chat'
 import { ResourceName } from '@app-template/kernel/aws'
-
-import { workerQueueDelivery } from '#runtime/functions/worker.props'
 
 /**
  * The name of the chat's events' queue, which `ChatEventQueue` holds: checked by type alone, as
@@ -13,11 +11,18 @@ import { workerQueueDelivery } from '#runtime/functions/worker.props'
 export const chatEventQueueName = 'chat-events' satisfies (typeof ChatEventQueue)['queue']['name']
 
 /**
- * The queue of the chat's events, which the worker's Lambda reads, with its dead-letter queue,
- * which takes a message once it was delivered `maxReceiveCount` times unacknowledged.
+ * How the chat's events' queue delivers a message: again once its visibility has passed, Lambda's
+ * ceiling, which the worker's Lambda sets its timeout below, and to the dead-letter queue once
+ * delivered `maxReceiveCount` times unacknowledged.
  */
+export const chatEventQueueDelivery = {
+  maxReceiveCount: 3,
+  visibilityTimeout: Duration.minutes(15),
+} as const
+
+/** The queue of the chat's events, which the worker's Lambda reads, with its dead-letter queue. */
 export const ChatEvents = Effect.gen(function* () {
-  const { maxReceiveCount, visibilityTimeout } = workerQueueDelivery
+  const { maxReceiveCount, visibilityTimeout } = chatEventQueueDelivery
 
   const deadLetter = yield* AWS.SQS.Queue(ResourceName.buildDeadLetter(chatEventQueueName), {})
   return yield* AWS.SQS.Queue(chatEventQueueName, {

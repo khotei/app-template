@@ -2,17 +2,17 @@
 
 The Alchemy stacks (`.stack`) at the root: `app.stack.ts`, the composition root of the apps' stack,
 and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy's file layout
-(`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder
-per role are ours. In `resources/`, a concern's resources with the app contracts' layers over
-their bindings (`<concern>.resource.ts`); in `functions/`, a Lambda's class with its init and
-props (`<name>.function.ts`), the class its `export default`, as Alchemy starts a Lambda from its
-entry's default export, and the props a resource reads too, which the stack loads without the
-app (`<name>.props.ts`); in `clients/`, a store's client built from
-the settings, which a process's entry provides (`<store>.client.ts`); in
-`settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`); in
-`host/`, an app run as a process (`<app>.host.ts`), over the leaves and settings its environment
-holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage starts each as a
-`Command.Dev` and the web as `AWS.Website.EffectUI`'s dev server, `prod` and `pr-<n>` the Lambdas.
+(`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder per
+role are ours. In `resources/`, a concern's resources with the app contracts' layers over their
+bindings (`<concern>.resource.ts`); in `cloud/`, what a deploy runs: a Lambda's class with its init
+and props (`<name>.function.ts`), the class its `export default`, as Alchemy starts a Lambda from
+its entry's default export, and a module's queue with its binding layer (`<module>.queue.ts`), which
+loads no app, as `make dev` declares it too; in `clients/`, a store's client built from the
+settings, which a process's entry provides (`<store>.client.ts`); in `settings/`, an app's settings
+and the `ConfigProvider` layer over them (`<app>.settings.ts`); in `host/`, an app run as a process
+(`<app>.host.ts`), over the leaves and settings its environment holds, so it imports nothing of
+Alchemy, nor does `clients/`; a tree's stage starts each as a `Command.Dev` and the web as
+`AWS.Website.EffectUI`'s dev server, `prod` and `pr-<n>` the Lambdas.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
@@ -32,7 +32,7 @@ holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage sta
   which records what an init reads at the plan as the Lambda's environment, above `bind({ env })`
   (`:703-707`), and fails the deploy when the deployer's machine lacks it; so a secret is read
   over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
-- The stack imports the resource of the Lambdas only when it runs them, and loads no app:
+- The stack imports the Lambdas' files only when it runs them, and loads no app:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the
   queue's name its module's `<Module>EventQueue` holds

@@ -7,8 +7,8 @@ import { ApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
+import { layerChatEventQueueFromBinding } from '#runtime/cloud/chat.queue'
 import { PgClientPerInvocation } from '#runtime/resources/database.resource'
-import { layerChatEventQueueFromBinding } from '#runtime/resources/queue.resource'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait

@@ -1368,7 +1368,7 @@ needs `S3Bucket`. A service's `layer` provides its repositories, and a repositor
 it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)); the
 top level builds them from the settings, a process's entry in `runtime/host/`
-(`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/functions/`
+(`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/cloud/`
 (`PgClientPerInvocation`, on the URL the same settings make), and provides those its repositories
 need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
 process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
