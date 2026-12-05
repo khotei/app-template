@@ -80,10 +80,10 @@ bindings, which only a deploy gives: the api and the worker from their entries
 imports, and the web as Vite's dev server of `apps/web`. The stack starts the api and the worker
 as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its path, and hands
 each, as variables,
-the queue's URL, the database's address and name with the fixed master user the cluster has on
-floci, floci's address, region and CA, the worker's Anthropic key, and the api's port, the tree's
+the queue's URL, the database's URL (`DATABASE_URL`) with the fixed master user the cluster has
+on floci, floci's address, region and CA, the worker's Anthropic key, and the api's port, the tree's
 port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
-address each gets also reads the cluster's writer, which applies the migrations as it is made, so
+URL each gets also reads the cluster's writer, which applies the migrations as it is made, so
 Alchemy starts both after it, and the web after the api: on a fresh stage the first request finds
 its tables (before, the api started beside the writer and answered 500 for about ten seconds). The
 web is a `Command.Dev` too, `bun --bun vite` in `apps/web` at the port past the api's, which
@@ -97,9 +97,9 @@ runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
 
 - each entry reads its variables once (`Config.all`) and passes them down as arguments; a process
   logs at `LOG_LEVEL`, `Info` unless its environment names one;
-- the api serves its routes on `PORT`, its cookie not `Secure`, over the database its
-  `DATABASE_*` variables name (the password a `Config.Redacted`, over TLS with the certificate
-  verified against floci's CA in `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at
+- the api serves its routes on `PORT`, its cookie not `Secure`, over the database
+  `DATABASE_URL` names (a `Config.Redacted`, over TLS with the certificate verified against
+  floci's CA in `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at
   `CHAT_EVENTS_QUEUE_URL`;
 - the worker runs `chatEventWorker` under `QueueReceiver.poll` on its queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive fails;
@@ -167,7 +167,7 @@ address and master user through Alchemy's `RDS.Connect` binding to the cluster a
 which grants the secret's read, and its client keeps them once per environment
 (`Database.layerPgClient`). Under `make dev` the
 worker's process takes the key from the tree's `.env`, and both processes the fixed master user
-the cluster has on floci, as variables. The key is a prop of the Lambda's environment, and
+the cluster has on floci, in their `DATABASE_URL`. The key is a prop of the Lambda's environment, and
 Alchemy writes a `Redacted` prop to the stage's state as plain text
 (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`): whoever reads the state reads the
 key, in `.alchemy/` for a floci stage and in the `AWS.state()` store for a deploy, unless the

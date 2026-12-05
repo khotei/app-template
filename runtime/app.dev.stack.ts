@@ -57,7 +57,7 @@ export default Alchemy.Stack(
 
     const env = {
       ...flociClientEnv,
-      ...(yield* Database.hostEnv),
+      DATABASE_URL: database.url,
       CHAT_EVENTS_QUEUE_URL: chatQueue.queueUrl,
     }
     const root = buildPath('..')

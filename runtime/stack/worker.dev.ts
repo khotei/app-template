@@ -4,7 +4,7 @@ import { SQSService } from '@effect-aws/client-sqs'
 import { Config, Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { anthropicApiKey, databaseConfig, logLevel } from '@app-template/kernel/config'
+import { anthropicApiKey, logLevel } from '@app-template/kernel/config'
 import { QueueReceiver } from '@app-template/packages/aws/queue'
 import { chatEventWorker, layerWorkerAssistant, WorkerApp } from '@app-template/worker'
 
@@ -16,7 +16,7 @@ import { chatEventWorker, layerWorkerAssistant, WorkerApp } from '@app-template/
  */
 Effect.gen(function* () {
   const env = yield* Config.all({
-    database: databaseConfig,
+    databaseUrl: Config.Redacted('DATABASE_URL'),
     queueUrl: Config.String('CHAT_EVENTS_QUEUE_URL'),
     anthropicApiKey,
     logLevel,
@@ -25,7 +25,7 @@ Effect.gen(function* () {
     Layer.provide(FetchHttpClient.layer),
   )
   const host = Layer.mergeAll(
-    WorkerApp.pipe(Layer.provide([PgClient.layer({ ...env.database, ssl: true }), assistant])),
+    WorkerApp.pipe(Layer.provide([PgClient.layer({ url: env.databaseUrl }), assistant])),
     // floci's queue URLs are https, its endpoint http: the SDK would warn on each call and send
     // to the URL's host, as it does unless the endpoint is given.
     SQSService.layer({ useQueueUrlAsEndpoint: false }),

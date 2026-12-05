@@ -1371,8 +1371,8 @@ it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)); the
 top level builds them and provides those its repositories need (none provides `S3Bucket` while
 no module stores files). A process's entry (`runtime/stack/<app>.dev.ts`) reads its environment
-once, one `Config.all`, and passes each value down as an argument: `PgClient.layer` on the
-`DATABASE_*` values, the queue's URL, Anthropic's key, the log level (`LOG_LEVEL`, `Info` by
+once, one `Config.all`, and passes each value down as an argument: `PgClient.layer` on
+`DATABASE_URL`, the queue's URL, Anthropic's key, the log level (`LOG_LEVEL`, `Info` by
 default); the SQS client reads floci's address and region itself, as the AWS SDK does, told
 only to keep to that endpoint (`useQueueUrlAsEndpoint: false`). A Lambda's init
 (`runtime/stack/<app>.prod.ts`) builds `Database.layerPgClient` and reads no setting for the
@@ -1433,7 +1433,7 @@ of the test's own (`createQueue`), and `AwsTest`'s stage with its bucket.
   to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection took
   1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not measured
   from a Lambda to Aurora). The e2e's database client connects by the URL its setup builds
-  (`PgClientTest`), so it runs neither `databaseConfig` nor a process's entry: it proves
+  (`PgClientTest`), so it runs no process's entry: it proves
   the repositories, and a wrong variable name or TLS mode in an entry shows under `make dev`
   alone. No process runs a Lambda's pool layer: a wrong URL or TLS mode in it still passes
   `tsc -b` and fails on a deploy's first statement alone. A variable's name is written twice,

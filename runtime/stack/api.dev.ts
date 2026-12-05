@@ -6,7 +6,7 @@ import { HttpRouter } from 'effect/http'
 
 import { layerApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
-import { databaseConfig, logLevel } from '@app-template/kernel/config'
+import { logLevel } from '@app-template/kernel/config'
 
 /**
  * The api's routes on `PORT`, its cookie not `Secure` as this machine serves it over http, over the
@@ -16,7 +16,7 @@ import { databaseConfig, logLevel } from '@app-template/kernel/config'
  */
 const ApiHost = Effect.gen(function* () {
   const env = yield* Config.all({
-    database: databaseConfig,
+    databaseUrl: Config.Redacted('DATABASE_URL'),
     queueUrl: Config.String('CHAT_EVENTS_QUEUE_URL'),
     port: Config.Port('PORT'),
     logLevel,
@@ -25,7 +25,7 @@ const ApiHost = Effect.gen(function* () {
   return layerApiApp({ secureCookie: false }).pipe(
     Layer.provide(ChatEventQueue.layer(env.queueUrl)),
     Layer.provide([
-      PgClient.layer({ ...env.database, ssl: true }),
+      PgClient.layer({ url: env.databaseUrl }),
       // floci's queue URLs are https, its endpoint http: the SDK would warn on each call and send
       // to the URL's host, as it does unless the endpoint is given.
       SQSService.layer({ useQueueUrlAsEndpoint: false }),

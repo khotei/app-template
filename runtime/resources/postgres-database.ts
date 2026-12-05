@@ -68,6 +68,24 @@ export const buildDatabaseUrl = ({ url }: Pick<AWS.RDS.ConnectionInfo, 'url'>) =
   return Redacted.make(verified.href)
 }
 
+/** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
+export const buildUserDatabaseUrl = ({
+  host,
+  port,
+  databaseName,
+  user,
+}: {
+  readonly host: string
+  readonly port: number
+  readonly databaseName: string
+  readonly user: MasterUser
+}) => {
+  const url = new URL(`postgresql://${host}:${port}/${databaseName}`)
+  url.username = user.username
+  url.password = Redacted.value(user.password)
+  return buildDatabaseUrl({ url: Redacted.make(url.href) })
+}
+
 /**
  * The CAs a Lambda that connects trusts: the Lambda Node runtime's own bundle, which holds RDS's,
  * as Node 20 and later load none of it by default.
@@ -88,9 +106,12 @@ export interface PostgresDatabaseProps {
  * The base class of a Postgres database, declared as
  * `class <Name> extends PostgresDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
- * fixed on floci and generated on AWS, and returns the cluster's parts. Its statics keep the
- * database's name, and hand a consumer what it connects with: a Lambda its client
- * (`layerPgClient`), a process on the host its settings (`hostEnv`).
+ * fixed on floci and generated on AWS, and returns the cluster's parts with `url`, the URL a
+ * process on the host connects with. `url` names `localMasterUser`, so it holds on floci alone,
+ * where `app.dev.stack.ts`, its one reader, runs: a deployed Lambda never takes it, as it would put
+ * the password in the Lambda's plain environment and the stage's state, and connects through
+ * `layerPgClient`. Its statics keep the database's name and hand a Lambda its client
+ * (`layerPgClient`).
  */
 export const PostgresDatabase = <const Id extends string>(
   id: Id,
@@ -114,7 +135,7 @@ export const PostgresDatabase = <const Id extends string>(
     )
     const secret = yield* buildMasterUserSecretByMode(localMasterUser)
 
-    return yield* AWS.RDS.Aurora(id, {
+    const aurora = yield* AWS.RDS.Aurora(id, {
       subnetIds: network.publicSubnetIds,
       securityGroupIds: [access.groupId],
       databaseName,
@@ -128,27 +149,21 @@ export const PostgresDatabase = <const Id extends string>(
       ...secret,
       ...migrationProps,
     })
-  })
-
-  /**
-   * The database's settings for a process on the host: the cluster's address, the database's
-   * name and the fixed master user the cluster has on floci. The address also reads the writer,
-   * which applies the migrations as it is made: Alchemy starts a `Command.Dev` once every
-   * resource its props read is ready, and the cluster alone is ready seconds before its writer on
-   * a fresh stage, where a process started then finds no table.
-   */
-  const hostEnv = Effect.gen(function* () {
-    const { cluster, writer } = yield* database
-
-    return {
-      DATABASE_HOST: Output.all(cluster.endpoint, writer.migrationsHashes).pipe(
-        Output.map(([endpoint]) => endpoint),
+    // Read through the writer, which applies the migrations as it is made: Alchemy starts a
+    // `Command.Dev` once every resource its props read is ready, and the cluster alone is ready
+    // seconds before its writer on a fresh stage, where a process started then finds no table.
+    // Set: a cluster AWS or floci reports as available has its address.
+    const url = Output.all(
+      aurora.cluster.endpoint.as<string>(),
+      aurora.cluster.port.as<number>(),
+      aurora.writer.migrationsHashes,
+    ).pipe(
+      Output.map(([host, port]) =>
+        buildUserDatabaseUrl({ host, port, databaseName, user: localMasterUser }),
       ),
-      DATABASE_PORT: Output.map(cluster.port, (port) => String(port)),
-      DATABASE_NAME: databaseName,
-      DATABASE_USER: localMasterUser.username,
-      DATABASE_PASSWORD: localMasterUser.password,
-    }
+    )
+
+    return { ...aurora, url }
   })
 
   /**
@@ -178,7 +193,6 @@ export const PostgresDatabase = <const Id extends string>(
 
   return EffectClass(`PostgresDatabase<${id}>`, database, {
     databaseName,
-    hostEnv,
     layerPgClient,
   })
 }

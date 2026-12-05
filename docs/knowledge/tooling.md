@@ -224,8 +224,8 @@ Alchemy installed has no image to compare.
   the stacks and the scripts read theirs where they use them; a Lambda's init reads only what the
   stack cannot hand it, with no default (Anthropic's key, `AnthropicClientFromConfig`), as a
   default read there binds the deployer's shell value through Alchemy's config hook. A `Config`
-  two places read is declared once in `@app-template/kernel/config` (`databaseConfig`,
-  `anthropicApiKey`, `logLevel`); the web's Vite config reads `API_PROXY_URL`, the api's address
+  two places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`,
+  `logLevel`); the web's Vite config reads `API_PROXY_URL`, the api's address
   it proxies `/api` to under `make dev`, itself, since the web declares no kernel. Below the
   roots nothing reads `Config`: a module's event queue takes its URL as its `layer`'s argument,
   the assistant its models, the api whether its cookie is `Secure`.
@@ -387,7 +387,7 @@ version.
 
 - **Off for now.** `.mcp.json` declares no server: the stand's database now lives in floci, and
   its address and managed password are the stack's, not a file of the tree's. It comes back with
-  the `DATABASE_*` settings from the stack's output.
+  the `DATABASE_URL` from the stack's output.
 
 ### The libraries' agent files
 

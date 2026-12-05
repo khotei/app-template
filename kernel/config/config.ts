@@ -1,19 +1,6 @@
 import { Config } from 'effect'
 
 /**
- * The database a process connects to, as the stack hands it: its address and name, and the master
- * user its secret holds.
- */
-export const databaseConfig = Config.all({
-  host: Config.String('DATABASE_HOST'),
-  port: Config.Port('DATABASE_PORT'),
-  database: Config.String('DATABASE_NAME'),
-  username: Config.String('DATABASE_USER'),
-  password: Config.Redacted('DATABASE_PASSWORD'),
-})
-export type DatabaseConfig = Config.Success<typeof databaseConfig>
-
-/**
  * The region and floci's endpoint an e2e test's clients use, and `stage`, which prefixes the names
  * `ResourceName.build` gives the test's resources; it is not the tree's Alchemy stage, `STAGE`,
  * which Alchemy names its resources after.

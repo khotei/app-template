@@ -4,7 +4,7 @@ How the app stores its records in Postgres: where the tables are declared, how a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
 the shared columns and the query helpers); `PgClient.layer` in a process's entry
-(`runtime/stack/<app>.dev.ts`, on the `DATABASE_*` values it reads); the
+(`runtime/stack/<app>.dev.ts`, on the `DATABASE_URL` it reads); the
 data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
 `PgClient` in the context, the tables, their entities, the migrations and the repositories over
 them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
@@ -379,10 +379,10 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 ## The local database
 
 `make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master password in a secret the cluster's helper generates, which the stack reads into the
-processes' `DATABASE_USER` and `DATABASE_PASSWORD`, beside the cluster's `DATABASE_HOST`,
-`DATABASE_PORT` and `DATABASE_NAME`; on a deploy a Lambda reads none of them, its client
-resolving the address and the user through Alchemy's `RDS.Connect` binding:
+master user fixed there, and hands the processes one `DATABASE_URL`, the cluster's address and
+that user, which `yield* Database` returns as `url`; on a deploy a Lambda reads none, its client
+resolving the address and the user, which the cluster's helper generates, through Alchemy's
+`RDS.Connect` binding:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests
