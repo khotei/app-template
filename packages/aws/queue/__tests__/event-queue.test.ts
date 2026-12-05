@@ -17,7 +17,7 @@ import { EventQueue } from '#aws/queue/event-queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { QueueWorker } from '#aws/queue/queue-worker'
 
-class Pinged extends Schema.Class<Pinged>('Pinged')({
+class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
   chatId: Schema.String,
   messageId: Schema.String,
 }) {}
@@ -69,7 +69,7 @@ describe('EventQueue', () => {
         )
 
         assert.deepStrictEqual(yield* Ref.get(sent), [
-          { QueueUrl: queueUrl, MessageBody: '{"chatId":"c1","messageId":"m1"}' },
+          { QueueUrl: queueUrl, MessageBody: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
         ])
       }),
   )
@@ -87,7 +87,9 @@ describe('EventQueue', () => {
         ),
       )
 
-      assert.deepStrictEqual(yield* Ref.get(sent), ['{"chatId":"c1","messageId":"m1"}'])
+      assert.deepStrictEqual(yield* Ref.get(sent), [
+        '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}',
+      ])
     }),
   )
 
@@ -127,11 +129,11 @@ describe('EventQueue', () => {
     () =>
       Effect.gen(function* () {
         const response = yield* QueueWorker.make(PingedQueue, {
-          handle: () => Effect.fail('boom'),
+          Pinged: { handle: () => Effect.fail('boom') },
         }).consume({
           Records: [
-            { messageId: 'a', body: '{"chatId":"c1","messageId":"m1"}' },
-            { messageId: 'b', body: '{"chatId":1}' },
+            { messageId: 'a', body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
+            { messageId: 'b', body: '{"_tag":"Pinged","chatId":1}' },
           ],
         })
 

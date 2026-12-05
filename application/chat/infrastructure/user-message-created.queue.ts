@@ -8,11 +8,14 @@ import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'
 
 /** The user's message `messageId` was stored in the chat `chatId`, of the user `userId`. */
-export class UserMessageCreated extends Schema.Class<UserMessageCreated>('UserMessageCreated')({
-  chatId: ChatId,
-  userId: UserId,
-  messageId: MessageId,
-}) {}
+export class UserMessageCreated extends Schema.TaggedClass<UserMessageCreated>()(
+  'UserMessageCreated',
+  {
+    chatId: ChatId,
+    userId: UserId,
+    messageId: MessageId,
+  },
+) {}
 
 export class UserMessageCreatedQueue extends EventQueue<UserMessageCreatedQueue>()(
   '@app-template/application/chat/infrastructure/UserMessageCreatedQueue',

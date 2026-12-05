@@ -13,22 +13,25 @@ describe('queueWorkers', () => {
   it.effect.each([
     {
       queue: 'chatInitialized' as const,
+      tag: 'ChatInitialized',
       store: 'messages',
       where: { id: firstMessage.id, chatId, userId: owner },
     },
     {
       queue: 'userMessageCreated' as const,
+      tag: 'UserMessageCreated',
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
     {
       queue: 'messageRetried' as const,
+      tag: 'MessageRetried',
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
   ])(
     'runs a batch of $queue on its handler, which reads $store first by the event',
-    ({ queue, store, where }) => {
+    ({ queue, tag, store, where }) => {
       const reads: Array<readonly [string, MessageEntityWhere | RunEntitySelectWhere]> = []
       const { logs, layer: logger } = recordLogs()
       // Only the first read of each handler returns, empty: any other store call dies, which the
@@ -48,7 +51,7 @@ describe('queueWorkers', () => {
         },
       })
       return Effect.gen(function* () {
-        const record = buildRecord({ chatId, userId: owner, messageId: firstMessage.id })
+        const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 
         yield* queueWorkers[queue].consume({ Records: [record] })
 

@@ -33,13 +33,13 @@ export const queueWorkers: {
   >
 } = {
   userMessageCreated: QueueWorker.make(UserMessageCreatedQueue, {
-    replyToMessage: UserMessageCreatedHandler.handle,
+    UserMessageCreated: { replyToMessage: UserMessageCreatedHandler.handle },
   }),
   messageRetried: QueueWorker.make(MessageRetriedQueue, {
-    replyToMessage: MessageRetriedHandler.handle,
+    MessageRetried: { replyToMessage: MessageRetriedHandler.handle },
   }),
   chatInitialized: QueueWorker.make(ChatInitializedQueue, {
-    titleChat: ChatInitializedHandler.handle,
+    ChatInitialized: { titleChat: ChatInitializedHandler.handle },
   }),
 }
 

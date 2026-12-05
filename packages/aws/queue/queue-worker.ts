@@ -25,44 +25,71 @@ interface QueueMessageClass<Name extends string, A, I> {
   readonly queue: QueueDefinition<Schema.Codec<A, I>> & { readonly name: Name }
 }
 
-/** A queue's handlers, by their ids, which run on every message of the queue. */
+/** A queue's message, told apart from the queue's other messages by its `_tag`. */
+type TaggedMessage = { readonly _tag: string }
+
+/** The handlers of one message, by their ids. */
+type Handlers<A> = Record<string, (message: A) => Effect.Effect<unknown, unknown, unknown>>
+
+/** A queue's handlers, by the tag of the message each runs on. */
+type HandlersByTag<A extends TaggedMessage> = {
+  readonly [Tag in A['_tag']]: Handlers<Extract<A, { readonly _tag: Tag }>>
+}
+
+/**
+ * `handlers` as given, with `never` at a tag the queue's messages lack and at a tag of no handler,
+ * which would acknowledge its every message unrun: either fails typecheck.
+ */
+type ExactHandlers<A extends TaggedMessage, H> = H & {
+  readonly [Tag in keyof H]: Tag extends A['_tag']
+    ? keyof H[Tag] extends never
+      ? never
+      : unknown
+    : never
+}
+
+/** The services every handler of `H` reads. */
+type HandlersServices<H> = {
+  [Tag in keyof H]: {
+    [Id in keyof H[Tag]]: H[Tag][Id] extends (message: never) => infer E
+      ? Effect.Services<E>
+      : never
+  }[keyof H[Tag]]
+}[keyof H]
+
+/** A queue's handlers, by the tags of its messages, each run on every message of its tag. */
 export class QueueWorker<Name extends string, R> {
   private constructor(
     /** The name of the queue it reads. */
     readonly queue: Name,
     /**
-     * Runs every handler on each record's message and reports each record whose body does not
+     * Runs the handlers of each record's message's tag and reports each record whose body does not
      * decode or one of whose handlers failed, so its redelivery runs every handler again.
      */
     readonly consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
   ) {}
 
   /**
-   * The worker of the queue `message` is defined on; its logs carry the queue's name as `queue`, a
-   * handler's its id as `handler`.
+   * The worker of the queue `message` is defined on, with handlers for each tag of its messages;
+   * its logs carry the queue's name as `queue`, a message's tag as `event`, a handler's id as
+   * `handler`.
    */
-  static make<
-    Name extends string,
-    A,
-    I,
-    H extends Record<string, (message: A) => Effect.Effect<unknown, unknown, unknown>>,
-  >(
+  static make<Name extends string, A extends TaggedMessage, I, const H extends HandlersByTag<A>>(
     message: QueueMessageClass<Name, A, I>,
-    // An empty record would acknowledge every message unrun, so it does not typecheck.
-    handlers: H & (keyof H extends never ? never : unknown),
-  ): QueueWorker<Name, Effect.Services<ReturnType<H[keyof H]>>>
+    handlers: ExactHandlers<A, H>,
+  ): QueueWorker<Name, HandlersServices<H>>
   // One `R` infers only the first handler's services; the signature above takes their union.
-  static make<Name extends string, A, I, R>(
+  static make<Name extends string, Tag extends string, A extends { readonly _tag: Tag }, I, R>(
     message: QueueMessageClass<Name, A, I>,
-    handlers: Record<string, (message: A) => Effect.Effect<unknown, unknown, R>>,
+    handlers: Record<Tag, Record<string, (message: A) => Effect.Effect<unknown, unknown, R>>>,
   ): QueueWorker<Name, R> {
     const decode = Schema.decodeEffect(QueueMessage.buildCodec(message.queue))
-    const handlersById = Record.toEntries(handlers)
+    const handlersByTag = Record.map(handlers, (byId) => Record.toEntries(byId))
 
     // A defect becomes a failure, so the message's other handlers run to their end.
     const runHandlers = (body: A) =>
       Effect.validate(
-        handlersById,
+        handlersByTag[body._tag],
         ([id, handle]) =>
           handle(body).pipe(
             Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
@@ -70,7 +97,7 @@ export class QueueWorker<Name extends string, R> {
             Effect.annotateLogs({ handler: id }),
           ),
         { concurrency: 'unbounded', discard: true },
-      )
+      ).pipe(Effect.annotateLogs({ event: body._tag }))
 
     const run = (record: SqsRecord) =>
       decode(record.body).pipe(

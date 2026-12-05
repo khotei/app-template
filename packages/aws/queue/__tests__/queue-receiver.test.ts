@@ -5,7 +5,7 @@ import { Array as Arr, ConfigProvider, Effect, Layer, Ref, Schema } from 'effect
 import { QueueReceiver } from '#aws/queue/queue-receiver'
 import { QueueWorker } from '#aws/queue/queue-worker'
 
-class Pinged extends Schema.Class<Pinged>('Pinged')({ ping: Schema.String }) {
+class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { ping: Schema.String }) {
   static readonly queue = { name: 'pinged', schema: this }
 }
 
@@ -17,7 +17,7 @@ describe('QueueReceiver.pollQueueOf', () => {
       const asked = yield* Ref.make<ReadonlyArray<string | undefined>>([])
       const handled = yield* Ref.make<ReadonlyArray<string>>([])
       const batches = yield* Ref.make([
-        [{ MessageId: 'm1', ReceiptHandle: 'r1', Body: '{"ping":"p1"}' }],
+        [{ MessageId: 'm1', ReceiptHandle: 'r1', Body: '{"_tag":"Pinged","ping":"p1"}' }],
       ])
       const sqs = Layer.mock(SQSService, {
         receiveMessage: ({ QueueUrl }) =>
@@ -33,7 +33,7 @@ describe('QueueReceiver.pollQueueOf', () => {
           ),
       })
       const worker = QueueWorker.make(Pinged, {
-        record: ({ ping }) => Ref.update(handled, (all) => Arr.append(all, ping)),
+        Pinged: { record: ({ ping }) => Ref.update(handled, (all) => Arr.append(all, ping)) },
       })
 
       yield* QueueReceiver.pollQueueOf(worker).pipe(

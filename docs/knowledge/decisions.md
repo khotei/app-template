@@ -1523,9 +1523,10 @@ refused send, which the send logs, as it settles nothing. Which services a Run h
 [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-worker's `QueueWorker` lists a queue's handlers by id and runs each on every message of it, all of
-one message concurrently, each to its end: one that fails or dies is logged once
-(`queue message failed`, under its `handler` id) and leaves the others running, and its record is
+worker's `QueueWorker` lists a queue's handlers by the tag of their message, then by id, and runs
+those of a message's tag on it, all of one message concurrently, each to its end: one that fails
+or dies is logged once (`queue message failed`, under its `handler` id) and leaves the others
+running, and its record is
 reported in `batchItemFailures`, as is a body that does not decode; every other record is
 acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 

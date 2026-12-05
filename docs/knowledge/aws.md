@@ -299,9 +299,11 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **A failed record returns to the queue.** A queue's `QueueWorker` lists its handlers by id
-  (`QueueWorker.make(<Event>, { <id>: <handler> })`), which run concurrently on each record, their
-  logs annotated `queue=<name>` and `handler=<id>`. A handler settles the failures of its work it
+- **A failed record returns to the queue.** A queue's `QueueWorker` lists its handlers by the tag
+  of the message each runs on, then by id (`QueueWorker.make(<Queue>, { <Event>: { <id>:
+  <handler> } })`), so a tag with no handler, or one the queue's messages lack, fails typecheck;
+  those of a record's tag run concurrently on it, their logs annotated `queue=<name>`,
+  `event=<tag>` and `handler=<id>`. A handler settles the failures of its work it
   can; one that fails or dies is logged once (`queue message failed`) while the others run on, and
   its record is reported in `batchItemFailures`; every other record is acknowledged. A reported
   record, or one whose Lambda died or timed out (at 14 min, its tail given 10 s more), is not

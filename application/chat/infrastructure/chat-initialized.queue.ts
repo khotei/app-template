@@ -8,7 +8,7 @@ import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'
 
 /** The chat `chatId`, of the user `userId`, got its first user message, `messageId`. */
-export class ChatInitialized extends Schema.Class<ChatInitialized>('ChatInitialized')({
+export class ChatInitialized extends Schema.TaggedClass<ChatInitialized>()('ChatInitialized', {
   chatId: ChatId,
   userId: UserId,
   messageId: MessageId,

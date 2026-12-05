@@ -8,7 +8,7 @@ import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'
 
 /** The user retried the reply to their message `messageId`, in the chat `chatId`, of `userId`. */
-export class MessageRetried extends Schema.Class<MessageRetried>('MessageRetried')({
+export class MessageRetried extends Schema.TaggedClass<MessageRetried>()('MessageRetried', {
   chatId: ChatId,
   userId: UserId,
   messageId: MessageId,
