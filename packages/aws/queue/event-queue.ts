@@ -1,5 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Cause, Context, Effect, Layer, type Schema } from 'effect'
+import { Cause, type Config, Context, Effect, Layer, type Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -26,8 +26,9 @@ type SendBody = (MessageBody: string) => Effect.Effect<unknown, unknown>
  * `class <Name>Queue extends EventQueue<<Name>Queue>()(key, { name, schema })`, its schema one
  * event or a union of tagged events: a service whose `send` puts an event on the queue, its static `queue` the definition a `QueueWorker` decodes
  * the queue's records by, its `layer` the send over the `SQSService` in context to the queue at
- * the URL given, and its `layerOver` the send through the function given, which
- * takes the encoded event: a root that reaches the queue another way passes its own.
+ * the URL given, its `layerConfig` the same send to the URL its config names, read as the layer is
+ * built, and its `layerOver` the send through the function given, which takes the encoded event: a
+ * root that reaches the queue another way passes its own.
  *
  * The class's type keeps `key` as its literal: queues of the same events have services of one
  * shape, so the key alone tells them apart, and a root that leaves one out fails
@@ -43,6 +44,9 @@ export const EventQueue =
   ): Context.ServiceClass<Self, Key, EventQueueShape<A>> & {
     readonly queue: typeof queue
     readonly layer: (queueUrl: string) => Layer.Layer<Self, never, SQSService>
+    readonly layerConfig: (
+      queueUrl: Config.Config<string>,
+    ) => Layer.Layer<Self, Config.ConfigError, SQSService>
     readonly layerOver: (sendBody: SendBody) => Layer.Layer<Self>
   } => {
     const encode = SchemaCodec.encode(QueueMessage.buildCodec(queue))
@@ -67,6 +71,8 @@ export const EventQueue =
     return class extends Context.Service<Self, EventQueueShape<A>>()(key) {
       static readonly queue = queue
       static readonly layer = (queueUrl: string) => Layer.effect(this, make(queueUrl))
+      static readonly layerConfig = (queueUrl: Config.Config<string>) =>
+        Layer.effect(this, Effect.flatMap(queueUrl, make))
       static readonly layerOver = (sendBody: SendBody) => Layer.succeed(this, makeOver(sendBody))
     }
   }

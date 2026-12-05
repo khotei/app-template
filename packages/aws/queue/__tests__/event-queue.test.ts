@@ -1,6 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Cause, type Context, Effect, Layer, Ref, Schema } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  Config,
+  ConfigProvider,
+  type Context,
+  Effect,
+  Layer,
+  Ref,
+  Schema,
+} from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -57,6 +67,32 @@ describe('EventQueue', () => {
           { QueueUrl: queueUrl, MessageBody: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
         ])
       }),
+  )
+
+  it.effect('sends the event to the queue at the URL its config names', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<ReadonlyArray<unknown>>([])
+      const sendMessage = (request: unknown) =>
+        Ref.update(sent, Arr.append(request)).pipe(Effect.as({ $metadata: {} }))
+
+      yield* Effect.gen(function* () {
+        const queue = yield* PingedQueue
+        yield* queue.send(pinged)
+      }).pipe(
+        Effect.provide(
+          PingedQueue.layerConfig(Config.String('PINGED_QUEUE_URL')).pipe(
+            Layer.provide([
+              Layer.mock(SQSService, { sendMessage }),
+              ConfigProvider.layer(ConfigProvider.fromUnknown({ PINGED_QUEUE_URL: queueUrl })),
+            ]),
+          ),
+        ),
+      )
+
+      assert.deepStrictEqual(yield* Ref.get(sent), [
+        { QueueUrl: queueUrl, MessageBody: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
+      ])
+    }),
   )
 
   it.effect('sends the event, encoded by its schema, through the function its layer is over', () =>
