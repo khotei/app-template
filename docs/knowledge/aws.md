@@ -81,8 +81,8 @@ imports, and the web as Vite's dev server of `apps/web`. The stack starts the ap
 as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its path, and hands
 each, as variables,
 the queue's URL, the database's address and name with the fixed master user the cluster has on
-floci, floci's address, region and CA, the app's settings (`runtime/stack/<app>.settings.ts`),
-and the api's port, the tree's port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
+floci, floci's address, region and CA, the worker's Anthropic key, and the api's port, the tree's
+port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
 address each gets also reads the cluster's writer, which applies the migrations as it is made, so
 Alchemy starts both after it, and the web after the api: on a fresh stage the first request finds
 its tables (before, the api started beside the writer and answered 500 for about ten seconds). The
@@ -95,9 +95,12 @@ triggers. `make deploy` starts none of the three, as it takes `prod` or `pr-<n>`
 runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
 `make dev`:
 
-- the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
-  password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
-  `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at its URL, with `LOG_LEVEL`;
+- each entry reads its variables once (`Config.all`) and passes them down as arguments; a process
+  logs at `LOG_LEVEL`, `Info` unless its environment names one;
+- the api serves its routes on `PORT`, its cookie not `Secure`, over the database its
+  `DATABASE_*` variables name (the password a `Config.Redacted`, over TLS with the certificate
+  verified against floci's CA in `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at
+  `CHAT_EVENTS_QUEUE_URL`;
 - the worker runs `chatEventWorker` under `QueueReceiver.poll` on its queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
@@ -120,8 +123,7 @@ to 450 ms in six runs, save the first after the start, 1.7 s; the health panel, 
 import, 135 to 175 ms in three; the server's `layer.ts` 147 to 151 ms in three; each by one reload.
 `alchemy dev` plans the stack again on a save of any file the stack loaded, outside
 `node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), so the
-stack loads no app's code under `make dev`: it takes the settings from
-`runtime/stack/<app>.settings.ts`, the migrations folder alone from
+stack loads no app's code under `make dev`: it takes the migrations folder alone from
 `@app-template/kernel/data/migrations`, and imports neither an app's entry, which it names by
 path, nor a `runtime/stack/<app>.prod.ts`, which `app.prod.stack.ts` alone imports.
 
@@ -162,7 +164,7 @@ secret instead, `anthropic-api-key`, which the stack creates from the deployer's
 `ANTHROPIC_API_KEY` before the worker's Lambda
 (`runtime/stack/anthropic.secret.ts`), which reads it once per environment through a
 `GetSecretValue` binding, as each Lambda reads the database's master user from the cluster's
-secret (`UserFromSecret`) into `DATABASE_USER` and `DATABASE_PASSWORD`, the settings a
+secret (`UserFromSecret`) into `DATABASE_USER` and `DATABASE_PASSWORD`, the variables a
 process reads. Under `make dev` the worker's process takes the key from the tree's `.env`, and
 both processes the fixed master user the cluster has on floci, as variables. The secret's value is a
 prop, and Alchemy writes a `Redacted` prop to the stage's state as plain text

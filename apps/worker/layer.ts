@@ -1,4 +1,4 @@
-import { Layer } from 'effect'
+import { Layer, type Redacted } from 'effect'
 
 import {
   ChatAssistant,
@@ -10,7 +10,7 @@ import {
   UserMessageCreated,
 } from '@app-template/application/chat'
 import { Db } from '@app-template/kernel/data'
-import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
+import { AnthropicClientFromConfig, layerAnthropicClient } from '@app-template/kernel/llm'
 import { QueueWorker } from '@app-template/packages/aws/queue'
 
 import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
@@ -37,10 +37,17 @@ export const chatEventWorker = QueueWorker.make(ChatEventQueue, [
 export const WorkerApp = WorkerServices.pipe(Layer.provide(Db.layer))
 
 /**
- * The assistant the worker's jobs ask, over Anthropic's client its key builds. The title's model
- * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
+ * The assistant the worker's jobs ask, leaving Anthropic's client open. The title's model must
+ * accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
  */
-export const WorkerAssistant = ChatAssistant.layer({
+const ChatAssistantOfWorker = ChatAssistant.layer({
   replyModel: 'claude-sonnet-5-5',
   titleModel: 'claude-haiku-5-5',
-}).pipe(Layer.provide(AnthropicClientFromConfig))
+})
+
+/** The worker's assistant over Anthropic's client with `apiKey`, as a process's entry reads it. */
+export const layerWorkerAssistant = (apiKey: Redacted.Redacted) =>
+  ChatAssistantOfWorker.pipe(Layer.provide(layerAnthropicClient(apiKey)))
+
+/** The worker's assistant with the key of `ANTHROPIC_API_KEY`, which a Lambda's init reads. */
+export const WorkerAssistant = ChatAssistantOfWorker.pipe(Layer.provide(AnthropicClientFromConfig))

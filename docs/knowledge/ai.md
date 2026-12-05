@@ -5,11 +5,12 @@ How the assistant asks a language model for a reply or a title, which parts of `
 The code: the chat module's one assistant in its `infrastructure/`, `ChatAssistant`, with a method
 per answer asked of the language model, `reply` and `summarise` on the reply's language model
 and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
-`ChatAssistant.layer` (`WorkerAssistant` in `apps/worker/layer.ts`), each an
+`ChatAssistant.layer` (in `apps/worker/layer.ts`), each an
 `AnthropicLanguageModel` with its settings, and its prompts, the statics of
 `ChatAssistantPrompt`; in `@app-template/kernel/llm` the one function every method pipes,
 `LlmCall.ask` (the retries, the finish-reason check and the failure mapping), and
-`AnthropicClientFromConfig` (Anthropic's client with the key of `ANTHROPIC_API_KEY`); in
+`layerAnthropicClient` (Anthropic's client with the key given: the worker's process passes the
+`ANTHROPIC_API_KEY` its entry reads, and its Lambda's `AnthropicClientFromConfig` reads it); in
 `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
@@ -26,7 +27,7 @@ graph LR
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
-  A --> K["AnthropicClientFromConfig<br/>AnthropicClient · HttpClient"]
+  A --> K["layerAnthropicClient<br/>AnthropicClient · HttpClient"]
 ```
 
 1. Each language model sends its fixed prompt, a static of `ChatAssistantPrompt`, as the
@@ -105,11 +106,11 @@ covers these steps.
 
 - **The title's language model must accept `thinking: { type: 'disabled' }`.** Sonnet 5.5 rejects
   it, so a title's language model set to Sonnet 5.5 fails every title request with a 400, which is
-  not retried; `WorkerAssistant` in `apps/worker/layer.ts` names a language model that accepts it.
+  not retried; `apps/worker/layer.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
 - Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on
-  `AnthropicClient.layer` in `AnthropicClientFromConfig`): Bun's `fetch` cuts a silent request at
+  `AnthropicClient.layer` in `layerAnthropicClient`): Bun's `fetch` cuts a silent request at
   360 s, and a non-streamed answer of 16 000 tokens arrives only at the end.
 
 ## Failures and retries

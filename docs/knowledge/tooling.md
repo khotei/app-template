@@ -205,31 +205,31 @@ Alchemy installed has no image to compare.
   by `make worktree`: the secrets, its stage and its port base.
   `.env.example` is the template of `.env`: the names you set, uncommented and empty, save the
   deploy's own AWS account, commented, and every other name the code reads, commented, each
-  group saying where it comes from under `make dev` and on a deploy (`make`, an app's settings
-  file, the stack), as a value set there is ignored at best, and at worst reaches a process or a
+  group saying where it comes from under `make dev` and on a deploy (`make`, the stack), as a value
+  set there is ignored at best, and at worst reaches a process or a
   Lambda the stack did not give it to. Nothing checks that it lists every name.
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
-  loads the root `.env` itself, the shell's variables winning over the file's; a process's init
-  reads its settings there at deploy and Alchemy passes them on in the process's env. An
-  app's own settings, which its `runtime/stack/<app>.settings.ts` exports and the stack
-  provides where it yields that app's Lambdas ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win
-  over the file's and the shell's.
+  loads the root `.env` itself, the shell's variables winning over the file's, and a
+  `Command.Dev` hands a process that environment with the stack's variables on top; a Lambda's
+  init reads what it reads there at deploy, and Alchemy's config hook binds it into the Lambda's
+  environment ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
   the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
   Variables exported in the shell work without a file, which is how CI runs.
-- **Reading settings.** Only `@app-template/kernel/config` reads the environment: a setting is a
-  `Config` value of `effect/Config` (`LOG_LEVEL` a `Config.LogLevel`), settings read together one
-  `Config.all`, and a reader yields it where it builds its layer, or hands it to a library's
-  `layerConfig` (`AnthropicClientFromConfig`). The exceptions are what a Lambda's or a process's environment
-  holds for it and no deployer sets: the web's Vite config reads `API_PROXY_URL`, the api's address
-  it proxies `/api` to under `make dev`, since the web declares no kernel. A module's event queue,
-  built on `EventQueue` (`packages/aws/queue`), takes its queue's URL as its `layer`'s argument,
-  which a process's entry reads from `CHAT_EVENTS_QUEUE_URL`; a Lambda's root gives it the
-  queue's binding and reads none.
-  Tests provide a `ConfigProvider.fromUnknown` object, so they never need `.env`; a test process
-  reads no `.env` either, so a test without its object fails with a `ConfigError`.
+- **Reading settings.** The roots read the environment, and pass each value down as an
+  argument: a process's entry (`runtime/stack/<app>.dev.ts`) reads its variables once, one
+  `Config.all` of `effect/Config` values (`LOG_LEVEL` a `Config.LogLevel`, `Info` by default);
+  the stacks and the scripts read theirs where they use them; a Lambda's init reads only what the
+  stack cannot hand it, with no default (Anthropic's key, `AnthropicClientFromConfig`), as a
+  default read there binds the deployer's shell value through Alchemy's config hook. A `Config`
+  two places read is declared once in `@app-template/kernel/config` (`databaseConfig`,
+  `anthropicApiKey`, `logLevel`); the web's Vite config reads `API_PROXY_URL`, the api's address
+  it proxies `/api` to under `make dev`, itself, since the web declares no kernel. Below the
+  roots nothing reads `Config`: a module's event queue takes its URL as its `layer`'s argument,
+  the assistant its models, the api whether its cookie is `Secure`.
+  Tests pass their values as arguments, or provide a layer, so they never need `.env`.
 
 ## Dependencies
 
@@ -432,5 +432,5 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
 | `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
 | `make dev` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
-| `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | set `LOG_LEVEL: 'Info'` in the app's `runtime/stack/<app>.settings.ts` |
+| `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | write `LOG_LEVEL="Info"` in the tree's `.env`, or leave it out for `Info` |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

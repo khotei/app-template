@@ -3,13 +3,11 @@ import { NodeHttpClient } from '@effect/platform-node'
 import { Duration, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
 import { AnthropicApiKey } from '#runtime/stack/anthropic.secret'
 import { ChatQueue } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
-import { WorkerSettings } from '#runtime/stack/worker.settings'
 
 /**
  * The worker Lambda's limits: an invocation is interrupted at `timeout`, a minute below its queue's
@@ -33,17 +31,14 @@ const AnswerHttpClient = Effect.sync(() =>
 ).pipe(Layer.unwrap)
 
 /**
- * The worker's services over their leaves: a database pool per invocation, the assistant with the
- * key its secret holds, the log level.
+ * The worker's services over their leaves: a database pool per invocation and the assistant with
+ * the key its secret holds.
  */
-const WorkerLive = Layer.mergeAll(
-  WorkerApp.pipe(
-    Layer.provide([
-      Database.layerPgClient,
-      WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKey.layerConfig])),
-    ]),
-  ),
-  MinimumLogLevelFromConfig,
+const WorkerLive = WorkerApp.pipe(
+  Layer.provide([
+    Database.layerPgClient,
+    WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKey.layerConfig])),
+  ]),
 )
 
 /**
@@ -69,15 +64,15 @@ export default class WorkerFunction extends AWS.Lambda.Function<WorkerFunction>(
 ) {}
 
 /**
- * The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda, given
- * its settings and bound to the database. Anthropic's key is yielded before the Lambda: yielded
+ * The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda, bound
+ * to the database. Anthropic's key is yielded before the Lambda: yielded
  * first by its init, the secret's props would read the key there, and Alchemy's config hook would
  * bind it into the Lambda's environment.
  */
 export const Worker = Effect.gen(function* () {
   const queue = yield* ChatQueue
   yield* AnthropicApiKey
-  const lambda = yield* WorkerFunction.pipe(Effect.provide(WorkerSettings))
+  const lambda = yield* WorkerFunction
   yield* Database.bind(lambda)
 
   return { lambda, queue }

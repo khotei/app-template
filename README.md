@@ -56,7 +56,7 @@ make dev     # the stack into floci (Postgres migrated, the bucket, the queues),
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
-The language models are named in `apps/worker/layer.ts` (`WorkerAssistant`), and the tokens a
+The language models are named in `apps/worker/layer.ts`, and the tokens a
 chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"

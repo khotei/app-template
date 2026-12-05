@@ -5,9 +5,7 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 
 import { layerApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
-import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
-import { ApiSettings } from '#runtime/stack/api.settings'
 import { layerChatEventQueueFromBinding } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
 
@@ -24,9 +22,7 @@ const apiFunctionProps = {
 
 /**
  * The api's routes, its cookie `Secure` as a deploy serves it over HTTPS, over their leaves: a
- * database pool per invocation, the chat's event queue over its binding and the log level.
- * The level is provided, not merged beside: a handler group keeps the context it is built in, and
- * `toHttpEffect` keeps only the router of what it builds.
+ * database pool per invocation and the chat's event queue over its binding.
  */
 const ApiLive = layerApiApp({ secureCookie: true }).pipe(
   Layer.provide([
@@ -34,7 +30,6 @@ const ApiLive = layerApiApp({ secureCookie: true }).pipe(
     layerChatEventQueueFromBinding(ChatEventQueue),
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
-    MinimumLogLevelFromConfig,
   ]),
 )
 
@@ -80,8 +75,9 @@ export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
   apiInit,
 ) {}
 
-/** The api as a stack yields it: its Lambda, given its settings and bound to the database. */
-export const Api = ApiFunction.pipe(
-  Effect.provide(ApiSettings),
-  Effect.tap((lambda) => Database.bind(lambda)),
-)
+/** The api as a stack yields it: its Lambda, bound to the database. */
+export const Api = Effect.gen(function* () {
+  const lambda = yield* ApiFunction
+  yield* Database.bind(lambda)
+  return lambda
+})

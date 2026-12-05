@@ -1022,8 +1022,8 @@ no app.
   import, as the stack loads no app, and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
-  config; the database's client it builds itself, from the settings
-  (`runtime/stack/database.client.ts`), so no
+  config; the database's client it builds itself, in a process's entry from the values it reads
+  (`runtime/stack/<app>.dev.ts`), so no
   kernel part builds a `PgClient`. The plugin admits those entries alone, never an app's or a
   module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
   never import `runtime`. Rejected: a module's services re-exported by an app's entry for
@@ -1040,8 +1040,9 @@ no app.
 
 ### The language model in the kernel
 
-`kernel/llm` configures Anthropic's client (`AnthropicClientFromConfig`: the key of
-`ANTHROPIC_API_KEY`, a 10-minute wait for a byte) and holds the app's one call policy, `LlmCall.ask`
+`kernel/llm` configures Anthropic's client (`layerAnthropicClient`: the key given, a 10-minute
+wait for a byte; `AnthropicClientFromConfig` over it, the key of `ANTHROPIC_API_KEY`) and holds the
+app's one call policy, `LlmCall.ask`
 (the retries, the failure mapping and the finish-reason check), with its one final error,
 `LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no client. Over
 it `chat`'s `infrastructure/` holds one assistant for the chat, `ChatAssistant`, a `Context.Service`
@@ -1368,17 +1369,23 @@ The data layer takes its clients from the context: `Db` needs `PgClient` and `Fi
 needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's `layer` what
 it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)); the
-top level builds them from the settings, a process's entry (`runtime/stack/<app>.dev.ts`:
-`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init (`runtime/stack/<app>.prod.ts`:
-`Database.layerPgClient`, on the URL the same settings make), and provides those its repositories
-need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
-process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
-its calls need
+top level builds them and provides those its repositories need (none provides `S3Bucket` while
+no module stores files). A process's entry (`runtime/stack/<app>.dev.ts`) reads its environment
+once, one `Config.all`, and passes each value down as an argument: `PgClient.layer` on the
+`DATABASE_*` values, the queue's URL, Anthropic's key, the log level (`LOG_LEVEL`, `Info` by
+default); `SQSService.defaultLayer` reads floci's address and region itself, as the AWS SDK
+does. A Lambda's init (`runtime/stack/<app>.prod.ts`) builds `Database.layerPgClient`, on the URL
+its bound address and the secret's user make. What a root decides is an argument it passes, never
+a setting: the assistant's models (`layerWorkerAssistant`), whether the cookie is `Secure`
+(`layerApiApp({ secureCookie })`); a value no root sets but a test does is a `Context.Reference`
+with its default (`ChatContextTokensLimit`). The stack hands what only it knows: a process's as
+variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
 it at start into the same setting (the database's master user, `UserFromSecret`). The
 api's event queue is a leaf too, built two ways: a process and the e2e send over the SQS client
-to the queue at the URL their root gives (`ChatEventQueue.layer`), the api's Lambda over Alchemy's `SendMessage`
-binding to the queue, yielded in its init (`layerChatEventQueueFromBinding`), which grants the
+to the queue at the URL their root gives (`ChatEventQueue.layer`), the api's Lambda over
+Alchemy's `SendMessage` binding to the queue, yielded in its init
+(`layerChatEventQueueFromBinding`), which grants the
 send and passes the URL itself, so no setting, stack bind or stand-in exists for it. At the
 deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
 Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
@@ -1393,11 +1400,19 @@ on floci instead: `PgClientTest`, a database of the test's own, the event queue'
 of the test's own (`createQueue`), and `AwsTest`'s stage with its bucket.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
-  providing another layer.
-- **Sources:** the ticket's design; `kernel/CLAUDE.md`.
+  providing another layer. A value passed down is seen at the call that passes it, and a test
+  passes its own with no `ConfigProvider`.
+- **Sources:** the ticket's design; `kernel/CLAUDE.md`; the owner (2026-12-05): pass what the
+  stack or a yielded service gives down as arguments, and take from the environment only what the
+  stack does not provide (Anthropic's key).
 - **Rejected:** the database's client built in `kernel/data`, or in a kernel part of its own: the
   centre would read the boundary's configuration, and the kernel would name a store's client
-  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes). One
+  that only the top level provides (the owner, 2026-12-03: the kernel's postgres part goes). An
+  app's settings by their variables' names, a `ConfigProvider` the stack provided where it
+  yielded the app's Lambda, read by the services where they were built (`LLM_*`, `NODE_ENV`,
+  `LOG_LEVEL`, a queue's URL): a constant went through the environment and back, and a read
+  with a default inside a Lambda's init would bind the deployer's shell value into the Lambda
+  through Alchemy's config hook (the owner, 2026-12-05). One
   pool per environment of the api's Lambda, kept across its invocations, as Drizzle's serverless
   guide declares a connection outside the handler to reuse it
   ([perf-serverless](https://orm.drizzle.team/docs/perf-serverless)): an init would hold a
@@ -1415,12 +1430,15 @@ of the test's own (`createQueue`), and `AwsTest`'s stage with its bucket.
   to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection took
   1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not measured
   from a Lambda to Aurora). The e2e's database client connects by the URL its setup builds
-  (`PgClientTest`), so it runs neither `databaseConfig` nor `PgClientFromConfig`: it proves
-  the repositories, and a wrong variable name or TLS mode in the settings shows under `make dev`
+  (`PgClientTest`), so it runs neither `databaseConfig` nor a process's entry: it proves
+  the repositories, and a wrong variable name or TLS mode in an entry shows under `make dev`
   or a deploy alone. No process runs a Lambda's pool layer: one that drops its
   `UserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
   A variable's name is written twice, where the stack binds it and where the
-  settings read it, and a mismatch fails the Lambda's init on a deploy alone.
+  entry or the init reads it, and a mismatch fails the process at start, a Lambda's init on a
+  deploy alone. A setting the dev entries read with a default (`LOG_LEVEL`) stays out of every
+  Lambda's init, which takes its values as constants: a default read there would bind the
+  deployer's shell value through Alchemy's config hook.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layer's
   requirements in `tsc -b`; `EventQueue`'s case that two queues whose services have the same

@@ -1,28 +1,36 @@
 import { BunRuntime } from '@effect/platform-bun'
-import { Config, Effect, Layer } from 'effect'
+import { PgClient } from '@effect/sql-pg'
+import { SQSService } from '@effect-aws/client-sqs'
+import { Config, Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+import { anthropicApiKey, databaseConfig, logLevel } from '@app-template/kernel/config'
 import { QueueReceiver } from '@app-template/packages/aws/queue'
-import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
-
-import { PgClientFromConfig } from '#runtime/stack/database.client'
-import { SqsServiceFromConfig } from '#runtime/stack/sqs.client'
+import { chatEventWorker, layerWorkerAssistant, WorkerApp } from '@app-template/worker'
 
 /**
- * The worker's services over the database its `DATABASE_*` settings name and the assistant, with
- * the SQS client and the log level, all read from the process's environment.
+ * The worker's handlers on each batch of the chat's events' queue, over the database, the
+ * assistant's key and the log level its environment names, read once here. The pool connects over
+ * TLS, the certificate verified against floci's CA in `NODE_EXTRA_CA_CERTS`; the SQS client reads
+ * floci's address and region from the environment itself.
  */
-const WorkerHost = Layer.mergeAll(
-  WorkerApp.pipe(
-    Layer.provide([PgClientFromConfig, WorkerAssistant.pipe(Layer.provide(FetchHttpClient.layer))]),
-  ),
-  SqsServiceFromConfig,
-  MinimumLogLevelFromConfig,
-)
-
 Effect.gen(function* () {
-  const queueUrl = yield* Config.String('CHAT_EVENTS_QUEUE_URL')
+  const env = yield* Config.all({
+    database: databaseConfig,
+    queueUrl: Config.String('CHAT_EVENTS_QUEUE_URL'),
+    anthropicApiKey,
+    logLevel,
+  })
+  const assistant = layerWorkerAssistant(env.anthropicApiKey).pipe(
+    Layer.provide(FetchHttpClient.layer),
+  )
+  const host = Layer.mergeAll(
+    WorkerApp.pipe(Layer.provide([PgClient.layer({ ...env.database, ssl: true }), assistant])),
+    SQSService.defaultLayer,
+    Layer.succeed(References.MinimumLogLevel, env.logLevel),
+  )
 
-  return yield* QueueReceiver.poll(queueUrl, (event) => chatEventWorker.consume(event))
-}).pipe(Effect.provide(WorkerHost), BunRuntime.runMain)
+  return yield* QueueReceiver.poll(env.queueUrl, (event) => chatEventWorker.consume(event)).pipe(
+    Effect.provide(host),
+  )
+}).pipe(BunRuntime.runMain)

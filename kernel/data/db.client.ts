@@ -6,7 +6,7 @@ import { DbClient } from '@app-template/packages/db'
 import { relations } from '#kernel/data/relations'
 
 /**
- * Needs the `PgClient` in the context: a process provides `PgClientFromConfig`, a Lambda
+ * Needs the `PgClient` in the context: a process provides `PgClient.layer`, a Lambda
  * `Database.layerPgClient`, tests `PgClientTest`.
  */
 export class Db extends Context.Service<Db, PgDrizzle.EffectPgDatabase<typeof relations>>()(

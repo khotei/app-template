@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { Effect, Layer, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import {
@@ -8,17 +8,9 @@ import {
   ChatTitle,
 } from '@app-template/application/chat'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
-import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { createQueue } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
-
-/** The apps' settings beside `AwsTest`'s, which is asked first. */
-const StandConfig = ConfigProvider.layerAdd(
-  ConfigProvider.fromUnknown({
-    LOG_LEVEL: 'Warn',
-  }),
-)
 
 /** What the worker's assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
@@ -52,7 +44,10 @@ const Apps = Layer.unwrap(
       Layer.merge(layerWorkerTest(queueUrl)),
     )
   }),
-).pipe(Layer.provide(ChatAssistantTest), Layer.provide(MinimumLogLevelFromConfig), Layer.fresh)
+).pipe(
+  Layer.provide([ChatAssistantTest, Layer.succeed(References.MinimumLogLevel, 'Warn')]),
+  Layer.fresh,
+)
 
 /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
 const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
@@ -64,6 +59,5 @@ const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
  */
 export const StandTest = Browsers.pipe(
   Layer.provideMerge(Apps),
-  Layer.provide(StandConfig),
   Layer.provideMerge([PgClientTest, AwsTest]),
 )

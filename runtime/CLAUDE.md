@@ -10,9 +10,9 @@ class factories that know no app and no module, each used as
 what a consumer connects with. None wraps what Alchemy has (a bucket, a site, a Lambda). In
 `stack/`, this app's declarations, one file per thing: an app as a deploy runs it (`<app>.prod.ts`:
 a Lambda's class, the file's `export default`, which Alchemy starts it from, with its init, and
-the app as the stack yields it), as `make dev` runs it (`<app>.dev.ts`, a process's entry over its
-environment) and its settings (`<app>.settings.ts`); a process's clients (`<store>.client.ts`);
-the resources. A `.dev` and a `.client` file import nothing of Alchemy.
+the app as the stack yields it) and as `make dev` runs it (`<app>.dev.ts`, a process's entry,
+which reads its environment once and passes the values down); the resources. A `.dev` file
+imports nothing of Alchemy.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
@@ -26,12 +26,12 @@ the resources. A `.dev` and a `.client` file import nothing of Alchemy.
   into this one's bundle. A Lambda takes another's URL as a
   prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one direction only,
   never both ways ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
-- An app's process takes its settings' record; the stack provides their layer where it yields the
-  app's Lambdas, `yield* <Name>Function.pipe(Effect.provide(<App>Settings))`: inside the init they
-  would sit below Alchemy's config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`),
-  which records what an init reads at the plan as the Lambda's environment, above `bind({ env })`
-  (`:703-707`), and fails the deploy when the deployer's machine lacks it; so a secret is read
-  over a binding instead, from a secret the stack yields first (`ConfigSecret`).
+- What a root decides is an argument it passes, never a setting. A Lambda's init reads no
+  `Config` with a default: Alchemy's config hook
+  (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`) records what an init reads at the
+  plan as the Lambda's environment, above `bind({ env })` (`:703-707`), so a default binds the
+  deployer's shell value and a read without one fails where the deployer lacks it; a secret is
+  read over a binding from a secret the stack yields first (`ConfigSecret`).
 - `app.dev.stack.ts` loads no app and no `.prod` file, and names a `.dev` entry by its path:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the

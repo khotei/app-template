@@ -20,7 +20,7 @@ The services they build: [services.md](services.md).
 - **Applicability:** a port's implementation, a platform service and a client stay open through
   every `layer` over them: the first two sit past the import guard of a module's `services/`
   ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
-  and a client is built from the settings by a process's entry or a Lambda's init
+  and a client is built by a process's entry or a Lambda's init
   ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
   `<Module>EventQueue` and its assistant, each what its `infrastructure/` implements, stay open as a
   port's implementation does: the process picks the implementation, the real one or a test's
@@ -64,7 +64,7 @@ static readonly layer = this.layerNoDeps.pipe(
 ### client-takes-settings-as-options
 - **Subject:** how a client gets its settings.
 - **Requirement:** a client of ours takes its settings as options and never reads `Config`, an
-  `EventQueue` its queue's URL too; the kernel hands a library's client its settings, through its
-  `layerConfig` if any:
+  `EventQueue` its queue's URL too; the kernel hands a library's client the settings its root
+  passes (`layerAnthropicClient(apiKey)`):
   [tooling.md › Environment](../../../docs/knowledge/tooling.md#environment).
-- **Purpose:** one place reads the environment, and a test builds a client from plain options.
+- **Purpose:** the roots read the environment, and a test builds a client from plain options.

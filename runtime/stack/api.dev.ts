@@ -1,27 +1,36 @@
 import { BunHttpServer, BunRuntime } from '@effect/platform-bun'
-import { Config, Effect, Layer } from 'effect'
+import { PgClient } from '@effect/sql-pg'
+import { SQSService } from '@effect-aws/client-sqs'
+import { Config, Effect, Layer, References } from 'effect'
 import { HttpRouter } from 'effect/http'
 
 import { layerApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
-import { httpPort, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-
-import { PgClientFromConfig } from '#runtime/stack/database.client'
-import { SqsServiceFromConfig } from '#runtime/stack/sqs.client'
+import { databaseConfig, logLevel } from '@app-template/kernel/config'
 
 /**
  * The api's routes on `PORT`, its cookie not `Secure` as this machine serves it over http, over the
- * database its `DATABASE_*` settings name, the SQS client and the chat's event queue's URL and the
- * log level, all read from the process's environment.
+ * database, the chat's event queue and the log level its environment names, read once here. The
+ * pool connects over TLS, the certificate verified against floci's CA in `NODE_EXTRA_CA_CERTS`;
+ * the SQS client reads floci's address and region from the environment itself.
  */
 const ApiHost = Effect.gen(function* () {
-  const queueUrl = yield* Config.String('CHAT_EVENTS_QUEUE_URL')
+  const env = yield* Config.all({
+    database: databaseConfig,
+    queueUrl: Config.String('CHAT_EVENTS_QUEUE_URL'),
+    port: Config.Port('PORT'),
+    logLevel,
+  })
 
   return layerApiApp({ secureCookie: false }).pipe(
-    Layer.provide(ChatEventQueue.layer(queueUrl)),
-    Layer.provide([PgClientFromConfig, SqsServiceFromConfig, MinimumLogLevelFromConfig]),
+    Layer.provide(ChatEventQueue.layer(env.queueUrl)),
+    Layer.provide([
+      PgClient.layer({ ...env.database, ssl: true }),
+      SQSService.defaultLayer,
+      Layer.succeed(References.MinimumLogLevel, env.logLevel),
+    ]),
     HttpRouter.serve,
-    Layer.provide(BunHttpServer.layerConfig({ port: httpPort })),
+    Layer.provide(BunHttpServer.layer({ port: env.port })),
   )
 }).pipe(Layer.unwrap)
 

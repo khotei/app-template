@@ -11,12 +11,10 @@ import { Effect } from 'effect'
 import { ResourceName } from '@app-template/kernel/aws'
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 
-import { apiSettingsByKind } from '#runtime/stack/api.settings'
 import type { AppOutputs } from '#runtime/stack/app-outputs'
 import { Attachments } from '#runtime/stack/attachments.bucket'
 import { ChatQueue } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
-import { workerSettings } from '#runtime/stack/worker.settings'
 
 /** A file or folder of the repository by its path from `runtime/`, as a command takes it. */
 const buildPath = (fromRuntime: string) => fileURLToPath(new URL(fromRuntime, import.meta.url))
@@ -68,12 +66,12 @@ export default Alchemy.Stack(
       command: `bun --watch ${buildPath('./stack/api.dev.ts')}`,
       cwd: root,
       port: base,
-      env: { ...env, ...apiSettingsByKind.dev },
+      env,
     })
     const worker = yield* Command.Dev('worker-dev', {
       command: `bun --watch ${buildPath('./stack/worker.dev.ts')}`,
       cwd: root,
-      env: { ...env, ...workerSettings, ANTHROPIC_API_KEY: yield* anthropicApiKey },
+      env: { ...env, ANTHROPIC_API_KEY: yield* anthropicApiKey },
     })
     const webPort = base + 1
     const web = yield* Command.Dev('web-dev', {

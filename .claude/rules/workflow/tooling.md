@@ -13,11 +13,15 @@ paths:
 
 ### settings-through-config
 - **Subject:** how code reads a setting.
-- **Requirement:** only through the `Config` values of `@app-template/kernel/config`.
-- **Applicability:** a value a Lambda's or a process's environment holds for it, set by the stack
-  and never by the deployer, is read where it is used (the web's `API_PROXY_URL`).
-- **Purpose:** one place reads the environment, so a missing setting fails at the first init that
-  reads it, naming the variable, and a test provides its settings as an object.
+- **Requirement:** a root reads it (a process's entry once, one `Config.all`; a stack; a script)
+  and passes the value down as an argument; a `Config` two roots read is declared once in
+  `@app-template/kernel/config`. A Lambda's init reads only what the stack cannot hand it, with
+  no default.
+- **Applicability:** the web's Vite config reads `API_PROXY_URL` itself.
+- **Purpose:** a value is seen at the call that passes it, a test passes its own without `.env`,
+  and a missing variable fails the root at start, naming it; a default read in an init would bind
+  the deployer's shell value into the Lambda through Alchemy's config hook
+  ([tooling.md › Environment](../../../docs/knowledge/tooling.md#environment)).
 
 ### guard-change-seen-red
 - **Subject:** a change to a guard (a Biome override or plugin, a manifest's `exports` or

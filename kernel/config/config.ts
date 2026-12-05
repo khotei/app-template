@@ -1,4 +1,4 @@
-import { Config, Layer, References } from 'effect'
+import { Config } from 'effect'
 
 /**
  * The database a process connects to, as the stack hands it: its address and name, and the master
@@ -13,25 +13,14 @@ export const databaseConfig = Config.all({
 })
 export type DatabaseConfig = Config.Success<typeof databaseConfig>
 
-const awsRegion = Config.String('AWS_REGION')
-
-const awsEndpoint = Config.option(Config.URL('AWS_ENDPOINT_URL'))
-
 /**
- * What the AWS SDK's clients are built with: `endpoint` is set for floci and absent on AWS;
- * credentials stay with the SDK's own chain.
- */
-export const awsClientConfig = Config.all({ region: awsRegion, endpoint: awsEndpoint })
-export type AwsClientConfig = Config.Success<typeof awsClientConfig>
-
-/**
- * The AWS clients' settings with `stage`, which prefixes the names `ResourceName.build` gives an
- * e2e test's resources; it is not the tree's Alchemy stage, `STAGE`, which Alchemy names its
- * resources after.
+ * The region and floci's endpoint an e2e test's clients use, and `stage`, which prefixes the names
+ * `ResourceName.build` gives the test's resources; it is not the tree's Alchemy stage, `STAGE`,
+ * which Alchemy names its resources after.
  */
 export const awsConfig = Config.all({
-  region: awsRegion,
-  endpoint: awsEndpoint,
+  region: Config.String('AWS_REGION'),
+  endpoint: Config.option(Config.URL('AWS_ENDPOINT_URL')),
   stage: Config.String('RESOURCE_STAGE'),
 })
 
@@ -53,11 +42,7 @@ export const portBase = Config.Port('PORT_BASE')
  */
 export const appDomain = Config.option(Config.String('DOMAIN'))
 
-/** The port a process's HTTP server listens on, which `make dev` gives each app's. */
-export const httpPort = Config.Port('PORT')
-
+/** The level a process under `make dev` logs from, `Info` unless its environment names one. */
 export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info'))
 
 export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
-
-export const MinimumLogLevelFromConfig = Layer.effect(References.MinimumLogLevel, logLevel)
