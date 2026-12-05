@@ -10,7 +10,7 @@ export class AlchemyClient extends Context.Service<
     /**
      * Runs one command of Alchemy's CLI on its stage, in the foreground. At the root, where it
      * runs, the state of every stage lands in `.alchemy/`, the CLI loads the root `.env` itself,
-     * and `alchemy dev` reloads on a save of any file the stack imports, `apps/` included.
+     * and `alchemy dev` plans the stack again on a save of any file the stack imports.
      */
     readonly run: (
       command: AlchemyCommand,
