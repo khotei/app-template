@@ -5,7 +5,6 @@ import { FetchHttpClient } from 'effect/http'
 
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
-import { AnthropicApiKey } from '#runtime/stack/anthropic.secret'
 import { ChatQueue } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
 
@@ -31,14 +30,15 @@ const AnswerHttpClient = Effect.sync(() =>
 ).pipe(Layer.unwrap)
 
 /**
- * The worker's services over their leaves: a database pool per invocation and the assistant with
- * the key its secret holds.
+ * The worker's services over their leaves: a database pool per invocation and the assistant. The
+ * assistant reads Anthropic's key as it is built, which the init does at the deploy too: Alchemy's
+ * config hook records the deployer's `ANTHROPIC_API_KEY` there as the Lambda's environment,
+ * `Redacted`, which Alchemy keeps in an SSM `SecureString` and loads before the Lambda's code runs,
+ * and a deployer without it fails the deploy
+ * (`repos/alchemy/packages/aws/src/Lambda/SecretEnv.ts:1-9`).
  */
 const WorkerLive = WorkerApp.pipe(
-  Layer.provide([
-    Database.layerPgClient,
-    WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKey.layerConfig])),
-  ]),
+  Layer.provide([Database.layerPgClient, WorkerAssistant.pipe(Layer.provide(AnswerHttpClient))]),
 )
 
 /**
@@ -63,15 +63,9 @@ export default class WorkerFunction extends AWS.Lambda.Function<WorkerFunction>(
   workerInit,
 ) {}
 
-/**
- * The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda.
- * Anthropic's key is yielded before the Lambda: yielded first by its init, the secret's props
- * would read the key there, and Alchemy's config hook would bind it into the Lambda's
- * environment.
- */
+/** The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda. */
 export const Worker = Effect.gen(function* () {
   const queue = yield* ChatQueue
-  yield* AnthropicApiKey
   const lambda = yield* WorkerFunction
 
   return { lambda, queue }

@@ -30,8 +30,8 @@ imports nothing of Alchemy.
   `Config` with a default: Alchemy's config hook
   (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`) records what an init reads at the
   plan as the Lambda's environment, above `bind({ env })` (`:703-707`), so a default binds the
-  deployer's shell value and a read without one fails where the deployer lacks it; a secret is
-  read over a binding from a secret the stack yields first (`ConfigSecret`).
+  deployer's shell value and a read without one fails where the deployer lacks it; a `Redacted`
+  read, Anthropic's key, is kept in SSM ([aws.md](../docs/knowledge/aws.md#the-local-stand-in)).
 - `app.dev.stack.ts` loads no app and no `.prod` file, and names a `.dev` entry by its path:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
 - Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the

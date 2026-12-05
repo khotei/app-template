@@ -159,16 +159,16 @@ setting a Lambda's init reads as that Lambda's environment
 (`:703-707`), and a setting missing on the deployer's machine fails the deploy with a
 `ConfigError`. The value is `Redacted`, so the Lambda keeps it in an SSM `SecureString`, not in
 its plain environment (`separateSecretEnv`, `repos/alchemy/packages/aws/src/Lambda/Function.ts:1976`),
-but the stage's state holds it as plain text (below). Anthropic's key is a Secrets Manager
-secret instead, `anthropic-api-key`, which the stack creates from the deployer's
-`ANTHROPIC_API_KEY` before the worker's Lambda
-(`runtime/stack/anthropic.secret.ts`), which reads it once per environment through a
-`GetSecretValue` binding. Each Lambda reads the database's address and master user through
-Alchemy's `RDS.Connect` binding to the cluster and its secret, which grants the secret's read, and
-its client keeps them once per environment (`Database.layerPgClient`). Under `make dev` the
+but the stage's state holds it as plain text (below). Anthropic's key is such a setting: the
+worker's init reads the deployer's `ANTHROPIC_API_KEY` as it builds the assistant, which Alchemy
+loads from the `SecureString` into the Lambda's environment before its code runs
+(`repos/alchemy/packages/aws/src/Lambda/SecretEnv.ts:1-9`). Each Lambda reads the database's
+address and master user through Alchemy's `RDS.Connect` binding to the cluster and its secret,
+which grants the secret's read, and its client keeps them once per environment
+(`Database.layerPgClient`). Under `make dev` the
 worker's process takes the key from the tree's `.env`, and both processes the fixed master user
-the cluster has on floci, as variables. The secret's value is a
-prop, and Alchemy writes a `Redacted` prop to the stage's state as plain text
+the cluster has on floci, as variables. The key is a prop of the Lambda's environment, and
+Alchemy writes a `Redacted` prop to the stage's state as plain text
 (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`): whoever reads the state reads the
 key, in `.alchemy/` for a floci stage and in the `AWS.state()` store for a deploy, unless the
 store is given `stateEncryption`, which is off by default

@@ -1382,14 +1382,16 @@ environment. What a root decides is an argument it passes, never a setting: the 
 models (`layerWorkerAssistant`), whether the cookie is `Secure` (`layerApiApp({ secureCookie })`);
 a value no root sets but a test does is a `Context.Reference` with its default
 (`ChatContextTokensLimit`). The stack hands what only it knows: a process's as variables of its
-`Command.Dev`; Anthropic's key a Lambda reads at start from its secret (`ConfigSecret`). The
+`Command.Dev`; Anthropic's key is the deployer's setting the worker's init reads at the deploy,
+which Alchemy's config hook records as the Lambda's environment, `Redacted`, kept in an SSM
+`SecureString`. The
 api's event queue is a leaf too, built two ways: a process and the e2e send over the SQS client
 to the queue at the URL their root gives (`ChatEventQueue.layer`), the api's Lambda over
 Alchemy's `SendMessage` binding to the queue, yielded in its init
 (`layerChatEventQueueFromBinding`), which grants the
 send and passes the URL itself, so no setting, stack bind or stand-in exists for it. At the
-deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
-Lambda's environment: a Lambda's pool resolves its URL on an invocation's first statement. No
+deploy the init resolves no binding: a Lambda's pool resolves its URL on an invocation's first
+statement. No
 Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
 invocation's first statement and closes it when the invocation settles (`Database.layerPgClient`,
 Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
