@@ -2,8 +2,8 @@ import { BunRuntime } from '@effect/platform-bun'
 import { Effect, Layer, pipe, Record } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { StageQueueReceiver } from '@app-template/kernel/aws'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+import { QueueReceiver } from '@app-template/packages/aws/queue'
 import { queueWorkers, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
 import { PgClientFromConfig } from '#runtime/clients/database.client'
@@ -23,7 +23,7 @@ const WorkerHost = Layer.mergeAll(
 
 pipe(
   Record.values(queueWorkers),
-  Effect.forEach((worker) => StageQueueReceiver.pollUrl(worker), {
+  Effect.forEach((worker) => QueueReceiver.pollQueueOf(worker), {
     concurrency: 'unbounded',
     discard: true,
   }),

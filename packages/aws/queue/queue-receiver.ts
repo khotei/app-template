@@ -1,7 +1,8 @@
 import { SQSService } from '@effect-aws/client-sqs'
 import { Array as Arr, Effect, Schema } from 'effect'
 
-import { type SqsBatchResponse, SqsEvent } from '#aws/queue/queue-worker'
+import { QueueUrl } from '#aws/queue/queue-url'
+import { type QueueWorker, type SqsBatchResponse, SqsEvent } from '#aws/queue/queue-worker'
 
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
 
@@ -50,4 +51,13 @@ export class QueueReceiver {
     },
     (receive) => Effect.forever(receive),
   )
+
+  /**
+   * Runs `worker` on each batch of its queue at the URL its setting holds (`QueueUrl.buildConfig`),
+   * by `poll`: a process the stack runs outside its Lambdas is given the URL of each queue.
+   */
+  static readonly pollQueueOf = <Name extends string, R>(worker: QueueWorker<Name, R>) =>
+    QueueUrl.buildConfig(worker.queue).pipe(
+      Effect.flatMap((url) => QueueReceiver.poll(url, (event) => worker.consume(event))),
+    )
 }
