@@ -102,7 +102,8 @@ runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
   floci's CA in `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at
   `CHAT_EVENTS_QUEUE_URL`;
 - the worker runs `chatEventWorker` under `QueueReceiver.poll` on its queue at its URL,
-  over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive fails;
+  over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive or a delete
+  fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
   (`apps/web/vite.config.ts`): it renders `/` through the plugin's server entry
   (`apps/web/server/main.ts`) into `apps/web/index.html`, serves the client's modules from the
@@ -286,8 +287,9 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   module's queue carries all of its events. The Lambda opens a database pool
   per invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
   process feeds the worker by `QueueReceiver.poll` (`packages/aws/queue`), on its queue at the
-  URL its root gives, which receives 1 s at a time and deletes as the event source does, every
-  message of the batch but those `consume` reports failed: the e2e's `layerWorkerTest` on the
+  URL its root gives, which receives 1 s at a time, up to 10 batches handled at once, so a long
+  reply holds up no other event, and deletes as the event source does, every message of the
+  batch but those `consume` reports failed: the e2e's `layerWorkerTest` on the
   test's own queue, and `runtime/stack/worker.dev.ts` on the stage's.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
