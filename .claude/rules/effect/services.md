@@ -9,7 +9,7 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 
 ## Services
 
-### service-is-one-of-four-kinds
+### service-is-one-of-five-kinds
 - **Subject:** what is a `Context.Service`.
 - **Requirement:** one of the five kinds below; anything else is a plain function or constant.
 - **Purpose:** each kind is something only the context gives a holder: another implementation,

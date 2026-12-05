@@ -11,10 +11,12 @@ paths:
 
 # Tooling
 
-### settings-through-config
+### root-reads-settings
 - **Subject:** how code reads a setting.
-- **Requirement:** a root reads it (a process's entry once, one `Config.all`; a stack; a script)
-  and passes the value down as an argument; a `Config` two roots read is declared once in
+- **Requirement:** a root reads the environment it needs once, in its entry (a process's entry in
+  one `Config.all`; a stack; a script), and passes each value down as an argument. A variable the
+  stack hands one entry alone is read inline there (`Config.String('<NAME>_URL')`); one that
+  several roots or tests read, or that names the tree or the deploy, is a `Config` of
   `@app-template/kernel/config`. A Lambda's init reads only what the stack cannot hand it, with
   no default.
 - **Applicability:** the web's Vite config reads `API_PROXY_URL` itself.

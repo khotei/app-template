@@ -63,8 +63,7 @@ static readonly layer = this.layerNoDeps.pipe(
 
 ### client-takes-settings-as-options
 - **Subject:** how a client gets its settings.
-- **Requirement:** a client of ours takes its settings as options and never reads `Config`, an
-  `EventQueue` its queue's URL too; the kernel hands a library's client the settings its root
-  passes (`layerAnthropicClient(apiKey)`):
+- **Requirement:** a client of ours takes its settings as options and never reads `Config`; the
+  kernel hands a library's client the settings its root passes (`layerAnthropicClient(apiKey)`):
   [tooling.md › Environment](../../../docs/knowledge/tooling.md#environment).
 - **Purpose:** the roots read the environment, and a test builds a client from plain options.
