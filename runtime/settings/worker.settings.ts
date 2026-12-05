@@ -12,7 +12,7 @@ export const workerSettings = {
 } as const
 
 /**
- * The worker's settings, which the stack provides where it yields the worker Lambdas. They win
+ * The worker's settings, which the stack provides where it yields the worker's Lambda. They win
  * over the CLI's own environment, as the api's do.
  */
 export const WorkerSettings = ConfigProvider.layerAdd(ConfigProvider.fromUnknown(workerSettings), {

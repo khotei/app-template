@@ -34,6 +34,7 @@ holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage sta
   over a binding instead, from a secret the stack yields first (`resources/<concern>.resource.ts`).
 - The stack imports the resource of the Lambdas only when it runs them, and loads no app:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
-- Never give a resource a physical name: its logical id is the inventory's `name`
-  ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)) and Alchemy names it after the
-  stack and the stage, so the trees' stages never share one.
+- Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the
+  queue's name its module's `<Module>EventQueue` holds
+  ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)), and Alchemy names it after
+  the stack and the stage, so the trees' stages never share one.
