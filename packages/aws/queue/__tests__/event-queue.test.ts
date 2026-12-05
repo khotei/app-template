@@ -128,9 +128,9 @@ describe('EventQueue', () => {
     "is consumed by a worker that reports a body that does not decode and a handler's failure",
     () =>
       Effect.gen(function* () {
-        const response = yield* QueueWorker.make(PingedQueue, {
-          Pinged: { handle: () => Effect.fail('boom') },
-        }).consume({
+        const response = yield* QueueWorker.make(PingedQueue, [
+          QueueWorker.on(Pinged, () => Effect.fail('boom')),
+        ]).consume({
           Records: [
             { messageId: 'a', body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
             { messageId: 'b', body: '{"_tag":"Pinged","chatId":1}' },

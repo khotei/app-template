@@ -338,8 +338,8 @@ The function that serves one request or one queue message in an app: an HTTP gro
 (`<Name>Handler`) or, in the worker, a job's (`<Name>Handler.<work>`) or an event's
 (`<Event>Handler.handle`),
 which ends its work in one tail; a queue's `QueueWorker`, one per queue and not the worker
-process, lists its handlers by the tag of their message, then by id, and runs those of a message's
-tag on it. Not a Lambda's
+process, takes one handler per event, entered by the event's class (`QueueWorker.on`), and runs a
+message's on it. Not a Lambda's
 `handler` setting, AWS's field.
 _Avoid_: Controller, consumer (a queue's `QueueWorker`, which runs its handlers), processor, endpoint
 
@@ -370,8 +370,8 @@ _Avoid_: Task, message (the chat's word)
 **Event**:
 A queue message that states a fact a module's commit made true, named `<Object><PastVerb>`
 (`UserMessageCreated` and `MessageRetried`, which name the user's message, its chat and its user,
-and which the reply hears; `ChatInitialized`, below): a list of listeners, any module's handlers
-in the worker, each ending alone, none required but the reply, as the sender of its two events
+and which the reply hears; `ChatInitialized`, below): its listeners run in its one handler in the
+worker, each ending alone, none required but the reply, as the sender of its two events
 fails the Run on a refused send. A `Schema.TaggedClass` whose tag, its name, tells it apart on its
 module's one queue (`chat-events`), where the union of its module's events (`ChatEvent`) is the
 one list of them. Not a job, a command with one handler whose sender settles its refused send;

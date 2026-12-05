@@ -20,6 +20,6 @@ Other symbols: [naming-symbols.md](naming-symbols.md).
 - **Requirement:** `<Object><PastVerb>` for the fact its sender's commit made true
   (`OrderShipped`), never after a listener or the work one does; its class's tag, which tells it
   apart on its module's event queue, and its handler (`OrderShippedHandler.handle`) take that
-  name, the handler's id under the tag in the queue's `QueueWorker` named for its own work
-  (`notifyCustomer`).
+  name, entered in the queue's `QueueWorker` by the class (`QueueWorker.on(OrderShipped, …)`),
+  each listener it runs named for its own work (`notifyCustomer`).
 - **Purpose:** a second listener is added without a new name or a change to the sender.

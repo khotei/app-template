@@ -281,7 +281,7 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
 - **SQS invokes the worker.** The chat's events' queue has one Lambda
   (`runtime/cloud/worker.function.ts`), whose init builds the worker's services once per
   environment and subscribes `chatEventWorker` (`apps/worker/layer.ts`), which runs each event's
-  handlers by its tag, through an event source mapping of one message per invocation
+  handler, through an event source mapping of one message per invocation
   (`SQS.consumeQueueMessages`, `batchSize: 1`), as a timeout retries the whole batch; the mapping
   reports batch item failures (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS
   deletes the message once the invocation succeeds and does not list it in `batchItemFailures`.
@@ -303,16 +303,16 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **A failed record returns to the queue.** A queue's `QueueWorker` lists its handlers by the tag
-  of the message each runs on, then by id (`QueueWorker.make(<Queue>, { <Event>: { <id>:
-  <handler> } })`), so a tag with no handler, or one the queue's messages lack, fails typecheck;
-  those of a record's tag run concurrently on it, their logs annotated `queue=<name>`,
-  `event=<tag>` and `handler=<id>`. A handler settles the failures of its work it
-  can; one that fails or dies is logged once (`queue message failed`) while the others run on, and
-  its record is reported in `batchItemFailures`; every other record is acknowledged. A reported
+- **A failed record returns to the queue.** A queue's `QueueWorker` takes one handler per event,
+  entered by the event's class (`QueueWorker.make(<Queue>, [QueueWorker.on(<Event>, <handler>),
+  …])`), so an event with no handler, one the queue does not carry or one entered twice fails
+  typecheck, the error naming it (`{ missing: '<Event>' }`); a record's handler runs on it, its logs
+  annotated `queue=<name>` and `event=<tag>`. A handler settles the failures of its work it can;
+  one that fails or dies is logged once (`queue message failed`), and its record is reported in
+  `batchItemFailures`; every other record is acknowledged. A reported
   record, or one whose Lambda died or timed out (at 14 min, its tail given 10 s more), is not
   acknowledged; SQS delivers it again once the queue's visibility timeout, 900 s, Lambda's
-  ceiling, has passed, and every handler of its event runs again, so each is safe to run twice;
+  ceiling, has passed, and its event's handler runs again, so each is safe to run twice;
   after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`, which holds every event of the
   queue that failed. A delivery after the work settled
   skips it.

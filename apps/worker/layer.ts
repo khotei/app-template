@@ -3,8 +3,11 @@ import { Layer } from 'effect'
 import {
   ChatAssistant,
   ChatEventQueue,
+  ChatInitialized,
+  MessageRetried,
   ReplyChatService,
   TitleChatService,
+  UserMessageCreated,
 } from '@app-template/application/chat'
 import { Db } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
@@ -18,14 +21,14 @@ import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-cr
 export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)
 
 /**
- * The chat's events' `QueueWorker`, each event's handlers by its tag: an event with none, or a
- * handler typed for another event, fails typecheck.
+ * The chat's events' `QueueWorker`, one handler per event, keyed by the event's class: an event with
+ * none, one the queue does not carry or one handled twice fails typecheck.
  */
-export const chatEventWorker = QueueWorker.make(ChatEventQueue, {
-  UserMessageCreated: { replyToMessage: UserMessageCreatedHandler.handle },
-  MessageRetried: { replyToMessage: MessageRetriedHandler.handle },
-  ChatInitialized: { titleChat: ChatInitializedHandler.handle },
-})
+export const chatEventWorker = QueueWorker.make(ChatEventQueue, [
+  QueueWorker.on(UserMessageCreated, UserMessageCreatedHandler.handle),
+  QueueWorker.on(MessageRetried, MessageRetriedHandler.handle),
+  QueueWorker.on(ChatInitialized, ChatInitializedHandler.handle),
+])
 
 /**
  * The services of the worker's handlers, which bring Postgres's repositories and the transaction,

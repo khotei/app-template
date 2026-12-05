@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Context, Deferred, Effect, Order, Ref, Schema } from 'effect'
+import { Array as Arr, Context, Effect, Order, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -19,6 +19,8 @@ class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { ping: Schema.Strin
 
 class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.String }) {}
 
+class Punged extends Schema.TaggedClass<Punged>()('Punged', { ping: Schema.String }) {}
+
 /** A queue of two events, told apart by their tags. */
 const pingPong = { queue: { name: 'ping-pong', schema: Schema.Union([Pinged, Ponged]) } }
 
@@ -35,115 +37,69 @@ describe('QueueWorker.make', () => {
         Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
       }
 
-      const response = yield* QueueWorker.make(Pinged, {
-        Pinged: {
-          record: ({ ping }) =>
-            Ref.update(seen, (all) => Arr.append(all, ping)).pipe(
-              Effect.andThen(ping === 'boom' ? Effect.fail('boom') : Effect.void),
-            ),
-        },
-      }).consume(event)
+      const response = yield* QueueWorker.make(Pinged, [
+        QueueWorker.on(Pinged, ({ ping }) =>
+          Ref.update(seen, Arr.append(ping)).pipe(
+            Effect.andThen(ping === 'boom' ? Effect.fail('boom') : Effect.void),
+          ),
+        ),
+      ]).consume(event)
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
     }),
   )
 
-  it.effect('reports a record whose handler dies', () =>
-    Effect.gen(function* () {
-      const response = yield* QueueWorker.make(Pinged, {
-        Pinged: { record: ({ ping }) => (ping === 'boom' ? Effect.die('boom') : Effect.void) },
-      }).consume({
-        Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
-      })
-
-      assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
-    }),
-  )
-
-  it.effect('runs every handler on a message, each over the services it reads', () =>
-    Effect.gen(function* () {
-      const seen = yield* Ref.make<ReadonlyArray<string>>([])
-
-      yield* QueueWorker.make(Pinged, {
-        Pinged: {
-          reply: Effect.fnUntraced(function* ({ ping }: Pinged) {
-            const { label } = yield* Replies
-            yield* Ref.update(seen, (all) => Arr.append(all, `${label} ${ping}`))
-          }),
-          title: Effect.fnUntraced(function* ({ ping }: Pinged) {
-            const { label } = yield* Titles
-            yield* Ref.update(seen, (all) => Arr.append(all, `${label} ${ping}`))
-          }),
-        },
-      }).consume({ Records: [buildRecord('a', buildPinged('ok'))] })
-
-      assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['reply ok', 'title ok'])
-    }).pipe(
-      Effect.provideService(Replies, { label: 'reply' }),
-      Effect.provideService(Titles, { label: 'title' }),
-    ),
-  )
-
-  it.effect("runs a message's handlers at once, so one may wait on another", () =>
-    Effect.gen(function* () {
-      const titled = yield* Deferred.make<void>()
-
-      yield* QueueWorker.make(Pinged, {
-        Pinged: {
-          reply: () => Deferred.await(titled),
-          title: () => Deferred.succeed(titled, undefined),
-        },
-      }).consume({ Records: [buildRecord('a', buildPinged('ok'))] })
-
-      assert.isTrue(yield* Deferred.isDone(titled))
-    }),
-  )
-
   it.effect(
-    "runs a message's other handlers to their end when one dies, and logs the defect under its id",
+    "reports a record whose handler dies, and logs the defect under the record's event",
     () => {
-      const { logs, layer: logger } = recordLogs('queue', 'queueMessageId', 'event', 'handler')
+      const { logs, layer: logger } = recordLogs('queue', 'queueMessageId', 'event')
       return Effect.gen(function* () {
-        const seen = yield* Ref.make<ReadonlyArray<string>>([])
+        const response = yield* QueueWorker.make(Pinged, [
+          QueueWorker.on(Pinged, ({ ping }) =>
+            ping === 'boom' ? Effect.die('boom') : Effect.void,
+          ),
+        ]).consume({
+          Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
+        })
 
-        yield* QueueWorker.make(Pinged, {
-          Pinged: {
-            reply: () => Effect.die('boom'),
-            title: ({ ping }) =>
-              Effect.yieldNow.pipe(
-                Effect.andThen(Ref.update(seen, (all) => Arr.append(all, ping))),
-              ),
-          },
-        }).consume({ Records: [buildRecord('a', buildPinged('ok'))] })
-
-        assert.deepStrictEqual(yield* Ref.get(seen), ['ok'])
-        assert.deepStrictEqual(logs, [
-          ['Error', 'queue message failed', 'pinged', 'a', 'Pinged', 'reply'],
-        ])
+        assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
+        assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'pinged', 'a', 'Pinged']])
       }).pipe(Effect.provide(logger))
     },
   )
 
-  it.effect("runs on each message the handlers of its event's tag alone", () =>
+  it.effect('runs on each message the handler of its event, over the services it reads', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
 
-      yield* QueueWorker.make(pingPong, {
-        Pinged: { record: ({ ping }) => Ref.update(seen, Arr.append(`pinged ${ping}`)) },
-        Ponged: { record: ({ ping }) => Ref.update(seen, Arr.append(`ponged ${ping}`)) },
-      }).consume({
+      yield* QueueWorker.make(pingPong, [
+        QueueWorker.on(
+          Pinged,
+          Effect.fnUntraced(function* ({ ping }: Pinged) {
+            const { label } = yield* Replies
+            yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
+          }),
+        ),
+        QueueWorker.on(
+          Ponged,
+          Effect.fnUntraced(function* ({ ping }: Ponged) {
+            const { label } = yield* Titles
+            yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
+          }),
+        ),
+      ]).consume({
         Records: [
           buildRecord('a', buildPinged('p1')),
           buildRecord('b', JSON.stringify({ _tag: 'Ponged', ping: 'p2' })),
         ],
       })
 
-      assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), [
-        'pinged p1',
-        'ponged p2',
-      ])
-    }),
+      assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['reply p1', 'title p2'])
+    }).pipe(
+      Effect.provideService(Replies, { label: 'reply' }),
+      Effect.provideService(Titles, { label: 'title' }),
+    ),
   )
 
   it.effect(
@@ -160,9 +116,9 @@ describe('QueueWorker.make', () => {
           },
         }
 
-        const response = yield* QueueWorker.make(loose, {
-          Pinged: { record: ({ ping }) => Ref.update(seen, Arr.append(ping)) },
-        }).consume({
+        const response = yield* QueueWorker.make(loose, [
+          QueueWorker.on(Pinged, ({ ping }) => Ref.update(seen, Arr.append(ping))),
+        ]).consume({
           Records: [
             buildRecord('a', buildPinged('p1')),
             buildRecord('b', JSON.stringify({ _tag: 'Ponged', ping: 'p2' })),
@@ -178,17 +134,25 @@ describe('QueueWorker.make', () => {
     },
   )
 
-  it('refuses a worker with no handler at compile time', () => {
-    // @ts-expect-error a tag with no handler would acknowledge its every message unrun
-    QueueWorker.make(Pinged, { Pinged: {} })
+  it('refuses at compile time a list of handlers that is not one per event of the queue', () => {
+    const onPinged = QueueWorker.on(Pinged, () => Effect.void)
+    const onPonged = QueueWorker.on(Ponged, () => Effect.void)
+    // @ts-expect-error an event of the queue with no handler would be acknowledged unrun
+    QueueWorker.make(pingPong, [onPinged])
+    // @ts-expect-error an event the queue does not carry
+    QueueWorker.make(pingPong, [onPinged, onPonged, QueueWorker.on(Punged, () => Effect.void)])
+    // @ts-expect-error the same event twice
+    QueueWorker.make(pingPong, [onPinged, onPonged, onPinged])
+    // @ts-expect-error no handler at all
+    QueueWorker.make(pingPong, [])
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
-      const response = yield* QueueWorker.make(Pinged, {
-        Pinged: { reply: () => Effect.die('handler ran') },
-      }).consume({ Records: [buildRecord('a', '{"_tag":"Pinged","ping":1}')] })
+      const response = yield* QueueWorker.make(Pinged, [
+        QueueWorker.on(Pinged, () => Effect.die('handler ran')),
+      ]).consume({ Records: [buildRecord('a', '{"_tag":"Pinged","ping":1}')] })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
       assert.deepStrictEqual(

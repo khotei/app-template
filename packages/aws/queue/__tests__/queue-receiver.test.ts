@@ -32,9 +32,9 @@ describe('QueueReceiver.pollQueueOf', () => {
             Effect.as({ Successful: [], Failed: [], $metadata: {} }),
           ),
       })
-      const worker = QueueWorker.make(Pinged, {
-        Pinged: { record: ({ ping }) => Ref.update(handled, (all) => Arr.append(all, ping)) },
-      })
+      const worker = QueueWorker.make(Pinged, [
+        QueueWorker.on(Pinged, ({ ping }) => Ref.update(handled, (all) => Arr.append(all, ping))),
+      ])
 
       yield* QueueReceiver.pollQueueOf(worker).pipe(
         Effect.flatten,
@@ -54,7 +54,7 @@ describe('QueueReceiver.pollQueueOf', () => {
     "reads the queue's URL at once and returns its poll unrun, so a caller that forks the poll fails on a missing URL first",
     () =>
       Effect.gen(function* () {
-        const worker = QueueWorker.make(Pinged, { Pinged: { record: () => Effect.void } })
+        const worker = QueueWorker.make(Pinged, [QueueWorker.on(Pinged, () => Effect.void)])
         const sqs = Layer.mock(SQSService, {})
         const urls = ConfigProvider.layer(
           ConfigProvider.fromUnknown({ PINGED_QUEUE_URL: queueUrl }),

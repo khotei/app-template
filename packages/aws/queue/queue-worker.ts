@@ -1,4 +1,4 @@
-import { Cause, Effect, Record, Schema } from 'effect'
+import { Array as Arr, Cause, Effect, Record, Schema } from 'effect'
 
 import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
 
@@ -28,80 +28,108 @@ interface QueueMessageClass<Name extends string, A, I> {
 /** A queue's message, told apart from the queue's other messages by its `_tag`. */
 type TaggedMessage = { readonly _tag: string }
 
-/** The handlers of one message, by their ids. */
-type Handlers<A> = Record<string, (message: A) => Effect.Effect<unknown, unknown, unknown>>
-
-/** A queue's handlers, by the tag of the message each runs on. */
-type HandlersByTag<A extends TaggedMessage> = {
-  readonly [Tag in A['_tag']]: Handlers<Extract<A, { readonly _tag: Tag }>>
+/** An event's class, as `Schema.TaggedClass` declares it: its instances and its tag's schema. */
+interface TaggedMessageClass<A extends TaggedMessage> {
+  readonly Type: A
+  readonly fields: { readonly _tag: { readonly schema: { readonly literal: A['_tag'] } } }
 }
+
+/** One event's handler, by its class's tag, as `QueueWorker.on` builds it. */
+export interface QueueHandler<A extends TaggedMessage, R> {
+  readonly tag: A['_tag']
+  readonly handle: (message: A) => Effect.Effect<unknown, unknown, R>
+}
+
+/** Any event's handler, whatever event and services it has. */
+interface AnyHandler {
+  readonly tag: string
+  readonly handle: (message: never) => Effect.Effect<unknown, unknown, unknown>
+}
+
+/** The tags of the events `H` handles. */
+type HandledTag<H extends ReadonlyArray<AnyHandler>> = H[number]['tag']
+
+/** The tags `H` handles more than once. */
+type RepeatedTag<H extends ReadonlyArray<AnyHandler>> = H extends readonly [
+  infer First extends AnyHandler,
+  ...infer Rest extends ReadonlyArray<AnyHandler>,
+]
+  ? (First['tag'] extends HandledTag<Rest> ? First['tag'] : never) | RepeatedTag<Rest>
+  : never
 
 /**
- * `handlers` as given, with `never` at a tag the queue's messages lack and at a tag of no handler,
- * which would acknowledge its every message unrun: either fails typecheck.
+ * `handlers` as given when they are one per event of the queue, else with the events that break it
+ * named: an event of the queue with no handler, which would be acknowledged unrun, an event the
+ * queue does not carry, an event handled twice.
  */
-type ExactHandlers<A extends TaggedMessage, H> = H & {
-  readonly [Tag in keyof H]: Tag extends A['_tag']
-    ? keyof H[Tag] extends never
-      ? never
-      : unknown
-    : never
-}
+type OnePerEvent<A extends TaggedMessage, H extends ReadonlyArray<AnyHandler>> = H &
+  // A tag of any string names no event to require.
+  ([Exclude<A['_tag'], HandledTag<H>>] extends [never]
+    ? unknown
+    : string extends A['_tag']
+      ? unknown
+      : { readonly missing: Exclude<A['_tag'], HandledTag<H>> }) &
+  ([Exclude<HandledTag<H>, A['_tag']>] extends [never]
+    ? unknown
+    : { readonly notOnQueue: Exclude<HandledTag<H>, A['_tag']> }) &
+  ([RepeatedTag<H>] extends [never] ? unknown : { readonly repeated: RepeatedTag<H> })
 
-/** The services every handler of `H` reads. */
-type HandlersServices<H> = {
-  [Tag in keyof H]: {
-    [Id in keyof H[Tag]]: H[Tag][Id] extends (message: never) => infer E
-      ? Effect.Services<E>
-      : never
-  }[keyof H[Tag]]
-}[keyof H]
+/** The services a handler reads, the union of each member's when `H` is a union of handlers. */
+type HandlerServices<H> = H extends QueueHandler<infer _A, infer R> ? R : never
 
-/** A queue's handlers, by the tags of its messages, each run on every message of its tag. */
+/** A queue's handlers, one per event of the queue, each run on every message of its event. */
 export class QueueWorker<Name extends string, R> {
   private constructor(
     /** The name of the queue it reads. */
     readonly queue: Name,
     /**
-     * Runs the handlers of each record's message's tag and reports each record whose body does not
-     * decode or one of whose handlers failed, so its redelivery runs every handler again.
+     * Runs on each record's message the handler of its event and reports each record whose body
+     * does not decode, whose event has no handler or whose handler failed or died.
      */
     readonly consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
   ) {}
 
+  /** `handle` as the handler of the event `event` declares, by the class's tag. */
+  static on<A extends TaggedMessage, R>(
+    event: TaggedMessageClass<A>,
+    handle: (message: A) => Effect.Effect<unknown, unknown, R>,
+  ): QueueHandler<A, R> {
+    return { tag: event.fields._tag.schema.literal, handle }
+  }
+
   /**
-   * The worker of the queue `message` is defined on, with handlers for each tag of its messages;
-   * its logs carry the queue's name as `queue`, a message's tag as `event`, a handler's id as
-   * `handler`.
+   * The worker of the queue `message` is defined on, with one handler per event of the queue
+   * (`QueueWorker.on`); its logs carry the queue's name as `queue` and a message's tag as `event`.
    */
-  static make<Name extends string, A extends TaggedMessage, I, const H extends HandlersByTag<A>>(
+  static make<
+    Name extends string,
+    A extends TaggedMessage,
+    I,
+    const H extends ReadonlyArray<AnyHandler>,
+  >(
     message: QueueMessageClass<Name, A, I>,
-    handlers: ExactHandlers<A, H>,
-  ): QueueWorker<Name, HandlersServices<H>>
-  // One `R` infers only the first handler's services; the signature above takes their union.
+    handlers: OnePerEvent<A, H>,
+  ): QueueWorker<Name, HandlerServices<H[number]>>
   static make<Name extends string, A extends TaggedMessage, I, R>(
     message: QueueMessageClass<Name, A, I>,
-    // By any tag: a schema whose tag is a wider type decodes one the handlers lack.
-    handlers: Record<string, Record<string, (message: A) => Effect.Effect<unknown, unknown, R>>>,
+    handlers: ReadonlyArray<QueueHandler<A, R>>,
   ): QueueWorker<Name, R> {
     const decode = Schema.decodeEffect(QueueMessage.buildCodec(message.queue))
-    const handlersByTag = Record.map(handlers, (byId) => Record.toEntries(byId))
+    // By any tag: a schema whose tag is a wider type decodes one no handler takes.
+    const handlersByTag: Record.ReadonlyRecord<
+      string,
+      (message: A) => Effect.Effect<unknown, unknown, R>
+    > = Record.fromEntries(Arr.map(handlers, ({ tag, handle }) => [tag, handle]))
 
-    // A defect becomes a failure, so the message's other handlers run to their end.
-    const runHandlers = (body: A) =>
+    // A defect becomes a failure, so its record is reported as a failed handler's is.
+    const runHandler = (body: A) =>
       Record.get(handlersByTag, body._tag).pipe(
         Effect.fromOption,
         Effect.tapError(() => Effect.logError('queue message has no handler')),
-        Effect.flatMap((handlersById) =>
-          Effect.validate(
-            handlersById,
-            ([id, handle]) =>
-              handle(body).pipe(
-                Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
-                Effect.sandbox,
-                Effect.annotateLogs({ handler: id }),
-              ),
-            { concurrency: 'unbounded', discard: true },
+        Effect.flatMap((handle) =>
+          handle(body).pipe(
+            Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
+            Effect.sandbox,
           ),
         ),
         Effect.annotateLogs({ event: body._tag }),
@@ -112,7 +140,7 @@ export class QueueWorker<Name extends string, R> {
         Effect.tapError((error) =>
           Effect.logError('queue message does not decode', Cause.fail(error)),
         ),
-        Effect.flatMap((body) => runHandlers(body)),
+        Effect.flatMap((body) => runHandler(body)),
         Effect.mapError(() => ({ itemIdentifier: record.messageId })),
         Effect.annotateLogs({ queueMessageId: record.messageId }),
       )

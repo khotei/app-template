@@ -1502,19 +1502,19 @@ one piece of work, as a command message does in messaging, and is named as one: 
 the glossary's words for the work it hands over, never after a method, its queue or one step of the
 work; its queue, its `<Job>Queue` and the worker's handler that ends it take its name. An event
 states a fact its sender's commit made true, as an event message does in messaging, for a list of
-listeners, none required: named `<Object><PastVerb>`, its class's tag takes its name, and each
-listener is named for its own work. Unheard, does the system break, and does the
-sender settle a refused send? Yes to either makes it a job, save the reply's two events below, which
-the owner made events. The chat's queue messages are three events, each
+listeners, none required, which its one handler in the worker runs: named `<Object><PastVerb>`, its
+class's tag takes its name, and each listener is named for its own work. Unheard, does the system
+break, and does the sender settle a refused send? Yes to either makes it a job, save the reply's two
+events below, which the owner made events. The chat's queue messages are three events, each
 `{ chatId, userId, messageId }`, ids alone, all on `chat-events` through `ChatEventQueue`, their
 union `ChatEvent`: `UserMessageCreated`, sent for each user message an ask stores, and
 `MessageRetried`, sent for a retry, heard by their handlers, which both call
 `ChatHandler.replyToMessage`; and `ChatInitialized`, sent from `AskChatUseCase` when a chat gets its
 first user message and heard by `ChatInitializedHandler.handle`. One worker Lambda reads the queue
-and runs each event's handlers by its tag. The reply reads the user's message with its chat and user
-and starts its active Run, read by all three, so an event naming another chat's or user's ids finds
-none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
-costs: [A Run's job on interrupt and on two
+and runs each event's handler, chosen by its tag. The reply reads the user's message with its chat
+and user and starts its active Run, read by all three, so an event naming another chat's or user's
+ids finds none; the unique index on a chat's active Run keeps it to one; what an event that names no
+one Run costs: [A Run's job on interrupt and on two
 deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
 `ChatInitialized` names. The reply's two sends return their `QueueError`, and `AskChatService`, the
 api's half, sends `UserMessageCreated` from `ask` and `MessageRetried` from `retry` after their
@@ -1526,10 +1526,10 @@ refused send, which the send logs, as it settles nothing. Which services a Run h
 [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-worker's `QueueWorker` lists a queue's handlers by the tag of their message, then by id, and runs
-those of a message's tag on it, all of one message concurrently, each to its end: one that fails or
-dies is logged once (`queue message failed`, under its `handler` id) and leaves the others running,
-and its record is reported in `batchItemFailures`, as is a body that does not decode; every other
+worker's `QueueWorker` takes one handler per event of its queue, each entered by the event's class
+(`QueueWorker.on(<Event>, <handler>)`), and runs a message's on it: one that fails or dies is logged
+once (`queue message failed`, under the message's `event`), and its record is reported in
+`batchItemFailures`, as is a body that does not decode or an event with no handler; every other
 record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
@@ -1555,8 +1555,10 @@ record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#
   other. A handler's defect is a bug, which recurs on each delivery, or a
   passing store error, as every repository dies on one (`DbQuery.orDie`); its record returns to the
   queue, so a passing error is retried after the visibility timeout and a bug's record is kept in
-  the dead-letter queue after three deliveries, instead of lost. A
-  handler that ends alone lets two modules handle one message each its own way.
+  the dead-letter queue after three deliveries, instead of lost. One handler per event, entered by
+  its class, puts the worker's map among the class's references, so a search for the class finds
+  its handler too, and the type of the list refuses an event left out, one the queue does not
+  carry and one entered twice.
 - **Sources:** reply-run's review of what each reader of `jobs` used it for, in [the reply-run
   lab](../tickets/2026-11-09-1206_reply-run/lab.md) (L2); the design audit's research on naming a
   queue's message (EIP's Command, Document and Event Messages, NServiceBus, MassTransit, the job
@@ -1572,7 +1574,9 @@ record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#
   in `batchItemFailures`, as Alchemy's SQS guide shows (2026-12-03, the alchemy-move lab, L8); the
   owner's call that one SQS queue carries the chat's events to one Lambda, which maps each event to
   its handlers, the event class the single source of truth, with no
-  `resources.queues.<event>.name` (2026-12-05, the queue-registry branch).
+  `resources.queues.<event>.name` (2026-12-05, the queue-registry branch); the owner's call of one
+  handler per event, entered by the event's class, replacing several handlers per message keyed by
+  tag strings, which no reference search reached (2026-12-05).
 - **Rejected:** a table of jobs in the data layer, a row per job beside its work's record: a second
   status for one piece of work, written in the same transaction. The send last inside the
   transaction: SQS may deliver it before the commit shows the record, and the worker skips it as a
@@ -1606,7 +1610,8 @@ record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#
   record lost with no trace but the log. A queue, an inventory entry and a Lambda per event: an
   event's uses spread over its class, its queue's name in the kernel and its Lambda, and each new
   event a queue, a binding, a Lambda and a row in each of the api's roots. A registry of the
-  worker's handlers keyed by queue: with one queue it holds one row.
+  worker's handlers keyed by queue: with one queue it holds one row. Handlers keyed by the event's
+  tag as a string, several per event by id: a key no reference search reaches.
 - **Cost:** a process that dies between the commit and the send leaves the Run queued and its chat
   busy ([roadmap.md › Later](roadmap.md#later)). `UserMessageCreated` and `MessageRetried` are
   events whose sender depends on their being heard: it fails the Run on a refused send, and with no
@@ -1624,9 +1629,10 @@ record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#
   module's events share one visibility timeout and `maxReceiveCount`, set for the longest
   handling, the reply; one throughput, so a burst of one event delays the others; and one
   dead-letter queue, which mixes them. Another module's events cannot join `ChatEvent` across the
-  module boundary: they take a queue and a Lambda of their own. A handler's failure runs every
-  handler of its event again on the next delivery, so each is safe to run twice, and a bug's record
-  waits in the dead-letter queue, which nothing reads. Every
+  module boundary: they take a queue and a Lambda of their own. A second listener of an event runs
+  inside the event's one handler, which composes both and ends each alone, and a failure of either
+  delivers the message to both again. A handler's failure runs it again on the next delivery, so it
+  is safe to run twice, and a bug's record waits in the dead-letter queue, which nothing reads. Every
   repository dies on a store error, so while the store is unavailable through three deliveries a
   reply's handler can neither run nor write the Run's failure: its record is dead-lettered and the
   Run stays active, its chat refusing every ask, until the Run is repaired by hand.
