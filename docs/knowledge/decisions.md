@@ -1041,23 +1041,23 @@ no app.
 ### The language model in the kernel
 
 `kernel/llm` configures Anthropic's client (`AnthropicClientFromConfig`: the key of
-`ANTHROPIC_API_KEY`, a 10-minute wait for a byte) and holds the app's one call policy,
-`LlmCall.ask` (the retries, the failure mapping and the finish-reason check), with its one final
-error, `LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no
-client. Over it `chat`'s `infrastructure/` holds one assistant for the chat, `ChatAssistant`, a
-`Context.Service` with its `static layer` and a method per output asked of the language model:
-`reply`, the chat's next message from its context, `summarise`, the summary of what a cut leaves
-out, and `proposeTitle`, the chat's title from its opening text. Its `make` builds a model per
-output with `AnthropicLanguageModel.make`, of `LLM_REPLY_MODEL` (the reply's and the summary's)
-or `LLM_TITLE_MODEL`, each with its request settings; every method pipes `LlmCall.ask` and fails
-with its `LlmError`. The prompts are the statics of a class of their own, `ChatAssistantPrompt`,
-as a service's `make` cannot read a static of its own class: the class sits in its own base
-expression, which `tsc` refuses (TS2506). The domain keeps only what the assistant takes
-(`Message`); what a method returns is declared beside it (`AssistantReply`, the title's schema),
-and a failed Run keeps the error's full text
-([A failed Run keeps its text](#a-failed-run-keeps-its-text)); no port stands in front of the
-service. A service of the chat's worker yields the assistant, a unit test swaps its layer for one
-fake, and the suite builds its layer over a recording client.
+`ANTHROPIC_API_KEY`, a 10-minute wait for a byte) and holds the app's one call policy, `LlmCall.ask`
+(the retries, the failure mapping and the finish-reason check), with its one final error,
+`LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no client. Over
+it `chat`'s `infrastructure/` holds one assistant for the chat, `ChatAssistant`, a `Context.Service`
+with its `static layer` and a method per output asked of the language model: `reply`, the chat's
+next message from its context, `summarise`, the summary of what a cut leaves out, and
+`proposeTitle`, the chat's title from its opening text. Its `make` builds a model per output with
+`AnthropicLanguageModel.make`, of the reply's model (the reply's and the summary's) or the title's,
+named by its layer's argument, each with its request settings; every method pipes `LlmCall.ask` and
+fails with its `LlmError`. The prompts are the statics of a class of their own,
+`ChatAssistantPrompt`, as a service's `make` cannot read a static of its own class: the class sits
+in its own base expression, which `tsc` refuses (TS2506). The domain keeps only what the assistant
+takes (`Message`); what a method returns is declared beside it (`AssistantReply`, the title's
+schema), and a failed Run keeps the error's full text ([A failed Run keeps its
+text](#a-failed-run-keeps-its-text)); no port stands in front of the service. A service of the
+chat's worker yields the assistant, a unit test swaps its layer for one fake, and the suite builds
+its layer over a recording client.
 
 - **Why:** one source for how the chat speaks to a language model: its prompts, its models and
   their request settings read in one file, so a change to one output is made beside the others it

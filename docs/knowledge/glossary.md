@@ -249,7 +249,7 @@ class what a read decodes, `insert` and `update` what a write encodes, `json` wh
 serves; a record read with it from another table is a field of the class alone
 (`Chat.run: Option<Run>`). Not
 the language model, which keeps both words in prose and is `LanguageModel` or `llm…` in code
-(`LlmError`, `llmModels`).
+(`LlmError`, `LlmCall`).
 _Avoid_: Entity, DTO, row
 
 **Rule**:

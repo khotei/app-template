@@ -3,14 +3,14 @@
 How the assistant asks a language model for a reply or a title, which parts of `effect/ai` and
 `@effect/ai-anthropic` it uses, and what to know before changing its prompt or the title's schema.
 The code: the chat module's one assistant in its `infrastructure/`, `ChatAssistant`, with a method
-per answer asked of the language model, `reply` and `summarise` on the reply's language model of
-`LLM_REPLY_MODEL` and `proposeTitle` (with the title's schema) on the title's of `LLM_TITLE_MODEL`,
-each an `AnthropicLanguageModel` with its settings, and its prompts, the statics of
+per answer asked of the language model, `reply` and `summarise` on the reply's language model
+and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
+`ChatAssistant.layer` (`WorkerAssistant` in `apps/worker/layer.ts`), each an
+`AnthropicLanguageModel` with its settings, and its prompts, the statics of
 `ChatAssistantPrompt`; in `@app-template/kernel/llm` the one function every method pipes,
 `LlmCall.ask` (the retries, the finish-reason check and the failure mapping), and
 `AnthropicClientFromConfig` (Anthropic's client with the key of `ANTHROPIC_API_KEY`); in
-`@app-template/kernel/llm/model` its one error, `LlmError`; and those settings in
-`@app-template/kernel/config`.
+`@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -57,7 +57,8 @@ and only encode it. The history, every message of the chat, stays in the databas
 list. Inside each reply's Run, after the answer and before it is stored, `ReplyChatService` asks
 `ChatContextPolicy.isOverLimit` whether the context is due a cut, by the answer's usage:
 
-- while the prompt's tokens and the answer's fit 0.8 of `LLM_CHAT_CONTEXT_TOKENS_LIMIT`, the
+- while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
+  `Context.Reference`, 1 000 000 by default, which a test provides lower), the
   context stays as it is, and the chat is not written;
 - past that, it calls `ContextChatService.summarise`: the chat and its messages are read again, the
   user's question last among them, and `ChatContextTokenizer.splitToCompact` takes the usage of
@@ -98,13 +99,13 @@ covers these steps.
 
 | Purpose | Settings | Sent |
 |---|---|---|
-| reply | `LLM_REPLY_MODEL`, `LLM_CHAT_CONTEXT_TOKENS_LIMIT` (read by the services that check and cut a context, never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
-| summary | `LLM_REPLY_MODEL` | `max_tokens` 8 000, the prompt asking for fixed headings (the user, standing instructions, facts and decisions, what is open, the assistant's voice, the course so far) in at most 600 words; no cache; effort and thinking left to the language model's default |
-| title | `LLM_TITLE_MODEL` | `max_tokens` 1 000, `output_config.effort: 'low'`, `thinking: { type: 'disabled' }`; no cache |
+| reply | `replyModel`, `ChatContextTokensLimit` (read by the services that check and cut a context, never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
+| summary | `replyModel` | `max_tokens` 8 000, the prompt asking for fixed headings (the user, standing instructions, facts and decisions, what is open, the assistant's voice, the course so far) in at most 600 words; no cache; effort and thinking left to the language model's default |
+| title | `titleModel` | `max_tokens` 1 000, `output_config.effort: 'low'`, `thinking: { type: 'disabled' }`; no cache |
 
 - **The title's language model must accept `thinking: { type: 'disabled' }`.** Sonnet 5.5 rejects
   it, so a title's language model set to Sonnet 5.5 fails every title request with a 400, which is
-  not retried; `runtime/stack/worker.settings.ts` names a language model that accepts it.
+  not retried; `WorkerAssistant` in `apps/worker/layer.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
 - Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on

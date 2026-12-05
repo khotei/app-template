@@ -11,7 +11,7 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 
 ### service-is-one-of-four-kinds
 - **Subject:** what is a `Context.Service`.
-- **Requirement:** one of the four kinds below; anything else is a plain function or constant.
+- **Requirement:** one of the five kinds below; anything else is a plain function or constant.
 - **Purpose:** each kind is something only the context gives a holder: another implementation,
   one shared build, or a value provided to it.
 
@@ -22,6 +22,8 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 - a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
 - a domain service ([layering.md](../design/layering.md)) or a use case
   ([use-cases.md](../design/use-cases.md#use-case-is-a-service)).
+- a value with a default that a test provides lower or higher, a `Context.Reference` (a chat's
+  context's limit of tokens).
 
 ### no-port-before-one-implementation
 - **Subject:** a service over a client (a language model, a store).

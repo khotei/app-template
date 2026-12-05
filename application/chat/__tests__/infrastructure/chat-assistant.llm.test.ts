@@ -33,17 +33,14 @@ function recordAnthropic(respond: () => Response) {
       Effect.as(HttpClientResponse.fromWeb(request, respond())),
     ),
   )
-  const layer = ChatAssistant.layer.pipe(
+  const layer = ChatAssistant.layer({
+    replyModel: 'claude-sonnet-5-5',
+    titleModel: 'claude-haiku-5-5',
+  }).pipe(
     Layer.provide(AnthropicClientFromConfig),
     Layer.provide([
       Layer.succeed(HttpClient.HttpClient, httpClient),
-      ConfigProvider.layer(
-        ConfigProvider.fromUnknown({
-          ANTHROPIC_API_KEY: 'sk-test-key',
-          LLM_REPLY_MODEL: 'claude-sonnet-5-5',
-          LLM_TITLE_MODEL: 'claude-haiku-5-5',
-        }),
-      ),
+      ConfigProvider.layer(ConfigProvider.fromUnknown({ ANTHROPIC_API_KEY: 'sk-test-key' })),
     ]),
   )
   return {

@@ -18,7 +18,6 @@ const StandConfig = ConfigProvider.layerAdd(
   ConfigProvider.fromUnknown({
     NODE_ENV: 'test',
     LOG_LEVEL: 'Warn',
-    LLM_CHAT_CONTEXT_TOKENS_LIMIT: 1_000_000,
   }),
 )
 

@@ -6,9 +6,6 @@ import { ConfigProvider } from 'effect'
  */
 export const workerSettings = {
   LOG_LEVEL: 'Info',
-  LLM_REPLY_MODEL: 'claude-sonnet-5-5',
-  LLM_TITLE_MODEL: 'claude-haiku-5-5',
-  LLM_CHAT_CONTEXT_TOKENS_LIMIT: '1000000',
 } as const
 
 /**

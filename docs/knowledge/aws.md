@@ -101,7 +101,7 @@ runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
   password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
   `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at its URL, with `LOG_LEVEL`;
 - the worker runs `chatEventWorker` under `QueueReceiver.pollQueueOf` on its queue at its URL,
-  over the same database and the assistant (`ANTHROPIC_API_KEY`, `LLM_*`), until a receive fails;
+  over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
   (`apps/web/vite.config.ts`): it renders `/` through the plugin's server entry
   (`apps/web/server/main.ts`) into `apps/web/index.html`, serves the client's modules from the

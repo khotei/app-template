@@ -12,7 +12,6 @@ import {
 } from 'effect'
 import type { Prompt } from 'effect/ai'
 
-import { llmModels } from '@app-template/kernel/config'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
@@ -90,6 +89,14 @@ const TitleObject = Schema.Struct({
   title: Schema.String.pipe(Schema.decodeTo(ChatTitle, SchemaTransformation.trim())),
 })
 
+/** The language models the assistant asks, by their names in Anthropic's API. */
+interface ChatAssistantModels {
+  /** Answers a reply and a summary. */
+  readonly replyModel: string
+  /** Proposes a title. */
+  readonly titleModel: string
+}
+
 export class ChatAssistant extends Context.Service<
   ChatAssistant,
   {
@@ -106,11 +113,9 @@ export class ChatAssistant extends Context.Service<
     readonly proposeTitle: (text: string) => Effect.Effect<ChatTitle, LlmError>
   }
 >()('@app-template/application/chat/infrastructure/ChatAssistant', {
-  make: Effect.gen(function* () {
-    const names = yield* llmModels
-
+  make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
     const replyModel = yield* AnthropicLanguageModel.make({
-      model: names.replyModel,
+      model: models.replyModel,
       config: {
         system: ChatAssistantPrompt.reply,
         max_tokens: 16_000,
@@ -119,11 +124,11 @@ export class ChatAssistant extends Context.Service<
     })
     // The reply's model, as what a cut leaves out fits the window its context fitted.
     const summaryModel = yield* AnthropicLanguageModel.make({
-      model: names.replyModel,
+      model: models.replyModel,
       config: { system: ChatAssistantPrompt.summary, max_tokens: 8_000 },
     })
     const titleModel = yield* AnthropicLanguageModel.make({
-      model: names.titleModel,
+      model: models.titleModel,
       config: {
         system: ChatAssistantPrompt.title,
         max_tokens: 1_000,
@@ -179,5 +184,5 @@ export class ChatAssistant extends Context.Service<
     return { reply, summarise, proposeTitle }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layer = (models: ChatAssistantModels) => Layer.effect(this, this.make(models))
 }

@@ -1,6 +1,5 @@
 import { Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
-import { chatContextConfig } from '@app-template/kernel/config'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
@@ -11,6 +10,7 @@ import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
+import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
 import { ContextChatService } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
@@ -45,7 +45,7 @@ export class ReplyChatService extends Context.Service<
     const runs = yield* RunService
     const transaction = yield* Transaction
     const assistant = yield* ChatAssistant
-    const { chatContextTokensLimit } = yield* chatContextConfig
+    const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     // Fails `run` with what ended its work, the module's error as its reason, so the Run's text
     // names the reason; a Run settled meanwhile makes that write die.

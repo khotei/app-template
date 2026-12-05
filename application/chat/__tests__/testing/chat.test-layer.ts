@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Layer } from 'effect'
+import { Effect, Layer } from 'effect'
 
 import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
 import { layerQueueTest } from '@app-template/packages/aws/queue/testing'
@@ -8,6 +8,7 @@ import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatEventQueue } from '#chat/infrastructure/chat-event.queue'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
+import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
 import { ContextChatService } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { ReplyChatService } from '#chat/services/reply-chat.service'
@@ -35,7 +36,7 @@ export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatEventQueue>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly transaction?: Layer.Layer<Transaction>
-  /** The setting's value: none of a case's contexts reaches it unless the case sets it. */
+  /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
 }
 
@@ -71,9 +72,5 @@ export const layerChatTest = (
         transaction,
       ),
     ),
-    Layer.provide(
-      ConfigProvider.layer(
-        ConfigProvider.fromUnknown({ LLM_CHAT_CONTEXT_TOKENS_LIMIT: chatContextTokensLimit }),
-      ),
-    ),
+    Layer.provide(Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit)),
   )

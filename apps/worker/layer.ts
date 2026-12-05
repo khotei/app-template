@@ -36,5 +36,11 @@ export const chatEventWorker = QueueWorker.make(ChatEventQueue, [
  */
 export const WorkerApp = WorkerServices.pipe(Layer.provide(Db.layer))
 
-/** The assistant the worker's jobs ask, over Anthropic's client its key builds. */
-export const WorkerAssistant = ChatAssistant.layer.pipe(Layer.provide(AnthropicClientFromConfig))
+/**
+ * The assistant the worker's jobs ask, over Anthropic's client its key builds. The title's model
+ * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
+ */
+export const WorkerAssistant = ChatAssistant.layer({
+  replyModel: 'claude-sonnet-5-5',
+  titleModel: 'claude-haiku-5-5',
+}).pipe(Layer.provide(AnthropicClientFromConfig))
