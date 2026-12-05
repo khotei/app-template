@@ -1,7 +1,9 @@
 import * as AWS from '@alchemy.run/aws'
-import { type Duration, Effect, Effectable } from 'effect'
+import { type Duration, Effect } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
+
+import { EffectClass } from '#runtime/resources/effect-class'
 
 /** How a queue delivers a message it holds. */
 export interface QueueDelivery {
@@ -13,10 +15,10 @@ export interface QueueDelivery {
 
 /**
  * The base class of a queue with its dead-letter queue, declared as
- * `class <Name>Queue extends QueueWithDeadLetter(id, delivery) {}`: the class is itself the queue's
- * Effect, as Alchemy's `Lambda.Function` class is, so `yield* <Name>Queue` declares the
- * dead-letter queue (`ResourceName.buildDeadLetter`) and the queue, which hands a message to it
- * once delivered `maxReceiveCount` times unacknowledged, and returns the queue. Its statics keep
+ * `class <Name>Queue extends QueueWithDeadLetter(id, delivery) {}` (`EffectClass`):
+ * `yield* <Name>Queue` declares the dead-letter queue (`ResourceName.buildDeadLetter`) and the
+ * queue, which hands a message to it once delivered `maxReceiveCount` times unacknowledged, and
+ * returns the queue. Its statics keep
  * the logical id, which names the queue in a process's settings, and the delivery, which the
  * queue's consumer sets its timeout under.
  */
@@ -32,12 +34,5 @@ export const QueueWithDeadLetter = <const Id extends string>(id: Id, delivery: Q
     })
   })
 
-  return Object.assign(
-    class {},
-    Effectable.Prototype<typeof queue>({
-      label: `QueueWithDeadLetter<${id}>`,
-      evaluate: () => queue,
-    }),
-    { LogicalId: id, delivery },
-  )
+  return EffectClass(`QueueWithDeadLetter<${id}>`, queue, { LogicalId: id, delivery })
 }

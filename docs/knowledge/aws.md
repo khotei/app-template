@@ -201,7 +201,7 @@ set.
 (`ChatEventQueue`, `chat-events`), and the stack's queue (`ChatQueue` in
 `runtime/cloud/chat.queue.ts`) repeats it as its id, a literal checked against that class by type
 alone, as the stack loads no app; a rename on one side fails typecheck until the other follows.
-`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/cloud/queue-with-dead-letter.ts`),
+`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/resources/queue-with-dead-letter.ts`),
 a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
 `ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
 and the queue with a redrive policy to it, under flat logical ids. Its statics keep `LogicalId`,
