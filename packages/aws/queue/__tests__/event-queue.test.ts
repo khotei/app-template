@@ -1,15 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import {
-  Array as Arr,
-  Cause,
-  ConfigProvider,
-  type Context,
-  Effect,
-  Layer,
-  Ref,
-  Schema,
-} from 'effect'
+import { Array as Arr, Cause, type Context, Effect, Layer, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -35,22 +26,16 @@ class RepingedQueue extends EventQueue<RepingedQueue>()(
 
 const queueUrl = 'http://sqs.test/000000000000/pinged'
 
-/** `PingedQueue` over a mock of SQS that answers `sendMessage` alone, at the URL its setting holds. */
+/** `PingedQueue` at `queueUrl` over a mock of SQS that answers `sendMessage` alone. */
 const layerPingedQueueTest = (
   sendMessage: Context.Service.Shape<typeof SQSService>['sendMessage'],
-) =>
-  PingedQueue.layer.pipe(
-    Layer.provide([
-      Layer.mock(SQSService, { sendMessage }),
-      ConfigProvider.layer(ConfigProvider.fromUnknown({ PINGED_QUEUE_URL: queueUrl })),
-    ]),
-  )
+) => PingedQueue.layer(queueUrl).pipe(Layer.provide(Layer.mock(SQSService, { sendMessage })))
 
 const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
 
 describe('EventQueue', () => {
   it.effect(
-    'sends the event, encoded by its schema, to the queue at the URL its setting holds',
+    'sends the event, encoded by its schema, to the queue at the URL its layer is given',
     () =>
       Effect.gen(function* () {
         const sent = yield* Ref.make<ReadonlyArray<unknown>>([])

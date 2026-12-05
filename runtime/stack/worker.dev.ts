@@ -1,5 +1,5 @@
 import { BunRuntime } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
+import { Config, Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
@@ -21,8 +21,8 @@ const WorkerHost = Layer.mergeAll(
   MinimumLogLevelFromConfig,
 )
 
-QueueReceiver.pollQueueOf(chatEventWorker).pipe(
-  Effect.flatten,
-  Effect.provide(WorkerHost),
-  BunRuntime.runMain,
-)
+Effect.gen(function* () {
+  const queueUrl = yield* Config.String('CHAT_EVENTS_QUEUE_URL')
+
+  return yield* QueueReceiver.poll(queueUrl, (event) => chatEventWorker.consume(event))
+}).pipe(Effect.provide(WorkerHost), BunRuntime.runMain)

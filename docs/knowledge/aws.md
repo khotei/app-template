@@ -98,7 +98,7 @@ runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
 - the api serves its routes on `PORT` over the database its `DATABASE_*` settings name (the
   password a `Config.Redacted`, over TLS with the certificate verified against floci's CA in
   `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at its URL, with `LOG_LEVEL`;
-- the worker runs `chatEventWorker` under `QueueReceiver.pollQueueOf` on its queue at its URL,
+- the worker runs `chatEventWorker` under `QueueReceiver.poll` on its queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
   (`apps/web/vite.config.ts`): it renders `/` through the plugin's server entry
@@ -199,10 +199,9 @@ alone, as the stack loads no app; a rename on one side fails typecheck until the
 `ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/resources/queue-with-dead-letter.ts`),
 a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
 `ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
-and the queue with a redrive policy to it, under flat logical ids. Its statics keep `LogicalId`,
-which names the queue's URL in a process's settings (`QueueUrl.buildKey`), and `delivery`, its
-visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute below that visibility
-(`runtime/stack/worker.prod.ts`). A queue whose name changed is a new logical id, as SQS renames
+and the queue with a redrive policy to it, under flat logical ids. Its statics keep `LogicalId`
+and `delivery`, its visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute
+below that visibility (`runtime/stack/worker.prod.ts`). A queue whose name changed is a new logical id, as SQS renames
 none: the next `make dev` creates the new queue and its dead-letter queue and deletes the old two
 with the messages they held.
 
@@ -212,7 +211,7 @@ with the messages they held.
 the provisioner names each bucket by `ResourceName.build` and creates it without its lifecycle
 rule (none would run in a test's life), idempotent, as `CreateBucket` on a bucket the account
 holds succeeds. A test that needs a queue creates its own, a plain queue with no dead-letter
-queue (`layerQueueUrlsTest`); an e2e stage is new on every e2e run.
+queue (`createQueue`); an e2e stage is new on every e2e run.
 
 ### Adding a resource
 
@@ -259,9 +258,9 @@ decodes each body by it. A module declares one `<Module>EventQueue` for its even
 its schema, each event told apart in the body by its class's `_tag`, and each of the api's roots
 gives it one of its two layers; a root that leaves it out fails typecheck, as `EventQueue` types
 each queue's class by its key. A process and
-the e2e give `layer` (`ChatEventQueue.layer`), the send over the `SQSService` in context to the URL
-`<NAME>_QUEUE_URL` holds (`QueueUrl.buildKey`), which the stack hands an app run as a process of
-its own, and the e2e sets to a queue of the test's own per name (`layerQueueUrlsTest`). The api's
+the e2e give `layer(queueUrl)` (`ChatEventQueue.layer`), the send over the `SQSService` in context
+to the queue at the URL given: the process's entry reads it from `CHAT_EVENTS_QUEUE_URL`, which
+the stack hands it, and the e2e creates a queue of the test's own (`createQueue`). The api's
 Lambda gives `layerOver` Alchemy's `SendMessage` binding to the queue
 (`layerChatEventQueueFromBinding` in `runtime/stack/chat.queue.ts`, yielded in its init):
 the binding grants the Lambda `sqs:SendMessage` on that queue alone and puts the queue's URL in
@@ -283,9 +282,9 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   One Lambda per queue, as one consuming several hands every batch to its first listener; a
   module's queue carries all of its events. The Lambda opens a database pool
   per invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
-  process feeds the worker by `QueueReceiver.pollQueueOf` (`packages/aws/queue`), on its queue at
-  the URL its setting holds, which receives 1 s at a time and deletes as the event source does,
-  every message of the batch but those `consume` reports failed: the e2e's `WorkerTest` on the
+  process feeds the worker by `QueueReceiver.poll` (`packages/aws/queue`), on its queue at the
+  URL its root gives, which receives 1 s at a time and deletes as the event source does, every
+  message of the batch but those `consume` reports failed: the e2e's `layerWorkerTest` on the
   test's own queue, and `runtime/stack/worker.dev.ts` on the stage's.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
@@ -325,8 +324,8 @@ inventory's bucket under it (as the e2e stack owns none) and provides a `ConfigP
 the region, the endpoint and that stage under the settings' names (`kernel/config`); it
 publishes the SDK clients too, and the stage's `S3Bucket`. The `s3` suite creates one bucket,
 named as a stage is, for its `S3Bucket`. floci, which every tree shares, outlives the run, so
-each stage goes with its test: `AwsTest` deletes its emptied bucket, and `layerQueueUrlsTest` its
-queues, when the test's scope closes, and the `s3` suite its bucket when its block ends.
+each stage goes with its test: `AwsTest` deletes its emptied bucket, and `createQueue` its
+queue, when the test's scope closes, and the `s3` suite its bucket when its block ends.
 
 The e2e never sees a lifecycle rule run, and whether floci enforces the 5 MiB minimum part size
 is unchecked. What depends on those is checked on real AWS in the deploy ticket; on floci, the

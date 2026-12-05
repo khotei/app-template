@@ -1377,7 +1377,7 @@ its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
 it at start into the same setting (the database's master user, `UserFromSecret`). The
 api's event queue is a leaf too, built two ways: a process and the e2e send over the SQS client
-to the URL a setting holds (`ChatEventQueue.layer`), the api's Lambda over Alchemy's `SendMessage`
+to the queue at the URL their root gives (`ChatEventQueue.layer`), the api's Lambda over Alchemy's `SendMessage`
 binding to the queue, yielded in its init (`layerChatEventQueueFromBinding`), which grants the
 send and passes the URL itself, so no setting, stack bind or stand-in exists for it. At the
 deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
@@ -1390,7 +1390,7 @@ and the database can pause, and a connection waits up to 45 s for one that wakes
 layer is given the secret's user itself, so no init can build a pool without it. The e2e provides
 a test's leaves
 on floci instead: `PgClientTest`, a database of the test's own, the event queue's URL of a queue
-of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
+of the test's own (`createQueue`), and `AwsTest`'s stage with its bucket.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
   providing another layer.

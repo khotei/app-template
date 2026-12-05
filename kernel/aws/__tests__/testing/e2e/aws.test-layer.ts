@@ -15,7 +15,7 @@ import { deprovision, provision } from '#testing/aws/e2e/provision.test-util'
 
 /**
  * A stage of its own per test on the e2e run's floci, its bucket provisioned fresh and deleted
- * when the layer's scope closes; a queue a test needs is its own (`layerQueueUrlsTest`).
+ * when the layer's scope closes; a queue a test needs is its own (`createQueue`).
  * Publishes the SDK clients too, the stage's bucket over them, and the settings that name the
  * stage and floci.
  */

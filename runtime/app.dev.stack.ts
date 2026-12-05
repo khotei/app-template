@@ -10,7 +10,6 @@ import { Effect } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
-import { QueueUrl } from '@app-template/packages/aws/queue'
 
 import { apiSettingsByKind } from '#runtime/stack/api.settings'
 import type { AppOutputs } from '#runtime/stack/app-outputs'
@@ -61,7 +60,7 @@ export default Alchemy.Stack(
     const env = {
       ...flociClientEnv,
       ...(yield* Database.hostEnv),
-      [QueueUrl.buildKey(ChatQueue.LogicalId)]: chatQueue.queueUrl,
+      CHAT_EVENTS_QUEUE_URL: chatQueue.queueUrl,
     }
     const root = buildPath('..')
 

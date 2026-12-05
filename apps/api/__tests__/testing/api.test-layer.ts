@@ -25,13 +25,10 @@ const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
   HttpRouter.serve(app).pipe(Layer.provideMerge(BunHttpServer.layerTest))
 
 /**
- * The api on an ephemeral TCP port over Postgres's repositories and the chat's event queue over
- * SQS, leaving the database's client and the SQS client, with the queue's URL, to the e2e stand
- * that runs it beside the worker.
+ * The api on an ephemeral TCP port over Postgres's repositories, leaving the database's client and
+ * the chat's event queue to the e2e stand that runs it beside the worker.
  */
-export const ApiServerTest = serveTest(
-  layerApiApp({ secureCookie: false }).pipe(Layer.provide(ChatEventQueue.layer)),
-)
+export const ApiServerTest = serveTest(layerApiApp({ secureCookie: false }))
 
 /** The api's own client, decoding into the domain's models and errors, for its tests and the e2e. */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(

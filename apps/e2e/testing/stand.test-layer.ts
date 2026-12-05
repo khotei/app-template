@@ -9,9 +9,9 @@ import {
 } from '@app-template/application/chat'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
-import { layerQueueUrlsTest } from '@app-template/packages/aws/testing/e2e'
+import { createQueue } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
-import { WorkerTest } from '@app-template/worker/testing'
+import { layerWorkerTest } from '@app-template/worker/testing'
 
 /** The apps' settings beside `AwsTest`'s, which is asked first. */
 const StandConfig = ConfigProvider.layerAdd(
@@ -40,15 +40,19 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
   proposeTitle: () => Effect.succeed(scriptedAnswers.title),
 })
 
-/** The chat's event queue, of the test's own, its URL in the settings the apps read it from. */
-const ChatEventQueueTest = layerQueueUrlsTest([ChatEventQueue.queue.name])
-
-/** Fresh, so the apps share no layer with the test but the database's client and the SDK's. */
-const Apps = Layer.merge(ApiServerTest, WorkerTest).pipe(
-  Layer.provide(ChatAssistantTest),
-  Layer.provide(MinimumLogLevelFromConfig),
-  Layer.fresh,
-)
+/**
+ * The api sending to the chat's event queue of the test's own and the worker polling it. Fresh, so
+ * the apps share no layer with the test but the database's client and the SDK's.
+ */
+const Apps = Layer.unwrap(
+  Effect.gen(function* () {
+    const queueUrl = yield* createQueue(ChatEventQueue.queue.name)
+    return ApiServerTest.pipe(
+      Layer.provide(ChatEventQueue.layer(queueUrl)),
+      Layer.merge(layerWorkerTest(queueUrl)),
+    )
+  }),
+).pipe(Layer.provide(ChatAssistantTest), Layer.provide(MinimumLogLevelFromConfig), Layer.fresh)
 
 /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
 const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
@@ -61,6 +65,5 @@ const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
 export const StandTest = Browsers.pipe(
   Layer.provideMerge(Apps),
   Layer.provide(StandConfig),
-  Layer.provide(ChatEventQueueTest),
   Layer.provideMerge([PgClientTest, AwsTest]),
 )
