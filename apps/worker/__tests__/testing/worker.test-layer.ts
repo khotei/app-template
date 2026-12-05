@@ -10,5 +10,8 @@ import { chatEventWorker, WorkerApp } from '#worker/layer'
  * assistant, the SQS client and the queue's URL.
  */
 export const WorkerTest = Layer.effectDiscard(
-  QueueReceiver.pollQueueOf(chatEventWorker).pipe(Effect.orDie, Effect.forkScoped),
+  Effect.gen(function* () {
+    const poll = yield* QueueReceiver.pollQueueOf(chatEventWorker)
+    yield* poll.pipe(Effect.orDie, Effect.forkScoped)
+  }),
 ).pipe(Layer.provide(WorkerApp))

@@ -53,11 +53,13 @@ export class QueueReceiver {
   )
 
   /**
-   * Runs `worker` on each batch of its queue at the URL its setting holds (`QueueUrl.buildConfig`),
-   * by `poll`: a process the stack runs outside its Lambdas is given the URL of each queue.
+   * The `poll` of `worker` on its queue at the URL its setting holds (`QueueUrl.buildConfig`),
+   * which a process the stack runs outside its Lambdas is given. The URL is read at once and the
+   * poll returned unrun, so a caller that forks the poll fails on a missing setting first, not in
+   * the fork.
    */
   static readonly pollQueueOf = <Name extends string, R>(worker: QueueWorker<Name, R>) =>
     QueueUrl.buildConfig(worker.queue).pipe(
-      Effect.flatMap((url) => QueueReceiver.poll(url, (event) => worker.consume(event))),
+      Effect.map((url) => QueueReceiver.poll(url, (event) => worker.consume(event))),
     )
 }

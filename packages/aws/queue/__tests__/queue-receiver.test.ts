@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, ConfigProvider, Effect, Layer, Ref, Schema } from 'effect'
+import { Array as Arr, Config, ConfigProvider, Effect, Layer, Ref, Schema } from 'effect'
 
 import { QueueReceiver } from '#aws/queue/queue-receiver'
 import { QueueWorker } from '#aws/queue/queue-worker'
@@ -37,6 +37,7 @@ describe('QueueReceiver.pollQueueOf', () => {
       })
 
       yield* QueueReceiver.pollQueueOf(worker).pipe(
+        Effect.flatten,
         Effect.exit,
         Effect.provide([
           sqs,
@@ -47,5 +48,27 @@ describe('QueueReceiver.pollQueueOf', () => {
       assert.deepStrictEqual(yield* Ref.get(handled), ['p1'])
       assert.deepStrictEqual(yield* Ref.get(asked), [queueUrl, queueUrl, queueUrl])
     }),
+  )
+
+  it.effect(
+    "reads the queue's URL at once and returns its poll unrun, so a caller that forks the poll fails on a missing URL first",
+    () =>
+      Effect.gen(function* () {
+        const worker = QueueWorker.make(Pinged, { Pinged: { record: () => Effect.void } })
+        const sqs = Layer.mock(SQSService, {})
+        const urls = ConfigProvider.layer(
+          ConfigProvider.fromUnknown({ PINGED_QUEUE_URL: queueUrl }),
+        )
+
+        // The poll is returned unrun: run, it would call SQS's mock, which answers nothing.
+        yield* QueueReceiver.pollQueueOf(worker).pipe(Effect.asVoid, Effect.provide([sqs, urls]))
+        const error = yield* QueueReceiver.pollQueueOf(worker).pipe(
+          Effect.asVoid,
+          Effect.flip,
+          Effect.provide([sqs, ConfigProvider.layer(ConfigProvider.fromUnknown({}))]),
+        )
+
+        assert.instanceOf(error, Config.ConfigError)
+      }),
   )
 })

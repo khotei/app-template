@@ -21,4 +21,8 @@ const WorkerHost = Layer.mergeAll(
   MinimumLogLevelFromConfig,
 )
 
-QueueReceiver.pollQueueOf(chatEventWorker).pipe(Effect.provide(WorkerHost), BunRuntime.runMain)
+QueueReceiver.pollQueueOf(chatEventWorker).pipe(
+  Effect.flatten,
+  Effect.provide(WorkerHost),
+  BunRuntime.runMain,
+)
