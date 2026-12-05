@@ -6,7 +6,7 @@ import { FetchHttpClient } from 'effect/http'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
-import { ChatEvents, chatEventQueueDelivery } from '#runtime/cloud/chat.queue'
+import { ChatQueue } from '#runtime/cloud/chat.queue'
 import { AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
 import { PgClientPerInvocation } from '#runtime/resources/database.resource'
 
@@ -18,7 +18,7 @@ import { PgClientPerInvocation } from '#runtime/resources/database.resource'
 const workerFunctionProps = {
   functionUrl: false,
   memorySize: 256,
-  timeout: Duration.subtract(chatEventQueueDelivery.visibilityTimeout, Duration.minutes(1)),
+  timeout: Duration.subtract(ChatQueue.delivery.visibilityTimeout, Duration.minutes(1)),
   timeoutMargin: Duration.seconds(10),
 } as const
 
@@ -55,7 +55,7 @@ const workerInit = Effect.gen(function* () {
   // returns.
   const services = yield* Layer.build(WorkerLive)
 
-  yield* AWS.SQS.consumeQueueMessages(ChatEvents, { batchSize: 1 }, (event) =>
+  yield* AWS.SQS.consumeQueueMessages(ChatQueue, { batchSize: 1 }, (event) =>
     chatEventWorker.consume(event).pipe(Effect.provideContext(services)),
   )
 }).pipe(Effect.provide(AWS.Lambda.QueueEventSource))

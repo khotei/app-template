@@ -14,7 +14,7 @@ import type { HttpClient } from 'effect/http'
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import { ChatEvents } from '#runtime/cloud/chat.queue'
+import { ChatQueue } from '#runtime/cloud/chat.queue'
 import { AnthropicApiKey } from '#runtime/resources/anthropic.resource'
 import { bindDatabase, Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
@@ -101,14 +101,14 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const stage = yield* Stage
-    const chatEventQueue = yield* ChatEvents
+    const chatQueue = yield* ChatQueue
     const attachments = yield* Attachments
     const database = yield* Database
     const apps = yield* appsByKind[AlchemyStage.buildKind(stage)]
 
     return {
       ...apps,
-      chatEventQueueUrl: chatEventQueue.queueUrl,
+      chatQueueUrl: chatQueue.queueUrl,
       bucketName: attachments.bucketName,
       databaseEndpoint: database.cluster.endpoint,
     }

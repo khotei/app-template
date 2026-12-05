@@ -10,7 +10,7 @@ import { Effect } from 'effect'
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 import { QueueUrl } from '@app-template/packages/aws/queue'
 
-import { ChatEvents, chatEventQueueName } from '#runtime/cloud/chat.queue'
+import { ChatQueue } from '#runtime/cloud/chat.queue'
 import { Database, databaseName, localMasterUser } from '#runtime/resources/database.resource'
 import { WebDev } from '#runtime/resources/web.resource'
 import { apiSettingsByKind } from '#runtime/settings/api.settings'
@@ -66,10 +66,10 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
-  const chatEventQueue = yield* ChatEvents
+  const chatQueue = yield* ChatQueue
   const databaseEnv = yield* DatabaseEnv
 
-  const queueUrl = { [QueueUrl.buildKey(chatEventQueueName)]: chatEventQueue.queueUrl }
+  const queueUrl = { [QueueUrl.buildKey(ChatQueue.LogicalId)]: chatQueue.queueUrl }
   const leaves = { ...flociClientEnv, ...queueUrl, ...databaseEnv }
 
   const api = yield* Command.Dev('api-host', {

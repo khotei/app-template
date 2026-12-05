@@ -198,15 +198,18 @@ set.
 |---|---|---|
 | a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
  The queue is no entry of the inventory: its name is written once, on its module's event queue
-(`ChatEventQueue`, `chat-events`), and the stack's queue (`ChatEvents` in
-`runtime/cloud/chat.queue.ts`) repeats it as a literal checked against that class by type alone, as
-the stack loads no app; a rename on one side fails typecheck until the other follows. The stack
-declares it with its dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`), and
-a redrive policy to it; its visibility and `maxReceiveCount` sit beside it
-(`chatEventQueueDelivery`), and the worker Lambda sets its timeout a minute below that visibility
+(`ChatEventQueue`, `chat-events`), and the stack's queue (`ChatQueue` in
+`runtime/cloud/chat.queue.ts`) repeats it as its id, a literal checked against that class by type
+alone, as the stack loads no app; a rename on one side fails typecheck until the other follows.
+`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/cloud/queue-with-dead-letter.ts`),
+a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
+`ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
+and the queue with a redrive policy to it, under flat logical ids. Its statics keep `LogicalId`,
+which names the queue's URL in a process's settings (`QueueUrl.buildKey`), and `delivery`, its
+visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute below that visibility
 (`runtime/cloud/worker.function.ts`). A queue whose name changed is a new logical id, as SQS renames
-none: the next `make dev` creates the new queue and its dead-letter
-queue and deletes the old two with the messages they held.
+none: the next `make dev` creates the new queue and its dead-letter queue and deletes the old two
+with the messages they held.
 
 `make dev` declares the bucket and the queue on the stack (`runtime/resources/s3.resource.ts`,
 `runtime/cloud/chat.queue.ts`); the e2e tests create each test's stage with
