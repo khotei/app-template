@@ -58,9 +58,24 @@ type RepeatedTag<H extends ReadonlyArray<AnyHandler>> = H extends readonly [
   : never
 
 /**
+ * The tags whose handler in `H` takes a message the queue's event of that tag is not, as a class
+ * of another shape under the same tag declares it.
+ */
+type MismatchedTag<
+  A extends TaggedMessage,
+  H extends ReadonlyArray<AnyHandler>,
+> = H[number] extends infer Handler
+  ? Handler extends { readonly tag: infer Tag; readonly handle: (message: infer M) => unknown }
+    ? [Extract<A, { readonly _tag: Tag }>] extends [M]
+      ? never
+      : Tag
+    : never
+  : never
+
+/**
  * `handlers` as given when they are one per event of the queue, else with the events that break it
  * named: an event of the queue with no handler, which would be acknowledged unrun, an event the
- * queue does not carry, an event handled twice.
+ * queue does not carry, an event handled twice, an event whose handler takes another shape.
  */
 type OnePerEvent<A extends TaggedMessage, H extends ReadonlyArray<AnyHandler>> = H &
   // A tag of any string names no event to require.
@@ -72,7 +87,8 @@ type OnePerEvent<A extends TaggedMessage, H extends ReadonlyArray<AnyHandler>> =
   ([Exclude<HandledTag<H>, A['_tag']>] extends [never]
     ? unknown
     : { readonly notOnQueue: Exclude<HandledTag<H>, A['_tag']> }) &
-  ([RepeatedTag<H>] extends [never] ? unknown : { readonly repeated: RepeatedTag<H> })
+  ([RepeatedTag<H>] extends [never] ? unknown : { readonly repeated: RepeatedTag<H> }) &
+  ([MismatchedTag<A, H>] extends [never] ? unknown : { readonly mismatched: MismatchedTag<A, H> })
 
 /** The services a handler reads, the union of each member's when `H` is a union of handlers. */
 type HandlerServices<H> = H extends QueueHandler<infer _A, infer R> ? R : never

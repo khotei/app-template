@@ -21,6 +21,11 @@ class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { ping: Schema.Strin
 
 class Punged extends Schema.TaggedClass<Punged>()('Punged', { ping: Schema.String }) {}
 
+/** Another class under `Pinged`'s tag, with a field the queue's `Pinged` never carries. */
+class PingedRenamed extends Schema.TaggedClass<PingedRenamed>()('Pinged', {
+  text: Schema.Number,
+}) {}
+
 /** A queue of two events, told apart by their tags. */
 const pingPong = { queue: { name: 'ping-pong', schema: Schema.Union([Pinged, Ponged]) } }
 
@@ -145,6 +150,8 @@ describe('QueueWorker.make', () => {
     QueueWorker.make(pingPong, [onPinged, onPonged, onPinged])
     // @ts-expect-error no handler at all
     QueueWorker.make(pingPong, [])
+    // @ts-expect-error a handler of another class under the event's tag reads fields it lacks
+    QueueWorker.make(pingPong, [QueueWorker.on(PingedRenamed, () => Effect.void), onPonged])
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
