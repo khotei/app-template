@@ -17,7 +17,7 @@ paths:
 - **Subject:** the form of a use case.
 - **Requirement:** a `Context.Service`, `<Verb><Object>UseCase`, with one method, `<verb>`, by
   default; it has more methods when its logic is complex enough to split, each named for its own
-  act. Its `make` yields the services, ports, `Transaction` and `<Event>Queue` it composes, and
+  act. Its `make` yields the services, ports, `Transaction` and `<Module>EventQueue` it composes, and
   its layers are as [effect/layers.md](../effect/layers.md) says.
 - **Purpose:** services are how the Effect team structures behaviour, "modular, testable, and
   maintainable" (`repos/effect/LLMS.md › Writing Effect services`): a handler requires the use

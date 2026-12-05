@@ -329,11 +329,12 @@ A job or an event is a queue message, and no table holds it: the record of its w
 chat's title) is the one the worker reads
 ([decisions.md › Jobs as queue messages](decisions.md#jobs-as-queue-messages)).
 
-- **`<Event>Queue.send(message)`**, a module's `EventQueue` of one queue (`packages/aws/queue`),
-  encodes the queue message through its definition's schema to a JSON string and sends it to its
-  queue ([aws.md › Queues](aws.md#queues)). A
-  `<Verb><Model>Service`, or the use case over it, sends its events after the commit of what they
-  read, so a delivery always finds the record it names. A transaction that fails keeps no row and
+- **`<Module>EventQueue.send(event)`**, a module's `EventQueue` of its events' one queue
+  (`packages/aws/queue`), encodes the event through its definition's schema, the union of the
+  module's events, to a JSON string that carries the event's `_tag`, and sends it to the queue
+  ([aws.md › Queues](aws.md#queues)). A `<Verb><Model>Service`, or the use case over it, sends its
+  events after the commit of what they read, so a delivery always finds the record it names. A
+  transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, `AskChatService` also fails the

@@ -8,7 +8,7 @@ import type { Provider } from 'alchemy/Provider'
 import type { Stack } from 'alchemy/Stack'
 import { Stage } from 'alchemy/Stage'
 import type { Server } from 'alchemy/Website/Server'
-import { type Config, Effect, Layer, Record } from 'effect'
+import { type Config, Effect, Layer } from 'effect'
 import type { HttpClient } from 'effect/http'
 
 import { ResourceName } from '@app-template/kernel/aws'
@@ -16,7 +16,7 @@ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
-import { Queues } from '#runtime/resources/queue.resource'
+import { ChatEvents } from '#runtime/resources/queue.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
@@ -75,14 +75,14 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const stage = yield* Stage
-    const queues = yield* Effect.all(Queues)
+    const chatEventQueue = yield* ChatEvents
     const attachments = yield* Attachments
     const database = yield* Database
     const apps = yield* appsByKind[AlchemyStage.buildKind(stage)]
 
     return {
       ...apps,
-      queueUrls: Record.map(queues, (queue) => queue.queueUrl),
+      chatEventQueueUrl: chatEventQueue.queueUrl,
       bucketName: attachments.bucketName,
       databaseEndpoint: database.cluster.endpoint,
     }

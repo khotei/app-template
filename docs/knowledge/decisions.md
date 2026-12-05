@@ -125,7 +125,7 @@ that stores the message, and the request, the ask and the chat's event read as o
 
 A use case is a `Context.Service`, `<Verb><Object>UseCase`, with one method by default, its verb,
 and more when its logic is complex enough to split: its `make` yields the services, ports,
-`Transaction` and `<Event>Queue` it composes, its method requires nothing, and its layers are
+`Transaction` and `<Module>EventQueue` it composes, its method requires nothing, and its layers are
 statics on the class; which flow is one: [use-cases.md](../../.claude/rules/design/use-cases.md). A
 job's end over one method of a `<Verb><Model>Service` is no use case but the worker's handler of the
 job: [The chat's jobs in their services](#the-chats-jobs-in-their-services). A flow inside the
@@ -1018,7 +1018,8 @@ no app.
   only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
   `layer.ts`), a module's entry, whose services it provides from Alchemy's
-  bindings (a queue's sender), and the data's stores, so the CLI loads the apps' layers at plan
+  bindings (a queue's sender) and whose event queue's name the stack's queue checks by a type-only
+  import, as the stack loads no app, and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
   config; the database's client it builds itself, from the settings (`runtime/clients/`), so no
@@ -1374,10 +1375,10 @@ process's as variables of its `Command.Dev`, a Lambda's bound into its environme
 its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
 it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). The
-api's event queues are a leaf too, built two ways: a process and the e2e send over the SQS client
-to the URL a setting holds (`ApiQueues`), the api's Lambda over Alchemy's `SendMessage` binding to
-each queue, yielded in its init (`layerEventQueueFromBinding`), which grants the send and passes
-the URL itself, so no setting, stack bind or stand-in exists for it. At the
+api's event queue is a leaf too, built two ways: a process and the e2e send over the SQS client
+to the URL a setting holds (`ChatEventQueue.layer`), the api's Lambda over Alchemy's `SendMessage`
+binding to the queue, yielded in its init (`layerChatEventQueueFromBinding`), which grants the
+send and passes the URL itself, so no setting, stack bind or stand-in exists for it. At the
 deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
 Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
 Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
@@ -1387,7 +1388,7 @@ Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
 and the database can pause, and a connection waits up to 45 s for one that wakes; the pool's
 layer is given the secret's user itself, so no init can build a pool without it. The e2e provides
 a test's leaves
-on floci instead: `PgClientTest`, a database of the test's own, the event queues' URLs of queues
+on floci instead: `PgClientTest`, a database of the test's own, the event queue's URL of a queue
 of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
 
 - **Why:** the centre reads no configuration and names no connection; a test swaps a client by
@@ -1404,9 +1405,9 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   environment its socket, and a live one kept the database from pausing (the owner, 2026-12-04);
   what the guide saves is the connection of the Cost below.
 - **Cost:** each Lambda's init names every client, not the app's `layer.ts`; a missing one is
-  a type error in the init's requirements, an event's queue too, as `EventQueue` types each
-  queue's class by its key, so the queues of events with the same fields stay apart, and each
-  root names each queue it gives. The database's client is built three
+  a type error in the init's requirements, an event queue too, as `EventQueue` types each
+  queue's class by its key, so queues of the same events stay apart, and each root names each
+  queue it gives. The database's client is built three
   ways: a pool for a process's life, one per invocation in a Lambda, a test's leaves on floci for
   the e2e.
   Every invocation pays a connection: a pool opened, its first statement and its close took 28
@@ -1491,25 +1492,27 @@ files today.
 A job is a queue message, and no table holds it: the work it hands over keeps its own record, the
 Run, which the worker reads to handle it once, to settle a Run whose worker died and to write a
 failure. An event is a queue message too, and each listener's work keeps its own record (the chat's
-title). Its `<Name>Queue` encodes it by its queue's definition; the `<Verb><Model>Service` that
-writes its record sends it after its commit, so every delivery finds its record. Each goes through
-the `send` of its `<Name>Queue`, an `EventQueue` in its module's infrastructure, in a file of its
-own with its `Schema` class, which only sends it and logs a send SQS refuses. A job hands its worker
+title). A module's events share one queue, told apart in the body by their class's `_tag`: each is
+a `Schema.TaggedClass`, and their union is the schema of the module's one `<Module>EventQueue`, an
+`EventQueue` in its infrastructure, in the module's `<module>-event.queue.ts` with the events, which
+names the queue once, encodes each event by the union and only sends it and logs a send SQS
+refuses; the `<Verb><Model>Service` that writes its record sends it after its commit, so every
+delivery finds its record. A job hands its worker
 one piece of work, as a command message does in messaging, and is named as one: `<Verb><Object>` in
 the glossary's words for the work it hands over, never after a method, its queue or one step of the
 work; its queue, its `<Job>Queue` and the worker's handler that ends it take its name. An event
 states a fact its sender's commit made true, as an event message does in messaging, for a list of
-listeners, none required: named `<Object><PastVerb>`, its queue and its `<Event>Queue` take its
-name, and each listener is named for its own work. Unheard, does the system break, and does the
+listeners, none required: named `<Object><PastVerb>`, its class's tag takes its name, and each
+listener is named for its own work. Unheard, does the system break, and does the
 sender settle a refused send? Yes to either makes it a job, save the reply's two events below, which
 the owner made events. The chat's queue messages are three events, each
-`{ chatId, userId, messageId }`, ids alone: `UserMessageCreated`, on `user-message-created`, sent on
-`UserMessageCreatedQueue` for each user message an ask stores, and `MessageRetried`, on
-`message-retried`, sent on `MessageRetriedQueue` for a retry, heard by their handlers, which both
-call `ChatHandler.replyToMessage`; and `ChatInitialized`, on `chat-initialized`, sent on
-`ChatInitializedQueue` from `AskChatUseCase`, when a chat gets its first user message and heard by
-`ChatInitializedHandler.handle`. The reply reads the user's message with its chat and user and
-starts its active Run, read by all three, so an event naming another chat's or user's ids finds
+`{ chatId, userId, messageId }`, ids alone, all on `chat-events` through `ChatEventQueue`, their
+union `ChatEvent`: `UserMessageCreated`, sent for each user message an ask stores, and
+`MessageRetried`, sent for a retry, heard by their handlers, which both call
+`ChatHandler.replyToMessage`; and `ChatInitialized`, sent from `AskChatUseCase` when a chat gets its
+first user message and heard by `ChatInitializedHandler.handle`. One worker Lambda reads the queue
+and runs each event's handlers by its tag. The reply reads the user's message with its chat and user
+and starts its active Run, read by all three, so an event naming another chat's or user's ids finds
 none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
 costs: [A Run's job on interrupt and on two
 deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
@@ -1524,11 +1527,10 @@ refused send, which the send logs, as it settles nothing. Which services a Run h
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
 worker's `QueueWorker` lists a queue's handlers by the tag of their message, then by id, and runs
-those of a message's tag on it, all of one message concurrently, each to its end: one that fails
-or dies is logged once (`queue message failed`, under its `handler` id) and leaves the others
-running, and its record is
-reported in `batchItemFailures`, as is a body that does not decode; every other record is
-acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
+those of a message's tag on it, all of one message concurrently, each to its end: one that fails or
+dies is logged once (`queue message failed`, under its `handler` id) and leaves the others running,
+and its record is reported in `batchItemFailures`, as is a body that does not decode; every other
+record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
   second status for one piece of work. The send after the commit needs no relay and no sweep, and
@@ -1540,14 +1542,17 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   its two methods share, which lives once there
   ([Composition: wrap or compose](#composition-wrap-or-compose)), as a use case never calls
   another. A port for the sends would add a declaration in the domain and an adapter in front of
-  their one implementation. A send is an `<Event>Queue`'s method, not a function with the queue in
-  its requirements, so a caller takes the queue in its `make` and no method carries a service in
-  its `R`. A command's name
+  their one implementation. A send is a `<Module>EventQueue`'s method, not a function with the
+  queue in its requirements, so a caller takes the queue in its `make` and no method carries a
+  service in its `R`. One queue per module, its events told apart by tag, makes the event's class
+  the one holder of everything about it, as the owner asked ("each UserMessageCreated is as single
+  holder of it"): a search for the class finds its senders, its handlers and the queue, and no
+  inventory entry or queue name sits beside it; adding an event adds a class and its handlers, no
+  queue, binding, Lambda or root. A command's name
   belongs to its receiver's vocabulary of the work (NServiceBus: "verb-noun sequence,
   following the tell style"), here the glossary's, so a job and the service method
   that runs it share a verb because both take the glossary's word, not because one copies the
-  other; the class never rides on the wire (the body is its fields, the queue routes it), so its
-  name costs no deployed state. A handler's defect is a bug, which recurs on each delivery, or a
+  other. A handler's defect is a bug, which recurs on each delivery, or a
   passing store error, as every repository dies on one (`DbQuery.orDie`); its record returns to the
   queue, so a passing error is retried after the visibility timeout and a bug's record is kept in
   the dead-letter queue after three deliveries, instead of lost. A
@@ -1564,7 +1569,10 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   a refused send (2026-11-27); the owner's call that the reply's message carries its chat and user,
   by which the reply reads its Run, as the title's does (2026-11-27); the owner's call that an
   acknowledged failed record is a loss of stored data, never deferred, so a failed record returns
-  in `batchItemFailures`, as Alchemy's SQS guide shows (2026-12-03, the alchemy-move lab, L8).
+  in `batchItemFailures`, as Alchemy's SQS guide shows (2026-12-03, the alchemy-move lab, L8); the
+  owner's call that one SQS queue carries the chat's events to one Lambda, which maps each event to
+  its handlers, the event class the single source of truth, with no
+  `resources.queues.<event>.name` (2026-12-05, the queue-registry branch).
 - **Rejected:** a table of jobs in the data layer, a row per job beside its work's record: a second
   status for one piece of work, written in the same transaction. The send last inside the
   transaction: SQS may deliver it before the commit shows the record, and the worker skips it as a
@@ -1595,27 +1603,36 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   The title listening to every user message's event: the new chat's rule would move to the worker or
   ride as a flag. The title's job `TitleChat`: the sender would name the work its fact starts. A
   record whose handler died acknowledged, a retry left to the handler: a bug's or a store error's
-  record lost with no trace but the log.
+  record lost with no trace but the log. A queue, an inventory entry and a Lambda per event: an
+  event's uses spread over its class, its queue's name in the kernel and its Lambda, and each new
+  event a queue, a binding, a Lambda and a row in each of the api's roots. A registry of the
+  worker's handlers keyed by queue: with one queue it holds one row.
 - **Cost:** a process that dies between the commit and the send leaves the Run queued and its chat
   busy ([roadmap.md › Later](roadmap.md#later)). `UserMessageCreated` and `MessageRetried` are
   events whose sender depends on their being heard: it fails the Run on a refused send, and with no
   listener the Run stays queued, which this decision's own test calls a job; a listener added to
   either hears every user message or retry, beside the reply. A refused send responds with `202`, so
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
-  its events' queue files, so the ask service's guard admits those files of infrastructure, whose
-  `<Event>Queue` it takes in its `make`, each a service whose layer the api's root provides
-  (`ApiQueues` in `apps/api/layer.ts`, a call per queue in the api's Lambda); a send inside its
-  transaction would send before the commit, which no check refuses: the rule in
+  its event queue's file, so the ask service's guard admits that file of infrastructure, whose
+  `ChatEventQueue` it takes in its `make`, a service whose layer the api's roots provide
+  (`ChatEventQueue.layer` in a process and the e2e, its binding in the api's Lambda); a send inside
+  its transaction would send before the commit, which no check refuses: the rule in
   `.claude/rules/design/writes-and-sends.md` and review hold it. A queue's name changes only as a
   new queue, as SQS renames none: each stack's next deploy replaces it, and what the old one held is
-  lost. A handler's failure runs every handler of its queue again on the next delivery, so each is
-  safe to run twice, and a bug's record waits in the dead-letter queue, which nothing reads. Every
+  lost. The class's tag rides on the wire, so renaming an event strands the messages in flight
+  under the old tag: they no longer decode and are dead-lettered after three deliveries. The
+  module's events share one visibility timeout and `maxReceiveCount`, set for the longest
+  handling, the reply; one throughput, so a burst of one event delays the others; and one
+  dead-letter queue, which mixes them. Another module's events cannot join `ChatEvent` across the
+  module boundary: they take a queue and a Lambda of their own. A handler's failure runs every
+  handler of its event again on the next delivery, so each is safe to run twice, and a bug's record
+  waits in the dead-letter queue, which nothing reads. Every
   repository dies on a store error, so while the store is unavailable through three deliveries a
   reply's handler can neither run nor write the Run's failure: its record is dead-lettered and the
   Run stays active, its chat refusing every ask, until the Run is repaired by hand.
 - **Guarded by:** `EventQueue`'s and `QueueWorker.make`'s unit tests; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
-  service's Biome override, which admits of its infrastructure only its events' `*.queue` files,
+  service's Biome override, which admits of its infrastructure only its events' `*.queue` file,
   and nothing of `@app-template/packages/aws/queue`; the
   `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
@@ -2032,7 +2049,7 @@ that go through a changed interface, and the setup of a moved client.
 ### Leaf doubles without a contract suite
 
 The leaf doubles, `recordChatAssistant` for `ChatAssistant` and `recordMessages` for a module's
-`<Event>Queue`s, have no contract suite: no set of cases runs on both a double and the leaf's real
+`<Module>EventQueue`, have no contract suite: no set of cases runs on both a double and the leaf's real
 layer.
 
 - **Why:** a suite run on a double tests test support, which `.claude/rules/effect/tests.md`

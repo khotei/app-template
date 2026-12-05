@@ -1,7 +1,7 @@
-import { Effect, Record } from 'effect'
+import { Effect } from 'effect'
 
 import ApiFunction from '#runtime/functions/api.function'
-import { WorkerFunctions } from '#runtime/functions/worker/worker.function'
+import WorkerFunction from '#runtime/functions/worker.function'
 import { AnthropicApiKey } from '#runtime/resources/anthropic.resource'
 import { bindDatabase } from '#runtime/resources/database.resource'
 import { WebSite } from '#runtime/resources/web.resource'
@@ -10,22 +10,20 @@ import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /**
  * The api and the worker, each a Lambda bound to the database, and the web's site, which serves
- * the web and the api on one origin; Anthropic's key yielded before the worker's Lambdas, which
- * read it, so it never reaches their environment.
+ * the web and the api on one origin; Anthropic's key yielded before the worker's Lambda, which
+ * reads it, so it never reaches its environment.
  */
 export const CloudApps = Effect.gen(function* () {
   yield* AnthropicApiKey
-  const workers = yield* Effect.all(WorkerFunctions).pipe(Effect.provide(WorkerSettings))
+  const worker = yield* WorkerFunction.pipe(Effect.provide(WorkerSettings))
   const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
-  yield* Effect.forEach([api, ...Record.values(workers)], (lambda) => bindDatabase(lambda), {
-    discard: true,
-  })
+  yield* Effect.forEach([api, worker], (lambda) => bindDatabase(lambda), { discard: true })
   // Set: the api's props ask for a Function URL.
   const site = yield* WebSite(api.functionUrl.as<string>())
 
   return {
     // The CloudFront domain over HTTPS.
     url: site.url,
-    workerFunctions: Record.map(workers, (worker) => worker.functionName),
+    workerFunction: worker.functionName,
   }
 })

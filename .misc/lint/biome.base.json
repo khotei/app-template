@@ -366,7 +366,7 @@
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
-                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its events' queue files, whose <Event>Queue it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its event queue's file, whose <Module>EventQueue it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
                     "group": [

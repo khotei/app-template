@@ -1,8 +1,12 @@
-import { Array as Arr, ConfigProvider, Effect, Layer } from 'effect'
+import { ConfigProvider, Effect, Layer } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
-import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
-import { chatQueues } from '@app-template/application/chat/testing'
+import {
+  AssistantReply,
+  ChatAssistant,
+  ChatEventQueue,
+  ChatTitle,
+} from '@app-template/application/chat'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { layerQueueUrlsTest } from '@app-template/packages/aws/testing/e2e'
@@ -38,8 +42,8 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
   proposeTitle: () => Effect.succeed(scriptedAnswers.title),
 })
 
-/** The chat's queues, of the test's own, each URL in the settings the apps read it from. */
-const ChatQueuesTest = layerQueueUrlsTest(Arr.map(chatQueues, ({ queue }) => queue.name))
+/** The chat's event queue, of the test's own, its URL in the settings the apps read it from. */
+const ChatEventQueueTest = layerQueueUrlsTest([ChatEventQueue.queue.name])
 
 /** Fresh, so the apps share no layer with the test but the database's client and the SDK's. */
 const Apps = Layer.merge(ApiServerTest, WorkerTest).pipe(
@@ -59,6 +63,6 @@ const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
 export const StandTest = Browsers.pipe(
   Layer.provideMerge(Apps),
   Layer.provide(StandConfig),
-  Layer.provide(ChatQueuesTest),
+  Layer.provide(ChatEventQueueTest),
   Layer.provideMerge([PgClientTest, AwsTest]),
 )

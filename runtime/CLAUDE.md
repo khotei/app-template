@@ -6,9 +6,8 @@ and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy'
 per role are ours. In `resources/`, a concern's resources with the app contracts' layers over
 their bindings (`<concern>.resource.ts`); in `functions/`, a Lambda's class with its init and
 props (`<name>.function.ts`), the class its `export default`, as Alchemy starts a Lambda from its
-entry's default export; the init several Lambdas share sits in their folder
-(`functions/<app>/<app>.init.ts`), and so does their registry, which the stack yields, with no
-default export (`functions/<app>/<app>.function.ts`); in `clients/`, a store's client built from
+entry's default export, and the props a resource reads too, which the stack loads without the
+app (`<name>.props.ts`); in `clients/`, a store's client built from
 the settings, which a process's entry provides (`<store>.client.ts`); in
 `settings/`, an app's settings and the `ConfigProvider` layer over them (`<app>.settings.ts`); in
 `host/`, an app run as a process (`<app>.host.ts`), over the leaves and settings its environment
@@ -23,8 +22,8 @@ holds, so it imports nothing of Alchemy, nor does `clients/`; a tree's stage sta
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its dev stack with the
   owner's data and its e2e stack, then the dev stack of its preview stage.
 - Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
-- A Lambda's file never imports another Lambda's class (their folder's registry does, holding none):
-  yielding it builds that Lambda's init into this one's bundle. A Lambda takes another's URL as a
+- A Lambda's file never imports another Lambda's class: yielding it builds that Lambda's init
+  into this one's bundle. A Lambda takes another's URL as a
   prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one direction only,
   never both ways ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
 - An app's process takes its settings' record; the stack provides their layer where it yields the

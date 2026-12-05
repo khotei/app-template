@@ -4,12 +4,9 @@ import { HttpApiBuilder } from 'effect/http-api'
 
 import {
   AskChatService,
-  ChatInitializedQueue,
   ChatService,
-  MessageRetriedQueue,
   MessageService,
   RunService,
-  UserMessageCreatedQueue,
 } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
@@ -32,19 +29,9 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
 )
 
 /**
- * Each of the api's event queues over SQS, to the URL its setting holds: a process's and the
- * e2e's. The api's Lambda builds its own over its bindings, in `runtime/functions/api.function.ts`.
- */
-export const ApiQueues = Layer.mergeAll(
-  UserMessageCreatedQueue.layer,
-  MessageRetriedQueue.layer,
-  ChatInitializedQueue.layer,
-)
-
-/**
  * The api's routes over their services and use case, which bring Postgres's repositories and the
- * transaction, and Bun's crypto, leaving the leaves to its root: the database's client, the event
- * queues and the HTTP platform.
+ * transaction, and Bun's crypto, leaving the leaves to its root: the database's client, the chat's
+ * event queue and the HTTP platform.
  */
 export const ApiApp = ApiRoutes.pipe(
   Layer.provide([

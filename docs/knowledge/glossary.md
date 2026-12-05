@@ -338,7 +338,8 @@ The function that serves one request or one queue message in an app: an HTTP gro
 (`<Name>Handler`) or, in the worker, a job's (`<Name>Handler.<work>`) or an event's
 (`<Event>Handler.handle`),
 which ends its work in one tail; a queue's `QueueWorker`, one per queue and not the worker
-process, lists its handlers by id and runs each on every message of it. Not a Lambda's
+process, lists its handlers by the tag of their message, then by id, and runs those of a message's
+tag on it. Not a Lambda's
 `handler` setting, AWS's field.
 _Avoid_: Controller, consumer (a queue's `QueueWorker`, which runs its handlers), processor, endpoint
 
@@ -371,8 +372,10 @@ A queue message that states a fact a module's commit made true, named `<Object><
 (`UserMessageCreated` and `MessageRetried`, which name the user's message, its chat and its user,
 and which the reply hears; `ChatInitialized`, below): a list of listeners, any module's handlers
 in the worker, each ending alone, none required but the reply, as the sender of its two events
-fails the Run on a refused send. Not a job, a command with one handler whose sender settles its
-refused send; not SQS's event (`SqsEvent`), the batch the worker receives.
+fails the Run on a refused send. A `Schema.TaggedClass` whose tag, its name, tells it apart on its
+module's one queue (`chat-events`), where the union of its module's events (`ChatEvent`) is the
+one list of them. Not a job, a command with one handler whose sender settles its refused send;
+not SQS's event (`SqsEvent`), the batch the worker receives.
 _Avoid_: Notification, signal, message (the chat's word)
 
 **Initialized**:
@@ -382,19 +385,20 @@ _Avoid_: Started, first message created
 
 **Queue message**:
 A message on a queue as `packages/aws/queue` sends and consumes it: a body its definition's schema
-encodes. Every job and event is one; SQS's own names stay (`MessageBody`, `messageId`), and a log
-names its id `queueMessageId`.
+encodes, an event's with its `_tag`. Every job and event is one; SQS's own names stay
+(`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
 **Send**:
-A job or an event put on its queue after the commit of what it reads: `<Name>Queue`'s `send`, in
-its module's `<name>.queue` file, which encodes it by its queue's definition.
+A job or an event put on its queue after the commit of what it reads: an event through its
+module's `<Module>EventQueue`'s `send`, in the module's `<module>-event.queue` file, which encodes
+it by its queue's definition.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)
 
 **Handling**:
-The worker's work on one delivery: the queue's handlers on its message. A Run is the
+The worker's work on one delivery: the handlers of its message's tag on it. A Run is the
 work of answering, whichever handling does it.
 _Avoid_: Run (the domain's), execution, processing
 

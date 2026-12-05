@@ -4,7 +4,7 @@ import { Config, String as Str } from 'effect'
 export class QueueUrl {
   /**
    * The variable that holds the URL of the queue named `queue`, `<NAME>_QUEUE_URL`
-   * (`chat-initialized`'s is `CHAT_INITIALIZED_QUEUE_URL`).
+   * (`order-shipped`'s is `ORDER_SHIPPED_QUEUE_URL`).
    */
   static readonly buildKey = (queue: string) => `${Str.constantCase(queue)}_QUEUE_URL`
 

@@ -634,7 +634,7 @@ left.
     on to the api. No Router, domain or https; one stage per tree
     ([aws.md › The local stand-in](./aws.md#the-local-stand-in)).
   - **deploy:** `prod` and `pr-<n>` on AWS: the same `AWS.Website.EffectUI` attached to an
-    `AWS.Website.Router`, which sends `/api/*` to the api's Lambda, and a Lambda per queue; an
+    `AWS.Website.Router`, which sends `/api/*` to the api's Lambda, and the worker's Lambda; an
     optional `DOMAIN`.
   - **One origin in both,** so the api answers no CORS and the identity cookie stays first-party:
     the Router's route on a deploy, Vite's proxy in dev. The two are the design, not workarounds;
@@ -673,7 +673,7 @@ left.
   | floci's CA handed to each `Command.Dev` | `runtime/resources/host.resource.ts:22-33` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
   | Stand-ins for the deploy's run of an init, under `globalThis.__ALCHEMY_RUNTIME__`, as Alchemy's config hook puts what an init reads over the bound env | `runtime/resources/database.resource.ts:144-188`; `runtime/resources/anthropic.resource.ts:7-56` | A3, rated by design, none filed | each the runtime's layer alone, once bound env wins or an opt-out exists |
-  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/functions/worker/worker.init.ts:28-34` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
+  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/functions/worker.function.ts:14-21` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
   | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts:56-67`; `scripts/worktree/worktree-state.ts:7`, `:17-21` | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts:7-17` | M5, Effect, none filed | the plugin goes |
   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |

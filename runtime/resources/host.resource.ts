@@ -5,13 +5,13 @@ import { FLOCI_CA_PATH } from '@alchemy.run/aws/Local/Floci'
 import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Effect, pipe, Record } from 'effect'
+import { Effect } from 'effect'
 
 import { anthropicApiKey, portBase } from '@app-template/kernel/config'
 import { QueueUrl } from '@app-template/packages/aws/queue'
 
 import { Database, databaseName, localMasterUser } from '#runtime/resources/database.resource'
-import { Queues } from '#runtime/resources/queue.resource'
+import { ChatEvents, chatEventQueueName } from '#runtime/resources/queue.resource'
 import { WebDev } from '#runtime/resources/web.resource'
 import { apiSettingsByKind } from '#runtime/settings/api.settings'
 import { workerSettings } from '#runtime/settings/worker.settings'
@@ -58,7 +58,7 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 
 /**
  * The api, the web and the worker under `alchemy dev`, each on this machine over the stack's
- * queues and database: the api and the worker a process, the api on the tree's port base, and the
+ * queue and database: the api and the worker a process, the api on the tree's port base, and the
  * web Vite's dev server (`WebDev`) on the port past it, which passes the page's `/api` on to the
  * api. The stack runs them on a tree's stage alone, which `make deploy` refuses: outside dev a
  * `Command.Dev` starts nothing, while `WebDev` would declare a site of its own (a bucket, a
@@ -66,14 +66,11 @@ const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
-  const queues = yield* Effect.all(Queues)
+  const chatEventQueue = yield* ChatEvents
   const databaseEnv = yield* DatabaseEnv
 
-  const queueUrls = pipe(
-    queues,
-    Record.mapEntries((queue, name) => [QueueUrl.buildKey(name), queue.queueUrl]),
-  )
-  const leaves = { ...flociClientEnv, ...queueUrls, ...databaseEnv }
+  const queueUrl = { [QueueUrl.buildKey(chatEventQueueName)]: chatEventQueue.queueUrl }
+  const leaves = { ...flociClientEnv, ...queueUrl, ...databaseEnv }
 
   const api = yield* Command.Dev('api-host', {
     command: buildCommand('api'),

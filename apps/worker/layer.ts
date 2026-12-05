@@ -2,13 +2,10 @@ import { Layer } from 'effect'
 
 import {
   ChatAssistant,
-  ChatInitializedQueue,
-  MessageRetriedQueue,
+  ChatEventQueue,
   ReplyChatService,
   TitleChatService,
-  UserMessageCreatedQueue,
 } from '@app-template/application/chat'
-import type { resources } from '@app-template/kernel/aws'
 import { Db } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { QueueWorker } from '@app-template/packages/aws/queue'
@@ -20,28 +17,15 @@ import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-cr
 /** The services the worker's handlers read, leaving open the database's client and the assistant. */
 export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)
 
-type Inventory = typeof resources.queues
-
 /**
- * Each queue's `QueueWorker`, by the queue's key in the inventory, over the services `WorkerServices`
- * gives: a queue with none, or a handler reading another service, fails typecheck.
+ * The chat's events' `QueueWorker`, each event's handlers by its tag: an event with none, or a
+ * handler typed for another event, fails typecheck.
  */
-export const queueWorkers: {
-  readonly [K in keyof Inventory]: QueueWorker<
-    Inventory[K]['name'],
-    Layer.Success<typeof WorkerServices>
-  >
-} = {
-  userMessageCreated: QueueWorker.make(UserMessageCreatedQueue, {
-    UserMessageCreated: { replyToMessage: UserMessageCreatedHandler.handle },
-  }),
-  messageRetried: QueueWorker.make(MessageRetriedQueue, {
-    MessageRetried: { replyToMessage: MessageRetriedHandler.handle },
-  }),
-  chatInitialized: QueueWorker.make(ChatInitializedQueue, {
-    ChatInitialized: { titleChat: ChatInitializedHandler.handle },
-  }),
-}
+export const chatEventWorker = QueueWorker.make(ChatEventQueue, {
+  UserMessageCreated: { replyToMessage: UserMessageCreatedHandler.handle },
+  MessageRetried: { replyToMessage: MessageRetriedHandler.handle },
+  ChatInitialized: { titleChat: ChatInitializedHandler.handle },
+})
 
 /**
  * The services of the worker's handlers, which bring Postgres's repositories and the transaction,

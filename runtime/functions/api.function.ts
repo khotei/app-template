@@ -4,15 +4,11 @@ import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
-import {
-  ChatInitializedQueue,
-  MessageRetriedQueue,
-  UserMessageCreatedQueue,
-} from '@app-template/application/chat'
+import { ChatEventQueue } from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { PgClientPerInvocation } from '#runtime/resources/database.resource'
-import { layerEventQueueFromBinding } from '#runtime/resources/queue.resource'
+import { layerChatEventQueueFromBinding } from '#runtime/resources/queue.resource'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait
@@ -25,23 +21,16 @@ const apiFunctionProps = {
   timeout: Duration.seconds(60),
 } as const
 
-/** Each of the api's event queues over its `SendMessage` binding. */
-const ApiQueuesFromBindings = Layer.mergeAll(
-  layerEventQueueFromBinding(UserMessageCreatedQueue),
-  layerEventQueueFromBinding(MessageRetriedQueue),
-  layerEventQueueFromBinding(ChatInitializedQueue),
-)
-
 /**
- * The api's routes over their leaves: a database pool per invocation, each event's queue over its
- * binding and the log level.
+ * The api's routes over their leaves: a database pool per invocation, the chat's event queue over
+ * its binding and the log level.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
  */
 const ApiLive = ApiApp.pipe(
   Layer.provide([
     PgClientPerInvocation,
-    ApiQueuesFromBindings,
+    layerChatEventQueueFromBinding(ChatEventQueue),
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
     MinimumLogLevelFromConfig,

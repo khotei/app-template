@@ -7,7 +7,7 @@ import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
 import { QueueError } from '#aws/queue/queue-error'
 import { QueueUrl } from '#aws/queue/queue-url'
 
-/** The service of one event's queue. */
+/** The service of a queue of events. */
 export interface EventQueueShape<A> {
   /**
    * Sends `event`, encoded by its queue's schema; a send SQS refuses is logged under the queue's
@@ -23,15 +23,15 @@ export interface EventQueueShape<A> {
 type SendBody = (MessageBody: string) => Effect.Effect<unknown, unknown>
 
 /**
- * The base class of one event's queue, declared as
- * `class <Event>Queue extends EventQueue<<Event>Queue>()(key, { name, schema })`: a service whose
- * `send` puts the event on the queue, its static `queue` the definition a `QueueWorker` decodes
+ * The base class of a queue of events, declared as
+ * `class <Name>Queue extends EventQueue<<Name>Queue>()(key, { name, schema })`, its schema one
+ * event or a union of tagged events: a service whose `send` puts an event on the queue, its static `queue` the definition a `QueueWorker` decodes
  * the queue's records by, its `layer` the send over the `SQSService` in context, to the URL
  * `QueueUrl.buildConfig` reads, and its `layerOver` the send through the function given, which
  * takes the encoded event: a root that reaches the queue another way passes its own.
  *
- * The class's type keeps `key` as its literal: the queues of events with the same fields have
- * services of one shape, so the key alone tells them apart, and a root that leaves one out fails
+ * The class's type keeps `key` as its literal: queues of the same events have services of one
+ * shape, so the key alone tells them apart, and a root that leaves one out fails
  * typecheck.
  *
  * The event's fields go into the logs, so an event carries ids, never a user's text.
