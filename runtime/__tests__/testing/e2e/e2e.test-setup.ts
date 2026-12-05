@@ -13,7 +13,7 @@ import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
 import E2eStack, { e2eMasterUser } from '#runtime/e2e.stack'
-import { databaseName } from '#runtime/resources/database.resource'
+import { Database } from '#runtime/resources/database.resource'
 
 /** The master user's URL of a database on the cluster; floci serves its Postgres over TLS. */
 function buildDatabaseUrl(address: string, port: number, database: string) {
@@ -49,7 +49,8 @@ const rebuildTemplate = Effect.fn('rebuildTemplate')(
     )
     yield* admin.unsafe(`ALTER DATABASE ${templateDatabase} IS_TEMPLATE true`)
   },
-  (effect, address, port) => Effect.provide(effect, onDatabase(address, port, databaseName)),
+  (effect, address, port) =>
+    Effect.provide(effect, onDatabase(address, port, Database.databaseName)),
 )
 
 /** The gateway of the floci the deploy starts, where each test makes its own queues and bucket. */
@@ -75,7 +76,7 @@ export default async function setup(project: TestProject) {
     const address = yield* Effect.fromNullishOr(outputs.endpointAddress)
     const port = yield* Effect.fromNullishOr(outputs.endpointPort)
     yield* rebuildTemplate(address, port)
-    return buildDatabaseUrl(address, port, databaseName)
+    return buildDatabaseUrl(address, port, Database.databaseName)
   }).pipe(Effect.runPromise)
   project.provide('databaseUrl', databaseUrl)
   project.provide('awsEndpoint', awsEndpoint)

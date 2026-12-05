@@ -1,7 +1,7 @@
 import { PgClient } from '@effect/sql-pg'
-import { Effect, Layer, Redacted } from 'effect'
+import { Effect, Layer } from 'effect'
 
-import { type DatabaseConfig, databaseConfig } from '@app-template/kernel/config'
+import { databaseConfig } from '@app-template/kernel/config'
 
 /**
  * `PgClient` and `SqlClient` on the configured database, one pool for the process's life, over TLS
@@ -12,12 +12,3 @@ export const PgClientFromConfig = databaseConfig.pipe(
   Effect.map((database) => PgClient.layer({ ...database, ssl: true })),
   Layer.unwrap,
 )
-
-/** The database's URL from its settings, asking for the certificate verified. */
-export const buildDatabaseUrl = ({ host, port, database, username, password }: DatabaseConfig) => {
-  const url = new URL(`postgresql://${host}:${port}/${database}`)
-  url.username = encodeURIComponent(username)
-  url.password = encodeURIComponent(Redacted.value(password))
-  url.searchParams.set('sslmode', 'verify-full')
-  return Redacted.make(url.href)
-}

@@ -8,7 +8,7 @@ import { ChatEventQueue } from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { layerChatEventQueueFromBinding } from '#runtime/cloud/chat.queue'
-import { bindDatabase, PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { Database } from '#runtime/resources/database.resource'
 import { ApiSettings } from '#runtime/settings/api.settings'
 
 /**
@@ -30,7 +30,7 @@ const apiFunctionProps = {
  */
 const ApiLive = ApiApp.pipe(
   Layer.provide([
-    PgClientPerInvocation,
+    Database.layerPgClient,
     layerChatEventQueueFromBinding(ChatEventQueue),
     // The HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`).
     Http.Platform,
@@ -83,5 +83,5 @@ export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
 /** The api as a stack yields it: its Lambda, given its settings and bound to the database. */
 export const Api = ApiFunction.pipe(
   Effect.provide(ApiSettings),
-  Effect.tap((lambda) => bindDatabase(lambda)),
+  Effect.tap((lambda) => Database.bind(lambda)),
 )

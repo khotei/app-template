@@ -8,7 +8,7 @@ import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worke
 
 import { ChatQueue } from '#runtime/cloud/chat.queue'
 import { AnthropicApiKey, AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
-import { bindDatabase, PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { Database } from '#runtime/resources/database.resource'
 import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /**
@@ -39,7 +39,7 @@ const AnswerHttpClient = Effect.sync(() =>
 const WorkerLive = Layer.mergeAll(
   WorkerApp.pipe(
     Layer.provide([
-      PgClientPerInvocation,
+      Database.layerPgClient,
       WorkerAssistant.pipe(Layer.provide([AnswerHttpClient, AnthropicApiKeyFromSecret])),
     ]),
   ),
@@ -78,7 +78,7 @@ export const Worker = Effect.gen(function* () {
   const queue = yield* ChatQueue
   yield* AnthropicApiKey
   const lambda = yield* WorkerFunction.pipe(Effect.provide(WorkerSettings))
-  yield* bindDatabase(lambda)
+  yield* Database.bind(lambda)
 
   return { lambda, queue }
 })

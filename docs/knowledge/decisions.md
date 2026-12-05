@@ -1369,12 +1369,12 @@ it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)); the
 top level builds them from the settings, a process's entry in `runtime/host/`
 (`PgClientFromConfig`, `SqsServiceFromConfig`) and a Lambda's init in `runtime/cloud/`
-(`PgClientPerInvocation`, on the URL the same settings make), and provides those its repositories
+(`Database.layerPgClient`, on the URL the same settings make), and provides those its repositories
 need (none provides `S3Bucket` while no module stores files). The stack hands the settings: a
 process's as variables of its `Command.Dev`, a Lambda's bound into its environment with the IAM
 its calls need
 (`.bind({ env, policyStatements })`); a secret never enters a Lambda's environment, which reads
-it at start into the same setting (the database's master user, `DatabaseUserFromSecret`). The
+it at start into the same setting (the database's master user, `UserFromSecret`). The
 api's event queue is a leaf too, built two ways: a process and the e2e send over the SQS client
 to the URL a setting holds (`ChatEventQueue.layer`), the api's Lambda over Alchemy's `SendMessage`
 binding to the queue, yielded in its init (`layerChatEventQueueFromBinding`), which grants the
@@ -1382,7 +1382,7 @@ send and passes the URL itself, so no setting, stack bind or stand-in exists for
 deploy the init reads none of what the stack binds, as Alchemy's config hook would put it in the
 Lambda's environment: a Lambda's pool reads its settings on an invocation's first statement. No
 Lambda keeps a pool across invocations, the api's as a worker's: Alchemy opens it on an
-invocation's first statement and closes it when the invocation settles (`PgClientPerInvocation`,
+invocation's first statement and closes it when the invocation settles (`Database.layerPgClient`,
 Alchemy's `SQL.PostgresLayer`), as an init may acquire no connection
 (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen Lambda holds no socket
 and the database can pause, and a connection waits up to 45 s for one that wakes; the pool's
@@ -1417,7 +1417,7 @@ of the test's own (`layerQueueUrlsTest`), and `AwsTest`'s stage with its bucket.
   (`PgClientTest`), so it runs neither `databaseConfig` nor `PgClientFromConfig`: it proves
   the repositories, and a wrong variable name or TLS mode in the settings shows under `make dev`
   or a deploy alone. No process runs a Lambda's pool layer: one that drops its
-  `DatabaseUserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
+  `UserFromSecret` still passes `tsc -b` and fails on a deploy's first statement alone.
   A variable's name is written twice, where the stack binds it and where the
   settings read it, and a mismatch fails the Lambda's init on a deploy alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
