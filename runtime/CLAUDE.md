@@ -5,9 +5,9 @@ and `e2e.stack.ts`, the e2e run's database. One file per concern, after Alchemy'
 (`repos/alchemy/website/src/content/docs/project-structure/`); its role by suffix and a folder per
 role are ours. In `resources/`, a concern's resources with the app contracts' layers over their
 bindings (`<concern>.resource.ts`); in `cloud/`, what a deploy runs: a Lambda's class with its init
-and props (`<name>.function.ts`), the class its `export default`, as Alchemy starts a Lambda from
-its entry's default export, and a module's queue with its binding layer (`<module>.queue.ts`), which
-loads no app, as `make dev` declares it too; in `clients/`, a store's client built from the
+and props (`<name>.function.ts`), the class its `export default`, which Alchemy starts it from, and
+the app as the stack yields it, and a module's queue with its binding layer (`<module>.queue.ts`),
+which loads no app, as `make dev` declares it too; in `clients/`, a store's client built from the
 settings, which a process's entry provides (`<store>.client.ts`); in `settings/`, an app's settings
 and the `ConfigProvider` layer over them (`<app>.settings.ts`); in `host/`, an app run as a process
 (`<app>.host.ts`), over the leaves and settings its environment holds, so it imports nothing of

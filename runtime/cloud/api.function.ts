@@ -8,7 +8,8 @@ import { ChatEventQueue } from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
 import { layerChatEventQueueFromBinding } from '#runtime/cloud/chat.queue'
-import { PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { bindDatabase, PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { ApiSettings } from '#runtime/settings/api.settings'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait
@@ -78,3 +79,9 @@ export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
   { main: import.meta.url, ...apiFunctionProps },
   apiInit,
 ) {}
+
+/** The api as a stack yields it: its Lambda, given its settings and bound to the database. */
+export const Api = ApiFunction.pipe(
+  Effect.provide(ApiSettings),
+  Effect.tap((lambda) => bindDatabase(lambda)),
+)

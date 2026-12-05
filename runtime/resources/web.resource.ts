@@ -42,7 +42,11 @@ const apiOrigin = { timeouts: { readTimeout: 60 } } as const
  * origin, so neither needs CORS nor the other's address. With `DOMAIN` set, the Router also serves
  * the stage's host in it, its certificate and records made in the domain's Route 53 hosted zone.
  */
-export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
+export const WebSite = Effect.fn('WebSite')(function* ({
+  apiUrl,
+}: {
+  readonly apiUrl: Input<string>
+}) {
   const stage = yield* Stage
   const domain = yield* appDomain
 
@@ -81,10 +85,11 @@ export const WebSite = Effect.fn('WebSite')(function* (apiUrl: Input<string>) {
  * address is typed as `Command.Dev` types its `url`, absent when it has no `port`: Vite would then
  * pass `/api` on to nothing, with no error.
  */
-export const WebDev = Effect.fn('WebDev')((apiUrl: Input<string | undefined>, port: number) =>
-  AWS.Website.EffectUI('web', {
-    ...webProps,
-    dev: { host: '127.0.0.1', port, strictPort: true },
-    env: { API_PROXY_URL: apiUrl },
-  }),
+export const WebDev = Effect.fn('WebDev')(
+  ({ apiUrl, port }: { readonly apiUrl: Input<string | undefined>; readonly port: number }) =>
+    AWS.Website.EffectUI('web', {
+      ...webProps,
+      dev: { host: '127.0.0.1', port, strictPort: true },
+      env: { API_PROXY_URL: apiUrl },
+    }),
 )

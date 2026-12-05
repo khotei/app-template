@@ -14,14 +14,10 @@ import type { HttpClient } from 'effect/http'
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import { ChatQueue } from '#runtime/cloud/chat.queue'
-import { AnthropicApiKey } from '#runtime/resources/anthropic.resource'
-import { bindDatabase, Database } from '#runtime/resources/database.resource'
+import { Database } from '#runtime/resources/database.resource'
 import { HostApps } from '#runtime/resources/host.resource'
 import { Attachments } from '#runtime/resources/s3.resource'
 import { WebSite } from '#runtime/resources/web.resource'
-import { ApiSettings } from '#runtime/settings/api.settings'
-import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -58,29 +54,29 @@ type AppsServices =
   | Stage
 
 /**
- * The api and the worker, each a Lambda bound to the database, and the web's site, which serves
- * the web and the api on one origin; Anthropic's key yielded before the worker's Lambda, which
- * reads it, so it never reaches its environment.
+ * The worker and the api as Lambdas, each with what it reads, and the web's site, which serves the
+ * web and the api on one origin.
  */
 const CloudApps = Effect.gen(function* () {
   // Imported when the stack runs them: imported at the top, the Lambdas' files would load the
   // apps' code under `make dev` too, where `alchemy dev` plans the stack again on a save of any
   // file it loaded.
-  const [{ default: ApiFunction }, { default: WorkerFunction }] = yield* Effect.promise(() =>
+  const [{ Api }, { Worker }] = yield* Effect.promise(() =>
     Promise.all([import('#runtime/cloud/api.function'), import('#runtime/cloud/worker.function')]),
   )
 
-  yield* AnthropicApiKey
-  const worker = yield* WorkerFunction.pipe(Effect.provide(WorkerSettings))
-  const api = yield* ApiFunction.pipe(Effect.provide(ApiSettings))
-  yield* Effect.forEach([api, worker], (lambda) => bindDatabase(lambda), { discard: true })
+  const worker = yield* Worker
+  const api = yield* Api
   // Set: the api's props ask for a Function URL.
-  const site = yield* WebSite(api.functionUrl.as<string>())
+  const apiUrl = api.functionUrl.as<string>()
+  const site = yield* WebSite({ apiUrl })
 
   return {
     // The CloudFront domain over HTTPS.
-    url: site.url,
-    workerFunction: worker.functionName,
+    webUrl: site.url,
+    apiUrl,
+    worker: worker.lambda.functionName,
+    queueUrl: worker.queue.queueUrl,
   }
 })
 
@@ -91,7 +87,15 @@ const CloudApps = Effect.gen(function* () {
 const appsByKind = {
   dev: HostApps,
   deploy: CloudApps,
-} as const satisfies Record<StageKind, Effect.Effect<unknown, Config.ConfigError, AppsServices>>
+} as const satisfies Record<
+  StageKind,
+  // One shape of outputs, whichever kind runs them.
+  Effect.Effect<
+    Record<'webUrl' | 'apiUrl' | 'worker' | 'queueUrl', unknown>,
+    Config.ConfigError,
+    AppsServices
+  >
+>
 
 export default Alchemy.Stack(
   ResourceName.project,
@@ -101,14 +105,12 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const stage = yield* Stage
-    const chatQueue = yield* ChatQueue
     const attachments = yield* Attachments
     const database = yield* Database
     const apps = yield* appsByKind[AlchemyStage.buildKind(stage)]
 
     return {
       ...apps,
-      chatQueueUrl: chatQueue.queueUrl,
       bucketName: attachments.bucketName,
       databaseEndpoint: database.cluster.endpoint,
     }

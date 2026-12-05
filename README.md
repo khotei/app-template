@@ -52,7 +52,7 @@ The development process also needs
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
 make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then the api,
-             # the web and the worker as processes on the host; prints the web's url
+             # the web and the worker as processes on the host; prints the web's `webUrl`
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
@@ -73,7 +73,7 @@ save, and Vite reloads the web's open page. The ports are the main tree's; a wor
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
-| `apps/web` | <http://127.0.0.1:3001>, the `url` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/web` | <http://127.0.0.1:3001>, the `webUrl` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
 | `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:

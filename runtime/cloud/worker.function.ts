@@ -7,8 +7,9 @@ import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp, WorkerAssistant } from '@app-template/worker'
 
 import { ChatQueue } from '#runtime/cloud/chat.queue'
-import { AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
-import { PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { AnthropicApiKey, AnthropicApiKeyFromSecret } from '#runtime/resources/anthropic.resource'
+import { bindDatabase, PgClientPerInvocation } from '#runtime/resources/database.resource'
+import { WorkerSettings } from '#runtime/settings/worker.settings'
 
 /**
  * The worker Lambda's limits: an invocation is interrupted at `timeout`, a minute below its queue's
@@ -60,13 +61,24 @@ const workerInit = Effect.gen(function* () {
   )
 }).pipe(Effect.provide(AWS.Lambda.QueueEventSource))
 
-/**
- * The Lambda that runs the worker's handlers on the chat's events. A stack yields it after
- * `AnthropicApiKey`, as `CloudApps` does: yielded first by its init, the secret's props would read
- * the key there, and Alchemy's config hook would bind it into the Lambda's environment.
- */
+/** The Lambda that runs the worker's handlers on the chat's events. */
 export default class WorkerFunction extends AWS.Lambda.Function<WorkerFunction>()(
   'worker',
   { main: import.meta.url, ...workerFunctionProps },
   workerInit,
 ) {}
+
+/**
+ * The worker as a stack yields it, in one place: the chat's queue it reads, then its Lambda, given
+ * its settings and bound to the database. Anthropic's key is yielded before the Lambda: yielded
+ * first by its init, the secret's props would read the key there, and Alchemy's config hook would
+ * bind it into the Lambda's environment.
+ */
+export const Worker = Effect.gen(function* () {
+  const queue = yield* ChatQueue
+  yield* AnthropicApiKey
+  const lambda = yield* WorkerFunction.pipe(Effect.provide(WorkerSettings))
+  yield* bindDatabase(lambda)
+
+  return { lambda, queue }
+})

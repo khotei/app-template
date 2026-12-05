@@ -59,9 +59,9 @@ uploads the client's files to S3, lists each in the edge's key-value store so a 
 a `public/` file too, is served from S3, and sends every other path to its server entry on a
 Lambda `WebFunction`; the client hydrates the page and calls the api under `/api` on the page's
 own origin (`apps/web/shared/api.client.ts`), so the page names no address and the api
-answers no CORS. The stack's output `url` is the Router's domain over HTTPS. With `DOMAIN` set
+answers no CORS. The stack's output `webUrl` is the Router's domain over HTTPS. With `DOMAIN` set
 where `make deploy` runs, the Router serves `prod` on `https://<DOMAIN>` and `pr-<n>` on
-`https://pr-<n>.<DOMAIN>`, which `url` then names (`AlchemyStage.buildHostName`), the CloudFront
+`https://pr-<n>.<DOMAIN>`, which `webUrl` then names (`AlchemyStage.buildHostName`), the CloudFront
 domain still serving too: Alchemy requests the certificate in ACM in `us-east-1`, validates it
 and writes the alias records in the account's public Route 53 hosted zone that holds the host,
 found by walking its parent domains (`repos/alchemy/packages/aws/src/Website/shared.ts`,
@@ -86,14 +86,14 @@ Alchemy starts both after it, and the web after the api: on a fresh stage the fi
 its tables (before, the api started beside the writer and answered 500 for about ten seconds). The
 web is `AWS.Website.EffectUI` with no Router (`WebDev` in `runtime/resources/web.resource.ts`),
 which under `alchemy dev` starts Vite itself, on `127.0.0.1` at the port past the api's, and
-makes nothing in floci; the stack's `url` is its address. A unit fails when another process
+makes nothing in floci; the stack's `webUrl` is its address. A unit fails when another process
 holds its port, the web's when the port is taken on `127.0.0.1`: held on every address alone,
-Vite moves to the next port, which `url` then names, and held on `::1` alone, `localhost` at the
-port can answer from that process, so reach the web by its `url`. `Command.Dev` starts a process
+Vite moves to the next port, which `webUrl` then names, and held on `::1` alone, `localhost` at the
+port can answer from that process, so reach the web by its `webUrl`. `Command.Dev` starts a process
 that exited again only at the stack's next run, which a save of a file the stack imports
 triggers; the web's dev server, once it exits, starts again only with `make dev` itself, as
 Alchemy's local provider of the site's build never learns of the exit and its next run plans no
-change, `url` still naming the dead address. `make deploy` starts none of the three, as it takes
+change, `webUrl` still naming the dead address. `make deploy` starts none of the three, as it takes
 `prod` or `pr-<n>` alone, whose kind runs the Lambdas; an `alchemy deploy` of a tree's stage run
 by hand, which `make` never runs, would start no process, yet make the web a site of its own (a
 bucket, a distribution and a Web Function), as `AWS.Website.EffectUI`, unlike `Command.Dev`,

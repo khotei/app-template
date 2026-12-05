@@ -78,12 +78,18 @@ export const HostApps = Effect.gen(function* () {
     port: base,
     env: { ...leaves, ...apiSettingsByKind.dev },
   })
-  const web = yield* WebDev(api.url, base + 1)
-  yield* Command.Dev('worker-host', {
+  const web = yield* WebDev({ apiUrl: api.url, port: base + 1 })
+  const worker = yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,
     env: { ...leaves, ...workerSettings, ANTHROPIC_API_KEY: yield* anthropicApiKey },
   })
 
-  return { url: web.url }
+  return {
+    webUrl: web.url,
+    apiUrl: api.url,
+    // A process has no name: the unit's logical id, which `alchemy dev` logs it under.
+    worker: worker.LogicalId,
+    queueUrl: chatQueue.queueUrl,
+  }
 })
