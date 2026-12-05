@@ -335,7 +335,7 @@ imports need.
    repository, coding its rows through `RowCodec` over the model (`RowCodec.decodeOne(<Model>)`,
    `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of the
    repositories it calls, and
-   provided in `ApiApp` ([apps/CLAUDE.md](../../apps/CLAUDE.md)). The layers' barrels re-export
+   provided in `layerApiApp` ([apps/CLAUDE.md](../../apps/CLAUDE.md)). The layers' barrels re-export
    the new files. A purpose the service was not made for comes later as a service composed over it,
    never as an edit of it ([Composition: wrap or compose](decisions.md#composition-wrap-or-compose)).
 4. **The flows.** An order over the module's services, their transaction or their sends is its
@@ -355,7 +355,7 @@ imports need.
    since the middleware reaches only the groups added before it; its
    handler in `apps/api/<entity>/<entity>.handler.ts`, with a mapper in
    `apps/api/<entity>/<entity>.mapper.ts` only where the wire adds a field, which the handler
-   pipes on what it returns, the handler added to `ApiRoutes`; then `make api-snapshot`. Test only
+   pipes on what it returns, the handler added to `layerApiRoutes`; then `make api-snapshot`. Test only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
    `StandTest`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
    `ApiClient`, as `<group><Endpoint>`.

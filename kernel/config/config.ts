@@ -56,10 +56,6 @@ export const appDomain = Config.option(Config.String('DOMAIN'))
 /** The port a process's HTTP server listens on, which `make dev` gives each app's. */
 export const httpPort = Config.Port('PORT')
 
-export const nodeEnv = Config.Literals(['development', 'test', 'production'], 'NODE_ENV').pipe(
-  Config.withDefault('development'),
-)
-
 export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info'))
 
 export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')

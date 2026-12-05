@@ -81,9 +81,7 @@ imports, and the web as Vite's dev server of `apps/web`. The stack starts the ap
 as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its path, and hands
 each, as variables,
 the queue's URL, the database's address and name with the fixed master user the cluster has on
-floci, floci's address, region and CA, the app's settings, of which the api's `NODE_ENV` is
-`development` here and `production` on a deploy, where it makes the identity's cookie `Secure`
-(`apiSettingsByKind` in `runtime/stack/api.settings.ts`),
+floci, floci's address, region and CA, the app's settings (`runtime/stack/<app>.settings.ts`),
 and the api's port, the tree's port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
 address each gets also reads the cluster's writer, which applies the migrations as it is made, so
 Alchemy starts both after it, and the web after the api: on a fresh stage the first request finds

@@ -3,7 +3,7 @@ import * as Http from 'alchemy/Http'
 import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
-import { ApiApp } from '@app-template/api'
+import { layerApiApp } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
 import { MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 
@@ -23,12 +23,12 @@ const apiFunctionProps = {
 } as const
 
 /**
- * The api's routes over their leaves: a database pool per invocation, the chat's event queue over
- * its binding and the log level.
+ * The api's routes, its cookie `Secure` as a deploy serves it over HTTPS, over their leaves: a
+ * database pool per invocation, the chat's event queue over its binding and the log level.
  * The level is provided, not merged beside: a handler group keeps the context it is built in, and
  * `toHttpEffect` keeps only the router of what it builds.
  */
-const ApiLive = ApiApp.pipe(
+const ApiLive = layerApiApp({ secureCookie: true }).pipe(
   Layer.provide([
     Database.layerPgClient,
     layerChatEventQueueFromBinding(ChatEventQueue),

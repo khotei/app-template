@@ -3,7 +3,8 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- **No app holds a process:** `layer.ts` exports the app's one open layer (`ApiApp`, `WorkerApp`),
+- **No app holds a process:** `layer.ts` exports the app's one open layer (`layerApiApp`, which
+  takes whether the identity's cookie is `Secure`, and `WorkerApp`),
   which a Lambda's init, a process's entry in `runtime/` and the e2e run; the web is Vite's, served
   from its own folder. That layer provides the app's services by their `layer`
   ([effect/layers.md](../.claude/rules/effect/layers.md)) and reads no setting of a store: its

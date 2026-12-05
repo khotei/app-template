@@ -3,15 +3,11 @@ import { ConfigProvider } from 'effect'
 import type { StageKind } from '@app-template/kernel/config'
 
 /**
- * The settings the api reads, by their variables' names, for each kind of stage. A deploy serves
- * the api over HTTPS, so there it states `production`, under which the identity's cookie is
- * `Secure`; a tree's stage serves it over http on this machine and states `development`, the
- * setting's default too, as its process would else take the `production` Alchemy's CLI sets on
- * itself.
+ * The settings the api reads, by their variables' names, for each kind of stage.
  */
 export const apiSettingsByKind = {
-  dev: { NODE_ENV: 'development', LOG_LEVEL: 'Info' },
-  deploy: { NODE_ENV: 'production', LOG_LEVEL: 'Info' },
+  dev: { LOG_LEVEL: 'Info' },
+  deploy: { LOG_LEVEL: 'Info' },
 } as const satisfies Record<StageKind, Record<string, string>>
 
 /**

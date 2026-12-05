@@ -16,7 +16,6 @@ import { WorkerTest } from '@app-template/worker/testing'
 /** The apps' settings beside `AwsTest`'s, which is asked first. */
 const StandConfig = ConfigProvider.layerAdd(
   ConfigProvider.fromUnknown({
-    NODE_ENV: 'test',
     LOG_LEVEL: 'Warn',
   }),
 )

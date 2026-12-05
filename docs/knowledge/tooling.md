@@ -87,7 +87,7 @@ Which suite runs where:
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the worker's queue worker (`chatEventWorker`) and handlers, each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`layerApiRoutes`), served by `BunHttpServer.layerTest`, and the worker's queue worker (`chatEventWorker`) and handlers, each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
@@ -215,7 +215,7 @@ Alchemy installed has no image to compare.
   reads its settings there at deploy and Alchemy passes them on in the process's env. An
   app's own settings, which its `runtime/stack/<app>.settings.ts` exports and the stack
   provides where it yields that app's Lambdas ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)), win
-  over the file's and the shell's, as Alchemy's CLI sets `NODE_ENV=production` on itself.
+  over the file's and the shell's.
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
   the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
   Variables exported in the shell work without a file, which is how CI runs.
