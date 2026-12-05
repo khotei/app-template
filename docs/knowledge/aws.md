@@ -274,7 +274,7 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
 
 - **SQS invokes the worker.** Each queue has its Lambda (`createWorkerFunction` in
   `runtime/functions/worker/worker.init.ts`), whose init builds the worker's services once per
-  environment and subscribes the queue's `QueueWorker` (`WorkerHandlers.queues` in `apps/worker/worker.handler.ts`)
+  environment and subscribes the queue's `QueueWorker` (`queueWorkers` in `apps/worker/layer.ts`)
   through an event source mapping of one message per invocation (`SQS.consumeQueueMessages`,
   `batchSize: 1`), as a timeout retries the whole batch; the mapping reports batch item failures
   (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS deletes the message once the
@@ -287,8 +287,8 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   process feeds a worker by `QueueReceiver.poll` (`packages/aws/queue`), the queue given by URL,
   which receives 1 s at a time and deletes as the event source does, every message of the batch
   but those `consume` reports failed; the e2e's `WorkerTest` runs it on each queue of the test's
-  stage, and `runtime/host/worker.host.ts` on each queue at its URL, both through
-  `WorkerHandlers.poll`, each worker under `QueueReceiver.pollQueueOf`.
+  stage, and `runtime/host/worker.host.ts` on each queue at its URL
+  (`QueueReceiver.pollQueueOf`).
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its

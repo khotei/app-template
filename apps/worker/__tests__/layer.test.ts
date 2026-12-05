@@ -5,24 +5,24 @@ import { chatId, firstMessage, layerChatTest, owner } from '@app-template/applic
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { WorkerHandlers } from '#worker/worker.handler'
+import { queueWorkers } from '#worker/layer'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('WorkerHandlers.queues', () => {
+describe('queueWorkers', () => {
   it.effect.each([
     {
-      queue: 'chat-initialized' as const,
+      queue: 'chatInitialized' as const,
       store: 'messages',
       where: { id: firstMessage.id, chatId, userId: owner },
     },
     {
-      queue: 'user-message-created' as const,
+      queue: 'userMessageCreated' as const,
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
     {
-      queue: 'message-retried' as const,
+      queue: 'messageRetried' as const,
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
@@ -50,7 +50,7 @@ describe('WorkerHandlers.queues', () => {
       return Effect.gen(function* () {
         const record = buildRecord({ chatId, userId: owner, messageId: firstMessage.id })
 
-        yield* WorkerHandlers.queues[queue].consume({ Records: [record] })
+        yield* queueWorkers[queue].consume({ Records: [record] })
 
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),
