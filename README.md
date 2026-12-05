@@ -73,7 +73,7 @@ save, and Vite reloads the web's open page. The ports are the main tree's; a wor
 | Process | URL | Try |
 |---|---|---|
 | `apps/api` | <http://localhost:3000> | `/health` |
-| `apps/web` | <http://127.0.0.1:3001>, the `webUrl` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/web` | <http://localhost:3001>, the `webUrl` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
 | `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:

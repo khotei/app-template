@@ -11,12 +11,14 @@ import { QueueUrl } from '@app-template/packages/aws/queue'
 
 import { ChatQueue } from '#runtime/cloud/chat.queue'
 import { Database } from '#runtime/resources/database.resource'
-import { WebDev } from '#runtime/resources/web.resource'
 import { apiSettingsByKind } from '#runtime/settings/api.settings'
 import { workerSettings } from '#runtime/settings/worker.settings'
 
 /** The repository's root, where the api's and the worker's processes run their entries. */
 const root = fileURLToPath(new URL('../..', import.meta.url))
+
+/** The web's folder, where Vite reads its config. */
+const webRoot = fileURLToPath(new URL('../../apps/web', import.meta.url))
 
 /**
  * What a process reads to reach floci: Alchemy's own address and region for it, credentials,
@@ -35,12 +37,14 @@ const flociClientEnv = {
 const buildCommand = (app: string) => `bun --watch runtime/host/${app}.host.ts`
 
 /**
- * The api, the web and the worker under `alchemy dev`, each on this machine over the stack's
- * queue and database: the api and the worker a process, the api on the tree's port base, and the
- * web Vite's dev server (`WebDev`) on the port past it, which passes the page's `/api` on to the
- * api. The stack runs them on a tree's stage alone, which `make deploy` refuses: outside dev a
- * `Command.Dev` starts nothing, while `WebDev` would declare a site of its own (a bucket, a
- * distribution, a Web Function).
+ * The api, the web and the worker under `alchemy dev`, each a process on this machine, a
+ * `Command.Dev`: the api and the worker over the stack's queue and database, the api on the
+ * tree's port base, and the web Vite's dev server of `apps/web` on the port past it, which takes
+ * the api's address as `API_PROXY_URL` and passes the page's `/api` on to it
+ * (`apps/web/vite.config.ts`), so the browser reaches both on the web's one origin, as through
+ * the Router on a deploy. Vite reads no `PORT`, so its command names the port, and `--strictPort`
+ * fails it where the port is taken, as Alchemy does before it starts one. Outside dev a
+ * `Command.Dev` starts nothing.
  */
 export const HostApps = Effect.gen(function* () {
   const base = yield* portBase
@@ -56,7 +60,13 @@ export const HostApps = Effect.gen(function* () {
     port: base,
     env: { ...leaves, ...apiSettingsByKind.dev },
   })
-  const web = yield* WebDev({ apiUrl: api.url, port: base + 1 })
+  const webPort = base + 1
+  const web = yield* Command.Dev('web-host', {
+    command: `bun --bun vite --port ${webPort} --strictPort`,
+    cwd: webRoot,
+    port: webPort,
+    env: { API_PROXY_URL: api.url },
+  })
   const worker = yield* Command.Dev('worker-host', {
     command: buildCommand('worker'),
     cwd: root,
