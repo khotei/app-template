@@ -1,9 +1,11 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Http from 'alchemy/Http'
-import { Deferred, Duration, Effect, Layer } from 'effect'
+import { Deferred, Duration, Effect, Layer, Option } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
+
+import { runtimeOnly } from '#runtime/resources/runtime-only'
 
 /**
  * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait
@@ -42,12 +44,9 @@ const runAsRequestRoot = <E, R>(
 
 /**
  * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
- * environment on its scope, served as one `fetch`. At the plan it returns nothing, so it reads no
- * setting there: the stack binds the api's environment (`app.prod.stack.ts`), and Alchemy's
- * config hook would record what a read at the plan finds in the deployer's shell above it.
+ * environment on its scope, served as one `fetch`.
  */
 const apiInit = Effect.gen(function* () {
-  if (!globalThis.__ALCHEMY_RUNTIME__) return
   const routes = yield* HttpRouter.toHttpEffect(ApiLive).pipe(
     // The pool refuses a malformed `DATABASE_URL` as it is built, which an init types as no failure.
     Effect.catchTag('SqlError', Effect.die),
@@ -64,7 +63,8 @@ const apiInit = Effect.gen(function* () {
 export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
   'api',
   { main: import.meta.url, ...apiFunctionProps },
-  apiInit,
+  // Nothing at the plan: the stack binds the api's environment (`app.prod.stack.ts`).
+  runtimeOnly(apiInit).pipe(Effect.map(Option.getOrUndefined)),
 ) {}
 
 /** The api as a stack yields it: its Lambda. */
