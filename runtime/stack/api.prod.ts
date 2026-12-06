@@ -8,25 +8,12 @@ import { ApiApp } from '@app-template/api'
 import { runtimeOnly } from '#runtime/resources/runtime-only'
 
 /**
- * The api Lambda's limits: a request is cut at `timeout`, past the 45 s its connection may wait
- * for a database that wakes; at 128 MB, Lambda's default, its init is killed (floci: exit 137).
+ * The init of the api's Lambda: `ApiApp` over the HTTP platform a router needs and a Lambda's
+ * server lacks (`alchemy/Http`), its layers built once per environment on its scope by
+ * `toHttpEffect`, served as one `fetch`.
  */
-const apiFunctionProps = {
-  // Public: the api checks its callers itself.
-  functionUrl: true,
-  memorySize: 256,
-  timeout: Duration.seconds(60),
-} as const
-
-/** The api over the HTTP platform a router needs and a Lambda's server lacks (`alchemy/Http`). */
-const ApiLive = ApiApp.pipe(Layer.provide(Http.Platform))
-
-/**
- * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
- * environment on its scope, served as one `fetch`.
- */
-const apiInit = Effect.gen(function* () {
-  const routes = yield* HttpRouter.toHttpEffect(ApiLive).pipe(
+const ApiProd = Effect.gen(function* () {
+  const routes = yield* HttpRouter.toHttpEffect(ApiApp.pipe(Layer.provide(Http.Platform))).pipe(
     // The pool refuses a malformed `DATABASE_URL` as it is built, which an init types as no failure.
     Effect.catchTag('SqlError', Effect.die),
   )
@@ -37,14 +24,19 @@ const apiInit = Effect.gen(function* () {
 /**
  * The Lambda that serves the api's routes on its Function URL. A `Function`, not a `WebFunction`:
  * Alchemy's bundle leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide
- * (alchemy-run/alchemy#3753).
+ * (alchemy-run/alchemy#3753). A request is cut at `timeout`, past the 45 s its connection may
+ * wait for a database that wakes; at 128 MB, Lambda's default, its init is killed (floci: exit
+ * 137).
  */
 export default class ApiFunction extends AWS.Lambda.Function<ApiFunction>()(
   'api',
-  { main: import.meta.url, ...apiFunctionProps },
+  {
+    main: import.meta.url,
+    // Public: the api checks its callers itself.
+    functionUrl: true,
+    memorySize: 256,
+    timeout: Duration.seconds(60),
+  },
   // Nothing at the plan: the stack binds the api's environment (`app.prod.stack.ts`).
-  runtimeOnly(apiInit).pipe(Effect.map(Option.getOrUndefined)),
+  runtimeOnly(ApiProd).pipe(Effect.map(Option.getOrUndefined)),
 ) {}
-
-/** The api as a stack yields it: its Lambda. */
-export const Api = ApiFunction

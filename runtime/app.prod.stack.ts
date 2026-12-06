@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 
-import { Api } from '#runtime/stack/api.prod'
+import ApiFunction from '#runtime/stack/api.prod'
 import type { AppOutputs } from '#runtime/stack/app-outputs'
 import { Attachments } from '#runtime/stack/attachments.bucket'
 import { ChatQueue } from '#runtime/stack/chat.queue'
@@ -27,7 +27,7 @@ export default Alchemy.Stack(
     const database = yield* Database
     const chatQueue = yield* ChatQueue
     const worker = yield* Worker
-    const api = yield* Api
+    const api = yield* ApiFunction
     yield* api.bind`AppEnv`({
       env: {
         DATABASE_URL: database.url,
