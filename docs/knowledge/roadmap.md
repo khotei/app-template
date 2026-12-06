@@ -664,7 +664,6 @@ left.
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
   | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/stack/web.prod.ts:62-72` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
-  | `runAsRequestRoot` runs the pre-response handlers Alchemy's Lambda bridge skips (the identity's cookie) | `runtime/stack/api.prod.ts:42-60`, `:69` | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `HttpMiddleware.logger(routes)` alone, the identity cookie's `Set-Cookie` checked on the api's Lambda |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
   | The api a `Function`, not a `WebFunction` | `runtime/stack/api.prod.ts:73-81` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
   | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.prod.stack.ts:27-28` | none filed | the cast goes |
@@ -1024,6 +1023,18 @@ moves it into its own `Later` and deletes it here.
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`). Left: no
   write of many rows yet. Way out: move to `postgres/effect` when one comes.
+
+### From `app-config-env`
+
+- A deployed api sets no identity cookie: Alchemy serves a Function URL's request on the bare
+  effect, which skips the handlers `HttpApiBuilder.securitySetCookie` appends to a response
+  (`runtime/stack/api.prod.ts`, `fetch` of the init), so `POST /identity` answers without
+  `user_secret` and a browser never signs in. Left: the owner's word that Alchemy's next release
+  runs `toHandled` in its Lambda handler
+  (A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079),
+  PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)). Way out: on that bump, check
+  that `POST /identity` on a deployed api sets `user_secret`; if not, run the handler as a request
+  root (`HttpEffect.toHandled`) in the init again.
 
 ## Ideas to weigh
 

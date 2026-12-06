@@ -43,15 +43,14 @@ closes it when the invocation settles (`Database.layerPgClient`), as an init may
 connection (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen environment
 keeps no socket, none keeps the database from pausing, and a connection waits up to 45 s for one
 that wakes. The pool is opened on the scope of the request and closed with it: Alchemy's Lambda
-bridge gives each invocation a scope, and the api's request root, below, one of its own inside
-it, which the middlewares, the handler, its transaction and the cookie's handler all run in.
-Alchemy serves a Function URL's request on the bare effect, which
-runs no pre-response handler, so the api's init runs its routes as a request root, where the
-identity's cookie (`HttpApiBuilder.securitySetCookie`, a pre-response handler) reaches its
-response. A Lambda takes another's URL in one direction only: Alchemy
-refuses the cycle of two URLs on a deploy that creates or replaces both, as a fresh stage does,
-when one of them has no `precreate`, as a `WebFunction` has none. The browser reaches the web
-and the api on one origin
+bridge gives each invocation a scope, which the middlewares, the handler and its transaction run
+in. Alchemy serves a Function URL's request on the bare effect, which runs no pre-response handler,
+so the identity's cookie (`HttpApiBuilder.securitySetCookie`, a pre-response handler) reaches no
+response of a deployed api until its next release
+([roadmap.md › Later](roadmap.md#from-app-config-env)). A Lambda takes another's URL in one
+direction only: Alchemy refuses the cycle of two URLs on a deploy that creates or replaces both,
+as a fresh stage does, when one of them has no `precreate`, as a `WebFunction` has none. The
+browser reaches the web and the api on one origin
 (`runtime/stack/web.prod.ts`): an `AWS.Website.Router`, one CloudFront distribution whose
 edge function sends `/api/*` to the api's Function URL with the prefix taken off
 (`/api/health` reaches the api as `/health`), waiting 60 s for its answer, the api Lambda's

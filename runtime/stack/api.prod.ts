@@ -1,7 +1,7 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Http from 'alchemy/Http'
-import { Deferred, Duration, Effect, Layer, Option } from 'effect'
-import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
+import { Duration, Effect, Layer, Option } from 'effect'
+import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
 
@@ -22,27 +22,6 @@ const apiFunctionProps = {
 const ApiLive = ApiApp.pipe(Layer.provide(Http.Platform))
 
 /**
- * Runs `handler` as a request root, so each response it ends in, an unhandled failure's too, passes
- * the handlers a handler appends to it (the identity's cookie, `HttpApiBuilder.securitySetCookie`):
- * Alchemy serves a Function URL's request on the bare effect, which skips them, as a server's root
- * does not.
- *
- * On an unhandled failure `toHandled` sends the failure's response, then fails with its cause: the
- * response sent is the one to return, and the cause is dropped, as `HttpMiddleware.logger` inside
- * `handler` has logged it.
- */
-const runAsRequestRoot = <E, R>(
-  handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
-) =>
-  Effect.gen(function* () {
-    const sent = yield* Deferred.make<HttpServerResponse.HttpServerResponse>()
-    yield* HttpEffect.toHandled(handler, (_, response) => Deferred.succeed(sent, response)).pipe(
-      Effect.ignoreCause,
-    )
-    return yield* Deferred.await(sent)
-  })
-
-/**
  * The init of the api's Lambda: its routes, whose layers `toHttpEffect` builds once per
  * environment on its scope, served as one `fetch`.
  */
@@ -52,7 +31,7 @@ const apiInit = Effect.gen(function* () {
     Effect.catchTag('SqlError', Effect.die),
   )
   // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
-  return { fetch: HttpMiddleware.logger(routes).pipe(runAsRequestRoot) }
+  return { fetch: HttpMiddleware.logger(routes) }
 })
 
 /**
