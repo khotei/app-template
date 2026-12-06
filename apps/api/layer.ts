@@ -1,7 +1,7 @@
 import { BunCrypto } from '@effect/platform-bun'
 import { PgClient } from '@effect/sql-pg'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Config, Layer } from 'effect'
+import { Config, Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import {
@@ -14,6 +14,7 @@ import {
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
 import { AskChatUseCase } from '@app-template/application/use-cases'
+import { logLevel } from '@app-template/kernel/config'
 import { Db } from '@app-template/kernel/data'
 
 import { ChatHandler } from '#api/chat/chat.handler'
@@ -47,9 +48,9 @@ export const ApiServices = Layer.mergeAll(
 /**
  * The api's routes over their services and their leaves, each reading its settings from the
  * environment as it is built: the database's pool on `DATABASE_URL` and the chat's event queue on
- * `CHAT_EVENTS_QUEUE_URL`, leaving the HTTP platform to its root. The SQS client reads its region
- * and endpoint from the environment itself and sends to that endpoint, not to the queue URL's host,
- * as floci's queue URLs are https and its endpoint http.
+ * `CHAT_EVENTS_QUEUE_URL`, at the log level `LOG_LEVEL` names, leaving the HTTP platform to its
+ * root. The SQS client reads its region and endpoint from the environment itself and sends to that
+ * endpoint, not to the queue URL's host, as floci's queue URLs are https and its endpoint http.
  */
 export const ApiApp = ApiRoutes.pipe(
   Layer.provide(ApiServices),
@@ -58,4 +59,5 @@ export const ApiApp = ApiRoutes.pipe(
     ChatEventQueue.layerConfig(Config.String('CHAT_EVENTS_QUEUE_URL')),
   ]),
   Layer.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
+  Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
 )
