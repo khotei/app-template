@@ -1,14 +1,16 @@
 import { BunHttpServer, BunRuntime } from '@effect/platform-bun'
+import { PgClient } from '@effect/sql-pg'
 import { Config, Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
 
 /**
- * The api on `PORT`. The pool connects over TLS, the certificate verified against floci's CA in
- * `NODE_EXTRA_CA_CERTS`.
+ * The api on `PORT`, over one pool for the process's life on `DATABASE_URL`, which connects over
+ * TLS, the certificate verified against floci's CA in `NODE_EXTRA_CA_CERTS`.
  */
 const ApiDev = ApiApp.pipe(
+  Layer.provide(PgClient.layerConfig({ url: Config.Redacted('DATABASE_URL') })),
   HttpRouter.serve,
   Layer.provide(BunHttpServer.layerConfig({ port: Config.Port('PORT') })),
 )
