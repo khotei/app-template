@@ -1,4 +1,4 @@
-import { Layer, type Redacted } from 'effect'
+import { Layer, References } from 'effect'
 
 import {
   ChatAssistant,
@@ -9,16 +9,22 @@ import {
   TitleChatService,
   UserMessageCreated,
 } from '@app-template/application/chat'
+import { logLevel } from '@app-template/kernel/config'
 import { Db } from '@app-template/kernel/data'
-import { AnthropicClientFromConfig, layerAnthropicClient } from '@app-template/kernel/llm'
+import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { QueueWorker } from '@app-template/packages/aws/queue'
 
 import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
 import { MessageRetriedHandler } from '#worker/chat/handlers/message-retried.handler'
 import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-created.handler'
 
-/** The services the worker's handlers read, leaving open the database's client and the assistant. */
-export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer)
+/**
+ * The services the worker's handlers read, over Postgres's repositories and the transaction,
+ * leaving open the database's client and the assistant.
+ */
+export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer).pipe(
+  Layer.provide(Db.layer),
+)
 
 /**
  * The chat's events' `QueueWorker`, one handler per event, keyed by the event's class: an event with
@@ -31,23 +37,22 @@ export const chatEventWorker = QueueWorker.make(ChatEventQueue, [
 ])
 
 /**
- * The services of the worker's handlers, which bring Postgres's repositories and the transaction,
- * leaving the leaves to its root: the database's client and the assistant.
+ * The assistant the worker's jobs ask, over Anthropic's client with the key of
+ * `ANTHROPIC_API_KEY`, read as it is built. The title's model must accept
+ * `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
  */
-export const WorkerApp = WorkerServices.pipe(Layer.provide(Db.layer))
-
-/**
- * The assistant the worker's jobs ask, leaving Anthropic's client open. The title's model must
- * accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
- */
-const ChatAssistantOfWorker = ChatAssistant.layer({
+const WorkerAssistant = ChatAssistant.layer({
   replyModel: 'claude-sonnet-5-5',
   titleModel: 'claude-haiku-5-5',
-})
+}).pipe(Layer.provide(AnthropicClientFromConfig))
 
-/** The worker's assistant over Anthropic's client with `apiKey`, as a process's entry reads it. */
-export const layerWorkerAssistant = (apiKey: Redacted.Redacted) =>
-  ChatAssistantOfWorker.pipe(Layer.provide(layerAnthropicClient(apiKey)))
-
-/** The worker's assistant with the key of `ANTHROPIC_API_KEY`, which a Lambda's init reads. */
-export const WorkerAssistant = ChatAssistantOfWorker.pipe(Layer.provide(AnthropicClientFromConfig))
+/**
+ * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
+ * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
+ * environment as it is built. It leaves to its root the database's client, whose pool a process
+ * holds once and a Lambda per invocation, and the assistant's `HttpClient`.
+ */
+export const WorkerApp = Layer.mergeAll(
+  WorkerServices.pipe(Layer.provide(WorkerAssistant)),
+  Layer.effect(References.MinimumLogLevel, logLevel),
+)

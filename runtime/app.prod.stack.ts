@@ -4,7 +4,7 @@ import { Stage } from 'alchemy/Stage'
 import { Effect, Layer } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, anthropicApiKey, type StageKind } from '@app-template/kernel/config'
 
 import ApiFunction from '#runtime/stack/api.prod'
 import type { AppOutputs } from '#runtime/stack/app-outputs'
@@ -12,7 +12,7 @@ import { Attachments } from '#runtime/stack/attachments.bucket'
 import { ChatQueue } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
 import { WebSite } from '#runtime/stack/web.prod'
-import { Worker } from '#runtime/stack/worker.prod'
+import WorkerFunction from '#runtime/stack/worker.prod'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -35,9 +35,10 @@ const StateByStage = Layer.unwrap(
  * The apps on AWS, the stack of `prod` and `pr-<n>`, its state in AWS's store, or in floci, a
  * tree's own stage, its state in the tree (`StateByStage`): the worker and the
  * api as Lambdas, each with what it reads, and the web's site, which serves the web and the api on
- * one origin. The api's environment is bound from here, from the resources it reads: the
- * database's URL, `Redacted`, which Alchemy keeps in SSM, the queue's URL with the send to it
- * alone, and its cookie `Secure`, as a deploy serves it over HTTPS.
+ * one origin. Each Lambda's environment is bound from here, from the resources it reads: the
+ * database's URL and, for the worker, Anthropic's key, the deployer's, both `Redacted`, which
+ * Alchemy keeps in SSM; for the api the queue's URL with the send to it alone, and its cookie
+ * `Secure`, as a deploy serves it over HTTPS.
  */
 export default Alchemy.Stack(
   ResourceName.project,
@@ -46,7 +47,14 @@ export default Alchemy.Stack(
     const attachments = yield* Attachments
     const database = yield* Database
     const chatQueue = yield* ChatQueue
-    const worker = yield* Worker
+    const worker = yield* WorkerFunction
+    yield* worker.bind`AppEnv`({
+      env: {
+        DATABASE_URL: database.url,
+        ANTHROPIC_API_KEY: yield* anthropicApiKey,
+        ...Database.lambdaCaEnv,
+      },
+    })
     const api = yield* ApiFunction
     yield* api.bind`AppEnv`({
       env: {
@@ -67,8 +75,8 @@ export default Alchemy.Stack(
       // The CloudFront domain over HTTPS.
       webUrl: site.url,
       apiUrl,
-      worker: worker.lambda.functionName,
-      queueUrl: worker.queue.queueUrl,
+      worker: worker.functionName,
+      queueUrl: chatQueue.queueUrl,
       bucketName: attachments.bucketName,
       databaseEndpoint: database.cluster.endpoint,
     } satisfies AppOutputs

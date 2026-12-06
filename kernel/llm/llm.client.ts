@@ -21,8 +21,8 @@ export const layerAnthropicClient = (
   })
 
 /**
- * Anthropic's client with the key of `ANTHROPIC_API_KEY`, over the `HttpClient` in context, for a
- * Lambda's init, which reads the key there.
+ * Anthropic's client with the key of `ANTHROPIC_API_KEY`, read as it is built, over the
+ * `HttpClient` in context.
  */
 export const AnthropicClientFromConfig: Layer.Layer<
   AnthropicClient.AnthropicClient,
