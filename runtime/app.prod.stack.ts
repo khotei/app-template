@@ -1,8 +1,10 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
-import { Effect } from 'effect'
+import { Stage } from 'alchemy/Stage'
+import { Effect, Layer } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 import ApiFunction from '#runtime/stack/api.prod'
 import type { AppOutputs } from '#runtime/stack/app-outputs'
@@ -12,8 +14,26 @@ import { Database } from '#runtime/stack/database'
 import { WebSite } from '#runtime/stack/web.prod'
 import { Worker } from '#runtime/stack/worker.prod'
 
+/** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
+const stateByKind = {
+  deploy: () => AWS.state(),
+  dev: () => Alchemy.localState(),
+} as const satisfies Record<StageKind, () => Layer.Any>
+
 /**
- * The apps on AWS, the stack of `prod` and `pr-<n>`, its state in AWS's store: the worker and the
+ * The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run a
+ * floci stage in live mode.
+ */
+const StateByStage = Layer.unwrap(
+  Effect.gen(function* () {
+    const stage = yield* Stage
+    return stateByKind[AlchemyStage.buildKind(stage)]()
+  }),
+)
+
+/**
+ * The apps on AWS, the stack of `prod` and `pr-<n>`, its state in AWS's store, or in floci, a
+ * tree's own stage, its state in the tree (`StateByStage`): the worker and the
  * api as Lambdas, each with what it reads, and the web's site, which serves the web and the api on
  * one origin. The api's environment is bound from here, from the resources it reads: the
  * database's URL, `Redacted`, which Alchemy keeps in SSM, the queue's URL with the send to it
@@ -21,7 +41,7 @@ import { Worker } from '#runtime/stack/worker.prod'
  */
 export default Alchemy.Stack(
   ResourceName.project,
-  { providers: AWS.providers(), state: AWS.state() },
+  { providers: AWS.providers(), state: StateByStage },
   Effect.gen(function* () {
     const attachments = yield* Attachments
     const database = yield* Database
