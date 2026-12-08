@@ -229,9 +229,9 @@ passed with `make dev` up.
 
 ### `QueueReceiver`
 
-- **Here:** with the worker a Lambda, `QueueReceiver` has no production caller:
-  `git grep QueueReceiver -- '*.ts'` finds the e2e's `layerWorkerTest` and its own tests alone.
-  Kept, as the plan advised.
+- **Here:** with the worker a Lambda, `QueueReceiver` had no production caller:
+  `git grep QueueReceiver -- '*.ts'` found the e2e's `layerWorkerTest` and its own tests alone.
+  Kept, as the plan advised; the run modes below give it one, the worker's process.
 
 ## Size before and after
 
@@ -292,3 +292,63 @@ Lambdas'.
 - The api without `runAsRequestRoot`; `NodeHttpClient.layerUndici` at a plan on Bun; the config
   hook on a name the shell holds (alchemy-run/alchemy#3944); a verified TLS connection on floci; a
   breakpoint set in an IDE.
+
+## Run modes
+
+A later change on this branch runs a tree's stage in one of three modes, the resources declared
+once: `make app-start` (`dev`, the api and the worker as `Command.Dev` processes), `MODE=local`
+(the resources alone, the apps started by hand over `.alchemy/app.env`) and `MODE=stack` (the
+Lambdas above). Runs on this tree's stage, 2026-12-08.
+
+### Probes before the change
+
+- **`Command.Exec` under `alchemy dev`:** with `memo: false` it ran on every apply and its child
+  got the `Redacted` `DATABASE_URL` unwrapped (`[app-env] wrote …/.alchemy/app.env`).
+- **A switch of shape:** the apps' rows alone were deleted or created; the three resources
+  planned `noop` and kept their data.
+- **`APP_MODE` from the shell** reached Alchemy, as the scripts spawn it with `extendEnv`.
+- **The Lambdas' classes by a dynamic import** built their bundles and answered, and in the
+  other shapes a save under `apps/` planned nothing.
+- **The api's Function URL** changed when the Lambdas were recreated.
+
+### What the change met
+
+- **TLS from a process.** `PgClient.layer` with `sslmode=no-verify` in the URL failed with
+  `Unrecognized sslmode in URL: "no-verify"` (`@effect/sql-pg` 4.2.0 knows `disable`, `require`,
+  `verify-ca`, `verify-full`, `prefer`, `allow`, and verifies under each but `disable`); Bun takes
+  no `NODE_EXTRA_CA_CERTS` from an env file. The stack writes `DATABASE_CA_PATH`, floci's CA,
+  and `PgClientFromConfig` passes `ssl: { ca }`: `GET /api/chats` answered 200 in each process.
+- **Bun's env files.** `bunfig.toml`'s `env = false` loads no `.env` by itself, so the worker's
+  `Command.Dev` first failed on a missing `ANTHROPIC_API_KEY`; the processes name the root `.env`
+  by `--env-file`. A missing `--env-file` path is passed over without a word: the api then
+  failed at start with `Expected string at ["PORT"]: the stack writes it to .alchemy/app.env; run
+  make app-start MODE=local …`. In a double-quoted value Bun unescapes `\$` alone and keeps the
+  backslash of `\"` and `\\`, so the writer escapes `$` alone.
+- **The worker's `HttpClient` on Bun.** `NodeHttpClient.layerUndiciNoDispatcher` over
+  `dispatcherLayerGlobal` failed every call under Bun: `dispatcher.request is not a function`.
+  The worker's layer now leaves its `HttpClient` to the root: undici on the Lambda, Bun's
+  `fetch` in the process; after it a message got its reply ("Hello, lovely human!") and the
+  chat its title.
+- **Two debuggers.** With the api's inspector on Bun's default port 6499, the worker's printed
+  the same port and a CDP connection to its address failed four times of four;
+  `BUN_OPTIONS=--inspect=…` did not move a script's own `--inspect`. The debug scripts listen on
+  `INSPECT_PORT`, which `make api-debug` and `make worker-debug` set to the tree's base plus 2 and
+  plus 3: both answered `Runtime.evaluate`.
+- **Ctrl-C** of `make app-start` stopped the `Command.Dev` processes with it.
+
+### Measurements
+
+| What | Result |
+|---|---|
+| save of an api file to the changed answer through Vite, `dev` | 356 ms median of five (308 to 362), no plan |
+| the same by hand, `local` (`make api-debug`) | 374 ms median of three (321 to 377), no plan |
+| a save under `apps/` in `stack` | `Reloading stack: changed apps/api/health/health.handler.ts`, the api swapped in 1.3 to 3.4 s: in stack mode the stack loads the app code, so a save re-plans (2.0 to 4.5 s measured above) |
+| switches dev, local, stack, dev on one stage | the chats kept; each plan deleted and created the apps' rows alone |
+| `make reset` of a stage in `dev` shape, no `APP_MODE` | 27 and 20 rows deleted, 66 s, `.alchemy/app.env` removed |
+| `make app-start` on the reset stage | 27 created, `Done` 19.3 s after the plan, 22.3 s from the command |
+| `make test-e2e` with `dev` up | 15 files, 86 tests passed, 23.9 s wall |
+| health on the Function URL, `stack` | `{"status":"ok"}` 200 in 0.75 s (the first, a cold start) |
+
+Size after, by the same count as above: runtime 15 / 868 source, 3 / 153 tests; apps/api
+8 / 347 and 6 / 652; apps/worker 6 / 213 and 5 / 445; kernel 36 / 1121 and 15 / 1560; packages
+32 / 1116 and 21 / 1272; scripts 20 / 1073 and 14 / 1203.
