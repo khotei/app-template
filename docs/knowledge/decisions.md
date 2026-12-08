@@ -1446,6 +1446,28 @@ preview stage), its state in the tree by the stage's kind.
 - **If reversed:** `make dev` runs the prod stack on floci and waits seconds on each save.
 - **Revisit when:** Alchemy's code swap and a Lambda's cold start in floci fall under a second.
 
+### The database's password from Alchemy.Random
+
+The database's master password is an `Alchemy.Random` the stage's state keeps, put with the user
+in a `SecretsManager.Secret` the cluster takes whole (`PostgresDatabase` in
+`runtime/resources/postgres-database.ts`), so the database's `url` names the master user on floci
+and AWS alike, and the stacks hand it to the processes and bind it into the Lambdas.
+
+- **Why:** one way on floci and AWS: the URL the dev stack hands a process is the URL the prod
+  stack binds into a Lambda, built by one factory, with no mode of the stage deciding it.
+- **Sources:** the owner (2026-12-05, `refactor/app-config-env`).
+- **Rejected:** the secret RDS manages, read by the Lambda where it runs through Alchemy's
+  `RDS.Connect` binding: a Lambda then reads its address and user apart from a process, a fixed
+  user stood in for it on floci, and the app's layer could not read one `DATABASE_URL`.
+- **Cost:** the master URL, its password in it, lives in the stage's state (as plain text, as
+  Alchemy writes a `Redacted` value) and in each Lambda's environment as an SSM parameter
+  (`Redacted`); the password is rotated by us, a new `Alchemy.Random` and a deploy, not by RDS.
+- **Guarded by:** `buildMasterUserSecretString`'s test; the e2e's setup, which connects with the
+  `url` the e2e stack returns.
+- **If reversed:** the Lambdas read the database through `RDS.Connect` again, and the processes
+  need a URL of their own.
+- **Revisit when:** a stage on AWS needs the password rotated on a schedule.
+
 ### Files in the data layer
 
 Files are `FileEntity` and `FileRepository` in the data layer, over the `S3Bucket` in the
