@@ -7,7 +7,12 @@ import { ChildExitError } from '#scripts/scripts-program.service'
 import { StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 import { StageService } from '#scripts/stage/stage.service'
 import { startApp } from '#scripts/stage/start-app.command'
-import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
+import {
+  layerCliTest,
+  layerDotEnvTest,
+  NoDotEnvTest,
+  recordRemovals,
+} from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 /** Runs `start-app` with `argv` over the real services, each over the leaves a case provides. */
@@ -62,6 +67,20 @@ describe('start-app', () => {
           buildRun(['dev'], mode, 'app-template_main'),
         ])
       }),
+  )
+
+  it.effect.each([
+    { mode: 'stack', removed: ['.alchemy/app.env'] },
+    { mode: 'dev', removed: [] },
+  ])("removes the tree's env file in --mode $mode: $removed", ({ mode, removed }) =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
+      const tree = recordRemovals(dotEnv)
+
+      yield* runIn(spawner, ['--mode', mode], tree.layer)
+
+      assert.deepStrictEqual(yield* tree.removed, removed)
+    }),
   )
 
   it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(

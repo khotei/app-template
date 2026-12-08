@@ -21,9 +21,10 @@ type ProgramError = ChildExitError | PlatformError.PlatformError
 
 /**
  * The env file the stack writes for the processes in Alchemy's folder at the root, where the
- * scripts run it. The stack's `EnvFile` removes it on a destroy and on a switch to the Lambdas; a
- * reset removes it too for a file the stage's state does not hold, one the stack's `Command.Exec`
- * wrote before it, whose delete left it.
+ * scripts run it. The stack's `EnvFile` removes it on a destroy and on a switch to the Lambdas; the
+ * scripts remove it too, on a reset and before a `stack` start, for a file the stage's state does
+ * not hold: one the stack's earlier `Command.Exec` wrote, whose delete left it. Both removals go
+ * once no tree's state holds that row.
  */
 const appEnvPath = `.alchemy/${AppEnv.fileName}`
 
@@ -39,8 +40,8 @@ export class StageService extends Context.Service<
       flag: Option.Option<string>,
     ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
     /**
-     * Repairs a tree's stage on floci, then deploys and watches it, the apps run as `mode` says.
-     * Refuses `prod` and `pr-<n>`.
+     * Repairs a tree's stage on floci, then deploys and watches it, the apps run as `mode` says;
+     * in `stack` it first removes the tree's env file. Refuses `prod` and `pr-<n>`.
      */
     readonly start: (
       stage: string,
@@ -88,6 +89,7 @@ export class StageService extends Context.Service<
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
       yield* StagePolicy.ensureKind(stage, 'dev')
+      if (mode === 'stack') yield* removeAppEnv
       yield* runAll(StageCommand.buildStart(stage, mode))
     })
 
