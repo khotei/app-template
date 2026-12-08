@@ -200,8 +200,9 @@ the `QueueSender` in context (`packages/aws/queue/queue.sender.ts`), which puts 
 by the queue's name; a root that leaves the queue out fails typecheck, as `EventQueue` types each
 queue's class by its key. The host provides the sender: the api's Lambda `layerQueueSender`
 (`runtime/resources/layer-queue-sender.ts`), Alchemy's `SQS.SendMessage` bound to each queue by
-name, which grants `sqs:SendMessage` on that queue alone; the e2e `layerQueueSenderTest` to a
-queue of the test's own (`createQueue`); a unit test a fake.
+name, which grants `sqs:SendMessage` on that queue alone; the e2e `QueueSender.layerSqs`, the
+SQS client to each queue by its URL, a queue of the test's own (`createQueue`); a unit test a
+fake.
 `EventQueue` is the base of a queue of events,
 `class <Module>EventQueue extends EventQueue<<Module>EventQueue>()(key, { name, schema })`: its
 `send` encodes the event, puts it on the queue through what its layer is over, and

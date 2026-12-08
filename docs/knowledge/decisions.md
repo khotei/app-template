@@ -1383,7 +1383,7 @@ stack binds an environment by hand. An app's layer is therefore safe to build at
 no `Config` of a value the stack owns, as Alchemy's config hook would bind the deployer's, and it
 opens nothing (the pool is lazy; undici over the process's global dispatcher closes nothing on
 Bun). The tests provide the same tags: a unit test `Layer.succeed(QueueSender, …)` and
-`Layer.succeed(SecureCookie, false)`, the e2e `layerQueueSenderTest` over the SQS client and a
+`Layer.succeed(SecureCookie, false)`, the e2e `QueueSender.layerSqs` over the SQS client and a
 queue of the test's own, `PgClientTest` and `AwsTest`, over the apps' services (`ApiServices`,
 `WorkerServices`).
 
@@ -1405,7 +1405,7 @@ queue of the test's own, `PgClientTest` and `AwsTest`, over the apps' services (
   queues an app sends to to the names `layerQueueSender` binds, so a missing one fails the send at
   run time; no test builds `<App>Bound`, which `make dev` alone runs.
 - **Guarded by:** the layers' requirements in `tsc -b`; `QueueConsumer.toHandler`'s and
-  `EventQueue`'s unit tests; the e2e over `layerQueueSenderTest`; `make dev`'s chat flow, by hand.
+  `EventQueue`'s unit tests; the e2e over `QueueSender.layerSqs`; `make dev`'s chat flow, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
 - **Revisit when:** the experiment is judged against its issue log.
