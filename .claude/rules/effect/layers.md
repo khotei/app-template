@@ -51,6 +51,9 @@ static readonly layer = this.layerNoDeps.pipe(
   service, is `static layer<Variant>`, a function when it takes options, in the service's file;
   a layer for a service declared elsewhere (a domain port) is a constant in the workspace that
   implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
+- **Applicability:** a client's class holds each host's layer of the client it is built over
+  (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included), as a static
+  ([decision](../../../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 
 ### provide-from-the-nearest-dependency

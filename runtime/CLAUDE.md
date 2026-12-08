@@ -17,7 +17,7 @@ whose `EnvFile` writes `.alchemy/app.env`).
   passes a resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`), never builds
   one ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)). A
   Lambda's file imports `@alchemy.run/aws/<Service>`, never the barrel, which bundles every
-  service; `packages/` and `kernel/` a file, `<Service>/<File>`, which a process reloads per save.
+  service.
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image
   differs from the run's, so never set `ALCHEMY_FLOCI_IMAGE`

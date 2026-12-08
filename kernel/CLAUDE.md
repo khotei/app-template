@@ -10,7 +10,11 @@ reaches `S3Bucket` as one). A queue's name is not the kernel's: it is written on
 Where each part sits in the rings and what it may import:
 [architecture.md › Dependency rules](../docs/knowledge/architecture.md#dependency-rules).
 
-- A client or tool any app could use goes to `packages/*`; the kernel only configures it.
+- A client or tool any app could use goes to `packages/*`; the kernel only configures it. Except
+  a host's layer of a kernel client (a Lambda's `RDS.Connect`), a static on the client's class.
+- Alchemy is imported by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), never a
+  barrel: every process and unit test that reaches the class loads it, and a barrel added
+  0.15 s to the api's reload per save ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - A kernel part groups its functions as a package does
   ([packages/CLAUDE.md](../packages/CLAUDE.md)); the data layer's groups:
   [entities.md](../.claude/rules/drizzle/entities.md).
