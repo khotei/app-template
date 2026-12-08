@@ -3,7 +3,7 @@ import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { chatEventsQueueUrl, databaseUrl } from '@app-template/kernel/config'
+import { AppEnv } from '@app-template/kernel/config'
 import { Db } from '@app-template/kernel/data'
 import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 
@@ -14,7 +14,7 @@ import { chatEventConsumer, WorkerApp } from '#worker/worker.layer'
  * assistant over Bun's `fetch`.
  */
 const WorkerProcess = WorkerApp.pipe(
-  Layer.provide([Db.layerPgClient(databaseUrl), FetchHttpClient.layer]),
+  Layer.provide([Db.layerPgClient(AppEnv.DATABASE_URL.config), FetchHttpClient.layer]),
 )
 
 /**
@@ -25,7 +25,7 @@ const WorkerProcess = WorkerApp.pipe(
  * runs it as a `Command.Dev`, `bun run dev` by hand: one file, no branch.
  */
 Effect.gen(function* () {
-  const queueUrl = yield* chatEventsQueueUrl
+  const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL.config
   const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerProcess)
   return yield* QueueReceiver.poll(queueUrl, handler)
 }).pipe(

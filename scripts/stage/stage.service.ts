@@ -9,7 +9,7 @@ import {
   type PlatformError,
 } from 'effect'
 
-import { type AppMode, appEnvFileName, treeStage } from '@app-template/kernel/config'
+import { AppEnv, type AppMode, treeStage } from '@app-template/kernel/config'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
@@ -23,7 +23,7 @@ type ProgramError = ChildExitError | PlatformError.PlatformError
  * The env file the stack writes for the processes in Alchemy's folder at the root, where the
  * scripts run it: stale once its stage is destroyed or runs the apps as Lambdas.
  */
-const appEnvPath = `.alchemy/${appEnvFileName}`
+const appEnvPath = `.alchemy/${AppEnv.fileName}`
 
 /** What the scripts run on an Alchemy stage, each Alchemy command in turn, stopping at a failed one. */
 export class StageService extends Context.Service<

@@ -20,7 +20,7 @@ const reloadOnServerSave: Plugin = {
  * The api's address under `make app-start`, its process's or its Function URL, which the stack
  * hands Vite's dev server as it starts it (`runtime/stack/web-site.ts`), or `.alchemy/app.env` a
  * start by hand (`bun run dev`); `vite build` runs without it. The stack names the two settings in
- * `appEnvKey` of `kernel/config`, which the web, declaring no kernel, cannot import.
+ * `AppEnv` of `kernel/config`, which the web, declaring no kernel, cannot import.
  */
 const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
 

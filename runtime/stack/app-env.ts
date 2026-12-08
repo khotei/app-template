@@ -3,7 +3,7 @@ import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import type { Output } from 'alchemy/Output'
 import type { Redacted } from 'effect'
 
-import { appEnvKey } from '@app-template/kernel/config'
+import { AppEnv } from '@app-template/kernel/config'
 
 /** The ports of a tree's processes past its base: the api's on it, the web's next. */
 export const buildAppPorts = (base: number) => ({ api: base, web: base + 1 })
@@ -24,14 +24,14 @@ interface AppEnvSources {
 export const buildAppEnv = ({ databaseUrl, queueUrl, base }: AppEnvSources) => {
   const ports = buildAppPorts(base)
   return {
-    AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
-    AWS_REGION: FLOCI_REGION,
-    AWS_ACCESS_KEY_ID: 'test',
-    AWS_SECRET_ACCESS_KEY: 'test',
-    [appEnvKey.databaseUrl]: databaseUrl,
-    [appEnvKey.chatEventsQueueUrl]: queueUrl,
-    [appEnvKey.apiPort]: `${ports.api}`,
-    [appEnvKey.apiProxyUrl]: `http://localhost:${ports.api}`,
-    [appEnvKey.webPort]: `${ports.web}`,
+    [AppEnv.AWS_ENDPOINT_URL.key]: DEFAULT_LOCAL_ENDPOINT,
+    [AppEnv.AWS_REGION.key]: FLOCI_REGION,
+    [AppEnv.AWS_ACCESS_KEY_ID.key]: 'test',
+    [AppEnv.AWS_SECRET_ACCESS_KEY.key]: 'test',
+    [AppEnv.DATABASE_URL.key]: databaseUrl,
+    [AppEnv.CHAT_EVENTS_QUEUE_URL.key]: queueUrl,
+    [AppEnv.PORT.key]: `${ports.api}`,
+    [AppEnv.API_PROXY_URL.key]: `http://localhost:${ports.api}`,
+    [AppEnv.WEB_PORT.key]: `${ports.web}`,
   }
 }

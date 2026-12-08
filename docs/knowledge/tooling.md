@@ -249,10 +249,11 @@ Alchemy installed has no image to compare.
   platform.
   The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`),
-  and so are the names of the settings the stack hands the processes (`appEnvKey`); the web's Vite
-  config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web declares no
-  kernel. A client of ours takes a `Config` its
-  caller names (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
+  and so is each setting the stack hands the processes, a static of `AppEnv` named as its key,
+  holding the key the stack writes and the `Config` an app reads (`AppEnv.DATABASE_URL.config`);
+  the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web
+  declares no kernel. A client of ours takes a `Config` its caller names
+  (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
   Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
   `.env`.
 

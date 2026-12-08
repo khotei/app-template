@@ -11,8 +11,8 @@ import { Config, Effect, Layer } from 'effect'
 import { ResourceName } from '@app-template/kernel/aws'
 import {
   AlchemyStage,
+  AppEnv,
   type AppMode,
-  appEnvFileName,
   appMode,
   portBase,
   type StageKind,
@@ -85,7 +85,7 @@ const ProcessEnv = Effect.fn('ProcessEnv')(function* ({ database, chatQueue }: R
   const base = yield* portBase
   const dotAlchemy = yield* dotAlchemyDirectory
   const env = buildAppEnv({ databaseUrl: database.url, queueUrl: chatQueue.queueUrl, base })
-  const path = resolve(dotAlchemy, appEnvFileName)
+  const path = resolve(dotAlchemy, AppEnv.fileName)
 
   yield* EnvFile('app-env', { path, stage, env })
   return { env, base, path }

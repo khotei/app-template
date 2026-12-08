@@ -1,4 +1,4 @@
-import { Config, ConfigProvider } from 'effect'
+import { Config } from 'effect'
 
 import { AppMode } from '#kernel/config/config-stage'
 
@@ -31,9 +31,6 @@ export const portBase = Config.Port('PORT_BASE')
  */
 export const appMode = Config.schema(AppMode, 'APP_MODE').pipe(Config.withDefault('dev' as const))
 
-/** The name of the env file the stack writes in the tree's `.alchemy/` for the processes. */
-export const appEnvFileName = 'app.env'
-
 /**
  * The domain a deploy serves the app on, `AlchemyStage.buildHostName` naming each stage's host in
  * it; absent, a deploy serves it on its CloudFront domain alone.
@@ -47,41 +44,3 @@ export const appDomain = Config.option(Config.String('DOMAIN'))
 export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info' as const))
 
 export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
-
-/**
- * The names of the settings the stack hands the processes of a tree's stage, in `.alchemy/app.env`
- * and in a `Command.Dev`'s environment: the stack writes each under its name here, and the apps
- * read it by the `Config` below; the web's Vite config, which declares no kernel, reads the two of
- * its own by these names.
- */
-export const appEnvKey = {
-  databaseUrl: 'DATABASE_URL',
-  chatEventsQueueUrl: 'CHAT_EVENTS_QUEUE_URL',
-  apiPort: 'PORT',
-  apiProxyUrl: 'API_PROXY_URL',
-  webPort: 'WEB_PORT',
-} as const
-
-/**
- * `config`, failing, when it fails, with how to get the setting: the stack writes it, and Bun
- * passes a missing `--env-file` over without a word.
- */
-const fromAppEnv = <A>(config: Config.Config<A>) =>
-  config.pipe(
-    Config.orElse((error) =>
-      Config.fail(
-        new ConfigProvider.SourceError({
-          message: `${error.message}: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`,
-        }),
-      ),
-    ),
-  )
-
-/** The URL of the app's database, its master user's, which a process connects with. */
-export const databaseUrl = fromAppEnv(Config.Redacted(appEnvKey.databaseUrl))
-
-/** The URL of the chat's events' queue, which the api's process sends to and the worker's polls. */
-export const chatEventsQueueUrl = fromAppEnv(Config.String(appEnvKey.chatEventsQueueUrl))
-
-/** The port the api's process listens on. */
-export const apiPort = fromAppEnv(Config.Port(appEnvKey.apiPort))
