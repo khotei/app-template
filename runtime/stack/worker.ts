@@ -3,13 +3,18 @@ import * as SQS from '@alchemy.run/aws/SQS'
 import { Duration, Effect, Layer } from 'effect'
 
 import { QueueConsumer } from '@app-template/packages/aws/queue'
-import { chatEventConsumer, WorkerApp } from '@app-template/worker'
+import { AssistantHttpClientNode, chatEventConsumer, WorkerApp } from '@app-template/worker'
 
 import { ChatQueue } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
 
-/** The worker with its database through its binding, which declares it and grants its use. */
-const WorkerBound = WorkerApp.pipe(Layer.provide(Database.layerDatabaseClient))
+/**
+ * The worker with its database through its binding, which declares it and grants its use, and
+ * its assistant's client for Lambda's Node runtime.
+ */
+const WorkerBound = WorkerApp.pipe(
+  Layer.provide([Database.layerDatabaseClient, AssistantHttpClientNode]),
+)
 
 /**
  * The Lambda that runs the worker's handlers on the chat's events, one message per invocation, as
