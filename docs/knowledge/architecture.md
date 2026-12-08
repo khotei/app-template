@@ -105,10 +105,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   ([modules.md](../../.claude/rules/design/modules.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
-  apps' entries, which its Lambdas' inits and its processes' entries
-  (`runtime/apps/<app>.app.ts`) run, and a module's entry, whose services it provides
-  ([One kernel](decisions.md#one-kernel)). What a
-  handler may call and import: [handlers.md](../../.claude/rules/design/handlers.md).
+  apps' entries, which its Lambdas' inits (`runtime/apps/<app>.app.ts`) run, and a module's
+  entry, whose services it provides ([One kernel](decisions.md#one-kernel)); the processes'
+  entries, `apps/<app>/<app>.main.ts`, it names by path and never imports. What a handler may
+  call and import: [handlers.md](../../.claude/rules/design/handlers.md).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
