@@ -1,5 +1,5 @@
-import { NodeHttpClient } from '@effect/platform-node'
 import { Layer, References } from 'effect'
+import { FetchHttpClient } from 'effect/http'
 
 import {
   ChatAssistant,
@@ -41,29 +41,22 @@ export const chatEventConsumer = QueueConsumer.make(ChatEventQueue, [
  * The assistant the worker's jobs ask, over Anthropic's client with the key of
  * `ANTHROPIC_API_KEY`, read as it is built. The title's model must accept
  * `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
+ *
+ * Its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on Bun. Node's `fetch` cuts an
+ * answer at 300 s, which a reply fits for now; undici's client waits longer, but fails every call
+ * under Bun ("dispatcher.request is not a function"), where a process and a Lambda's init at the
+ * plan run.
  */
 const WorkerAssistant = ChatAssistant.layer({
   replyModel: 'claude-sonnet-5-5',
   titleModel: 'claude-haiku-5-5',
-}).pipe(Layer.provide(AnthropicClientFromConfig))
-
-/**
- * The assistant's `HttpClient` on Lambda's Node runtime: undici, which waits out a long answer
- * that Node's `fetch` cuts at 300 s, over the process's own dispatcher, so the layer owns nothing
- * to close: a Lambda's init also builds it at the plan, on Bun, whose undici agent has no
- * `destroy`. A process on Bun takes Bun's `fetch` instead: Bun's global dispatcher has no
- * `request`, so this client fails every call there (a probe: "dispatcher.request is not a
- * function").
- */
-export const AssistantHttpClientNode = NodeHttpClient.layerUndiciNoDispatcher.pipe(
-  Layer.provide(NodeHttpClient.dispatcherLayerGlobal),
-)
+}).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
 
 /**
  * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
  * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
  * environment as it is built. It leaves to its root the database's client, whose pool a Lambda
- * opens per invocation, and the assistant's `HttpClient`, which differs by runtime.
+ * opens per invocation.
  */
 export const WorkerApp = Layer.mergeAll(
   WorkerServices.pipe(Layer.provide(WorkerAssistant)),

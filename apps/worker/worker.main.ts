@@ -1,7 +1,6 @@
 import { BunRuntime } from '@effect/platform-bun'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, Layer } from 'effect'
-import { FetchHttpClient } from 'effect/http'
 
 import { AppEnv } from '@app-template/kernel/config'
 import { Db } from '@app-template/kernel/data'
@@ -9,13 +8,8 @@ import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 
 import { chatEventConsumer, WorkerApp } from '#worker/worker.layer'
 
-/**
- * The worker over one pool for the process's life, on the settings the stack writes, its
- * assistant over Bun's `fetch`.
- */
-const WorkerProcess = WorkerApp.pipe(
-  Layer.provide([Db.layerPgClient(AppEnv.DATABASE_URL.config), FetchHttpClient.layer]),
-)
+/** The worker over one pool for the process's life, on the settings the stack writes. */
+const WorkerProcess = WorkerApp.pipe(Layer.provide(Db.layerPgClient(AppEnv.DATABASE_URL.config)))
 
 /**
  * The worker as a process: its handlers on each batch of the chat's events' queue at
