@@ -4,12 +4,15 @@ import * as Command from 'alchemy/Command'
 import type { Input } from 'alchemy/Input'
 import type { Redacted } from 'effect'
 
-/** The writer the Exec spawns by path: the stack never imports it, so a save of it plans nothing. */
-const writer = fileURLToPath(new URL('./env-file.main.ts', import.meta.url))
+/**
+ * The writer's folder, the Exec's `cwd`: it spawns the writer by name, never imports it, so a save
+ * of it plans nothing; Alchemy splits a command on whitespace, so no path goes in it.
+ */
+const writerFolder = fileURLToPath(new URL('.', import.meta.url))
 
 /** What an env file holds and where. */
 export interface EnvFileProps {
-  /** The file, absolute: the Exec splits its command on whitespace, so no space in it. */
+  /** The file, absolute. */
   readonly path: string
   /** The stage its header names. */
   readonly stage: string
@@ -24,7 +27,8 @@ export interface EnvFileProps {
  */
 export const EnvFile = (id: string, { path, stage, env }: EnvFileProps) =>
   Command.Exec(id, {
-    command: ['bun', writer, path, stage, ...Object.keys(env)].join(' '),
+    command: ['bun', 'env-file.main.ts', stage, ...Object.keys(env)].join(' '),
+    cwd: writerFolder,
     memo: false,
-    env,
+    env: { ...env, APP_ENV_PATH: path },
   })

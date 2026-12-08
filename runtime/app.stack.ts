@@ -96,24 +96,24 @@ const ProcessEnv = Effect.fn('ProcessEnv')(function* ({ database, chatQueue }: R
  * `bun --watch`, over the root's `.env` (the worker's Anthropic key), which Bun reads only when
  * named (`bunfig.toml`'s `env = false`), and the record of settings `.alchemy/app.env` holds
  * too; the web's Vite proxies `/api` to the api's process.
- * The entries are named by path, never imported: `alchemy dev` plans again on a save of a file the
- * stack loaded, and in this shape it loads no app.
+ * The entries are named from their app's folder, never imported: `alchemy dev` plans again on a
+ * save of a file the stack loaded, and in this shape it loads no app; Alchemy splits a command
+ * on whitespace, so no absolute path, which a tree's folder may make one with a space, goes in it.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   const { env, base, path } = yield* ProcessEnv(resources)
-  const root = buildPath('..')
-  const bun = `bun --env-file=${buildPath('../.env')} --watch`
+  const bun = 'bun --env-file=../../.env --watch'
   const apiUrl = `http://localhost:${buildAppPorts(base).api}`
 
   yield* Command.Dev('api-dev', {
-    command: `${bun} ${buildPath('../apps/api/api.main.ts')}`,
-    cwd: root,
+    command: `${bun} api.main.ts`,
+    cwd: buildPath('../apps/api'),
     port: buildAppPorts(base).api,
     env,
   })
   yield* Command.Dev('worker-dev', {
-    command: `${bun} ${buildPath('../apps/worker/worker.main.ts')}`,
-    cwd: root,
+    command: `${bun} worker.main.ts`,
+    cwd: buildPath('../apps/worker'),
     env,
   })
   const site = yield* WebSite({ apiUrl })

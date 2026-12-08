@@ -16,10 +16,11 @@ const runBun = (args: ReadonlyArray<string>, env: Record<string, string> = {}) =
 
 describe('env-file.main', () => {
   it('writes values Bun reads back as they were, $ and # included, for its owner alone', () => {
-    const path = join(mkdtempSync(join(tmpdir(), 'env-file-')), 'app.env')
+    // A tree's path may hold a space, which Alchemy's command splits on: the path goes by env.
+    const path = join(mkdtempSync(join(tmpdir(), 'env file-')), 'app.env')
     const values = { DATABASE_URL: 'postgresql://app:p$a#ss@db:5432/app', PORT: '3030' }
 
-    runBun([writer, path, 'app_tree', 'DATABASE_URL', 'PORT'], values)
+    runBun([writer, 'app_tree', 'DATABASE_URL', 'PORT'], { ...values, APP_ENV_PATH: path })
     const read = runBun([
       `--env-file=${path}`,
       '-e',
