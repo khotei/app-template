@@ -3,14 +3,18 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- **No app holds a process:** `<app>.layer.ts` exports the app's one layer (`ApiApp`, `WorkerApp`),
-  which a Lambda's entry in `runtime/` runs with its resources provided, and its services
-  (`ApiServices`, `WorkerServices`), the e2e's seam; the web is Vite's, served from its own folder.
-  That layer provides the app's services by their `layer`
+- **An app's layer is the same for every host:** `<app>.layer.ts` exports the app's one layer
+  (`ApiApp`, `WorkerApp`) and its services (`ApiServices`, `WorkerServices`), the e2e's seam. That
+  layer provides the app's services by their `layer`
   ([effect/layers.md](../.claude/rules/effect/layers.md)) and closes their leaves on the settings
   they read from `Config`, leaving its root what only the host knows: the queue's sender, the
   database's client, the platform
-  ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). What each export is:
+  ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). Two roots run it: a
+  Lambda's entry in `runtime/` over Alchemy's bindings, and `<app>.main.ts`, the process, over
+  the settings the stack writes to `.alchemy/app.env`, read through `Config` alone; it imports no
+  Alchemy, and `make app-start` (a `Command.Dev`) and `bun run dev` by hand start the same file
+  ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)). The web is Vite's,
+  served from its own folder. What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).

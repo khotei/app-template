@@ -1,4 +1,4 @@
-import { Config } from 'effect'
+import { Config, ConfigProvider } from 'effect'
 
 /**
  * The region and floci's endpoint an e2e test's clients use, and `stage`, which prefixes the names
@@ -18,8 +18,8 @@ export const awsConfig = Config.all({
 export const treeStage = Config.option(Config.String('STAGE'))
 
 /**
- * The first of the ports a tree's processes listen on under `make dev`, from the tree's `.env`:
- * `make setup` writes the main tree's, `make worktree` one no other tree holds.
+ * The first of the ports a tree's processes listen on under `make app-start`, from the tree's
+ * `.env`: `make setup` writes the main tree's, `make worktree` one no other tree holds.
  */
 export const portBase = Config.Port('PORT_BASE')
 
@@ -36,3 +36,45 @@ export const appDomain = Config.option(Config.String('DOMAIN'))
 export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info' as const))
 
 export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
+
+/**
+ * The names of the settings the stack hands the processes of a tree's stage, in `.alchemy/app.env`
+ * and in a `Command.Dev`'s environment: the stack writes each under its name here, and the apps
+ * read it by the `Config` below; the web's Vite config, which declares no kernel, reads the two of
+ * its own by these names.
+ */
+export const appEnvKey = {
+  databaseUrl: 'DATABASE_URL',
+  databaseCaPath: 'DATABASE_CA_PATH',
+  chatEventsQueueUrl: 'CHAT_EVENTS_QUEUE_URL',
+  apiPort: 'PORT',
+  apiProxyUrl: 'API_PROXY_URL',
+  webPort: 'WEB_PORT',
+} as const
+
+/**
+ * `config`, failing, when it fails, with how to get the setting: the stack writes it, and Bun
+ * passes a missing `--env-file` over without a word.
+ */
+const fromAppEnv = <A>(config: Config.Config<A>) =>
+  config.pipe(
+    Config.orElse((error) =>
+      Config.fail(
+        new ConfigProvider.SourceError({
+          message: `${error.message}: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`,
+        }),
+      ),
+    ),
+  )
+
+/** The URL of the app's database, its master user's, which a process connects with. */
+export const databaseUrl = fromAppEnv(Config.Redacted(appEnvKey.databaseUrl))
+
+/** The CA file the database's certificate chains to, which a process's pool checks it against. */
+export const databaseCaPath = fromAppEnv(Config.String(appEnvKey.databaseCaPath))
+
+/** The URL of the chat's events' queue, which the api's process sends to and the worker's polls. */
+export const chatEventsQueueUrl = fromAppEnv(Config.String(appEnvKey.chatEventsQueueUrl))
+
+/** The port the api's process listens on. */
+export const apiPort = fromAppEnv(Config.Port(appEnvKey.apiPort))
