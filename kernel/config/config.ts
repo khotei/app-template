@@ -56,7 +56,6 @@ export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
  */
 export const appEnvKey = {
   databaseUrl: 'DATABASE_URL',
-  databaseCaPath: 'DATABASE_CA_PATH',
   chatEventsQueueUrl: 'CHAT_EVENTS_QUEUE_URL',
   apiPort: 'PORT',
   apiProxyUrl: 'API_PROXY_URL',
@@ -80,9 +79,6 @@ const fromAppEnv = <A>(config: Config.Config<A>) =>
 
 /** The URL of the app's database, its master user's, which a process connects with. */
 export const databaseUrl = fromAppEnv(Config.Redacted(appEnvKey.databaseUrl))
-
-/** The CA file the database's certificate chains to, which a process's pool checks it against. */
-export const databaseCaPath = fromAppEnv(Config.String(appEnvKey.databaseCaPath))
 
 /** The URL of the chat's events' queue, which the api's process sends to and the worker's polls. */
 export const chatEventsQueueUrl = fromAppEnv(Config.String(appEnvKey.chatEventsQueueUrl))

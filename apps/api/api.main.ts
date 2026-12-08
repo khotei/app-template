@@ -1,10 +1,11 @@
-import { BunFileSystem, BunHttpServer, BunRuntime } from '@effect/platform-bun'
+import { BunHttpServer, BunRuntime } from '@effect/platform-bun'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 
 import { ChatEventQueue } from '@app-template/application/chat'
-import { apiPort, chatEventsQueueUrl, PgClientFromConfig } from '@app-template/kernel/config'
+import { apiPort, chatEventsQueueUrl, databaseUrl } from '@app-template/kernel/config'
+import { Db } from '@app-template/kernel/data'
 import { QueueSender } from '@app-template/packages/aws/queue'
 
 import { ApiApp, SecureCookie } from '#api/api.layer'
@@ -25,8 +26,12 @@ const ChatQueueSender = Layer.unwrap(
  * `make app-start` runs it as a `Command.Dev`, `bun run dev` by hand: one file, no branch.
  */
 const ApiProcess = ApiApp.pipe(
-  Layer.provide([ChatQueueSender, PgClientFromConfig, Layer.succeed(SecureCookie, false)]),
-  Layer.provide([SQSService.layer({ useQueueUrlAsEndpoint: false }), BunFileSystem.layer]),
+  Layer.provide([
+    ChatQueueSender,
+    Db.layerPgClient(databaseUrl),
+    Layer.succeed(SecureCookie, false),
+  ]),
+  Layer.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
   HttpRouter.serve,
   Layer.provide(BunHttpServer.layerConfig({ port: apiPort })),
 )

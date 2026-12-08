@@ -1,5 +1,4 @@
 import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
-import { FLOCI_CA_PATH } from '@alchemy.run/aws/Local/Floci'
 import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import type { Output } from 'alchemy/Output'
 import type { Redacted } from 'effect'
@@ -19,7 +18,7 @@ interface AppEnvSources {
 /**
  * The one record of settings the stack hands the processes of a tree's stage, in a `Command.Dev`'s
  * environment and in `.alchemy/app.env`: floci's address and region for the AWS SDK, credentials
- * floci takes whatever they are, the database's URL and floci's CA its certificate chains to, the
+ * floci takes whatever they are, the database's URL, the
  * chat's queue, and the ports and the address the web's Vite proxies `/api` to.
  */
 export const buildAppEnv = ({ databaseUrl, queueUrl, base }: AppEnvSources) => {
@@ -30,7 +29,6 @@ export const buildAppEnv = ({ databaseUrl, queueUrl, base }: AppEnvSources) => {
     AWS_ACCESS_KEY_ID: 'test',
     AWS_SECRET_ACCESS_KEY: 'test',
     [appEnvKey.databaseUrl]: databaseUrl,
-    [appEnvKey.databaseCaPath]: FLOCI_CA_PATH,
     [appEnvKey.chatEventsQueueUrl]: queueUrl,
     [appEnvKey.apiPort]: `${ports.api}`,
     [appEnvKey.apiProxyUrl]: `http://localhost:${ports.api}`,

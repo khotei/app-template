@@ -1376,7 +1376,7 @@ the HTTP platform, the assistant's `HttpClient` (undici on Lambda's Node runtime
 a process, where Bun's global dispatcher has no `request`), and `SecureCookie`, a
 `Context.Reference` whose default is `true`. A process's entry (`apps/<app>/<app>.main.ts`)
 provides them over the settings the stack writes, read through `Config` (`QueueSender.layerSqs`,
-`PgClientFromConfig`). Alchemy is imported in `runtime/` alone: each Lambda's entry
+`Db.layerPgClient`). Alchemy is imported in `runtime/` alone: each Lambda's entry
 (`runtime/stack/<app>.ts`) provides those leaves over Alchemy's bindings (`<App>Bound`), the
 sender over `SQS.SendMessage` (`layerQueueSender`), the client over `RDS.Connect`
 (`Database.layerDatabaseClient`), which open a pool per invocation; the stage's kind sets the

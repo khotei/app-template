@@ -1,9 +1,10 @@
-import { BunFileSystem, BunRuntime } from '@effect/platform-bun'
+import { BunRuntime } from '@effect/platform-bun'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { chatEventsQueueUrl, PgClientFromConfig } from '@app-template/kernel/config'
+import { chatEventsQueueUrl, databaseUrl } from '@app-template/kernel/config'
+import { Db } from '@app-template/kernel/data'
 import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 
 import { chatEventConsumer, WorkerApp } from '#worker/worker.layer'
@@ -13,8 +14,7 @@ import { chatEventConsumer, WorkerApp } from '#worker/worker.layer'
  * assistant over Bun's `fetch`.
  */
 const WorkerProcess = WorkerApp.pipe(
-  Layer.provide([PgClientFromConfig, FetchHttpClient.layer]),
-  Layer.provide(BunFileSystem.layer),
+  Layer.provide([Db.layerPgClient(databaseUrl), FetchHttpClient.layer]),
 )
 
 /**

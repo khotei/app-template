@@ -89,11 +89,12 @@ to floci's CloudWatch Logs: `/aws/lambda/<function name>`, the name the stack's 
 gives for the worker.
 
 In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
-(`runtime/stack/app-env.ts`): floci's address and region, the database's URL and floci's CA
-(`DATABASE_CA_PATH`, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file and
-`@effect/sql-pg` refuses `sslmode=no-verify`), the chat's queue's URL, the api's and the web's
-ports. It holds the database's password in clear, mode 0600, as the stage's state beside it does;
-`make app-start` removes it before each run and `make reset` after the destroy. A switch of mode
+(`runtime/stack/app-env.ts`): floci's address and region, the database's URL, the chat's queue's
+URL, the api's and the web's ports. A process's pool leaves the database's certificate unchecked
+(`Db.layerPgClient`), as a Lambda on floci does: Bun takes no `NODE_EXTRA_CA_CERTS` from an env
+file, and `@effect/sql-pg` refuses `sslmode=no-verify`. The file holds the database's password in
+clear, mode 0600, as the stage's state beside it does; `make app-start` removes it before each run
+and `make reset` after the destroy. A switch of mode
 deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or the Lambdas) and leaves
 the resources as they are, with their data.
 

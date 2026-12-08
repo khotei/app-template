@@ -381,9 +381,9 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 `make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
 master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which the
-stack hands the processes as `DATABASE_URL`, with floci's CA as `DATABASE_CA_PATH`
-(`PgClientFromConfig`, one pool for the process's life); a Lambda reads the address and the user
-through `RDS.Connect`, its pool opened per invocation:
+stack hands the processes as `DATABASE_URL` (`Db.layerPgClient`, one pool for the process's life,
+the certificate unchecked); a Lambda reads the address and the user through `RDS.Connect`, its
+pool opened per invocation:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests
