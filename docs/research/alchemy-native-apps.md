@@ -14,105 +14,280 @@ This log compares what Alchemy's docs promise with what happened here. Each entr
 - **Workaround:** what the code does about it.
 - **Cost:** the lines and concepts the workaround adds.
 
-An entry marked **not run** is a claim from the design plan that no run on this branch has shown
-yet.
+An entry marked **not run** is a claim from the design plan that no run on this branch has shown.
+Every run was on floci (`ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`) on this tree's stage
+`app-template_alchemy-native-apps`, on 2026-12-08; nothing was deployed to AWS.
+
+## What works end to end
+
+`make dev` on a fresh stage planned 27 resources and 4 bindings and finished in 21.3 s
+(`Dev · …` 12:34:03.485 to `Done: 27 succeeded` 12:34:24.831). Then, through Vite on
+`localhost:3031` and on the api's Function URL alike:
+
+```sh
+curl -i <apiUrl>/health                  # 200 {"status":"ok"}
+curl -i localhost:3031/api/health        # 200 {"status":"ok"}
+curl -c jar -X POST localhost:3031/api/identity   # 201, set-cookie: user_secret=…; HttpOnly; SameSite=Lax
+curl -b jar localhost:3031/api/chats     # 200 []   (RDS.Connect, Secrets Manager, the pool)
+# POST /api/chats, POST /api/chats/<id>/messages {"text":"Say hello in three words."}
+# 3 s later the messages list the assistant's "Hello, my friend!", the Run done;
+# 5 s later the chat's title is "Greeting in Three Words"
+```
+
+The stage's state (`.alchemy/state/app-template/<stage>/{api,worker}.json`) holds, per Lambda,
+one IAM statement per binding and the binding's environment keys: the api
+`secretsmanager:GetSecretValue`/`DescribeSecret` on the database's secret and `sqs:SendMessage` on
+the chat's queue; the worker the secret's two actions and `sqs:ReceiveMessage`, `DeleteMessage`,
+`GetQueueAttributes`. Env keys: `Cluster_endpoint`, `Cluster_port`, `Cluster_engine`,
+`database_secret_secretArn`, `NODE_EXTRA_CA_CERTS`, `SCHEMA_VERSION`, the api
+`chat_events_queueUrl`, the worker alone `ANTHROPIC_API_KEY`. `make test-e2e` and `make check`
+passed with `make dev` up.
 
 ## Entries
 
 ### Reload time
 
 - **Docs say:** "Code changes hot reload in ~100–500ms"
-  (`repos/alchemy/website/src/content/docs/aws/local-development.mdx:15`, again at `:84`).
-- **Here:** not run. An earlier trial of Lambdas under `alchemy dev` measured 3.2–3.4 s.
-- **Workaround:** none yet.
-- **Cost:** none yet.
+  (`repos/alchemy/website/src/content/docs/aws/local-development.mdx:15`); "Save the file and the
+  running function serves the new code in **~100–500ms** — no redeploy, no restart" (`:83-84`).
+- **Here:** five saves each, medians. The api, a string in its health handler, `curl` every 50 ms
+  through Vite until it changed: 1.90 s (runs 4.10, 4.34, 1.90, 1.83, 1.83 s); Alchemy logged
+  `[api] code swapped in` 1169 to 3317 ms. The worker, a `logWarning('probe-<n>')` in a handler:
+  3.52 s from the save to `[worker] code swapped in …ms` (1.41 to 3.58 s), then 3.13 s from the
+  ask to the probe in its logs, 7.0 s from the save in all. Each save of an app's file also plans
+  the whole stack again, as the stack now imports the apps: `Plan ready` 2.0 to 4.5 s over 13
+  saves. One worker save logged two swaps, 3595 ms and 553 ms apart. The web, a string of its
+  health panel, `curl` of `/` until it changed: 121 ms (49 to 243 ms).
+- **Workaround:** none.
+- **Cost:** against the processes of `refactor/app-config-env` (a reload of about 0.35 s), the api
+  is 5 to 12 times slower and the worker 20 times; the web is as fast.
+
+### The first request after a swap
+
+- **Docs say:** the swap is "no redeploy, no restart"
+  (`repos/alchemy/website/src/content/docs/aws/local-development.mdx:83-84`).
+- **Here:** the request that first showed the new api code took 598 ms at the median (568 to
+  716 ms): the swap drains the warm containers (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts:13-17`),
+  so it is a cold start.
+- **Workaround:** none.
+- **Cost:** a cold start per save.
+
+### A warm request
+
+- **Docs say:** nothing on latency.
+- **Here:** `curl -w '%{time_total}'` of `GET /chats`, 20 warm runs: 110 ms at the median on the
+  Function URL (p95 176 ms), 117 ms through Vite (p95 183 ms), against 3.2 ms as a process.
+- **Workaround:** none: each invocation reads the master user's secret through `RDS.Connect`
+  (`repos/alchemy/packages/aws/src/RDS/ConnectHttp.ts:216`) and opens its pool and TLS, then
+  closes them (`repos/alchemy/packages/sql/src/Postgres.ts:46-50`).
+- **Cost:** a Secrets Manager read and a connection per request; on AWS the read is a billed call.
 
 ### The identity's cookie
 
 - **Docs say:** the example serves the bare `HttpRouter.toHttpEffect`
   (`repos/alchemy/examples/aws-lambda-httpapi/src/JobFunction.ts:17`).
-- **Here:** not run. Alchemy beta.88 serves a Function URL on the bare effect, so the handlers
-  appended to a response (the cookie) never run (alchemy-run/alchemy#4079).
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Here:** with the routes run as a request root, `POST /api/identity` set `user_secret`. Without
+  it: not run on this branch; commit 5028c1d625 recorded that the bare effect drops the cookie
+  (alchemy-run/alchemy#4079).
+- **Workaround:** `runAsRequestRoot` in `runtime/stack/api.ts`, `HttpEffect.toHandled` around the
+  routes; delete at the release that carries alchemy-run/alchemy#4092.
+- **Cost:** 15 lines, one concept.
 
 ### TLS of `RDS.Connect`
 
 - **Docs say:** "The RDS binding currently emits `sslmode=no-verify`"
   (`repos/alchemy/website/src/content/docs/aws/data/drizzle-aurora.mdx:76`;
   `repos/alchemy/packages/aws/src/RDS/ConnectHttp.ts:202`, `:246`).
-- **Here:** not run.
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Here:** with `ssl: { rejectUnauthorized: false }` on a tree's stage the first statement
+  passed (`GET /api/chats` 200). A verified connection on floci: not run here; the earlier run
+  failed with `self-signed certificate in certificate chain` (`refactor/app-config-env`).
+- **Workaround:** `sslByKind` in `runtime/resources/postgres-database.ts`: `true` on a deploy,
+  which wins over the URL's `no-verify` (`repos/alchemy/packages/sql/src/PostgresTls.ts:29`), and
+  no check on a tree's stage.
+- **Cost:** 8 lines; a dev run proves no TLS. The deploy's check is not run.
 
 ### Order after the migrations
 
-- **Docs say:** the example orders its Lambda after the migrations through a `SCHEMA_VERSION`
-  variable in props given as an Effect (`repos/alchemy/examples/aws-aurora-drizzle/src/Api.ts:16-26`).
-- **Here:** not run.
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Docs say:** the example orders its Lambda after the migrations through `SCHEMA_VERSION` in
+  props given as an Effect (`repos/alchemy/examples/aws-aurora-drizzle/src/Api.ts:16-26`).
+- **Here:** on a fresh stage the log shows `[database/Writer] created` at 12:34:19.931 and
+  `[api] creating`, `[worker] creating` in the same millisecond; the first `GET /api/chats` found
+  its tables.
+- **Workaround:** `lambdaEnv.SCHEMA_VERSION`, the count of the writer's `migrationsHashes`, in
+  each Lambda's props, which are an Effect for it.
+- **Cost:** 10 lines; props as an Effect.
 
 ### The types and the binding
 
-- **Docs say:** "The types hold the boundary"
-  (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/layers.mdx:188`).
-- **Here:** not run.
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Docs say:** "A Layer that needs an environment the host can't supply is a compile error"
+  (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/layers.mdx:188-200`); a
+  contract and a Layer, the tag/Layer split (`:184-185`).
+- **Here:** the split holds for this branch's decision: `QueueSender` is a plain tag in
+  `packages/aws`, provided in `runtime/` over `SQS.SendMessage`, and `make typecheck` refuses an
+  entry that leaves it open. The emitted class of each entry requires `Providers` alone
+  (`node_modules/.cache/tsc/runtime/stack/api.d.ts`), and `grep -c 'never, any>'` over
+  `runtime/stack/*.d.ts` gave 0. What the types do not hold: the queue's name. `QueueSender`
+  takes any string, and nothing ties the queues an app sends to to the record
+  `layerQueueSender` binds.
+- **Workaround:** a send to a name the record lacks fails with a `QueueError` naming it.
+- **Cost:** a missing queue shows at run time, on the first send.
+
+### Declaration emit
+
+- **Docs say:** nothing.
+- **Here:** the plan expected TS4023 on a factory and `any` without `@distilled.cloud/s3` in an
+  app's manifest. With Alchemy in `runtime/` alone, neither showed: `make typecheck` after
+  `rm -rf node_modules/.cache/tsc` printed no error.
+- **Workaround:** none needed.
+- **Cost:** none.
 
 ### An init runs at the plan on Bun
 
-- **Docs say:** the Construction phase runs at the plan and in the Lambda
-  (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/phases.mdx`).
-- **Here:** not run. The plan expects `NodeHttpClient.layerUndici` to fail to close on Bun.
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Docs say:** "Construction … At plantime **and** at cold start"
+  (`repos/alchemy/website/src/content/docs/infrastructure-as-effects/phases.mdx:36-38`), and
+  `alchemy dev` is a plantime phase (`:102`).
+- **Here:** both inits built their app layer at the plan (the plan listed both Lambdas'
+  bindings) under `bun --bun runtime/node_modules/.bin/alchemy dev`. `NodeHttpClient.layerUndici`
+  closing on Bun: not run; the assistant takes `layerUndiciNoDispatcher` over
+  `dispatcherLayerGlobal` from the start, which owns nothing to close.
+- **Workaround:** that pair in `apps/worker/layer.ts`; an app's layer must be safe to build at a
+  plan (a lazy pool, no `Config` of a stack-owned value), a rule in `runtime/CLAUDE.md`.
+- **Cost:** 4 lines; one rule every app's layer must keep.
 
 ### The config hook
 
 - **Docs say:** "Any `Config` value that is evaluated with `yield*` in the Construction phase … is
   automatically bound to its environment at deploy time. It is always bound as a secret"
   (`repos/alchemy/website/src/content/docs/environments/secrets.mdx:18-24`).
-- **Here:** not run (alchemy-run/alchemy#3944: it binds any name the shell holds).
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Here:** the worker's env held `ANTHROPIC_API_KEY`, the api's did not; `LOG_LEVEL`, unset in
+  `.env`, reached neither. Binding any name the shell holds (alchemy-run/alchemy#3944): not run.
+- **Workaround:** none.
+- **Cost:** the key lives in the stage's state as plain text.
 
 ### The Router on floci
 
 - **Docs say:** not documented.
-- **Here:** not run (alchemy-run/alchemy#4082, #2197: the edge answers 502 for an origin floci
-  runs).
-- **Workaround:** none yet.
-- **Cost:** none yet.
+- **Here:** not run; a tree's stage serves the web as Vite's dev server, no Router
+  (alchemy-run/alchemy#4082, #2197).
+- **Workaround:** `webByKind` in `runtime/stack/web-site.ts`; Vite's proxy sends `/api` to the
+  Function URL with `changeOrigin: true`, as floci routes a Function URL by its host.
+- **Cost:** 25 lines; the deploy's Router never runs locally.
+
+### A debugger
+
+- **Docs say:** "Because your code runs locally, you can attach a debugger: Set breakpoints in
+  your IDE" (`repos/alchemy/website/src/content/docs/environments/local-development.mdx:94-100`).
+- **Here:** the Lambda runs in a container floci starts on Docker's bridge, `Ports {}`; its
+  `NODE_OPTIONS` is `--enable-source-maps`, which Alchemy appends
+  (`repos/alchemy/packages/aws/src/Lambda/Function.ts:2172-2180`), and the floci provider opens no
+  inspector (`repos/alchemy/packages/aws/src/Lambda/FlociFunctionProvider.ts`). With
+  `env: { NODE_OPTIONS: '--inspect=0.0.0.0:9229' }` on the api, the container ran
+  `--inspect=0.0.0.0:9229 --enable-source-maps`; `curl --max-time 3 http://172.17.0.12:9229/json/list`
+  from the host timed out (exit 28); a throwaway container on the bridge read
+  `"title": "/var/runtime/index.mjs"`. A relay container (`-p 127.0.0.1:9239:9229`, forwarding to
+  the Lambda's address) let the host attach over CDP: `Runtime.evaluate` returned the function's
+  name, and `Debugger.scriptParsed` listed `file:///var/task/index.mjs` with `index.js.map`, whose
+  sources are the repository's files (`../../../apps/api/health/health.handler.ts`). A breakpoint
+  set in an IDE: not run. The container is replaced on each update (its name changed), so its
+  address changes and the relay must follow.
+- **Workaround:** none kept; the probe was reverted. What stays debuggable as a process: the unit
+  tests and the e2e's in-process stand (`StandTest`) under `bun --inspect`.
+- **Cost:** a relay container and an env flag per debug session, by hand.
+
+### Where a Lambda's logs are
+
+- **Docs say:** not stated for floci.
+- **Here:** the terminal of `make dev` shows none; `docker logs` of the Lambda's container is
+  empty. floci keeps them in CloudWatch Logs under `/aws/lambda/<function name>`, read with a raw
+  `Logs_20140328.FilterLogEvents` call to `localhost:4566` (no AWS CLI on this machine).
+- **Workaround:** none in the repository.
+- **Cost:** a log line of the app costs a query to floci, where it was the terminal's.
 
 ### Plan cost
 
-- **Here:** not run. The plan expects the database to be declared once per binding per plan.
+- **Docs say:** nothing.
+- **Here:** `Plan ready` took 2.0 to 4.5 s per save (13 saves), where the dev stack loaded no app
+  and planned on its own files alone.
+- **Workaround:** none.
+- **Cost:** part of every reload above.
+
+### Bundles
+
+- **Docs say:** nothing on size.
+- **Here:** `.alchemy/bundles/<stack>-<stage>-api/index.js` 1,251,271 bytes (364,605 gzip), the
+  worker's 2,167,522 (605,898 gzip), each with a 10 to 12 MB source map. Each bundle warned
+  `UNRESOLVED_IMPORT` for `mysql2/promise` (`@alchemy.run/sql`'s MySQL driver) and
+  `react-devtools-core` (`@alchemy.run/sigil`), treated as external.
+- **Workaround:** none; the warnings are noise in `make dev`'s output on each save.
+- **Cost:** none measured.
 
 ### Tests of the bound leaves
 
-- **Here:** not run. No unit or e2e test builds the layers over the bindings; `make dev` alone
-  runs them.
+- **Here:** no unit or e2e test builds `ApiBound` or `WorkerBound`, nor `layerQueueSender` and
+  `Database.layerDatabaseClient`; `make dev` alone runs them.
 
 ### `QueueReceiver`
 
-- **Here:** with the worker a Lambda, `QueueReceiver` has no production caller; the e2e stand alone
-  polls with it.
+- **Here:** with the worker a Lambda, `QueueReceiver` has no production caller:
+  `git grep QueueReceiver -- '*.ts'` finds the e2e's `layerWorkerTest` and its own tests alone.
+  Kept, as the plan advised.
 
 ## Size before and after
 
 `git ls-files <workspace>`, `.ts` files, split on `__tests__` and `__e2e__`, then `wc -l`.
 
-| Workspace | Source before (files / lines) | Tests before (files / lines) |
-|---|---|---|
-| runtime | 16 / 759 | 3 / 159 |
-| apps/api | 7 / 309 | 6 / 658 |
-| apps/worker | 5 / 165 | 5 / 445 |
-| application | 54 / 1783 | 28 / 3658 |
-| kernel | 35 / 1057 | 15 / 1568 |
-| packages | 31 / 1073 | 20 / 1223 |
-| scripts | 20 / 1041 | 14 / 1158 |
+| Workspace | Source before | Source after | Tests before | Tests after |
+|---|---|---|---|---|
+| runtime | 16 / 759 | 12 / 646 | 3 / 159 | 2 / 120 |
+| apps/api | 7 / 309 | 7 / 313 | 6 / 658 | 6 / 652 |
+| apps/worker | 5 / 165 | 5 / 175 | 5 / 445 | 5 / 445 |
+| application | 54 / 1783 | 54 / 1783 | 28 / 3658 | 28 / 3658 |
+| kernel | 35 / 1057 | 35 / 1039 | 15 / 1568 | 15 / 1549 |
+| packages | 31 / 1073 | 32 / 1095 | 20 / 1223 | 21 / 1237 |
+| scripts | 20 / 1041 | 20 / 1035 | 14 / 1158 | 14 / 1148 |
 
-The earlier measurements, with the apps as processes under `make dev`: a reload about 0.35 s; the
-first e2e run 25.3 s, later ones 9.8–10.3 s.
+Files / lines. In all, source 168 / 6187 before and 165 / 6086 after (101 lines fewer), tests
+91 / 8869 before and 91 / 8809 after.
+
+- **Concepts removed:** `Command.Dev` and the dev stack, the `.dev`/`.prod` pair per app,
+  `runtimeOnly`, ``bind`AppEnv` ``, the hand-written `sqs:SendMessage` statement, `AppOutputs`,
+  the preview stage (`buildPreview`, `isPreview`), `EventQueue.layer(url)` and `layerConfig`,
+  three settings (`DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL`, `SECURE_COOKIE`) and `namedLogLevel`,
+  `lambdaCaEnv`.
+- **Concepts added:** `QueueSender` (a tag) and `layerQueueSender` over `SQS.SendMessage`,
+  `layerQueueSenderTest`; `QueueConsumer.toHandler`; `Database.layerDatabaseClient` over
+  `RDS.Connect` and `lambdaEnv` with `SCHEMA_VERSION`; props as an Effect; `<App>Bound`;
+  `SecureCookie`, a `Context.Reference`; three lookups by the stage's kind (`sslByKind`,
+  `secureCookieByKind`, `webByKind`) beside the state store's; `runAsRequestRoot` again; the rule
+  "an app's layer is safe to build at a plan".
+
+## Measurements
+
+Five runs each, medians, on floci, against the earlier ones with the apps as processes
+(`refactor/app-config-env`, 2026-12-06).
+
+| What | Processes (before) | Lambdas (this branch) |
+|---|---|---|
+| first deploy, `make dev` to `Done` on a reset stage | not measured | 22.5 s (22.4 to 23.0); its `Dev` phase 20.4 s |
+| `make reset` of the stage | not measured | 34.6 s (34.4 to 34.8; the first, with the e2e stack, 65.6 s) |
+| save to visible, api | about 0.35 s | 1.90 s (1.83 to 4.34) |
+| save to visible, worker | about 0.35 s (a restart) | 3.52 s to the swap; 7.0 s to a handled message |
+| save to visible, web (server render, `curl`) | 0.15 to 0.16 s (in a browser) | 0.12 s (0.05 to 0.24) |
+| `Plan ready` per save | none for an app's file | 2.0 to 4.5 s (13 saves) |
+| warm `GET /chats`, 20 runs | 3.2 ms | 110 ms on the Function URL, 117 ms through Vite |
+| first request after a swap | 0.6 to 0.7 s (a Lambda, on the preview stage) | 0.60 s (0.57 to 0.72) |
+| `make test-e2e`, first run on a fresh e2e stack | 25.3 s | 23.6 s wall, 21.9 s in vitest |
+| `make test-e2e`, later runs | 9.8 to 10.3 s | 9.5 and 8.0 s wall, 7.1 and 5.9 s in vitest (two runs) |
+| bundles | not measured | api 1.25 MB (365 KB gzip), worker 2.17 MB (606 KB gzip) |
+
+The e2e runs the apps as layers in the test's own process, as before, so its times are not the
+Lambdas'.
+
+## Not run
+
+- A deploy to AWS (`make deploy`): the Router, the verified TLS, the `Secure` cookie and the
+  deploy's state store.
+- The chat in a browser on `webUrl`: `curl` through Vite's proxy only.
+- The api without `runAsRequestRoot`; `NodeHttpClient.layerUndici` at a plan on Bun; the config
+  hook on a name the shell holds (alchemy-run/alchemy#3944); a verified TLS connection on floci; a
+  breakpoint set in an IDE.
