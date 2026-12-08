@@ -113,7 +113,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same class, so
 the two hosts read as mirrors: the api's sender `QueueSender.layerSqsConfig` (`ApiApp.layerProcess`,
 `apps/api/api.layer.ts`) or `QueueSender.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
-receive `QueueReceiver.poll` (`apps/worker/worker.main.ts`) or `QueueReceiver.subscribe`
+receive `QueueReceiver.poll` (`WorkerApp.runProcess`, `apps/worker/worker.layer.ts`) or `QueueReceiver.subscribe`
 (`runtime/apps/worker.app.ts`); the database's client `Database.layerClientFromUrl` or
 `Database.layerClientFromAurora` ([architecture.md › Where things
 live](architecture.md#where-things-live)). What differs in behaviour:
@@ -277,8 +277,8 @@ static `queue` is the definition `QueueConsumer.make` decodes the queue's record
   batch but those `consume` reports failed, which it hands back for the queue's visibility. It
   hides a batch for 30 s at a time while it runs, so a process stopped mid-batch (a save under
   `bun --watch`, which waits for no finalizer) gives it back within 30 s, and retries a failed
-  receive with a backoff of at most 5 s: the worker's process (`apps/worker/worker.main.ts`,
-  over `QueueConsumer.toHandler`) and the e2e's `layerWorkerTest` on the test's own queue.
+  receive with a backoff of at most 5 s: the worker's process (`WorkerApp.runProcess`, over
+  `QueueConsumer.toHandler`) and the e2e's `layerWorkerTest` on the test's own queue.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its

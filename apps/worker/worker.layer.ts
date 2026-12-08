@@ -1,4 +1,5 @@
-import { Layer, References } from 'effect'
+import { SQSService } from '@effect-aws/client-sqs'
+import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import {
@@ -13,7 +14,7 @@ import {
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import { Database } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import { QueueConsumer } from '@app-template/packages/aws/queue'
+import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 
 import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
 import { MessageRetriedHandler } from '#worker/chat/handlers/message-retried.handler'
@@ -53,7 +54,10 @@ const WorkerAssistant = ChatAssistant.layer({
   titleModel: 'claude-haiku-5-5',
 }).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
 
-/** The worker's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
+/**
+ * The worker's layers, the one every host builds on and the process's, and the process's run. A
+ * Lambda's layer and receive are its entry's.
+ */
 export class WorkerApp {
   /**
    * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
@@ -69,5 +73,22 @@ export class WorkerApp {
   /** `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`). */
   static readonly layerProcess = WorkerApp.layer.pipe(
     Layer.provide(Database.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
+  )
+
+  /**
+   * The worker as a process: its handlers over `layerProcess` on each batch of the chat's events'
+   * queue at `CHAT_EVENTS_QUEUE_URL`, received by long polls, as an event source hands a Lambda its
+   * batch. The SQS client reads floci's address, region and credentials from the environment
+   * itself. A program, not a layer: run in the main fiber, a failed poll ends the process, where a
+   * layer's forked fiber would fail unseen.
+   */
+  static readonly runProcess = Effect.gen(function* () {
+    const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL.config
+    const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerApp.layerProcess)
+    return yield* QueueReceiver.poll(queueUrl, handler)
+  }).pipe(
+    // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
+    // to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
+    Effect.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
   )
 }

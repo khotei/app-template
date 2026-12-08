@@ -1377,8 +1377,9 @@ queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY` over the 
 the log level on `LOG_LEVEL`. It leaves open what only the host knows: the queue's sender, the
 database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose default is
 `true`. The class's `layerProcess` provides them over the settings the stack writes, read through
-`Config` (`QueueSender.layerSqsConfig`, `Database.layerClientFromUrl`), and the process's entry
-(`apps/<app>/<app>.main.ts`) feeds it: Bun's server, the queue's polls. Each Lambda's entry
+`Config` (`QueueSender.layerSqsConfig`, `Database.layerClientFromUrl`); the api's process entry
+(`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.runProcess` polls the queue
+over it, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each Lambda's entry
 (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings, `<App>AppLambda` over
 `<App>App.layer`, the sender over `SQS.SendMessage` (`QueueSender.layerSqsBinding`), the client over
 `RDS.Connect` (`Database.layerClientFromAurora`), which open a pool per invocation, each a static of
@@ -1411,10 +1412,12 @@ test `Layer.succeed(QueueSender, …)` and `Layer.succeed(SecureCookie, false)`,
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the
   queues an app sends to to the names `QueueSender.layerSqsBinding` binds, so a missing one fails
   the send at run time; no test builds `<App>AppLambda`, which `make app-start MODE=stack` alone
-  runs; `layerProcess` sits on the class every Lambda imports, so a Lambda's init can name it.
+  runs; `layerProcess` and `WorkerApp.runProcess` sit on the class every Lambda imports, so a
+  Lambda's init can name them.
 - **Guarded by:** the layers' requirements in `tsc -b`, which today also refuse a Lambda's init over
   `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError`
-  where an init admits `ConfigError` alone), a refusal that lasts only while that error does;
+  where an init admits `ConfigError` alone) or one that yields `WorkerApp.runProcess` (TS2379, a
+  probe: its error is `unknown`), refusals that last only while those errors do;
   `runtime/CLAUDE.md` and review, naming `.layer`; `QueueConsumer.toHandler`'s and
   `EventQueue`'s unit tests; the e2e over `QueueSender.layerSqs`; `make app-start`'s chat flow
   in each mode, by hand.
@@ -1432,9 +1435,11 @@ source's implementation left to the host (`Lambda.QueueEventSource`). The resour
 in `runtime/` (`DatabaseAurora`, `ChatQueue`) and reach the class as arguments, so a process's
 entry and a Lambda's read as mirrors over the same classes. An app's class holds its own layers
 the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp` (`apps/worker/worker.layer.ts`)
-each a `layer`, the same on every host, and a `layerProcess` over the settings the stack writes;
-the process's entry (`<app>.main.ts`) feeds `layerProcess`, the api's with Bun's server, the
-worker's with the poll, the queue's URL and the SQS client. A Lambda's layer is no static of
+each a `layer`, the same on every host, and a `layerProcess` over the settings the stack writes,
+and `WorkerApp` its process's run, `runProcess`: the queue's URL, the SQS client and the poll
+over `layerProcess`, a program in the main fiber, not a layer, so a failed poll ends the process.
+The process's entry (`<app>.main.ts`) adds only what a process's root owns: the api's Bun's server
+and the launch, the worker's the scope and the runtime. A Lambda's layer is no static of
 the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
 `runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/worker.app.ts`: the workspaces
 emit declarations that `runtime/` reads, a static over the binding layers would have its type
@@ -1482,12 +1487,14 @@ entry imports an app's
   and the queue's), and so do both processes; the web's bundle is byte-identical. Through the
   services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
   The apps' classes add one file to each Lambda's graph, `kernel/config/app-env.ts`, which
-  `layerProcess` reads (a `Bun.build` census of each app's entry), and `layerProcess` sits where a
-  Lambda's init can name it ([Clients from the context](#clients-from-the-context)); measured
+  `layerProcess` reads (a `Bun.build` census of each app's entry), and `layerProcess` and
+  `WorkerApp.runProcess` sit where a Lambda's init can name them
+  ([Clients from the context](#clients-from-the-context)); measured
   ([research › The apps' classes](../research/alchemy-native-apps.md#the-apps-classes)): the
   bundles api 1,397,419 to 1,398,954 bytes, worker 1,549,173 to 1,550,534; a save of an api file
   to the new answer 367 ms before, 353 to 360 ms after; `make check` from an empty tsc cache
-  28.6 to 30.9 s.
+  28.6 to 30.9 s. `WorkerApp.runProcess` on the class grew the worker's bundle from 1,550,534 to
+  1,550,761 bytes, the api's unchanged at 1,398,954.
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
   `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import); the check
   `git grep -n "from '@alchemy.run\|from 'alchemy" -- '*.ts' ':!repos' ':!runtime'`, whose lines

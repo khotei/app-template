@@ -53,7 +53,8 @@ static readonly layer = this.layerNoDeps.pipe(
   implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
 - **Applicability:** a client's class holds each host's layer of the client it is built over
   (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included), as a static; an app's
-  class `<App>App` its `layer`, the same on every host, and `layerProcess`; a Lambda's layer is
+  class `<App>App` its `layer`, the same on every host, `layerProcess`, and `runProcess` where a
+  process's run is a program (the worker's poll), not a layer; a Lambda's layer is
   the constant `<App>AppLambda` beside its function in `runtime/apps/`, as its type names
   Alchemy's tags, which an app cannot resolve
   ([decision](../../../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
