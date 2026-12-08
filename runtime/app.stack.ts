@@ -62,9 +62,10 @@ type Resources = Effect.Success<typeof Resources>
 
 /**
  * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
- * `bun --watch` with Bun's inspector on its own port of the tree's, over the root's `.env` (the worker's Anthropic key), which Bun reads only when
- * named (`bunfig.toml`'s `env = false`), and the record of settings `.alchemy/app.env` holds
- * too; the web's Vite proxies `/api` to the api's process. The entries are named, never
+ * `bun --watch` with Bun's inspector on its own port of the tree's and a fixed path, so its address
+ * holds across the restart a save makes, over the root's `.env` (the worker's Anthropic key),
+ * which Bun reads only when named (`bunfig.toml`'s `env = false`), and the record of settings
+ * `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the api's process. The entries are named, never
  * imported: `alchemy dev` plans again on a save of a file the stack loaded, and in this shape it
  * loads no app.
  *
@@ -78,13 +79,13 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   const bun = 'bun --env-file=../../.env --watch'
 
   yield* Command.Dev('api-dev', {
-    command: `${bun} --inspect=localhost:${ports.apiInspector} api.main.ts`,
+    command: `${bun} --inspect=localhost:${ports.apiInspector}/api api.main.ts`,
     cwd: resolve(import.meta.dir, '../apps/api'),
     port: ports.api,
     env,
   })
   yield* Command.Dev('worker-dev', {
-    command: `${bun} --inspect=localhost:${ports.workerInspector} worker.main.ts`,
+    command: `${bun} --inspect=localhost:${ports.workerInspector}/worker worker.main.ts`,
     cwd: resolve(import.meta.dir, '../apps/worker'),
     env,
   })

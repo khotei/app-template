@@ -525,3 +525,21 @@ A later round on this branch, 2026-12-08:
   output for a URL: with the inspector its `url` is the banner's
   `https://debug.bun.sh/#localhost:3033/…` (`ready at` that link) instead of none, still after the
   5 s it waits for a local one. No output of the stack reads it.
+
+## The inspector at a fixed address
+
+A review round on the same day: under `--watch` Bun's inspector took a new path on each restart,
+so a debugger attached to the printed address dropped at the first save and the worker's
+`Command.Dev` kept a dead link; two `bun run dev` started by hand met on Bun's default port, the
+second unreachable. Each inspector now has a fixed path, `/api` or `/worker`; `make app-start`,
+`make api-dev` and `make worker-dev` keep the tree's ports, and a `dev` script without
+`INSPECT_PORT` takes a free port Bun picks (`localhost:0`), a new one on each restart.
+
+| Run | Output |
+|---|---|
+| `bun --inspect=localhost:0/api --watch app.ts` (a scratch file), one save | `ws://localhost:59514/api`, then `ws://localhost:59515/api` |
+| `bun --inspect=localhost:6795/api --watch app.ts`, one save, then a `WebSocket` to the first address | `ws://localhost:6795/api` printed both times; `open` |
+| `make app-start` | `[api-dev]   ws://localhost:3032/api`, `[worker-dev]   ws://localhost:3033/worker`; `webUrl: 'http://localhost:3031/'`, `apiUrl: 'http://localhost:3030'`; `Done: 4 succeeded (5.1s)` |
+| readiness, `updating` to `ready at` | api-dev 547 ms; worker-dev 5.0 s, `ready at https://debug.bun.sh/#localhost:3033/worker` |
+| save of `apps/api/health/health.handler.ts` (`Effect.die` and back) to the 500 through Vite, a `fetch` every 50 ms, five saves | 382, 383, 384, 386, 440 ms; median 384 |
+| after those ten saves, a `WebSocket` sending `Runtime.evaluate` to each first-printed address | `…/apps/api/api.main.ts pid 29920`, `…/apps/worker/worker.main.ts pid 29919` |

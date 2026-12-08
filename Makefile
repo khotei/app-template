@@ -105,9 +105,8 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
 # own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. The api's and
 # the worker's inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
-# app-start's processes do (AppEnvResource.buildPorts).
-# WORKAROUND(no issue): every Bun inspector takes one default port, where a second one starts
-# unreachable; the port per tree goes when Bun picks a free one.
+# app-start's processes do (AppEnvResource.buildPorts): without it a dev script takes a free port
+# Bun picks again on each restart, so a debugger's address would not hold across a save.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 
 api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2

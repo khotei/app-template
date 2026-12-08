@@ -43,7 +43,7 @@ runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
 and `make fmt` call Biome themselves); each process app (`api`, `worker`, `web`) holds
-`dev` and `debug`; `apps/e2e` and the other workspaces hold none.
+`dev`; `apps/e2e` and the other workspaces hold none.
 
 ## Tests
 
@@ -179,12 +179,15 @@ Which suite runs where:
 - **Debugging.** Wherever the api and the worker run as processes, they run under Bun's
   inspector, on the tree's port base plus 2 and plus 3 (`AppEnvResource.buildPorts`): the
   `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make worker-dev` set
-  `INSPECT_PORT`, which their `dev` scripts read (6499, Bun's default, without it). Two inspectors
-  on Bun's one default port leave the second unreachable. Each prints the `Bun Inspector` block
-  with the address to attach to. A Lambda under `MODE=stack` runs in a container floci starts on
-  Docker's bridge, its ports unpublished, so the host reaches no inspector but through a relay
-  container ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint
-  is also hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test.
+  `INSPECT_PORT`, which their `dev` scripts read. Each prints the `Bun Inspector` block with the
+  address to attach to, `ws://localhost:<port>/api` or `/worker`: the path is fixed, so the
+  address holds across the restart a save makes, and a debugger reattaches at it. A `bun run dev`
+  without `INSPECT_PORT` takes a free port Bun picks, a new one on each restart, so two apps or
+  two trees started by hand never meet on one port. A Lambda under `MODE=stack` runs in a
+  container floci starts on Docker's bridge, its ports unpublished, so the host reaches no
+  inspector but through a relay container
+  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint is also
+  hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test.
 
 ### Worktrees
 

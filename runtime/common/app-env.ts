@@ -78,8 +78,8 @@ export class AppEnvResource {
 
   /**
    * The ports of a tree's processes past its base: the api's on it, the web's next, then the api's
-   * and the worker's inspectors, as two inspectors on Bun's one default port leave the second
-   * unreachable.
+   * and the worker's inspectors, each fixed, so a debugger finds a process at one address across
+   * its restarts and two trees' processes never meet on one port.
    */
   static readonly buildPorts = (base: number) => ({
     api: base,
