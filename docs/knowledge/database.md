@@ -6,7 +6,7 @@ domain model, how the schema changes, and how tests get a database. The code:
 the shared columns and the query helpers); `PgClient.layerConfig` on `DATABASE_URL` in a
 process's entry (`runtime/stack/<app>.dev.ts`), Alchemy's `SQL.PostgresLayer` in a Lambda's init;
 the
-data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
+data layer, `kernel/data/` (the client `Database`, made by `DbClient.create(relations)` over the
 `PgClient` in the context, the tables, their entities, the migrations and the repositories over
 them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
 is reached only through Effect: every query is an `Effect`, never a promise.
@@ -122,8 +122,8 @@ const found = yield* chats
 
 ## Relations
 
-The data layer declares the relations once, with `defineRelations` over every table, and `Db` is
-built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
+The data layer declares the relations once, with `defineRelations` over every table, and `Database`
+is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
 names its columns (`from`, `to`) and joins on their equality only, and holds no order: a query
 states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
 repository returns them as they are:
@@ -144,7 +144,7 @@ never a condition built on the `chats` constant.
 
 ## Repositories
 
-A repository is a `Layer` over `Db` in its entity's `.repository.ts` (names:
+A repository is a `Layer` over `Database` in its entity's `.repository.ts` (names:
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md)). The data layer's, in
 `kernel/data/<store>/`, `FileRepository` over the bucket's objects among them
 ([aws.md › Files](aws.md#files)), speak entities: they take a table's row (an
@@ -273,10 +273,10 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 
 A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
 writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
-`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Db.layer` takes
+`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Database.layer` takes
 from the context, `PgClient.layerConfig` in a process, `SQL.PostgresLayer` in a Lambda and
 `PgClientTest` in the e2e, so it runs
-on the connection `Db` uses), the one way to open a transaction. A `run` inside a `run` is a
+on the connection `Database` uses), the one way to open a transaction. A `run` inside a `run` is a
 savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
@@ -381,14 +381,14 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 `make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
 master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which the
-stack hands the processes as `DATABASE_URL` (`Db.layerPgClient`, one pool for the process's life,
+stack hands the processes as `DATABASE_URL` (`Database.layerPgClient`, one pool for the process's life,
 the certificate unchecked); a Lambda reads the address and the user through `RDS.Connect`, its
 pool opened per invocation:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests
 
-A repository's e2e runs on `DbTest`, in entities, its parent rows written through `Db`. An entity's
+A repository's e2e runs on `DbTest`, in entities, its parent rows written through `Database`. An entity's
 e2e checks, in entities only, what the schema itself refuses (a check, a foreign key, a partial
 unique index) and reads the `SqlError` of a refused statement with `flipSqlError`. Each
 [guard](#guards) the database adds, the cascades of its [foreign keys](#schema-and-entity-files)

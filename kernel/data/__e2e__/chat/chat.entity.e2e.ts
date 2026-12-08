@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 
 import { chats } from '#kernel/data/chat/chat.table'
-import { Db } from '#kernel/data/db.client'
+import { Database } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DbTest } from '#testing/data/e2e/db.test-layer'
 
@@ -22,7 +22,7 @@ const chat = {
 describe('chats', () => {
   it.effect('accepts a trimmed title through its check', () =>
     Effect.gen(function* () {
-      const db = yield* Db
+      const db = yield* Database
 
       yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
       yield* db.insert(chats).values({ ...chat, title: 'Trip' })
@@ -34,7 +34,7 @@ describe('chats', () => {
     { name: 'untrimmed', title: ' Trip' },
   ])('refuses a title that is $name through its check', ({ title }) =>
     Effect.gen(function* () {
-      const db = yield* Db
+      const db = yield* Database
 
       yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
       const error = yield* flipSqlError(db.insert(chats).values({ ...chat, title }))
@@ -46,7 +46,7 @@ describe('chats', () => {
 
   it.effect('refuses a chat of a user no row holds through its key', () =>
     Effect.gen(function* () {
-      const db = yield* Db
+      const db = yield* Database
 
       const error = yield* flipSqlError(db.insert(chats).values(chat))
 

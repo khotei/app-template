@@ -5,7 +5,7 @@ import { HttpRouter } from 'effect/http'
 
 import { ChatEventQueue } from '@app-template/application/chat'
 import { AppEnv } from '@app-template/kernel/config'
-import { Db } from '@app-template/kernel/data'
+import { Database } from '@app-template/kernel/data'
 import { QueueSender } from '@app-template/packages/aws/queue'
 
 import { ApiApp, SecureCookie } from '#api/api.layer'
@@ -21,7 +21,7 @@ const ApiProcess = ApiApp.pipe(
     QueueSender.layerSqsConfig({
       [ChatEventQueue.queue.name]: AppEnv.CHAT_EVENTS_QUEUE_URL.config,
     }),
-    Db.layerPgClient(AppEnv.DATABASE_URL.config),
+    Database.layerPgClient(AppEnv.DATABASE_URL.config),
     Layer.succeed(SecureCookie, false),
   ]),
   // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends

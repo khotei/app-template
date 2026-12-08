@@ -262,8 +262,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**"],
@@ -311,8 +311,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
@@ -361,8 +361,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
@@ -415,8 +415,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#chat/infrastructure/chat-assistant.llm"],
@@ -465,8 +465,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#chat/infrastructure/chat-assistant.llm"],

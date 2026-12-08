@@ -7,7 +7,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 import { chats } from '#kernel/data/chat/chat.table'
 import { messages } from '#kernel/data/chat/message.table'
 import { RunColumns, runs } from '#kernel/data/chat/run.table'
-import { Db } from '#kernel/data/db.client'
+import { Database } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DbTest } from '#testing/data/e2e/db.test-layer'
 
@@ -57,7 +57,7 @@ const run = (
  * stranger with no chat.
  */
 const insertMessages = Effect.gen(function* () {
-  const db = yield* Db
+  const db = yield* Database
 
   yield* db.insert(users).values([
     { id: userId, createdAt: new Date(0) },
@@ -74,12 +74,12 @@ const insertMessages = Effect.gen(function* () {
 })
 
 const insertRun = Effect.fnUntraced(function* (row: RunRow) {
-  const db = yield* Db
+  const db = yield* Database
   return yield* db.insert(runs).values(row)
 })
 
 const selectRuns = Effect.gen(function* () {
-  const db = yield* Db
+  const db = yield* Database
   const rows = yield* db.select().from(runs).orderBy(runs.id)
   return yield* Schema.decodeEffect(Schema.Array(RunColumns))(rows)
 })

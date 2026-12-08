@@ -11,7 +11,7 @@ import {
   UserMessageCreated,
 } from '@app-template/application/chat'
 import { logLevel } from '@app-template/kernel/config'
-import { Db } from '@app-template/kernel/data'
+import { Database } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { QueueConsumer } from '@app-template/packages/aws/queue'
 
@@ -24,7 +24,7 @@ import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-cr
  * leaving open the database's client and the assistant.
  */
 export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer).pipe(
-  Layer.provide(Db.layer),
+  Layer.provide(Database.layer),
 )
 
 /**

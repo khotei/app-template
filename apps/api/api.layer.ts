@@ -13,7 +13,7 @@ import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
 import { AskChatUseCase } from '@app-template/application/use-cases'
 import { logLevel } from '@app-template/kernel/config'
-import { Db } from '@app-template/kernel/data'
+import { Database } from '@app-template/kernel/data'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
@@ -41,7 +41,7 @@ export const ApiServices = Layer.mergeAll(
   MessageService.layer,
   RunService.layer,
   IdentityService.layer,
-).pipe(Layer.provide(BunCrypto.layer), Layer.provide(Db.layer))
+).pipe(Layer.provide(BunCrypto.layer), Layer.provide(Database.layer))
 
 /**
  * The api's routes over their services, the chat's event queue and the log level `LOG_LEVEL`

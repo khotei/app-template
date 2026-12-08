@@ -172,7 +172,7 @@ _Avoid_: Document, item, row (its table's encoded form)
 
 **Store**:
 Where records live outside the process: Postgres, or the bucket. The data layer holds one
-repository per store's kind of record (`ChatRepository` over `Db`, `FileRepository` over
+repository per store's kind of record (`ChatRepository` over `Database`, `FileRepository` over
 `S3Bucket`).
 _Avoid_: Database (for the bucket), storage, persistence
 

@@ -1015,7 +1015,7 @@ no app.
 - **Cost:** one manifest declares every client's dependency, so the linker no longer stops a
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
-  only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
+  only its inventory or its stores are held by the imported names (`*FromConfig`, `Database`).
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
   `<app>.layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender) and whose event queue's name the stack's queue checks by a type-only
@@ -1120,7 +1120,7 @@ its layer over a recording client.
 ### The data at the centre
 
 `kernel/data` holds every store (tables, relations, the bucket's objects) and its
-repositories in its own types, one `Db` over every table; it imports only `packages/*` and takes
+repositories in its own types, one `Database` over every table; it imports only `packages/*` and takes
 its clients from the context. The tables stay in `public` with their foreign keys.
 
 - **Why:** the data is the app's source of truth; one place declares every store, joins and
@@ -1366,7 +1366,7 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 ### Clients from the context
 
 **Experiment branch `refactor/alchemy-native-apps`.** The data layer takes its clients from the
-context: `Db` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer` provides
+context: `Database` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer` provides
 its repositories, and a repository's `layer` what it is built over, each leaving the clients open
 ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in `apps/` (`ApiApp`,
 `WorkerApp`) closes the leaves that are the same on every host: the chat's event queue over the
@@ -1375,7 +1375,7 @@ fails every call under Bun, where a process and a Lambda's init at the plan run)
 `LOG_LEVEL`. It leaves open what only the host knows: the queue's sender, the database's client, the
 HTTP platform, and `SecureCookie`, a `Context.Reference` whose default is `true`. A process's entry
 (`apps/<app>/<app>.main.ts`) provides them over the settings the stack writes, read through `Config`
-(`QueueSender.layerSqsConfig`, `Db.layerPgClient`). Alchemy is imported in `runtime/` alone: each
+(`QueueSender.layerSqsConfig`, `Database.layerPgClient`). Alchemy is imported in `runtime/` alone: each
 Lambda's entry (`runtime/stack/<app>.ts`) provides those leaves over Alchemy's bindings
 (`<App>Bound`), the sender over `SQS.SendMessage` (`layerQueueSender`), the client over
 `RDS.Connect` (`Database.layerDatabaseClient`), which open a pool per invocation; the stage's kind

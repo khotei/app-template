@@ -8,7 +8,7 @@ import { MessageEntity } from '#kernel/data/chat/message.entity'
 import { MessageRepository } from '#kernel/data/chat/message.repository'
 import { RunRepository } from '#kernel/data/chat/run.repository'
 import type { RunColumns } from '#kernel/data/chat/run.table'
-import { Db } from '#kernel/data/db.client'
+import { Database } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DbTest } from '#testing/data/e2e/db.test-layer'
 
@@ -66,7 +66,7 @@ const SelectedMessage = Schema.Option(MessageEntity)
 
 const insertOwnedChats = (chatIds: ReadonlyArray<string>) =>
   Effect.gen(function* () {
-    const db = yield* Db
+    const db = yield* Database
     const chats = yield* ChatRepository
 
     yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })

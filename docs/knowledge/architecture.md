@@ -14,8 +14,8 @@ of the scaffold ticket and of the architecture audit
 
 Every dependency points inward, from the boundary to the behaviour to the data:
 
-- **The data**, `kernel/data`, the one source of truth over every store: `Db` over every table and
-  relation, the migrations, and a repository per store in the data layer's own types, the
+- **The data**, `kernel/data`, the one source of truth over every store: `Database` over every table
+  and relation, the migrations, and a repository per store in the data layer's own types, the
   bucket's objects among them. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules and above them every use case in
   `application/use-cases/<module>/`. A module's `domain/` holds its models, pure rules and the utils
@@ -76,7 +76,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a contract | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓, through its own entry only | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗ | ✓, through its entry | ✗ | ✓, but `Db` and the relations | ✗ | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
+| a module's `services/` | ✗ | ✓, through its entry | ✗ | ✓, but `Database` and the relations | ✗ | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
 | a module's `infrastructure/` | ✗, its own entry too | ✓, through its entry | ✗ | ✓ | ✓ | ✓ | `application/*/infrastructure/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a contract | ✗; of its module only `domain/` files, never their index, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` |
 | `application/http-api` | ✗, but its contract | ✓, through its own entry only | ✗ | ✗ | ✗ | ✗ | `application/http-api/**` |
@@ -87,7 +87,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/worker` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
-| `runtime` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the settings and the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
+| `runtime` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Database` and the migrations; the files' key | `/config`, `/aws`: the settings and the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 
@@ -184,8 +184,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a module's events and their one queue | `application/chat/infrastructure/chat-event.queue.ts` | the events (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`), each a `Schema.TaggedClass` of ids; `ChatEvent`, their union, the one list of them; `ChatEventQueue`, the `EventQueue` of `chat-events`, whose name it holds, whose `send` its senders call and which the api's root provides, over the SQS client or over the queue's binding |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/infrastructure/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
-| repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `Db`; `FileRepository` over `S3Bucket` |
-| database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts` | `Db`, over the `PgClient` in the context ([database.md](database.md)) |
+| repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `Database`; `FileRepository` over `S3Bucket` |
+| database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `Database`, over the `PgClient` in the context ([database.md](database.md)) |
 | database tools any app could use | `packages/db/` | `Transaction`, with its doubles `Transaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
 | the queue's two ends: the send of one queue's messages, the run of a queue's handlers on each job a batch delivers, and a process's receive loop that hands it each batch | `packages/aws/queue/event-queue.ts`, `queue.sender.ts`, `queue.consumer.ts`, `queue-receiver.ts` | `EventQueue`, the base class of a queue of events: its `send`, a refusal logged under the event's fields, its `layer` through the `QueueSender` in context, and its `queue`, which `QueueConsumer.make` reads; `QueueSender`, the send of a body to a queue by its name, which the host provides (a process by `QueueSender.layerSqsConfig`, each queue's URL by its `Config`, over the SQS client); `QueueConsumer.make`, one handler per event of a queue, each entered by `QueueConsumer.on(<Event>, <handler>)`, and `QueueConsumer.toHandler`, its run over a layer built once, as an event source calls it; `QueueReceiver.poll`, a queue by URL, its batches handed to a `consume` and deleted after ([aws.md](aws.md)) |
@@ -308,7 +308,7 @@ imports need.
 
 1. **The data.** `kernel/data/<store>/`, a store's folder (messages share `chat/`):
    `<entity>.table.ts` (the table), `<entity>.entity.ts` (`<Name>Entity` with its `Where` and
-   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `Db`), and an `index.ts`, re-exported
+   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `Database`), and an `index.ts`, re-exported
    by `kernel/data/index.ts`; the table in `kernel/data/relations.ts` when a relational query
    reads or nests it ([database.md › Repositories](database.md#repositories)); the repository's
    layer is provided by the `layer` of the service that reads it

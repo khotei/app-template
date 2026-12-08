@@ -7,13 +7,13 @@ import { DbClient } from '@app-template/packages/db'
 import { relations } from '#kernel/data/relations'
 
 /**
- * Needs the `PgClient` in the context: a process provides `Db.layerPgClient`, a Lambda Alchemy's
- * `SQL.PostgresLayer`, a pool per invocation, tests `PgClientTest`.
+ * Needs the `PgClient` in the context: a process provides `Database.layerPgClient`, a Lambda
+ * Alchemy's `SQL.PostgresLayer`, a pool per invocation, tests `PgClientTest`.
  */
-export class Db extends Context.Service<Db, PgDrizzle.EffectPgDatabase<typeof relations>>()(
-  '@app-template/kernel/data/Db',
-  { make: DbClient.create(relations) },
-) {
+export class Database extends Context.Service<
+  Database,
+  PgDrizzle.EffectPgDatabase<typeof relations>
+>()('@app-template/kernel/data/Database', { make: DbClient.create(relations) }) {
   static readonly layer = Layer.effect(this, this.make)
 
   /**
