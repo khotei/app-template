@@ -1,4 +1,4 @@
-import { Array as Arr, Cause, Effect, Record, Schema } from 'effect'
+import { Array as Arr, Cause, Effect, Layer, Record, Schema } from 'effect'
 
 import { type QueueDefinition, QueueMessage } from '#aws/queue/queue-definition'
 
@@ -104,6 +104,19 @@ export class QueueConsumer<Name extends string, R> {
      */
     readonly consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
   ) {}
+
+  /**
+   * `consumer`'s run on each event an event source delivers, over the services `layer` builds once,
+   * on the current scope, as a host's init does before its first event: the queue's analogue of
+   * `HttpRouter.toHttpEffect`.
+   */
+  static readonly toHandler = Effect.fnUntraced(function* <Name extends string, R, E, RIn>(
+    consumer: QueueConsumer<Name, R>,
+    layer: Layer.Layer<R, E, RIn>,
+  ) {
+    const services = yield* Layer.build(layer)
+    return (event: SqsEvent) => consumer.consume(event).pipe(Effect.provideContext(services))
+  })
 
   /** `handle` as the handler of the event `event` declares, by the class's tag. */
   static on<A extends TaggedMessage, R>(

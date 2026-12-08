@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Context, Effect, Order, Ref, Schema } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Order, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -174,4 +174,33 @@ describe('QueueConsumer.make', () => {
       )
     }).pipe(Effect.provide(logger))
   })
+})
+
+describe('QueueConsumer.toHandler', () => {
+  it.effect('builds its layer once and runs each event over the services it built', () =>
+    Effect.gen(function* () {
+      const builds = yield* Ref.make(0)
+      const seen = yield* Ref.make<ReadonlyArray<string>>([])
+      const consumer = QueueConsumer.make(Pinged, [
+        QueueConsumer.on(
+          Pinged,
+          Effect.fnUntraced(function* ({ ping }) {
+            const { label } = yield* Replies
+            yield* Ref.update(seen, Arr.append(`${label}:${ping}`))
+          }),
+        ),
+      ])
+      const RepliesBuilt = Layer.effect(
+        Replies,
+        Ref.updateAndGet(builds, (n) => n + 1).pipe(Effect.map((n) => ({ label: `build ${n}` }))),
+      )
+
+      const handle = yield* QueueConsumer.toHandler(consumer, RepliesBuilt)
+      yield* handle({ Records: [buildRecord('a', buildPinged('one'))] })
+      yield* handle({ Records: [buildRecord('b', buildPinged('two'))] })
+
+      assert.strictEqual(yield* Ref.get(builds), 1)
+      assert.deepStrictEqual(yield* Ref.get(seen), ['build 1:one', 'build 1:two'])
+    }),
+  )
 })

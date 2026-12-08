@@ -8,7 +8,7 @@ import {
   ChatTitle,
 } from '@app-template/application/chat'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
-import { createQueue } from '@app-template/packages/aws/testing/e2e'
+import { createQueue, layerQueueSenderTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
 
@@ -40,7 +40,8 @@ const Apps = Layer.unwrap(
   Effect.gen(function* () {
     const queueUrl = yield* createQueue(ChatEventQueue.queue.name)
     return ApiServerTest.pipe(
-      Layer.provide(ChatEventQueue.layer(queueUrl)),
+      Layer.provide(ChatEventQueue.layer),
+      Layer.provide(layerQueueSenderTest({ [ChatEventQueue.queue.name]: queueUrl })),
       Layer.merge(layerWorkerTest(queueUrl)),
     )
   }),

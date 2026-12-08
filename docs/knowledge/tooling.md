@@ -228,7 +228,7 @@ Alchemy installed has no image to compare.
   places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`);
   the web's Vite config reads `API_PROXY_URL`, the api's address it proxies `/api` to under
   `make dev`, itself, since the web declares no kernel. A client of ours takes a `Config` its
-  caller names (`ChatEventQueue.layerConfig(Config.String('<NAME>'))`), never a key of its own.
+  caller names (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
   Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
   `.env`.
 

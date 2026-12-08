@@ -257,13 +257,14 @@ gone.
 `EventQueue` and `QueueConsumer` (`packages/aws/queue`) are the two sides of SQS: the first encodes
 an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
 decodes each body by it. A module declares one `<Module>EventQueue` for its events, their union
-its schema, each event told apart in the body by its class's `_tag`, and each of the api's roots
-gives it one of its two layers, each the send over the `SQSService` in context; a root that leaves
-it out fails typecheck, as `EventQueue` types each queue's class by its key. `ApiApp` gives
-`layerConfig` on `CHAT_EVENTS_QUEUE_URL`, in the process and the Lambda alike: the dev stack hands
-the URL to the process, and the prod stack binds it into the Lambda's environment with
-`sqs:SendMessage` on that queue alone (`api.bind` in `runtime/app.prod.stack.ts`). The e2e gives
-`layer(queueUrl)` (`ChatEventQueue.layer`) on a queue of the test's own (`createQueue`).
+its schema, each event told apart in the body by its class's `_tag`, and its `layer` sends through
+the `QueueSender` in context (`packages/aws/queue/queue.sender.ts`), which puts a body on a queue
+by the queue's name; a root that leaves the queue out fails typecheck, as `EventQueue` types each
+queue's class by its key. The host provides the sender: `ApiApp` one over SQS to
+`CHAT_EVENTS_QUEUE_URL`, in the process and the Lambda alike, the dev stack handing the URL to
+the process and the prod stack binding it into the Lambda's environment with `sqs:SendMessage` on
+that queue alone (`api.bind` in `runtime/app.prod.stack.ts`); the e2e `layerQueueSenderTest` to a
+queue of the test's own (`createQueue`); a unit test a fake.
 `EventQueue` is the base of a queue of events,
 `class <Module>EventQueue extends EventQueue<<Module>EventQueue>()(key, { name, schema })`: its
 `send` encodes the event, puts it on the queue through what its layer is over, and
