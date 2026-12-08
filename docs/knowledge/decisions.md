@@ -1365,7 +1365,7 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 
 ### Clients from the context
 
-**Experiment branch `refactor/alchemy-native-apps`.** The data layer takes its clients from the
+**On `refactor/app-run-modes`, not merged.** The data layer takes its clients from the
 context: `Database` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
 clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in
@@ -1416,7 +1416,7 @@ pool is lazy; `fetch` holds no connection of its own). The tests provide the sam
 
 ### One class per client, every host's layer
 
-**Experiment branch `refactor/alchemy-native-apps`.** A client's class holds the layer of each
+**On `refactor/app-run-modes`, not merged.** A client's class holds the layer of each
 host that provides it: `Database` (`kernel/data/database.client.ts`) `layerClientFromUrl` for a
 process and `layerClientFromAurora` for a Lambda; `QueueSender` (`packages/aws/queue`)
 `layerSqsConfig` and `layerSqsBinding`; `QueueReceiver` `poll` and `subscribe`, the event
@@ -1451,39 +1451,147 @@ never a service's barrel nor the package's; the apps import none.
 
 ### A tree's stage runs the apps by mode
 
-**Experiment branch `refactor/alchemy-native-apps`.** One stack, `runtime/app.stack.ts`,
-declares the resources once, then the apps by the stage's shape (`appsByShape`). A deploy's
-stage (`prod`, `pr-<n>`, by `AlchemyStage.buildKind`, not by dev mode, as `drift` plans a floci
-stage outside it) runs the Lambdas on AWS under `make app-deploy`. A tree's runs `APP_MODE`, which
+**On `refactor/app-run-modes`, not merged.** One stack, `runtime/app.stack.ts`, declares the
+resources once, then the apps by the stage's shape (`appsByShape`). A deploy's stage (`prod`,
+`pr-<n>`, by `AlchemyStage.buildKind`, not by dev mode, as `drift` plans a floci stage outside
+it) runs the Lambdas on AWS under `make app-deploy`. A tree's runs `APP_MODE`, which
 `make app-start MODE=<mode>` hands Alchemy's `drift` and `dev` alike: `dev`, the default, the api
-and the worker as processes (`Command.Dev` of `apps/<app>/<app>.main.ts` under `bun --watch`);
-`local`, the resources alone, the apps started by hand over `.alchemy/app.env`; `stack`, the
-Lambdas in floci. The Lambdas' classes are imported dynamically, in the Lambda shapes alone.
+and the worker as processes (`Command.Dev` of `apps/<app>/<app>.main.ts` under `bun --watch` and
+Bun's inspector, on the tree's base plus 2 and plus 3); `local`, the resources alone, the apps
+started by hand over `.alchemy/app.env`; `stack`, the Lambdas in floci. The Lambdas' classes are
+imported dynamically, in the Lambda shapes alone, as `alchemy dev` plans again on a save of any
+file the stack loaded.
 
-- **Why:** a save shows in about 0.35 s as a process, against 2 to 4 s on a Lambda and a plan of
-  the stack per save; a debugger attaches to a process; and `stack` keeps a local run of what a
-  deploy runs. One stack keeps one state, so a switch of mode replaces the apps' rows alone and
-  the resources keep their data (a run: dev, local, stack, dev on one stage kept the chats).
-- **Sources:** the owner (2026-12-08): the four modes, the file, the commands; the design and its
-  probes in [research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
-- **Rejected:** the Lambdas as the one dev shape, the previous form (the costs above); three
-  stack files of one name over shared resources: three entries the scripts must know, and one
-  that drifts to another name doubles the resources; two stacks joined by a handle: the Lambdas'
-  bindings need the resources' objects, so a deploy would declare them twice.
-- **Cost:** the mode is an environment variable outside the type system; two roots per app (the
-  Lambda's and the process's) list the leaves each provides; `.alchemy/app.env` holds the
-  database's password in clear (mode 0600, as the state beside it); a file older than the stage
-  fails as a connection error; nothing runs the Lambda files by habit but `MODE=stack`.
-- **Guarded by:** typecheck of both roots; the scripts' tests of `start-app`'s `APP_MODE`;
-  `make app-start` in each mode, by hand.
-- **If reversed:** the stack runs one shape again, and the process entries go.
-- **Revisit when:** the experiment is judged against its issue log.
+- **Why:** a save shows as a process in 0.40 s at the median (408 ms in `dev`, 398 ms in
+  `local`), against 3.95 s on a Lambda, with a plan of the stack per save (`Plan ready` 2.3 to
+  4.4 s); a warm `GET /chats` takes 4.0 ms through the web against 160.5 ms; a debugger attaches
+  to a process; and `stack` keeps a local run of what a deploy runs. One stack keeps one state,
+  so a switch of mode replaces the apps' rows alone and the resources keep their data (a run:
+  dev, local, stack, dev on one stage, each plan the apps' rows and `app-env-file` alone, every
+  resource `noop`, the same chats listed in each mode)
+  ([research › Verification of the run
+  modes](../research/alchemy-native-apps.md#verification-of-the-run-modes-one-tree-and-two)).
+- **Sources:** the owner (2026-12-08): the four modes, the file, the commands, the inspector on
+  by default; the design and its probes in
+  [research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+- **Rejected:** the Lambdas as the one dev shape, this branch's first form (the costs above);
+  three stack files of one name over shared resources: three entries the scripts must know, and
+  one that drifts to another name doubles the resources; two stacks joined by a handle: the
+  Lambdas' bindings need the resources' objects, so a deploy would declare them twice; a
+  `debug` script and target beside each `dev`: a second command for the same entry, where the
+  inspector costs a save about 0.03 s (the research's medians, 340 and 335 ms without, 366 to
+  397 ms with).
+- **Cost:** the mode is an environment variable outside the type system, and a `MODE` exported
+  in the shell reaches `make app-start`; two entries per app (the Lambda's and the process's)
+  list the leaves each provides; nothing runs the Lambda files by habit but `MODE=stack`; every
+  `dev` start waits 5 s for the worker's `Command.Dev`, which names no port; an inspector's port
+  another process holds leaves the app running and the debugger unreachable.
+- **Guarded by:** typecheck of both entries; the scripts' tests of `start-app`'s `APP_MODE`; the
+  test of `AppEnvResource.buildPorts`; `make app-start` in each mode, by hand.
+- **If reversed:** the stack runs one shape again, and the process entries go. It reverses, on
+  `main`, the processes `make dev` ran over a stand `make up` deployed apart (Pulumi and
+  MiniStack): one command now deploys the resources and runs the apps.
+- **Revisit when:** `alchemy dev` watches only what a shape declares, or reloads a Lambda as fast
+  as a process.
+
+### The processes' settings in an env file
+
+**On `refactor/app-run-modes`, not merged.** In `dev` and `local` the stack writes what a process
+reaches into `.alchemy/app.env`, a file of `KEY="value"` lines at mode 0600, and each process
+reads it by `bun --env-file`: the stack declares it as a resource of its own,
+`AppEnvResource.File` (`runtime/common/app-env.ts`), whose provider renders the record with
+Alchemy's `systemdEnvFile` and writes it with `writeFileAtomic` on every apply and removes it when
+the stack declares it no more, on a switch to `stack` or a destroy. Each key is a static of
+`AppEnv` (`kernel/config/app-env.ts`) holding the key the stack writes and the `Config` an app
+reads, and the record is typed to hold every key once. In `dev` the same record also goes to each
+`Command.Dev`'s environment.
+
+- **Why:** a process runs outside Alchemy's plan, so no binding reaches it, and a start by hand
+  (`make api-dev`) needs the values without the stack running; a file Bun reads needs no code in
+  the app, its `Config` reads the environment, and the AWS SDK its own keys.
+- **Sources:** the owner (2026-12-08): the file, one class per key; the runs in
+  [research/alchemy-native-apps.md](../research/alchemy-native-apps.md); Alchemy at the pinned
+  version, which exports no outputs to a file (no such flag in its CLI).
+- **Rejected:** Alchemy's state file (`.alchemy/state/…/__stack_output__.json`), a private format
+  that wraps a `Redacted` value as `{"__redacted__": …}`
+  (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`); `alchemy state read --reveal`, a
+  wrapper that waits for a run that never exits; SSM Parameter Store, a client and a dependency in
+  each app, which still needs floci's address, region and stage before it can ask (a design note,
+  no run); a script the stack spawned through `Command.Exec`, this branch's earlier form: its
+  delete leaves the file, so a switch to `stack` kept a stale one, which an app started by hand
+  then read; a dotenv package as the writer (`envfile`, `dotenv-stringify`, `@dotenvx/dotenvx`),
+  each of which leaves `$` unescaped, which Bun expands (their source read, no run), or a naive
+  `KEY="value"` line (the writer's test, run over one, read `p$a#ss` back as `p#ss`);
+  `NODE_EXTRA_CA_CERTS` in the file, for a checked certificate: Bun takes none from an env file;
+  `sslmode=no-verify` in the URL: `@effect/sql-pg` refuses it (`Unrecognized sslmode in URL:
+  "no-verify"`).
+- **Cost:** the file holds the database's password in clear, mode 0600, as the stage's state
+  beside it does; a file older than the stage fails as a connection error; Bun passes over a
+  missing `--env-file` without a word, so the message comes from `AppEnv`'s `Config`, and the web,
+  which reads its two keys itself, starts on Vite's default port; the shell wins over the file
+  under `make api-dev`, the record over the shell under `make app-start`; the scripts still remove
+  the file on a reset and before a `stack` start, for one the earlier `Command.Exec` wrote.
+- **Guarded by:** typecheck of the record (`satisfies Record<AppEnvKey, …>`); the writer's unit
+  test (the values Bun reads back, mode 0600, the file gone after a destroy); the scripts' tests
+  of the removals.
+- **If reversed:** the processes read their settings another way, and `AppEnv` goes. It mirrors,
+  on `main`, the `.env.pulumi` that `make up` wrote from Pulumi's outputs, now written by the
+  stack that declares the resources.
+- **Revisit when:** Alchemy writes a stack's outputs to a file, or binds a process as it binds a
+  Lambda.
+
+### The assistant over fetch on every host
+
+**On `refactor/app-run-modes`, not merged.** `WorkerApp` provides the assistant's `HttpClient`
+itself, `FetchHttpClient.layer`, the runtime's `fetch`: Bun's in a process and at a Lambda's
+plan, Node's on a Lambda.
+
+- **Why:** one leaf the same on every host leaves each root the database's client alone; undici's
+  client, which waits longer, fails every call under Bun (`bun probe.ts` in `apps/worker`:
+  `TypeError: dispatcher.request is not a function`), where a process and a Lambda's init at the
+  plan run.
+- **Sources:** the owner (2026-12-08); the probe in
+  [research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+- **Rejected:** undici on the Lambda and `fetch` in the process, this branch's earlier form
+  (`AssistantHttpClientNode`): a leaf each root names, and `@effect/platform-node` in the worker
+  for one host.
+- **Cost:** Node's `fetch` cuts an answer at 300 s, which a reply fits for now; a label
+  (`WORKAROUND`) in `apps/worker/worker.layer.ts` says so.
+- **Guarded by:** the worker's layer type, which leaves no `HttpClient` open; a reply in
+  `make app-start` and `MODE=stack`, by hand.
+- **If reversed:** each root provides its `HttpClient` again. It keeps `main`'s `fetch`, which
+  the worker's process used there.
+- **Revisit when:** a reply outlasts 300 s, or undici's client runs under Bun.
+
+### The database's certificate unchecked on floci
+
+**On `refactor/app-run-modes`, not merged.** On a tree's stage nothing checks the database's
+certificate: a process's pool, `Database.layerClientFromUrl`, passes
+`ssl: { rejectUnauthorized: false }` over the URL's `sslmode=verify-full`, and a Lambda's
+`ssl` is `sslByKind`'s `{ rejectUnauthorized: false }` (`runtime/common/postgres-database.ts`).
+A deploy's Lambda checks it against the runtime's CA bundle (`NODE_EXTRA_CA_CERTS`).
+
+- **Why:** floci signs its database with its own CA, which neither a Lambda's container nor Bun
+  trusts; checking it from a process took floci's CA read from a file in every process
+  (`DATABASE_CA_PATH`, the branch's earlier form), as Bun takes no `NODE_EXTRA_CA_CERTS` from an
+  env file, for a database on the developer's own machine.
+- **Sources:** the owner (2026-12-08); the probes in
+  [research/alchemy-native-apps.md](../research/alchemy-native-apps.md): `sslmode=require` still
+  verifies (`self signed certificate in certificate chain`), `sslmode=no-verify` is refused.
+- **Rejected:** the CA file and a `FileSystem` layer per entry; `sslmode=no-verify` in the URL
+  (refused by `@effect/sql-pg`); `NODE_EXTRA_CA_CERTS` in the env file (ignored by Bun).
+- **Cost:** a floci stage's connection is encrypted but unauthenticated; the URL the stack writes
+  says `verify-full`, which the pool overrides; a verified connection on floci has not been run.
+- **Guarded by:** the `WORKAROUND` labels on `Database.layerClientFromUrl` and `sslByKind`; a
+  deploy's Lambda alone checks, which no run here has reached.
+- **If reversed:** each process reads floci's CA from a path the stack writes.
+- **Revisit when:** a process or floci's Lambdas trust floci's CA without a file.
 
 ### The database's password from Alchemy.Random
 
 The database's master password is an `Alchemy.Random` the stage's state keeps, put with the user
 in a `SecretsManager.Secret` the cluster takes whole (`PostgresDatabase` in
-`runtime/common/postgres-database.ts`). On `refactor/alchemy-native-apps` a Lambda reads it
+`runtime/common/postgres-database.ts`). On `refactor/app-run-modes` a Lambda reads it
 where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that secret
 (`Database.layerClientFromAurora`); the e2e stack still returns the master user's `url`.
 

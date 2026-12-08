@@ -10,14 +10,14 @@ their layers, over the SQS client and over Alchemy's bindings, and the client ov
 
 ## The local stand-in
 
-**Experiment branch `refactor/alchemy-native-apps`:** one stack, `runtime/app.stack.ts`, runs
-under `make app-start` on the tree's stage, `<app name>_<tree name>`
-([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, and under
-`make app-deploy` on `prod` or `pr-<n>`. It declares the resources once, then the apps by the
-stage's shape: a deploy's, the api and the worker as Lambdas on AWS; a tree's by `MODE`, the api
-and the worker as processes (`dev`), started by hand (`local`), or Lambdas in floci (`stack`)
-([tooling.md › Run and debug](tooling.md#run-and-debug)). What runs showed against Alchemy's
-docs, with the costs: [research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+One stack, `runtime/app.stack.ts`, runs under `make app-start` on the tree's stage,
+`<app name>_<tree name>` ([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack
+lives too, and under `make app-deploy` on `prod` or `pr-<n>`. It declares the resources once,
+then the apps by the stage's shape: a deploy's, the api and the worker as Lambdas on AWS; a
+tree's by `MODE`, the api and the worker as processes (`dev`), started by hand (`local`), or
+Lambdas in floci (`stack`) ([tooling.md › Run and debug](tooling.md#run-and-debug)). What runs
+showed against Alchemy's docs, with the costs:
+[research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
 `make app-start` refuses a deploy's stage and `make app-deploy` a tree's (`AlchemyStage.buildKind`
 of `@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
 provider over floci, the AWS emulator Alchemy starts once per machine as the container
@@ -99,6 +99,40 @@ of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `s
 removes it; `make reset` removes it after the destroy too, for one the stage's state does not
 hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or
 the Lambdas) and leaves the resources as they are, with their data.
+
+What the stack declares in each mode, the resources always the same rows (a switch plans them
+`noop`):
+
+| Mode | The resources | The apps' rows |
+|---|---|---|
+| `dev` | the bucket, the database cluster with its network and secret, the chat's queue and its dead-letter queue | `api-dev`, `worker-dev` (`Command.Dev`), the web's site, `app-env-file` |
+| `local` | the same | `app-env-file` alone |
+| `stack`, a deploy | the same | the `api` and `worker` Lambdas with their bindings, the worker's event source on the queue, the web's site; on a deploy the Router too |
+
+**The queue and the database are built once and reached two ways.** A process reaches them by
+the URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same
+class, so the two entries read as mirrors: the api's sender `QueueSender.layerSqsConfig`
+(`apps/api/api.main.ts`) or `QueueSender.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
+receive `QueueReceiver.poll` (`apps/worker/worker.main.ts`) or `QueueReceiver.subscribe`
+(`runtime/apps/worker.app.ts`); the database's client `Database.layerClientFromUrl` or
+`Database.layerClientFromAurora` ([architecture.md › Where things
+live](architecture.md#where-things-live)). What differs in behaviour:
+
+| | A process (`dev`, `local`) | A Lambda (`stack`, a deploy) |
+|---|---|---|
+| the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles |
+| the certificate | unchecked | unchecked on floci, checked against the runtime's CA bundle on a deploy |
+| the queue's receive | `QueueReceiver.poll`: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | the event source, one message per invocation; a failed or killed one comes back after the queue's visibility, 15 minutes |
+| a send | the SQS client to the queue's URL, sent to floci's endpoint (`useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to the queue, which grants `sqs:SendMessage` on it alone |
+| a save of its code | `bun --watch` restarts it, no plan | the stack plans again and swaps the Lambda's code |
+| its logs | the terminal | floci's CloudWatch Logs |
+
+A failure in either is the same to the queue: a handler that fails reports its record in
+`batchItemFailures`, which comes back after the queue's visibility, and a third delivery leaves
+it in the dead-letter queue ([Queues](#queues)). The e2e run reaches neither stack's queue: each
+test creates its own queue (`createQueue`) and copies its own database from the template the
+run's setup migrates on the e2e stack's cluster
+([Tests on Docker](#tests-on-docker), [tooling.md › Tests](tooling.md#tests)).
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`: `make` runs the CLI at the
 root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`prod`, a pull

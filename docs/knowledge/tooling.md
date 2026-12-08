@@ -150,44 +150,106 @@ Which suite runs where:
   stage: it deploys the app stack into floci and watches, the resources the same in each mode, the
   apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `drift` and `dev` alike):
 
-  | `MODE` | api and worker | web | `.alchemy/app.env` |
-  |---|---|---|---|
-  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch` | Vite, `/api` to the api's process | written |
-  | `local` | none: started by hand | none: started by hand | written |
-  | `stack` | Lambdas in floci's runtime containers | Vite, `/api` to the Function URL | removed |
+  | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
+  |---|---|---|---|---|
+  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
+  | `local` | none | none | written | you: `make api-dev`, `make worker-dev`, `make web-dev` |
+  | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
 
-  A save of an app's file restarts its process in about 0.35 s (a measured median), with no plan;
-  in `stack` mode the stack loads the apps' code, so a save plans the stack again (2.0 to 4.5 s
-  measured) and swaps the Lambda's code
-  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A switch of mode on one
-  stage deletes and creates the apps' rows alone; the resources keep their data. Ctrl-C stops the
-  watch and the processes. `make app-start STAGE=<name>` runs another tree's stage on floci, and
-  refuses `prod` and a pull request's `pr-<n>`: those are `make app-deploy STAGE=<name>`'s, which
-  deploys them to AWS and refuses a tree's stage. `YES=1` on make's command line passes `--yes`,
-  approving what Alchemy asks a terminal for and refuses without one: the plan, and a missing or
-  outdated state store's bootstrap or upgrade
+  A save of an app's file restarts its process, with no plan: the api answered with its new code
+  408 ms after the save in `dev` and 398 ms in `local`, at the median of five; in `stack` the
+  stack loads the apps' code, so a save plans the stack again (`Plan ready` 2.3 to 4.4 s) and
+  swaps the Lambda's code, the api's new answer 3.95 s after the save
+  ([research › Verification of the run
+  modes](../research/alchemy-native-apps.md#verification-of-the-run-modes-one-tree-and-two)). A
+  switch of mode on one stage deletes and creates the apps' rows alone; the resources keep their
+  data. Ctrl-C stops the watch and the processes. `make app-start STAGE=<name>` runs another
+  tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
+  `make app-deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1`
+  on make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
+  without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **By hand.** `make app-start MODE=local` writes `.alchemy/app.env` (mode 0600: the database's
   password is in it) and starts nothing but the resources; `make api-dev`, `make worker-dev` and
-  `make web-dev` (each `bun run dev` in its folder) then run the apps over the root `.env` and that
-  file, under `bun --watch`. Bun reads a `.env` only when named (`bunfig.toml`, `env = false`), and
-  passes over a missing `--env-file` without a word: an app started before the stack fails naming
-  `make app-start MODE=local`. A variable the shell already holds wins over both files, an empty
-  one too, as Bun's `--env-file` sets only what is unset: a shell exporting `DATABASE_URL`, `PORT`
-  or an `AWS_*` name runs the app on it, so unset them first. A flag after a script's name reaches
-  the app, not Bun: Bun's own go through `BUN_OPTIONS`.
+  `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
+  under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
+  the stack wrote the file fails naming `make app-start MODE=local`; the web alone does not: it
+  starts Vite on its default port, 5173, with no proxy (a run showed it). Where a setting comes
+  from, and which wins: [Environment](#environment).
+- **What each target runs.** A target is a thin line in the `Makefile`; the scripts' CLI
+  ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)) turns its flags into
+  Alchemy's commands, each run at the root, in the foreground. Each level, as the code holds it
+  now, with `<stage>` the tree's `STAGE` and `<base>` its `PORT_BASE`:
+
+  ```sh
+  make app-start MODE=local
+  # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
+  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts --stage=<stage>
+  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts --stage=<stage>
+  #   (MODE=stack first removes .alchemy/app.env)
+
+  # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
+  cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
+  cd apps/worker && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/worker worker.main.ts
+
+  make api-dev
+  # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
+  # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
+  make worker-dev      # the same in apps/worker: <base> + 3, /worker, worker.main.ts
+  make web-dev
+  # → cd apps/web && bun run dev
+  # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite
+
+  make test-e2e
+  # → bun scripts/main.ts test-e2e
+  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.e2e.stack.ts --stage=<stage>
+  # → STAGE=<stage> bun --bun vitest run --project e2e
+  make reset
+  # → bun scripts/main.ts reset
+  # → alchemy destroy -c runtime/app.stack.ts --yes, then -c runtime/app.e2e.stack.ts --yes; rm .alchemy/app.env
+  make app-deploy STAGE=prod YES=1
+  # → bun scripts/main.ts deploy-app -s prod --yes → alchemy deploy -c runtime/app.stack.ts --yes --stage=prod
+  ```
+
+  Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
+  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), and plans in the same
+  `APP_MODE`, or it would plan another shape than the run deploys; `--stage=<stage>` is one token,
+  so a stage that reads as a flag is still checked as a name; a `stack` start removes the env file
+  first, for one an earlier form of the stack wrote that its state does not hold; each process
+  names the root `.env` by `--env-file`, as `bunfig.toml`'s `env = false` loads none by itself
+  (the worker would miss `ANTHROPIC_API_KEY`); a `Command.Dev` runs from its app's folder by a
+  relative path, as Alchemy splits a command on whitespace and a tree's folder may hold a space
+  (`runtime/app.stack.ts`, a `WORKAROUND`). Never run `alchemy` yourself: the scripts pass the
+  tree's stage, and one `alchemy-floci` holds every tree's
+  ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
+- **The variables make reads.** `MODE` (`dev`, `local`, `stack`; `dev` when empty) from make's
+  command line or the shell's environment, as any make variable; `STAGE` and `YES` from make's
+  command line alone, as one exported in a shell that loaded another tree's `.env` would run that
+  tree's stage or approve a deploy unasked, the scripts reading `STAGE` from the tree's `.env`
+  otherwise; the inspectors' ports from `PORT_BASE` in the tree's `.env`, which `api-dev` and
+  `worker-dev` read with `sed` and pass as `INSPECT_PORT`; `NAME`, `KEEP` and `DIR` for the
+  [Worktrees](#worktrees) targets.
+- **Bun's own flags.** A flag after a script's name reaches the app, not Bun (`bun run dev --smol`
+  put `--smol` in the app's `process.argv`); Bun's own go through `BUN_OPTIONS`
+  (`BUN_OPTIONS=--smol make api-dev` puts it in `process.execArgv`). To change the inspector
+  flag itself (`--inspect-wait`, which holds the first line until a debugger attaches), run the
+  raw line above in the app's folder with that flag in place of `--inspect`.
 - **Debugging.** Wherever the api and the worker run as processes, they run under Bun's
   inspector, on the tree's port base plus 2 and plus 3 (`AppEnvResource.buildPorts`): the
   `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make worker-dev` set
   `INSPECT_PORT`, which their `dev` scripts read. Each prints the `Bun Inspector` block with the
-  address to attach to, `ws://localhost:<port>/api` or `/worker`: the path is fixed, so the
-  address holds across the restart a save makes, and a debugger reattaches at it. A `bun run dev`
-  without `INSPECT_PORT` takes a free port Bun picks, a new one on each restart, so two apps or
-  two trees started by hand never meet on one port. A Lambda under `MODE=stack` runs in a
-  container floci starts on Docker's bridge, its ports unpublished, so the host reaches no
-  inspector but through a relay container
+  address to attach to, `ws://localhost:<port>/api` or `/worker`, and a `debug.bun.sh` link that
+  opens Bun's debugger in a browser; an editor attaches to the `ws://` address. The path is fixed,
+  so the address holds across the restart a save makes, and a debugger reattaches at it. A
+  `bun run dev` without `INSPECT_PORT` takes a free port Bun picks, a new one on each restart, so
+  two apps or two trees started by hand never meet on one port. A port another process holds
+  does not stop the app: Bun prints the banner and runs, and the address reaches the other
+  listener (a `WebSocket` to it failed with `Expected 101 status code: 200`). A Lambda under
+  `MODE=stack` runs in a container floci starts on Docker's bridge, its ports unpublished, so the
+  host reaches no inspector but through a relay container
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint is also
-  hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test.
+  hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test. A
+  breakpoint set from an editor has not been run.
 
 ### Worktrees
 
@@ -205,6 +267,20 @@ tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, 
 whose next port the web listens on under `make app-start`, the two past it the debuggers:
 `make setup` writes the main tree's, 3000, and `make worktree` the first a step of 10 past it that
 no other tree's `.env` holds, so two trees run `make app-start` at once.
+
+What two trees share and what each owns, as a run of two showed it, one in `dev` and the other
+in `dev` or `stack` ([research › Two
+trees](../research/alchemy-native-apps.md#two-trees)): they share the `alchemy-floci` container
+and Docker, and nothing else. Each owns its stage, so its own queue, database cluster and
+bucket under names Alchemy derives from it; its ports, `PORT_BASE` to `PORT_BASE + 3` (3030 to
+3033 and 3040 to 3043 in that run); its `.env`, `.alchemy/` with the stage's state and
+`app.env`, and `node_modules`. A cookie of one tree is unknown to the other (401
+`IdentityUnknownError`), a message sent in one is handled by that tree's worker alone, a save
+restarts that tree's process alone, and `make test-e2e` runs in both at once, each on its own e2e
+stack. Run a target from inside the tree it is for: `make` reads that tree's `.env`.
+`make worktree-remove` needs a `Makefile` that has the target: a main tree on a commit before it
+stops with `No rule to make target 'worktree-remove'`, and the target then runs from another
+tree that has it.
 
 `make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
 branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
@@ -246,6 +322,75 @@ Alchemy installed has no image to compare.
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.
   Variables exported in the shell work without a file, which is how CI runs.
+- **Three sources.** The tree's `.env`, yours and `make`'s (the secrets, `STAGE`, `PORT_BASE`);
+  `.alchemy/app.env`, which the stack writes in `dev` and `local` with what it declared (floci's
+  address, the database's URL, the queue's URL, the ports), as a process reaches no binding; and
+  a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
+  a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
+  config hook copies (Anthropic's key, `LOG_LEVEL`).
+- **One value's path,** the queue's URL as the example. `ChatQueue` declares the queue; the
+  stack hands its `queueUrl` to `AppEnvResource.write` (`runtime/common/app-env.ts`), which builds
+  the record of every key `AppEnv` names (`[AppEnv.CHAT_EVENTS_QUEUE_URL.key]: queueUrl`, typed so
+  a key left out or added fails typecheck), declares the `AppEnvResource.File` that writes it to
+  `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
+  `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
+  environment, and its entry (`apps/api/api.main.ts`) reads `AppEnv.CHAT_EVENTS_QUEUE_URL.config`
+  (`kernel/config/app-env.ts`), a `Config` that, missing, fails naming the file and
+  `make app-start MODE=local`. One static holds the key the stack writes and the `Config` an app
+  reads, so its usages show both ends. The file, its password elided:
+
+  ```sh
+  # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset removes it.
+  API_PROXY_URL="http://localhost:3000"
+  AWS_ACCESS_KEY_ID="test"
+  AWS_ENDPOINT_URL="http://localhost:4566"
+  AWS_REGION="us-east-1"
+  AWS_SECRET_ACCESS_KEY="test"
+  CHAT_EVENTS_QUEUE_URL="https://localhost:4566/000000000000/app-template-chat-events-app-template-main-<suffix>"
+  DATABASE_URL="postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full"
+  PORT="3000"
+  WEB_PORT="3001"
+  ```
+
+  A process's pool overrides the URL's `sslmode` and leaves the certificate unchecked
+  ([decisions.md › The database's certificate unchecked on
+  floci](decisions.md#the-databases-certificate-unchecked-on-floci)).
+- **Who reads which key.**
+
+  | Reader | Reads |
+  |---|---|
+  | the api's process | `PORT`, `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
+  | the worker's process | `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
+  | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
+  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, the queue's URL), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY`, `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
+  | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
+  | the scripts | `STAGE` from `.env`, through `ConfigProvider.fromDotEnvContents` |
+
+- **Three starts.** `make app-start` (`dev`): the stack writes the file and hands each process the
+  same record in its environment, the root `.env` by `--env-file` for the rest. `make app-start
+  MODE=local`, then `make api-dev` and the others: the stack writes the file, each `dev` script
+  reads `.env`, then the file. `make app-start MODE=stack` or `make app-deploy`: no file, each
+  Lambda its bindings.
+- **Which value wins.** Bun's `--env-file` sets only what the environment lacks, and of two files
+  the later wins (`bun --env-file=a.env --env-file=b.env` printed `b`'s value; with the key in the
+  shell, the shell's). So in `local` the shell wins over `.alchemy/app.env`, which wins over
+  `.env`; an empty variable in the shell wins too. In `dev` a `Command.Dev` sets its record over
+  the CLI's environment (`extendEnv`, `repos/alchemy/packages/alchemy/src/Command/Command.ts`), so
+  the stack's values win there and the shell's reach only the keys the record lacks. When an app
+  reaches the wrong database, queue or port:
+
+  ```sh
+  env | grep -E '^(DATABASE_URL|CHAT_EVENTS_QUEUE_URL|PORT|API_PROXY_URL|WEB_PORT|AWS_[A-Z_]+)='
+  # a line here wins under make api-dev: unset it
+  head -1 .alchemy/app.env; grep -E '^(STAGE|PORT_BASE)=' .env
+  # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
+  ```
+
+- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by those names in
+  `apps/web/vite.config.ts`, not through `AppEnv`: the web declares no kernel. The stack names
+  them in `AppEnv` all the same, so the record it writes holds them. Under `make app-start` the
+  stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
+  reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
   built: the app's layer (`ApiApp`, `WorkerApp`) closes its leaves on them (Anthropic's key,
   `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and its root gives what only the host

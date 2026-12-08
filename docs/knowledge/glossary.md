@@ -149,7 +149,7 @@ _Avoid_: Unit (the code a change composes, below), slice, component
 A part's `index.ts`, published as `@app-template/<folder>` and, for its test support,
 `<folder>/testing` and `<folder>/testing/e2e`; a kernel part may also publish one file straight
 as a sub-path, `@app-template/kernel/<part>/<role>`, which loads none of the part's clients. Not
-a process's `main.ts`, its *main*.
+a process's `<app>.main.ts`, its *main*.
 _Avoid_: Barrel, entry point, public API
 
 **Unit**:
