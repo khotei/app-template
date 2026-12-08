@@ -76,8 +76,17 @@ export class AppEnvResource {
       }),
     )
 
-  /** The ports of a tree's processes past its base: the api's on it, the web's next. */
-  static readonly buildPorts = (base: number) => ({ api: base, web: base + 1 })
+  /**
+   * The ports of a tree's processes past its base: the api's on it, the web's next, then the api's
+   * and the worker's inspectors, as two inspectors on Bun's one default port leave the second
+   * unreachable.
+   */
+  static readonly buildPorts = (base: number) => ({
+    api: base,
+    web: base + 1,
+    apiInspector: base + 2,
+    workerInspector: base + 3,
+  })
 
   /**
    * Declares the `File` that holds the record of settings in `.alchemy/app.env`, written on every

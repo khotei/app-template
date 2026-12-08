@@ -176,13 +176,15 @@ Which suite runs where:
   one too, as Bun's `--env-file` sets only what is unset: a shell exporting `DATABASE_URL`, `PORT`
   or an `AWS_*` name runs the app on it, so unset them first. A flag after a script's name reaches
   the app, not Bun: Bun's own go through `BUN_OPTIONS`.
-- **Debugging.** `make api-debug` and `make worker-debug` run the same entry under Bun's inspector,
-  on the tree's port base plus 2 and plus 3 (`INSPECT_PORT`): two inspectors on Bun's one default
-  port leave the second unreachable. Each prints the `Bun Inspector` block with the address to
-  attach to. A Lambda under `MODE=stack` runs in a container floci starts on Docker's bridge, its
-  ports unpublished, so the host reaches no inspector but through a relay container
-  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint is also hit
-  in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test.
+- **Debugging.** Wherever the api and the worker run as processes, they run under Bun's
+  inspector, on the tree's port base plus 2 and plus 3 (`AppEnvResource.buildPorts`): the
+  `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make worker-dev` set
+  `INSPECT_PORT`, which their `dev` scripts read (6499, Bun's default, without it). Two inspectors
+  on Bun's one default port leave the second unreachable. Each prints the `Bun Inspector` block
+  with the address to attach to. A Lambda under `MODE=stack` runs in a container floci starts on
+  Docker's bridge, its ports unpublished, so the host reaches no inspector but through a relay
+  container ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint
+  is also hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test.
 
 ### Worktrees
 

@@ -1,5 +1,5 @@
 import * as Test from '@alchemy.run/test/Vitest'
-import { assert, describe } from '@effect/vitest'
+import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Path, Redacted } from 'effect'
 
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -47,4 +47,15 @@ describe('AppEnvResource.File', () => {
         assert.isFalse(left)
       }),
   )
+})
+
+describe('AppEnvResource.buildPorts', () => {
+  it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
+    assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {
+      api: 3030,
+      web: 3031,
+      apiInspector: 3032,
+      workerInspector: 3033,
+    })
+  })
 })

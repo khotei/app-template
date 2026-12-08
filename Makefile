@@ -2,8 +2,8 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev api-debug \
-  worker-dev worker-debug web-dev check doc-lint sh-lint link-check review-rules lint fmt \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev worker-dev \
+  web-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -103,23 +103,18 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 
 # An app started by hand, over the root .env and .alchemy/app.env, which make app-start MODE=local
 # writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
-# own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. A debugger
-# listens on the base's port plus 2 (api) or 3 (worker), INSPECT_PORT.
+# own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. The api's and
+# the worker's inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
+# app-start's processes do (AppEnvResource.buildPorts).
 # WORKAROUND(no issue): every Bun inspector takes one default port, where a second one starts
 # unreachable; the port per tree goes when Bun picks a free one.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 
-api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes
-	cd apps/api && bun run dev
+api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
+	cd apps/api && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) bun run dev
 
-api-debug: ## Run the api as a process by hand, its inspector on the tree's port base + 2
-	cd apps/api && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) bun run debug
-
-worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes
-	cd apps/worker && bun run dev
-
-worker-debug: ## Run the worker as a process by hand, its inspector on the tree's port base + 3
-	cd apps/worker && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) bun run debug
+worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
+	cd apps/worker && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev

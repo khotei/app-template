@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --watch worker.main.ts",
-    "debug": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-6499} --watch worker.main.ts"
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-6499} --watch worker.main.ts"
   },
   "exports": {
     ".": "./worker.layer.ts",

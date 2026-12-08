@@ -68,8 +68,9 @@ chat's context may hold in `application/chat/services/chat-context-tokens-limit.
 
 `make app-start` deploys the tree's stage of the Alchemy stack into floci and runs the api, the
 worker and the web on the host: `bun --watch` restarts an app on a save, and Vite reloads the
-web's open page. `MODE=local` starts the resources alone, for the apps by hand or under a
-debugger (`make api-debug`); `MODE=stack` runs the api and the worker as Lambdas in floci, as a
+web's open page; the api and the worker run under Bun's inspector, a debugger attaches to
+each. `MODE=local` starts the resources alone, for the apps by hand (`make api-dev`);
+`MODE=stack` runs the api and the worker as Lambdas in floci, as a
 deploy does ([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)). The ports
 are the main tree's; a worktree's are past its `PORT_BASE` (experiment branch
 `refactor/alchemy-native-apps`).
@@ -187,7 +188,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`; `make app-start MODE=local`, then `make api-debug` or `make worker-debug` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev` or `make worker-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
