@@ -86,8 +86,10 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
  * a deploy. Its port is the one `.alchemy/app.env` names for a start by hand, both from
  * `AppEnvResource.buildPorts`.
  *
- * WORKAROUND(alchemy-run/alchemy#4082): no Router on floci, whose edge answers 502 for an origin
- * floci runs; the Router serves a tree's stage too once floci's edge reaches its origins.
+ * WORKAROUND(alchemy-run/alchemy#4082, alchemy-run/alchemy#2197): no Router on floci, whose edge
+ * answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a response; the
+ * Router serves a tree's stage too once floci's edge reaches its origins and keeps every
+ * `Set-Cookie`.
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const base = yield* portBase

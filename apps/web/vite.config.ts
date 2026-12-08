@@ -42,11 +42,16 @@ const listen = Option.match(webPort, {
 
 /**
  * The page's calls of the api on its own origin, sent on to the api without the prefix, as the
- * web's CloudFront `Router` does on a deploy; not that Router on floci, whose edge answers 502 for
- * an origin floci runs and keeps only the last `Set-Cookie` of a response. The key is the route's
- * regular expression: Vite takes one that opens with `^` as such and any other as a bare prefix,
- * which would send `/apis` too, where the Router takes only the prefix's own path and those below
- * it.
+ * web's CloudFront `Router` does on a deploy.
+ *
+ * WORKAROUND(alchemy-run/alchemy#4082, alchemy-run/alchemy#2197): not that Router on floci, whose
+ * edge answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a response;
+ * the proxy goes, with `WebDev` of `runtime/stack/web-site.ts`, once that edge reaches its origins
+ * and keeps every `Set-Cookie`.
+ *
+ * The key is the route's regular expression: Vite takes one that opens with `^` as such and any
+ * other as a bare prefix, which would send `/apis` too, where the Router takes only the prefix's
+ * own path and those below it.
  */
 const apiProxy = Option.match(apiProxyUrl, {
   onNone: () => ({}),
