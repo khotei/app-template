@@ -33,3 +33,9 @@ export const appDomain = Config.option(Config.String('DOMAIN'))
 export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info'))
 
 export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
+
+/** The URL of the app's database, its master user's, which each process and Lambda connects with. */
+export const databaseUrl = Config.Redacted('DATABASE_URL')
+
+/** The URL of the chat's events' queue, which the api sends to and the worker's process polls. */
+export const chatEventsQueueUrl = Config.String('CHAT_EVENTS_QUEUE_URL')

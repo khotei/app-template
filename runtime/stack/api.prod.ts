@@ -1,10 +1,11 @@
 import * as AWS from '@alchemy.run/aws'
 import * as SQL from '@alchemy.run/sql/Postgres'
 import * as Http from 'alchemy/Http'
-import { Config, Duration, Effect, Layer, Option } from 'effect'
+import { Duration, Effect, Layer, Option } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
 import { ApiApp } from '@app-template/api'
+import { databaseUrl } from '@app-template/kernel/config'
 
 import { runtimeOnly } from '#runtime/resources/runtime-only'
 
@@ -20,7 +21,7 @@ const ApiProd = Effect.gen(function* () {
     ApiApp.pipe(
       Layer.provide([
         SQL.PostgresLayer({
-          url: Config.Redacted('DATABASE_URL'),
+          url: databaseUrl,
           connectTimeout: Duration.seconds(45),
         }),
         Http.Platform,

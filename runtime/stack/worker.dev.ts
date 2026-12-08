@@ -1,9 +1,10 @@
 import { BunRuntime } from '@effect/platform-bun'
 import { PgClient } from '@effect/sql-pg'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Config, Effect, Layer } from 'effect'
+import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
+import { chatEventsQueueUrl, databaseUrl } from '@app-template/kernel/config'
 import { QueueReceiver } from '@app-template/packages/aws/queue'
 import { chatEventWorker, WorkerApp } from '@app-template/worker'
 
@@ -15,10 +16,7 @@ import { chatEventWorker, WorkerApp } from '@app-template/worker'
  */
 const WorkerDev = Layer.mergeAll(
   WorkerApp.pipe(
-    Layer.provide([
-      PgClient.layerConfig({ url: Config.Redacted('DATABASE_URL') }),
-      FetchHttpClient.layer,
-    ]),
+    Layer.provide([PgClient.layerConfig({ url: databaseUrl }), FetchHttpClient.layer]),
   ),
   // floci's queue URLs are https, its endpoint http: the SDK would warn on each call and send to
   // the URL's host, as it does unless the endpoint is given.
@@ -27,6 +25,6 @@ const WorkerDev = Layer.mergeAll(
 
 /** The worker's handlers on each batch of the chat's events' queue at `CHAT_EVENTS_QUEUE_URL`. */
 Effect.gen(function* () {
-  const queueUrl = yield* Config.String('CHAT_EVENTS_QUEUE_URL')
+  const queueUrl = yield* chatEventsQueueUrl
   return yield* QueueReceiver.poll(queueUrl, (event) => chatEventWorker.consume(event))
 }).pipe(Effect.provide(WorkerDev), BunRuntime.runMain)

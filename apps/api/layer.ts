@@ -1,6 +1,6 @@
 import { BunCrypto } from '@effect/platform-bun'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Config, Layer, References } from 'effect'
+import { Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import {
@@ -13,7 +13,7 @@ import {
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
 import { AskChatUseCase } from '@app-template/application/use-cases'
-import { logLevel } from '@app-template/kernel/config'
+import { chatEventsQueueUrl, logLevel } from '@app-template/kernel/config'
 import { Db } from '@app-template/kernel/data'
 
 import { ChatHandler } from '#api/chat/chat.handler'
@@ -54,7 +54,7 @@ export const ApiServices = Layer.mergeAll(
  */
 export const ApiApp = ApiRoutes.pipe(
   Layer.provide(ApiServices),
-  Layer.provide(ChatEventQueue.layerConfig(Config.String('CHAT_EVENTS_QUEUE_URL'))),
+  Layer.provide(ChatEventQueue.layerConfig(chatEventsQueueUrl)),
   Layer.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
   Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
 )

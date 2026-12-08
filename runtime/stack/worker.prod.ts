@@ -1,8 +1,9 @@
 import * as AWS from '@alchemy.run/aws'
 import * as SQL from '@alchemy.run/sql/Postgres'
 import { NodeHttpClient } from '@effect/platform-node'
-import { Config, Duration, Effect, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 
+import { databaseUrl } from '@app-template/kernel/config'
 import { chatEventWorker, WorkerApp } from '@app-template/worker'
 
 import { runtimeOnly } from '#runtime/resources/runtime-only'
@@ -23,7 +24,7 @@ const WorkerProd = Effect.gen(function* () {
   const services = yield* WorkerApp.pipe(
     Layer.provide([
       SQL.PostgresLayer({
-        url: Config.Redacted('DATABASE_URL'),
+        url: databaseUrl,
         connectTimeout: Duration.seconds(45),
       }),
       NodeHttpClient.layerUndici,
