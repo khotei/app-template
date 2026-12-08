@@ -1,25 +1,15 @@
-import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
-import { dotAlchemyDirectory } from 'alchemy/AlchemyContext'
 import * as Command from 'alchemy/Command'
 import { Stage } from 'alchemy/Stage'
 import { Config, Effect, Layer } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import {
-  AlchemyStage,
-  AppEnv,
-  type AppMode,
-  appMode,
-  portBase,
-  type StageKind,
-} from '@app-template/kernel/config'
+import { AlchemyStage, type AppMode, appMode, type StageKind } from '@app-template/kernel/config'
 
-import { EnvFile } from '#runtime/resources/env-file'
-import { buildAppEnv, buildAppPorts } from '#runtime/stack/app-env'
+import { AppEnvResource } from '#runtime/stack/app-env'
 import { Attachments } from '#runtime/stack/attachments.bucket'
 import { ChatQueue } from '#runtime/stack/chat.queue'
 import { Database } from '#runtime/stack/database'
@@ -64,8 +54,7 @@ const Resources = Effect.gen(function* () {
   const chatQueue = yield* ChatQueue
 
   return {
-    database,
-    chatQueue,
+    appEnvSources: { databaseUrl: database.url, queueUrl: chatQueue.queueUrl },
     outputs: {
       queueUrl: chatQueue.queueUrl,
       bucketName: attachments.bucketName,
@@ -77,21 +66,6 @@ const Resources = Effect.gen(function* () {
 type Resources = Effect.Success<typeof Resources>
 
 /**
- * The record of settings, written to `.alchemy/app.env` in the tree's `.alchemy/`, for a process a
- * developer starts by hand or a script that reaches the stage.
- */
-const ProcessEnv = Effect.fn('ProcessEnv')(function* ({ database, chatQueue }: Resources) {
-  const stage = yield* Stage
-  const base = yield* portBase
-  const dotAlchemy = yield* dotAlchemyDirectory
-  const env = buildAppEnv({ databaseUrl: database.url, queueUrl: chatQueue.queueUrl, base })
-  const path = resolve(dotAlchemy, AppEnv.fileName)
-
-  yield* EnvFile('app-env', { path, stage, env })
-  return { env, base, path }
-})
-
-/**
  * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
  * `bun --watch`, over the root's `.env` (the worker's Anthropic key), which Bun reads only when
  * named (`bunfig.toml`'s `env = false`), and the record of settings `.alchemy/app.env` holds
@@ -101,14 +75,13 @@ const ProcessEnv = Effect.fn('ProcessEnv')(function* ({ database, chatQueue }: R
  * on whitespace, so no absolute path, which a tree's folder may make one with a space, goes in it.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
-  const { env, base, path } = yield* ProcessEnv(resources)
+  const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources.appEnvSources)
   const bun = 'bun --env-file=../../.env --watch'
-  const apiUrl = `http://localhost:${buildAppPorts(base).api}`
 
   yield* Command.Dev('api-dev', {
     command: `${bun} api.main.ts`,
     cwd: buildPath('../apps/api'),
-    port: buildAppPorts(base).api,
+    port: ports.api,
     env,
   })
   yield* Command.Dev('worker-dev', {
@@ -127,14 +100,8 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
-  const { base, path } = yield* ProcessEnv(resources)
-  const ports = buildAppPorts(base)
-
-  return {
-    webUrl: `http://localhost:${ports.web}/`,
-    apiUrl: `http://localhost:${ports.api}`,
-    appEnv: path,
-  }
+  const { ports, apiUrl, path } = yield* AppEnvResource.write(resources.appEnvSources)
+  return { webUrl: `http://localhost:${ports.web}/`, apiUrl, appEnv: path }
 })
 
 /**

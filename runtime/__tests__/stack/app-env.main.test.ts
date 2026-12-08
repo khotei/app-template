@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import { assert, describe, it } from '@effect/vitest'
 
-const writer = fileURLToPath(new URL('../../resources/env-file.main.ts', import.meta.url))
+const writer = fileURLToPath(new URL('../../stack/app-env.main.ts', import.meta.url))
 
 /** Runs `bun` with `args` and `env` over this process's, handing back what it printed. */
 const runBun = (args: ReadonlyArray<string>, env: Record<string, string> = {}) => {
@@ -14,7 +14,7 @@ const runBun = (args: ReadonlyArray<string>, env: Record<string, string> = {}) =
   return run.stdout.toString()
 }
 
-describe('env-file.main', () => {
+describe('app-env.main', () => {
   it('writes values Bun reads back as they were, $ and # included, for its owner alone', () => {
     // A tree's path may hold a space, which Alchemy's command splits on: the path goes by env.
     const path = join(mkdtempSync(join(tmpdir(), 'env file-')), 'app.env')

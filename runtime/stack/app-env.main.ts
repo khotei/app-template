@@ -1,11 +1,14 @@
 import { chmodSync, writeFileSync } from 'node:fs'
 
 /**
- * Writes the env file `EnvFile` declares (`runtime/resources/env-file.ts`), which spawns it, never
- * imports it: `APP_ENV_PATH=<path> bun env-file.main.ts <stage> <key>...`, each key's value from
- * its own environment, the path there too, as Alchemy splits a command on whitespace. A line per key, `KEY="value"`, `$` escaped, the one character Bun's reader
- * unescapes there (it expands `$NAME` and keeps a backslash before any other); the file is its
- * owner's alone, as it holds the database's password.
+ * Writes the env file `AppEnvResource.write` declares (`runtime/stack/app-env.ts`), which spawns
+ * it, never imports it: `APP_ENV_PATH=<path> bun app-env.main.ts <stage> <key>...`, each key's
+ * value from its own environment, the path there too. A line per key, `KEY="value"`; the file is
+ * its owner's alone, as it holds the database's password.
+ *
+ * WORKAROUND(no issue): Bun's dotenv reader expands `$NAME` in a double-quoted value and keeps a
+ * backslash before any other character, so `$` alone is escaped; it goes if Bun reads a quoted
+ * value literally.
  */
 const path = process.env.APP_ENV_PATH ?? ''
 const [stage = '', ...keys] = process.argv.slice(2)
