@@ -7,8 +7,8 @@ takes it as a parameter.
 - A package the web client imports ships to the browser: no Bun APIs, no `Bun.env`, no Node
   built-ins.
 - Alchemy is imported by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), never a
-  barrel: every process and unit test that reaches the class loads it, and a barrel added
-  0.15 s to the api's reload per save ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+  barrel: every process and unit test that reaches the class loads it, and with the barrels the
+  api's reload per save took 474 to 512 ms against 372 to 379 ms ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - A file holds one role: a service or a group, with the types they take; a non-exported group
   that one service alone reads sits in that service's file, above it.
 - Every exported function that is not a service is a static of a group, a class named for its

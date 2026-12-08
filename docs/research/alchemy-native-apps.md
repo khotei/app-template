@@ -487,3 +487,41 @@ After the review of that round, 2026-12-08:
 | the same of `@app-template/packages/aws/queue` | 87 of 489 |
 | the same of each of the 41 unit test files of `application/`, `apps/`, `kernel/`, `packages/` | 18 load Alchemy: the service, use case and handler tests 91 to 95 each, the queue's 24 to 86; the rest none |
 | `git grep "from '@alchemy.run\|from 'alchemy" 3d8234f29b -- kernel packages application apps` | 0 lines: none before the round |
+
+## One env class, the runtime by folder, the inspector on
+
+A later round on this branch, 2026-12-08:
+
+- **One name per key.** `AppEnvResource` extends no `AppEnv`, so a key is `AppEnv.<KEY>` alone;
+  the web's site reads `AppEnv.API_PROXY_URL`. Biome's `noStaticOnlyClass`, which then refused
+  the class, is off for `runtime/` as for `scripts/`.
+- **One env class.** `AppEnvResource` (`runtime/common/app-env.ts`) holds `File`, the resource of
+  type `App.EnvFile`, its `provider`, `buildPorts` and `write`; the logical id stays
+  `app-env-file`, so no state row changed.
+- **The runtime by folder.** `runtime/apps/` (`<app>.app.ts`: the api's and the worker's Lambdas,
+  the web's site), `runtime/resources/` (`<name>.resource.ts`: the chat's queue, the attachments'
+  bucket, the database), `runtime/common/` (the factories and the env class, no suffix);
+  runtime/stack/ went.
+- **The inspector on by default.** The `Command.Dev`s of `dev` pass `--inspect`, the api's on the
+  tree's base plus 2, the worker's on plus 3, from `AppEnvResource.buildPorts`; the apps' `dev`
+  scripts take `INSPECT_PORT`, which `make api-dev` and `make worker-dev` set; the `debug` scripts
+  and `make api-debug`, `make worker-debug` went. The rows above that name those targets are
+  this log's history.
+
+| Run | Output |
+|---|---|
+| `make check` from an empty `node_modules/.cache/tsc` at each of the round's commits | green each time; unit 54 files, then 349 tests with the ports' test; e2e 15 files, 86 tests |
+| `make app-start MODE=stack` after the move | `Done: 7 succeeded (5.3s)`; the bundles' source maps name `runtime/apps/api.app.ts` and `runtime/apps/worker.app.ts`, api 1,397,419 bytes, worker 1,549,173 |
+| `/health` on the Function URL, then through Vite, `stack` | 200 `{"status":"ok"}` in 0.76 s; 200 |
+| one message through Vite, `stack` | the reply "Hello, lovely friend!" 5 s after the ask, the Run `done` |
+| `make app-start` with the inspector | `[api-dev]   ws://localhost:3032/…` and `[worker-dev]   ws://localhost:3033/…`, each in a `Bun Inspector` block |
+| a `WebSocket` sending `Runtime.evaluate` of `process.argv.at(-1)` to each | `…/apps/api/api.main.ts` and `…/apps/worker/worker.main.ts` |
+| the stack's outputs with the inspector | `webUrl: 'http://localhost:3031/'`, `apiUrl: 'http://localhost:3030'`, as before |
+| readiness, a `Command.Dev` update | api-dev 430 ms without the flag, 436 and 550 ms with; worker-dev 5.0 s either way |
+| save of `apps/api/health/health.handler.ts` (its answer toggled between 200 and 500) to the changed status through Vite, `dev`, median of five | at the commit ahead 340 and 335 ms; the flags taken out by hand in the same session 350 and 331 ms; with the inspector 374, 397, 366 and 368 ms |
+| one message through Vite, `dev` with the inspector | the reply "Hello, my friend!" 2 s after the ask, the Run `done` |
+
+- **Where the brief differed.** The worker's `Command.Dev` names no port, so Alchemy scans its
+  output for a URL: with the inspector its `url` is the banner's
+  `https://debug.bun.sh/#localhost:3033/…` (`ready at` that link) instead of none, still after the
+  5 s it waits for a local one. No output of the stack reads it.
