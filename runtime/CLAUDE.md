@@ -5,10 +5,10 @@ then the apps by the stage's shape, a tree's by `APP_MODE` (`make app-start MODE
 [tooling.md](../docs/knowledge/tooling.md#run-and-debug)), `prod`'s and `pr-<n>`'s Lambdas on AWS;
 `app.e2e.stack.ts`, the e2e run's database ([naming.md](../.claude/rules/design/naming.md)).
 `resources/` knows no app: class factories (`class <Name> extends <Factory>(id, props) {}`, the
-statics what a consumer connects with), a resource of our own with its provider (`EnvFile`).
+statics what a consumer connects with).
 `stack/`, one file per thing: an app's Lambda entry (`<app>.ts`, its class the `export default`,
-its init over `<App>Bound`), the resources, the web's site, the processes' settings (`app-env.ts`,
-whose `EnvFile` writes `.alchemy/app.env`).
+its init over `<App>Bound`), the resources, the web's site. `common/` holds the processes'
+settings, `AppEnvResource`, whose `File` and `provider` write `.alchemy/app.env`.
 
 - **The stack loads an app's code in the Lambda shapes alone,** by a dynamic `import()` of its
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import

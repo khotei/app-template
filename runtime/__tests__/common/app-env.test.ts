@@ -2,9 +2,9 @@ import * as Test from '@alchemy.run/test/Vitest'
 import { assert, describe } from '@effect/vitest'
 import { Effect, FileSystem, Path, Redacted } from 'effect'
 
-import { EnvFile, EnvFileProvider } from '#runtime/resources/env-file'
+import { AppEnvResource } from '#runtime/common/app-env'
 
-const { test } = Test.make({ providers: EnvFileProvider() })
+const { test } = Test.make({ providers: AppEnvResource.provider() })
 
 /** What `bun --env-file=<path>` reads of `keys`, in their order. */
 const readWithBun = (path: string, keys: ReadonlyArray<string>) =>
@@ -14,7 +14,7 @@ const readWithBun = (path: string, keys: ReadonlyArray<string>) =>
     return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
   })
 
-describe('EnvFile', () => {
+describe('AppEnvResource.File', () => {
   test.provider(
     'writes values Bun reads back as they were, $ and # included, for its owner alone',
     (stack) =>
@@ -29,7 +29,7 @@ describe('EnvFile', () => {
         const password = 'p$a#ss'
 
         yield* stack.deploy(
-          EnvFile('env', {
+          AppEnvResource.File('env', {
             path: file,
             header: 'Written for stage app_tree',
             env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },

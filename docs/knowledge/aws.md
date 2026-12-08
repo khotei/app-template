@@ -90,15 +90,15 @@ to floci's CloudWatch Logs: `/aws/lambda/<function name>`, the name the stack's 
 gives for the worker.
 
 In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
-(`runtime/stack/app-env.ts`): floci's address and region, the database's URL, the chat's queue's
+(`runtime/common/app-env.ts`): floci's address and region, the database's URL, the chat's queue's
 URL, the api's and the web's ports. A process's pool leaves the database's certificate unchecked
 (`Database.layerClientFromUrl`), as a Lambda on floci does: checking it takes floci's CA read from a
 file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. The file holds the
 database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
-of the stack's (`EnvFile`): each run rewrites it, and a switch to `stack` or a destroy removes it;
-`make reset` removes it after the destroy too, for one the stage's state does not hold. A switch
-of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or the Lambdas) and
-leaves the resources as they are, with their data.
+of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `stack` or a destroy
+removes it; `make reset` removes it after the destroy too, for one the stage's state does not
+hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or
+the Lambdas) and leaves the resources as they are, with their data.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`: `make` runs the CLI at the
 root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`prod`, a pull

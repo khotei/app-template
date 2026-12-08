@@ -12,7 +12,7 @@ import {
 } from '@app-template/kernel/config'
 import { apiRoute } from '@app-template/packages/ui'
 
-import { AppEnvResource } from '#runtime/stack/app-env'
+import { AppEnvResource } from '#runtime/common/app-env'
 
 /**
  * What `AWS.Website.EffectUI` takes of the web: its folder, where Vite reads its config, and the

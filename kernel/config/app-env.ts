@@ -24,7 +24,7 @@ const readSetting = <const Key extends string, A>(
 /**
  * The settings the stack hands the processes of a tree's stage, in `.alchemy/app.env` and in a
  * `Command.Dev`'s environment, each static named as its key in the file: the stack writes
- * `[AppEnv.<KEY>.key]` (`runtime/stack/app-env.ts`), an app reads `AppEnv.<KEY>.config`, so the
+ * `[AppEnv.<KEY>.key]` (`runtime/common/app-env.ts`), an app reads `AppEnv.<KEY>.config`, so the
  * usages of one static show both. A key the AWS SDK or the web's Vite config reads itself holds
  * its name alone.
  */

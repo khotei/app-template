@@ -376,7 +376,7 @@ queue's 15 minutes before), as the receive loop hides a batch for 30 s at a time
 
 A later round on this branch, 2026-12-08: each setting of `.alchemy/app.env` a static of `AppEnv`
 (`kernel/config/app-env.ts`) holding its key and its `Config`; the stack's work with the file in
-`AppEnvResource` (`runtime/stack/app-env.ts`, its writer `app-env.main.ts` beside it); a process's
+`AppEnvResource` (then in runtime/stack/app-env.ts, its writer `app-env.main.ts` beside it); a process's
 pool `Db.layerPgClient(AppEnv.DATABASE_URL.config)`, the certificate unchecked, so
 `DATABASE_CA_PATH` and `PgClientFromConfig` go; the api's sender `QueueSender.layerSqsConfig`; the
 assistant over `FetchHttpClient.layer` inside `WorkerApp` on every host, `@effect/platform-node`
@@ -418,7 +418,7 @@ After the review's fixes, 2026-12-08:
 
 The env file, the paths and one class per client, 2026-12-08:
 
-- **The env file is a resource of ours.** `EnvFile` (`runtime/resources/env-file.ts`) writes
+- **The env file is a resource of ours.** `EnvFile` (then runtime/resources/env-file.ts) writes
   `.alchemy/app.env` with Alchemy's `systemdEnvFile` and `writeFileAtomic` at mode 0600 on every
   apply and removes it on delete; the spawned writer script went. `make reset` still removes the
   file after the destroy, for a file the old `Command.Exec` wrote, whose delete leaves it.
