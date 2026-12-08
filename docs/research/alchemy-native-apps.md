@@ -371,3 +371,30 @@ The facts above that the commits state without a command, each rerun on 2026-12-
 After the review's fixes: a worker killed (`kill -9`) 0.6 s into a reply under `make worker-dev`
 and started again, its Run settled `failed` 31 s after the kill (it had settled after the
 queue's 15 minutes before), as the receive loop hides a batch for 30 s at a time.
+
+## One home per setting, fetch everywhere, labelled workarounds
+
+A later round on this branch, 2026-12-08: each setting of `.alchemy/app.env` a static of `AppEnv`
+(`kernel/config/app-env.ts`) holding its key and its `Config`; the stack's work with the file in
+`AppEnvResource` (`runtime/stack/app-env.ts`, its writer `app-env.main.ts` beside it); a process's
+pool `Db.layerPgClient(AppEnv.DATABASE_URL.config)`, the certificate unchecked, so
+`DATABASE_CA_PATH` and `PgClientFromConfig` go; the api's sender `QueueSender.layerSqsConfig`; the
+assistant over `FetchHttpClient.layer` inside `WorkerApp` on every host, `@effect/platform-node`
+out of the worker; each workaround's comment opening with `WORKAROUND(<issue> | no issue):`,
+listed by `git grep -n "WORKAROUND("`.
+
+| Run | Output |
+|---|---|
+| an api by hand, `bun --env-file=../../.env --env-file=../../.alchemy/app.env api.main.ts` in `apps/api`, no CA path read | `POST /identity` 201, `GET /chats` 200 `[]` |
+| the record of settings with a key left out, then with one added (`make typecheck`) | TS2741 `Property 'WEB_PORT' is missing`; TS2353 `'EXTRA' does not exist` |
+| `make app-start`, one message through Vite | the reply "Hello, wonderful friend!" 2 s after the ask, the Run `done` |
+| save of `apps/api/health/health.handler.ts` (its answer toggled between 200 and 500) to the changed status through Vite, `dev` | 300 ms median of five (291 to 345), no plan after the first |
+| `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | `Plan: 1 to update, 3 to delete`; the reply "Hello, dear friend!" in 2 s |
+| `make app-start MODE=stack` | `Done: 5 succeeded (4.9s)`, the worker a Lambda; the reply "Hello, lovely human!" in 5 s (an earlier run: "Hello, lovely friend!" in 2 s) |
+| back to `make app-start`, the chat a user made in `stack` read with that user's cookie | its id listed, `GET /api/chats` 200; the plan created and deleted the apps' rows alone |
+| `make test-e2e`, the stage in `dev` shape, stopped | 15 files, 86 tests passed, 10.8 s wall |
+| `make check` at each of the round's commits | green each time, about 27 s |
+
+- **Where the brief differed.** The api serves `/chats`; `/api/chats` is the path through Vite.
+  Every `make app-start MODE=stack` printed `UNRESOLVED_IMPORT` warnings for `mysql2/promise` and
+  `react-devtools-core` in Alchemy's own packages; the Lambdas answered all the same.
