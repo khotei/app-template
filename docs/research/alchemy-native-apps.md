@@ -352,3 +352,22 @@ Lambdas above). Runs on this tree's stage, 2026-12-08.
 Size after, by the same count as above: runtime 15 / 868 source, 3 / 153 tests; apps/api
 8 / 347 and 6 / 652; apps/worker 6 / 213 and 5 / 445; kernel 36 / 1121 and 15 / 1560; packages
 32 / 1116 and 21 / 1272; scripts 20 / 1073 and 14 / 1203.
+
+### The probes' commands, rerun after review
+
+The facts above that the commits state without a command, each rerun on 2026-12-08 with Bun
+1.4.5 and `@effect/sql-pg` 4.2.0, the script written in the app's folder and removed after:
+
+| Fact | Command | Output |
+|---|---|---|
+| `no-verify` is no sslmode of `@effect/sql-pg` | `bun probe.ts` in `apps/api`: `Layer.build(PgClient.layer({ url }))`, the URL's `sslmode=no-verify` | `SqlError: PgConnection: Unrecognized sslmode in URL: "no-verify"` |
+| `require` still verifies | `bun --env-file=../../.alchemy/app.env probe.ts` in `apps/api`: `select 1` over `PgClient.layer`, the written `DATABASE_URL`'s sslmode set to `require` | `PgConnection: Failed to connect (cause: Error: self signed certificate in certificate chain)` |
+| undici's client has no dispatcher on Bun | `bun probe.ts` in `apps/worker`: `HttpClient.get` of a `Bun.serve` URL over `NodeHttpClient.layerUndiciNoDispatcher` and `dispatcherLayerGlobal` | `Transport error (…) (cause: TypeError: dispatcher.request is not a function …)` |
+| two inspectors on Bun's default port | `env -u INSPECT_PORT bun run debug` in `apps/api`, then in `apps/worker`; a `WebSocket` sending `Runtime.evaluate` to each printed `ws://localhost:6499/<id>` | the worker's: `Expected 101 status code: 404` four times of four; the api's: `{"result":{"result":{"type":"number","value":13584…` |
+| a shell variable wins over `--env-file` | `DATABASE_URL=from-shell bun --env-file=a.env -e 'console.log(process.env.DATABASE_URL)'`, the file holding `from-file`; then `DATABASE_URL=` | `from-shell`; `""` |
+| `bun --watch` waits for no async step at a restart | a script whose `SIGTERM` handler logs, then logs again after 500 ms; `bun --watch` on it, a line appended to it | `sigterm` and the restart's `start` 13 ms apart, never the second line |
+| `BUN_OPTIONS=--inspect=…` does not move a script's own `--inspect` | not rerun | |
+
+After the review's fixes: a worker killed (`kill -9`) 0.6 s into a reply under `make worker-dev`
+and started again, its Run settled `failed` 31 s after the kill (it had settled after the
+queue's 15 minutes before), as the receive loop hides a batch for 30 s at a time.
