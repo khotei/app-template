@@ -4,8 +4,8 @@ import { Array as Arr, Effect, Queue, Ref } from 'effect'
 
 import { generateStage, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 
+import type { SqsEvent } from '#aws/queue/queue.consumer'
 import { QueueReceiver } from '#aws/queue/queue-receiver'
-import type { SqsEvent } from '#aws/queue/queue-worker'
 
 /**
  * A queue of the test's own, deleted with its scope. Its visibility is 0 s, so a message the

@@ -12,7 +12,7 @@ import {
 import { logLevel } from '@app-template/kernel/config'
 import { Db } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import { QueueWorker } from '@app-template/packages/aws/queue'
+import { QueueConsumer } from '@app-template/packages/aws/queue'
 
 import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
 import { MessageRetriedHandler } from '#worker/chat/handlers/message-retried.handler'
@@ -27,13 +27,13 @@ export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatSe
 )
 
 /**
- * The chat's events' `QueueWorker`, one handler per event, keyed by the event's class: an event with
+ * The chat's events' `QueueConsumer`, one handler per event, keyed by the event's class: an event with
  * none, one the queue does not carry or one handled twice fails typecheck.
  */
-export const chatEventWorker = QueueWorker.make(ChatEventQueue, [
-  QueueWorker.on(UserMessageCreated, UserMessageCreatedHandler.handle),
-  QueueWorker.on(MessageRetried, MessageRetriedHandler.handle),
-  QueueWorker.on(ChatInitialized, ChatInitializedHandler.handle),
+export const chatEventConsumer = QueueConsumer.make(ChatEventQueue, [
+  QueueConsumer.on(UserMessageCreated, UserMessageCreatedHandler.handle),
+  QueueConsumer.on(MessageRetried, MessageRetriedHandler.handle),
+  QueueConsumer.on(ChatInitialized, ChatInitializedHandler.handle),
 ])
 
 /**

@@ -101,7 +101,7 @@ runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
   environment names one;
 - the api serves its routes on `PORT`, its cookie not `Secure` (`SECURE_COOKIE=false`), over the
   chat's events' queue at `CHAT_EVENTS_QUEUE_URL`;
-- the worker runs `chatEventWorker` under `QueueReceiver.poll` on its queue at its URL,
+- the worker runs `chatEventConsumer` under `QueueReceiver.poll` on its queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive or a delete
   fails;
 - the web is Vite's dev server with effect's plugin, `effect/ui/html/HtmlServerVite`
@@ -223,7 +223,7 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
    names a missing entry fails typecheck.
 2. An event: add its `Schema.TaggedClass` to its module's `<module>-event.queue.ts` and to the
    union there (`ChatEvent`); typecheck then asks for its handlers under its tag in the worker's
-   `QueueWorker.make` (`apps/worker/layer.ts`), and nothing else: the queue, its bindings and the
+   `QueueConsumer.make` (`apps/worker/layer.ts`), and nothing else: the queue, its bindings and the
    api's roots stay as they are.
 3. `make dev` creates a new resource locally.
 
@@ -254,7 +254,7 @@ gone.
 
 ## Queues
 
-`EventQueue` and `QueueWorker` (`packages/aws/queue`) are the two sides of SQS: the first encodes
+`EventQueue` and `QueueConsumer` (`packages/aws/queue`) are the two sides of SQS: the first encodes
 an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
 decodes each body by it. A module declares one `<Module>EventQueue` for its events, their union
 its schema, each event told apart in the body by its class's `_tag`, and each of the api's roots
@@ -268,11 +268,11 @@ the URL to the process, and the prod stack binds it into the Lambda's environmen
 `class <Module>EventQueue extends EventQueue<<Module>EventQueue>()(key, { name, schema })`: its
 `send` encodes the event, puts it on the queue through what its layer is over, and
 logs a refused send as `event not queued` under the queue's name and the event's fields; its
-static `queue` is the definition `QueueWorker.make` decodes the queue's records by.
+static `queue` is the definition `QueueConsumer.make` decodes the queue's records by.
 
 - **SQS invokes the worker.** The chat's events' queue has one Lambda
   (`runtime/stack/worker.prod.ts`), whose init builds the worker's services once per
-  environment and subscribes `chatEventWorker` (`apps/worker/layer.ts`), which runs each event's
+  environment and subscribes `chatEventConsumer` (`apps/worker/layer.ts`), which runs each event's
   handler, through an event source mapping of one message per invocation
   (`SQS.consumeQueueMessages`, `batchSize: 1`), as a timeout retries the whole batch; the mapping
   reports batch item failures (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS
@@ -296,8 +296,8 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **A failed record returns to the queue.** A queue's `QueueWorker` takes one handler per event,
-  entered by the event's class (`QueueWorker.make(<Queue>, [QueueWorker.on(<Event>, <handler>),
+- **A failed record returns to the queue.** A queue's `QueueConsumer` takes one handler per event,
+  entered by the event's class (`QueueConsumer.make(<Queue>, [QueueConsumer.on(<Event>, <handler>),
   …])`), so an event with no handler, one the queue does not carry or one entered twice fails
   typecheck, the error naming it (`{ missing: '<Event>' }`); a record's handler runs on it, its logs
   annotated `queue=<name>` and `event=<tag>`. A handler settles the failures of its work it can;
@@ -313,7 +313,7 @@ static `queue` is the definition `QueueWorker.make` decodes the queue's records 
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 
-`QueueWorker` calls no SQS, so its suite needs none.
+`QueueConsumer` calls no SQS, so its suite needs none.
 
 ## Tests on Docker
 

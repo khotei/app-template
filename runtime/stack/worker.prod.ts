@@ -4,7 +4,7 @@ import { NodeHttpClient } from '@effect/platform-node'
 import { Duration, Effect, Layer } from 'effect'
 
 import { databaseUrl } from '@app-template/kernel/config'
-import { chatEventWorker, WorkerApp } from '@app-template/worker'
+import { chatEventConsumer, WorkerApp } from '@app-template/worker'
 
 import { runtimeOnly } from '#runtime/resources/runtime-only'
 import { ChatQueue } from '#runtime/stack/chat.queue'
@@ -38,7 +38,7 @@ const WorkerProd = Effect.gen(function* () {
       // Never none where a message is delivered: the services are built wherever the Lambda runs.
       Effect.orDie,
       Effect.flatMap((context) =>
-        chatEventWorker.consume(event).pipe(Effect.provideContext(context)),
+        chatEventConsumer.consume(event).pipe(Effect.provideContext(context)),
       ),
     ),
   )

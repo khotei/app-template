@@ -337,11 +337,11 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 The function that serves one request or one queue message in an app: an HTTP group's
 (`<Name>Handler`) or, in the worker, a job's (`<Name>Handler.<work>`) or an event's
 (`<Event>Handler.handle`),
-which ends its work in one tail; a queue's `QueueWorker`, one per queue and not the worker
-process, takes one handler per event, entered by the event's class (`QueueWorker.on`), and runs a
-message's on it. Not a Lambda's
-`handler` setting, AWS's field.
-_Avoid_: Controller, consumer (a queue's `QueueWorker`, which runs its handlers), processor, endpoint
+which ends its work in one tail; a queue's `QueueConsumer`, one per queue, takes one handler per
+event, entered by the event's class (`QueueConsumer.on`), and runs a message's on it. Not a
+Lambda's `handler` setting, AWS's field.
+_Avoid_: Controller, consumer (a queue's `QueueConsumer`, which runs its handlers), processor,
+endpoint, queue worker ("worker" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`

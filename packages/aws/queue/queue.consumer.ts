@@ -34,7 +34,7 @@ interface TaggedMessageClass<A extends TaggedMessage> {
   readonly fields: { readonly _tag: { readonly schema: { readonly literal: A['_tag'] } } }
 }
 
-/** One event's handler, by its class's tag, as `QueueWorker.on` builds it. */
+/** One event's handler, by its class's tag, as `QueueConsumer.on` builds it. */
 export interface QueueHandler<A extends TaggedMessage, R> {
   readonly tag: A['_tag']
   readonly handle: (message: A) => Effect.Effect<unknown, unknown, R>
@@ -94,7 +94,7 @@ type OnePerEvent<A extends TaggedMessage, H extends ReadonlyArray<AnyHandler>> =
 type HandlerServices<H> = H extends QueueHandler<infer _A, infer R> ? R : never
 
 /** A queue's handlers, one per event of the queue, each run on every message of its event. */
-export class QueueWorker<Name extends string, R> {
+export class QueueConsumer<Name extends string, R> {
   private constructor(
     /** The name of the queue it reads. */
     readonly queue: Name,
@@ -115,7 +115,7 @@ export class QueueWorker<Name extends string, R> {
 
   /**
    * The worker of the queue `message` is defined on, with one handler per event of the queue
-   * (`QueueWorker.on`); its logs carry the queue's name as `queue` and a message's tag as `event`.
+   * (`QueueConsumer.on`); its logs carry the queue's name as `queue` and a message's tag as `event`.
    */
   static make<
     Name extends string,
@@ -125,11 +125,11 @@ export class QueueWorker<Name extends string, R> {
   >(
     message: QueueMessageClass<Name, A, I>,
     handlers: OnePerEvent<A, H>,
-  ): QueueWorker<Name, HandlerServices<H[number]>>
+  ): QueueConsumer<Name, HandlerServices<H[number]>>
   static make<Name extends string, A extends TaggedMessage, I, R>(
     message: QueueMessageClass<Name, A, I>,
     handlers: ReadonlyArray<QueueHandler<A, R>>,
-  ): QueueWorker<Name, R> {
+  ): QueueConsumer<Name, R> {
     const decode = Schema.decodeEffect(QueueMessage.buildCodec(message.queue))
     // By any tag: a schema whose tag is a wider type decodes one no handler takes.
     const handlersByTag: Record.ReadonlyRecord<
@@ -161,7 +161,7 @@ export class QueueWorker<Name extends string, R> {
         Effect.annotateLogs({ queueMessageId: record.messageId }),
       )
 
-    return new QueueWorker(message.queue.name, (event) =>
+    return new QueueConsumer(message.queue.name, (event) =>
       Effect.partition(event.Records, (record) => run(record), { concurrency: 'unbounded' }).pipe(
         Effect.map(([, batchItemFailures]) => ({ batchItemFailures })),
         Effect.annotateLogs({ queue: message.queue.name }),

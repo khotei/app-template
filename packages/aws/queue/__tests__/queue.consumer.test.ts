@@ -3,7 +3,7 @@ import { Array as Arr, Context, Effect, Order, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
-import { QueueWorker, type SqsEvent } from '#aws/queue/queue-worker'
+import { QueueConsumer, type SqsEvent } from '#aws/queue/queue.consumer'
 
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Replies',
@@ -34,7 +34,7 @@ const buildRecord = (messageId: string, body: string) => ({ messageId, body })
 /** The body of a `Pinged` of `ping`. */
 const buildPinged = (ping: string) => JSON.stringify({ _tag: 'Pinged', ping })
 
-describe('QueueWorker.make', () => {
+describe('QueueConsumer.make', () => {
   it.effect('reports a record whose handler fails, and acknowledges the others', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
@@ -42,8 +42,8 @@ describe('QueueWorker.make', () => {
         Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
       }
 
-      const response = yield* QueueWorker.make(Pinged, [
-        QueueWorker.on(Pinged, ({ ping }) =>
+      const response = yield* QueueConsumer.make(Pinged, [
+        QueueConsumer.on(Pinged, ({ ping }) =>
           Ref.update(seen, Arr.append(ping)).pipe(
             Effect.andThen(ping === 'boom' ? Effect.fail('boom') : Effect.void),
           ),
@@ -60,8 +60,8 @@ describe('QueueWorker.make', () => {
     () => {
       const { logs, layer: logger } = recordLogs('queue', 'queueMessageId', 'event')
       return Effect.gen(function* () {
-        const response = yield* QueueWorker.make(Pinged, [
-          QueueWorker.on(Pinged, ({ ping }) =>
+        const response = yield* QueueConsumer.make(Pinged, [
+          QueueConsumer.on(Pinged, ({ ping }) =>
             ping === 'boom' ? Effect.die('boom') : Effect.void,
           ),
         ]).consume({
@@ -78,15 +78,15 @@ describe('QueueWorker.make', () => {
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
 
-      yield* QueueWorker.make(pingPong, [
-        QueueWorker.on(
+      yield* QueueConsumer.make(pingPong, [
+        QueueConsumer.on(
           Pinged,
           Effect.fnUntraced(function* ({ ping }: Pinged) {
             const { label } = yield* Replies
             yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
           }),
         ),
-        QueueWorker.on(
+        QueueConsumer.on(
           Ponged,
           Effect.fnUntraced(function* ({ ping }: Ponged) {
             const { label } = yield* Titles
@@ -121,8 +121,8 @@ describe('QueueWorker.make', () => {
           },
         }
 
-        const response = yield* QueueWorker.make(loose, [
-          QueueWorker.on(Pinged, ({ ping }) => Ref.update(seen, Arr.append(ping))),
+        const response = yield* QueueConsumer.make(loose, [
+          QueueConsumer.on(Pinged, ({ ping }) => Ref.update(seen, Arr.append(ping))),
         ]).consume({
           Records: [
             buildRecord('a', buildPinged('p1')),
@@ -140,25 +140,25 @@ describe('QueueWorker.make', () => {
   )
 
   it('refuses at compile time a list of handlers that is not one per event of the queue', () => {
-    const onPinged = QueueWorker.on(Pinged, () => Effect.void)
-    const onPonged = QueueWorker.on(Ponged, () => Effect.void)
+    const onPinged = QueueConsumer.on(Pinged, () => Effect.void)
+    const onPonged = QueueConsumer.on(Ponged, () => Effect.void)
     // @ts-expect-error an event of the queue with no handler would be acknowledged unrun
-    QueueWorker.make(pingPong, [onPinged])
+    QueueConsumer.make(pingPong, [onPinged])
     // @ts-expect-error an event the queue does not carry
-    QueueWorker.make(pingPong, [onPinged, onPonged, QueueWorker.on(Punged, () => Effect.void)])
+    QueueConsumer.make(pingPong, [onPinged, onPonged, QueueConsumer.on(Punged, () => Effect.void)])
     // @ts-expect-error the same event twice
-    QueueWorker.make(pingPong, [onPinged, onPonged, onPinged])
+    QueueConsumer.make(pingPong, [onPinged, onPonged, onPinged])
     // @ts-expect-error no handler at all
-    QueueWorker.make(pingPong, [])
+    QueueConsumer.make(pingPong, [])
     // @ts-expect-error a handler of another class under the event's tag reads fields it lacks
-    QueueWorker.make(pingPong, [QueueWorker.on(PingedRenamed, () => Effect.void), onPonged])
+    QueueConsumer.make(pingPong, [QueueConsumer.on(PingedRenamed, () => Effect.void), onPonged])
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
-      const response = yield* QueueWorker.make(Pinged, [
-        QueueWorker.on(Pinged, () => Effect.die('handler ran')),
+      const response = yield* QueueConsumer.make(Pinged, [
+        QueueConsumer.on(Pinged, () => Effect.die('handler ran')),
       ]).consume({ Records: [buildRecord('a', '{"_tag":"Pinged","ping":1}')] })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })

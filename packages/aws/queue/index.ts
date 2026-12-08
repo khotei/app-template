@@ -1,5 +1,5 @@
 export { EventQueue, type EventQueueShape } from '#aws/queue/event-queue'
+export { QueueConsumer, SqsEvent } from '#aws/queue/queue.consumer'
 export type { QueueDefinition } from '#aws/queue/queue-definition'
 export { QueueError } from '#aws/queue/queue-error'
 export { QueueReceiver } from '#aws/queue/queue-receiver'
-export { QueueWorker, SqsEvent } from '#aws/queue/queue-worker'

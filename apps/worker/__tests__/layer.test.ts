@@ -5,11 +5,11 @@ import { chatId, firstMessage, layerChatTest, owner } from '@app-template/applic
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { chatEventWorker } from '#worker/layer'
+import { chatEventConsumer } from '#worker/layer'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('chatEventWorker', () => {
+describe('chatEventConsumer', () => {
   it.effect.each([
     {
       tag: 'ChatInitialized',
@@ -50,7 +50,7 @@ describe('chatEventWorker', () => {
       return Effect.gen(function* () {
         const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 
-        yield* chatEventWorker.consume({ Records: [record] })
+        yield* chatEventConsumer.consume({ Records: [record] })
 
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),

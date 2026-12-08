@@ -15,8 +15,8 @@ import {
 import { recordLogs } from '@app-template/packages/testing'
 
 import { EventQueue } from '#aws/queue/event-queue'
+import { QueueConsumer } from '#aws/queue/queue.consumer'
 import { QueueError } from '#aws/queue/queue-error'
-import { QueueWorker } from '#aws/queue/queue-worker'
 
 class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', {
   chatId: Schema.String,
@@ -130,8 +130,8 @@ describe('EventQueue', () => {
     "is consumed by a worker that reports a body that does not decode and a handler's failure",
     () =>
       Effect.gen(function* () {
-        const response = yield* QueueWorker.make(PingedQueue, [
-          QueueWorker.on(Pinged, () => Effect.fail('boom')),
+        const response = yield* QueueConsumer.make(PingedQueue, [
+          QueueConsumer.on(Pinged, () => Effect.fail('boom')),
         ]).consume({
           Records: [
             { messageId: 'a', body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },

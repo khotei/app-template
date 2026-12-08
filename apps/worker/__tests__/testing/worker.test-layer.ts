@@ -2,16 +2,16 @@ import { Effect, Layer } from 'effect'
 
 import { QueueReceiver } from '@app-template/packages/aws/queue'
 
-import { chatEventWorker, WorkerServices } from '#worker/layer'
+import { chatEventConsumer, WorkerServices } from '#worker/layer'
 
 /**
- * The chat's events' `QueueWorker` fed by a receive loop on its queue at `queueUrl`, as the event
+ * The chat's events' `QueueConsumer` fed by a receive loop on its queue at `queueUrl`, as the event
  * source feeds its Lambda, over `WorkerServices`, leaving its leaves to the e2e stand: the
  * database's client, the assistant and the SQS client.
  */
 export const layerWorkerTest = (queueUrl: string) =>
   Layer.effectDiscard(
-    QueueReceiver.poll(queueUrl, (event) => chatEventWorker.consume(event)).pipe(
+    QueueReceiver.poll(queueUrl, (event) => chatEventConsumer.consume(event)).pipe(
       Effect.orDie,
       Effect.forkScoped,
     ),

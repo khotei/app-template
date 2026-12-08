@@ -6,7 +6,7 @@ import { FetchHttpClient } from 'effect/http'
 
 import { chatEventsQueueUrl, databaseUrl } from '@app-template/kernel/config'
 import { QueueReceiver } from '@app-template/packages/aws/queue'
-import { chatEventWorker, WorkerApp } from '@app-template/worker'
+import { chatEventConsumer, WorkerApp } from '@app-template/worker'
 
 /**
  * The worker over one pool for the process's life on `DATABASE_URL`, its assistant over `fetch`,
@@ -26,5 +26,5 @@ const WorkerDev = Layer.mergeAll(
 /** The worker's handlers on each batch of the chat's events' queue at `CHAT_EVENTS_QUEUE_URL`. */
 Effect.gen(function* () {
   const queueUrl = yield* chatEventsQueueUrl
-  return yield* QueueReceiver.poll(queueUrl, (event) => chatEventWorker.consume(event))
+  return yield* QueueReceiver.poll(queueUrl, (event) => chatEventConsumer.consume(event))
 }).pipe(Effect.provide(WorkerDev), BunRuntime.runMain)

@@ -387,7 +387,7 @@ left.
   - **A title is asked for an untitled chat alone.** `TitleChatService.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
-  - **A batch runs bounded.** `QueueWorker` runs a batch's records with
+  - **A batch runs bounded.** `QueueConsumer` runs a batch's records with
     `concurrency: 'unbounded'`; a number takes its place.
   - **A request's body is bounded.** `BunHttpServer.layer` takes only a port in
     `apps/api/layer.ts` and `apps/worker/layer.ts`, so a body is buffered up to Bun's own cap
@@ -726,7 +726,7 @@ moves it into its own `Later` and deletes it here.
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
-- (2026-11-27) `QueueWorker.make` (`packages/aws/queue/queue-worker.ts`): no test that an
+- (2026-11-27) `QueueConsumer.make` (`packages/aws/queue/queue.consumer.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
   interrupts itself has its record reported failed, as a probe showed, with no test either.
 - (2026-11-27) The worker's handler test (`apps/worker/__tests__/chat/chat.handler.test.ts`)
@@ -1089,7 +1089,7 @@ For `aws-deployment` (9), and the decision
 [Jobs as queue messages](decisions.md#jobs-as-queue-messages).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
-  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`QueueWorker.make`,
+  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`QueueConsumer.make`,
   `QueueSender` over SQS), the jobs' sends beside the queues' definitions, and the SQS
   queues, their dead letters and the worker's event source mapping in `runtime/`.
 - **What Postgres would bring.**

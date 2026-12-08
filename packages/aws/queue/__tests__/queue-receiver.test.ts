@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Array as Arr, Deferred, Effect, Fiber, Layer, Ref, Schema } from 'effect'
 
+import { QueueConsumer } from '#aws/queue/queue.consumer'
 import { QueueReceiver } from '#aws/queue/queue-receiver'
-import { QueueWorker } from '#aws/queue/queue-worker'
 
 class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { ping: Schema.String }) {
   static readonly queue = { name: 'pinged', schema: this }
@@ -47,8 +47,8 @@ describe('QueueReceiver.poll', () => {
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<string | undefined>>([])
       const handled = yield* Deferred.make<string>()
-      const worker = QueueWorker.make(Pinged, [
-        QueueWorker.on(Pinged, ({ ping }) => Deferred.succeed(handled, ping)),
+      const worker = QueueConsumer.make(Pinged, [
+        QueueConsumer.on(Pinged, ({ ping }) => Deferred.succeed(handled, ping)),
       ])
 
       const polling = yield* QueueReceiver.poll(queueUrl, (event) => worker.consume(event)).pipe(
@@ -67,8 +67,8 @@ describe('QueueReceiver.poll', () => {
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<string | undefined>>([])
       const handled = yield* Deferred.make<string>()
-      const worker = QueueWorker.make(Pinged, [
-        QueueWorker.on(Pinged, ({ ping }) =>
+      const worker = QueueConsumer.make(Pinged, [
+        QueueConsumer.on(Pinged, ({ ping }) =>
           ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
         ),
       ])

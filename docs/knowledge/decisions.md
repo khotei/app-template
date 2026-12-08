@@ -165,10 +165,10 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   with its module's one error, so a handler settles the reasons its endpoint lists or its job ends
   on and dies on the rest, where `tsc` refused an error the endpoint did not list: a reason a flow
   starts to raise is a `500` in the api until the handler and the endpoint list it, and in the
-  worker a defect, so `QueueWorker` returns its record in `batchItemFailures` and SQS delivers it
+  worker a defect, so `QueueConsumer` returns its record in `batchItemFailures` and SQS delivers it
   again until the queue dead-letters it.
 - **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
-  `QueueWorker.make`; review, by `.claude/rules/design/handlers.md` and
+  `QueueConsumer.make`; review, by `.claude/rules/design/handlers.md` and
   `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
   and one call, and a reason a flow raises that its handler or its endpoint leaves out.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
@@ -963,7 +963,7 @@ then `done` (or `failed`), and a client polling it sees only `queued`, `generati
 - **Cost:** the start's read and write hold off an interrupt, so a shutdown waits for them. The
   start fails a dead worker's Run itself, a second place beside the tail that fails a Run. A Run
   settled or deleted under the reply makes the tail's write die, so an assistant's error on a Run
-  whose chat was deleted meanwhile ends the job as a defect, which the queue's `QueueWorker` logs,
+  whose chat was deleted meanwhile ends the job as a defect, which the queue's `QueueConsumer` logs,
   not as the handler's warning; a dead worker's Run settled between its read and its failure dies
   the same way. `update` takes two Runs a caller could mismatch: a `to` made from another Run than
   `from` writes that Run's status, failure and reply onto `from`'s row, and the Run it returns
@@ -1566,8 +1566,8 @@ refused send, which the send logs, as it settles nothing. Which services a Run h
 [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-worker's `QueueWorker` takes one handler per event of its queue, each entered by the event's class
-(`QueueWorker.on(<Event>, <handler>)`), and runs a message's on it: one that fails or dies is logged
+worker's `QueueConsumer` takes one handler per event of its queue, each entered by the event's class
+(`QueueConsumer.on(<Event>, <handler>)`), and runs a message's on it: one that fails or dies is logged
 once (`queue message failed`, under the message's `event`), and its record is reported in
 `batchItemFailures`, as is a body that does not decode or an event with no handler; every other
 record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
@@ -1676,7 +1676,7 @@ record is acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#
   repository dies on a store error, so while the store is unavailable through three deliveries a
   reply's handler can neither run nor write the Run's failure: its record is dead-lettered and the
   Run stays active, its chat refusing every ask, until the Run is repaired by hand.
-- **Guarded by:** `EventQueue`'s and `QueueWorker.make`'s unit tests; the unit tests of
+- **Guarded by:** `EventQueue`'s and `QueueConsumer.make`'s unit tests; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its events' `*.queue` file,
   and nothing of `@app-template/packages/aws/queue`; the
@@ -1724,7 +1724,7 @@ message not found fails `MessageNotFoundError`, and a chat found titled or gone 
 events' handlers call, skips a Run settled or gone, ends on a started Run and on the
 assistant's error, which the Run already holds, logging each end once with its cause, an interrupt
 included; the title's skips a message not found and a chat gone or titled, each under its own log
-line, and logs the assistant's error; a defect, a refused move's included, is the queue's `QueueWorker`'s
+line, and logs the assistant's error; a defect, a refused move's included, is the queue's `QueueConsumer`'s
 to log. `ReplyChatService` takes `Transaction`, the chat's assistant and the services of the
 module's other models, for the records the reply writes, and reads from the config the tokens limit
 of a chat's context, as `ContextChatService` does, each where it uses it, so no instance carries a
@@ -1763,7 +1763,7 @@ services, `ChatService` reading the user's chat each retry names, for the reques
   logs. The assistant's errors settled in the service: the job's end is the transport's policy, and
   the service would log for its one caller. A use case per job between the handler and the service,
   holding only the job's end: a unit that adds only logs, where the use-case layer is kept for a
-  flow over several services. A record from each error to its log level in `QueueWorker.make`,
+  flow over several services. A record from each error to its log level in `QueueConsumer.make`,
   the handler passing it: declined by the owner for now. A port in `domain/` for the assistant the
   service calls: an interface with one implementation for one caller, where its own override admits
   the `.llm` file by name. The title's run left in its handler: one of the chat's two jobs read and

@@ -18,7 +18,7 @@ export interface EventQueueShape<A> {
 /**
  * The base class of a queue of events, declared as
  * `class <Name>Queue extends EventQueue<<Name>Queue>()(key, { name, schema })`, its schema one
- * event or a union of tagged events: a service whose `send` puts an event on the queue, its static `queue` the definition a `QueueWorker` decodes
+ * event or a union of tagged events: a service whose `send` puts an event on the queue, its static `queue` the definition a `QueueConsumer` decodes
  * the queue's records by, its `layer` the send over the `SQSService` in context to the queue at
  * the URL given, and its `layerConfig` the same send to the URL its config names, read as the
  * layer is built. A send SQS refuses, whatever its failure, becomes the cause of its `QueueError`.

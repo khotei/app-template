@@ -1,7 +1,7 @@
 import { SQSService } from '@effect-aws/client-sqs'
 import { Array as Arr, Effect, FiberSet, Schema, Semaphore } from 'effect'
 
-import { type SqsBatchResponse, SqsEvent } from '#aws/queue/queue-worker'
+import { type SqsBatchResponse, SqsEvent } from '#aws/queue/queue.consumer'
 
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
 
@@ -21,7 +21,7 @@ interface ReceivedMessage {
 const batchesInFlight = 10
 
 /**
- * A queue's receive loop, for a process no event source invokes: it hands a `QueueWorker`'s
+ * A queue's receive loop, for a process no event source invokes: it hands a `QueueConsumer`'s
  * `consume` each batch as a Lambda's event source does, by long polls of 1 s.
  */
 export class QueueReceiver {
