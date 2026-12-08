@@ -1480,7 +1480,11 @@ entry imports an app's
   services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
   The apps' classes add one file to each Lambda's graph, `kernel/config/app-env.ts`, which
   `layerProcess` reads (a `Bun.build` census of each app's entry), and `layerProcess` sits where a
-  Lambda's init can name it ([Clients from the context](#clients-from-the-context)).
+  Lambda's init can name it ([Clients from the context](#clients-from-the-context)); measured
+  ([research › The apps' classes](../research/alchemy-native-apps.md#the-apps-classes)): the
+  bundles api 1,397,419 to 1,398,954 bytes, worker 1,549,173 to 1,550,534; a save of an api file
+  to the new answer 367 ms before, 353 to 360 ms after; `make check` from an empty tsc cache
+  28.6 to 30.9 s.
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
   `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import); the check
   `git grep -n "from '@alchemy.run\|from 'alchemy" -- '*.ts' ':!repos' ':!runtime'`, whose lines

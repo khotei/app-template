@@ -640,3 +640,36 @@ The raw lines ran beside `make app-start`'s api, which restarted on the same sav
 
 Not run: a breakpoint set from an IDE; a save of the web's files; `make test-e2e` with `stack` up;
 the chat in a browser.
+
+## The apps' classes
+
+A round on the same day, 2026-12-08: `ApiApp` and `WorkerApp` became classes with `layer` and
+`layerProcess`, the Lambdas' layers the constants `ApiAppLambda` and `WorkerAppLambda` in
+`runtime/apps/`. Bun 1.4.5, floci `2.4.0-alchemy.6`, this tree's stage; nothing deployed to AWS.
+
+A save is a script's write of `apps/api/health/health.handler.ts` (`Effect.succeed` and
+`Effect.die` in turn), then a `fetch` of `localhost:3031/api/health` every 20 ms, timed to the
+status the new code answers (500, then 200), not to the first changed one: the api's restart
+answers 502 through Vite within 3 ms of the write. Five saves to the 500 each, the median first.
+
+| Run | Output |
+|---|---|
+| `make check` from an empty `node_modules/.cache/tsc`, at each commit of the round | exit 0 each time; 28.6 s after the api's class, 30.9 s after the worker's; unit 54 files and 349 tests, 350 with the web's new case; e2e 15 files, 86 tests |
+| save to the 500, `dev`, the commit before the round's code (its three files put back by hand) | 367 ms (362 to 384) |
+| the same after the api's class | 353 ms (350 to 358), then 360 ms (351 to 368) |
+| the same at the round's last code commit | 359 ms (353 to 367) |
+| a Lambda's entry over `<App>App.layerProcess` in place of `.layer`, `make typecheck` | TS2379 in both: `'ConfigError \| SqlError' is not assignable to … 'ConfigError'` |
+| `make app-start MODE=stack` | `Plan: 3 to create, 1 to update, 3 to delete, 4 binding changes`; `Done: 7 succeeded (5.8s)` |
+| `/health` through the web's origin, `stack` | 200 `{"status":"ok"}` in 0.72 s |
+| one message through the web's origin, `stack` | the reply "Hello, nice to meet you!" |
+| the Lambdas' bundles, `stack` | api 1,398,954 bytes, worker 1,550,534 (1,397,419 and 1,549,173 before); each source map names `kernel/config/app-env.ts` |
+| back to `make app-start`, one message | `Done: 7 succeeded (8.1s)`; the reply "Hello, how are you?" |
+| the database by hand, `bun --env-file=.alchemy/app.env -e` with `Bun.SQL` | 40 chats with `tls: { rejectUnauthorized: false }`; `SELF_SIGNED_CERT_IN_CHAIN` without |
+| the queues by hand, `curl --aws-sigv4` `ListQueues`, `GetQueueAttributes` | the chat's events' queue and its `-dlq-` queue; 0 messages in each; `maxReceiveCount` 3 |
+
+- **Where the brief differed.** The design study measured nothing of the save after the change;
+  its census put one module in each Lambda's graph, `kernel/config/app-env.ts`, which the source
+  maps show and which the bundles' 1,535 and 1,361 more bytes hold.
+- **Not explained.** One message sent right after the fifth save's restoring write got 201 on
+  `POST /identity`, then `IdentityUnknownError` on the next request with that cookie; a second
+  run a few seconds later passed. Not rerun.
