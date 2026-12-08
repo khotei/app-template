@@ -26,7 +26,7 @@ tree: the queue, the bucket and the Aurora Serverless v2 cluster with its networ
 in a container of floci's own, which the processes reach on the host's 5432 with floci's CA.
 The cluster sits in a public VPC without NAT and opens 5432 to any address, as the Lambdas run
 outside any VPC; on AWS they verify its certificate against the Lambda runtime's CA bundle, which
-`Database.layerPgClient` binds as `NODE_EXTRA_CA_CERTS` into each Lambda whose init builds it.
+the prod stack binds as `NODE_EXTRA_CA_CERTS` into each Lambda (`Database.lambdaCaEnv`).
 It never pauses on floci
 (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a secret, its
 password an `Alchemy.Random` the stage's state keeps, on floci and AWS alike (`PostgresDatabase`
@@ -40,7 +40,7 @@ Not a `WebFunction`: Alchemy's bundle always leaves `@aws-sdk/*` out
 provides and a Web Function's runtime does not, by design, so a Web Function api that sends on a
 queue dies on load (alchemy-run/alchemy#3753). No Lambda keeps a database pool across
 invocations, the api's as a worker's: Alchemy opens it on an invocation's first statement and
-closes it when the invocation settles (`Database.layerPgClient`), as an init may acquire no
+closes it when the invocation settles (`SQL.PostgresLayer` in each init), as an init may acquire no
 connection (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a frozen environment
 keeps no socket, none keeps the database from pausing, and a connection waits up to 45 s for one
 that wakes. The pool is opened on the scope of the request and closed with it: Alchemy's Lambda
@@ -72,17 +72,16 @@ and no zone id.
 Alchemy names every resource after the stack, its logical id and the stage
 (`app-template-chat-events-<stage>-<suffix>`), so two trees' stages share none.
 
-Under `make dev` each app runs as a process of its own over the leaves and settings its
-environment holds, where a Lambda takes its send to a queue and the database's secret over
-Alchemy's bindings (`SendMessage`, `RDS.Connect`), which only a deploy gives, and the worker's
-Anthropic key through Alchemy's config hook, an SSM `SecureString`: the api and the worker from
-their entries `runtime/stack/<app>.dev.ts` under `bun --watch`, which starts each again on a save
-of any file it imports, and the web as Vite's dev server of `apps/web`. The stack starts the api
-and the worker as Alchemy's `Command.Dev` (`runtime/app.dev.stack.ts`), naming each entry by its
-path, and hands each, as variables,
-the queue's URL, the database's URL (`DATABASE_URL`) with the fixed master user the cluster has
-on floci, floci's address, region and CA, the worker's Anthropic key, and the api's port, the tree's
-port base ([tooling.md › Worktrees](tooling.md#worktrees)). The
+Under `make dev` each app runs as a process of its own, the same app layer a Lambda runs
+(`ApiApp`, `WorkerApp`), its leaves reading their settings from the environment the stack
+injects: the api and the worker from their entries `runtime/stack/<app>.dev.ts` under
+`bun --watch`, which starts each again on a save of any file it imports, and the web as Vite's
+dev server of `apps/web`. The stack starts the api and the worker as Alchemy's `Command.Dev`
+(`runtime/app.dev.stack.ts`), naming each entry by its path, and hands each, as variables, the
+queue's URL, the database's URL (`DATABASE_URL`) with its master user, floci's address, region and
+CA, the worker's Anthropic key, the api's `SECURE_COOKIE=false` and its port, the tree's port
+base ([tooling.md › Worktrees](tooling.md#worktrees)); on a deploy the prod stack binds the same
+names into each Lambda (``bind`AppEnv`({ env, policyStatements })``). The
 URL each gets also reads the cluster's writer, which applies the migrations as it is made, so
 Alchemy starts both after it, and the web after the api: on a fresh stage the first request finds
 its tables (before, the api started beside the writer and answered 500 for about ten seconds). The
@@ -95,12 +94,12 @@ triggers. `make deploy` starts none of the three, as it takes `prod` or `pr-<n>`
 runs the Lambdas; outside dev a `Command.Dev` starts nothing. Under
 `make dev`:
 
-- each entry reads its variables once (`Config.all`) and passes them down as arguments; a process
-  logs at `LOG_LEVEL`, `Info` unless its environment names one;
-- the api serves its routes on `PORT`, its cookie not `Secure`, over the database
-  `DATABASE_URL` names (a `Config.Redacted`, over TLS with the certificate verified against
-  floci's CA in `NODE_EXTRA_CA_CERTS`) and the chat's events' queue at
-  `CHAT_EVENTS_QUEUE_URL`;
+- each app's leaves read their variables as they are built; each entry gives one pool for the
+  process's life (`PgClient.layerConfig` on `DATABASE_URL`, over TLS with the certificate verified
+  against floci's CA in `NODE_EXTRA_CA_CERTS`); a process logs at `LOG_LEVEL`, `Info` unless its
+  environment names one;
+- the api serves its routes on `PORT`, its cookie not `Secure` (`SECURE_COOKIE=false`), over the
+  chat's events' queue at `CHAT_EVENTS_QUEUE_URL`;
 - the worker runs `chatEventWorker` under `QueueReceiver.poll` on its queue at its URL,
   over the same database and the assistant (`ANTHROPIC_API_KEY`), until a receive or a delete
   fails;
@@ -154,21 +153,19 @@ container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which wipes
 | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the dev stack and the e2e run's database; then of its preview stage's dev stack. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
-grant; floci accepts any. Nor does a secret: at the plan, Alchemy's config hook records every
-setting a Lambda's init reads as that Lambda's environment
-(`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`), above what `bind({ env })` gives it
-(`:703-707`), and a setting missing on the deployer's machine fails the deploy with a
-`ConfigError`. The value is `Redacted`, so the Lambda keeps it in an SSM `SecureString`, not in
-its plain environment (`separateSecretEnv`, `repos/alchemy/packages/aws/src/Lambda/Function.ts:1976`),
-but the stage's state holds it as plain text (below). Anthropic's key is such a setting: the
-worker's init reads the deployer's `ANTHROPIC_API_KEY` as it builds the assistant, which Alchemy
-loads from the `SecureString` into the Lambda's environment before its code runs
-(`repos/alchemy/packages/aws/src/Lambda/SecretEnv.ts:1-9`). Each Lambda reads the database's
-address and master user through Alchemy's `RDS.Connect` binding to the cluster and its secret,
-which grants the secret's read, and its client keeps them once per environment
-(`Database.layerPgClient`). Under `make dev` the
-worker's process takes the key from the tree's `.env`, and both processes the fixed master user
-the cluster has on floci, in their `DATABASE_URL`. The key is a prop of the Lambda's environment, and
+grant; floci accepts any. A secret passes as a `Redacted` value: the prod stack binds into each
+Lambda's environment the database's `url` and, for the worker, the deployer's `ANTHROPIC_API_KEY`,
+which the stack reads (``bind`AppEnv`({ env })``, `runtime/app.prod.stack.ts`); a missing key
+fails the deploy with a `ConfigError`. A `Redacted` value of a binding's env goes to the
+Lambda's SSM `SecureString`, not its plain environment
+(`repos/alchemy/packages/aws/src/Lambda/Function.ts:1893-1919`, `separateSecretEnv` at `:3739`),
+which Alchemy loads into the Lambda's environment before its code runs
+(`repos/alchemy/packages/aws/src/Lambda/SecretEnv.ts:1-9`). A Lambda's init reads nothing at the
+plan, as it builds its app under `runtimeOnly`: Alchemy's config hook records every setting an
+init reads there as the Lambda's environment
+(`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`), from the deployer's shell. Under
+`make dev` the worker's process takes the key from the tree's `.env`, and both processes the
+master user in their `DATABASE_URL`. The key is a value of the Lambda's environment, and
 Alchemy writes a `Redacted` prop to the stage's state as plain text
 (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`): whoever reads the state reads the
 key, in `.alchemy/` for a floci stage and in the `AWS.state()` store for a deploy, unless the

@@ -242,7 +242,7 @@ left.
     cannot be added later), with deletion protection and a password RDS manages.
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
     `SecurityHeadersPolicy`; the api's Lambda sets the identity's cookie `Secure`
-    (`layerApiApp({ secureCookie: true })` in `runtime/stack/api.prod.ts`).
+    (`SECURE_COOKIE=true`, bound by `runtime/app.prod.stack.ts`).
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
@@ -396,9 +396,9 @@ left.
     cookie with a new user and its cookie, and a cross-site form post carries none
     (`SameSite=Lax`), so a page elsewhere can replace a visitor's user, whose chats are then out
     of reach for good; the endpoint requires what a form cannot send.
-  - **A root states how it serves the api.** The cookie is `Secure` where the root passes
-    `secureCookie: true`: the api's Lambda (`runtime/stack/api.prod.ts`); the process under
-    `make dev` and the tests pass `false`.
+  - **A stack states how it serves the api.** The cookie is `Secure` where the stack injects
+    `SECURE_COOKIE=true`: the api's Lambda (`runtime/app.prod.stack.ts`); the process under
+    `make dev` and the tests get `false`.
   - **The local stand listens on loopback.** The containers of `deployment/local/` and the three
     dev servers bind every interface, with no authentication on MiniStack, Postgres (`app`/`app`)
     or Grafana.
@@ -1035,6 +1035,15 @@ moves it into its own `Later` and deletes it here.
   PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)). Way out: on that bump, check
   that `POST /identity` on a deployed api sets `user_secret`; if not, run the handler as a request
   root (`HttpEffect.toHandled`) in the init again.
+- A Lambda in floci reaches no database: its first statement fails with `SqlError: PgConnection:
+  Failed to connect`, caused by `Error: self-signed certificate in certificate chain` (the api's
+  Lambda, `alchemy dev -c runtime/app.prod.stack.ts` on a tree's preview stage, 2026-12-06), as
+  the `NODE_EXTRA_CA_CERTS` the prod stack binds (`Database.lambdaCaEnv`, the Lambda runtime's
+  bundle) holds RDS's CAs, not floci's. So the prod stack on floci is checked only up to
+  `/health`. Left: no daily run needs it
+  ([decisions.md › Dev runs the apps as processes](decisions.md#dev-runs-the-apps-as-processes)).
+  Way out: bind floci's CA into a Lambda on a stage of kind `dev`, as the dev stack hands it to a
+  process.
 
 ## Ideas to weigh
 

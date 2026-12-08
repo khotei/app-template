@@ -10,7 +10,7 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   and a record's new id and times are the defaults of its model's insert and update variants
   (`.claude/rules/drizzle/models.md`). An adapter in `infrastructure/` does the
   I/O, over the clients the process provides (`HttpClient`) and the values its layer takes as
-  arguments, never `Config` nor `Bun.env`.
+  arguments or as a `Config` its caller names, never a key of its own nor `Bun.env`.
 - **A module's `domain/` is pure:** it imports `effect`, another module's contract and
   `@app-template/packages/schema` (the id schema), and no other workspace, Bun API or Node
   built-in. It never imports the kernel: a value its table declares too (a limit, an enum's

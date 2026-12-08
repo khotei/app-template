@@ -212,24 +212,25 @@ Alchemy installed has no image to compare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
   loads the root `.env` itself, the shell's variables winning over the file's, and a
-  `Command.Dev` hands a process that environment with the stack's variables on top; a Lambda's
-  init reads what it reads there at deploy, and Alchemy's config hook binds it into the Lambda's
-  environment ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
-- **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails at
-  the first init that reads a missing setting, with Effect's `ConfigError` naming the variable.
+  `Command.Dev` hands a process that environment with the stack's variables on top; the prod stack
+  binds a Lambda's environment (``bind`AppEnv`({ env })``), and a Lambda's init reads nothing at
+  the plan, as it builds its app under `runtimeOnly` ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
+- **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails where
+  the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
+  variable.
   Variables exported in the shell work without a file, which is how CI runs.
-- **Reading settings.** The roots read the environment, and pass each value down as an
-  argument: a process's entry (`runtime/stack/<app>.dev.ts`) reads its variables once, one
-  `Config.all` of `effect/Config` values (`LOG_LEVEL` a `Config.LogLevel`, `Info` by default);
-  the stacks and the scripts read theirs where they use them; a Lambda's init reads only what the
-  stack cannot hand it, with no default (Anthropic's key, `AnthropicClientFromConfig`), as a
-  default read there binds the deployer's shell value through Alchemy's config hook. A `Config`
-  two places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`,
-  `logLevel`); the web's Vite config reads `API_PROXY_URL`, the api's address
-  it proxies `/api` to under `make dev`, itself, since the web declares no kernel. Below the
-  roots nothing reads `Config`: a module's event queue takes its URL as its `layer`'s argument,
-  the assistant its models, the api whether its cookie is `Secure`.
-  Tests pass their values as arguments, or provide a layer, so they never need `.env`.
+- **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
+  built: the app's layer (`ApiApp`, `WorkerApp`) closes its leaves on them (the queue's URL,
+  `SECURE_COOKIE`, Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and a
+  process's entry or a Lambda's init gives only what differs by host, the database's pool on
+  `DATABASE_URL` and the platform. The stacks inject the environment from the resources they
+  create, and they and the scripts read their own settings where they use them. A `Config` two
+  places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`);
+  the web's Vite config reads `API_PROXY_URL`, the api's address it proxies `/api` to under
+  `make dev`, itself, since the web declares no kernel. A client of ours takes a `Config` its
+  caller names (`ChatEventQueue.layerConfig(Config.String('<NAME>'))`), never a key of its own.
+  Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
+  `.env`.
 
 ## Dependencies
 

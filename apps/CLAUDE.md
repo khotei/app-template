@@ -3,12 +3,12 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- **No app holds a process:** `layer.ts` exports the app's one layer (`ApiApp`, its leaves built
-  on the settings it reads, `ApiRoutes` and `ApiServices` the tests' seams, and `WorkerApp`),
-  which a Lambda's init, a process's entry in `runtime/` and the e2e run; the web is Vite's, served
-  from its own folder. That layer provides the app's services by their `layer`
-  ([effect/layers.md](../.claude/rules/effect/layers.md)); `WorkerApp` reads no setting of a
-  store: its leaves, the clients and the assistant, stay open for its root
+- **No app holds a process:** `layer.ts` exports the app's one layer (`ApiApp`, `WorkerApp`),
+  which a Lambda's init and a process's entry in `runtime/` run alike, and its services
+  (`ApiServices`, `WorkerServices`), the e2e's seam; the web is Vite's, served from its own folder.
+  That layer provides the app's services by their `layer`
+  ([effect/layers.md](../.claude/rules/effect/layers.md)) and closes their leaves on the settings
+  they read from `Config`, leaving its root only the database's pool and the platform
   ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:
