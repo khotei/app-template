@@ -1,5 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Context, Effect, Layer, Record } from 'effect'
+import { Config, Context, Effect, Layer, Record } from 'effect'
 
 import { QueueError } from '#aws/queue/queue-error'
 
@@ -34,4 +34,9 @@ export class QueueSender extends Context.Service<
         return { send }
       }),
     )
+
+  /** `layerSqs` over the queues' URLs that `queueUrls` reads, each by its queue's name. */
+  static readonly layerSqsConfig = (
+    queueUrls: Record.ReadonlyRecord<string, Config.Config<string>>,
+  ) => Config.all(queueUrls).pipe(Effect.map(QueueSender.layerSqs), Layer.unwrap)
 }

@@ -1,6 +1,6 @@
 import { BunHttpServer, BunRuntime } from '@effect/platform-bun'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Effect, Layer } from 'effect'
+import { Layer } from 'effect'
 import { HttpRouter } from 'effect/http'
 
 import { ChatEventQueue } from '@app-template/application/chat'
@@ -9,14 +9,6 @@ import { Db } from '@app-template/kernel/data'
 import { QueueSender } from '@app-template/packages/aws/queue'
 
 import { ApiApp, SecureCookie } from '#api/api.layer'
-
-/** The chat's events' sender over the SQS client, to the queue at `CHAT_EVENTS_QUEUE_URL`. */
-const ChatQueueSender = Layer.unwrap(
-  Effect.gen(function* () {
-    const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL.config
-    return QueueSender.layerSqs({ [ChatEventQueue.queue.name]: queueUrl })
-  }),
-)
 
 /**
  * The api as a process, on `PORT`, over the settings the stack writes: the queue's sender, one
@@ -27,7 +19,9 @@ const ChatQueueSender = Layer.unwrap(
  */
 const ApiProcess = ApiApp.pipe(
   Layer.provide([
-    ChatQueueSender,
+    QueueSender.layerSqsConfig({
+      [ChatEventQueue.queue.name]: AppEnv.CHAT_EVENTS_QUEUE_URL.config,
+    }),
     Db.layerPgClient(AppEnv.DATABASE_URL.config),
     Layer.succeed(SecureCookie, false),
   ]),

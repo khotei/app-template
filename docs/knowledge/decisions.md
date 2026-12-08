@@ -1366,27 +1366,26 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 ### Clients from the context
 
 **Experiment branch `refactor/alchemy-native-apps`.** The data layer takes its clients from the
-context: `Db` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
-provides its repositories, and a repository's `layer` what it is built over, each leaving the
-clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in
-`apps/` (`ApiApp`, `WorkerApp`) closes the leaves that are the same on every host: the chat's
-event queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY`, the log level on
-`LOG_LEVEL`. It leaves open what only the host knows: the queue's sender, the database's client,
-the HTTP platform, the assistant's `HttpClient` (undici on Lambda's Node runtime, Bun's `fetch` in
-a process, where Bun's global dispatcher has no `request`), and `SecureCookie`, a
-`Context.Reference` whose default is `true`. A process's entry (`apps/<app>/<app>.main.ts`)
-provides them over the settings the stack writes, read through `Config` (`QueueSender.layerSqs`,
-`Db.layerPgClient`). Alchemy is imported in `runtime/` alone: each Lambda's entry
-(`runtime/stack/<app>.ts`) provides those leaves over Alchemy's bindings (`<App>Bound`), the
-sender over `SQS.SendMessage` (`layerQueueSender`), the client over `RDS.Connect`
-(`Database.layerDatabaseClient`), which open a pool per invocation; the stage's kind sets the
-cookie and the certificate check. Alchemy runs each init at the plan too, where every binding
-the layer yields registers its IAM statement and the environment its runtime half reads, so no
-stack binds an environment by hand. An app's layer is therefore safe to build at a plan: it reads
-no `Config` of a value the stack owns, as Alchemy's config hook would bind the deployer's, and it
-opens nothing (the pool is lazy; undici over the process's global dispatcher closes nothing on
-Bun). The tests provide the same tags: a unit test `Layer.succeed(QueueSender, …)` and
-`Layer.succeed(SecureCookie, false)`, the e2e `QueueSender.layerSqs` over the SQS client and a
+context: `Db` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer` provides
+its repositories, and a repository's `layer` what it is built over, each leaving the clients open
+([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in `apps/` (`ApiApp`,
+`WorkerApp`) closes the leaves that are the same on every host: the chat's event queue over the
+`QueueSender` tag, the assistant on `ANTHROPIC_API_KEY`, the log level on `LOG_LEVEL`. It leaves
+open what only the host knows: the queue's sender, the database's client, the HTTP platform, the
+assistant's `HttpClient` (undici on Lambda's Node runtime, Bun's `fetch` in a process, where Bun's
+global dispatcher has no `request`), and `SecureCookie`, a `Context.Reference` whose default is
+`true`. A process's entry (`apps/<app>/<app>.main.ts`) provides them over the settings the stack
+writes, read through `Config` (`QueueSender.layerSqsConfig`, `Db.layerPgClient`). Alchemy is
+imported in `runtime/` alone: each Lambda's entry (`runtime/stack/<app>.ts`) provides those leaves
+over Alchemy's bindings (`<App>Bound`), the sender over `SQS.SendMessage` (`layerQueueSender`), the
+client over `RDS.Connect` (`Database.layerDatabaseClient`), which open a pool per invocation; the
+stage's kind sets the cookie and the certificate check. Alchemy runs each init at the plan too,
+where every binding the layer yields registers its IAM statement and the environment its runtime
+half reads, so no stack binds an environment by hand. An app's layer is therefore safe to build at a
+plan: it reads no `Config` of a value the stack owns, as Alchemy's config hook would bind the
+deployer's, and it opens nothing (the pool is lazy; undici over the process's global dispatcher
+closes nothing on Bun). The tests provide the same tags: a unit test `Layer.succeed(QueueSender, …)`
+and `Layer.succeed(SecureCookie, false)`, the e2e `QueueSender.layerSqs` over the SQS client and a
 queue of the test's own, `PgClientTest` and `AwsTest`, over the apps' services (`ApiServices`,
 `WorkerServices`).
 

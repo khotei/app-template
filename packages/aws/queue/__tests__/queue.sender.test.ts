@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Effect, Layer, Ref } from 'effect'
+import { Array as Arr, Config, ConfigProvider, Effect, Layer, Ref } from 'effect'
 
 import { QueueSender } from '#aws/queue/queue.sender'
 import { QueueError } from '#aws/queue/queue-error'
@@ -56,6 +56,32 @@ describe('QueueSender.layerSqs', () => {
 
       assert.instanceOf(error, QueueError)
       assert.deepStrictEqual(yield* Ref.get(sent), [])
+    }),
+  )
+})
+
+describe('QueueSender.layerSqsConfig', () => {
+  it.effect('sends a body to the URL the Config of its queue name reads', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<
+        ReadonlyArray<readonly [string | undefined, string | undefined]>
+      >([])
+
+      yield* Effect.gen(function* () {
+        const sender = yield* QueueSender
+        yield* sender.send('pinged', '{"ping":"p1"}')
+      }).pipe(
+        Effect.provide(
+          QueueSender.layerSqsConfig({ pinged: Config.String('PINGED_QUEUE_URL') }).pipe(
+            Layer.provide([
+              layerSqs(sent),
+              ConfigProvider.layer(ConfigProvider.fromUnknown({ PINGED_QUEUE_URL: queueUrl })),
+            ]),
+          ),
+        ),
+      )
+
+      assert.deepStrictEqual(yield* Ref.get(sent), [[queueUrl, '{"ping":"p1"}']])
     }),
   )
 })
