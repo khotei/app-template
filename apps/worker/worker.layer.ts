@@ -10,7 +10,7 @@ import {
   TitleChatService,
   UserMessageCreated,
 } from '@app-template/application/chat'
-import { logLevel } from '@app-template/kernel/config'
+import { AppEnv, logLevel } from '@app-template/kernel/config'
 import { Database } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { QueueConsumer } from '@app-template/packages/aws/queue'
@@ -53,13 +53,21 @@ const WorkerAssistant = ChatAssistant.layer({
   titleModel: 'claude-haiku-5-5',
 }).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
 
-/**
- * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
- * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
- * environment as it is built. It leaves to its root the database's client, whose pool a Lambda
- * opens per invocation.
- */
-export const WorkerApp = Layer.mergeAll(
-  WorkerServices.pipe(Layer.provide(WorkerAssistant)),
-  Layer.effect(References.MinimumLogLevel, logLevel),
-)
+/** The worker's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
+export class WorkerApp {
+  /**
+   * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
+   * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
+   * environment as it is built. It leaves open the database's client, whose pool a Lambda opens
+   * per invocation.
+   */
+  static readonly layer = Layer.mergeAll(
+    WorkerServices.pipe(Layer.provide(WorkerAssistant)),
+    Layer.effect(References.MinimumLogLevel, logLevel),
+  )
+
+  /** `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`). */
+  static readonly layerProcess = WorkerApp.layer.pipe(
+    Layer.provide(Database.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
+  )
+}

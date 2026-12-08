@@ -1,17 +1,11 @@
 import { BunRuntime } from '@effect/platform-bun'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Effect, Layer } from 'effect'
+import { Effect } from 'effect'
 
 import { AppEnv } from '@app-template/kernel/config'
-import { Database } from '@app-template/kernel/data'
 import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 
 import { chatEventConsumer, WorkerApp } from '#worker/worker.layer'
-
-/** The worker over one pool for the process's life, on the settings the stack writes. */
-const WorkerProcess = WorkerApp.pipe(
-  Layer.provide(Database.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
-)
 
 /**
  * The worker as a process: its handlers on each batch of the chat's events' queue at
@@ -21,7 +15,7 @@ const WorkerProcess = WorkerApp.pipe(
  */
 Effect.gen(function* () {
   const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL.config
-  const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerProcess)
+  const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerApp.layerProcess)
   return yield* QueueReceiver.poll(queueUrl, handler)
 }).pipe(
   // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends

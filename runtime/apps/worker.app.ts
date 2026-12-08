@@ -8,8 +8,12 @@ import { chatEventConsumer, WorkerApp } from '@app-template/worker'
 import { ChatQueue } from '#runtime/resources/chat-queue.resource'
 import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
 
-/** The worker with its database through its binding, which declares it and grants its use. */
-const WorkerBound = WorkerApp.pipe(
+/**
+ * The worker on a Lambda, over `WorkerApp.layer`, never `layerProcess`, which reads the settings
+ * the stack owns at the plan: its database through its binding, which declares it and grants its
+ * use.
+ */
+const WorkerAppLambda = WorkerApp.layer.pipe(
   Layer.provide(
     Database.layerClientFromAurora(DatabaseAurora, {
       databaseName: DatabaseAurora.databaseName,
@@ -20,7 +24,7 @@ const WorkerBound = WorkerApp.pipe(
 
 /**
  * The Lambda that runs the worker's handlers on the chat's events, one message per invocation, as
- * a timeout retries the whole batch, over `WorkerBound` built once per environment, on the scope
+ * a timeout retries the whole batch, over `WorkerAppLambda` built once per environment, on the scope
  * Alchemy pins for an init. An invocation is interrupted at `timeout`, a minute below its queue's
  * visibility, and a failed reply's tail runs in the margin, inside that minute, so the queue
  * delivers no message again while its handling runs.
@@ -39,7 +43,7 @@ export default class WorkerFunction extends Lambda.Function<WorkerFunction>()(
     }
   }),
   Effect.gen(function* () {
-    const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerBound)
+    const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerAppLambda)
     yield* QueueReceiver.subscribe(ChatQueue, handler, { batchSize: 1 })
   }).pipe(Effect.provide(Lambda.QueueEventSource)),
 ) {}

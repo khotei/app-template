@@ -31,7 +31,7 @@ store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secur
 (`runtime/common/postgres-database.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
-with its resources provided (`ApiAppLambda`, `WorkerBound`) in its init, which Alchemy runs at the
+with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
 through `QueueSender.layerSqsBinding` (`packages/aws/queue/queue.sender.ts`), Alchemy's
@@ -45,7 +45,7 @@ for one that wakes. The certificate is checked against the Lambda runtime's CA b
 deploy (`NODE_EXTRA_CA_CERTS`, part of the database's `lambdaEnv`) and not on a tree's stage,
 whose Lambda trusts no CA of floci's. `lambdaEnv` also carries `SCHEMA_VERSION`, the count of the
 migrations the writer applied, which orders each Lambda's update after them. The worker's init
-builds `WorkerBound` once (`QueueConsumer.toHandler`) and consumes the chat's events' queue,
+builds `WorkerAppLambda` once (`QueueConsumer.toHandler`) and consumes the chat's events' queue,
 one message per invocation (`SQS.consumeQueueMessages`). The cluster sits in a public VPC
 without NAT and opens 5432 to any address, as the Lambdas run outside any VPC; it never pauses
 on floci (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a
