@@ -13,8 +13,7 @@ import { ApiApp, SecureCookie } from '#api/api.layer'
 /**
  * The api as a process, on `PORT`, over the settings the stack writes: the queue's sender, one
  * pool for the process's life, the cookie not `Secure`, as the page is served over http. The SQS
- * client reads floci's address, region and credentials from the environment itself; floci's queue
- * URLs are https and its endpoint http, so the client sends to the endpoint, not the URL's host.
+ * client reads floci's address, region and credentials from the environment itself.
  * `make app-start` runs it as a `Command.Dev`, `bun run dev` by hand: one file, no branch.
  */
 const ApiProcess = ApiApp.pipe(
@@ -25,6 +24,8 @@ const ApiProcess = ApiApp.pipe(
     Db.layerPgClient(AppEnv.DATABASE_URL.config),
     Layer.succeed(SecureCookie, false),
   ]),
+  // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
+  // to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
   Layer.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
   HttpRouter.serve,
   Layer.provide(BunHttpServer.layerConfig({ port: AppEnv.PORT.config })),

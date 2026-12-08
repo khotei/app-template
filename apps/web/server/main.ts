@@ -24,5 +24,10 @@ export default Layer.mergeAll(
   }),
 )
 
-/** No page is prerendered; named all the same, as the plugin's server entry imports it. */
+/**
+ * No page is prerendered.
+ *
+ * WORKAROUND(no issue): named all the same, as effect/ui's server entry reads it off a namespace
+ * import, which Rolldown warns of when it is missing; it goes when the plugin reads it optionally.
+ */
 export const prerender: ReadonlyArray<string> = []

@@ -5,8 +5,10 @@ import { defineConfig, type Plugin } from 'vite'
 import { apiRoute } from '@app-template/packages/ui'
 
 /**
- * Reloads the open page on a save of a module the server renders it from: Vite reloads it on a
- * save of the client's modules alone, while the plugin reimports the server's on the next request.
+ * Reloads the open page on a save of a module the server renders it from.
+ *
+ * WORKAROUND(no issue): Vite reloads the page on a save of the client's modules alone, while
+ * effect/ui's plugin reimports the server's on the next request; it goes when the plugin reloads.
  */
 const reloadOnServerSave: Plugin = {
   name: 'app-template:reload-on-server-save',
@@ -26,8 +28,10 @@ const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL'))
 
 /**
  * The port past the tree's base, from `.alchemy/app.env`, on a start by hand: strict, as the
- * stack's start is, so a taken port fails it rather than moving it. The stack passes the same
- * port itself.
+ * stack's start is, so a taken port fails it rather than moving it.
+ *
+ * WORKAROUND(no issue): the stack passes the same port itself, as Alchemy picks it before Vite
+ * reads this config (`runtime/stack/web-site.ts`).
  */
 const webPort = Effect.runSync(Config.option(Config.Port('WEB_PORT')))
 

@@ -69,10 +69,13 @@ type Resources = Effect.Success<typeof Resources>
  * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
  * `bun --watch`, over the root's `.env` (the worker's Anthropic key), which Bun reads only when
  * named (`bunfig.toml`'s `env = false`), and the record of settings `.alchemy/app.env` holds
- * too; the web's Vite proxies `/api` to the api's process.
- * The entries are named from their app's folder, never imported: `alchemy dev` plans again on a
- * save of a file the stack loaded, and in this shape it loads no app; Alchemy splits a command
- * on whitespace, so no absolute path, which a tree's folder may make one with a space, goes in it.
+ * too; the web's Vite proxies `/api` to the api's process. The entries are named, never
+ * imported: `alchemy dev` plans again on a save of a file the stack loaded, and in this shape it
+ * loads no app.
+ *
+ * WORKAROUND(no issue): Alchemy splits a command on whitespace, so each runs from its app's folder
+ * by a relative path, as a tree's folder may hold a space; it goes when a command takes an
+ * argument list.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources.appEnvSources)
@@ -106,15 +109,19 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
 
 /**
  * `stack` and a deploy: the worker and the api as Lambdas, each binding the resources it reads in
- * its own init, and the web's site, which serves the web and the api on one origin. Their classes
- * are imported here alone, so only this shape loads the apps' code, and a save of it plans again.
+ * its own init, and the web's site, which serves the web and the api on one origin.
+ *
+ * WORKAROUND(no issue): their classes are imported here alone, dynamically, as `alchemy dev` plans
+ * again on a save of any file the stack loaded: a static import would re-plan every save in `dev`
+ * and `local`. It goes when `alchemy dev` watches only what a shape declares.
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const { default: WorkerFunction } = yield* Effect.promise(() => import('#runtime/stack/worker'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/stack/api'))
   const worker = yield* WorkerFunction
   const api = yield* ApiFunction
-  // Set: the api's props ask for a Function URL.
+  // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
+  // `string | undefined` whatever the props; the cast goes when the type follows them.
   const apiUrl = api.functionUrl.as<string>()
   const site = yield* WebSite({ apiUrl })
 

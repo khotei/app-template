@@ -26,8 +26,9 @@ function buildDatabaseUrl(clusterUrl: Redacted.Redacted<string>, database: strin
   return url.href
 }
 
-// The CA floci signs with reaches only the processes started after the deploy (the tests'),
-// through `NODE_EXTRA_CA_CERTS` (`aws/src/Local/Floci.ts:209-219`), not this one.
+// WORKAROUND(no issue): the certificate goes unchecked, as the CA floci signs with reaches only
+// the processes started after the deploy (the tests'), through `NODE_EXTRA_CA_CERTS`
+// (`aws/src/Local/Floci.ts:209-219`), not this one.
 const onDatabase = (clusterUrl: Redacted.Redacted<string>, database: string) =>
   PgClient.layer({
     url: Redacted.make(buildDatabaseUrl(clusterUrl, database)),

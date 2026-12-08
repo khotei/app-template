@@ -42,9 +42,10 @@ const ApiBound = ApiApp.pipe(
 
 /**
  * Runs `handler` as a request root, so each response it ends in passes the handlers appended to it
- * (the identity's cookie, `HttpApiBuilder.securitySetCookie`): Alchemy beta.88 serves a Function
- * URL on the bare effect, which skips them (alchemy-run/alchemy#4079). Delete at the release that
- * carries alchemy-run/alchemy#4092.
+ * (the identity's cookie, `HttpApiBuilder.securitySetCookie`).
+ *
+ * WORKAROUND(alchemy-run/alchemy#4092): Alchemy beta.88 serves a Function URL on the bare effect,
+ * which skips them (alchemy-run/alchemy#4079). Delete at the release that carries the fix.
  *
  * On an unhandled failure `toHandled` sends the failure's response, then fails with its cause,
  * which `HttpMiddleware.logger` inside `handler` has logged.
@@ -63,12 +64,13 @@ const runAsRequestRoot = <E, R>(
 
 /**
  * The Lambda that serves the api's routes on its Function URL, under `make app-start MODE=stack` in
- * floci and on a deploy on AWS alike. A `Function`, not a `WebFunction`: Alchemy's bundle leaves
- * `@aws-sdk/*` out, which a Web Function's runtime does not provide (alchemy-run/alchemy#3753). A
- * request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
+ * floci and on a deploy on AWS alike. A request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
  * 128 MB, Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
  * database's `lambdaEnv`, which orders its update after the migrations.
  */
+// WORKAROUND(alchemy-run/alchemy#3753): a `Function`, not a `WebFunction`, as Alchemy's bundle
+// leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide; a `WebFunction` once
+// its bundle carries them.
 export default class ApiFunction extends Lambda.Function<ApiFunction>()(
   'api',
   Effect.gen(function* () {

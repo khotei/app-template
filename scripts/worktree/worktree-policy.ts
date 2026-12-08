@@ -56,6 +56,9 @@ export class WorktreePolicy {
   /**
    * `tree`'s reset recreates no floci of another image: the `running` one, empty when floci is
    * down, is the image `pinned` by the tree's Alchemy.
+   *
+   * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stages with it,
+   * when its image differs from the run's; the guard goes when it keeps a running floci.
    */
   static readonly ensureFlociImage = Effect.fnUntraced(function* (
     tree: string,

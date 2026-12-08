@@ -62,8 +62,9 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   yield* AWS.Website.EffectUI('web', {
     ...webProps,
     memo: webBuildMemo,
-    // The fields a site attached by path alone reads; the whole Router fails to type under
-    // `exactOptionalPropertyTypes`, as its `bindTargets` may hold an `undefined` certificate.
+    // WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
+    // whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
+    // an `undefined` certificate. The Router goes whole once its type admits it.
     domain: {
       router: Struct.pick(router, [
         'kvStoreArn',
@@ -82,18 +83,22 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
  * The web on a tree's stage: Vite's dev server on the port past the tree's base, which takes the
  * api's address as `API_PROXY_URL` and passes the page's `/api` on to it
  * (`apps/web/vite.config.ts`), so the browser reaches both on one origin, as through the Router on
- * a deploy. No Router on floci: its edge answers 502 for an origin floci runs
- * (alchemy-run/alchemy#4082). Its port is the one `.alchemy/app.env` names for a start by hand,
- * both from `AppEnvResource.buildPorts`.
+ * a deploy. Its port is the one `.alchemy/app.env` names for a start by hand, both from
+ * `AppEnvResource.buildPorts`.
+ *
+ * WORKAROUND(alchemy-run/alchemy#4082): no Router on floci, whose edge answers 502 for an origin
+ * floci runs; the Router serves a tree's stage too once floci's edge reaches its origins.
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const base = yield* portBase
   return yield* AWS.Website.EffectUI('web', {
     ...webProps,
     env: { [AppEnvResource.API_PROXY_URL.key]: apiUrl },
-    // Not WEB_PORT, as a start by hand sets it: Alchemy picks the port before Vite loads its
-    // config, an ephemeral one unless `dev.port` names it, and hands it to Vite inline, which
-    // overrides the config's (alchemy/Website/Server.ts, frontend-frameworks/vite/Vite.ts).
+    // WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
+    // hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
+    // `dev.port` names it, and hands it to Vite inline, which overrides the config's
+    // (alchemy/Website/Server.ts, frontend-frameworks/vite/Vite.ts). One place once Alchemy reads
+    // the port from Vite's config.
     dev: { port: AppEnvResource.buildPorts(base).web, strictPort: true },
   })
 })

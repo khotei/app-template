@@ -66,8 +66,10 @@ export const buildUserDatabaseUrl = ({
 
 /**
  * How a Lambda's pool checks the database's certificate, by its stage's kind: against the CAs it
- * trusts on a deploy; not on a tree's stage, whose Lambda runs in floci's container, which
- * trusts no CA of floci's (`RDS.Connect`'s URL asks no check either).
+ * trusts on a deploy; not on a tree's stage.
+ *
+ * WORKAROUND(no issue): a Lambda in floci runs in floci's container, which trusts no CA of
+ * floci's (`RDS.Connect`'s URL asks no check either); it goes when floci's Lambdas trust its CA.
  */
 const sslByKind = {
   deploy: true,

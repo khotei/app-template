@@ -25,10 +25,12 @@ export type AlchemyCommand = {
  */
 export class StageCommand {
   /**
-   * `start-app`'s, a watched run of a tree's stage in `mode`: the repair first recreates what a
-   * floci restart lost, until a release carries Alchemy's PR 2822; then the dev run, which deploys
-   * and watches. Both plan the stack in `mode`, `APP_MODE`, so the repair plans the shape the run
+   * `start-app`'s, a watched run of a tree's stage in `mode`: the repair, then the dev run, which
+   * deploys and watches. Both plan the stack in `mode`, `APP_MODE`, so the repair plans the shape the run
    * deploys; a destroy plans no shape, deleting what the state holds.
+   *
+   * WORKAROUND(alchemy-run/alchemy#2822): the repair recreates what a floci restart lost, which
+   * `dev` does not; it goes at the release that carries that PR.
    */
   static readonly buildStart = (stage: string, mode: AppMode): ReadonlyArray<AlchemyCommand> => {
     const env = { APP_MODE: mode }
@@ -53,8 +55,10 @@ export class StageCommand {
   ]
 
   /**
-   * `test-e2e`'s before its tests, which deploy the e2e stack themselves: the repair recreates
-   * what a floci restart lost, until a release carries Alchemy's PR 2822.
+   * `test-e2e`'s before its tests, which deploy the e2e stack themselves.
+   *
+   * WORKAROUND(alchemy-run/alchemy#2822): the repair recreates what a floci restart lost, which
+   * the tests' deploy does not; it goes at the release that carries that PR.
    */
   static readonly buildRepairE2e = (stage: string): ReadonlyArray<AlchemyCommand> => [
     { args: ['drift', '--repair', ...e2eStack], stage },

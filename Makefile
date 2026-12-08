@@ -104,8 +104,9 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # An app started by hand, over the root .env and .alchemy/app.env, which make app-start MODE=local
 # writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
 # own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. A debugger
-# listens on the base's port plus 2 (api) or 3 (worker), INSPECT_PORT: two inspectors on Bun's
-# one default port leave the second unreachable.
+# listens on the base's port plus 2 (api) or 3 (worker), INSPECT_PORT.
+# WORKAROUND(no issue): every Bun inspector takes one default port, where a second one starts
+# unreachable; the port per tree goes when Bun picks a free one.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 
 api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes
