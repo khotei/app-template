@@ -31,7 +31,7 @@ store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secur
 (`runtime/common/postgres-database.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
-with its resources provided (`ApiBound`, `WorkerBound`) in its init, which Alchemy runs at the
+with its resources provided (`ApiAppLambda`, `WorkerBound`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
 through `QueueSender.layerSqsBinding` (`packages/aws/queue/queue.sender.ts`), Alchemy's

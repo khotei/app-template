@@ -861,8 +861,8 @@ message hold their Run as that select-only field.
   field each rival write moves, as a Run's status. A model carries six variants and the app
   reads four of them (the class, `insert`, `update`, `json`). A service still names its model
   at each read and write and builds the record it returns from what the variant made. A class
-  of statics alone trips Biome's `noStaticOnlyClass`, turned off for `packages/`
-  ([Rules as pure functions](#rules-as-pure-functions)). The
+  of statics alone trips Biome's `noStaticOnlyClass`, turned off for `packages/` and an app's
+  `<app>.layer.ts` ([Rules as pure functions](#rules-as-pure-functions)). The
   type finds a renewed key by its brand; a brand leaves the AST as it is, so the run time reads it
   off the schemas `Overrideable` composes (`schema.to.identifier`): an Effect release that builds
   `Overrideable` otherwise renews nothing, and `RowCodec`'s test of a record as read fails.

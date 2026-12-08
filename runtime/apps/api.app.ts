@@ -28,11 +28,12 @@ const SecureCookieByStage = Layer.effect(
 )
 
 /**
- * The api with its resources: the chat's queue and the database through their bindings, which
+ * The api on a Lambda, over `ApiApp.layer`, never `layerProcess`, which reads the settings the
+ * stack owns at the plan: the chat's queue and the database through their bindings, which
  * declare them, grant this Lambda their use and read their addresses where it runs, and the HTTP
  * platform a router needs and a Lambda's server lacks (`alchemy/Http`).
  */
-const ApiBound = ApiApp.pipe(
+const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
     QueueSender.layerSqsBinding({ [ChatEventQueue.queue.name]: ChatQueue }),
     Database.layerClientFromAurora(DatabaseAurora, {
@@ -89,7 +90,7 @@ export default class ApiFunction extends Lambda.Function<ApiFunction>()(
     }
   }),
   Effect.gen(function* () {
-    const routes = yield* HttpRouter.toHttpEffect(ApiBound)
+    const routes = yield* HttpRouter.toHttpEffect(ApiAppLambda)
     // The log line per response `HttpRouter.serve` adds by default, which a bare handler lacks.
     return { fetch: HttpMiddleware.logger(routes).pipe(runAsRequestRoot) }
   }),
