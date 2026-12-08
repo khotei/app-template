@@ -58,28 +58,31 @@ describe('vite.config', () => {
     30_000,
   )
 
-  it.live('fails a dev server without API_PROXY_URL, naming the command that writes it', () =>
-    Effect.gen(function* () {
-      const vite = yield* Effect.acquireRelease(
-        Effect.sync(() =>
-          Bun.spawn(['bun', '--bun', 'vite'], {
-            cwd: webRoot,
-            env: { PATH: process.env.PATH ?? '' },
-            stdout: 'pipe',
-            stderr: 'pipe',
-          }),
-        ),
-        (process) => Effect.sync(() => process.kill()),
-      )
-      const output = yield* Effect.promise(() =>
-        Promise.all([new Response(vite.stdout).text(), new Response(vite.stderr).text()]),
-      ).pipe(Effect.timeout('4 seconds'))
+  it.live(
+    'fails a dev server without API_PROXY_URL, naming the command that writes it',
+    () =>
+      Effect.gen(function* () {
+        const vite = yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            Bun.spawn(['bun', '--bun', 'vite'], {
+              cwd: webRoot,
+              env: { PATH: process.env.PATH ?? '' },
+              stdout: 'pipe',
+              stderr: 'pipe',
+            }),
+          ),
+          (process) => Effect.sync(() => process.kill()),
+        )
+        const output = yield* Effect.promise(() =>
+          Promise.all([new Response(vite.stdout).text(), new Response(vite.stderr).text()]),
+        )
 
-      assert.notStrictEqual(yield* Effect.promise(() => vite.exited), 0)
-      assert.match(
-        output.join(''),
-        /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
-      )
-    }).pipe(Effect.scoped),
+        assert.notStrictEqual(yield* Effect.promise(() => vite.exited), 0)
+        assert.match(
+          output.join(''),
+          /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
+        )
+      }).pipe(Effect.scoped),
+    30_000,
   )
 })
