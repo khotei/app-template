@@ -38,7 +38,6 @@
         "@app-template/packages": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -80,7 +79,6 @@
         "@app-template/packages": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
       },
       "devDependencies": {
