@@ -41,6 +41,7 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
+        "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
       },
     },
@@ -82,6 +83,7 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
+        "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
       },
     },
