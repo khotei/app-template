@@ -7,11 +7,11 @@ import { Config, Effect, Layer, Path } from 'effect'
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type AppMode, appMode, type StageKind } from '@app-template/kernel/config'
 
+import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
-import { Attachments } from '#runtime/stack/attachments.bucket'
-import { ChatQueue } from '#runtime/stack/chat.queue'
-import { DatabaseAurora } from '#runtime/stack/database-aurora'
-import { WebSite } from '#runtime/stack/web-site'
+import { Attachments } from '#runtime/resources/attachments-bucket.resource'
+import { ChatQueue } from '#runtime/resources/chat-queue.resource'
+import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -112,8 +112,10 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
  * and `local`. It goes when `alchemy dev` watches only what a shape declares.
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
-  const { default: WorkerFunction } = yield* Effect.promise(() => import('#runtime/stack/worker'))
-  const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/stack/api'))
+  const { default: WorkerFunction } = yield* Effect.promise(
+    () => import('#runtime/apps/worker.app'),
+  )
+  const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
   const worker = yield* WorkerFunction
   const api = yield* ApiFunction
   // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types

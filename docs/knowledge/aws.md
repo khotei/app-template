@@ -26,11 +26,11 @@ v2 cluster with its network, Postgres 18 in a container of floci's own, and, in 
 each Lambda in a runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
 places, each a lookup by `AlchemyStage.buildKind(stage)` next to what it affects: the state
-store (`app.stack.ts`), the web (`runtime/stack/web-site.ts`), the cookie's `Secure`
-(`runtime/stack/api.ts`) and the database's certificate check
-(`runtime/resources/postgres-database.ts`).
+store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
+(`runtime/apps/api.app.ts`) and the database's certificate check
+(`runtime/common/postgres-database.ts`).
 
-Each Lambda's entry (`runtime/stack/api.ts`, `runtime/stack/worker.ts`) builds its app's layer
+Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
 with its resources provided (`ApiBound`, `WorkerBound`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
@@ -152,20 +152,20 @@ set.
 | a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
  The queue is no entry of the inventory: its name is written once, on its module's event queue
 (`ChatEventQueue`, `chat-events`), and the stack's queue (`ChatQueue` in
-`runtime/stack/chat.queue.ts`) repeats it as its id, a literal checked against that class by type,
+`runtime/resources/chat-queue.resource.ts`) repeats it as its id, a literal checked against that class by type,
 and the api's sender binds it under that name; a rename on one side fails typecheck until the other
 follows.
-`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/resources/queue-with-dead-letter.ts`),
+`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/common/queue-with-dead-letter.ts`),
 a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
 `ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
 and the queue with a redrive policy to it, under flat logical ids. Its static keeps `delivery`, its
 visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute
-below that visibility (`runtime/stack/worker.ts`). A queue whose name changed is a new logical id, as SQS renames
+below that visibility (`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical id, as SQS renames
 none: the next `make app-start` creates the new queue and its dead-letter queue and deletes the old two
 with the messages they held.
 
-`make app-start` declares the bucket and the queue on the stack (`runtime/stack/attachments.bucket.ts`,
-`runtime/stack/chat.queue.ts`); the e2e tests create each test's stage with
+`make app-start` declares the bucket and the queue on the stack (`runtime/resources/attachments-bucket.resource.ts`,
+`runtime/resources/chat-queue.resource.ts`); the e2e tests create each test's stage with
 `provision(resources, stage)` from the e2e support of `kernel/aws`, in milliseconds and on floci:
 the provisioner names each bucket by `ResourceName.build` and creates it without its lifecycle
 rule (none would run in a test's life), idempotent, as `CreateBucket` on a bucket the account
@@ -228,7 +228,7 @@ logs a refused send as `event not queued` under the queue's name and the event's
 static `queue` is the definition `QueueConsumer.make` decodes the queue's records by.
 
 - **SQS invokes the worker.** The chat's events' queue has one Lambda
-  (`runtime/stack/worker.ts`), whose init builds the worker's services once per
+  (`runtime/apps/worker.app.ts`), whose init builds the worker's services once per
   environment and subscribes `chatEventConsumer` (`apps/worker/worker.layer.ts`), which runs each event's
   handler, through an event source mapping of one message per invocation
   (`SQS.consumeQueueMessages`, `batchSize: 1`), as a timeout retries the whole batch; the mapping

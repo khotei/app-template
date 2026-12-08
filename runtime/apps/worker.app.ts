@@ -5,8 +5,8 @@ import { Database } from '@app-template/kernel/data'
 import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 import { chatEventConsumer, WorkerApp } from '@app-template/worker'
 
-import { ChatQueue } from '#runtime/stack/chat.queue'
-import { DatabaseAurora } from '#runtime/stack/database-aurora'
+import { ChatQueue } from '#runtime/resources/chat-queue.resource'
+import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
 
 /** The worker with its database through its binding, which declares it and grants its use. */
 const WorkerBound = WorkerApp.pipe(

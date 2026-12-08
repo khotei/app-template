@@ -20,7 +20,7 @@ const reloadOnServerSave: Plugin = {
 
 /**
  * The api's address under `make app-start`, its process's or its Function URL, which the stack
- * hands Vite's dev server as it starts it (`runtime/stack/web-site.ts`), or `.alchemy/app.env` a
+ * hands Vite's dev server as it starts it (`runtime/apps/web.app.ts`), or `.alchemy/app.env` a
  * start by hand (`bun run dev`); `vite build` runs without it. The stack names the two settings in
  * `AppEnv` of `kernel/config`, which the web, declaring no kernel, cannot import.
  */
@@ -31,7 +31,7 @@ const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL'))
  * stack's start is, so a taken port fails it rather than moving it.
  *
  * WORKAROUND(no issue): the stack passes the same port itself, as Alchemy picks it before Vite
- * reads this config (`runtime/stack/web-site.ts`).
+ * reads this config (`runtime/apps/web.app.ts`).
  */
 const webPort = Effect.runSync(Config.option(Config.Port('WEB_PORT')))
 
@@ -46,7 +46,7 @@ const listen = Option.match(webPort, {
  *
  * WORKAROUND(alchemy-run/alchemy#4082, alchemy-run/alchemy#2197): not that Router on floci, whose
  * edge answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a response;
- * the proxy goes, with `WebDev` of `runtime/stack/web-site.ts`, once that edge reaches its origins
+ * the proxy goes, with `WebDev` of `runtime/apps/web.app.ts`, once that edge reaches its origins
  * and keeps every `Set-Cookie`.
  *
  * The key is the route's regular expression: Vite takes one that opens with `^` as such and any
@@ -68,7 +68,7 @@ const apiProxy = Option.match(apiProxyUrl, {
 
 /**
  * The web: under `make app-start` Vite's dev server, which Alchemy's `AWS.Website.EffectUI`
- * starts (`runtime/stack/web-site.ts`), or `bun run dev` by hand, and whose server renders the page from `server/main.ts`; on a
+ * starts (`runtime/apps/web.app.ts`), or `bun run dev` by hand, and whose server renders the page from `server/main.ts`; on a
  * deploy `vite build`, which the same resource runs and which writes the client to `dist/client`
  * and that entry's handler to `dist/server`.
  */

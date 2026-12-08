@@ -10,7 +10,7 @@ import { Effect, Option, Redacted, Schema, Struct } from 'effect'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-import { EffectClass } from '#runtime/resources/effect-class'
+import { EffectClass } from '#runtime/common/effect-class'
 
 /**
  * The cluster's capacity in ACUs by the mode its stage runs in: awake on floci (`alchemy dev`

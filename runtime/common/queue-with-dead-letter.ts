@@ -3,7 +3,7 @@ import { type Duration, Effect } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 
-import { EffectClass } from '#runtime/resources/effect-class'
+import { EffectClass } from '#runtime/common/effect-class'
 
 /** How a queue delivers a message it holds. */
 export interface QueueDelivery {

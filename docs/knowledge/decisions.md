@@ -1023,7 +1023,7 @@ no app.
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
   config; the database's pool its entries and inits give the app's layer
-  (`runtime/stack/<app>.dev.ts`, `<app>.prod.ts`), so no
+  (`apps/<app>/<app>.main.ts`, `runtime/apps/<app>.app.ts`), so no
   kernel part builds a `PgClient`. The plugin admits those entries alone, never an app's or a
   module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
   never import `runtime`. Rejected: a module's services re-exported by an app's entry for
@@ -1376,7 +1376,7 @@ the log level on `LOG_LEVEL`. It leaves open what only the host knows: the queue
 database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose default is
 `true`. A process's entry (`apps/<app>/<app>.main.ts`) provides them over the settings the stack
 writes, read through `Config` (`QueueSender.layerSqsConfig`, `Database.layerClientFromUrl`). Each
-Lambda's entry (`runtime/stack/<app>.ts`) provides those leaves over Alchemy's bindings
+Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings
 (`<App>Bound`), the sender over `SQS.SendMessage` (`QueueSender.layerSqsBinding`), the client over
 `RDS.Connect` (`Database.layerClientFromAurora`), which open a pool per invocation, each a static of
 the client's class ([One class per client, every host's
@@ -1430,7 +1430,7 @@ never a service's barrel nor the package's; the apps import none.
   sends to a queue in one file, and a host's layer changes beside the others.
 - **Sources:** the owner (2026-12-08), reversing "Alchemy is imported in `runtime/` alone".
 - **Rejected:** two classes with mirrored names, the tag in `packages/`/`kernel/` and its binding
-  layer in `runtime/resources/` (`layerQueueSender`, `PostgresDatabase.layerDatabaseClient`),
+  layer in `runtime/common/` (`layerQueueSender`, `PostgresDatabase.layerDatabaseClient`),
   the binding passed as an argument: the previous form, one concept in two files.
 - **Cost:** measured on floci against the commit before, medians of five
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)): a save of an api file
@@ -1444,7 +1444,7 @@ never a service's barrel nor the package's; the apps import none.
   services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
   `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import).
-- **If reversed:** the binding layers move back to `runtime/resources/` as functions over the tags,
+- **If reversed:** the binding layers move back to `runtime/common/` as functions over the tags,
   and the two workspaces drop Alchemy.
 - **Revisit when:** a process's reload or the unit tests' time grows past the costs above, or a
   file subpath moves in an Alchemy release.
@@ -1483,7 +1483,7 @@ Lambdas in floci. The Lambdas' classes are imported dynamically, in the Lambda s
 
 The database's master password is an `Alchemy.Random` the stage's state keeps, put with the user
 in a `SecretsManager.Secret` the cluster takes whole (`PostgresDatabase` in
-`runtime/resources/postgres-database.ts`). On `refactor/alchemy-native-apps` a Lambda reads it
+`runtime/common/postgres-database.ts`). On `refactor/alchemy-native-apps` a Lambda reads it
 where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that secret
 (`Database.layerClientFromAurora`); the e2e stack still returns the master user's `url`.
 
@@ -1537,7 +1537,7 @@ errors and two services, the reply's file parts, `Chat.attachments` and `Message
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
 and `FileObject` in `kernel/data/file`; the bucket in
-`kernel/aws/resources`, its declaration in `runtime/stack/attachments.bucket.ts`; `packages/aws`
+`kernel/aws/resources`, its declaration in `runtime/resources/attachments-bucket.resource.ts`; `packages/aws`
 with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
 redesign starts from a store that works without renaming provisioned resources. No app wires the
 files today.

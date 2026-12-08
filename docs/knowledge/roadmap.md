@@ -243,7 +243,7 @@ left.
     `Alchemy.Random` ([decision](decisions.md#the-databases-password-from-alchemyrandom)).
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
     `SecurityHeadersPolicy`; the api's Lambda sets the identity's cookie `Secure`
-    (`SecureCookie` by the stage's kind in `runtime/stack/api.ts`).
+    (`SecureCookie` by the stage's kind in `runtime/apps/api.app.ts`).
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
@@ -399,7 +399,7 @@ left.
     of reach for good; the endpoint requires what a form cannot send.
   - **A stack states how it serves the api.** The cookie is `Secure` by `SecureCookie`'s
     default, on a deploy's stage; a tree's stage under `make dev` and the tests provide `false`
-    (`runtime/stack/api.ts`).
+    (`runtime/apps/api.app.ts`).
   - **The local stand listens on loopback.** The containers of `deployment/local/` and the three
     dev servers bind every interface, with no authentication on MiniStack, Postgres (`app`/`app`)
     or Grafana.
@@ -664,13 +664,13 @@ left.
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
-  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/stack/web-site.ts` (`WebDeploy`) | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
+  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/apps/web.app.ts` (`WebDeploy`) | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
-  | The api a `Function`, not a `WebFunction` | `runtime/stack/api.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
+  | The api a `Function`, not a `WebFunction` | `runtime/apps/api.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
   | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.stack.ts` (`apiUrl`) | none filed | the cast goes |
   | No code: the web's dev server, once it exits, starts again only with `make dev` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
-  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/stack/api.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
+  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` (`onDatabase`) | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
   | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts` (`ensureFlociImage`); `scripts/worktree/worktree-state.ts` (`buildFlociImage`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts` (`reloadOnServerSave`) | M5, Effect, none filed | the plugin goes |
@@ -1023,13 +1023,13 @@ moves it into its own `Later` and deletes it here.
 ### From `app-config-env`
 
 - On `refactor/alchemy-native-apps` the api's init runs its routes as a request root again
-  (`runAsRequestRoot` in `runtime/stack/api.ts`), as Alchemy beta.88 serves a Function URL's
+  (`runAsRequestRoot` in `runtime/apps/api.app.ts`), as Alchemy beta.88 serves a Function URL's
   request on the bare effect, which skips the identity's cookie
   (A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079)). Way out: delete it at the
   release that carries PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), after
   `POST /identity` on `make dev` still sets `user_secret`.
 - A Lambda on a tree's stage checks no certificate of the database (`sslByKind` in
-  `runtime/resources/postgres-database.ts`), as floci's runtime container trusts no CA of
+  `runtime/common/postgres-database.ts`), as floci's runtime container trusts no CA of
   floci's; a deploy checks it against the Lambda runtime's bundle. Way out: bind floci's CA into
   the Lambda on a stage of kind `dev`, about a dozen lines, if a dev run must prove TLS.
 

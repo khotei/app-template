@@ -2,7 +2,7 @@ import { Duration } from 'effect'
 
 import type { ChatEventQueue } from '@app-template/application/chat'
 
-import { QueueWithDeadLetter } from '#runtime/resources/queue-with-dead-letter'
+import { QueueWithDeadLetter } from '#runtime/common/queue-with-dead-letter'
 
 /**
  * The queue of the chat's events, which the worker's Lambda reads and the api's sends to. Its id

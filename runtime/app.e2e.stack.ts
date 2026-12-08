@@ -4,8 +4,8 @@ import { Effect } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 
-import { PostgresDatabase } from '#runtime/resources/postgres-database'
-import { DatabaseAurora } from '#runtime/stack/database-aurora'
+import { PostgresDatabase } from '#runtime/common/postgres-database'
+import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
 
 /**
  * The e2e run's cluster, shaped as the app's, with no migrations: the run's setup migrates a

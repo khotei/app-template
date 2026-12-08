@@ -13,7 +13,7 @@ import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
 import E2eStack from '#runtime/app.e2e.stack'
-import { DatabaseAurora } from '#runtime/stack/database-aurora'
+import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
 
 /**
  * The master user's URL of `database` on the cluster of `clusterUrl`, the stack's; floci serves its

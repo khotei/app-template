@@ -4,7 +4,7 @@ This app's configuration of its tools (the settings two roots read, its resource
 that names them, the language model's client, the policy of its call and its errors) and its data
 in `data/`; the database's and AWS's clients the apps' layers build on the settings they read, the
 database's pool given by each process's entry or Lambda's init (`apps/<app>/<app>.main.ts`,
-`runtime/stack/<app>.ts`). A package takes what is this app's as a parameter (a bucket's name
+`runtime/apps/<app>.app.ts`). A package takes what is this app's as a parameter (a bucket's name
 reaches `S3Bucket` as one). A queue's name is not the kernel's: it is written on its module's
 `<Module>EventQueue` class.
 Where each part sits in the rings and what it may import:

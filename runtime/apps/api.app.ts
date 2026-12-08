@@ -10,8 +10,8 @@ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { Database } from '@app-template/kernel/data'
 import { QueueSender } from '@app-template/packages/aws/queue'
 
-import { ChatQueue } from '#runtime/stack/chat.queue'
-import { DatabaseAurora } from '#runtime/stack/database-aurora'
+import { ChatQueue } from '#runtime/resources/chat-queue.resource'
+import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
 
 /** Whether the cookie is `Secure`, by the stage's kind: a deploy serves HTTPS, Vite's dev http. */
 const secureCookieByKind = { deploy: true, dev: false } as const satisfies Record<

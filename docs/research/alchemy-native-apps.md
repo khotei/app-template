@@ -89,7 +89,7 @@ passed with `make dev` up.
 - **Here:** with the routes run as a request root, `POST /api/identity` set `user_secret`. Without
   it: not run on this branch; commit 5028c1d625 recorded that the bare effect drops the cookie
   (alchemy-run/alchemy#4079).
-- **Workaround:** `runAsRequestRoot` in `runtime/stack/api.ts`, `HttpEffect.toHandled` around the
+- **Workaround:** `runAsRequestRoot` in `runtime/apps/api.app.ts`, `HttpEffect.toHandled` around the
   routes; delete at the release that carries alchemy-run/alchemy#4092.
 - **Cost:** 15 lines, one concept.
 
@@ -101,7 +101,7 @@ passed with `make dev` up.
 - **Here:** with `ssl: { rejectUnauthorized: false }` on a tree's stage the first statement
   passed (`GET /api/chats` 200). A verified connection on floci: not run here; the earlier run
   failed with `self-signed certificate in certificate chain` (`refactor/app-config-env`).
-- **Workaround:** `sslByKind` in `runtime/resources/postgres-database.ts`: `true` on a deploy,
+- **Workaround:** `sslByKind` in `runtime/common/postgres-database.ts`: `true` on a deploy,
   which wins over the URL's `no-verify` (`repos/alchemy/packages/sql/src/PostgresTls.ts:29`), and
   no check on a tree's stage.
 - **Cost:** 8 lines; a dev run proves no TLS. The deploy's check is not run.
@@ -170,7 +170,7 @@ passed with `make dev` up.
 - **Docs say:** not documented.
 - **Here:** not run; a tree's stage serves the web as Vite's dev server, no Router
   (alchemy-run/alchemy#4082, #2197).
-- **Workaround:** `webByKind` in `runtime/stack/web-site.ts`; Vite's proxy sends `/api` to the
+- **Workaround:** `webByKind` in `runtime/apps/web.app.ts`; Vite's proxy sends `/api` to the
   Function URL with `changeOrigin: true`, as floci routes a Function URL by its host.
 - **Cost:** 25 lines; the deploy's Router never runs locally.
 

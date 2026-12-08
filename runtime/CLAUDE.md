@@ -4,11 +4,11 @@ The Alchemy stacks (`.stack`), composition roots: `app.stack.ts`, its resources 
 then the apps by the stage's shape, a tree's by `APP_MODE` (`make app-start MODE=dev|local|stack`,
 [tooling.md](../docs/knowledge/tooling.md#run-and-debug)), `prod`'s and `pr-<n>`'s Lambdas on AWS;
 `app.e2e.stack.ts`, the e2e run's database ([naming.md](../.claude/rules/design/naming.md)).
-`resources/` knows no app: class factories (`class <Name> extends <Factory>(id, props) {}`, the
-statics what a consumer connects with).
-`stack/`, one file per thing: an app's Lambda entry (`<app>.ts`, its class the `export default`,
-its init over `<App>Bound`), the resources, the web's site. `common/` holds the processes'
-settings, `AppEnvResource`, whose `File` and `provider` write `.alchemy/app.env`.
+`apps/` holds an app as the stack declares it (`<app>.app.ts`: a Lambda, its class the `export
+default`, its init over `<App>Bound`, or the web's site) and may import an app; `resources/`, this
+app's resources (`<name>.resource.ts`, a class on a factory of `common/` or Alchemy's own), named
+by this app's modules, no app; `common/`, no suffix, knows no app: class factories
+(`class <Name> extends <Factory>(id, props) {}`) and `AppEnvResource`, which writes the env file.
 
 - **The stack loads an app's code in the Lambda shapes alone,** by a dynamic `import()` of its
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import
@@ -24,8 +24,8 @@ settings, `AppEnvResource`, whose `File` and `provider` write `.alchemy/app.env`
   ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)). `make` passes the
   tree's stage, through the scripts; never call `alchemy` (dev, deploy, destroy, drift) directly,
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its app stack with
-  the owner's data and its e2e stack.
-- Stop and ask the owner before a command destroys, recreates or wipes what you did not create.
+  the owner's data and its e2e stack. Stop and ask the owner before a command destroys, recreates
+  or wipes what you did not create.
 - A Lambda's file never imports another Lambda's class: yielding it builds that Lambda's init
   into this one's bundle. A Lambda takes another's URL as a
   prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one direction only,

@@ -4,7 +4,7 @@ import { Redacted } from 'effect'
 import {
   buildMasterUserSecretString,
   buildUserDatabaseUrl,
-} from '#runtime/resources/postgres-database'
+} from '#runtime/common/postgres-database'
 
 describe('buildMasterUserSecretString', () => {
   it('holds the master user as the JSON RDS.Connect reads', () => {
