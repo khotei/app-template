@@ -109,10 +109,10 @@ What the stack declares in each mode, the resources always the same rows (a swit
 | `local` | the same | `app-env-file` alone |
 | `stack`, a deploy | the same | the `api` and `worker` Lambdas with their bindings, the worker's event source on the queue, the web's site; on a deploy the Router too |
 
-**The queue and the database are built once and reached two ways.** A process reaches them by
-the URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same
-class, so the two entries read as mirrors: the api's sender `QueueSender.layerSqsConfig`
-(`apps/api/api.main.ts`) or `QueueSender.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
+**The queue and the database are built once and reached two ways.** A process reaches them by the
+URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same class, so
+the two hosts read as mirrors: the api's sender `QueueSender.layerSqsConfig` (`ApiApp.layerProcess`,
+`apps/api/api.layer.ts`) or `QueueSender.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
 receive `QueueReceiver.poll` (`apps/worker/worker.main.ts`) or `QueueReceiver.subscribe`
 (`runtime/apps/worker.app.ts`); the database's client `Database.layerClientFromUrl` or
 `Database.layerClientFromAurora` ([architecture.md › Where things

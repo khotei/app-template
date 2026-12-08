@@ -10,7 +10,7 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `ChatAssistantPrompt`; in `@app-template/kernel/llm` the one function every method pipes,
 `LlmCall.ask` (the retries, the finish-reason check and the failure mapping), and
 `layerAnthropicClient` (Anthropic's client with the key given) and `AnthropicClientFromConfig`
-(the same on `ANTHROPIC_API_KEY`, which `WorkerApp` builds its assistant on, in the process and
+(the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its assistant on, in the process and
 the Lambda alike); in
 `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no

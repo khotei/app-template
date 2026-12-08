@@ -334,7 +334,7 @@ Alchemy installed has no image to compare.
   a key left out or added fails typecheck), declares the `AppEnvResource.File` that writes it to
   `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
-  environment, and its entry (`apps/api/api.main.ts`) reads `AppEnv.CHAT_EVENTS_QUEUE_URL.config`
+  environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads `AppEnv.CHAT_EVENTS_QUEUE_URL.config`
   (`kernel/config/app-env.ts`), a `Config` that, missing, fails naming the file and
   `make app-start MODE=local`. One static holds the key the stack writes and the `Config` an app
   reads, so its usages show both ends. The file, its password elided:
@@ -392,11 +392,11 @@ Alchemy installed has no image to compare.
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
-  built: the app's layer (`ApiApp`, `WorkerApp`) closes its leaves on them (Anthropic's key,
-  `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and its root gives what only the host
-  knows: a Lambda's entry over Alchemy's bindings, a process's entry (`<app>.main.ts`) over the
-  settings the stack writes to `.alchemy/app.env`, the queue's sender, the database's client, the
-  platform.
+  built: the app's layer (`ApiApp.layer`, `WorkerApp.layer`) closes its leaves on them
+  (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
+  what only it knows, the queue's sender, the database's client, the platform: a Lambda's entry
+  over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
+  `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`),
   and so is each setting the stack hands the processes, a static of `AppEnv` named as its key,

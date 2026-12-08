@@ -1022,8 +1022,8 @@ no app.
   import, as the stack loads no app, and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
-  config; the database's pool its entries and inits give the app's layer
-  (`apps/<app>/<app>.main.ts`, `runtime/apps/<app>.app.ts`), so no
+  config; the database's pool the app's `layerProcess` and the Lambdas' inits give the app's layer
+  (`apps/<app>/<app>.layer.ts`, `runtime/apps/<app>.app.ts`), so no
   kernel part builds a `PgClient`. The plugin admits those entries alone, never an app's or a
   module's subpath (a contract, a `/testing`), the API contract or the use cases, and the apps
   never import `runtime`. Rejected: a module's services re-exported by an app's entry for
@@ -1368,25 +1368,28 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 **On `refactor/app-run-modes`, not merged.** The data layer takes its clients from the
 context: `Database` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
-clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in
-`apps/` (`ApiApp`, `WorkerApp`) closes the leaves that are the same on every host: the chat's event
+clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in
+`apps/` (`ApiApp`, `WorkerApp`) holds its `layer`, which closes the leaves that are the same on
+every host: the chat's event
 queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY` over the runtime's `fetch`
 (undici's client fails every call under Bun, where a process and a Lambda's init at the plan run),
 the log level on `LOG_LEVEL`. It leaves open what only the host knows: the queue's sender, the
 database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose default is
-`true`. A process's entry (`apps/<app>/<app>.main.ts`) provides them over the settings the stack
-writes, read through `Config` (`QueueSender.layerSqsConfig`, `Database.layerClientFromUrl`). Each
-Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings
-(`<App>Bound`), the sender over `SQS.SendMessage` (`QueueSender.layerSqsBinding`), the client over
+`true`. The class's `layerProcess` provides them over the settings the stack writes, read through
+`Config` (`QueueSender.layerSqsConfig`, `Database.layerClientFromUrl`), and the process's entry
+(`apps/<app>/<app>.main.ts`) feeds it: Bun's server, the queue's polls. Each Lambda's entry
+(`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings, `<App>AppLambda` over
+`<App>App.layer`, the sender over `SQS.SendMessage` (`QueueSender.layerSqsBinding`), the client over
 `RDS.Connect` (`Database.layerClientFromAurora`), which open a pool per invocation, each a static of
 the client's class ([One class per client, every host's
 layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
 registers its IAM statement and the environment its runtime half reads, so no stack binds an
-environment by hand. An app's layer is therefore safe to build at a plan: it reads no `Config` of a
-value the stack owns, as Alchemy's config hook would bind the deployer's, and it opens nothing (the
-pool is lazy; `fetch` holds no connection of its own). The tests provide the same tags: a unit test
-`Layer.succeed(QueueSender, …)` and `Layer.succeed(SecureCookie, false)`, the e2e
+environment by hand. `<App>App.layer` is therefore safe to build at a plan: it reads no `Config` of
+a value the stack owns, as Alchemy's config hook would bind the deployer's, and it opens nothing
+(the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
+`DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
+test `Layer.succeed(QueueSender, …)` and `Layer.succeed(SecureCookie, false)`, the e2e
 `QueueSender.layerSqs` over the SQS client and a queue of the test's own, `PgClientTest` and
 `AwsTest`, over the apps' services (`ApiServices`, `WorkerServices`).
 
@@ -1406,8 +1409,12 @@ pool is lazy; `fetch` holds no connection of its own). The tests provide the sam
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the
   queues an app sends to to the names `QueueSender.layerSqsBinding` binds, so a missing one fails
-  the send at run time; no test builds `<App>Bound`, which `make app-start MODE=stack` alone runs.
-- **Guarded by:** the layers' requirements in `tsc -b`; `QueueConsumer.toHandler`'s and
+  the send at run time; no test builds `<App>AppLambda`, which `make app-start MODE=stack` alone
+  runs; `layerProcess` sits on the class every Lambda imports, so a Lambda's init can name it.
+- **Guarded by:** the layers' requirements in `tsc -b`, which today also refuse a Lambda's init over
+  `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError`
+  where an init admits `ConfigError` alone), a refusal that lasts only while that error does;
+  `runtime/CLAUDE.md` and review, naming `.layer`; `QueueConsumer.toHandler`'s and
   `EventQueue`'s unit tests; the e2e over `QueueSender.layerSqs`; `make app-start`'s chat flow
   in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
@@ -1422,16 +1429,45 @@ process and `layerClientFromAurora` for a Lambda; `QueueSender` (`packages/aws/q
 `layerSqsConfig` and `layerSqsBinding`; `QueueReceiver` `poll` and `subscribe`, the event
 source's implementation left to the host (`Lambda.QueueEventSource`). The resources stay declared
 in `runtime/` (`DatabaseAurora`, `ChatQueue`) and reach the class as arguments, so a process's
-entry and a Lambda's read as mirrors over the same classes. `packages/` and `kernel/` import
-Alchemy by a file's subpath (`@alchemy.run/aws/RDS/Connect`, `@alchemy.run/aws/SQS/SendMessage`),
-never a service's barrel nor the package's; the apps import none.
+entry and a Lambda's read as mirrors over the same classes. An app's class holds its own layers
+the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp` (`apps/worker/worker.layer.ts`)
+each a `layer`, the same on every host, and a `layerProcess` over the settings the stack writes;
+the process's entry (`<app>.main.ts`) only feeds `layerProcess`. A Lambda's layer is no static of
+the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
+`runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/worker.app.ts`: the workspaces
+emit declarations that `runtime/` reads, a static over the binding layers would have its type
+name Alchemy's tags (the declaration emitted for `Database` ends in `Exclude<…, Connect>`), which an
+app's manifest cannot resolve, and `runtime/` would then read the layer's requirements as `any`,
+as `@effect/sql-pg`'s did in an app once (`9ec5298ed6`).
+
+Imports point down, and a resource reaches a lower ring only as an argument. Below `runtime/`,
+Alchemy is imported only as a binding's files (its contract, its `*Http` layer, an event source's
+contract, `@alchemy.run/sql/Postgres`) and a resource's type, by a file's subpath
+(`@alchemy.run/aws/RDS/Connect`, `@alchemy.run/aws/SQS/SendMessage`), inside a static of a
+client's class in `kernel/` or `packages/`: never a barrel, a resource's constructor, a provider,
+`Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name `runtime/` declares, and never in `apps/`
+or `application/`. In `runtime/`, the stack's static graph imports no app, and only a Lambda's
+entry imports an app's
+([architecture.md › Dependency rules](architecture.md#dependency-rules)).
 
 - **Why:** one concept, one class: a reader finds every way the app gets a database's client or
-  sends to a queue in one file, and a host's layer changes beside the others.
-- **Sources:** the owner (2026-12-08), reversing "Alchemy is imported in `runtime/` alone".
+  sends to a queue in one file, and a host's layer changes beside the others; one search for
+  `ApiApp` finds the app's layer, its process's and its Lambda's.
+- **Sources:** the owner (2026-12-08), reversing "Alchemy is imported in `runtime/` alone", and
+  the apps' classes with one direction of imports, the first option of a design study of static
+  layers on the api and the worker.
 - **Rejected:** two classes with mirrored names, the tag in `packages/`/`kernel/` and its binding
   layer in `runtime/common/` (`layerQueueSender`, `PostgresDatabase.layerDatabaseClient`),
-  the binding passed as an argument: the previous form, one concept in two files.
+  the binding passed as an argument: the previous form, one concept in two files. A
+  `layerLambda` static on the app's class: Alchemy in each app's manifest, or `runtime/` reads its
+  requirements as `any`, and with it TS2307 no longer refuses Alchemy in an app; the Lambda's wiring
+  would still span two rings, as `Stage` and `Http.Platform` stay in `runtime/`. Bun's server inside
+  `layerProcess`: a class's statics are bundled whole, and the api's Lambda graph grew from 615 to
+  659 modules and by 282,470 bytes (a `Bun.build` census, unminified, `@aws-sdk/*` external). The
+  layers on the resource classes (`ChatQueue.layerSender`): the files `alchemy dev` re-plans on grew
+  from 21 to 32 (a trace of the stack's graph), and two queues would give two layers of one tag.
+  Both hosts' layers in `runtime/`: a process would load the Lambda's entry, 114 ms (api) and 128 ms
+  (worker) more imports per start (best of five, cold `bun -e`).
 - **Cost:** measured on floci against the commit before, medians of five
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)): a save of an api file
   to the changed answer 329 and 365 ms before, 379 and 372 ms after; the worker's title 1372 to
@@ -1442,8 +1478,14 @@ never a service's barrel nor the package's; the apps import none.
   (the service, use case and handler tests of `application/` and `apps/`, 91 to 95 modules each,
   and the queue's), and so do both processes; the web's bundle is byte-identical. Through the
   services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
+  The apps' classes add one file to each Lambda's graph, `kernel/config/app-env.ts`, which
+  `layerProcess` reads (a `Bun.build` census of each app's entry), and `layerProcess` sits where a
+  Lambda's init can name it ([Clients from the context](#clients-from-the-context)).
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
-  `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import).
+  `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import); the check
+  `git grep -n "from '@alchemy.run\|from 'alchemy" -- '*.ts' ':!repos' ':!runtime'`, whose lines
+  name a binding's or a resource's file alone. No Biome guard: no barrel or constructor has slipped
+  in.
 - **If reversed:** the binding layers move back to `runtime/common/` as functions over the tags,
   and the two workspaces drop Alchemy.
 - **Revisit when:** a process's reload or the unit tests' time grows past the costs above, or a

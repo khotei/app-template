@@ -4,7 +4,7 @@ How the app stores its records in Postgres: where the tables are declared, how a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
 `Transaction`, the shared columns and the query helpers); `Database.layerClientFromUrl` on
-`DATABASE_URL` in a process's entry (`apps/<app>/<app>.main.ts`), `Database.layerClientFromAurora`,
+`DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`), `Database.layerClientFromAurora`,
 Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
 (the client `Database`, made by `DbClient.create(relations)` over the `PgClient` in the context, the
 tables, their entities, the migrations and the repositories over them); and a module's models, each

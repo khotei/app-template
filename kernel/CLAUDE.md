@@ -3,7 +3,7 @@
 This app's configuration of its tools (the settings two roots read, its resources and the rule
 that names them, the language model's client, the policy of its call and its errors) and its data
 in `data/`; the database's and AWS's clients the apps' layers build on the settings they read, the
-database's pool given by each process's entry or Lambda's init (`apps/<app>/<app>.main.ts`,
+database's pool given by an app's `layerProcess` or a Lambda's init (`apps/<app>/<app>.layer.ts`,
 `runtime/apps/<app>.app.ts`). A package takes what is this app's as a parameter (a bucket's name
 reaches `S3Bucket` as one). A queue's name is not the kernel's: it is written on its module's
 `<Module>EventQueue` class.
@@ -12,9 +12,13 @@ Where each part sits in the rings and what it may import:
 
 - A client or tool any app could use goes to `packages/*`; the kernel only configures it. Except
   a host's layer of a kernel client (a Lambda's `RDS.Connect`), a static on the client's class.
-- Alchemy is imported by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), never a
-  barrel: every process and unit test that reaches the class loads it, and with the barrels the
-  api's reload per save took 474 to 512 ms against 372 to 379 ms ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+- Alchemy comes in only as a binding's files (its contract, its `*Http` layer, an event source's
+  contract, `@alchemy.run/sql/Postgres`) and a resource's type, by a file's subpath
+  (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of a client's class; never a barrel, a
+  resource's constructor, a provider, `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name
+  `runtime/` declares, which reaches the static as an argument. Every process and unit test that
+  reaches the class loads it: with the barrels the api's reload per save took 474 to 512 ms
+  against 372 to 379 ms ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - A kernel part groups its functions as a package does
   ([packages/CLAUDE.md](../packages/CLAUDE.md)); the data layer's groups:
   [entities.md](../.claude/rules/drizzle/entities.md).

@@ -3,18 +3,19 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- **An app's layer is the same for every host:** `<app>.layer.ts` exports the app's one layer
-  (`ApiApp`, `WorkerApp`) and its services (`ApiServices`, `WorkerServices`), the e2e's seam. That
-  layer provides the app's services by their `layer`
+- **An app's layers are one class, `<App>App` in `<app>.layer.ts`:** `layer`, the same on every
+  host, provides the app's services by their `layer`
   ([effect/layers.md](../.claude/rules/effect/layers.md)) and closes their leaves on the settings
-  they read from `Config`, leaving its root what only the host knows: the queue's sender, the
-  database's client, the platform
-  ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). Two roots run it: a
-  Lambda's entry in `runtime/` over Alchemy's bindings, and `<app>.main.ts`, the process, over
-  the settings the stack writes to `.alchemy/app.env`, read through `Config` alone; it imports no
-  Alchemy, and `make app-start` (a `Command.Dev`) and `bun run dev` by hand start the same file
-  ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)). The web is Vite's,
-  served from its own folder. What each export is:
+  they read from `Config`, leaving open what only the host knows: the queue's sender, the
+  database's client, the platform ([decision](../docs/knowledge/decisions.md#clients-from-the-context));
+  `layerProcess` closes those over the settings the stack writes to `.alchemy/app.env`, read
+  through `AppEnv`. `<app>.main.ts` feeds `layerProcess` (Bun's server, the queue's polls), and
+  `make app-start` (a `Command.Dev`) and `bun run dev` by hand start that file
+  ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)); a Lambda's entry in
+  `runtime/` builds on `layer`, over Alchemy's bindings. The file also exports the services
+  (`<App>Services`), the e2e's seam. An app imports no Alchemy: its manifest declares none, so
+  TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+  The web is Vite's, served from its own folder. What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
