@@ -105,15 +105,16 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
 # own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. The api's and
 # the worker's inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
-# app-start's processes do (AppEnvResource.buildPorts): without it a dev script takes a free port
-# Bun picks again on each restart, so a debugger's address would not hold across a save.
+# app-start's processes do (AppEnvResource.buildPorts): without it, as without a PORT_BASE in
+# .env, a dev script takes a free port Bun picks again on each restart, so a debugger's address
+# would not hold across a save.
 TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 
 api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
-	cd apps/api && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) bun run dev
+	cd apps/api && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
 
 worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
-	cd apps/worker && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) bun run dev
+	cd apps/worker && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev

@@ -257,8 +257,8 @@ Which suite runs where:
   command line alone, as one exported in a shell that loaded another tree's `.env` would run that
   tree's stage or approve a deploy unasked, the scripts reading `STAGE` from the tree's `.env`
   otherwise; the inspectors' ports from `PORT_BASE` in the tree's `.env`, which `api-dev` and
-  `worker-dev` read with `sed` and pass as `INSPECT_PORT`; `NAME`, `KEEP` and `DIR` for the
-  [Worktrees](#worktrees) targets.
+  `worker-dev` read with `sed` and pass as `INSPECT_PORT`, none without a `PORT_BASE`; `NAME`,
+  `KEEP` and `DIR` for the [Worktrees](#worktrees) targets.
 - **Bun's own flags.** A flag after a script's name reaches the app, not Bun (`bun run dev --smol`
   put `--smol` in the app's `process.argv`); Bun's own go through `BUN_OPTIONS`
   (`BUN_OPTIONS=--smol make api-dev` puts it in `process.execArgv`). To change the inspector
