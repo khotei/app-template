@@ -398,3 +398,20 @@ listed by `git grep -n "WORKAROUND("`.
 - **Where the brief differed.** The api serves `/chats`; `/api/chats` is the path through Vite.
   Every `make app-start MODE=stack` printed `UNRESOLVED_IMPORT` warnings for `mysql2/promise` and
   `react-devtools-core` in Alchemy's own packages; the Lambdas answered all the same.
+
+
+After the review's fixes, 2026-12-08:
+
+- **A correction.** The round's commit "Build a process's pool as Db.layerPgClient" says the
+  certificate goes unchecked "as Bun and @effect/sql-pg leave no other way". That is wrong: the
+  code it removed checked floci's certificate in a process, against the CA read from
+  `DATABASE_CA_PATH`. The check was dropped as it takes that file read in every process, Bun
+  taking no `NODE_EXTRA_CA_CERTS` from an env file; the comment and `aws.md` now say so.
+- **Labels.** The Vite proxy and `WebDev` name alchemy-run/alchemy#2197 (the edge keeps only the
+  last `Set-Cookie`) beside #4082; the drift repairs name #4090 beside #2822; the assistant's
+  `fetch` carries a label; the rule loads for the `Makefile` and `package.json` too.
+
+| Run | Output |
+|---|---|
+| `bun remove @effect/sql-pg` in `apps/api` and `apps/worker`, then an api and a worker by hand on `.alchemy/app.env`, the stage in `dev` shape | `POST /identity` 201, `GET /chats` 200 `[]`; the reply "Hello, lovely friend!" 1.5 s after the ask, the Run `done` |
+| `make check` at each of the fix commits | green each time |
