@@ -19,9 +19,10 @@ interface AppEnvSources {
 /**
  * What the stack does with the settings `AppEnv` names: the ports a tree's processes listen on,
  * and the record of settings it hands them, in a `Command.Dev`'s environment and in
- * `.alchemy/app.env`.
+ * `.alchemy/app.env`. It extends no `AppEnv`: a key has one name, `AppEnv.<KEY>`, so one search
+ * finds every use of it.
  */
-export class AppEnvResource extends AppEnv {
+export class AppEnvResource {
   /** The ports of a tree's processes past its base: the api's on it, the web's next. */
   static readonly buildPorts = (base: number) => ({ api: base, web: base + 1 })
 

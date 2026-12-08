@@ -130,6 +130,7 @@
         "apps/worker/*/handlers/*.handler.ts",
         "packages/**",
         "kernel/**",
+        "runtime/**",
         "scripts/**"
       ],
       "linter": {

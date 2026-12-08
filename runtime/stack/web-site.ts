@@ -3,7 +3,13 @@ import type { Input } from 'alchemy/Input'
 import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Path, Struct } from 'effect'
 
-import { AlchemyStage, appDomain, portBase, type StageKind } from '@app-template/kernel/config'
+import {
+  AlchemyStage,
+  AppEnv,
+  appDomain,
+  portBase,
+  type StageKind,
+} from '@app-template/kernel/config'
 import { apiRoute } from '@app-template/packages/ui'
 
 import { AppEnvResource } from '#runtime/stack/app-env'
@@ -93,7 +99,7 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const path = yield* Path.Path
   return yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
-    env: { [AppEnvResource.API_PROXY_URL.key]: apiUrl },
+    env: { [AppEnv.API_PROXY_URL.key]: apiUrl },
     // WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
     // hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
     // `dev.port` names it, and hands it to Vite inline, which overrides the config's
