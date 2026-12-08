@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 701" role="img" aria-labelledby="title desc">
 <title id="title">The local stand</title>
-<desc id="desc">make app-start MODE=stack deploys the tree's stage of the Alchemy stack into floci, the queue, the bucket, the database and the Lambdas of apps/api and apps/worker, and runs apps/web on the host. The worker alone reaches the language model.</desc>
+<desc id="desc">make app-start deploys the tree's stage of the Alchemy stack into floci, the queue, the bucket and the database, writes .alchemy/app.env, and runs apps/api and apps/worker as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the api and the worker as Lambdas in floci instead. The worker alone reaches the language model.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -34,26 +34,29 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
 <rect x="0.5" y="0.5" width="959" height="700" rx="12" class="panel"/>
-<text x="28" y="42" class="h" xml:space="preserve">The local stand: Vite on the host, two Lambdas in floci</text>
+<text x="28" y="42" class="h" xml:space="preserve">The local stand: three processes, floci in Docker</text>
 <text x="932" y="42" class="m" text-anchor="end" xml:space="preserve">ports of the main tree; a worktree adds 10·N</text>
 <rect x="28" y="76" width="150" height="64" rx="8" class="box k-neu"/>
 <text x="40" y="100" class="b a-neu" xml:space="preserve">browser</text>
 <text x="40" y="119" class="m" xml:space="preserve">or <tspan class="code">curl</tspan></text>
+<rect x="240" y="76" width="230" height="64" rx="8" class="box k-neu"/>
+<text x="252" y="100" class="b a-neu" xml:space="preserve">a debugger</text>
+<text x="252" y="119" class="m" xml:space="preserve">inspectors :3002, :3003</text>
 <rect x="620" y="76" width="210" height="64" rx="8" class="box k-neu"/>
 <text x="632" y="100" class="b a-neu" xml:space="preserve">Anthropic API</text>
 <text x="632" y="119" class="m" xml:space="preserve">the language model</text>
 <rect x="28" y="214" width="150" height="96" rx="8" class="box k-bnd"/>
 <text x="40" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/web</tspan> :3001</text>
-<text x="40" y="258" xml:space="preserve">health panel</text>
+<text x="40" y="258" xml:space="preserve">Vite</text>
 <text x="40" y="278" xml:space="preserve">proxies /api</text>
 <rect x="240" y="214" width="230" height="96" rx="8" class="box k-bnd"/>
-<text x="252" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/api</tspan> in floci</text>
-<text x="252" y="258" xml:space="preserve">one Lambda</text>
-<text x="252" y="278" xml:space="preserve">behind a Function URL</text>
+<text x="252" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/api</tspan> :3000</text>
+<text x="252" y="258" xml:space="preserve">a process</text>
+<text x="252" y="277" class="m" xml:space="preserve"><tspan class="code">bun --watch</tspan></text>
 <rect x="600" y="214" width="230" height="96" rx="8" class="box k-bnd"/>
-<text x="612" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/worker</tspan> in floci</text>
-<text x="612" y="258" xml:space="preserve">one Lambda</text>
-<text x="612" y="278" xml:space="preserve">runs its handlers</text>
+<text x="612" y="238" class="b a-bnd" xml:space="preserve"><tspan class="code">apps/worker</tspan></text>
+<text x="612" y="258" xml:space="preserve">a process</text>
+<text x="612" y="277" class="m" xml:space="preserve"><tspan class="code">bun --watch</tspan></text>
 <polyline points="103,140 103,205" class="ln"/>
 <polygon points="103,214 98,204 108,204" class="hd"/>
 <rect x="108" y="170.1" width="45.4783" height="16.1" class="lbg"/>
@@ -62,6 +65,12 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="240,262 230,267 230,257" class="hd"/>
 <rect x="193.813" y="242.1" width="30.3734" height="16.1" class="lbg"/>
 <text x="209" y="254" class="m" text-anchor="middle" xml:space="preserve">/api</text>
+<polyline points="355,140 355,205" class="ln"/>
+<polygon points="355,214 350,204 360,204" class="hd"/>
+<rect x="360" y="170.1" width="63.1536" height="16.1" class="lbg"/>
+<text x="363" y="182" class="m" xml:space="preserve">attaches</text>
+<polyline points="470,108 612,108 612,205" class="ln"/>
+<polygon points="612,214 607,204 617,204" class="hd"/>
 <polyline points="725,214 725,149" class="ln"/>
 <polygon points="725,140 730,150 720,150" class="hd"/>
 <rect x="730" y="170.1" width="70.6985" height="16.1" class="lbg"/>
@@ -94,16 +103,16 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="625,436 620,426 630,426" class="hd"/>
 <rect x="583.745" y="350.1" width="36.2551" height="16.1" class="lbg"/>
 <text x="617" y="362" class="m" text-anchor="end" xml:space="preserve">SQL</text>
-<polyline points="400,436 400,384 760,384 760,319" class="ln"/>
-<polygon points="760,310 765,320 755,320" class="hd"/>
-<rect x="765" y="340.1" width="88.3435" height="16.1" class="lbg"/>
-<text x="768" y="352" class="m" xml:space="preserve">invokes with</text>
-<rect x="765" y="359.1" width="96.7654" height="16.1" class="lbg"/>
-<text x="768" y="371" class="m" xml:space="preserve">one message</text>
+<polyline points="760,310 760,384 400,384 400,427" class="ln"/>
+<polygon points="400,436 395,426 405,426" class="hd"/>
+<rect x="765" y="340.1" width="74.0702" height="16.1" class="lbg"/>
+<text x="768" y="352" class="m" xml:space="preserve">long polls,</text>
+<rect x="765" y="359.1" width="132.917" height="16.1" class="lbg"/>
+<text x="768" y="371" class="m" xml:space="preserve">deletes when done</text>
 <rect x="28" y="596" width="904" height="81" rx="8" class="box k-neu"/>
-<text x="40" y="620" class="b a-neu" xml:space="preserve">Alchemy: <tspan class="code">make app-start MODE=stack</tspan> runs <tspan class="code">alchemy dev</tspan> on <tspan class="code">runtime/app.stack.ts</tspan></text>
-<text x="40" y="640" xml:space="preserve">declares the queue, the bucket, the database and both Lambdas in floci,</text>
-<text x="40" y="660" xml:space="preserve">each Lambda bound to what it reads</text>
+<text x="40" y="620" class="b a-neu" xml:space="preserve">Alchemy: <tspan class="code">make app-start</tspan> runs <tspan class="code">alchemy dev</tspan> on <tspan class="code">runtime/app.stack.ts</tspan></text>
+<text x="40" y="640" xml:space="preserve">declares the queue, the bucket and the database in floci, writes their addresses to <tspan class="code">.alchemy/app.env</tspan>,</text>
+<text x="40" y="660" xml:space="preserve">starts the api, the worker and the web; <tspan class="code">MODE=stack</tspan> makes the api and the worker Lambdas in floci</text>
 <polyline points="480,596 480,577" class="ln dash"/>
 <polygon points="480,568 485,578 475,578" class="hd"/>
 <rect x="485" y="575.1" width="63.1385" height="16.1" class="lbg"/>

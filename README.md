@@ -51,7 +51,7 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make app-start  # the stack into floci (Postgres migrated, the bucket, the queues), the api and
+make app-start  # the stack into floci (Postgres migrated, the bucket, the queue), the api and
                 # the worker as processes, the web on the host; prints the web's `webUrl`
 ```
 
@@ -60,20 +60,45 @@ The language models are named in `apps/worker/worker.layer.ts`, and the tokens a
 chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start MODE=stack: apps/web on the host and apps/api and
-  apps/worker as Lambdas in floci under alchemy dev, the browser reaching the api through the
-  web's /api; floci with the SQS queues, the S3 bucket and the RDS database; the Anthropic API,
-  reached by the worker alone"
+  alt="The local stand under make app-start: apps/web, apps/api and apps/worker as processes on
+  the host, the browser reaching the api through the web's /api and a debugger the api's and the
+  worker's inspectors; floci with the SQS queue, the S3 bucket and the RDS database; the
+  Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
+  floci"
   width="830">
 
-`make app-start` deploys the tree's stage of the Alchemy stack into floci and runs the api, the
-worker and the web on the host: `bun --watch` restarts an app on a save, and Vite reloads the
-web's open page; the api and the worker run under Bun's inspector, a debugger attaches to
-each. `MODE=local` starts the resources alone, for the apps by hand (`make api-dev`);
-`MODE=stack` runs the api and the worker as Lambdas in floci, as a
-deploy does ([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)). The ports
-are the main tree's; a worktree's are past its `PORT_BASE` (experiment branch
-`refactor/alchemy-native-apps`).
+`make app-start` deploys the tree's stage of the Alchemy stack into floci, writes the addresses
+of what it declared to `.alchemy/app.env`, and runs the apps in one of three modes
+([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)):
+
+| Mode | Run | The api and the worker | The web |
+|---|---|---|---|
+| dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
+| local | `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | processes you start, each in its own terminal | Vite, started by you |
+| stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
+
+**Under the debugger.** In `dev` and `local` the api and the worker run under Bun's inspector,
+on the ports past the web's: each prints `ws://localhost:3002/api` or `ws://localhost:3003/worker`
+(the main tree's), the address an editor's debugger attaches to, which holds across a save. A
+`make` target is a thin line over a raw command, which you can run yourself, with any Bun flag:
+
+```sh
+make api-dev
+# = cd apps/api && INSPECT_PORT=3002 bun run dev
+# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/api --watch api.main.ts
+```
+
+**The env file.** Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage
+and ports, which `make setup` writes. `.alchemy/app.env` holds what the stack made: floci's
+address, the database's URL with its password, the queue's URL, the ports; it is mode 0600 and
+gitignored, and `make reset` removes it. A variable your shell exports wins over both files under
+`make api-dev`: when an app reaches the wrong place, start there
+([tooling.md › Environment](docs/knowledge/tooling.md#environment)).
+
+**Several trees.** Each git worktree gets its own stage, ports and files with
+`make worktree NAME=<name>`, and two run `make app-start` and `make test-e2e` side by side on the
+one floci container ([tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees)). The ports
+below are the main tree's; a worktree's are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|
@@ -188,7 +213,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev` or `make worker-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
