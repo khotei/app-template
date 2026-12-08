@@ -61,8 +61,8 @@ chat's context may hold in `application/chat/services/chat-context-tokens-limit.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/web, apps/api and apps/worker as processes on
-  the host, the browser reaching the api through the web's /api and a debugger the api's and the
-  worker's inspectors; floci with the SQS queue, the S3 bucket and the RDS database; the
+  the host, the browser reaching the api through the web's /api and a debugger attached to the
+  api's and the worker's inspectors; floci with the SQS queue, the S3 bucket and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
   floci"
   width="830">
@@ -74,13 +74,13 @@ of what it declared to `.alchemy/app.env`, and runs the apps in one of three mod
 | Mode | Run | The api and the worker | The web |
 |---|---|---|---|
 | dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
-| local | `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | processes you start, each in its own terminal | Vite, started by you |
+| local | `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
 | stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
 
-**Under the debugger.** In `dev` and `local` the api and the worker run under Bun's inspector,
-on the ports past the web's: each prints `ws://localhost:3002/api` or `ws://localhost:3003/worker`
-(the main tree's), the address an editor's debugger attaches to, which holds across a save. A
-`make` target is a thin line over a raw command, which you can run yourself, with any Bun flag:
+In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
+each prints `ws://localhost:3002/api` or `ws://localhost:3003/worker` (the main tree's), the address
+an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
+raw command, which you can run yourself, with any Bun flag:
 
 ```sh
 make api-dev
@@ -88,17 +88,17 @@ make api-dev
 # = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/api --watch api.main.ts
 ```
 
-**The env file.** Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage
-and ports, which `make setup` writes. `.alchemy/app.env` holds what the stack made: floci's
-address, the database's URL with its password, the queue's URL, the ports; it is mode 0600 and
-gitignored, and `make reset` removes it. A variable your shell exports wins over both files under
-`make api-dev`: when an app reaches the wrong place, start there
-([tooling.md › Environment](docs/knowledge/tooling.md#environment)).
+Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage and ports, which
+`make setup` writes. `.alchemy/app.env` holds what the stack made: floci's address, the database's
+URL with its password, the queue's URL, the ports; it is mode 0600 and gitignored, and `make reset`
+removes it. A variable your shell exports wins over both files under `make api-dev`: when an app
+reaches the wrong place, start there ([tooling.md ›
+Environment](docs/knowledge/tooling.md#environment)).
 
-**Several trees.** Each git worktree gets its own stage, ports and files with
-`make worktree NAME=<name>`, and two run `make app-start` and `make test-e2e` side by side on the
-one floci container ([tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees)). The ports
-below are the main tree's; a worktree's are past its `PORT_BASE`.
+Each git worktree gets its own stage, ports and files with `make worktree NAME=<name>`, and two run
+`make app-start` and `make test-e2e` side by side on the one floci container ([tooling.md ›
+Worktrees](docs/knowledge/tooling.md#worktrees)). The ports below are the main tree's; a worktree's
+are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|

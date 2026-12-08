@@ -1521,8 +1521,9 @@ file the stack loaded.
   one that drifts to another name doubles the resources; two stacks joined by a handle: the
   Lambdas' bindings need the resources' objects, so a deploy would declare them twice; a
   `debug` script and target beside each `dev`: a second command for the same entry, where the
-  inspector costs a save about 0.03 s (the research's medians, 340 and 335 ms without, 366 to
-  397 ms with).
+  inspector costs a save between 0.03 and 0.06 s: under `make app-start` the medians were 340 and
+  335 ms without it, 366 to 397 ms with; the raw `bun --watch api.main.ts` line, 374 ms (343 to
+  390) without and 433 ms (377 to 487) with, whose ranges overlap at five saves each.
 - **Cost:** the mode is an environment variable outside the type system, and a `MODE` exported
   in the shell reaches `make app-start`; two entries per app (the Lambda's and the process's)
   list the leaves each provides; nothing runs the Lambda files by habit but `MODE=stack`; every

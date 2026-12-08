@@ -153,7 +153,7 @@ Which suite runs where:
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
   | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
-  | `local` | none | none | written | you: `make api-dev`, `make worker-dev`, `make web-dev` |
+  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make worker-dev`, `make web-dev` |
   | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
 
   A save of an app's file restarts its process, with no plan: the api answered with its new code
@@ -176,6 +176,33 @@ Which suite runs where:
   the stack wrote the file fails naming `make app-start MODE=local`; the web alone does not: it
   starts Vite on its default port, 5173, with no proxy (a run showed it). Where a setting comes
   from, and which wins: [Environment](#environment).
+- **Look inside the stage.** With `.alchemy/app.env` written, from the tree's root; neither
+  `psql` nor `aws` is needed. The database, its certificate unchecked as a process's is
+  (floci's CA is self-signed: without `tls` the query fails with `SELF_SIGNED_CERT_IN_CHAIN`):
+
+  ```sh
+  bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: { rejectUnauthorized: false } }); console.log(await sql`select count(*)::int as chats from chats`); await sql.close()'
+  ```
+
+  The chat's events' queue and its dead-letter queue on floci, read-only, by SQS's query API
+  over curl's own signing (floci takes the key `test`); the prefix lists every tree's, each
+  named after its stage:
+
+  ```sh
+  curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test \
+    'http://localhost:4566/?Action=ListQueues&QueueNamePrefix=app-template-chat-events'
+  curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test http://localhost:4566/ \
+    --data-urlencode Action=GetQueueAttributes --data-urlencode QueueUrl=<a QueueUrl above> \
+    --data-urlencode AttributeName.1=ApproximateNumberOfMessages \
+    --data-urlencode AttributeName.2=ApproximateNumberOfMessagesNotVisible
+  ```
+
+  A message the worker failed three times waits in the `-dlq-` queue (`maxReceiveCount` 3 in the
+  queue's `RedrivePolicy`, which `AttributeName.1=All` shows).
+- **A deploy** (`make app-deploy`) runs the `stack` shape on AWS; it differs from a tree's stage
+  in four places, each chosen by the stage's kind: the state store, the web's site, the cookie's
+  `Secure` and the database's certificate check
+  ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 - **What each target runs.** A target is a thin line in the `Makefile`; the scripts' CLI
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)) turns its flags into
   Alchemy's commands, each run at the root, in the foreground. Each level, as the code holds it
@@ -206,9 +233,12 @@ Which suite runs where:
   # → STAGE=<stage> bun --bun vitest run --project e2e
   make reset
   # → bun scripts/main.ts reset
-  # → alchemy destroy -c runtime/app.stack.ts --yes, then -c runtime/app.e2e.stack.ts --yes; rm .alchemy/app.env
+  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.stack.ts --yes --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.e2e.stack.ts --yes --stage=<stage>
+  # → rm .alchemy/app.env
   make app-deploy STAGE=prod YES=1
-  # → bun scripts/main.ts deploy-app -s prod --yes → alchemy deploy -c runtime/app.stack.ts --yes --stage=prod
+  # → bun scripts/main.ts deploy-app -s prod --yes
+  # → bun --bun runtime/node_modules/.bin/alchemy deploy -c runtime/app.stack.ts --yes --stage=prod
   ```
 
   Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
@@ -278,19 +308,19 @@ bucket under names Alchemy derives from it; its ports, `PORT_BASE` to `PORT_BASE
 `IdentityUnknownError`), a message sent in one is handled by that tree's worker alone, a save
 restarts that tree's process alone, and `make test-e2e` runs in both at once, each on its own e2e
 stack. Run a target from inside the tree it is for: `make` reads that tree's `.env`.
-`make worktree-remove` needs a `Makefile` that has the target: a main tree on a commit before it
-stops with `No rule to make target 'worktree-remove'`, and the target then runs from another
-tree that has it.
 
-`make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
-branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
-its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
+`make worktree NAME=<name>`, run inside the new worktree, writes the worktree's `.env`. It renames
+the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,
+which stands on its ticket branch so accepted code needs no moving
+([`/lab`](../../.claude/skills/lab/SKILL.md)).
 It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
 that name or a link already holds it, wherever it points, and refuses the main tree, and before
 any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
 and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
 without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
-`make worktree-remove DIR=<path>`, run from the main tree, removes one: it asks, runs the
+`make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
+target: the main tree, or, while the main tree is on a commit before the target (it stops with
+`No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
 deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command
 line confirms without asking, as an agent or CI must (one from the shell's environment does not),
