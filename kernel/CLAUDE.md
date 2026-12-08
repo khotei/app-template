@@ -12,13 +12,9 @@ Where each part sits in the rings and what it may import:
 
 - A client or tool any app could use goes to `packages/*`; the kernel only configures it. Except
   a host's layer of a kernel client (a Lambda's `RDS.Connect`), a static on the client's class.
-- Alchemy comes in only as a binding's files (its contract, its `*Http` layer, an event source's
-  contract, `@alchemy.run/sql/Postgres`) and a resource's type, by a file's subpath
-  (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of a client's class; never a barrel, a
-  resource's constructor, a provider, `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name
-  `runtime/` declares, which reaches the static as an argument. Every process and unit test that
-  reaches the class loads it: with the barrels the api's reload per save took 474 to 512 ms
-  against 372 to 379 ms ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+- Alchemy only by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of
+  a client's class, a resource as an argument; what may come in and why:
+  [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer).
 - A kernel part groups its functions as a package does
   ([packages/CLAUDE.md](../packages/CLAUDE.md)); the data layer's groups:
   [entities.md](../.claude/rules/drizzle/entities.md).

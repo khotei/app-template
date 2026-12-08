@@ -112,12 +112,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   Lambda shapes alone, so a save of an app's file re-plans nothing in `dev`. The processes'
   entries, `apps/<app>/<app>.main.ts`, it names by path and never imports. What a handler may
   call and import: [handlers.md](../../.claude/rules/design/handlers.md).
-- **Alchemy below `runtime`** is only a binding's files and a resource's type, by a file's
-  subpath, inside a static of a client's class in `kernel` or `packages`; never a barrel, a
-  resource's constructor, a provider, `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name
-  `runtime` declares, which comes down as an argument; never in `application` or an app, whose
-  manifests declare none, so TS2307 refuses it
-  ([One class per client, every host's layer](decisions.md#one-class-per-client-every-hosts-layer)).
+- **Alchemy below `runtime`** only by a file's subpath, inside a static of a client's class in
+  `kernel` or `packages`, a resource as an argument; never in `application` or an app, whose
+  manifests declare none, so TS2307 refuses it; what may come in:
+  [One class per client, every host's layer](decisions.md#one-class-per-client-every-hosts-layer).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -211,7 +209,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the app's resources, each a class on its factory or Alchemy's own resource, which the stack and the Lambdas' inits yield | `runtime/resources/database-aurora.resource.ts`, `runtime/resources/chat-queue.resource.ts`, `runtime/resources/attachments-bucket.resource.ts` | `DatabaseAurora`, the app's Postgres with its migrations, named apart from the kernel's `Database`, which a Lambda's file imports beside it; `ChatQueue`, the queue of `chat-events`, its id checked against `ChatEventQueue`'s name by type; `Attachments`, the files' bucket |
 | what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the keys `AppEnv` names, which it does not extend, so a key has one name: `File`, Alchemy's resource of an `AppEnvFile`, a file of `KEY="value"` lines `bun --env-file` reads, and `provider()`, which writes it at mode 0600 on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the worker's inspectors (base + 2, + 3); `write(sources)`, the record of every `AppEnvKey` and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
 | an app as `make app-start MODE=stack` and a deploy run it: a Lambda, its class the file's default export and the file its entry, with its init over `<App>AppLambda`, `<App>App.layer` with its resources provided, and its limits; the web's site | `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`, `runtime/apps/web.app.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiAppLambda`, `ApiApp.layer` over the bindings, on its Function URL as a request root (`runAsRequestRoot`), its cookie `Secure` by the stage's kind; `WorkerFunction`, the `Lambda.Function` that runs `chatEventConsumer` on each message of the chat's events' queue over `WorkerAppLambda`, `WorkerApp.layer` over the database's binding (`QueueConsumer.toHandler`), its timeout a minute below the queue's visibility; `WebSite`, the one origin by the stage's kind: on a deploy an `AWS.Website.Router` sending `/api/*` to the api without the prefix and the web, an `AWS.Website.EffectUI` attached to it; on a tree's stage the same site as Vite's dev server, given the api's Function URL |
-| the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `layerWebPages` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `apiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's |
+| the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `layerWebPages` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `buildApiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's; a dev server without `API_PROXY_URL` fails, naming `make app-start MODE=local` |
 | the settings the stack writes to `.alchemy/app.env` for the processes | `kernel/config/app-env.ts` | `AppEnv`, a class of statics, each named as its key in the file and holding the key the stack writes and the `Config` an app reads (`AppEnv.DATABASE_URL.config`), the key alone for one the AWS SDK or the web's Vite reads; `AppEnv.fileName`; `AppEnvKey`, the union of the keys |
 | a stage's kind, which the stack and the scripts read; a deploy stage's host under `DOMAIN` | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage; `AlchemyStage.buildHostName`: the domain for `prod`, `<stage>.<domain>` for `pr-<n>` |
 | the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/start-app.command.ts`, `scripts/stage/deploy-app.command.ts` | the root command `scripts`; `start-app`, Alchemy's repair then its dev on a tree's stage in a `--mode`, and `deploy-app`, Alchemy's deploy of `prod` or `pr-<n>` |
@@ -396,17 +394,17 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 ## Add a store's client
 
 The data layer names the client it needs; an app's layer builds it on the settings it reads from
-`Config`, or leaves it to its root where only the host knows it, as the database's pool, which a
+`Config`, or leaves it to the host where only the host knows it, as the database's pool, which a
 Lambda's init builds over Alchemy's binding, one per invocation. Decision:
 [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
 // kernel/data: the repository asks the context for the client
 make: Effect.gen(function* () { const client = yield* <Client>; return { … } })
-// the app's layer: the client on the settings it reads as it is built
-Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>.layerConfig({ url: Config.Redacted('<STORE>_URL') })))
-// a Lambda's init, where the client's lifetime differs: one that connects per invocation
-<App>App.layer.pipe(Layer.provide(<Store>Layer({ url: Config.Redacted('<STORE>_URL') })))
+// a process: the app's layer over the settings the stack writes
+static readonly layerProcess = <App>App.layer.pipe(Layer.provide(<Client>.layerClientFromUrl(AppEnv.<STORE>_URL.config)))
+// a Lambda's init: the same layer over the binding's static, the resource passed from runtime/
+<App>App.layer.pipe(Layer.provide(<Client>.layerClientFrom<Resource>(<Resource>)))
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
@@ -414,8 +412,8 @@ Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>.layerCon
    its own.
 2. **The data layer** takes its service from the context in the repository's `make`, and
    imports nothing of the rest of the kernel ([Dependency rules](#dependency-rules)).
-3. **The settings** the app's layer reads from `Config` where it builds the client, a value two
-   places read a `Config` of `kernel/config`.
+3. **The settings** the app's `layerProcess` reads from `Config` where it builds the client, a
+   value two places read a `Config` of `kernel/config`.
 4. **A Lambda's entry provides the client** over Alchemy's binding to the store, the binding's
    layer a static of the client's class beside the process's (`Database.layerClientFromAurora`
    over `RDS.Connect`, `QueueSender.layerSqsBinding` over `SQS.SendMessage`), the resource

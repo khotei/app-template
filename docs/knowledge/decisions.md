@@ -724,8 +724,9 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
   `<owner>-<what>.ts` names.
 - **Cost:** a class per kind, which Biome's `complexity/noStaticOnlyClass` refuses, so one
   override turns it off for the domain, `packages/`, `kernel/`, `runtime/`, `scripts/`, a
-  module's `.llm` files, whose prompts are a class of statics, and the worker's event handlers, an
-  `<Event>Handler` of one `handle` each, and a static-only class anywhere else
+  module's `.llm` files, whose prompts are a class of statics, the worker's event handlers, an
+  `<Event>Handler` of one `handle` each, and an app's `<app>.layer.ts`, its `<App>App` class of
+  layers, and a static-only class anywhere else
   stays refused; a static declared after one that reads it at load is `undefined`, so a group
   orders its statics.
   Each rule's signature names the fields it reads, a check that returns its record a type
@@ -1437,8 +1438,9 @@ the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
 `runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/worker.app.ts`: the workspaces
 emit declarations that `runtime/` reads, a static over the binding layers would have its type
 name Alchemy's tags (the declaration emitted for `Database` ends in `Exclude<…, Connect>`), which an
-app's manifest cannot resolve, and `runtime/` would then read the layer's requirements as `any`,
-as `@effect/sql-pg`'s did in an app once (`9ec5298ed6`).
+app's manifest cannot resolve. That `runtime/` would then read the layer's requirements as `any`
+is reasoned from those declarations and from `@effect/sql-pg`'s, read so in an app once
+(`9ec5298ed6`), not run on this layer.
 
 Imports point down, and a resource reaches a lower ring only as an argument. Below `runtime/`,
 Alchemy is imported only as a binding's files (its contract, its `*Http` layer, an event source's
@@ -1457,17 +1459,17 @@ entry imports an app's
   the apps' classes with one direction of imports, the first option of a design study of static
   layers on the api and the worker.
 - **Rejected:** two classes with mirrored names, the tag in `packages/`/`kernel/` and its binding
-  layer in `runtime/common/` (`layerQueueSender`, `PostgresDatabase.layerDatabaseClient`),
-  the binding passed as an argument: the previous form, one concept in two files. A
-  `layerLambda` static on the app's class: Alchemy in each app's manifest, or `runtime/` reads its
-  requirements as `any`, and with it TS2307 no longer refuses Alchemy in an app; the Lambda's wiring
-  would still span two rings, as `Stage` and `Http.Platform` stay in `runtime/`. Bun's server inside
-  `layerProcess`: a class's statics are bundled whole, and the api's Lambda graph grew from 615 to
-  659 modules and by 282,470 bytes (a `Bun.build` census, unminified, `@aws-sdk/*` external). The
-  layers on the resource classes (`ChatQueue.layerSender`): the files `alchemy dev` re-plans on grew
-  from 21 to 32 (a trace of the stack's graph), and two queues would give two layers of one tag.
-  Both hosts' layers in `runtime/`: a process would load the Lambda's entry, 114 ms (api) and 128 ms
-  (worker) more imports per start (best of five, cold `bun -e`).
+  layer in `runtime/common/` (`layerQueueSender`, `PostgresDatabase.layerDatabaseClient`), the
+  binding passed as an argument: the previous form, one concept in two files. A `layerLambda` static
+  on the app's class: Alchemy in each app's manifest, or, by the reasoning above, `runtime/` reads
+  its requirements as `any`, and with it TS2307 no longer refuses Alchemy in an app; the Lambda's
+  wiring would still span two rings, as `Stage` and `Http.Platform` stay in `runtime/`. Bun's server
+  inside `layerProcess`: a class's statics are bundled whole, and the api's Lambda graph grew from
+  615 to 659 modules and by 282,470 bytes (a `Bun.build` census, unminified, `@aws-sdk/*` external).
+  The layers on the resource classes (`ChatQueue.layerSender`): the files `alchemy dev` re-plans on
+  grew from 21 to 32 (a trace of the stack's graph), and two queues would give two layers of one
+  tag. Both hosts' layers in `runtime/`: a process would load the Lambda's entry, 114 ms (api) and
+  128 ms (worker) more imports per start (best of five, cold `bun -e`).
 - **Cost:** measured on floci against the commit before, medians of five
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)): a save of an api file
   to the changed answer 329 and 365 ms before, 379 and 372 ms after; the worker's title 1372 to

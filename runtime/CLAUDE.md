@@ -16,8 +16,8 @@ and `AppEnvResource`, which writes the env file.
   kernel's `/config`, `/aws`, `/data/migrations`, `packages/ui` and a module's entry as a type; a
   Lambda's file adds an app's entry, `kernel/data` and `packages/*` ([architecture.md](../docs/knowledge/architecture.md#dependency-rules)).
 - **The resources are declared here, a client's layers live on its class:** a Lambda's file
-  passes a resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`)
-  ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)); it imports
+  passes a resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`), never builds
+  one ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)); it imports
   `@alchemy.run/aws/<Service>`, never the barrel, which bundles every service, nor another
   Lambda's class, whose init would join its bundle: it takes its URL as a prop, `env: { <NAME>:
   <other>.url }`, one way only ([aws.md](../docs/knowledge/aws.md#the-local-stand-in)).
