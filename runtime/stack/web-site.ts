@@ -1,9 +1,7 @@
-import { fileURLToPath } from 'node:url'
-
 import * as AWS from '@alchemy.run/aws'
 import type { Input } from 'alchemy/Input'
 import { Stage } from 'alchemy/Stage'
-import { Effect, Option, Struct } from 'effect'
+import { Effect, Option, Path, Struct } from 'effect'
 
 import { AlchemyStage, appDomain, portBase, type StageKind } from '@app-template/kernel/config'
 import { apiRoute } from '@app-template/packages/ui'
@@ -14,20 +12,18 @@ import { AppEnvResource } from '#runtime/stack/app-env'
  * What `AWS.Website.EffectUI` takes of the web: its folder, where Vite reads its config, and the
  * server entry effect's plugin emits, to run.
  */
-const webProps = {
-  rootDir: fileURLToPath(new URL('../../apps/web', import.meta.url)),
-  output: 'server',
-} as const
+const buildWebProps = ({ resolve }: Path.Path) =>
+  ({ rootDir: resolve(import.meta.dir, '../../apps/web'), output: 'server' }) as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
  * changes: the folders of `packages/` the web imports, and the lockfile, which an `include` drops
  * by default. A glob of `packages/` whole would also hash its `node_modules`, which the lockfile pins.
  */
-const webBuildMemo = {
-  include: ['**/*', fileURLToPath(new URL('../../packages/ui/**', import.meta.url))],
+const buildWebMemo = ({ resolve }: Path.Path) => ({
+  include: ['**/*', resolve(import.meta.dir, '../../packages/ui/**')],
   lockfile: true,
-}
+})
 
 /**
  * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
@@ -52,6 +48,7 @@ interface WebProps {
 const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const stage = yield* Stage
   const domain = yield* appDomain
+  const path = yield* Path.Path
 
   const router = yield* AWS.Website.Router('router', {
     routes: {
@@ -60,8 +57,8 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
     domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
   })
   yield* AWS.Website.EffectUI('web', {
-    ...webProps,
-    memo: webBuildMemo,
+    ...buildWebProps(path),
+    memo: buildWebMemo(path),
     // WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
     // whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
     // an `undefined` certificate. The Router goes whole once its type admits it.
@@ -93,8 +90,9 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const base = yield* portBase
+  const path = yield* Path.Path
   return yield* AWS.Website.EffectUI('web', {
-    ...webProps,
+    ...buildWebProps(path),
     env: { [AppEnvResource.API_PROXY_URL.key]: apiUrl },
     // WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
     // hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless

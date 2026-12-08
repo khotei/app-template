@@ -1,10 +1,8 @@
-import { fileURLToPath } from 'node:url'
-
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import { Stage } from 'alchemy/Stage'
-import { Config, Effect, Layer } from 'effect'
+import { Config, Effect, Layer, Path } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type AppMode, appMode, type StageKind } from '@app-template/kernel/config'
@@ -45,9 +43,6 @@ const shapeByKind = {
   dev: appMode,
 } as const satisfies Record<StageKind, Config.Config<AppShape>>
 
-/** A file of the repository by its path from `runtime/`. */
-const buildPath = (fromRuntime: string) => fileURLToPath(new URL(fromRuntime, import.meta.url))
-
 /** The resources every shape declares, and what their consumers read of them. */
 const Resources = Effect.gen(function* () {
   const attachments = yield* Attachments
@@ -80,17 +75,18 @@ type Resources = Effect.Success<typeof Resources>
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources.appEnvSources)
+  const { resolve } = yield* Path.Path
   const bun = 'bun --env-file=../../.env --watch'
 
   yield* Command.Dev('api-dev', {
     command: `${bun} api.main.ts`,
-    cwd: buildPath('../apps/api'),
+    cwd: resolve(import.meta.dir, '../apps/api'),
     port: ports.api,
     env,
   })
   yield* Command.Dev('worker-dev', {
     command: `${bun} worker.main.ts`,
-    cwd: buildPath('../apps/worker'),
+    cwd: resolve(import.meta.dir, '../apps/worker'),
     env,
   })
   const site = yield* WebSite({ apiUrl })
