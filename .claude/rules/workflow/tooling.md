@@ -19,7 +19,9 @@ paths:
   stack owns. A variable one layer reads is read inline there (`Config.String('<NAME>')`); one
   that several layers, stacks or tests read is a `Config` of `@app-template/kernel/config`.
 - **Applicability:** the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` itself; a stack
-  and a script read their own settings where they use them.
+  and a script read their own settings where they use them; a process entry
+  (`apps/<app>/<app>.main.ts`) reads the stack's values `.alchemy/app.env` holds through
+  `@app-template/kernel/config`, as no binding reaches it and no plan runs it.
 - **Purpose:** `make app-start` and a deploy run one app layer, and a missing variable fails the
   layer's build, naming it; a read in an init at the plan would bind the deployer's shell value
   into the Lambda through Alchemy's config hook

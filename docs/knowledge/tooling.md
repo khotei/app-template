@@ -172,8 +172,10 @@ Which suite runs where:
   `make web-dev` (each `bun run dev` in its folder) then run the apps over the root `.env` and that
   file, under `bun --watch`. Bun reads a `.env` only when named (`bunfig.toml`, `env = false`), and
   passes over a missing `--env-file` without a word: an app started before the stack fails naming
-  `make app-start MODE=local`. A flag after a script's name reaches the app, not Bun: Bun's own go
-  through `BUN_OPTIONS`.
+  `make app-start MODE=local`. A variable the shell already holds wins over both files, an empty
+  one too, as Bun's `--env-file` sets only what is unset: a shell exporting `DATABASE_URL`, `PORT`
+  or an `AWS_*` name runs the app on it, so unset them first. A flag after a script's name reaches
+  the app, not Bun: Bun's own go through `BUN_OPTIONS`.
 - **Debugging.** `make api-debug` and `make worker-debug` run the same entry under Bun's inspector,
   on the tree's port base plus 2 and plus 3 (`INSPECT_PORT`): two inspectors on Bun's one default
   port leave the second unreachable. Each prints the `Bun Inspector` block with the address to
