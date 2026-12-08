@@ -543,3 +543,100 @@ second unreachable. Each inspector now has a fixed path, `/api` or `/worker`; `m
 | readiness, `updating` to `ready at` | api-dev 547 ms; worker-dev 5.0 s, `ready at https://debug.bun.sh/#localhost:3033/worker` |
 | save of `apps/api/health/health.handler.ts` (`Effect.die` and back) to the 500 through Vite, a `fetch` every 50 ms, five saves | 382, 383, 384, 386, 440 ms; median 384 |
 | after those ten saves, a `WebSocket` sending `Runtime.evaluate` to each first-printed address | `…/apps/api/api.main.ts pid 29920`, `…/apps/worker/worker.main.ts pid 29919` |
+
+## Verification of the run modes, one tree and two
+
+A run of every mode at b33e19d4ff on this tree's stage, then with a second worktree beside it,
+2026-12-08, Bun 1.4.5, floci `2.4.0-alchemy.6`; nothing deployed to AWS. Every request went through
+the web's origin, `localhost:<base + 1>/api`, unless a row says otherwise.
+
+How each number was taken, so it compares with the rounds above:
+
+- **A save** is a script's write of the file, then a poll every 20 ms. The api's health handler
+  toggled between `Effect.succeed` and `Effect.die` (200 and 500), timed to the first changed
+  status. The worker: a module-top `console.log` probe in
+  `apps/worker/chat/handlers/user-message-created.handler.ts`, timed to its line in the output; in
+  `stack`, to `[worker] code swapped in`. Each file was restored by `git restore` after.
+- **A start** is `make app-start MODE=<mode>` to the `Done:` of its `Dev` phase, the stage already
+  in that shape; **a switch**, the same from the other shape.
+- **Message to Run done** is the `POST` of a message in a new chat to the message's Run `done`,
+  polled every 100 ms: the model's answer is in it.
+- Medians of five, the range in brackets, unless a row says otherwise.
+
+### One tree
+
+| Check | Command | Output |
+|---|---|---|
+| the app end to end, each mode | `curl` through the web: health, `POST /identity`, a chat, two messages, the list | 200 `{"status":"ok"}`; 201 `set-cookie: user_secret=…; HttpOnly; SameSite=Lax`; each Run `done` with a reply ("Hello, dear friend!", "Goodbye, friend!"); the title "Greeting in Three Words" (`stack`: "Three Word Greeting Request") |
+| a save of an app's file, `dev` and `local` | the api's and the worker's saves above | the new answer, and the worker's `probe-handled-…` line on the next message; no `Reloading stack` or `Plan` line after any save |
+| a save, `stack` | the same | `Reloading stack: changed apps/api/health/health.handler.ts`, `[api] code swapped in 1277ms` to `3890ms`, `Plan ready (2.3s)` to `(4.4s)`, `Plan: no changes`; the worker's probe in floci's CloudWatch Logs |
+| the inspectors, `dev` | `make app-start`, then a `WebSocket` sending `Runtime.evaluate` | `[api-dev]   ws://localhost:3032/api`, `[worker-dev]   ws://localhost:3033/worker`; each answered with its entry and pid |
+| the inspectors, `local` | `make api-dev`, `make worker-dev`, the same `WebSocket` | `ws://localhost:3032/api`, `ws://localhost:3033/worker`; both answered |
+| no debug target | `make debug-api`; `git grep -E 'api-debug\|worker-debug\|"debug"'` | `No rule to make target`; no match outside this log |
+| an app before the stack wrote its file | `.alchemy/app.env` moved aside, then `make api-dev`, `make worker-dev` | `Expected string at ["PORT"]: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`, the worker's naming `CHAT_EVENTS_QUEUE_URL`; `error: script "dev" exited with code 1` |
+| switches dev, local, stack, dev | `make app-start MODE=…` | `Plan: 1 to update, 3 to delete`; `4 to create, 1 to delete, 4 binding changes`; `3 to create, 1 to update, 3 to delete, 4 binding changes`: the apps' rows and `app-env-file` alone, every resource `noop`; the first user's seven chats listed in each mode |
+| `make check` with `dev` up | `make check` | exit 0 in 26 s: unit 54 files, 349 tests; e2e 15 files, 86 tests |
+| `make test-e2e` with `dev` up | twice | 15 files, 86 tests passed, each time |
+
+### Two trees
+
+The second tree came from `git worktree add -b app-run-modes-parallel` at this branch's head and
+`make worktree NAME=app-run-modes-parallel` inside it: branch `wt/app-run-modes-parallel`, stage
+`app-template_app-run-modes-parallel`, `PORT_BASE=3040`, in 5 s.
+
+| Check | Output |
+|---|---|
+| both in `dev` | stages, `PORT_BASE`s 3030 and 3040, `.alchemy/app.env` files, queues and database hosts distinct; health 200 on 3031 and 3041; each inspector answered from its own tree's entry |
+| a chat in one tree | absent from the other: a cookie of one tree got 401 `IdentityUnknownError` on the other |
+| the queues | with a `handled-by-<tree>` log in each tree's handler, the second tree's two messages appeared in its worker's output alone, the first tree's one in its own |
+| a save in the second tree | its api restarted three times (two saves and the restoring write); the first tree's output showed no restart and no `Plan` |
+| `make test-e2e` in both at once | both 15 files, 86 tests passed: 12.2 s wall, and 27.1 s for the second tree's first run, which created its e2e stack (`Plan: 20 to create`) |
+| the first in `dev`, the second in `stack` | a message in each reached `done`: 0.86 s and 3.4 s; the second tree's Function URL `/health` 200 |
+| the second tree removed | `make worktree-remove DIR=… YES=1`: `Plan: 27 to delete`, `Done: 27 succeeded (36.1s)`, `Plan: 20 to delete`, `Done: 20 succeeded (32.6s)`, exit 0 in 81 s; its folder, branch (`git branch -d`) and ports gone |
+| the first tree after | health 200; the ten chats listed before the removal all listed; a message `done` in 1.0 s |
+
+### Measurements
+
+The earlier columns are this log's: processes from `refactor/app-config-env` (2026-12-06) and
+the rounds above, Lambdas from the first round.
+
+| What | Processes, earlier | Lambdas, earlier | `dev` | `local` | `stack` |
+|---|---|---|---|---|---|
+| save to the changed answer, api | 0.35 s; 384 ms at b33e19d4ff | 1.90 s | 408 ms (398 to 560) | 398 ms (366 to 404) | 3.95 s (2.25 to 4.10) |
+| save to the new code, worker | 1.43 s to a suffixed title | 3.52 s to the swap | 350 ms (312 to 379) | 374 ms (373 to 375) | 1.22 s to the swap (1.14 to 3.45) |
+| `Plan ready` per save | none | 2.0 to 4.5 s | none | none | 2.3 to 4.4 s |
+| start to `Done`, the stage in that shape | 22.3 s from a reset stage | 22.5 s from a reset stage | 9.47 s (9.30 to 9.78) | 4.25 s (4.12 to 5.35) | 10.33 s (10.19 to 13.59) |
+| switch to the mode | not measured | not measured | 10.27 s from `local` (9.82 to 11.09); 12.95 s from `stack` (one) | 5.43 s from `dev` (4.99 to 6.79) | 10.36 s from `local` (one); 12.2 s from `dev`, second tree (one) |
+| warm `GET /chats`, 30 runs, median and p95 | 3.2 ms | 110 and 176 ms (Function URL, 20 runs) | 4.0 and 6.9 ms; 2.6 and 4.0 ms on the api's port | 6.7 and 12.0 ms | 160.5 and 256.6 ms; 157.0 and 226.6 ms on the Function URL |
+| message to Run done | not measured | about 3 s | 832 ms (668 to 970) | 822 ms (791 to 1005) | 2.02 s (1.66 to 2.55) |
+| `make test-e2e`, first and second run | 25.3 s fresh; 9.8 to 10.3 s | 23.6 s fresh; 9.5 and 8.0 s | 11.1 and 8.7 s wall, the e2e stack existing; 27.1 and 12.8 s in the second tree, the first creating its stack | | |
+| idle memory, RSS | not measured | not measured | api 110 MB, worker 121 MB, 30 s after a start | api 163 MB, worker 155 MB, after six restarts each | |
+| api save without and with `--inspect`, the raw `bun --env-file=… --watch api.main.ts` on port 3039 | | | 374 ms (343 to 390) without; 433 ms (377 to 487) with | | |
+| save in the first tree while the second ran `make test-e2e` | | | api 517 ms (402 to 600); worker 393 ms (324 to 442) | | |
+
+The raw lines ran beside `make app-start`'s api, which restarted on the same saves. The worker's
+`dev` and `local` rows time its restart, not a handled message: a message after a save reached
+`done` with the probe's `handled` line in about 1 s.
+
+### What a developer trips on
+
+- **`make worktree-remove` from the main tree** stopped with `No rule to make target
+  'worktree-remove'`: the main tree is on `main`, whose `Makefile` predates the target. Run from
+  this tree, it removed the worktree. The docs say to run it from the main tree.
+- **`make web-dev` without `.alchemy/app.env`** started Vite on its default port, `5173`, with no
+  word of the missing file; the api and the worker name the fix.
+- **The cookie's path is `/api/`**: one set through the web's origin is not sent to the api's own
+  port, so `curl` of `localhost:3030/chats` with it answered 401.
+- **A mode switch** answers through the web before its apps exist: a `POST /api/chats` while the
+  Lambdas were created returned no JSON.
+- **The second `make app-start` of a fresh stage** repaired drift before its `Dev` phase:
+  `Plan: 1 to update`, `[database/Cluster] update`; later starts planned no changes.
+- **Every `dev` start waits 5 s for the worker**: `[worker-dev] updated (local) (5.0s)`, as its
+  `Command.Dev` names no port; the api was ready in 0.5 s.
+- **A restart under `--watch` keeps the pid**: the api's RSS was 110 MB fresh and 141 to 163 MB
+  after six to eleven saves.
+- **`stack` prints 16 `UNRESOLVED_IMPORT` warning lines per start**, as recorded above.
+- **Without a terminal**, the inspector's banner lines interleave out of order in a log file.
+
+Not run: a breakpoint set from an IDE; a save of the web's files; `make test-e2e` with `stack` up;
+the chat in a browser.
