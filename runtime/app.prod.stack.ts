@@ -1,10 +1,15 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import { Stage } from 'alchemy/Stage'
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Option } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import { AlchemyStage, anthropicApiKey, type StageKind } from '@app-template/kernel/config'
+import {
+  AlchemyStage,
+  anthropicApiKey,
+  namedLogLevel,
+  type StageKind,
+} from '@app-template/kernel/config'
 
 import ApiFunction from '#runtime/stack/api.prod'
 import type { AppOutputs } from '#runtime/stack/app-outputs'
@@ -65,12 +70,18 @@ export default Alchemy.Stack(
     const attachments = yield* Attachments
     const database = yield* Database
     const chatQueue = yield* ChatQueue
+    // The deployer's log level, where its shell names one; else each Lambda logs from `Info`.
+    const logEnv = Option.match(yield* namedLogLevel, {
+      onNone: () => ({}),
+      onSome: (level) => ({ LOG_LEVEL: level }),
+    })
     const worker = yield* WorkerFunction
     yield* worker.bind`AppEnv`({
       env: {
         DATABASE_URL: database.url,
         ANTHROPIC_API_KEY: yield* anthropicApiKey,
         ...Database.lambdaCaEnv,
+        ...logEnv,
       },
     })
     const api = yield* ApiFunction
@@ -80,6 +91,7 @@ export default Alchemy.Stack(
         CHAT_EVENTS_QUEUE_URL: chatQueue.queueUrl,
         SECURE_COOKIE: 'true',
         ...Database.lambdaCaEnv,
+        ...logEnv,
       },
       policyStatements: [
         { Effect: 'Allow', Action: ['sqs:SendMessage'], Resource: [chatQueue.queueArn] },

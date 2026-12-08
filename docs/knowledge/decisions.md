@@ -1414,7 +1414,8 @@ of the test's own (`createQueue`, `ChatEventQueue.layer`), and `AwsTest`'s stage
   measured from a Lambda to Aurora). A variable's name is written twice, where the stack injects
   it and where a layer reads it: a mismatch fails the process's start under `make dev`, and a
   Lambda's first build where it runs, not the deploy. A setting with a default (`LOG_LEVEL`) is
-  read only where the Lambda runs, as `runtimeOnly` keeps it from the plan. The e2e builds the
+  read only where the Lambda runs, as `runtimeOnly` keeps it from the plan, so the stack binds the
+  deployer's `LOG_LEVEL` where the shell names one (`namedLogLevel`). The e2e builds the
   apps' services, not their app layers, so a wrong variable name shows under `make dev` alone.
 - **Guarded by:** the `kernel/data` and `use-cases` rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); the layers'

@@ -1,4 +1,4 @@
-import { Config } from 'effect'
+import { Config, Option } from 'effect'
 
 /**
  * The region and floci's endpoint an e2e test's clients use, and `stage`, which prefixes the names
@@ -29,8 +29,14 @@ export const portBase = Config.Port('PORT_BASE')
  */
 export const appDomain = Config.option(Config.String('DOMAIN'))
 
-/** The level a process under `make dev` logs from, `Info` unless its environment names one. */
-export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info'))
+/**
+ * The log level `LOG_LEVEL` names, if it names one: the prod stack binds the deployer's into each
+ * Lambda, as a Lambda's init reads nothing at the plan.
+ */
+export const namedLogLevel = Config.option(Config.LogLevel('LOG_LEVEL'))
+
+/** The level an app logs from, `Info` unless its environment names one. */
+export const logLevel = namedLogLevel.pipe(Config.map(Option.getOrElse(() => 'Info' as const)))
 
 export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
 
