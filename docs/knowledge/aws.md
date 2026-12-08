@@ -238,7 +238,10 @@ static `queue` is the definition `QueueConsumer.make` decodes the queue's record
   process feeds the worker by `QueueReceiver.poll` (`packages/aws/queue`), on its queue at the
   URL its root gives, which receives 1 s at a time, up to 10 batches handled at once, so a long
   reply holds up no other event, and deletes as the event source does, every message of the
-  batch but those `consume` reports failed: the worker's process (`apps/worker/worker.main.ts`,
+  batch but those `consume` reports failed, which it hands back for the queue's visibility. It
+  hides a batch for 30 s at a time while it runs, so a process stopped mid-batch (a save under
+  `bun --watch`, which waits for no finalizer) gives it back within 30 s, and retries a failed
+  receive with a backoff of at most 5 s: the worker's process (`apps/worker/worker.main.ts`,
   over `QueueConsumer.toHandler`) and the e2e's `layerWorkerTest` on the test's own queue.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
