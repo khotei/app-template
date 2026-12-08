@@ -457,5 +457,5 @@ _Avoid_: Segment, step, event
 **Telemetry backend**:
 The service that receives telemetry and shows it: CloudWatch (X-Ray and CloudWatch Logs) on AWS,
 once the roadmap's `aws-deployment` wires it; locally none, the processes' logs going to the
-terminal of `make dev`.
+terminal of `make app-start`.
 _Avoid_: Monitoring tool, APM

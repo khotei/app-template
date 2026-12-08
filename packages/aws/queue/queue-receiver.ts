@@ -14,7 +14,7 @@ interface ReceivedMessage {
 
 /**
  * The batches a receive loop handles at once, up to 10 messages each: enough that a long reply
- * holds up neither a title nor another user's events under `make dev`, few enough that a full queue
+ * holds up neither a title nor another user's events in a process, few enough that a full queue
  * opens no more than 100 handlers at once. The loop receives no batch past them, so no message
  * waits unhandled while its visibility runs.
  */

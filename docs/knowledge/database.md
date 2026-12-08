@@ -366,7 +366,7 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   reads as the whole schema in one file.** Every change to a table deletes
   `kernel/data/migrations/` and regenerates it with `make migration NAME=init`, never a second
   migration, a rename by `--hints` or hand-written SQL; a local database then rebuilds by
-  `make reset && make dev`, as the deploy refuses an applied migration that changed. Two
+  `make reset && make app-start`, as the deploy refuses an applied migration that changed. Two
   branches that both regenerated it merge as two folders, which `make migration-check` refuses:
   regenerate once more. The first deployed database ends this:
   from then on a committed migration is never edited.
@@ -379,10 +379,11 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 ## The local database
 
-`make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master password an `Alchemy.Random`, and hands the processes one `DATABASE_URL`, the cluster's
-address and that user, which `yield* Database` returns as `url`, on floci and AWS alike; the
-prod stack binds the same `DATABASE_URL` into each Lambda, whose pool opens per invocation:
+`make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
+master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which the
+stack hands the processes as `DATABASE_URL`, with floci's CA as `DATABASE_CA_PATH`
+(`PgClientFromConfig`, one pool for the process's life); a Lambda reads the address and the user
+through `RDS.Connect`, its pool opened per invocation:
 [aws.md › The local stand-in](aws.md#the-local-stand-in).
 
 ## Tests

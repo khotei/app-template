@@ -8,18 +8,19 @@ request; a *span* is one timed operation in it.
 
 The api's `POST` is the trace's root. Under it come the services' `Effect.fn('<Service>.<method>')`
 spans, `sql.transaction` and each statement with `db.query.text`, then `EventQueue.send`. The
-worker's handling is a trace of its own: Alchemy's `process <queue>` span over the queue's
-handler (`<Event>Handler.handle`), under `make dev` and on a deploy alike. A reply's handler holds
-`ChatHandler.replyToMessage`, which both reply events' handlers call. Under a handler come its SQL and
-`LanguageModel.generateText` (a reply) or `LanguageModel.generateObject` (a title) with `gen_ai.*`
-attributes (model, response id, tokens). A failure is a span event `exception` with its type,
-message and stack. The api logs one line per response, `Sent HTTP response`; the apps send no
+worker's handling is a trace of its own: Alchemy's `process <queue>` span over the queue's handler
+(`<Event>Handler.handle`) on a Lambda, the handler's own span in a process. A reply's handler holds
+`ChatHandler.replyToMessage`, which both reply events' handlers call. Under a handler come its SQL
+and `LanguageModel.generateText` (a reply) or `LanguageModel.generateObject` (a title) with
+`gen_ai.*` attributes (model, response id, tokens). A failure is a span event `exception` with its
+type, message and stack. The api logs one line per response, `Sent HTTP response`; the apps send no
 metrics of their own.
 
 ## Where to look
 
-The Lambdas log to CloudWatch Logs, a group per Lambda (`/aws/lambda/<function name>`), on a
-deploy and under `make dev` alike, where floci keeps them and the terminal shows none; the web
+A process logs to the terminal of `make app-start` (or its own, by hand). The Lambdas log to
+CloudWatch Logs, a group per Lambda (`/aws/lambda/<function name>`), on a deploy and under
+`MODE=stack`, where floci keeps them and the terminal shows none; the web
 logs Vite's lines to the terminal and no line per response, which `HtmlServerVite` turns off. No
 exporter is wired, so the spans reach no backend.
 

@@ -2,7 +2,8 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove dev deploy check doc-lint sh-lint link-check review-rules lint fmt \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev api-debug \
+  worker-dev worker-debug web-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
 
@@ -14,7 +15,7 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 # passed as -s and wins. One from the environment is not: a shell that loaded another tree's .env
 # would reset, or run, that tree's stage.
 APP_NAME = app-template
-# The main tree's first port under make dev; make worktree gives each worktree one a step of 10
+# The main tree's first port under make app-start; make worktree gives each worktree one a step of 10
 # past it that no other tree's .env holds (scripts/worktree/worktree-setup.ts).
 MAIN_PORT_BASE = 3000
 STAGE_ARG = $(if $(filter command line,$(origin STAGE)),$(if $(STAGE),-s $(STAGE)))
@@ -87,14 +88,40 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
-dev: ## Deploy the tree's stage, or STAGE=<name>, into floci, the apps as Lambdas there, watch; prod and pr-<n> refused
-	$(SCRIPTS) dev $(STAGE_ARG)
+# MODE picks how the stage runs the apps (scripts/stage/start-app.command.ts): dev, the default,
+# the api and the worker as processes the stack starts, the web as its Vite; local, the resources
+# alone, which the apps started by hand (make api-dev, worker-dev, web-dev) read from
+# .alchemy/app.env; stack, the api and the worker as Lambdas in floci, the web as its Vite.
+app-start: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch: [MODE=dev|local|stack]; prod and pr-<n> refused
+	$(SCRIPTS) start-app $(STAGE_ARG) $(if $(MODE),--mode $(MODE))
 
 # Without YES=1 (YES=0 counts as none) Alchemy asks a terminal to approve the plan, and fails
 # without one. YES counts only on make's command line, as STAGE does: one exported in the shell
 # would approve a deploy unasked.
-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [YES=1, the plan approved]
-	$(SCRIPTS) deploy $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
+app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [YES=1, the plan approved]
+	$(SCRIPTS) deploy-app $(STAGE_ARG) $(if $(filter command line,$(origin YES)),$(if $(filter 1,$(YES)),--yes))
+
+# An app started by hand, over the root .env and .alchemy/app.env, which make app-start MODE=local
+# writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
+# own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. A debugger
+# listens on the base's port plus 2 (api) or 3 (worker), INSPECT_PORT: two inspectors on Bun's
+# one default port leave the second unreachable.
+TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
+
+api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes
+	cd apps/api && bun run dev
+
+api-debug: ## Run the api as a process by hand, its inspector on the tree's port base + 2
+	cd apps/api && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) bun run debug
+
+worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes
+	cd apps/worker && bun run dev
+
+worker-debug: ## Run the worker as a process by hand, its inspector on the tree's port base + 3
+	cd apps/worker && INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) bun run debug
+
+web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
+	cd apps/web && bun run dev
 
 check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
 

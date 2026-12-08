@@ -11,17 +11,19 @@ run on, the apps' Lambdas); the e2e support,
 ## The local stand-in
 
 **Experiment branch `refactor/alchemy-native-apps`:** one stack, `runtime/app.stack.ts`, runs
-under `make dev` on the tree's stage, `<app name>_<tree name>`
+under `make app-start` on the tree's stage, `<app name>_<tree name>`
 ([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, and under
-`make deploy` on `prod` or `pr-<n>`; the api and the worker are Lambdas in both. What a run
-showed against Alchemy's docs, with the costs:
-[research/alchemy-native-apps.md](../research/alchemy-native-apps.md). `make dev` refuses a
-deploy's stage and `make deploy` a tree's (`AlchemyStage.buildKind` of
-`@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
+`make app-deploy` on `prod` or `pr-<n>`. It declares the resources once, then the apps by the
+stage's shape: a deploy's, the api and the worker as Lambdas on AWS; a tree's by `MODE`, the api
+and the worker as processes (`dev`), started by hand (`local`), or Lambdas in floci (`stack`)
+([tooling.md › Run and debug](tooling.md#run-and-debug)). What runs showed against Alchemy's
+docs, with the costs: [research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+`make app-start` refuses a deploy's stage and `make app-deploy` a tree's (`AlchemyStage.buildKind`
+of `@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
 provider over floci, the AWS emulator Alchemy starts once per machine as the container
 `alchemy-floci` on port 4566, shared by every tree: the queue, the bucket, the Aurora Serverless
-v2 cluster with its network, Postgres 18 in a container of floci's own, and each Lambda in a
-runtime container of floci's behind a working Function URL
+v2 cluster with its network, Postgres 18 in a container of floci's own, and, in `stack` mode,
+each Lambda in a runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
 places, each a lookup by `AlchemyStage.buildKind(stage)` next to what it affects: the state
 store (`app.stack.ts`), the web (`runtime/stack/web-site.ts`), the cookie's `Secure`
@@ -64,39 +66,52 @@ The browser reaches the web and the api on one origin. On a deploy (`WebDeploy`)
 the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
 and every other path to the web, an `AWS.Website.EffectUI` attached to it, which runs effect/ui's
 `vite build` of `apps/web`, serves the client's files from S3 and every other path from its
-server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make deploy` runs, the Router
+server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy` runs, the Router
 serves `prod` on `https://<DOMAIN>` and `pr-<n>` on `https://pr-<n>.<DOMAIN>`
 (`AlchemyStage.buildHostName`), Alchemy making the certificate and the records in the account's
 public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.EffectUI` runs
 Vite's dev server on the port past the tree's base, its `webUrl` `http://localhost:<port>`, and
-hands it the api's Function URL as `API_PROXY_URL`, to which Vite passes the page's `/api`
+hands it the api's address as `API_PROXY_URL`, its process's or its Function URL, to which Vite
+passes the page's `/api`
 without the prefix (`apps/web/vite.config.ts`), its host changed to the target's, as floci routes
 a Function URL by its host. The client, the proxy and the Router read the prefix and the rewrite
-from one value, `apiRoute` of `packages/ui`. No Router under `make dev`: floci's CloudFront edge
+from one value, `apiRoute` of `packages/ui`. No Router under `make app-start`: floci's CloudFront
+edge
 answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a response
 (alchemy-run/alchemy#4082, #2197).
 
 `alchemy dev` plans the stack again on a save of any file the stack loaded, outside
-`node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), and the
-stack now loads the apps: a save of an app's file swaps the code under its Lambda's Function URL
-and plans the stack again. A Lambda's logs go to floci's CloudWatch Logs, not to the terminal of
-`make dev`: `/aws/lambda/<function name>`, the name the stack's output `worker` gives for the
-worker.
+`node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`). The stack
+loads the apps' code in `stack` mode alone, by a dynamic import of the Lambdas' classes: there a
+save of an app's file swaps the code under its Lambda's Function URL and plans the stack again; in
+`dev` and `local` it reaches `bun --watch` alone. A process's logs go to the terminal; a Lambda's
+to floci's CloudWatch Logs: `/aws/lambda/<function name>`, the name the stack's output `worker`
+gives for the worker.
+
+In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
+(`runtime/stack/app-env.ts`): floci's address and region, the database's URL and floci's CA
+(`DATABASE_CA_PATH`, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file and
+`@effect/sql-pg` refuses `sslmode=no-verify`), the chat's queue's URL, the api's and the web's
+ports. It holds the database's password in clear, mode 0600, as the stage's state beside it does;
+`make app-start` removes it before each run and `make reset` after the destroy. A switch of mode
+deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or the Lambdas) and leaves
+the resources as they are, with their data.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`: `make` runs the CLI at the
 root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`prod`, a pull
 request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the store picked by the stage's
 kind, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
 tree's. A restart of floci, or of Docker, loses every resource of every stage while the states
-keep them: `make dev` first runs `alchemy drift --repair`, which recreates the lost ones under
+keep them: `make app-start` first runs `alchemy drift --repair` in the same `MODE`, which
+recreates the lost ones under
 the same names and applies the migrations again. floci runs on the image Alchemy pins: Alchemy
 recreates the shared container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which
 wipes every stage ([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to check before a run).
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api and the worker as Lambdas in floci and the web as Vite's dev server, and watches; Ctrl-C stops the watch, the resources stay. |
-| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack and the e2e run's database. floci stays: it holds every tree's stage. |
+| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. |
+| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack and the e2e run's database, then removes `.alchemy/app.env`. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any. The database's password never enters a Lambda's environment: the
@@ -114,11 +129,12 @@ key, unless the store is given `stateEncryption`, off by default.
 
 | When | Then |
 |---|---|
-| Docker is not running | `make dev` fails starting floci; start Docker and run it again |
-| `make dev` fails on the web's port | another process listens on the port past the tree's base: a `make dev` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
-| a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
-| the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make dev`, at the cost of the tree's dev data |
-| you want a clean slate | `make reset`, then `make dev`: a new database, queue and bucket |
+| Docker is not running | `make app-start` fails starting floci; start Docker and run it again |
+| `make app-start` fails on the api's or the web's port | another process listens on the tree's base or the port past it: an app started by hand, a `make app-start` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
+| an app started by hand fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
+| a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
+| the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
+| you want a clean slate | `make reset`, then `make app-start`: a new database, queue and bucket |
 
 ## The inventory
 
@@ -142,10 +158,10 @@ a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class 
 and the queue with a redrive policy to it, under flat logical ids. Its static keeps `delivery`, its
 visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute
 below that visibility (`runtime/stack/worker.ts`). A queue whose name changed is a new logical id, as SQS renames
-none: the next `make dev` creates the new queue and its dead-letter queue and deletes the old two
+none: the next `make app-start` creates the new queue and its dead-letter queue and deletes the old two
 with the messages they held.
 
-`make dev` declares the bucket and the queue on the stack (`runtime/stack/attachments.bucket.ts`,
+`make app-start` declares the bucket and the queue on the stack (`runtime/stack/attachments.bucket.ts`,
 `runtime/stack/chat.queue.ts`); the e2e tests create each test's stage with
 `provision(resources, stage)` from the e2e support of `kernel/aws`, in milliseconds and on floci:
 the provisioner names each bucket by `ResourceName.build` and creates it without its lifecycle
@@ -163,7 +179,7 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
    union there (`ChatEvent`); typecheck then asks for its handlers under its tag in the worker's
    `QueueConsumer.make` (`apps/worker/worker.layer.ts`), and nothing else: the queue, its
    bindings and the api's roots stay as they are.
-3. `make dev` creates a new resource locally.
+3. `make app-start` creates a new resource locally.
 
 ## Files
 
@@ -222,8 +238,8 @@ static `queue` is the definition `QueueConsumer.make` decodes the queue's record
   process feeds the worker by `QueueReceiver.poll` (`packages/aws/queue`), on its queue at the
   URL its root gives, which receives 1 s at a time, up to 10 batches handled at once, so a long
   reply holds up no other event, and deletes as the event source does, every message of the
-  batch but those `consume` reports failed: the e2e's `layerWorkerTest` on the
-  test's own queue, its one caller.
+  batch but those `consume` reports failed: the worker's process (`apps/worker/worker.main.ts`,
+  over `QueueConsumer.toHandler`) and the e2e's `layerWorkerTest` on the test's own queue.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its

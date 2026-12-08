@@ -319,11 +319,11 @@ def how_it_works():
 
 
 # ==========================================================================================
-# 2. Infrastructure: what `make dev` deploys and runs, and who reaches what
+# 2. Infrastructure: what `make app-start MODE=stack` deploys and runs, and who reaches what
 # ==========================================================================================
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
-            "make dev deploys the tree's stage of the Alchemy stack into floci, the queue, the "
+            "make app-start MODE=stack deploys the tree's stage of the Alchemy stack into floci, the queue, the "
             "bucket, the database and the Lambdas of apps/api and apps/worker, and runs "
             "apps/web on the host. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: Vite on the host, two Lambdas in floci", "h")
@@ -368,7 +368,7 @@ def infrastructure():
     f.label(768, 371, "one message", anchor="start")
     # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.stack.ts`",
+    f.box(28, py, 904, "neu", "Alchemy: `make app-start MODE=stack` runs `alchemy dev` on `runtime/app.stack.ts`",
           ["declares the queue, the bucket, the database and both Lambdas in floci,", "each Lambda bound to what it reads"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")

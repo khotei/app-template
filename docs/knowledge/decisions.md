@@ -1370,10 +1370,13 @@ context: `Db` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service'
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
 clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in
 `apps/` (`ApiApp`, `WorkerApp`) closes the leaves that are the same on every host: the chat's
-event queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY` over its undici
-`HttpClient`, the log level on `LOG_LEVEL`. It leaves open what only the host knows: the queue's
-sender, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference`
-whose default is `true`. Alchemy is imported in `runtime/` alone: each Lambda's entry
+event queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY`, the log level on
+`LOG_LEVEL`. It leaves open what only the host knows: the queue's sender, the database's client,
+the HTTP platform, the assistant's `HttpClient` (undici on Lambda's Node runtime, Bun's `fetch` in
+a process, where Bun's global dispatcher has no `request`), and `SecureCookie`, a
+`Context.Reference` whose default is `true`. A process's entry (`apps/<app>/<app>.main.ts`)
+provides them over the settings the stack writes, read through `Config` (`QueueSender.layerSqs`,
+`PgClientFromConfig`). Alchemy is imported in `runtime/` alone: each Lambda's entry
 (`runtime/stack/<app>.ts`) provides those leaves over Alchemy's bindings (`<App>Bound`), the
 sender over `SQS.SendMessage` (`layerQueueSender`), the client over `RDS.Connect`
 (`Database.layerDatabaseClient`), which open a pool per invocation; the stage's kind sets the
@@ -1389,7 +1392,7 @@ queue of the test's own, `PgClientTest` and `AwsTest`, over the apps' services (
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
-  leaves the Lambdas' environment. `make dev` runs the same Lambdas a deploy runs.
+  leaves the Lambdas' environment. `make app-start MODE=stack` runs the same Lambdas a deploy runs.
 - **Sources:** the owner (2026-12-08): option A, Alchemy in `runtime/` alone, `QueueSender` a
   generic tag, `QueueConsumer.toHandler`, one stack; the plan of
   `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine (2026-12-06).
@@ -1403,34 +1406,42 @@ queue of the test's own, `PgClientTest` and `AwsTest`, over the apps' services (
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the
   queues an app sends to to the names `layerQueueSender` binds, so a missing one fails the send at
-  run time; no test builds `<App>Bound`, which `make dev` alone runs.
+  run time; no test builds `<App>Bound`, which `make app-start MODE=stack` alone runs.
 - **Guarded by:** the layers' requirements in `tsc -b`; `QueueConsumer.toHandler`'s and
-  `EventQueue`'s unit tests; the e2e over `QueueSender.layerSqs`; `make dev`'s chat flow, by hand.
+  `EventQueue`'s unit tests; the e2e over `QueueSender.layerSqs`; `make app-start`'s chat flow
+  in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
 - **Revisit when:** the experiment is judged against its issue log.
 
-### Dev runs the apps as Lambdas
+### A tree's stage runs the apps by mode
 
-**Experiment branch `refactor/alchemy-native-apps`.** `make dev` runs the one stack,
-`runtime/app.stack.ts`, on the tree's stage: the api and the worker as Lambdas in floci's
-runtime containers, the web as Vite's dev server; `make deploy` runs the same file on `prod` and
-`pr-<n>`. The stage's kind picks the state store, the web (a Router on a deploy), the cookie's
-`Secure` and the database's certificate check.
+**Experiment branch `refactor/alchemy-native-apps`.** One stack, `runtime/app.stack.ts`,
+declares the resources once, then the apps by the stage's shape (`appsByShape`). A deploy's
+stage (`prod`, `pr-<n>`, by `AlchemyStage.buildKind`, not by dev mode, as `drift` plans a floci
+stage outside it) runs the Lambdas on AWS under `make app-deploy`. A tree's runs `APP_MODE`, which
+`make app-start MODE=<mode>` hands Alchemy's `drift` and `dev` alike: `dev`, the default, the api
+and the worker as processes (`Command.Dev` of `apps/<app>/<app>.main.ts` under `bun --watch`);
+`local`, the resources alone, the apps started by hand over `.alchemy/app.env`; `stack`, the
+Lambdas in floci. The Lambdas' classes are imported dynamically, in the Lambda shapes alone.
 
-- **Why:** what `make dev` runs is what a deploy runs: the inits, the bindings, the
-  per-invocation pool and the event source mapping, which the processes never ran.
-- **Sources:** the owner (2026-12-08): option A.
-- **Rejected:** the apps as processes (`Command.Dev`, `bun --watch`) beside a prod stack for
-  deploys, the previous form: two stacks, a `.dev`/`.prod` pair per app, and a Lambda's init no
-  daily run executed.
-- **Cost of the reversal:** a save shows in about 2 to 4 s on the api and 7 s on the worker,
-  against 0.35 s as a process; a warm request is 110 ms against 3.2 ms; a save of an app's file
-  also plans the stack again (2 to 4.5 s), as the stack now loads the apps; a Lambda's logs go to
-  floci's CloudWatch Logs, not the terminal; a debugger attaches only through a relay container
-  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)).
-- **If reversed:** the dev stack runs the apps as processes again, with their entries and
-  `runtimeOnly`.
+- **Why:** a save shows in about 0.35 s as a process, against 2 to 4 s on a Lambda and a plan of
+  the stack per save; a debugger attaches to a process; and `stack` keeps a local run of what a
+  deploy runs. One stack keeps one state, so a switch of mode replaces the apps' rows alone and
+  the resources keep their data (a run: dev, local, stack, dev on one stage kept the chats).
+- **Sources:** the owner (2026-12-08): the four modes, the file, the commands; the design and its
+  probes in [research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+- **Rejected:** the Lambdas as the one dev shape, the previous form (the costs above); three
+  stack files of one name over shared resources: three entries the scripts must know, and one
+  that drifts to another name doubles the resources; two stacks joined by a handle: the Lambdas'
+  bindings need the resources' objects, so a deploy would declare them twice.
+- **Cost:** the mode is an environment variable outside the type system; two roots per app (the
+  Lambda's and the process's) list the leaves each provides; `.alchemy/app.env` holds the
+  database's password in clear (mode 0600, as the state beside it); a file older than the stage
+  fails as a connection error; nothing runs the Lambda files by habit but `MODE=stack`.
+- **Guarded by:** typecheck of both roots; the scripts' tests of `start-app`'s `APP_MODE`;
+  `make app-start` in each mode, by hand.
+- **If reversed:** the stack runs one shape again, and the process entries go.
 - **Revisit when:** the experiment is judged against its issue log.
 
 ### The database's password from Alchemy.Random
@@ -1451,7 +1462,7 @@ where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that sec
   `Redacted` value) and is read from Secrets Manager on each invocation; it is rotated by us, a
   new `Alchemy.Random` and a deploy, not by RDS.
 - **Guarded by:** `buildMasterUserSecretString`'s test; the e2e's setup, which connects with the
-  `url` the e2e stack returns; `make dev`'s first statement, by hand.
+  `url` the e2e stack returns; `make app-start MODE=stack`'s first statement, by hand.
 - **If reversed:** the stack binds the master URL into each Lambda again.
 - **Revisit when:** a stage on AWS needs the password rotated on a schedule.
 
@@ -1507,8 +1518,8 @@ files today.
   file core too: a redesign would rebuild the S3 streaming, signing and provisioning that already
   work. Renaming the bucket and the prefix now: a provisioned resource renamed for a feature not
   yet designed.
-- **Cost:** a local database rebuilds by `make reset && make dev` for the regenerated `init`; the
-  bucket's name and key prefix still say "attachments" with no attachment behind them.
+- **Cost:** a local database rebuilds by `make reset && make app-start` for the regenerated
+  `init`; the bucket's name and key prefix still say "attachments" with no attachment behind them.
 - **Guarded by:** review; `make migration-check` holds the schema to the tables.
 - **If reversed:** the commits that removed them revert in order, and the `init` migration is
   regenerated with the table again.

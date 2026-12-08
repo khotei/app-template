@@ -51,8 +51,8 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make dev     # the stack into floci (Postgres migrated, the bucket, the queues, the api and the
-             # worker as Lambdas), the web on the host; prints the web's `webUrl`
+make app-start  # the stack into floci (Postgres migrated, the bucket, the queues), the api and
+                # the worker as processes, the web on the host; prints the web's `webUrl`
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
@@ -60,21 +60,25 @@ The language models are named in `apps/worker/worker.layer.ts`, and the tokens a
 chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web on the host and apps/api and apps/worker as Lambdas in floci
-  under alchemy dev, the browser reaching the api through the web's /api; floci with the SQS
-  queues, the S3 bucket and the RDS database; the Anthropic API, reached by the worker alone"
+  alt="The local stand under make app-start MODE=stack: apps/web on the host and apps/api and
+  apps/worker as Lambdas in floci under alchemy dev, the browser reaching the api through the
+  web's /api; floci with the SQS queues, the S3 bucket and the RDS database; the Anthropic API,
+  reached by the worker alone"
   width="830">
 
-`make dev` deploys the tree's stage of the Alchemy stack into floci, the api and the worker as
-Lambdas, and runs the web on the host: Alchemy swaps a Lambda's code on a save, in seconds, and
-Vite reloads the web's open page. The port is the main tree's; a worktree's is past its
-`PORT_BASE` (experiment branch `refactor/alchemy-native-apps`).
+`make app-start` deploys the tree's stage of the Alchemy stack into floci and runs the api, the
+worker and the web on the host: `bun --watch` restarts an app on a save, and Vite reloads the
+web's open page. `MODE=local` starts the resources alone, for the apps by hand or under a
+debugger (`make api-debug`); `MODE=stack` runs the api and the worker as Lambdas in floci, as a
+deploy does ([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)). The ports
+are the main tree's; a worktree's are past its `PORT_BASE` (experiment branch
+`refactor/alchemy-native-apps`).
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | its Function URL, the `apiUrl` that `make dev` prints; or <http://localhost:3001/api> | `/health` |
-| `apps/web` | <http://localhost:3001>, the `webUrl` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
-| `apps/worker` | none, a Lambda that reads the chat's events' queue | its reply shows in the chat's messages |
+| `apps/api` | <http://localhost:3000>, the `apiUrl` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
+| `apps/web` | <http://localhost:3001>, the `webUrl` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
@@ -90,7 +94,7 @@ curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
 curl -s -b jar localhost:3001/api/chats/<chatId>/messages
 ```
 
-Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make dev`
+Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make app-start`
 fails: [aws.md › When the stand fails](docs/knowledge/aws.md#when-the-stand-fails).
 
 ## 🗺️ The repository as a system
@@ -183,12 +187,12 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make dev`; a breakpoint in the e2e's in-process stand or a unit test | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`; `make app-start MODE=local`, then `make api-debug` or `make worker-debug` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
-| start over with an empty database | `make reset && make dev` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
+| start over with an empty database | `make reset && make app-start` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
 | work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
 | learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |

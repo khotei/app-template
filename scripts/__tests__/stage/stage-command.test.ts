@@ -6,11 +6,12 @@ const appStack = ['-c', 'runtime/app.stack.ts'] as const
 const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
 const stage = 'app-template_main'
 
-describe('StageCommand.buildDev', () => {
-  it("repairs the app stack's drift on the stage, then runs dev on it", () => {
-    assert.deepStrictEqual(StageCommand.buildDev(stage), [
-      { args: ['drift', '--repair', ...appStack], stage },
-      { args: ['dev', ...appStack], stage },
+describe('StageCommand.buildStart', () => {
+  it("repairs the app stack's drift on the stage, then runs dev on it, both in the mode", () => {
+    const env = { APP_MODE: 'local' }
+    assert.deepStrictEqual(StageCommand.buildStart(stage, 'local'), [
+      { args: ['drift', '--repair', ...appStack], stage, env },
+      { args: ['dev', ...appStack], stage, env },
     ])
   })
 })

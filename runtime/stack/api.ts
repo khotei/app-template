@@ -62,11 +62,11 @@ const runAsRequestRoot = <E, R>(
   })
 
 /**
- * The Lambda that serves the api's routes on its Function URL, under `make dev` in floci and on a
- * deploy on AWS alike. A `Function`, not a `WebFunction`: Alchemy's bundle leaves `@aws-sdk/*`
- * out, which a Web Function's runtime does not provide (alchemy-run/alchemy#3753). A request is cut
- * at `timeout`, past the 45 s its connection may wait for a database that wakes; at 128 MB,
- * Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
+ * The Lambda that serves the api's routes on its Function URL, under `make app-start MODE=stack` in
+ * floci and on a deploy on AWS alike. A `Function`, not a `WebFunction`: Alchemy's bundle leaves
+ * `@aws-sdk/*` out, which a Web Function's runtime does not provide (alchemy-run/alchemy#3753). A
+ * request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
+ * 128 MB, Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
  * database's `lambdaEnv`, which orders its update after the migrations.
  */
 export default class ApiFunction extends Lambda.Function<ApiFunction>()(

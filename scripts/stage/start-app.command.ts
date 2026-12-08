@@ -1,24 +1,33 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
+import { AppMode } from '@app-template/kernel/config'
+
 import { stage } from '#scripts/stage/stage'
 import { StageService } from '#scripts/stage/stage.service'
 
 const treeStage = stage.pipe(
   Flag.withDescription(
-    "A tree's Alchemy stage, on floci; prod and pr-<n> are make deploy's. Default: STAGE in the tree's .env",
+    "A tree's Alchemy stage, on floci; prod and pr-<n> are make app-deploy's. Default: STAGE in the tree's .env",
   ),
 )
 
-export const dev = Command.make('dev', { stage: treeStage }, (flags) =>
+const mode = Flag.Literals('mode', AppMode.literals).pipe(
+  Flag.withDescription(
+    'How the stage runs the apps: dev, the api and the worker as processes the stack starts; local, the resources alone, the apps started by hand; stack, the api and the worker as Lambdas in floci. Default: dev',
+  ),
+  Flag.withDefault('dev' as const),
+)
+
+export const startApp = Command.make('start-app', { stage: treeStage, mode }, (flags) =>
   Effect.gen(function* () {
     const stages = yield* StageService
 
     const name = yield* stages.resolve(flags.stage)
-    yield* stages.dev(name)
+    yield* stages.start(name, flags.mode)
   }),
 ).pipe(
   Command.withDescription(
-    "Deploy a tree's stage into floci, the apps as Lambdas in floci and the web as Vite's dev server, and watch it",
+    "Deploy a tree's stage into floci, the apps run as --mode says and the web as Vite's dev server, and watch it",
   ),
 )

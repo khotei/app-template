@@ -6,7 +6,12 @@ import { ChildExitError } from '#scripts/scripts-program.service'
 import { reset } from '#scripts/stage/reset.command'
 import { StageKindError } from '#scripts/stage/stage.model'
 import { StageService } from '#scripts/stage/stage.service'
-import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
+import {
+  layerCliTest,
+  layerDotEnvTest,
+  NoDotEnvTest,
+  recordRemovals,
+} from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
 /** Runs `reset` with `argv` over the real services, each over the leaves a case provides. */
@@ -31,6 +36,17 @@ describe('reset', () => {
     }),
   )
 
+  it.effect("removes the tree's env file once the stage is destroyed", () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
+      const tree = recordRemovals('STAGE="app-template_main"\n')
+
+      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree.layer))))
+
+      assert.deepStrictEqual(yield* tree.removed, ['.alchemy/app.env'])
+    }),
+  )
+
   it.effect('hands Alchemy a stage that reads as a flag as the stage, for it to refuse', () =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
@@ -44,7 +60,7 @@ describe('reset', () => {
   )
 
   it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
-    'refuses $stage, naming make deploy, and destroys nothing',
+    'refuses $stage, naming make app-deploy, and destroys nothing',
     ({ stage }) =>
       Effect.gen(function* () {
         const spawner = yield* recordSpawner()
@@ -55,7 +71,7 @@ describe('reset', () => {
         )
 
         assert.instanceOf(error, StageKindError)
-        assert.include(CliError.getUserMessage(error), 'make deploy')
+        assert.include(CliError.getUserMessage(error), 'make app-deploy')
         assert.deepStrictEqual(yield* spawner.calls, [])
       }),
   )

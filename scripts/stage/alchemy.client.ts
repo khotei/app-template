@@ -22,13 +22,12 @@ export class AlchemyClient extends Context.Service<
 
     // The stage goes as one `--stage=<stage>` token, so Alchemy checks it as a name even when it
     // reads as a flag: a separate `-h` would print the help and exit 0.
-    const run = Effect.fn('AlchemyClient.run')(({ args, stage }: AlchemyCommand) =>
-      programs.run('bun', [
-        '--bun',
-        'runtime/node_modules/.bin/alchemy',
-        ...args,
-        `--stage=${stage}`,
-      ]),
+    const run = Effect.fn('AlchemyClient.run')(({ args, stage, env = {} }: AlchemyCommand) =>
+      programs.run(
+        'bun',
+        ['--bun', 'runtime/node_modules/.bin/alchemy', ...args, `--stage=${stage}`],
+        { env },
+      ),
     )
 
     return { run }

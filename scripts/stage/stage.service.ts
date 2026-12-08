@@ -9,7 +9,7 @@ import {
   type PlatformError,
 } from 'effect'
 
-import { treeStage } from '@app-template/kernel/config'
+import { type AppMode, appEnvFileName, treeStage } from '@app-template/kernel/config'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
@@ -18,6 +18,12 @@ import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
 import { StagePolicy } from '#scripts/stage/stage-policy'
 
 type ProgramError = ChildExitError | PlatformError.PlatformError
+
+/**
+ * The env file the stack writes for the processes in Alchemy's folder at the root, where the
+ * scripts run it: stale once its stage is destroyed or runs the apps as Lambdas.
+ */
+const appEnvPath = `.alchemy/${appEnvFileName}`
 
 /** What the scripts run on an Alchemy stage, each Alchemy command in turn, stopping at a failed one. */
 export class StageService extends Context.Service<
@@ -31,18 +37,22 @@ export class StageService extends Context.Service<
       flag: Option.Option<string>,
     ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
     /**
-     * Repairs a tree's stage on floci, then deploys and watches it, the apps as Lambdas in floci;
-     * refuses `prod` and `pr-<n>`.
+     * Removes the tree's env file, then repairs a tree's stage on floci and deploys and watches it,
+     * the apps run as `mode` says; the stack writes the file again in `dev` and `local`. Refuses
+     * `prod` and `pr-<n>`.
      */
-    readonly dev: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
+    readonly start: (
+      stage: string,
+      mode: AppMode,
+    ) => Effect.Effect<void, StageKindError | ProgramError>
     /** Deploys `prod` or `pr-<n>` to AWS, `yes` approving its plan; refuses a tree's stage. */
     readonly deploy: (
       stage: string,
       options: { readonly yes: boolean },
     ) => Effect.Effect<void, StageKindError | ProgramError>
     /**
-     * Destroys a tree's stage, its app stack then the e2e run's database;
-     * refuses `prod` and `pr-<n>`.
+     * Destroys a tree's stage, its app stack then the e2e run's database, then removes the tree's
+     * env file; refuses `prod` and `pr-<n>`.
      */
     readonly reset: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
     /**
@@ -71,9 +81,14 @@ export class StageService extends Context.Service<
     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
       Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
 
-    const dev = Effect.fn('StageService.dev')(function* (stage: string) {
+    const removeAppEnv = fs
+      .remove(appEnvPath)
+      .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
+
+    const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      yield* runAll(StageCommand.buildDev(stage))
+      yield* removeAppEnv
+      yield* runAll(StageCommand.buildStart(stage, mode))
     })
 
     const deploy = Effect.fn('StageService.deploy')(function* (
@@ -87,6 +102,7 @@ export class StageService extends Context.Service<
     const reset = Effect.fn('StageService.reset')(function* (stage: string) {
       yield* StagePolicy.ensureKind(stage, 'dev')
       yield* runAll(StageCommand.buildReset(stage))
+      yield* removeAppEnv
     })
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
@@ -96,7 +112,7 @@ export class StageService extends Context.Service<
       })
     })
 
-    return { resolve, dev, deploy, reset, testE2e }
+    return { resolve, start, deploy, reset, testE2e }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
