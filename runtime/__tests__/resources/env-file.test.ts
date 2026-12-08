@@ -1,0 +1,50 @@
+import * as Test from '@alchemy.run/test/Vitest'
+import { assert, describe } from '@effect/vitest'
+import { Effect, FileSystem, Path, Redacted } from 'effect'
+
+import { EnvFile, EnvFileProvider } from '#runtime/resources/env-file'
+
+const { test } = Test.make({ providers: EnvFileProvider() })
+
+/** What `bun --env-file=<path>` reads of `keys`, in their order. */
+const readWithBun = (path: string, keys: ReadonlyArray<string>) =>
+  Effect.sync(() => {
+    const script = `console.log(JSON.stringify(${JSON.stringify(keys)}.map((key) => process.env[key])))`
+    const run = Bun.spawnSync(['bun', `--env-file=${path}`, '-e', script])
+    return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
+  })
+
+describe('EnvFile', () => {
+  test.provider(
+    'writes values Bun reads back as they were, $ and # included, for its owner alone',
+    (stack) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        // A tree's folder may hold a space.
+        const folder = yield* fs.makeTempDirectoryScoped({ prefix: 'env file-' })
+        const file = path.join(folder, 'app.env')
+        const databaseUrl =
+          'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
+        const password = 'p$a#ss'
+
+        yield* stack.deploy(
+          EnvFile('env', {
+            path: file,
+            header: 'Written for stage app_tree',
+            env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },
+          }),
+        )
+        const read = yield* readWithBun(file, ['DATABASE_URL', 'PASSWORD'])
+        const info = yield* fs.stat(file)
+        const text = yield* fs.readFileString(file)
+        yield* stack.destroy()
+        const left = yield* fs.exists(file)
+
+        assert.deepStrictEqual(read, [databaseUrl, password])
+        assert.strictEqual(info.mode & 0o777, 0o600)
+        assert.match(text, /^# Written for stage app_tree\n/)
+        assert.isFalse(left)
+      }),
+  )
+})

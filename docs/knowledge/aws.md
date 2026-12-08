@@ -93,10 +93,11 @@ In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' setting
 URL, the api's and the web's ports. A process's pool leaves the database's certificate unchecked
 (`Db.layerPgClient`), as a Lambda on floci does: checking it takes floci's CA read from a file in
 every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. The file holds the
-database's password in clear, mode 0600, as the stage's state beside it does; `make app-start`
-removes it before each run and `make reset` after the destroy. A switch of mode
-deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or the Lambdas) and leaves
-the resources as they are, with their data.
+database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
+of the stack's (`EnvFile`): each run rewrites it, and a switch to `stack` or a destroy removes it;
+`make reset` removes it after the destroy too, for one the stage's state does not hold. A switch
+of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or the Lambdas) and
+leaves the resources as they are, with their data.
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`: `make` runs the CLI at the
 root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`prod`, a pull
@@ -112,7 +113,7 @@ wipes every stage ([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to che
 | Target | Does |
 |---|---|
 | `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. |
-| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack and the e2e run's database, then removes `.alchemy/app.env`. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
+| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack, whose destroy removes `.alchemy/app.env`, and the e2e run's database, then removes that file if a destroy left it. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any. The database's password never enters a Lambda's environment: the

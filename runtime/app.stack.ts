@@ -9,6 +9,7 @@ import { Config, Effect, Layer } from 'effect'
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type AppMode, appMode, type StageKind } from '@app-template/kernel/config'
 
+import { EnvFileProvider } from '#runtime/resources/env-file'
 import { AppEnvResource } from '#runtime/stack/app-env'
 import { Attachments } from '#runtime/stack/attachments.bucket'
 import { ChatQueue } from '#runtime/stack/chat.queue'
@@ -144,7 +145,7 @@ const appsByShape = {
  */
 export default Alchemy.Stack(
   ResourceName.project,
-  { providers: AWS.providers(), state: StateByStage },
+  { providers: Layer.mergeAll(AWS.providers(), EnvFileProvider()), state: StateByStage },
   Effect.gen(function* () {
     const stage = yield* Stage
     const shape = yield* shapeByKind[AlchemyStage.buildKind(stage)]
