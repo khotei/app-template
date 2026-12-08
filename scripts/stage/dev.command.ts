@@ -19,6 +19,6 @@ export const dev = Command.make('dev', { stage: treeStage }, (flags) =>
   }),
 ).pipe(
   Command.withDescription(
-    "Deploy a tree's stage into floci, run the apps as processes on this machine and watch it",
+    "Deploy a tree's stage into floci, the apps as Lambdas in floci and the web as Vite's dev server, and watch it",
   ),
 )

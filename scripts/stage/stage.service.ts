@@ -31,7 +31,7 @@ export class StageService extends Context.Service<
       flag: Option.Option<string>,
     ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
     /**
-     * Repairs a tree's stage on floci, then deploys and watches it, the apps as processes;
+     * Repairs a tree's stage on floci, then deploys and watches it, the apps as Lambdas in floci;
      * refuses `prod` and `pr-<n>`.
      */
     readonly dev: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
@@ -41,7 +41,7 @@ export class StageService extends Context.Service<
       options: { readonly yes: boolean },
     ) => Effect.Effect<void, StageKindError | ProgramError>
     /**
-     * Destroys a tree's stage, its dev stack then the e2e run's database, then its preview's;
+     * Destroys a tree's stage, its app stack then the e2e run's database;
      * refuses `prod` and `pr-<n>`.
      */
     readonly reset: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>

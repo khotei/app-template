@@ -2,35 +2,33 @@ import { assert, describe, it } from '@effect/vitest'
 
 import { StageCommand } from '#scripts/stage/stage-command'
 
-const devStack = ['-c', 'runtime/app.dev.stack.ts'] as const
-const prodStack = ['-c', 'runtime/app.prod.stack.ts'] as const
+const appStack = ['-c', 'runtime/app.stack.ts'] as const
 const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
 const stage = 'app-template_main'
 
 describe('StageCommand.buildDev', () => {
-  it("repairs the dev stack's drift on the stage, then runs dev on it", () => {
+  it("repairs the app stack's drift on the stage, then runs dev on it", () => {
     assert.deepStrictEqual(StageCommand.buildDev(stage), [
-      { args: ['drift', '--repair', ...devStack], stage },
-      { args: ['dev', ...devStack], stage },
+      { args: ['drift', '--repair', ...appStack], stage },
+      { args: ['dev', ...appStack], stage },
     ])
   })
 })
 
 describe('StageCommand.buildDeploy', () => {
   it.each([
-    { yes: false, args: ['deploy', ...prodStack] },
-    { yes: true, args: ['deploy', ...prodStack, '--yes'] },
-  ])('deploys the prod stack on the stage, --yes $yes, as $args', ({ yes, args }) => {
+    { yes: false, args: ['deploy', ...appStack] },
+    { yes: true, args: ['deploy', ...appStack, '--yes'] },
+  ])('deploys the app stack on the stage, --yes $yes, as $args', ({ yes, args }) => {
     assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [{ args, stage: 'prod' }])
   })
 })
 
 describe('StageCommand.buildReset', () => {
-  it("destroys the stage's dev stack and the e2e run's database, then the preview stage's stack", () => {
+  it("destroys the stage's app stack, then the e2e run's database", () => {
     assert.deepStrictEqual(StageCommand.buildReset(stage), [
-      { args: ['destroy', ...devStack, '--yes'], stage },
+      { args: ['destroy', ...appStack, '--yes'], stage },
       { args: ['destroy', ...e2eStack, '--yes'], stage },
-      { args: ['destroy', ...devStack, '--yes'], stage: 'app-template_main-preview' },
     ])
   })
 })

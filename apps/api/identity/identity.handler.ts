@@ -1,4 +1,4 @@
-import { Config, Duration, Effect } from 'effect'
+import { Context, Duration, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api, Identity, IdentityMiddleware } from '@app-template/application/http-api'
@@ -7,15 +7,21 @@ import { IdentityService } from '@app-template/application/identity'
 const cookieMaxAge = Duration.days(365)
 
 /**
- * The identity's handlers, its cookie `Secure` when `SECURE_COOKIE` is true, as it is where the api
- * is served over HTTPS; read, with no default, as the handlers are built.
+ * Whether the identity's cookie is `Secure`: it is, but where the page is served over http, a
+ * tree's stage under `make dev`, whose root provides `false`.
  */
+export const SecureCookie = Context.Reference<boolean>(
+  '@app-template/apps/api/identity/SecureCookie',
+  { defaultValue: () => true },
+)
+
+/** The identity's handlers, its cookie `Secure` as `SecureCookie` says. */
 export const IdentityHandler = HttpApiBuilder.group(
   Api,
   'identity',
   Effect.fnUntraced(function* (handlers) {
     const identityService = yield* IdentityService
-    const secureCookie = yield* Config.Boolean('SECURE_COOKIE')
+    const secureCookie = yield* SecureCookie
 
     return handlers.handleAll({
       recognise: Effect.fn('IdentityHandler.recognise')(function* () {

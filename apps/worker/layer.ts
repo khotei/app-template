@@ -1,3 +1,4 @@
+import { NodeHttpClient } from '@effect/platform-node'
 import { Layer, References } from 'effect'
 
 import {
@@ -47,12 +48,21 @@ const WorkerAssistant = ChatAssistant.layer({
 }).pipe(Layer.provide(AnthropicClientFromConfig))
 
 /**
- * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
- * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
- * environment as it is built. It leaves to its root the database's client, whose pool a process
- * holds once and a Lambda per invocation, and the assistant's `HttpClient`.
+ * The assistant's `HttpClient`: undici, which waits out a long answer that Node's `fetch` cuts at
+ * 300 s, over the process's own dispatcher, so the layer owns nothing to close: a Lambda's init
+ * also builds it at the plan, on Bun, whose undici agent has no `destroy`.
+ */
+const AssistantHttpClient = NodeHttpClient.layerUndiciNoDispatcher.pipe(
+  Layer.provide(NodeHttpClient.dispatcherLayerGlobal),
+)
+
+/**
+ * The worker's services over their assistant and its `HttpClient`, with the log level `LOG_LEVEL`
+ * names, which the handlers' runs read, as each runs in its consumer's fiber; each reads its
+ * settings from the environment as it is built. It leaves to its root the database's client,
+ * whose pool a Lambda opens per invocation.
  */
 export const WorkerApp = Layer.mergeAll(
-  WorkerServices.pipe(Layer.provide(WorkerAssistant)),
+  WorkerServices.pipe(Layer.provide(WorkerAssistant), Layer.provide(AssistantHttpClient)),
   Layer.effect(References.MinimumLogLevel, logLevel),
 )

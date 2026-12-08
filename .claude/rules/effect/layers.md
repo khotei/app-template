@@ -20,8 +20,9 @@ The services they build: [services.md](services.md).
 - **Applicability:** a port's implementation, a platform service and a client stay open through
   every `layer` over them: the first two sit past the import guard of a module's `services/`
   ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
-  and a client is built by an app's layer on its settings, or by its root where its lifetime
-  differs by host ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
+  and a client is built by an app's layer on its settings, or by its root where only the host
+  knows it, a store's client over Alchemy's binding
+  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
   `<Module>EventQueue` and its assistant, each what its `infrastructure/` implements, stay open as a
   port's implementation does: the process picks the implementation, the real one or a test's
   double.

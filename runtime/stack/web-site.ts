@@ -5,7 +5,7 @@ import type { Input } from 'alchemy/Input'
 import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Struct } from 'effect'
 
-import { AlchemyStage, appDomain } from '@app-template/kernel/config'
+import { AlchemyStage, appDomain, portBase, type StageKind } from '@app-template/kernel/config'
 import { apiRoute } from '@app-template/packages/ui'
 
 /**
@@ -34,6 +34,11 @@ const webBuildMemo = {
  */
 const apiOrigin = { timeouts: { readTimeout: 60 } } as const
 
+/** What the web's site takes: the api's address, which it sends `/api` to. */
+interface WebProps {
+  readonly apiUrl: Input<string>
+}
+
 /**
  * The one origin the browser reaches on a deploy: a CloudFront `Router` that sends the api's paths
  * to its Function URL and every other path to the web, `AWS.Website.EffectUI` attached to it, which
@@ -42,11 +47,7 @@ const apiOrigin = { timeouts: { readTimeout: 60 } } as const
  * origin, so neither needs CORS nor the other's address. With `DOMAIN` set, the Router also serves
  * the stage's host in it, its certificate and records made in the domain's Route 53 hosted zone.
  */
-export const WebSite = Effect.fn('WebSite')(function* ({
-  apiUrl,
-}: {
-  readonly apiUrl: Input<string>
-}) {
+const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const stage = yield* Stage
   const domain = yield* appDomain
 
@@ -73,4 +74,29 @@ export const WebSite = Effect.fn('WebSite')(function* ({
   })
 
   return router
+})
+
+/**
+ * The web on a tree's stage: Vite's dev server on the port past the tree's base, which takes the
+ * api's address as `API_PROXY_URL` and passes the page's `/api` on to it
+ * (`apps/web/vite.config.ts`), so the browser reaches both on one origin, as through the Router on
+ * a deploy. No Router on floci: its edge answers 502 for an origin floci runs
+ * (alchemy-run/alchemy#4082).
+ */
+const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
+  const base = yield* portBase
+  return yield* AWS.Website.EffectUI('web', {
+    ...webProps,
+    env: { API_PROXY_URL: apiUrl },
+    dev: { port: base + 1, strictPort: true },
+  })
+})
+
+/** The web's site by the stage's kind. */
+const webByKind = { deploy: WebDeploy, dev: WebDev } as const satisfies Record<StageKind, unknown>
+
+/** The one origin the browser reaches the web and the api on, by the stage's kind. */
+export const WebSite = Effect.fn('WebSite')(function* (props: WebProps) {
+  const stage = yield* Stage
+  return yield* webByKind[AlchemyStage.buildKind(stage)](props)
 })

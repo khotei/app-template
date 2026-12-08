@@ -15,7 +15,8 @@ name passes: [name-and-body.md](name-and-body.md).
 - **Subject:** a file's name.
 - **Requirement:** `kebab-case`, `<name>.<role>.ts` with one suffix of the table, `<name>`
   singular like its folder; a new suffix is a row added here first.
-- **Applicability:** entries (`index.ts`, `main.ts`, a process's `layer.ts`), `<tool>.config.ts`
+- **Applicability:** entries (`index.ts`, `main.ts`, a process's `layer.ts`, a Lambda's
+  `runtime/stack/<app>.ts`), `<tool>.config.ts`
   and `*.generated.ts` keep theirs.
 - **Purpose:** the suffix says what a file holds and may import, with this app's files of each:
   [architecture.md › Where things live](../../../docs/knowledge/architecture.md#where-things-live).
@@ -44,8 +45,7 @@ name passes: [name-and-body.md](name-and-body.md).
 | `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
 | `.handler` | a resource's handlers, of its endpoints, its jobs or the events it listens to · `<event>.handler.ts`: one event's handler, `<Event>Handler.handle` | `apps/api/<resource>/`, `apps/worker/<resource>/` · `apps/worker/<module>/handlers/` |
-| `.stack` | `<name>.<kind>.stack.ts`: an Alchemy stack, the composition root of its resources and apps, which the scripts pass the CLI with `-c`; `<kind>` is how it runs them: `dev` on this machine, `prod` on AWS, `e2e` for the e2e run | `runtime/` |
-| `.prod` · `.dev` | `<app>.prod.ts`: an app as a deploy runs it: its Lambda's class, `export default class`, with its props and its init `<App>Prod`; the web's site · `<app>.dev.ts`: an app as `make dev` runs it: a process's entry, `<App>Dev`, importing no Alchemy | `runtime/stack/` |
+| `.stack` | `app.stack.ts`, `app.<kind>.stack.ts`: an Alchemy stack, the composition root of its resources and apps, which the scripts pass the CLI with `-c`; `app.stack.ts` runs `make dev` and a deploy alike, `<kind>` names another (`e2e` for the e2e run) | `runtime/` |
 | `.bucket` | `<name>.bucket.ts`: a bucket of the inventory, as the stack declares it | `runtime/stack/` |
 | `.layer` | the layers of services another workspace declares (the API contract's middlewares), each `<Service>Layer` | an app |
 | `.command` | `<command>.command.ts`: one subcommand of the scripts' CLI, its flags and its handler, named for the command (`<verb>-<object>`, or its verb alone), in the folder of what it acts on; what it reads, checks or calls, its topic's values, rules and services, takes the rows above (`<topic>.model.ts`, `<topic>-<kind>.ts`, `<topic>.service.ts`) beside it, and one several folders use is `scripts-<what>` at the root | `scripts/<topic>/` |

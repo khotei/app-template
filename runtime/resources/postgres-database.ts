@@ -1,8 +1,15 @@
-import * as AWS from '@alchemy.run/aws'
-import * as Alchemy from 'alchemy'
+import * as EC2 from '@alchemy.run/aws/EC2'
+import * as RDS from '@alchemy.run/aws/RDS'
+import * as SecretsManager from '@alchemy.run/aws/SecretsManager'
+import * as SQL from '@alchemy.run/sql/Postgres'
+import type { PgClient } from '@effect/sql-pg'
 import * as Output from 'alchemy/Output'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
-import { Effect, Option, Redacted, Schema } from 'effect'
+import * as Random from 'alchemy/Random'
+import { Stage } from 'alchemy/Stage'
+import { Duration, Effect, Layer, Option, Redacted, Schema, Struct } from 'effect'
+
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 import { EffectClass } from '#runtime/resources/effect-class'
 
@@ -13,10 +20,7 @@ import { EffectClass } from '#runtime/resources/effect-class'
 const capacityByMode = {
   local: { MinCapacity: 0.5, MaxCapacity: 4 },
   live: { MinCapacity: 0, MaxCapacity: 4, SecondsUntilAutoPause: 300 },
-} as const satisfies Record<
-  ProviderMode,
-  AWS.RDS.DBClusterProps['serverlessV2ScalingConfiguration']
->
+} as const satisfies Record<ProviderMode, RDS.DBClusterProps['serverlessV2ScalingConfiguration']>
 
 /** The name of a cluster's master user. */
 const masterUsername = 'app'
@@ -32,7 +36,7 @@ const MasterUser = Schema.fromJsonString(
   Schema.Struct({ username: Schema.String, password: Schema.String }),
 )
 
-/** The JSON of a cluster's secret, which `AWS.RDS.Connect` reads, holding its master user. */
+/** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
 export const buildMasterUserSecretString = (user: MasterUser) =>
   Redacted.make(
     Schema.encodeSync(MasterUser)({
@@ -61,10 +65,14 @@ export const buildUserDatabaseUrl = ({
 }
 
 /**
- * The CAs a Lambda that connects trusts: the Lambda Node runtime's own bundle, which holds RDS's,
- * as Node 20 and later load none of it by default.
+ * How a Lambda's pool checks the database's certificate, by its stage's kind: against the CAs it
+ * trusts on a deploy; not on a tree's stage, whose Lambda runs in floci's container, which
+ * trusts no CA of floci's (`RDS.Connect`'s URL asks no check either).
  */
-const lambdaCaEnv = { NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem' } as const
+const sslByKind = {
+  deploy: true,
+  dev: { rejectUnauthorized: false },
+} as const satisfies Record<StageKind, PgClient.PgPoolConfig['ssl']>
 
 /** What a Postgres database is made of. */
 export interface PostgresDatabaseProps {
@@ -79,8 +87,9 @@ export interface PostgresDatabaseProps {
  * `class <Name> extends PostgresDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
- * `url`, the master user's URL, on floci and AWS alike. Its statics keep the database's name and
- * the CAs a Lambda that connects with `url` binds (`lambdaCaEnv`).
+ * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
+ * connects sets. Its statics keep the database's name and `layerDatabaseClient`, the client a
+ * Lambda connects with.
  */
 export const PostgresDatabase = <const Id extends string>(
   id: Id,
@@ -89,8 +98,8 @@ export const PostgresDatabase = <const Id extends string>(
   const database = Effect.gen(function* () {
     // Public subnets behind an internet gateway, no NAT, and the Postgres port open to any
     // address, as the Lambdas that connect run outside any VPC.
-    const network = yield* AWS.EC2.Network('network', { cidrBlock: '10.0.0.0/16' })
-    const access = yield* AWS.EC2.SecurityGroup(`${id}-access`, {
+    const network = yield* EC2.Network('network', { cidrBlock: '10.0.0.0/16' })
+    const access = yield* EC2.SecurityGroup(`${id}-access`, {
       vpcId: network.vpcId,
       ingress: [{ ipProtocol: 'tcp', fromPort: 5432, toPort: 5432, cidrIpv4: '0.0.0.0/0' }],
     })
@@ -102,8 +111,8 @@ export const PostgresDatabase = <const Id extends string>(
         onSome: (folder) => ({ migrations: folder, migrationsTransport: 'direct' as const }),
       }),
     )
-    const password = yield* Alchemy.Random(`${id}-password`)
-    const secret = yield* AWS.SecretsManager.Secret(`${id}-secret`, {
+    const password = yield* Random.Random(`${id}-password`)
+    const secret = yield* SecretsManager.Secret(`${id}-secret`, {
       secretString: password.text.pipe(
         Output.map((password) =>
           buildMasterUserSecretString({ username: masterUsername, password }),
@@ -111,7 +120,7 @@ export const PostgresDatabase = <const Id extends string>(
       ),
     })
 
-    const aurora = yield* AWS.RDS.Aurora(id, {
+    const aurora = yield* RDS.Aurora(id, {
       subnetIds: network.publicSubnetIds,
       securityGroupIds: [access.groupId],
       databaseName,
@@ -126,9 +135,8 @@ export const PostgresDatabase = <const Id extends string>(
       secret: { resource: secret },
       ...migrationProps,
     })
-    // Read through the writer, which applies the migrations as it is made: Alchemy starts a
-    // `Command.Dev` once every resource its props read is ready, and the cluster alone is ready
-    // seconds before its writer on a fresh stage, where a process started then finds no table.
+    // Read through the writer, which applies the migrations as it is made, so a reader of `url`
+    // waits for them: the cluster alone is ready seconds before its writer on a fresh stage.
     // Set: a cluster AWS or floci reports as available has its address.
     const url = Output.all(
       aurora.cluster.endpoint.as<string>(),
@@ -146,11 +154,44 @@ export const PostgresDatabase = <const Id extends string>(
       ),
     )
 
-    return { ...aurora, url }
+    /**
+     * What a Lambda that connects sets: the CAs it trusts, the Lambda Node runtime's own bundle,
+     * which holds RDS's, as Node 20 and later load none of it by default; and the count of the
+     * migrations the writer applied, which orders the Lambda's update after them.
+     */
+    const lambdaEnv = {
+      NODE_EXTRA_CA_CERTS: '/var/runtime/ca-cert.pem',
+      SCHEMA_VERSION: aurora.writer.migrationsHashes.pipe(
+        Output.map((hashes) => String(Struct.keys(hashes).length)),
+      ),
+    }
+
+    return { ...aurora, secret, url, lambdaEnv }
   })
+
+  /**
+   * `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` binding: it declares the database,
+   * grants its host the read of the master user's secret, and resolves the address and the user
+   * on an invocation's first statement, when the pool opens; the pool closes as the invocation
+   * settles, so a frozen Lambda holds no socket. A connection waits up to 45 s for a database
+   * that wakes.
+   */
+  const layerDatabaseClient = Layer.unwrap(
+    Effect.gen(function* () {
+      const { cluster, secret } = yield* database
+      const connect = yield* RDS.Connect(cluster, { secret, database: databaseName })
+      const stage = yield* Stage
+
+      return SQL.PostgresLayer({
+        url: Effect.map(connect, (connection) => connection.url),
+        ssl: sslByKind[AlchemyStage.buildKind(stage)],
+        connectTimeout: Duration.seconds(45),
+      })
+    }),
+  ).pipe(Layer.provide(RDS.ConnectHttp))
 
   return EffectClass(`PostgresDatabase<${id}>`, database, {
     databaseName,
-    lambdaCaEnv,
+    layerDatabaseClient,
   })
 }

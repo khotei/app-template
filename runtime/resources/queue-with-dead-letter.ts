@@ -1,4 +1,4 @@
-import * as AWS from '@alchemy.run/aws'
+import * as SQS from '@alchemy.run/aws/SQS'
 import { type Duration, Effect } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
@@ -23,8 +23,8 @@ export interface QueueDelivery {
  */
 export const QueueWithDeadLetter = <const Id extends string>(id: Id, delivery: QueueDelivery) => {
   const queue = Effect.gen(function* () {
-    const deadLetter = yield* AWS.SQS.Queue(ResourceName.buildDeadLetter(id), {})
-    return yield* AWS.SQS.Queue(id, {
+    const deadLetter = yield* SQS.Queue(ResourceName.buildDeadLetter(id), {})
+    return yield* SQS.Queue(id, {
       visibilityTimeout: delivery.visibilityTimeout,
       redrivePolicy: {
         deadLetterTargetArn: deadLetter.queueArn,

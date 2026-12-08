@@ -51,8 +51,8 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make dev     # the stack into floci (Postgres migrated, the bucket, the queues), then the api,
-             # the web and the worker as processes on the host; prints the web's `webUrl`
+make dev     # the stack into floci (Postgres migrated, the bucket, the queues, the api and the
+             # worker as Lambdas), the web on the host; prints the web's `webUrl`
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
@@ -60,37 +60,37 @@ The language models are named in `apps/worker/layer.ts`, and the tokens a
 chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web, apps/api and apps/worker on the host under alchemy dev, the
-  browser reaching the api through the web's /api; floci with the SQS queues, the S3 bucket and
-  the RDS database; the Anthropic API, reached by the worker alone"
+  alt="The local stand: apps/web on the host and apps/api and apps/worker as Lambdas in floci
+  under alchemy dev, the browser reaching the api through the web's /api; floci with the SQS
+  queues, the S3 bucket and the RDS database; the Anthropic API, reached by the worker alone"
   width="830">
 
-`make dev` deploys the tree's stage of the Alchemy stack into floci and runs the api, the web and
-the worker on the host, which the stack starts: `bun --watch` restarts the api and the worker on a
-save, and Vite reloads the web's open page. The ports are the main tree's; a worktree's are its
-`PORT_BASE` and the next.
+`make dev` deploys the tree's stage of the Alchemy stack into floci, the api and the worker as
+Lambdas, and runs the web on the host: Alchemy swaps a Lambda's code on a save, in seconds, and
+Vite reloads the web's open page. The port is the main tree's; a worktree's is past its
+`PORT_BASE` (experiment branch `refactor/alchemy-native-apps`).
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | <http://localhost:3000> | `/health` |
+| `apps/api` | its Function URL, the `apiUrl` that `make dev` prints; or <http://localhost:3001/api> | `/health` |
 | `apps/web` | <http://localhost:3001>, the `webUrl` that `make dev` prints | the health panel, whose page calls the api under `/api` through the web |
-| `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
+| `apps/worker` | none, a Lambda that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
 ```sh
-curl -s -c jar -X POST localhost:3000/identity
-curl -s -b jar -X POST localhost:3000/chats
-curl -s -b jar -X POST localhost:3000/chats/<chatId>/messages \
+curl -s -c jar -X POST localhost:3001/api/identity
+curl -s -b jar -X POST localhost:3001/api/chats
+curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
   -H 'content-type: application/json' -d '{"text":"Hello"}'
 # repeat while the Run is queued or generating: once done, its assistantMessageId names the reply
-curl -s -b jar localhost:3000/chats/<chatId>/runs/<runId>
-curl -s -b jar localhost:3000/chats/<chatId>/messages/<assistantMessageId>
+curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
+curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
 # the reload: the chat's messages, each with its Run
-curl -s -b jar localhost:3000/chats/<chatId>/messages
+curl -s -b jar localhost:3001/api/chats/<chatId>/messages
 ```
 
-Ctrl-C stops the processes and keeps the stage; `make reset` destroys it whole. When `make dev`
+Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make dev`
 fails: [aws.md › When the stand fails](docs/knowledge/aws.md#when-the-stand-fails).
 
 ## 🗺️ The repository as a system
@@ -104,7 +104,7 @@ changes it.
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `AskChatUseCase`, in `application/use-cases/<module>/` |
 | `kernel/` | the settings, the inventory and the language model's client (`config`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `runtime/` | the Alchemy stacks; in `resources/`, class factories that know no app (a queue with its dead-letter queue, a Postgres database); in `stack/`, this app's declarations, a file per thing: each app as a deploy runs it (`.prod`: a Lambda with its init, the web's site) and as `make dev` runs it (`.dev`: a process's entry), the database, the chat's queue and the bucket |
+| `runtime/` | the Alchemy stacks; in `resources/`, class factories that know no app (a queue with its dead-letter queue, a Postgres database) and the layers over Alchemy's bindings; in `stack/`, this app's declarations, a file per thing: each app's Lambda with its init, the web's site, the database, the chat's queue and the bucket |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
@@ -183,7 +183,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make dev`; a breakpoint in the e2e's in-process stand | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make dev`; a breakpoint in the e2e's in-process stand or a unit test | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |

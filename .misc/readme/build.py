@@ -324,9 +324,9 @@ def how_it_works():
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make dev deploys the tree's stage of the Alchemy stack into floci, the queue, the "
-            "bucket, the database and the Lambda of apps/worker, and runs apps/web and "
-            "apps/api on the host. The worker alone reaches the language model.")
-    f.text(28, 42, "The local stand: two processes and floci", "h")
+            "bucket, the database and the Lambdas of apps/api and apps/worker, and runs "
+            "apps/web on the host. The worker alone reaches the language model.")
+    f.text(28, 42, "The local stand: Vite on the host, two Lambdas in floci", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
 
     # row 1
@@ -336,7 +336,7 @@ def infrastructure():
     # row 2: the processes
     r2, h2 = 214, 96
     f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies /api"], h=h2)
-    f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["routes, handlers", "and the ask's sends"], h=h2)
+    f.box(240, r2, 230, "bnd", "`apps/api` in floci", ["one Lambda", "behind a Function URL"], h=h2)
     f.box(600, r2, 230, "bnd", "`apps/worker` in floci", ["one Lambda", "runs its handlers"], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
@@ -368,8 +368,8 @@ def infrastructure():
     f.label(768, 371, "one message", anchor="start")
     # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.dev.stack.ts`",
-          ["declares the queue, the bucket, the database and the worker's Lambda in floci,", "then starts the two processes with their bindings"])
+    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.stack.ts`",
+          ["declares the queue, the bucket, the database and both Lambdas in floci,", "each Lambda bound to what it reads"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")
     return f

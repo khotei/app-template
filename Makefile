@@ -39,7 +39,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		{ echo 'PORT_BASE=$(MAIN_PORT_BASE)' >> .env && echo 'wrote PORT_BASE=$(MAIN_PORT_BASE) into .env'; }
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
-reset: ## Destroy the tree's stage, or STAGE=<name>: its dev and e2e stacks, then its preview stage; prod and pr-<n> refused
+reset: ## Destroy the tree's stage, or STAGE=<name>: its app and e2e stacks; prod and pr-<n> refused
 	$(SCRIPTS) reset $(STAGE_ARG)
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
@@ -87,7 +87,7 @@ api-client-check: ## Fail when the web's client differs from what the api's snap
 # The scripts' CLI (scripts/CLAUDE.md), run at the root, where it reads the tree's .env.
 SCRIPTS = bun scripts/main.ts
 
-dev: ## Deploy the tree's stage, or STAGE=<name>, into floci, run the apps as processes, watch; prod and pr-<n> refused
+dev: ## Deploy the tree's stage, or STAGE=<name>, into floci, the apps as Lambdas there, watch; prod and pr-<n> refused
 	$(SCRIPTS) dev $(STAGE_ARG)
 
 # Without YES=1 (YES=0 counts as none) Alchemy asks a terminal to approve the plan, and fails

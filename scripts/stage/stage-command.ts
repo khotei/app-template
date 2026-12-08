@@ -1,13 +1,8 @@
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
-
 /**
- * The apps' stack by the kind of stage it runs on, each by the file that declares it, as Alchemy's
- * CLI takes it: a tree's stage runs the apps as processes, `prod` and `pr-<n>` as Lambdas.
+ * The apps' one stack, by the file that declares it, as Alchemy's CLI takes it: a tree's stage and
+ * `prod` and `pr-<n>` run it alike, the apps as Lambdas.
  */
-const appStackByKind = {
-  dev: ['-c', 'runtime/app.dev.stack.ts'],
-  deploy: ['-c', 'runtime/app.prod.stack.ts'],
-} as const satisfies Record<StageKind, ReadonlyArray<string>>
+const appStack = ['-c', 'runtime/app.stack.ts'] as const
 
 /** The e2e run's stack, on a tree's stage. */
 const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
@@ -28,8 +23,8 @@ export class StageCommand {
    * lost, until a release carries Alchemy's PR 2822; then the dev run, which deploys and watches.
    */
   static readonly buildDev = (stage: string): ReadonlyArray<AlchemyCommand> => [
-    { args: ['drift', '--repair', ...appStackByKind.dev], stage },
-    { args: ['dev', ...appStackByKind.dev], stage },
+    { args: ['drift', '--repair', ...appStack], stage },
+    { args: ['dev', ...appStack], stage },
   ]
 
   /** `deploy`'s, on `prod` or `pr-<n>`: `yes` approves its plan. */
@@ -37,14 +32,13 @@ export class StageCommand {
     stage: string,
     { yes }: { readonly yes: boolean },
   ): ReadonlyArray<AlchemyCommand> => [
-    { args: ['deploy', ...appStackByKind.deploy, ...(yes ? ['--yes'] : [])], stage },
+    { args: ['deploy', ...appStack, ...(yes ? ['--yes'] : [])], stage },
   ]
 
-  /** `reset`'s: the tree's stage, its dev stack then the e2e run's database, then its preview's. */
+  /** `reset`'s: the tree's stage, its app stack then the e2e run's database. */
   static readonly buildReset = (stage: string): ReadonlyArray<AlchemyCommand> => [
-    { args: ['destroy', ...appStackByKind.dev, '--yes'], stage },
+    { args: ['destroy', ...appStack, '--yes'], stage },
     { args: ['destroy', ...e2eStack, '--yes'], stage },
-    { args: ['destroy', ...appStackByKind.dev, '--yes'], stage: AlchemyStage.buildPreview(stage) },
   ]
 
   /**

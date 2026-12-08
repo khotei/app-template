@@ -1365,107 +1365,94 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 
 ### Clients from the context
 
-The data layer takes its clients from the context: `Db` needs `PgClient` and `FileRepository`
-needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's `layer` what
-it is built over, each leaving the clients open
-([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in `apps/`
-(`ApiApp`, `WorkerApp`) closes its leaves on the settings they read from `Config` as they are
-built: the chat's event queue on `CHAT_EVENTS_QUEUE_URL` (`ChatEventQueue.layerConfig`), the
-identity's cookie on `SECURE_COOKIE`, the assistant on `ANTHROPIC_API_KEY`, the log level on
-`LOG_LEVEL`. It leaves to its root only what differs by host: the database's pool, one for a
-process's life (`PgClient.layerConfig` on `DATABASE_URL`) and one per invocation in a Lambda
-(Alchemy's `SQL.PostgresLayer`, the same `Config`), and the platform (the HTTP platform, the
-assistant's `HttpClient`). The same layer runs unchanged under `make dev` and on a deploy. The
-stack injects the environment from the resources it creates: a process's as the variables of its
-`Command.Dev`, a Lambda's by ``<lambda>.bind`AppEnv`({ env, policyStatements })`` in
-`runtime/app.prod.stack.ts`, a `Redacted` value (the database's URL, Anthropic's key, the
-deployer's, read by the stack) kept in the Lambda's SSM parameter
-(`repos/alchemy/packages/aws/src/Lambda/Function.ts:1893-1919`, `:3739`). A Lambda's init builds
-its app under `runtimeOnly` (`runtime/resources/runtime-only.ts`): Alchemy runs the init at the
-plan too and its config hook records every `Config` read there, from the deployer's shell, as
-the Lambda's environment, so the app is built only where the Lambda runs; a worker's consumer
-still registers its event source at the plan. A Lambda keeps no pool across invocations: Alchemy
-opens it on an invocation's first statement and closes it when the invocation settles, as an init
-may acquire no connection (`repos/alchemy/AGENTS.md` › Isolate scope vs request scope), so a
-frozen Lambda holds no socket, the database can pause, and a connection waits up to 45 s for one
-that wakes. A value no root sets but a test does is a `Context.Reference` with its default
-(`ChatContextTokensLimit`). The e2e provides a test's leaves on floci instead, over the apps'
-services (`ApiServices`, `WorkerServices`): `PgClientTest`, a database of the test's own, a queue
-of the test's own (`createQueue`, `ChatEventQueue.layer`), and `AwsTest`'s stage with its bucket.
+**Experiment branch `refactor/alchemy-native-apps`.** The data layer takes its clients from the
+context: `Db` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
+provides its repositories, and a repository's `layer` what it is built over, each leaving the
+clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's one layer in
+`apps/` (`ApiApp`, `WorkerApp`) closes the leaves that are the same on every host: the chat's
+event queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY` over its undici
+`HttpClient`, the log level on `LOG_LEVEL`. It leaves open what only the host knows: the queue's
+sender, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference`
+whose default is `true`. Alchemy is imported in `runtime/` alone: each Lambda's entry
+(`runtime/stack/<app>.ts`) provides those leaves over Alchemy's bindings (`<App>Bound`), the
+sender over `SQS.SendMessage` (`layerQueueSender`), the client over `RDS.Connect`
+(`Database.layerDatabaseClient`), which open a pool per invocation; the stage's kind sets the
+cookie and the certificate check. Alchemy runs each init at the plan too, where every binding
+the layer yields registers its IAM statement and the environment its runtime half reads, so no
+stack binds an environment by hand. An app's layer is therefore safe to build at a plan: it reads
+no `Config` of a value the stack owns, as Alchemy's config hook would bind the deployer's, and it
+opens nothing (the pool is lazy; undici over the process's global dispatcher closes nothing on
+Bun). The tests provide the same tags: a unit test `Layer.succeed(QueueSender, …)` and
+`Layer.succeed(SecureCookie, false)`, the e2e `layerQueueSenderTest` over the SQS client and a
+queue of the test's own, `PgClientTest` and `AwsTest`, over the apps' services (`ApiServices`,
+`WorkerServices`).
 
-- **Why:** one app layer for every host, so what the dev process runs is what the Lambda runs;
-  each service reads the setting it owns where it is built, and the stack, which creates the
-  resources, is the one place that knows their values. A test swaps a client by providing
-  another layer and passes settings through `ConfigProvider.fromUnknown`.
-- **Sources:** the owner (2026-12-05, `refactor/app-config-env`): services read their settings
-  from `Config` in their own layers, one `ApiApp` and one `WorkerApp` for dev and prod, the
-  stacks inject the environment; the pool per invocation by Alchemy's doctrine (2026-12-06).
-- **Rejected:** a root that reads its environment once (`Config.all`) and passes each value down
-  as an argument (`layerApiApp({ secureCookie })`, `layerWorkerAssistant(apiKey)`): each root
-  repeated the app's leaves, and the dev process and the Lambda built different layers. Alchemy's
-  `RDS.Connect` and `SendMessage` bindings yielded in a Lambda's init: the init, not the app,
-  named the clients, and no process ran them. One pool per environment of a Lambda, kept across
-  invocations, as Drizzle's serverless guide declares a connection outside the handler
-  ([perf-serverless](https://orm.drizzle.team/docs/perf-serverless)): a frozen environment would
-  hold its socket and keep the database from pausing (the owner, 2026-12-04, 2026-12-06).
-- **Cost:** every invocation pays a connection: a pool opened, its first statement and its close
-  took 28 to 41 ms at the median and 45 to 64 ms at p95, where a statement on a kept connection
-  took 1 ms (three runs of 20 on floci's Postgres over loopback with TLS, 2026-12-04; not
-  measured from a Lambda to Aurora). A variable's name is written twice, where the stack injects
-  it and where a layer reads it: a mismatch fails the process's start under `make dev`, and a
-  Lambda's first build where it runs, not the deploy. A setting with a default (`LOG_LEVEL`) is
-  read only where the Lambda runs, as `runtimeOnly` keeps it from the plan, so the stack binds the
-  deployer's `LOG_LEVEL` where the shell names one (`namedLogLevel`). The e2e builds the
-  apps' services, not their app layers, so a wrong variable name shows under `make dev` alone.
-- **Guarded by:** the `kernel/data` and `use-cases` rows of
-  [architecture.md › Dependency rules](architecture.md#dependency-rules); the layers'
-  requirements in `tsc -b`; `runtimeOnly`'s test; `EventQueue`'s case that two queues whose
-  services have the same shape stay apart at compile time.
-- **If reversed:** each root reads the environment and passes values down again, and the dev
-  process and the Lambda build their apps apart.
-- **Revisit when:** a setting must differ between two holders of one app in one host.
+- **Why:** the resource and its use are declared in one place, the binding, which grants the
+  Lambda exactly what it reads; no variable's name is written twice, and the database's password
+  leaves the Lambdas' environment. `make dev` runs the same Lambdas a deploy runs.
+- **Sources:** the owner (2026-12-08): option A, Alchemy in `runtime/` alone, `QueueSender` a
+  generic tag, `QueueConsumer.toHandler`, one stack; the plan of
+  `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine (2026-12-06).
+- **Rejected:** the stack binding each Lambda's environment
+  (``bind`AppEnv`({ env, policyStatements })``) and an init built under `runtimeOnly`, the
+  previous form: a variable's name written twice and a hand-written IAM statement per send.
+  Alchemy imported in `packages/aws`, `kernel/aws` and an app's `main.ts`: each would load
+  Alchemy into every test of those workspaces.
+- **Cost of the reversal** (from processes with `Config`): every request reads the master user's
+  secret from Secrets Manager before its pool opens, and a warm `GET /chats` took 110 ms at the
+  median on floci against 3.2 ms as a process
+  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the
+  queues an app sends to to the names `layerQueueSender` binds, so a missing one fails the send at
+  run time; no test builds `<App>Bound`, which `make dev` alone runs.
+- **Guarded by:** the layers' requirements in `tsc -b`; `QueueConsumer.toHandler`'s and
+  `EventQueue`'s unit tests; the e2e over `layerQueueSenderTest`; `make dev`'s chat flow, by hand.
+- **If reversed:** the stack binds each Lambda's environment again and the init is built only
+  where the Lambda runs.
+- **Revisit when:** the experiment is judged against its issue log.
 
-### Dev runs the apps as processes
+### Dev runs the apps as Lambdas
 
-`make dev` runs the api and the worker as processes on the host (`Command.Dev`, `bun --watch`)
-over the stage's resources in floci, and the web as Vite's dev server; the prod stack, the apps as
-Lambdas, runs on floci only by hand (`alchemy dev -c runtime/app.prod.stack.ts` on a tree's
-preview stage), its state in the tree by the stage's kind.
+**Experiment branch `refactor/alchemy-native-apps`.** `make dev` runs the one stack,
+`runtime/app.stack.ts`, on the tree's stage: the api and the worker as Lambdas in floci's
+runtime containers, the web as Vite's dev server; `make deploy` runs the same file on `prod` and
+`pr-<n>`. The stage's kind picks the state store, the web (a Router on a deploy), the cookie's
+`Secure` and the database's certificate check.
 
-- **Why:** measured on `refactor/app-config-env` (2026-12-06, five runs each, medians): a saved
-  api change answered with its new behaviour in 371 ms as a process (a health route's restart
-  321 ms), against about 4 s with the Lambdas in floci (Alchemy's code swap 3.2 to 3.4 s, then a
-  first request of 0.6 to 0.7 s, the cold start); a warm request took 3.2 ms (`GET /chats`) as a
-  process against 39 ms (`/health`) on the Lambda's URL; the web reloads alike (159 and 147 ms),
-  as both run Vite's dev server.
-- **Sources:** the measurement above; the owner (2026-12-03): `make preview` removed.
-- **Rejected:** the Lambdas in floci for daily work: a reload ten times slower, and a Lambda in
-  floci cannot reach its database yet ([roadmap.md › Later](roadmap.md#from-app-config-env)).
-- **Cost:** no daily run executes a Lambda's init: `runtimeOnly`, the per-invocation pool and the
-  bindings show only on the prod stack's run by hand or a deploy.
-- **If reversed:** `make dev` runs the prod stack on floci and waits seconds on each save.
-- **Revisit when:** Alchemy's code swap and a Lambda's cold start in floci fall under a second.
+- **Why:** what `make dev` runs is what a deploy runs: the inits, the bindings, the
+  per-invocation pool and the event source mapping, which the processes never ran.
+- **Sources:** the owner (2026-12-08): option A.
+- **Rejected:** the apps as processes (`Command.Dev`, `bun --watch`) beside a prod stack for
+  deploys, the previous form: two stacks, a `.dev`/`.prod` pair per app, and a Lambda's init no
+  daily run executed.
+- **Cost of the reversal:** a save shows in about 2 to 4 s on the api and 7 s on the worker,
+  against 0.35 s as a process; a warm request is 110 ms against 3.2 ms; a save of an app's file
+  also plans the stack again (2 to 4.5 s), as the stack now loads the apps; a Lambda's logs go to
+  floci's CloudWatch Logs, not the terminal; a debugger attaches only through a relay container
+  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)).
+- **If reversed:** the dev stack runs the apps as processes again, with their entries and
+  `runtimeOnly`.
+- **Revisit when:** the experiment is judged against its issue log.
 
 ### The database's password from Alchemy.Random
 
 The database's master password is an `Alchemy.Random` the stage's state keeps, put with the user
 in a `SecretsManager.Secret` the cluster takes whole (`PostgresDatabase` in
-`runtime/resources/postgres-database.ts`), so the database's `url` names the master user on floci
-and AWS alike, and the stacks hand it to the processes and bind it into the Lambdas.
+`runtime/resources/postgres-database.ts`). On `refactor/alchemy-native-apps` a Lambda reads it
+where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that secret
+(`Database.layerDatabaseClient`); the e2e stack still returns the master user's `url`.
 
-- **Why:** one way on floci and AWS: the URL the dev stack hands a process is the URL the prod
-  stack binds into a Lambda, built by one factory, with no mode of the stage deciding it.
-- **Sources:** the owner (2026-12-05, `refactor/app-config-env`).
-- **Rejected:** the secret RDS manages, read by the Lambda where it runs through Alchemy's
-  `RDS.Connect` binding: a Lambda then reads its address and user apart from a process, a fixed
-  user stood in for it on floci, and the app's layer could not read one `DATABASE_URL`.
-- **Cost:** the master URL, its password in it, lives in the stage's state (as plain text, as
-  Alchemy writes a `Redacted` value) and in each Lambda's environment as an SSM parameter
-  (`Redacted`); the password is rotated by us, a new `Alchemy.Random` and a deploy, not by RDS.
+- **Why:** one way on floci and AWS, the same secret and the same binding, with no mode of the
+  stage deciding it.
+- **Sources:** the owner (2026-12-05, `refactor/app-config-env`; 2026-12-08, option A).
+- **Rejected:** the secret RDS manages: floci's stand-in for it differs from AWS's. The master URL
+  bound into each Lambda's environment, the previous form: the password then sat in every
+  Lambda's environment.
+- **Cost:** the password lives in the stage's state (as plain text, as Alchemy writes a
+  `Redacted` value) and is read from Secrets Manager on each invocation; it is rotated by us, a
+  new `Alchemy.Random` and a deploy, not by RDS.
 - **Guarded by:** `buildMasterUserSecretString`'s test; the e2e's setup, which connects with the
-  `url` the e2e stack returns.
-- **If reversed:** the Lambdas read the database through `RDS.Connect` again, and the processes
-  need a URL of their own.
+  `url` the e2e stack returns; `make dev`'s first statement, by hand.
+- **If reversed:** the stack binds the master URL into each Lambda again.
 - **Revisit when:** a stage on AWS needs the password rotated on a schedule.
 
 ### Files in the data layer

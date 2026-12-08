@@ -146,20 +146,22 @@ Which suite runs where:
 
 ## Run and debug
 
-- **One command.** `make dev` runs the scripts' `dev` on the tree's stage: it deploys the tree's
-  dev stack's resources into floci, runs the api and the worker as `bun --watch` processes and
-  the web as Vite's dev server on this machine, the api on the tree's `PORT_BASE` and the web on
-  the next port, and watches; a save shows in under a second, the web's in the open page, and
-  Ctrl-C stops the watch and the processes
+- **One command.** `make dev` runs the scripts' `dev` on the tree's stage: it deploys the app
+  stack into floci, the api and the worker as Lambdas in floci's runtime containers and the web
+  as Vite's dev server on the port past the tree's `PORT_BASE`, and watches; a save swaps the
+  code under the Lambda's Function URL in seconds, the web's in the open page in a fraction of
+  one, and Ctrl-C stops the watch
   ([aws.md › The local stand-in](aws.md#the-local-stand-in)). `make dev STAGE=<name>` runs another
   tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
   `make deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1` on
   make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
-- **Debugging.** `make dev` opens no inspector on its processes; a breakpoint in the api's or the
-  worker's code is hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), run under
-  the editor's debugger.
+- **Debugging.** A Lambda under `make dev` runs in a container floci starts on Docker's bridge,
+  its ports unpublished, so the host reaches no inspector: one is reachable only through a relay
+  container ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint
+  in the api's or the worker's code is hit in an in-process stand, the e2e's `StandTest`
+  ([Tests](#tests)), or a unit test, run under the editor's debugger (`bun --inspect`).
 
 ### Worktrees
 
@@ -168,13 +170,13 @@ floci side by side (a run of two showed it), and two trees run `make dev` at onc
 own ports.
 Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree name>`
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
-api's URL included, Alchemy names after it; the tree's stacks, the dev stack and the e2e's, share
+api's URL included, Alchemy names after it; the tree's stacks, the app stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
 in the tree's `.env`, which the scripts that `make dev`, `make reset` and `make test-e2e` call
 read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
 command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
 tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
-its processes listen on under `make dev`: `make setup` writes the main tree's, 3000, and
+whose next port the web listens on under `make dev`: `make setup` writes the main tree's, 3000, and
 `make worktree` the first a step of 10 past it that no other tree's `.env` holds, so two trees
 run `make dev` at once.
 
@@ -211,22 +213,20 @@ Alchemy installed has no image to compare.
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
-  loads the root `.env` itself, the shell's variables winning over the file's, and a
-  `Command.Dev` hands a process that environment with the stack's variables on top; the prod stack
-  binds a Lambda's environment (``bind`AppEnv`({ env })``), and a Lambda's init reads nothing at
-  the plan, as it builds its app under `runtimeOnly` ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
+  loads the root `.env` itself, the shell's variables winning over the file's; what a Lambda's
+  init reads of `Config` at the plan, Alchemy's config hook binds from there into the Lambda's
+  environment ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails where
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.
   Variables exported in the shell work without a file, which is how CI runs.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
-  built: the app's layer (`ApiApp`, `WorkerApp`) closes its leaves on them (the queue's URL,
-  `SECURE_COOKIE`, Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and a
-  process's entry or a Lambda's init gives only what differs by host, the database's pool on
-  `DATABASE_URL` and the platform. The stacks inject the environment from the resources they
-  create, and they and the scripts read their own settings where they use them. A `Config` two
+  built: the app's layer (`ApiApp`, `WorkerApp`) closes its leaves on them (Anthropic's key,
+  `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and a Lambda's entry gives what only the
+  host knows over Alchemy's bindings: the queue's sender, the database's client, the platform.
+  The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`);
-  the web's Vite config reads `API_PROXY_URL`, the api's address it proxies `/api` to under
+  the web's Vite config reads `API_PROXY_URL`, the api's Function URL it proxies `/api` to under
   `make dev`, itself, since the web declares no kernel. A client of ours takes a `Config` its
   caller names (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
   Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
