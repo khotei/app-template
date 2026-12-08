@@ -239,7 +239,8 @@ left.
   - **The database's defaults.** `deployment/aws/database.ts` declares `publiclyAccessible: true`,
     `skipFinalSnapshot: true`, a password from settings and no `storageEncrypted`, right for the
     emulator alone: an AWS stage takes a private instance in a VPC, encrypted at creation (it
-    cannot be added later), with deletion protection and a password RDS manages.
+    cannot be added later), with deletion protection; its password is the stage's
+    `Alchemy.Random` ([decision](decisions.md#the-databases-password-from-alchemyrandom)).
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
     `SecurityHeadersPolicy`; the api's Lambda sets the identity's cookie `Secure`
     (`SECURE_COOKIE=true`, bound by `runtime/app.prod.stack.ts`).
@@ -658,8 +659,7 @@ left.
   [the lab's upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md),
   their one author, its Watch list for what we filed or follow and its Summary for the rest; the
   ids below are that file's.
-- **Workarounds** (lines checked 2026-12-04). The first four are a deploy's alone, as is the
-  worker's `HttpClient`:
+- **Workarounds** (lines checked 2026-12-04). The first four are a deploy's alone:
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
@@ -671,7 +671,6 @@ left.
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:26-33`, `:50-56` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
   | floci's CA handed to each `Command.Dev` | `runtime/app.dev.stack.ts:26-36` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
-  | The worker's `HttpClient` chosen by `__ALCHEMY_RUNTIME__`, as Bun's undici runs the init at the deploy | `runtime/stack/worker.prod.ts:27-33` | none filed, no inventory id | `NodeHttpClient.layerUndici` alone |
   | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts:56-67`; `scripts/worktree/worktree-state.ts:7`, `:17-21` | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts:7-17` | M5, Effect, none filed | the plugin goes |
   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |

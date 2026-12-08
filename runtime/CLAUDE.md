@@ -26,11 +26,8 @@ file's `export default`, which Alchemy starts it from, with its init) and as `ma
   prop, `env: { <NAME>: <other>.url }` (a `Function`'s is `functionUrl`), in one direction only,
   never both ways ([aws.md › The local stand-in](../docs/knowledge/aws.md#the-local-stand-in)).
 - An app reads its settings in its own layer, and the stack injects them from the resources it
-  creates: a `Command.Dev`'s `env`, a Lambda's ``<lambda>.bind`AppEnv`({ env, policyStatements })``,
-  a `Redacted` value kept in SSM. A Lambda's init builds its app under `runtimeOnly`: Alchemy's
-  config hook (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`) records every `Config` read
-  at the plan, from the deployer's shell, as the Lambda's environment. A Lambda's pool opens per
-  invocation, a process's lives with it
+  creates: a `Command.Dev`'s `env`, a Lambda's ``<lambda>.bind`AppEnv`({ env, policyStatements })``.
+  A Lambda's init builds its app under `runtimeOnly`, so it reads no `Config` at the plan
   ([decision](../docs/knowledge/decisions.md#clients-from-the-context)).
 - `app.dev.stack.ts` loads no app and no `.prod` file, and names a `.dev` entry by its path:
   `alchemy dev` plans the stack again on a save of any file the stack loaded.
