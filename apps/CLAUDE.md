@@ -9,7 +9,7 @@ server renders and the browser hydrates).
   they read from `Config`, leaving open what only the host knows: the queue's sender, the
   database's client, the platform ([decision](../docs/knowledge/decisions.md#clients-from-the-context));
   `layerProcess` closes those over the settings the stack writes to `.alchemy/app.env`, read
-  through `AppEnv`; the worker's `runProcess` polls the queue over it. `<app>.main.ts` adds what a
+  through `AppEnv`; the worker's `pollProcess` polls the queue over it. `<app>.main.ts` adds what a
   process's root owns alone (the api's Bun's server, the worker's scope and runtime), and
   `make app-start` (a `Command.Dev`) and `bun run dev` by hand start that file
   ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)); a Lambda's entry in

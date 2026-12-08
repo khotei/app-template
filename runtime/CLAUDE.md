@@ -29,10 +29,10 @@ and `AppEnvResource`, which writes the env file.
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its app stack with
   the owner's data and its e2e stack. Stop and ask the owner before a command destroys, recreates
   or wipes what you did not create.
-- **A Lambda's init builds on `<App>App.layer`, never `layerProcess` nor `runProcess`:** Alchemy
+- **A Lambda's init builds on `<App>App.layer`, never `layerProcess` nor `pollProcess`:** Alchemy
   runs it at the plan, on Bun, so its layer opens nothing (the pool is lazy) and reads no `Config`
   of a value the stack owns, which the config hook would bind from the deployer's shell;
-  `layerProcess` reads `DATABASE_URL`, and `runProcess` polls the queue over it until a poll fails
+  `layerProcess` reads `DATABASE_URL`, and `pollProcess` polls the queue over it until a poll fails
   ([decision](../docs/knowledge/decisions.md#clients-from-the-context)).
 - Never give a resource a physical name: its logical id is a bucket's inventory `name`, or the
   queue's name its module's `<Module>EventQueue` holds

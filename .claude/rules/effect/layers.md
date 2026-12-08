@@ -53,10 +53,11 @@ static readonly layer = this.layerNoDeps.pipe(
   implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
 - **Applicability:** a client's class holds each host's layer of the client it is built over
   (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included), as a static; an app's
-  class `<App>App` its `layer`, the same on every host, `layerProcess`, and `runProcess` where a
-  process's run is a program (the worker's poll), not a layer; a Lambda's layer is
-  the constant `<App>AppLambda` beside its function in `runtime/apps/`, as its type names
-  Alchemy's tags, which an app cannot resolve
+  class `<App>App` its `layer`, the same on every host, `layerProcess`, and `<work>Process` where a
+  process's run is a program, not a layer, named for its work as a `Layer` that runs work is
+  (the worker's `pollProcess`), never `run`, which names Alchemy's and Effect's runners; a
+  Lambda's layer is the constant `<App>AppLambda` beside its function in `runtime/apps/`, as its
+  type names Alchemy's tags, which an app cannot resolve
   ([decision](../../../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 

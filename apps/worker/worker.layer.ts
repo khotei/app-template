@@ -82,7 +82,7 @@ export class WorkerApp {
    * itself. A program, not a layer: run in the main fiber, a failed poll ends the process, where a
    * layer's forked fiber would fail unseen.
    */
-  static readonly runProcess = Effect.gen(function* () {
+  static readonly pollProcess = Effect.gen(function* () {
     const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL.config
     const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerApp.layerProcess)
     return yield* QueueReceiver.poll(queueUrl, handler)

@@ -4,7 +4,7 @@ import { Effect } from 'effect'
 import { WorkerApp } from '#worker/worker.layer'
 
 /**
- * The worker as a process: `WorkerApp.runProcess` in a scope of the process's life. `make
+ * The worker as a process: `WorkerApp.pollProcess` in a scope of the process's life. `make
  * app-start` runs it as a `Command.Dev`, `bun run dev` by hand: one file, no branch.
  */
-WorkerApp.runProcess.pipe(Effect.scoped, BunRuntime.runMain)
+WorkerApp.pollProcess.pipe(Effect.scoped, BunRuntime.runMain)
