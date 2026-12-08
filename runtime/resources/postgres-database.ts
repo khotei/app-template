@@ -1,13 +1,12 @@
 import * as EC2 from '@alchemy.run/aws/EC2'
 import * as RDS from '@alchemy.run/aws/RDS'
 import * as SecretsManager from '@alchemy.run/aws/SecretsManager'
-import * as SQL from '@alchemy.run/sql/Postgres'
 import type { PgClient } from '@effect/sql-pg'
 import * as Output from 'alchemy/Output'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import * as Random from 'alchemy/Random'
 import { Stage } from 'alchemy/Stage'
-import { Duration, Effect, Layer, Option, Redacted, Schema, Struct } from 'effect'
+import { Effect, Option, Redacted, Schema, Struct } from 'effect'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
@@ -90,8 +89,8 @@ export interface PostgresDatabaseProps {
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
  * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
- * connects sets. Its statics keep the database's name and `layerDatabaseClient`, the client a
- * Lambda connects with.
+ * connects sets. Its statics keep what a Lambda's client takes beside it
+ * (`Database.layerClientFromAurora`): the database's name and `ssl`, its certificate check.
  */
 export const PostgresDatabase = <const Id extends string>(
   id: Id,
@@ -171,29 +170,14 @@ export const PostgresDatabase = <const Id extends string>(
     return { ...aurora, secret, url, lambdaEnv }
   })
 
-  /**
-   * `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` binding: it declares the database,
-   * grants its host the read of the master user's secret, and resolves the address and the user
-   * on an invocation's first statement, when the pool opens; the pool closes as the invocation
-   * settles, so a frozen Lambda holds no socket. A connection waits up to 45 s for a database
-   * that wakes.
-   */
-  const layerDatabaseClient = Layer.unwrap(
-    Effect.gen(function* () {
-      const { cluster, secret } = yield* database
-      const connect = yield* RDS.Connect(cluster, { secret, database: databaseName })
-      const stage = yield* Stage
-
-      return SQL.PostgresLayer({
-        url: Effect.map(connect, (connection) => connection.url),
-        ssl: sslByKind[AlchemyStage.buildKind(stage)],
-        connectTimeout: Duration.seconds(45),
-      })
-    }),
-  ).pipe(Layer.provide(RDS.ConnectHttp))
+  /** How a Lambda's pool checks the database's certificate, by the kind of the stage it runs on. */
+  const ssl = Effect.gen(function* () {
+    const stage = yield* Stage
+    return sslByKind[AlchemyStage.buildKind(stage)]
+  })
 
   return EffectClass(`PostgresDatabase<${id}>`, database, {
     databaseName,
-    layerDatabaseClient,
+    ssl,
   })
 }

@@ -10,7 +10,7 @@ import { chatEventConsumer, WorkerApp } from '#worker/worker.layer'
 
 /** The worker over one pool for the process's life, on the settings the stack writes. */
 const WorkerProcess = WorkerApp.pipe(
-  Layer.provide(Database.layerPgClient(AppEnv.DATABASE_URL.config)),
+  Layer.provide(Database.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
 )
 
 /**

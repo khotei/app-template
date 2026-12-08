@@ -90,6 +90,8 @@
     "kernel": {
       "name": "@app-template/kernel",
       "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
+        "@alchemy.run/sql": "catalog:alchemy",
         "@app-template/packages": "workspace:*",
         "@effect-aws/client-s3": "catalog:effect-aws",
         "@effect-aws/client-sqs": "catalog:effect-aws",
@@ -108,6 +110,7 @@
     "packages": {
       "name": "@app-template/packages",
       "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
         "@effect-aws/client-s3": "catalog:effect-aws",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/sql-pg": "catalog:effect",

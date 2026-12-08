@@ -415,3 +415,47 @@ After the review's fixes, 2026-12-08:
 |---|---|
 | `bun remove @effect/sql-pg` in `apps/api` and `apps/worker`, then an api and a worker by hand on `.alchemy/app.env`, the stage in `dev` shape | `POST /identity` 201, `GET /chats` 200 `[]`; the reply "Hello, lovely friend!" 1.5 s after the ask, the Run `done` |
 | `make check` at each of the fix commits | green each time |
+
+The env file, the paths and one class per client, 2026-12-08:
+
+- **The env file is a resource of ours.** `EnvFile` (`runtime/resources/env-file.ts`) writes
+  `.alchemy/app.env` with Alchemy's `systemdEnvFile` and `writeFileAtomic` at mode 0600 on every
+  apply and removes it on delete; the spawned writer script went. `make reset` still removes the
+  file after the destroy, for a file the old `Command.Exec` wrote, whose delete leaves it.
+- **Paths through Effect's `Path`.** The stack files resolve their folders with the `Path`
+  service Alchemy gives a stack, from Bun's `import.meta.dir`; `kernel/data/data-migrations.ts`
+  keeps `node:path`, a constant a Lambda on Node reads before any effect runs.
+- **One class per client.** `Db` is `Database`; its statics `layerClientFromUrl` (a process) and
+  `layerClientFromAurora` (a Lambda, over `RDS.Connect`); the runtime's resource is
+  `DatabaseAurora`. `QueueSender.layerSqsBinding` replaces the runtime's `layerQueueSender`;
+  `QueueReceiver.subscribe` is the Lambda's receive beside `poll`, the event source's
+  implementation (`Lambda.QueueEventSource`) left to the Lambda.
+- **The barrels cost a process 0.15 s per save.** With `@alchemy.run/aws/RDS`, `/SQS` and
+  `/Lambda` imported in `packages/` and `kernel/`, the api's save to its changed answer took 474,
+  491 and 512 ms at the median of five, against 329 and 365 ms before. A `bun` import of `effect`
+  alone took 58 to 62 ms; with those barrels and `@alchemy.run/sql/Postgres`, 277 to 316 ms; with
+  the files alone (`RDS/Connect`, `RDS/ConnectHttp`, `SQS/SendMessage`, `SQS/SendMessageHttp`,
+  `SQS/QueueEventSource`), 119 to 197 ms. The code imports the files.
+- **A latent break.** With `node_modules/.cache/tsc` empty, `make typecheck` failed at the round's
+  start: the apps' layer types name `@effect/sql-pg/PgClient`, which the e2e resolves from the
+  apps, whose manifests had dropped it; the incremental cache hid it. It is back as a
+  devDependency of each.
+
+| Run | Output |
+|---|---|
+| `make app-start` on a fresh stage | `[app-env-file] created`, `Done: 27 succeeded`; `.alchemy/app.env` `-rw-------`, its header naming the stage, no timestamp |
+| a second `make app-start` | `[app-env-file] update` … `updated (3ms)`, `Done: 4 succeeded` |
+| `make app-start MODE=local`, then `make api-dev` | `[app-env-file] updated`; the api `Listening on http://[::]:3030` from the file's `PORT`, `GET /health` 200 |
+| `make app-start MODE=stack` | `[app-env-file] delete` … `deleted (1ms)`, `Done: 5 succeeded`; no `.alchemy/app.env` |
+| back to `make app-start` | `[app-env-file] create` … `created (1ms)`, `Done: 7 succeeded`, the file at 0600 |
+| `make reset` | `[app-env-file] deleted (9ms)`, `Done: 27 succeeded`; no `.alchemy/app.env` |
+| the password (64 characters) searched in every run's output and Alchemy's last 12 logs | 0 lines |
+| the stack's `Path` under `alchemy dev` | `[api-dev] Listening`, the web at `http://localhost:3031/`, `Done: 27 succeeded` |
+| api save to the changed status through Vite, `dev`, median of five | before 329 and 365 ms; after 379 and 372 ms |
+| worker: save of the title service to the suffixed title, `dev`, median of five | before 1372 ms; after 1431 ms |
+| `bun api.main.ts` to `Listening`, median of five | before 335 and 308 ms; after 357 ms |
+| `make test-unit` wall, three runs | before 2.66, 2.42, 2.59 s; after 2.73, 2.58, 2.42 s |
+| the Lambdas' bundles, `stack` | api 1,397,199 → 1,397,419 bytes (405,053 → 405,686 gzip); worker 1,537,356 → 1,549,173 (410,203 → 412,235) |
+| Alchemy modules a `bun build` of each unit test of `packages/` and `kernel/` bundles | before none; after `queue.sender.test.ts` 49 of 411, `event-queue.test.ts` 49 of 418, `queue-receiver.test.ts` 12 of 240, the rest none |
+| the web's `vite build` | the browser bundle byte-identical (443,559 bytes, the same hash), no Alchemy module |
+| `make app-start MODE=stack`, one message through Vite | the chat titled "Quick Test" 4.4 s after the send |

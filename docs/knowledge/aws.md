@@ -3,9 +3,9 @@
 How the app reaches S3 and SQS, locally and on AWS, and how the resources it needs are described,
 created and tested. The code: the kernel's `aws` part (the inventory of buckets, the naming rule
 with the dead-letter suffix, the e2e's S3 and SQS clients and, in its e2e support, the provisioner),
-`packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the queue's tags and
-the client over S3) and `runtime/` (the Alchemy stack, its resources, the binding layers the apps
-run on, the apps' Lambdas); the e2e support,
+`packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the queue's tags with
+their layers, over the SQS client and over Alchemy's bindings, and the client over S3) and
+`runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
 [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
@@ -34,9 +34,10 @@ Each Lambda's entry (`runtime/stack/api.ts`, `runtime/stack/worker.ts`) builds i
 with its resources provided (`ApiBound`, `WorkerBound`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `layerQueueSender` (`runtime/resources/layer-queue-sender.ts`), Alchemy's
+through `QueueSender.layerSqsBinding` (`packages/aws/queue/queue.sender.ts`), Alchemy's
 `SQS.SendMessage` bound to each queue by name, and both read the database through
-`Database.layerDatabaseClient`, Alchemy's `RDS.Connect` bound to the cluster and its secret:
+`Database.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
+bound to the cluster and its secret, which `DatabaseAurora` declares:
 the Lambda reads the master user's secret and the cluster's address on an invocation's first
 statement, and the pool (`SQL.PostgresLayer`) opens then and closes as the invocation settles, so
 a frozen environment keeps no socket and the database can pause; a connection waits up to 45 s
@@ -91,7 +92,7 @@ gives for the worker.
 In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
 (`runtime/stack/app-env.ts`): floci's address and region, the database's URL, the chat's queue's
 URL, the api's and the web's ports. A process's pool leaves the database's certificate unchecked
-(`Database.layerPgClient`), as a Lambda on floci does: checking it takes floci's CA read from a
+(`Database.layerClientFromUrl`), as a Lambda on floci does: checking it takes floci's CA read from a
 file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. The file holds the
 database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
 of the stack's (`EnvFile`): each run rewrites it, and a switch to `stack` or a destroy removes it;
@@ -214,13 +215,12 @@ gone.
 an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
 decodes each body by it. A module declares one `<Module>EventQueue` for its events, their union
 its schema, each event told apart in the body by its class's `_tag`, and its `layer` sends through
-the `QueueSender` in context (`packages/aws/queue/queue.sender.ts`), which puts a body on a queue
-by the queue's name; a root that leaves the queue out fails typecheck, as `EventQueue` types each
-queue's class by its key. The host provides the sender: the api's Lambda `layerQueueSender`
-(`runtime/resources/layer-queue-sender.ts`), Alchemy's `SQS.SendMessage` bound to each queue by
-name, which grants `sqs:SendMessage` on that queue alone; the e2e `QueueSender.layerSqs`, the
-SQS client to each queue by its URL, a queue of the test's own (`createQueue`); a unit test a
-fake.
+the `QueueSender` in context (`packages/aws/queue/queue.sender.ts`), which puts a body on a queue by
+the queue's name; a root that leaves the queue out fails typecheck, as `EventQueue` types each
+queue's class by its key. The host provides the sender: the api's Lambda
+`QueueSender.layerSqsBinding`, Alchemy's `SQS.SendMessage` bound to each queue by name, which grants
+`sqs:SendMessage` on that queue alone; the e2e `QueueSender.layerSqs`, the SQS client to each queue
+by its URL, a queue of the test's own (`createQueue`); a unit test a fake.
 `EventQueue` is the base of a queue of events,
 `class <Module>EventQueue extends EventQueue<<Module>EventQueue>()(key, { name, schema })`: its
 `send` encodes the event, puts it on the queue through what its layer is over, and

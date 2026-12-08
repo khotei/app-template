@@ -13,7 +13,7 @@ import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
 import E2eStack from '#runtime/app.e2e.stack'
-import { Database } from '#runtime/stack/database'
+import { DatabaseAurora } from '#runtime/stack/database-aurora'
 
 /**
  * The master user's URL of `database` on the cluster of `clusterUrl`, the stack's; floci serves its
@@ -53,7 +53,8 @@ const rebuildTemplate = Effect.fn('rebuildTemplate')(
     )
     yield* admin.unsafe(`ALTER DATABASE ${templateDatabase} IS_TEMPLATE true`)
   },
-  (effect, clusterUrl) => Effect.provide(effect, onDatabase(clusterUrl, Database.databaseName)),
+  (effect, clusterUrl) =>
+    Effect.provide(effect, onDatabase(clusterUrl, DatabaseAurora.databaseName)),
 )
 
 /** The gateway of the floci the deploy starts, where each test makes its own queues and bucket. */
@@ -77,7 +78,7 @@ export default async function setup(project: TestProject) {
     }
     const outputs = yield* Core.toEffect(Core.deploy(options, E2eStack), options)
     yield* rebuildTemplate(outputs.url)
-    return buildDatabaseUrl(outputs.url, Database.databaseName)
+    return buildDatabaseUrl(outputs.url, DatabaseAurora.databaseName)
   }).pipe(Effect.runPromise)
   project.provide('databaseUrl', databaseUrl)
   project.provide('awsEndpoint', awsEndpoint)

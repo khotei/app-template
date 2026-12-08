@@ -5,14 +5,14 @@ import { Effect } from 'effect'
 import { ResourceName } from '@app-template/kernel/aws'
 
 import { PostgresDatabase } from '#runtime/resources/postgres-database'
-import { Database } from '#runtime/stack/database'
+import { DatabaseAurora } from '#runtime/stack/database-aurora'
 
 /**
  * The e2e run's cluster, shaped as the app's, with no migrations: the run's setup migrates a
  * template on it, which each test copies its own database from.
  */
 class E2eDatabase extends PostgresDatabase('database', {
-  databaseName: Database.databaseName,
+  databaseName: DatabaseAurora.databaseName,
 }) {}
 
 /**

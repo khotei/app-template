@@ -11,7 +11,7 @@ import { EnvFileProvider } from '#runtime/resources/env-file'
 import { AppEnvResource } from '#runtime/stack/app-env'
 import { Attachments } from '#runtime/stack/attachments.bucket'
 import { ChatQueue } from '#runtime/stack/chat.queue'
-import { Database } from '#runtime/stack/database'
+import { DatabaseAurora } from '#runtime/stack/database-aurora'
 import { WebSite } from '#runtime/stack/web-site'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
@@ -46,7 +46,7 @@ const shapeByKind = {
 /** The resources every shape declares, and what their consumers read of them. */
 const Resources = Effect.gen(function* () {
   const attachments = yield* Attachments
-  const database = yield* Database
+  const database = yield* DatabaseAurora
   const chatQueue = yield* ChatQueue
 
   return {

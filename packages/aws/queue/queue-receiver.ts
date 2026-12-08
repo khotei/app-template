@@ -1,3 +1,5 @@
+import type { Queue } from '@alchemy.run/aws/SQS/Queue'
+import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
 import { SQSService } from '@effect-aws/client-sqs'
 import { Array as Arr, Effect, FiberSet, Predicate, Schedule, Schema, Semaphore } from 'effect'
 
@@ -36,10 +38,22 @@ const receiveRetry = Schedule.min([
 ])
 
 /**
- * A queue's receive loop, for a process no event source invokes: it hands a `QueueConsumer`'s
- * `consume` each batch as a Lambda's event source does, by long polls of 1 s.
+ * A queue's receive, which hands a `QueueConsumer`'s `consume` each batch: a Lambda's by its event
+ * source, a process's, which no event source invokes, by a loop of long polls of 1 s.
  */
 export class QueueReceiver {
+  /**
+   * Runs `consume` on each batch of up to `batchSize` messages that the event source of the queue
+   * `queue` declares delivers, which its host provides (a Lambda's `Lambda.QueueEventSource`): the
+   * binding maps the queue to the host and grants its receive, and the queue deletes a batch's
+   * messages but those `consume` reports failed.
+   */
+  static readonly subscribe = <R, RQueue>(
+    queue: Effect.Effect<Queue, never, RQueue>,
+    consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
+    { batchSize }: { readonly batchSize: number },
+  ) => consumeQueueMessages(queue, { batchSize }, consume)
+
   /**
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's

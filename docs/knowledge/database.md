@@ -2,13 +2,13 @@
 
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
-`@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
-the shared columns and the query helpers); `PgClient.layerConfig` on `DATABASE_URL` in a
-process's entry (`runtime/stack/<app>.dev.ts`), Alchemy's `SQL.PostgresLayer` in a Lambda's init;
-the
-data layer, `kernel/data/` (the client `Database`, made by `DbClient.create(relations)` over the
-`PgClient` in the context, the tables, their entities, the migrations and the repositories over
-them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
+`@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
+`Transaction`, the shared columns and the query helpers); `Database.layerClientFromUrl` on
+`DATABASE_URL` in a process's entry (`apps/<app>/<app>.main.ts`), `Database.layerClientFromAurora`,
+Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
+(the client `Database`, made by `DbClient.create(relations)` over the `PgClient` in the context, the
+tables, their entities, the migrations and the repositories over them); and a module's models, each
+the codec of its own row. Drizzle runs on `@effect/sql-pg` and
 is reached only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
@@ -380,11 +380,11 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 ## The local database
 
 `make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which the
-stack hands the processes as `DATABASE_URL` (`Database.layerPgClient`, one pool for the process's life,
-the certificate unchecked); a Lambda reads the address and the user through `RDS.Connect`, its
-pool opened per invocation:
-[aws.md › The local stand-in](aws.md#the-local-stand-in).
+master password an `Alchemy.Random`. `yield* DatabaseAurora` returns the master user's `url`, which
+the stack hands the processes as `DATABASE_URL` (`Database.layerClientFromUrl`, one pool for the
+process's life, the certificate unchecked); a Lambda reads the address and the user through
+`RDS.Connect`, its pool opened per invocation: [aws.md › The local
+stand-in](aws.md#the-local-stand-in).
 
 ## Tests
 

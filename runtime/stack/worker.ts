@@ -1,15 +1,22 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
-import * as SQS from '@alchemy.run/aws/SQS'
 import { Duration, Effect, Layer } from 'effect'
 
-import { QueueConsumer } from '@app-template/packages/aws/queue'
+import { Database } from '@app-template/kernel/data'
+import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 import { chatEventConsumer, WorkerApp } from '@app-template/worker'
 
 import { ChatQueue } from '#runtime/stack/chat.queue'
-import { Database } from '#runtime/stack/database'
+import { DatabaseAurora } from '#runtime/stack/database-aurora'
 
 /** The worker with its database through its binding, which declares it and grants its use. */
-const WorkerBound = WorkerApp.pipe(Layer.provide(Database.layerDatabaseClient))
+const WorkerBound = WorkerApp.pipe(
+  Layer.provide(
+    Database.layerClientFromAurora(DatabaseAurora, {
+      databaseName: DatabaseAurora.databaseName,
+      ssl: DatabaseAurora.ssl,
+    }),
+  ),
+)
 
 /**
  * The Lambda that runs the worker's handlers on the chat's events, one message per invocation, as
@@ -21,7 +28,7 @@ const WorkerBound = WorkerApp.pipe(Layer.provide(Database.layerDatabaseClient))
 export default class WorkerFunction extends Lambda.Function<WorkerFunction>()(
   'worker',
   Effect.gen(function* () {
-    const { lambdaEnv } = yield* Database
+    const { lambdaEnv } = yield* DatabaseAurora
     return {
       main: import.meta.url,
       functionUrl: false,
@@ -33,6 +40,6 @@ export default class WorkerFunction extends Lambda.Function<WorkerFunction>()(
   }),
   Effect.gen(function* () {
     const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerBound)
-    yield* SQS.consumeQueueMessages(ChatQueue, { batchSize: 1 }, handler)
+    yield* QueueReceiver.subscribe(ChatQueue, handler, { batchSize: 1 })
   }).pipe(Effect.provide(Lambda.QueueEventSource)),
 ) {}
