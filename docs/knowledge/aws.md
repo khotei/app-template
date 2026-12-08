@@ -17,9 +17,10 @@ as Lambdas on AWS. Each way is a stack of its own, both named `app-template`, an
 pick the file by the stage's kind (`AlchemyStage.buildKind` of `@app-template/kernel/config`;
 `scripts/stage/stage-command.ts`): a tree's stage takes `runtime/app.dev.stack.ts`, which runs
 the apps on this machine and keeps its state in the tree, `prod` and `pr-<n>` take
-`runtime/app.prod.stack.ts`, the Lambdas, its state in AWS's store (a tree's stage, run by hand
-on floci, keeps it in the tree, the store picked by the stage's kind); `make dev` refuses a
-deploy's stage and `make deploy` a tree's. Under
+`runtime/app.prod.stack.ts`, the Lambdas, its state in AWS's store (a tree's preview stage, run
+by hand on floci, keeps it in the tree, the store picked by the stage's kind; the prod stack
+refuses any other stage of kind `dev`, which holds the dev stack under the same name); `make dev`
+refuses a deploy's stage and `make deploy` a tree's. Under
 `alchemy dev` every AWS resource of the stack has a local provider over floci, the AWS emulator
 Alchemy starts once per machine as the container `alchemy-floci` on port 4566, shared by every
 tree: the queue, the bucket and the Aurora Serverless v2 cluster with its network, Postgres 18

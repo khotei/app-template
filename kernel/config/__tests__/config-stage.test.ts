@@ -23,6 +23,17 @@ describe('AlchemyStage.buildPreview', () => {
   })
 })
 
+describe('AlchemyStage.isPreview', () => {
+  it.each([
+    { stage: 'app-template_main-preview', preview: true },
+    { stage: 'app-template_main', preview: false },
+    { stage: 'app-template_preview-main', preview: false },
+    { stage: 'prod', preview: false },
+  ])('$stage is a preview stage: $preview', ({ stage, preview }) => {
+    assert.strictEqual(AlchemyStage.isPreview(stage), preview)
+  })
+})
+
 describe('AlchemyStage.buildHostName', () => {
   it.each([
     { stage: 'prod', hostName: 'example.com' },

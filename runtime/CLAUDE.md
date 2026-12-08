@@ -1,17 +1,17 @@
 # runtime
 
 The Alchemy stacks (`.stack`) at the root, each a composition root: `app.dev.stack.ts`, a tree's
-stage, the apps as processes; `app.prod.stack.ts`, `prod` and `pr-<n>`, the apps as Lambdas;
-`app.e2e.stack.ts`, the e2e run's database. The scripts pick the file. One file per concern is
-Alchemy's layout (`repos/alchemy/website/src/content/docs/project-structure/`); the two folders
-and a role by suffix are ours ([naming.md](../.claude/rules/design/naming.md)). In `resources/`,
-what knows no app and no module: class factories, each used as
-`class <Name> extends <Factory>(id, props) {}`, the class the resource's Effect, its statics what
-a consumer connects with, and helpers over Alchemy's phases (`runtimeOnly`). None wraps what
-Alchemy has (a bucket, a site, a Lambda). In `stack/`, this app's declarations, one file per thing:
-an app as a deploy runs it (`<app>.prod.ts`: a Lambda's class, the file's `export default`, which
-Alchemy starts it from, with its init) and as `make dev` runs it (`<app>.dev.ts`, a process's
-entry); the resources. A `.dev` file imports nothing of Alchemy.
+stage, the apps as processes; `app.prod.stack.ts`, `prod`, `pr-<n>` and by hand a tree's preview
+stage, the apps as Lambdas; `app.e2e.stack.ts`, the e2e run's database. The scripts pick the file.
+One file per concern is Alchemy's layout
+(`repos/alchemy/website/src/content/docs/project-structure/`); the two folders and a role by suffix
+are ours ([naming.md](../.claude/rules/design/naming.md)). In `resources/`, what knows no app and no
+module: class factories, each used as `class <Name> extends <Factory>(id, props) {}`, the class the
+resource's Effect, its statics what a consumer connects with, and helpers over Alchemy's phases
+(`runtimeOnly`). None wraps what Alchemy has (a bucket, a site, a Lambda). In `stack/`, this app's
+declarations, one file per thing: an app as a deploy runs it (`<app>.prod.ts`: a Lambda's class, the
+file's `export default`, which Alchemy starts it from, with its init) and as `make dev` runs it
+(`<app>.dev.ts`, a process's entry); the resources. A `.dev` file imports nothing of Alchemy.
 
 - Know what a command reaches before you run it. One `alchemy-floci` container holds every
   tree's stages, and a run that recreates it empties them all: Alchemy recreates it when its image

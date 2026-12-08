@@ -18,7 +18,11 @@ export class AlchemyStage {
     stage === 'prod' ? domain : `${stage}.${domain}`
 
   /**
-   * A tree's preview stage, on floci; `reset` destroys one a tree holds.
+   * A tree's preview stage, on floci, the one stage of kind `dev` the prod stack runs on; `reset`
+   * destroys one a tree holds.
    */
   static readonly buildPreview = (stage: string) => `${stage}-preview`
+
+  /** Whether `stage` is a tree's preview stage, as `buildPreview` names it. */
+  static readonly isPreview = (stage: string) => stage.endsWith(AlchemyStage.buildPreview(''))
 }
