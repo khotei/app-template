@@ -6,9 +6,18 @@ import { createServer } from 'vite'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 
+/** A port no process listens on now. */
+const findFreePort = () => {
+  const probe = Bun.serve({ port: 0, fetch: () => new Response() })
+  const { port } = probe
+  probe.stop(true)
+  return port
+}
+
+// One case: Vite loads its config once per process, so a second case would read the first's env.
 describe('vite.config', () => {
   it.live(
-    "proxies the paths the deploy's Router sends to the api, as that Router rewrites them",
+    "listens on WEB_PORT and proxies the paths the deploy's Router sends to the api, as that Router rewrites them",
     () =>
       Effect.gen(function* () {
         const reached: Array<string> = []
@@ -25,12 +34,12 @@ describe('vite.config', () => {
           ),
           (server) => Effect.promise(() => server.stop(true)),
         )
+        const port = findFreePort()
         vi.stubEnv('API_PROXY_URL', api.url.origin)
+        vi.stubEnv('WEB_PORT', `${port}`)
         const web = yield* Effect.acquireRelease(
           Effect.promise(() =>
-            createServer({ root: webRoot, logLevel: 'silent', server: { port: 0 } }).then(
-              (server) => server.listen(),
-            ),
+            createServer({ root: webRoot, logLevel: 'silent' }).then((server) => server.listen()),
           ),
           (server) => Effect.promise(() => server.close()),
         )
@@ -42,6 +51,7 @@ describe('vite.config', () => {
           { discard: true },
         )
 
+        assert.strictEqual(new URL(origin).port, `${port}`)
         assert.deepStrictEqual(reached, ['/health', '/', '/?x=1'])
       }).pipe(Effect.scoped, Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
     30_000,

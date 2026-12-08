@@ -1,5 +1,7 @@
 import { Config, ConfigProvider } from 'effect'
 
+import { AppMode } from '#kernel/config/config-stage'
+
 /**
  * The region and floci's endpoint an e2e test's clients use, and `stage`, which prefixes the names
  * `ResourceName.build` gives the test's resources; it is not the tree's Alchemy stage, `STAGE`,
@@ -22,6 +24,15 @@ export const treeStage = Config.option(Config.String('STAGE'))
  * `.env`: `make setup` writes the main tree's, `make worktree` one no other tree holds.
  */
 export const portBase = Config.Port('PORT_BASE')
+
+/**
+ * How the stack runs a tree's stage, `APP_MODE`, which the scripts set; `dev` unless set. A
+ * deploy's stage runs its own shape whatever it holds.
+ */
+export const appMode = Config.schema(AppMode, 'APP_MODE').pipe(Config.withDefault('dev' as const))
+
+/** The name of the env file the stack writes in the tree's `.alchemy/` for the processes. */
+export const appEnvFileName = 'app.env'
 
 /**
  * The domain a deploy serves the app on, `AlchemyStage.buildHostName` naming each stage's host in

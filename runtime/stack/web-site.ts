@@ -5,8 +5,16 @@ import type { Input } from 'alchemy/Input'
 import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Struct } from 'effect'
 
-import { AlchemyStage, appDomain, portBase, type StageKind } from '@app-template/kernel/config'
+import {
+  AlchemyStage,
+  appDomain,
+  appEnvKey,
+  portBase,
+  type StageKind,
+} from '@app-template/kernel/config'
 import { apiRoute } from '@app-template/packages/ui'
+
+import { buildAppPorts } from '#runtime/stack/app-env'
 
 /**
  * What `AWS.Website.EffectUI` takes of the web: its folder, where Vite reads its config, and the
@@ -81,14 +89,14 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
  * api's address as `API_PROXY_URL` and passes the page's `/api` on to it
  * (`apps/web/vite.config.ts`), so the browser reaches both on one origin, as through the Router on
  * a deploy. No Router on floci: its edge answers 502 for an origin floci runs
- * (alchemy-run/alchemy#4082).
+ * (alchemy-run/alchemy#4082). Its port is the one `.alchemy/app.env` names for a start by hand.
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const base = yield* portBase
   return yield* AWS.Website.EffectUI('web', {
     ...webProps,
-    env: { API_PROXY_URL: apiUrl },
-    dev: { port: base + 1, strictPort: true },
+    env: { [appEnvKey.apiProxyUrl]: apiUrl },
+    dev: { port: buildAppPorts(base).web, strictPort: true },
   })
 })
 

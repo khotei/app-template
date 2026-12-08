@@ -17,10 +17,24 @@ const reloadOnServerSave: Plugin = {
 }
 
 /**
- * The api's Function URL under `make dev`, which the stack hands Vite's dev server as it starts it
- * (`runtime/stack/web-site.ts`); `vite build` runs without it.
+ * The api's address under `make app-start`, its process's or its Function URL, which the stack
+ * hands Vite's dev server as it starts it (`runtime/stack/web-site.ts`), or `.alchemy/app.env` a
+ * start by hand (`bun run dev`); `vite build` runs without it. The stack names the two settings in
+ * `appEnvKey` of `kernel/config`, which the web, declaring no kernel, cannot import.
  */
 const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
+
+/**
+ * The port past the tree's base, from `.alchemy/app.env`, on a start by hand: strict, as the
+ * stack's start is, so a taken port fails it rather than moving it. The stack passes the same
+ * port itself.
+ */
+const webPort = Effect.runSync(Config.option(Config.Port('WEB_PORT')))
+
+const listen = Option.match(webPort, {
+  onNone: () => ({}),
+  onSome: (port) => ({ port, strictPort: true }),
+})
 
 /**
  * The page's calls of the api on its own origin, sent on to the api without the prefix, as the
@@ -44,13 +58,13 @@ const apiProxy = Option.match(apiProxyUrl, {
 })
 
 /**
- * The web: under `make dev` Vite's dev server, which Alchemy's `AWS.Website.EffectUI` starts
- * (`runtime/stack/web-site.ts`) and whose server renders the page from `server/main.ts`; on a
+ * The web: under `make app-start` Vite's dev server, which Alchemy's `AWS.Website.EffectUI`
+ * starts (`runtime/stack/web-site.ts`), or `bun run dev` by hand, and whose server renders the page from `server/main.ts`; on a
  * deploy `vite build`, which the same resource runs and which writes the client to `dist/client`
  * and that entry's handler to `dist/server`.
  */
 export default defineConfig({
   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
-  server: { proxy: apiProxy },
+  server: { ...listen, proxy: apiProxy },
   build: { outDir: 'dist/client' },
 })

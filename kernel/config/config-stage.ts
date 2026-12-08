@@ -4,6 +4,14 @@ import { Schema } from 'effect'
 export const StageKind = Schema.Literals(['deploy', 'dev'])
 export type StageKind = typeof StageKind.Type
 
+/**
+ * How a tree's stage runs the apps, which `make app-start MODE=<mode>` picks: `dev`, the api and
+ * the worker as processes the stack starts; `local`, the resources alone, the apps started by
+ * hand; `stack`, the api and the worker as Lambdas in floci, as a deploy runs them.
+ */
+export const AppMode = Schema.Literals(['dev', 'local', 'stack'])
+export type AppMode = typeof AppMode.Type
+
 /** How this app reads an Alchemy stage's name. */
 export class AlchemyStage {
   /**

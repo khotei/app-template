@@ -1,18 +1,18 @@
 # runtime
 
-The Alchemy stacks (`.stack`) at the root, each a composition root: `app.stack.ts`, the one stack
-`make dev` runs on a tree's stage in floci and `make deploy` on `prod` and `pr-<n>`, the api and
-the worker as Lambdas in both; `app.e2e.stack.ts`, the e2e run's database. One file per concern
-is Alchemy's layout (`repos/alchemy/website/src/content/docs/project-structure/`); the two folders
-and a role by suffix are ours ([naming.md](../.claude/rules/design/naming.md)). In `resources/`,
-what knows no app and no module: class factories, each used as
-`class <Name> extends <Factory>(id, props) {}`, the class the resource's Effect, its statics what
-a consumer connects with (`layerDatabaseClient`), and the layers that implement a package's tag
-over Alchemy's bindings (`layerQueueSender`). None wraps what Alchemy has (a bucket, a site, a
-Lambda). In `stack/`, this app's declarations, one file per thing: an app's entry (`<app>.ts`, a
-Lambda's class, the file's `export default`, which Alchemy starts it from, with its init over
-`<App>Bound`, the app's layer with its resources provided); the resources; the web's site.
+The Alchemy stacks (`.stack`), composition roots: `app.stack.ts`, its resources declared once,
+then the apps by the stage's shape, a tree's by `APP_MODE` (`make app-start MODE=dev|local|stack`,
+[tooling.md](../docs/knowledge/tooling.md#run-and-debug)), `prod`'s and `pr-<n>`'s Lambdas on AWS;
+`app.e2e.stack.ts`, the e2e run's database ([naming.md](../.claude/rules/design/naming.md)).
+`resources/` knows no app: class factories (`class <Name> extends <Factory>(id, props) {}`, the
+statics what a consumer connects with), a package's tag over Alchemy's bindings
+(`layerQueueSender`), `EnvFile`, the Exec that writes `.alchemy/app.env` by a script it spawns.
+`stack/`, one file per thing: an app's Lambda entry (`<app>.ts`, its class the `export default`,
+its init over `<App>Bound`), the resources, the web's site, the processes' settings (`app-env.ts`).
 
+- **The stack loads an app's code in the Lambda shapes alone,** by a dynamic `import()` of its
+  class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import
+  re-plans every save in `dev` and `local`, whose processes `bun --watch` restarts.
 - **Alchemy is imported here alone** (an experiment's choice, `refactor/alchemy-native-apps`):
   packages and the kernel declare tags (`QueueSender`), the apps require them, and this
   workspace provides them over the bindings. A Lambda's file takes subpath imports
