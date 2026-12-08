@@ -1,4 +1,4 @@
-import { Config, Effect, Option } from 'effect'
+import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -21,10 +21,20 @@ const reloadOnServerSave: Plugin = {
 /**
  * The api's address under `make app-start`, its process's or its Function URL, which the stack
  * hands Vite's dev server as it starts it (`runtime/apps/web.app.ts`), or `.alchemy/app.env` a
- * start by hand (`bun run dev`); `vite build` runs without it. The stack names the two settings in
- * `AppEnv` of `kernel/config`, which the web, declaring no kernel, cannot import.
+ * start by hand (`bun run dev`); `vite build` reads none. Missing, it fails with how to get it, as
+ * the api's and the worker's settings do: Bun passes a missing `--env-file` over without a word.
+ * The stack names the two settings in `AppEnv` of `kernel/config`, which the web, declaring no
+ * kernel, cannot import, so the message is written here again.
  */
-const apiProxyUrl = Effect.runSync(Config.option(Config.String('API_PROXY_URL')))
+const apiProxyUrl = Config.String('API_PROXY_URL').pipe(
+  Config.orElse((error) =>
+    Config.fail(
+      new ConfigProvider.SourceError({
+        message: `${error.message}: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`,
+      }),
+    ),
+  ),
+)
 
 /**
  * The port past the tree's base, from `.alchemy/app.env`, on a start by hand: strict, as the
@@ -53,17 +63,14 @@ const listen = Option.match(webPort, {
  * other as a bare prefix, which would send `/apis` too, where the Router takes only the prefix's
  * own path and those below it.
  */
-const apiProxy = Option.match(apiProxyUrl, {
-  onNone: () => ({}),
-  onSome: (target) => ({
-    [apiRoute.match]: {
-      target,
-      // floci routes a Function URL by its host, so the request carries the target's.
-      changeOrigin: true,
-      rewrite: (path: string) =>
-        path.replace(new RegExp(apiRoute.rewrite.regex), apiRoute.rewrite.to),
-    },
-  }),
+const buildApiProxy = (target: string) => ({
+  [apiRoute.match]: {
+    target,
+    // floci routes a Function URL by its host, so the request carries the target's.
+    changeOrigin: true,
+    rewrite: (path: string) =>
+      path.replace(new RegExp(apiRoute.rewrite.regex), apiRoute.rewrite.to),
+  },
 })
 
 /**
@@ -72,8 +79,9 @@ const apiProxy = Option.match(apiProxyUrl, {
  * deploy `vite build`, which the same resource runs and which writes the client to `dist/client`
  * and that entry's handler to `dist/server`.
  */
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
-  server: { ...listen, proxy: apiProxy },
+  server:
+    command === 'serve' ? { ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) } : {},
   build: { outDir: 'dist/client' },
-})
+}))

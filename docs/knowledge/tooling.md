@@ -173,9 +173,9 @@ Which suite runs where:
   password is in it) and starts nothing but the resources; `make api-dev`, `make worker-dev` and
   `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
   under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
-  the stack wrote the file fails naming `make app-start MODE=local`; the web alone does not: it
-  starts Vite on its default port, 5173, with no proxy (a run showed it). Where a setting comes
-  from, and which wins: [Environment](#environment).
+  the stack wrote the file fails naming `make app-start MODE=local`, the web's Vite too, from its
+  own config, as the web declares no kernel. Where a setting comes from, and which wins:
+  [Environment](#environment).
 - **Look inside the stage.** With `.alchemy/app.env` written, from the tree's root; neither
   `psql` nor `aws` is needed. The database, its certificate unchecked as a process's is
   (floci's CA is self-signed: without `tls` the query fails with `SELF_SIGNED_CERT_IN_CHAIN`):

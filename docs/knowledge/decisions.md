@@ -1568,10 +1568,10 @@ reads, and the record is typed to hold every key once. In `dev` the same record 
   `NODE_EXTRA_CA_CERTS` in the file, for a checked certificate: Bun takes none from an env file;
   `sslmode=no-verify` in the URL: `@effect/sql-pg` refuses it (`Unrecognized sslmode in URL:
   "no-verify"`).
-- **Cost:** the file holds the database's password in clear, mode 0600, as the stage's state
-  beside it does; a file older than the stage fails as a connection error; Bun passes over a
-  missing `--env-file` without a word, so the message comes from `AppEnv`'s `Config`, and the web,
-  which reads its two keys itself, starts on Vite's default port; the shell wins over the file
+- **Cost:** the file holds the database's password in clear, mode 0600, as the stage's state beside
+  it does; a file older than the stage fails as a connection error; Bun passes over a missing
+  `--env-file` without a word, so the message comes from `AppEnv`'s `Config`, and the web's from its
+  Vite config, which reads its two keys itself and repeats the message; the shell wins over the file
   under `make api-dev`, the record over the shell under `make app-start`; the scripts still remove
   the file on a reset and before a `stack` start, for one the earlier `Command.Exec` wrote.
 - **Guarded by:** typecheck of the record (`satisfies Record<AppEnvKey, …>`); the writer's unit

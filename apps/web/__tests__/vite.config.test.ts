@@ -14,7 +14,8 @@ const findFreePort = () => {
   return port
 }
 
-// One case: Vite loads its config once per process, so a second case would read the first's env.
+// One server in this process: Vite loads its config once per process, and Effect's `Config` reads
+// the env once, so a second would read the first's env; another env runs Vite as a process of its own.
 describe('vite.config', () => {
   it.live(
     "listens on WEB_PORT and proxies the paths the deploy's Router sends to the api, as that Router rewrites them",
@@ -55,5 +56,30 @@ describe('vite.config', () => {
         assert.deepStrictEqual(reached, ['/health', '/', '/?x=1'])
       }).pipe(Effect.scoped, Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
     30_000,
+  )
+
+  it.live('fails a dev server without API_PROXY_URL, naming the command that writes it', () =>
+    Effect.gen(function* () {
+      const vite = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          Bun.spawn(['bun', '--bun', 'vite'], {
+            cwd: webRoot,
+            env: { PATH: process.env.PATH ?? '' },
+            stdout: 'pipe',
+            stderr: 'pipe',
+          }),
+        ),
+        (process) => Effect.sync(() => process.kill()),
+      )
+      const output = yield* Effect.promise(() =>
+        Promise.all([new Response(vite.stdout).text(), new Response(vite.stderr).text()]),
+      ).pipe(Effect.timeout('4 seconds'))
+
+      assert.notStrictEqual(yield* Effect.promise(() => vite.exited), 0)
+      assert.match(
+        output.join(''),
+        /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
+      )
+    }).pipe(Effect.scoped),
   )
 })
