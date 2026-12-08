@@ -10,10 +10,10 @@ import { RunRepository } from '#kernel/data/chat/run.repository'
 import { RunColumns } from '#kernel/data/chat/run.table'
 import { Database } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseTest } from '#testing/data/e2e/database.test-layer'
 
 const RepositoryTest = Layer.mergeAll(RunRepository.layer, MessageRepository.layer).pipe(
-  Layer.provideMerge(DbTest),
+  Layer.provideMerge(DatabaseTest),
 )
 
 const createdAt = new Date('2026-11-09T00:00:00.123Z')

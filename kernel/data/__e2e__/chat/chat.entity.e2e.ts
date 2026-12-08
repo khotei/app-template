@@ -6,7 +6,7 @@ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 import { chats } from '#kernel/data/chat/chat.table'
 import { Database } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseTest } from '#testing/data/e2e/database.test-layer'
 
 const userId = '0192d4e0-7b3a-7c00-8000-000000000060'
 
@@ -26,7 +26,7 @@ describe('chats', () => {
 
       yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
       yield* db.insert(chats).values({ ...chat, title: 'Trip' })
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect.each([
@@ -41,7 +41,7 @@ describe('chats', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'chats_title_check')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect('refuses a chat of a user no row holds through its key', () =>
@@ -52,6 +52,6 @@ describe('chats', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'chats_user_id_users_id_fkey')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 })

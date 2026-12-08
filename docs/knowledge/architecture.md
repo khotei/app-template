@@ -214,7 +214,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
 | test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
-| test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/db.test-layer.ts` | `layerChatTest(…)`; `DbTest` |
+| test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseTest` |
 | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
@@ -316,7 +316,7 @@ imports need.
    ([database.md](database.md#migrations)). What a table and an entity may import and declare:
    [kernel/CLAUDE.md](../../kernel/CLAUDE.md).
    Ownership is a field of the `<Name>EntityWhere` the reads take, so a record of another owner
-   reads as absent, never a check after the read. Test the repository on `DbTest`, every guard
+   reads as absent, never a check after the read. Test the repository on `DatabaseTest`, every guard
    the database adds included; the unit tests above it mock it
    ([tooling.md › Tests](tooling.md#tests)).
 2. **The model.** `application/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
@@ -394,7 +394,7 @@ Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>.layerCon
    (`@alchemy.run/aws/RDS/Connect`); an app imports none
    ([decision](decisions.md#one-class-per-client-every-hosts-layer)).
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
-   provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
+   provides a client of the test's own (a database, a stage) the same way `DatabaseTest` and `AwsTest`
    do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
 
 ## Add a module

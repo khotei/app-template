@@ -9,7 +9,7 @@ import { messages } from '#kernel/data/chat/message.table'
 import { RunColumns, runs } from '#kernel/data/chat/run.table'
 import { Database } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseTest } from '#testing/data/e2e/database.test-layer'
 
 const createdAt = new Date('2026-11-09T00:00:00.123Z')
 const updatedAt = new Date('2026-11-09T00:00:01.456Z')
@@ -100,7 +100,7 @@ describe('runs', () => {
       const selected = yield* selectRuns
 
       assertSchemaEquals(Schema.Array(RunColumns), selected, [done, queued])
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect('refuses a second active Run in a chat through the partial unique index', () =>
@@ -113,7 +113,7 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'UniqueViolation')
       assert.include(String(error.reason.cause), 'runs_chat_id_active_index')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect.each([
@@ -149,7 +149,7 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), check)
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect('refuses a second Run naming the same reply', () =>
@@ -163,7 +163,7 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'UniqueViolation')
       assert.include(String(error.reason.cause), 'runs_assistant_message_id_unique')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect("refuses a Run in another chat than its message's through the key over both", () =>
@@ -175,7 +175,7 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'runs_user_message_id_chat_id_fk')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect('refuses a Run in a chat no row holds through its key', () =>
@@ -191,7 +191,7 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'runs_chat_id_user_id_fk')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect("refuses a Run of another user than its chat's through the key over both", () =>
@@ -203,7 +203,7 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'runs_chat_id_user_id_fk')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 
   it.effect('refuses a done Run naming a reply no row holds through its key', () =>
@@ -221,6 +221,6 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'runs_assistant_message_id_messages_id_fkey')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseTest)),
   )
 })

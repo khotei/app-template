@@ -57,7 +57,7 @@ static readonly layer = this.layerNoDeps.pipe(
 - **Subject:** how layers are provided to each other.
 - **Requirement:** chain `Layer.provide` from the nearest dependency outward;
   `Layer.provide([a, b])` only for siblings that cannot feed each other. `Layer.provideMerge`
-  only for the client a caller opens transactions on (`DbTest`) and a test layer that merges what
+  only for the client a caller opens transactions on (`DatabaseTest`) and a test layer that merges what
   its cases read.
 - **Purpose:** `Layer.provideMerge` publishes internals, and a chain reads in the order the
   layers build.
