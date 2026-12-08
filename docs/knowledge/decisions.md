@@ -1433,7 +1433,8 @@ in `runtime/` (`DatabaseAurora`, `ChatQueue`) and reach the class as arguments, 
 entry and a Lambda's read as mirrors over the same classes. An app's class holds its own layers
 the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp` (`apps/worker/worker.layer.ts`)
 each a `layer`, the same on every host, and a `layerProcess` over the settings the stack writes;
-the process's entry (`<app>.main.ts`) only feeds `layerProcess`. A Lambda's layer is no static of
+the process's entry (`<app>.main.ts`) feeds `layerProcess`, the api's with Bun's server, the
+worker's with the poll, the queue's URL and the SQS client. A Lambda's layer is no static of
 the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
 `runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/worker.app.ts`: the workspaces
 emit declarations that `runtime/` reads, a static over the binding layers would have its type
