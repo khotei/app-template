@@ -1399,7 +1399,8 @@ pool is lazy; `fetch` holds no connection of its own). The tests provide the sam
 - **Rejected:** the stack binding each Lambda's environment
   (``bind`AppEnv`({ env, policyStatements })``) and an init built under `runtimeOnly`, the
   previous form: a variable's name written twice and a hand-written IAM statement per send.
-  Alchemy imported in an app's `main.ts`: the app would load it in every test.
+  Alchemy imported in an app's `main.ts`: a host's layer sits on its client's class
+  ([One class per client, every host's layer](#one-class-per-client-every-hosts-layer)).
 - **Cost of the reversal** (from processes with `Config`): every request reads the master user's
   secret from Secrets Manager before its pool opens, and a warm `GET /chats` took 110 ms at the
   median on floci against 3.2 ms as a process
@@ -1436,9 +1437,11 @@ never a service's barrel nor the package's; the apps import none.
   to the changed answer 329 and 365 ms before, 379 and 372 ms after; the worker's title 1372 to
   1431 ms; `bun api.main.ts` to listening 335 and 308 ms before, 357 ms after; `make test-unit`
   2.59 to 2.58 s; the Lambdas' bundles api 1,397,199 to 1,397,419 bytes, worker 1,537,356 to
-  1,549,173. The queue's unit tests now bundle Alchemy's modules (49 of 411 for the sender's,
-  none before); the web's bundle is byte-identical. Through the services' barrels
-  (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
+  1,549,173. At run time, importing `@app-template/kernel/data` loads 91 Alchemy modules of 690,
+  `@app-template/packages/aws/queue` 87 of 489, none before: 18 of 41 unit test files load them
+  (the service, use case and handler tests of `application/` and `apps/`, 91 to 95 modules each,
+  and the queue's), and so do both processes; the web's bundle is byte-identical. Through the
+  services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
   `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import).
 - **If reversed:** the binding layers move back to `runtime/resources/` as functions over the tags,

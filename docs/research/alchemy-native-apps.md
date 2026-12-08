@@ -459,3 +459,31 @@ The env file, the paths and one class per client, 2026-12-08:
 | Alchemy modules a `bun build` of each unit test of `packages/` and `kernel/` bundles | before none; after `queue.sender.test.ts` 49 of 411, `event-queue.test.ts` 49 of 418, `queue-receiver.test.ts` 12 of 240, the rest none |
 | the web's `vite build` | the browser bundle byte-identical (443,559 bytes, the same hash), no Alchemy module |
 | `make app-start MODE=stack`, one message through Vite | the chat titled "Quick Test" 4.4 s after the send |
+
+After the review of that round, 2026-12-08:
+
+- **A correction.** The round's report said `make check` passes at each of its commits. It does
+  not from an empty `node_modules/.cache/tsc`: "Write the env file as a resource of ours" and
+  "Resolve the stack's paths with Effect's Path" fail `make typecheck` (TS2379 in
+  `apps/e2e/api/chat.e2e.ts`) until "Declare @effect/sql-pg for the apps' layer types", which
+  came after them; the cause predates the round. Moving the fix under them needs a rebase,
+  left to the owner.
+- **The stale file in `stack`.** A tree whose state holds the old `app-env` `Command.Exec` row
+  kept `.alchemy/app.env` through a switch to `stack`: the Exec's delete leaves it, and no
+  `EnvFile` is declared there. `start-app` removes the file before Alchemy runs in `stack`
+  alone. The transition from that row itself was not run: no stage seeded from the earlier
+  commit was at hand.
+- **What Alchemy costs at run time.** The round counted Alchemy's modules in a `bun build`,
+  which drops unused exports, and found them only in the queue's tests. Counted by importing
+  each unit test file under `bun` and reading `require.cache`, the `kernel/data` and
+  `packages/aws/queue` barrels load them into every test and process that reaches them.
+
+| Run | Output |
+|---|---|
+| `make app-start MODE=stack`, the stage in `dev` shape | `[app-env-file] deleted (3ms)`, `Done: 7 succeeded`; no `.alchemy/app.env` |
+| a file planted by hand (`DATABASE_URL=stale`, no row in the state), then `make app-start MODE=stack` | `Done: 3 succeeded`, no `app-env-file` line; no `.alchemy/app.env` |
+| back to `make app-start` | `[app-env-file] created (2ms)`, `Done: 7 succeeded`, the file at 0600 |
+| `bun` import of `@app-template/kernel/data`, Alchemy's modules in `require.cache` | 91 of 690 (`@app-template/kernel/config` 0 of 264, `effect` 0 of 260) |
+| the same of `@app-template/packages/aws/queue` | 87 of 489 |
+| the same of each of the 41 unit test files of `application/`, `apps/`, `kernel/`, `packages/` | 18 load Alchemy: the service, use case and handler tests 91 to 95 each, the queue's 24 to 86; the rest none |
+| `git grep "from '@alchemy.run\|from 'alchemy" 3d8234f29b -- kernel packages application apps` | 0 lines: none before the round |
