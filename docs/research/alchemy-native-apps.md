@@ -150,8 +150,9 @@ passed with `make dev` up.
   bindings) under `bun --bun runtime/node_modules/.bin/alchemy dev`. `NodeHttpClient.layerUndici`
   closing on Bun: not run; the assistant takes `layerUndiciNoDispatcher` over
   `dispatcherLayerGlobal` from the start, which owns nothing to close.
-- **Workaround:** that pair in `apps/worker/layer.ts`; an app's layer must be safe to build at a
-  plan (a lazy pool, no `Config` of a stack-owned value), a rule in `runtime/CLAUDE.md`.
+- **Workaround:** that pair in `apps/worker/worker.layer.ts`; an app's layer must be safe to
+  build at a plan (a lazy pool, no `Config` of a stack-owned value), a rule in
+  `runtime/CLAUDE.md`.
 - **Cost:** 4 lines; one rule every app's layer must keep.
 
 ### The config hook

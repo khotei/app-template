@@ -2,7 +2,7 @@ import { Effect, Layer } from 'effect'
 
 import { QueueReceiver } from '@app-template/packages/aws/queue'
 
-import { chatEventConsumer, WorkerServices } from '#worker/layer'
+import { chatEventConsumer, WorkerServices } from '#worker/worker.layer'
 
 /**
  * The chat's events' `QueueConsumer` fed by a receive loop on its queue at `queueUrl`, as the event

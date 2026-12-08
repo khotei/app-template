@@ -3,7 +3,7 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- **No app holds a process:** `layer.ts` exports the app's one layer (`ApiApp`, `WorkerApp`),
+- **No app holds a process:** `<app>.layer.ts` exports the app's one layer (`ApiApp`, `WorkerApp`),
   which a Lambda's entry in `runtime/` runs with its resources provided, and its services
   (`ApiServices`, `WorkerServices`), the e2e's seam; the web is Vite's, served from its own folder.
   That layer provides the app's services by their `layer`

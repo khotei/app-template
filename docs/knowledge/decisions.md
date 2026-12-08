@@ -1017,7 +1017,7 @@ no app.
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
   only its inventory or its stores are held by the imported names (`*FromConfig`, `Db`).
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
-  `layer.ts`), a module's entry, whose services it provides from Alchemy's
+  `<app>.layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender) and whose event queue's name the stack's queue checks by a type-only
   import, as the stack loads no app, and the data's stores, so the CLI loads the apps' layers at plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's

@@ -15,7 +15,7 @@ name passes: [name-and-body.md](name-and-body.md).
 - **Subject:** a file's name.
 - **Requirement:** `kebab-case`, `<name>.<role>.ts` with one suffix of the table, `<name>`
   singular like its folder; a new suffix is a row added here first.
-- **Applicability:** entries (`index.ts`, `main.ts`, a process's `layer.ts`, a Lambda's
+- **Applicability:** entries (`index.ts`, `main.ts`, an app's `<app>.layer.ts`, a Lambda's
   `runtime/stack/<app>.ts`), `<tool>.config.ts`
   and `*.generated.ts` keep theirs.
 - **Purpose:** the suffix says what a file holds and may import, with this app's files of each:

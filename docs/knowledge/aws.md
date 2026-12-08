@@ -161,8 +161,8 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
    names a missing entry fails typecheck.
 2. An event: add its `Schema.TaggedClass` to its module's `<module>-event.queue.ts` and to the
    union there (`ChatEvent`); typecheck then asks for its handlers under its tag in the worker's
-   `QueueConsumer.make` (`apps/worker/layer.ts`), and nothing else: the queue, its bindings and the
-   api's roots stay as they are.
+   `QueueConsumer.make` (`apps/worker/worker.layer.ts`), and nothing else: the queue, its
+   bindings and the api's roots stay as they are.
 3. `make dev` creates a new resource locally.
 
 ## Files
@@ -210,7 +210,7 @@ static `queue` is the definition `QueueConsumer.make` decodes the queue's record
 
 - **SQS invokes the worker.** The chat's events' queue has one Lambda
   (`runtime/stack/worker.ts`), whose init builds the worker's services once per
-  environment and subscribes `chatEventConsumer` (`apps/worker/layer.ts`), which runs each event's
+  environment and subscribes `chatEventConsumer` (`apps/worker/worker.layer.ts`), which runs each event's
   handler, through an event source mapping of one message per invocation
   (`SQS.consumeQueueMessages`, `batchSize: 1`), as a timeout retries the whole batch; the mapping
   reports batch item failures (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS
