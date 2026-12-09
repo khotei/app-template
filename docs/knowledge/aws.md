@@ -25,10 +25,11 @@ provider over floci, the AWS emulator Alchemy starts once per machine as the con
 v2 cluster with its network, Postgres 18 in a container of floci's own, and, in `stack` mode,
 each Lambda in a runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
-places, each a lookup by `AlchemyStage.buildKind(stage)` next to what it affects: the state
-store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
+places, each a table by kind next to what it affects, its row picked by `CurrentStage.pick`
+(`runtime/common/current-stage.ts`, `AlchemyStage.buildKind` of the stage): the state store
+(`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
 (`runtime/apps/api.app.ts`) and the database's certificate check
-(`runtime/templates/aurora-database.template.ts`).
+(`runtime/resources/database.resource.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
 with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the

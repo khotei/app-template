@@ -247,9 +247,10 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
 `runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
 (`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
 (`Database`). `runtime/common/` holds what else knows no app: `EffectClass`, the templates' base,
-and `AppEnvResource`, whose statics are the env file's resource (`File`, `provider`), the ports
-(`buildPorts`) and the record the stack writes (`write`), its keys checked against `AppEnvKey`,
-as each key an app reads through `AppEnv` is.
+`CurrentStage.pick`, the row of a table by the stage's kind, and `AppEnvResource`, whose statics
+are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the
+stack writes (`write`), its keys checked against `AppEnvKey`, as each key an app reads through
+`AppEnv` is.
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The

@@ -1,14 +1,14 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import * as Http from 'alchemy/Http'
-import { Stage } from 'alchemy/Stage'
 import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp, SecureCookie } from '@app-template/api'
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { RawQueue } from '@app-template/packages/aws/queue'
 
+import { CurrentStage } from '#runtime/common/current-stage'
 import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
 
@@ -18,13 +18,7 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
   boolean
 >
 
-const SecureCookieByStage = Layer.effect(
-  SecureCookie,
-  Effect.gen(function* () {
-    const stage = yield* Stage
-    return secureCookieByKind[AlchemyStage.buildKind(stage)]
-  }),
-)
+const SecureCookieByStage = Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind))
 
 /**
  * The api on a Lambda, over `ApiApp.layer`, never `layerProcess`, which reads the settings the
