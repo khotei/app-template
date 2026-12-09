@@ -2,12 +2,13 @@
 
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
-`@app-template/packages/db`, which knows no table (the client factory `DbClient.create`, `Transaction`,
-the shared columns and the query helpers); `PgClient.layer` in a process's entry
-(`runtime/stack/<app>.dev.ts`, on the `DATABASE_URL` it reads); the
-data layer, `kernel/data/` (the client `Db`, made by `DbClient.create(relations)` over the
-`PgClient` in the context, the tables, their entities, the migrations and the repositories over
-them); and a module's models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
+`@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
+`Transaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
+`DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`), `DatabaseClient.layerClientFromAurora`,
+Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
+(the client `DatabaseClient`, made by `DbClient.create(relations)` over the `PgClient` in the
+context, the tables, their entities, the migrations and the repositories over them); and a module's
+models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
 is reached only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
@@ -121,8 +122,8 @@ const found = yield* chats
 
 ## Relations
 
-The data layer declares the relations once, with `defineRelations` over every table, and `Db` is
-built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
+The data layer declares the relations once, with `defineRelations` over every table, and `DatabaseClient`
+is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
 names its columns (`from`, `to`) and joins on their equality only, and holds no order: a query
 states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
 repository returns them as they are:
@@ -143,7 +144,7 @@ never a condition built on the `chats` constant.
 
 ## Repositories
 
-A repository is a `Layer` over `Db` in its entity's `.repository.ts` (names:
+A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (names:
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md)). The data layer's, in
 `kernel/data/<store>/`, `FileRepository` over the bucket's objects among them
 ([aws.md › Files](aws.md#files)), speak entities: they take a table's row (an
@@ -272,11 +273,11 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 
 A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
 writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
-`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Db.layer` takes
-from the context, `PgClient.layer` in a process, `Database.layerPgClient` in a Lambda and
-`PgClientTest` in the e2e, so it runs
-on the connection `Db` uses), the one way to open a transaction. A `run` inside a `run` is a
-savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
+`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that
+`DatabaseClient.layer` takes from the context, `PgClient.layerConfig` in a process,
+`SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
+on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
+is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
 inside a longer flow: `IdentityService`'s
@@ -329,12 +330,11 @@ A job or an event is a queue message, and no table holds it: the record of its w
 chat's title) is the one the worker reads
 ([decisions.md › Jobs as queue messages](decisions.md#jobs-as-queue-messages)).
 
-- **`<Module>EventQueue.send(event)`**, a module's `EventQueue` of its events' one queue
-  (`packages/aws/queue`), encodes the event through its definition's schema, the union of the
-  module's events, to a JSON string that carries the event's `_tag`, and sends it to the queue
-  ([aws.md › Queues](aws.md#queues)). A `<Verb><Model>Service`, or the use case over it, sends its
-  events after the commit of what they read, so a delivery always finds the record it names. A
-  transaction that fails keeps no row and
+- **`<Module>MessageQueue.send(message)`**, a module's `MessageQueue.of(<Module>QueueMessages)`
+  (`packages/aws/queue`), encodes the message by its own class to a JSON string that carries its
+  `_tag`, and sends it to the one queue its class names ([aws.md › Queues](aws.md#queues)). A
+  `<Verb><Model>Service`, or the use case over it, sends its events after the commit of what they
+  read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, `AskChatService` also fails the
@@ -365,33 +365,39 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   reads as the whole schema in one file.** Every change to a table deletes
   `kernel/data/migrations/` and regenerates it with `make migration NAME=init`, never a second
   migration, a rename by `--hints` or hand-written SQL; a local database then rebuilds by
-  `make reset && make dev`, as the deploy refuses an applied migration that changed. Two
+  `make reset && make app-start`, as the deploy refuses an applied migration that changed. Two
   branches that both regenerated it merge as two folders, which `make migration-check` refuses:
   regenerate once more. The first deployed database ends this:
   from then on a committed migration is never edited.
 - The apps neither migrate nor check the schema at startup. The stack's database applies them
   at each deploy (the Aurora cluster's `migrations` prop, from this machine), recording them in
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
-  applies them with `DbMigration.apply(folder)` to a template it rebuilds on every e2e run.
+  applies them with `DbMigration.apply(folder)` to a template database it rebuilds on every e2e
+  run.
 - Biome skips `kernel/data/migrations/`: the files are drizzle-kit's output, and a
   reformatted snapshot would differ from the next one it writes.
 
 ## The local database
 
-`make dev` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master user fixed there, and hands the processes one `DATABASE_URL`, the cluster's address and
-that user, which `yield* Database` returns as `url`; on a deploy a Lambda reads none, its client
-resolving the address and the user, which the cluster's helper generates, through Alchemy's
-`RDS.Connect` binding:
-[aws.md › The local stand-in](aws.md#the-local-stand-in).
+`make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
+master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which
+the stack hands the processes as `DATABASE_URL` (`DatabaseClient.layerClientFromUrl`, one pool for the
+process's life, the certificate unchecked); a Lambda reads the address and the user through
+`RDS.Connect`, its pool opened per invocation: [aws.md › The local
+stand-in](aws.md#the-local-stand-in). On floci neither checks the certificate, the process's pool
+overriding the URL's `sslmode=verify-full`
+([decisions.md](decisions.md#the-databases-certificate-unchecked-on-floci)). The e2e run's
+databases are not this one: each test copies its own from a template database on the e2e stack's
+cluster ([Tests](#tests)).
 
 ## Tests
 
-A repository's e2e runs on `DbTest`, in entities, its parent rows written through `Db`. An entity's
-e2e checks, in entities only, what the schema itself refuses (a check, a foreign key, a partial
-unique index) and reads the `SqlError` of a refused statement with `flipSqlError`. Each
-[guard](#guards) the database adds, the cascades of its [foreign keys](#schema-and-entity-files)
-included, has its case in a repository suite: a unit test mocks the repository, so it sees none
+A repository's e2e runs on `DatabaseClientTest`, in entities, its parent rows written through
+`DatabaseClient`. An entity's e2e checks, in entities only, what the schema itself refuses (a check,
+a foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
+`flipSqlError`. Each [guard](#guards) the database adds, the cascades of its
+[foreign keys](#schema-and-entity-files) included, has its case in a repository suite: a unit test
+mocks the repository, so it sees none
 ([effect/tests.md › Unit and e2e](../../.claude/rules/effect/tests.md#unit-and-e2e)). Where each
 suite and its support live and the e2e of a service's or use case's transaction:
 [tooling.md › Tests](tooling.md#tests).

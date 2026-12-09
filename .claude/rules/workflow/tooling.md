@@ -11,18 +11,21 @@ paths:
 
 # Tooling
 
-### root-reads-settings
+### service-reads-its-settings
 - **Subject:** how code reads a setting.
-- **Requirement:** a root reads the environment it needs once, in its entry (a process's entry in
-  one `Config.all`; a stack; a script), and passes each value down as an argument. A variable the
-  stack hands one entry alone is read inline there (`Config.String('<NAME>_URL')`); one that
-  several roots or tests read, or that names the tree or the deploy, is a `Config` of
-  `@app-template/kernel/config`. A Lambda's init reads only what the stack cannot hand it, with
-  no default.
-- **Applicability:** the web's Vite config reads `API_PROXY_URL` itself.
-- **Purpose:** a value is seen at the call that passes it, a test passes its own without `.env`,
-  and a missing variable fails the root at start, naming it; a default read in an init would bind
-  the deployer's shell value into the Lambda through Alchemy's config hook
+- **Requirement:** a service reads the setting it owns from `Config` in its own layer, as it is
+  built, and an app's layer closes its leaves on them; a root gives only what the host alone
+  knows (a store's client over Alchemy's binding, a platform), never a `Config` of a value the
+  stack owns. A variable one layer reads is read inline there (`Config.String('<NAME>')`); one
+  that several layers, stacks or tests read is a `Config` of `@app-template/kernel/config`.
+- **Applicability:** the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` itself; a stack
+  and a script read their own settings where they use them; an app's `<App>App.layerProcess` and
+  its `pollProcess`, where it has one, read the stack's values `.alchemy/app.env` holds
+  through `AppEnv` of `@app-template/kernel/config`, as no binding reaches a process and no plan
+  runs it.
+- **Purpose:** `make app-start` and a deploy run one app layer, and a missing variable fails the
+  layer's build, naming it; a read in an init at the plan would bind the deployer's shell value
+  into the Lambda through Alchemy's config hook
   ([tooling.md › Environment](../../../docs/knowledge/tooling.md#environment)).
 
 ### guard-change-seen-red

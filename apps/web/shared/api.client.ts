@@ -11,8 +11,8 @@ export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<t
 ) {
   /**
    * Calls the api under its route's prefix on the page's own origin, so it needs no CORS: on a
-   * deploy the web's CloudFront routes the prefix to the api, under `make dev` Vite's dev server
-   * proxies it (`vite.config.ts`), each removing it before the api sees the path.
+   * deploy the web's CloudFront routes the prefix to the api, under `make app-start` Vite's dev
+   * server proxies it (`vite.config.ts`), each removing it before the api sees the path.
    */
   static readonly layer = Layer.effect(
     this,

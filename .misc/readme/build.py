@@ -319,30 +319,35 @@ def how_it_works():
 
 
 # ==========================================================================================
-# 2. Infrastructure: what `make dev` deploys and runs, and who reaches what
+# 2. Infrastructure: what `make app-start` deploys and runs, and who reaches what
 # ==========================================================================================
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
-            "make dev deploys the tree's stage of the Alchemy stack into floci, the queue, the "
-            "bucket, the database and the Lambda of apps/worker, and runs apps/web and "
-            "apps/api on the host. The worker alone reaches the language model.")
-    f.text(28, 42, "The local stand: two processes and floci", "h")
+            "make app-start deploys the tree's stage of the Alchemy stack into floci, the queue, the "
+            "bucket and the database, writes .alchemy/app.env, and runs apps/api and apps/worker "
+            "as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the "
+            "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
+    f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
     f.text(932, 42, "ports of the main tree; a worktree adds 10·N", "m", anchor="end")
 
     # row 1
     r1, h1 = 76, 64
     f.box(28, r1, 150, "neu", "browser", [("m", "or `curl`")], h=h1)
+    f.box(240, r1, 230, "neu", "a debugger", [("m", "inspectors :3002, :3003")], h=h1)
     f.box(620, r1, 210, "neu", "Anthropic API", [("m", "the language model")], h=h1)
     # row 2: the processes
     r2, h2 = 214, 96
-    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["health panel", "proxies /api"], h=h2)
-    f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["routes, handlers", "and the ask's sends"], h=h2)
-    f.box(600, r2, 230, "bnd", "`apps/worker` in floci", ["one Lambda", "runs its handlers"], h=h2)
+    f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["Vite", "proxies /api"], h=h2)
+    f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
+    f.box(600, r2, 230, "bnd", "`apps/worker`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
     f.arrow([(178, r2 + 48), (240, r2 + 48)])
     f.label(209, r2 + 40, "/api")
+    f.arrow([(355, r1 + h1), (355, r2)])
+    f.label(363, (r1 + h1 + r2) / 2 + 5, "attaches", anchor="start")
+    f.arrow([(470, r1 + 32), (612, r1 + 32), (612, r2)])
     f.arrow([(725, r2), (725, r1 + h1)])
     f.label(733, (r1 + h1 + r2) / 2 + 5, "reply, title", anchor="start")
 
@@ -353,7 +358,7 @@ def infrastructure():
     ra = mt + 40
     hA = 101
     f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
-    f.box(210, ra, 210, "dat", "SQS queue", ["`chat-events`", ("m", "each event told by its `_tag`")], h=hA)
+    f.box(210, ra, 210, "dat", "SQS queues", ["a queue per message", ("m", "each with its dead-letter queue")], h=hA)
     f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
     # host → floci
     f.arrow([(330, r2 + h2), (330, ra)])
@@ -363,13 +368,14 @@ def infrastructure():
     f.label(447, 362, "SQL", anchor="end")
     f.arrow([(625, r2 + h2), (625, ra)])
     f.label(617, 362, "SQL", anchor="end")
-    f.arrow([(400, ra), (400, 384), (760, 384), (760, r2 + h2)])
-    f.label(768, 352, "invokes with", anchor="start")
-    f.label(768, 371, "one message", anchor="start")
+    f.arrow([(760, r2 + h2), (760, 384), (400, 384), (400, ra)])
+    f.label(768, 352, "long polls,", anchor="start")
+    f.label(768, 371, "deletes when done", anchor="start")
     # Alchemy
     py = 596
-    f.box(28, py, 904, "neu", "Alchemy: `make dev` runs `alchemy dev` on `runtime/app.dev.stack.ts`",
-          ["declares the queue, the bucket, the database and the worker's Lambda in floci,", "then starts the two processes with their bindings"])
+    f.box(28, py, 904, "neu", "Alchemy: `make app-start` runs `alchemy dev` on `runtime/app.stack.ts`",
+          ["declares the queue, the bucket and the database in floci, writes their addresses to `.alchemy/app.env`,",
+           "starts the api, the worker and the web; `MODE=stack` makes the api and the worker Lambdas in floci"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")
     return f
@@ -465,7 +471,7 @@ def module_design():
         f.label(sx + 68, (y0 + y1) / 2 + 5, "calls" if i < 2 else "applies", anchor="start")
     # side boxes
     vy, vh = tops[1]
-    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`ChatEventQueue`", "`ChatAssistant`"])
+    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`ChatMessageQueue`", "`ChatAssistant`"])
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]

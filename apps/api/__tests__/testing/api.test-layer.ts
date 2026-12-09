@@ -3,7 +3,7 @@ import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { ChatEventQueue } from '@app-template/application/chat'
+import { ChatMessageQueue } from '@app-template/application/chat'
 import { layerChatTest, owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
@@ -18,17 +18,20 @@ import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
-import { type ApiOptions, layerApiApp, layerApiRoutes } from '#api/layer'
+import { ApiRoutes, ApiServices } from '#api/api.layer'
+import { SecureCookie } from '#api/identity/identity.handler'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
 const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
   HttpRouter.serve(app).pipe(Layer.provideMerge(BunHttpServer.layerTest))
 
 /**
- * The api on an ephemeral TCP port over Postgres's repositories, leaving the database's client and
- * the chat's event queue to the e2e stand that runs it beside the worker.
+ * The api on an ephemeral TCP port over Postgres's repositories, its cookie not `Secure`, leaving
+ * the database's client and the chat's event queue to the e2e stand that runs it beside the worker.
  */
-export const ApiServerTest = serveTest(layerApiApp({ secureCookie: false }))
+export const ApiServerTest = serveTest(
+  ApiRoutes.pipe(Layer.provide(ApiServices), Layer.provide(Layer.succeed(SecureCookie, false))),
+)
 
 /** The api's own client, decoding into the domain's models and errors, for its tests and the e2e. */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
@@ -89,24 +92,26 @@ export interface ApiRepositoryMocks {
 /**
  * The api on an ephemeral TCP port, its routes over the modules' services and the use case, those
  * over `mocks`, the identity transaction and a queue that only records, its cookie not `Secure`
- * unless `options` says so. Its `HttpClient` targets that TCP port.
+ * unless `secureCookie`. Its `HttpClient` targets that TCP port.
  *
  * A real server, not `HttpApiTest`: its client takes no cookie jar, and a defect is no response
  * there.
  */
 export const layerApiServerTest = (
   { users = {}, ...chat }: ApiRepositoryMocks = {},
-  options: ApiOptions = { secureCookie: false },
+  { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) => {
   const services = Layer.mergeAll(
     AskChatUseCase.layerNoDeps.pipe(
-      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(ChatEventQueue).layer })),
+      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(ChatMessageQueue).layer })),
     ),
     IdentityService.layerNoDeps.pipe(
       Layer.provide([Layer.mock(UserRepository, users), Transaction.layerTest, BunCrypto.layer]),
     ),
   )
-  return serveTest(layerApiRoutes(options)).pipe(Layer.provide(services))
+  return serveTest(ApiRoutes.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
+    Layer.provide(services),
+  )
 }
 
 /** The cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */

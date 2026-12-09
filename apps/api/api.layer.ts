@@ -1,0 +1,78 @@
+import { BunCrypto } from '@effect/platform-bun'
+import { Layer, References } from 'effect'
+import { HttpApiBuilder } from 'effect/http-api'
+
+import {
+  AskChatService,
+  ChatMessageQueue,
+  ChatService,
+  MessageService,
+  RunService,
+} from '@app-template/application/chat'
+import { Api } from '@app-template/application/http-api'
+import { IdentityService } from '@app-template/application/identity'
+import { AskChatUseCase } from '@app-template/application/use-cases'
+import { AppEnv, logLevel } from '@app-template/kernel/config'
+import { DatabaseClient } from '@app-template/kernel/data'
+import { RawQueue } from '@app-template/packages/aws/queue'
+
+import { ChatHandler } from '#api/chat/chat.handler'
+import { HealthHandler } from '#api/health/health.handler'
+import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
+import { IdentityMiddlewareLayer } from '#api/identity/identity.layer'
+import { SchemaErrorsLayer } from '#api/shared/request.layer'
+
+/**
+ * The api's routes, leaving open the services and the use case their handlers read, which each
+ * handler group yields when it is built.
+ */
+export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
+  Layer.provide([HealthHandler, IdentityHandler, ChatHandler]),
+  Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
+)
+
+/**
+ * The services and the use case the api's routes read, over Postgres's repositories and the
+ * transaction, and Bun's crypto, leaving open the database's client and the chat's message queue.
+ */
+export const ApiServices = Layer.mergeAll(
+  AskChatUseCase.layer,
+  AskChatService.layer,
+  ChatService.layer,
+  MessageService.layer,
+  RunService.layer,
+  IdentityService.layer,
+).pipe(Layer.provide(BunCrypto.layer), Layer.provide(DatabaseClient.layer))
+
+/** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
+export class ApiApp {
+  /**
+   * The api's routes over their services, the chat's message queue and the log level `LOG_LEVEL`
+   * names, read as it is built. It leaves open the leaves that differ by host: the `RawQueue`, the
+   * database's client, the HTTP platform, and `SecureCookie` where the page is served
+   * over http.
+   */
+  static readonly layer = ApiRoutes.pipe(
+    Layer.provide(ApiServices),
+    Layer.provide(ChatMessageQueue.layer),
+    Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
+  )
+
+  /**
+   * `layer` in a process, over the settings the stack writes (`AppEnv`): the `RawQueue`, one
+   * pool for the process's life, the cookie not `Secure`, as the page is served over http. The SQS
+   * client reads floci's address, region and credentials from the environment itself. It leaves
+   * open the HTTP server, which the process's entry gives: here it would join every Lambda's
+   * bundle, which imports this file.
+   */
+  static readonly layerProcess = ApiApp.layer.pipe(
+    Layer.provide([
+      RawQueue.layerSqsConfig(AppEnv.QUEUE_URLS),
+      DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
+      Layer.succeed(SecureCookie, false),
+    ]),
+    Layer.provide(RawQueue.layerSqsClient),
+  )
+}
+
+export { SecureCookie }

@@ -10,7 +10,7 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   and a record's new id and times are the defaults of its model's insert and update variants
   (`.claude/rules/drizzle/models.md`). An adapter in `infrastructure/` does the
   I/O, over the clients the process provides (`HttpClient`) and the values its layer takes as
-  arguments, never `Config` nor `Bun.env`.
+  arguments or as a `Config` its caller names, never a key of its own nor `Bun.env`.
 - **A module's `domain/` is pure:** it imports `effect`, another module's contract and
   `@app-template/packages/schema` (the id schema), and no other workspace, Bun API or Node
   built-in. It never imports the kernel: a value its table declares too (a limit, an enum's
@@ -25,8 +25,8 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
 - **A module's `infrastructure/` holds what connects to the environment**
   ([decision](../docs/knowledge/decisions.md#a-modules-layers)). An adapter of a port, or a
   service its module calls there, keeps its client and prompts inside, so callers never see them.
-- A `<module>-event.queue.ts` in `infrastructure/` holds the module's events and their
-  `<Module>EventQueue`, the send, which names the queue; no adapter wraps the worker.
+- `infrastructure/<module>-queue.messages.ts` holds the queue messages, a queue each, and their
+  send, `<Module>MessageQueue`; `queue-handlers/` their handlers, which the worker alone runs.
 - **`http-api/` is the API contract,** which the api implements, a folder per resource as the api
   has, the request's own included (`naming.md`), never a folder named as a module's layer: a
   `domain/` or `services/` there would fall under the modules' Biome overrides. A group takes the

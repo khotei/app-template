@@ -3,13 +3,21 @@
 The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates).
 
-- **No app holds a process:** `layer.ts` exports the app's one open layer (`layerApiApp`, which
-  takes whether the identity's cookie is `Secure`, and `WorkerApp`),
-  which a Lambda's init, a process's entry in `runtime/` and the e2e run; the web is Vite's, served
-  from its own folder. That layer provides the app's services by their `layer`
-  ([effect/layers.md](../.claude/rules/effect/layers.md)) and reads no setting of a store: its
-  leaves, the clients, the api's event queue, the HTTP platform and the assistant, stay open for
-  its root ([decision](../docs/knowledge/decisions.md#clients-from-the-context)). What each export is:
+- **An app's layers are one class, `<App>App` in `<app>.layer.ts`:** `layer`, the same on every
+  host, provides the app's services by their `layer`
+  ([effect/layers.md](../.claude/rules/effect/layers.md)) and closes their leaves on the settings
+  they read from `Config`, leaving open what only the host knows: the queue's sender, the
+  database's client, the platform ([decision](../docs/knowledge/decisions.md#clients-from-the-context));
+  `layerProcess` closes those over the settings the stack writes to `.alchemy/app.env`, read
+  through `AppEnv`; the worker's `pollProcess` polls the queue over it. `<app>.main.ts` adds what a
+  process's root owns alone (the line `AppEnv.logSource` logs first, the api's Bun's server,
+  the worker's scope and runtime), and `make app-start` (a `Command.Dev`) and `bun run dev` by
+  hand start that file
+  ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)); a Lambda's entry in
+  `runtime/` builds on `layer`, over Alchemy's bindings. The file also exports the services
+  (`<App>Services`), the e2e's seam. An app imports no Alchemy: its manifest declares none, so
+  TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+  The web is Vite's, served from its own folder. What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).

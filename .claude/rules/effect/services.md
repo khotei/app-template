@@ -16,7 +16,7 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
   one shared build, or a value provided to it.
 
 - one a test or a second implementation stands in for: a port, a repository, `Transaction`, a
-  module's event queue (`<Module>EventQueue`);
+  module's message queue (`<Module>MessageQueue`);
 - a client, or a service over a leaf, its layer builds once for every holder: the database, a
   bucket, the API client;
 - a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);

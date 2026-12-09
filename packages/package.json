@@ -26,6 +26,7 @@
     "#testing/db/e2e/*": "./db/__tests__/testing/e2e/*.ts"
   },
   "dependencies": {
+    "@alchemy.run/aws": "catalog:alchemy",
     "@effect-aws/client-s3": "catalog:effect-aws",
     "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/sql-pg": "catalog:effect",

@@ -43,7 +43,7 @@ describe('identity', () => {
     }).pipe(Effect.provide(layerApiTest({ users: newcomer }))),
   )
 
-  it.effect('POST /identity of an api served over HTTPS sets the cookie Secure', () =>
+  it.effect('POST /identity of an api whose cookie is Secure sets the cookie Secure', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
 

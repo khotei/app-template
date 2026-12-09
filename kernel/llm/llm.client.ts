@@ -4,8 +4,9 @@ import { FetchHttpClient, HttpClient } from 'effect/http'
 
 import { anthropicApiKey } from '@app-template/kernel/config'
 
-// Bun's `fetch` cuts a request that receives nothing for 360 s, and an answer of 16 000 tokens
-// arrives whole only at the end, so the idle limit is raised to 10 minutes, Anthropic SDK's own.
+// WORKAROUND(no issue): Bun's `fetch` cuts a request that receives nothing for 360 s, and an answer
+// of 16 000 tokens arrives whole only at the end, so the idle limit is raised to 10 minutes,
+// Anthropic SDK's own; it goes when the answer streams.
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
 /** Anthropic's client with `apiKey`, over the `HttpClient` in context. */
@@ -21,8 +22,8 @@ export const layerAnthropicClient = (
   })
 
 /**
- * Anthropic's client with the key of `ANTHROPIC_API_KEY`, over the `HttpClient` in context, for a
- * Lambda's init, which reads the key there.
+ * Anthropic's client with the key of `ANTHROPIC_API_KEY`, read as it is built, over the
+ * `HttpClient` in context.
  */
 export const AnthropicClientFromConfig: Layer.Layer<
   AnthropicClient.AnthropicClient,

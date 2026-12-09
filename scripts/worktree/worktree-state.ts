@@ -27,6 +27,9 @@ export class WorktreeState {
   /**
    * The floci image a tree's installed Alchemy pins, from the source that declares it; no stack
    * of ours pins another. None when no pin is found.
+   *
+   * WORKAROUND(no issue): read by a regular expression, as Alchemy exports no pin; it goes with
+   * the guard on floci's image (`WorktreePolicy.ensureFlociImage`).
    */
   static readonly buildFlociImage = (source: string) =>
     pipe(

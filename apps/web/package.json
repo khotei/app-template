@@ -2,6 +2,9 @@
   "name": "@app-template/web",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite"
+  },
   "imports": {
     "#web/*": "./*.ts"
   },

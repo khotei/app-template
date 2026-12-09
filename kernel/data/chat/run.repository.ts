@@ -9,7 +9,7 @@ import {
   RunStatement,
 } from '#kernel/data/chat/run.entity'
 import { type RunColumns, runs } from '#kernel/data/chat/run.table'
-import { Db } from '#kernel/data/db.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 
 export class RunRepository extends Context.Service<
   RunRepository,
@@ -23,7 +23,7 @@ export class RunRepository extends Context.Service<
   }
 >()('@app-template/kernel/data/chat/RunRepository', {
   make: Effect.gen(function* () {
-    const db = yield* Db
+    const db = yield* DatabaseClient
     return {
       insert: Effect.fn('RunRepository.insert')(
         (run) => db.insert(runs).values(run),

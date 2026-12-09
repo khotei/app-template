@@ -17,12 +17,6 @@ describe('AlchemyStage.buildKind', () => {
   })
 })
 
-describe('AlchemyStage.buildPreview', () => {
-  it("names a tree's preview stage after it", () => {
-    assert.strictEqual(AlchemyStage.buildPreview('app-template_main'), 'app-template_main-preview')
-  })
-})
-
 describe('AlchemyStage.buildHostName', () => {
   it.each([
     { stage: 'prod', hostName: 'example.com' },
