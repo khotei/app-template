@@ -9,10 +9,14 @@ import {
   Effect,
   Fiber,
   Layer,
+  pipe,
   Ref,
+  Result,
   Schema,
 } from 'effect'
 import { TestClock } from 'effect/testing'
+
+import { recordLogs } from '@app-template/packages/testing'
 
 import { QueueError } from '#aws/queue/queue-error'
 import { RawQueue } from '#aws/queue/raw-queue'
@@ -35,17 +39,18 @@ const buildMessage = (ping: string) => ({
   Body: ping,
 })
 
-/** A call SQS took: its action, the queue's URL and the visibility it asked for. */
+/** A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids. */
 interface Asked {
   readonly action: 'receive' | 'delete' | 'hide'
   readonly url: string | undefined
   readonly visibility?: number | undefined
+  readonly ids?: ReadonlyArray<string | undefined>
 }
 
 /**
  * SQS handing out `batches` in order, then waiting on the next receive for good, and recording
- * each call in `asked`; a batch of `'fail'` is a receive that fails, and a delete of the message
- * `undeletable` fails.
+ * each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of the message
+ * `undeletable` fails, and a delete refuses the entry of the message `refused`.
  */
 const layerSqs = (
   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
@@ -77,14 +82,35 @@ const layerSqs = (
           action: 'hide',
           url: QueueUrl,
           visibility: Entries[0]?.VisibilityTimeout,
+          ids: Arr.map(Entries, ({ Id }) => Id),
         }),
       ).pipe(Effect.as({ Successful: [], Failed: [], $metadata: {} })),
     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(asked, Arr.append<Asked>({ action: 'delete', url: QueueUrl })).pipe(
+      Ref.update(
+        asked,
+        Arr.append<Asked>({
+          action: 'delete',
+          url: QueueUrl,
+          ids: Arr.map(Entries, ({ Id }) => Id),
+        }),
+      ).pipe(
         Effect.andThen(
-          Arr.some(Entries, ({ Id }) => Id === 'undeletable')
+          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-undeletable')
             ? Effect.fail(new Cause.TimeoutError('delete refused'))
-            : Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
+            : Effect.succeed({
+                Successful: [],
+                Failed: Arr.filterMap(Entries, ({ Id, ReceiptHandle }) =>
+                  ReceiptHandle === 'receipt-refused'
+                    ? Result.succeed({
+                        Id,
+                        SenderFault: true,
+                        Code: 'ReceiptHandleIsInvalid',
+                        Message: 'receipt expired',
+                      })
+                    : Result.failVoid,
+                ),
+                $metadata: {},
+              }),
         ),
       ),
   })
@@ -190,6 +216,61 @@ describe('RawQueue.poll', () => {
       assert.strictEqual(ping, 'p1')
     }),
   )
+
+  it.effect("names a batch call's entries by their messages' indexes in the call", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const consume = ({ Records }: SqsEvent) =>
+        Effect.succeed({
+          batchItemFailures: pipe(
+            Records,
+            Arr.take(1),
+            Arr.map(({ messageId }) => ({ itemIdentifier: messageId })),
+          ),
+        })
+
+      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+        Effect.provide(
+          layerSqs([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
+        ),
+        Effect.forkChild,
+      )
+      const calls = yield* Effect.yieldNow.pipe(
+        Effect.andThen(Ref.get(asked)),
+        Effect.repeat({ until: Arr.some(({ action }) => action === 'delete') }),
+      )
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(
+        Arr.filterMap(calls, ({ action, ids }) =>
+          action === 'receive' ? Result.failVoid : Result.succeed([action, ids]),
+        ),
+        [
+          ['hide', ['0']],
+          ['delete', ['0', '1']],
+        ],
+      )
+    }),
+  )
+
+  it.effect('logs each message whose delete SQS refuses, with its id and the reason', () => {
+    const { logs, layer: logger } = recordLogs('queueMessageId', 'code')
+    return Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const consume = buildConsume(() => Effect.void)
+
+      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+        Effect.provide(layerSqs([[buildMessage('p1'), buildMessage('refused')]], asked)),
+        Effect.forkChild,
+      )
+      yield* Effect.yieldNow.pipe(Effect.repeat({ until: () => Arr.isReadonlyArrayNonEmpty(logs) }))
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(logs, [
+        ['Warn', 'message not deleted', 'refused', 'ReceiptHandleIsInvalid'],
+      ])
+    }).pipe(Effect.provide(logger))
+  })
 })
 
 /** SQS recording the URL and the body of each message sent in `sent`. */

@@ -10,7 +10,9 @@ import {
   Effect,
   FiberSet,
   Layer,
+  Option,
   Predicate,
+  pipe,
   Record,
   Schedule,
   Schema,
@@ -28,6 +30,44 @@ interface ReceivedMessage {
   readonly ReceiptHandle?: string | undefined
   readonly Body?: string | undefined
 }
+
+/** An entry of a batch call that SQS refused, as its response names it. */
+interface RefusedEntry {
+  readonly Id?: string | undefined
+  readonly Code?: string | undefined
+  readonly Message?: string | undefined
+}
+
+/**
+ * A batch call's entries for `messages`, each named by its message's index in the batch, which
+ * fits the entry id's limit (80 of `[A-Za-z0-9_-]`) whatever the message's id.
+ */
+const buildBatchEntries = (messages: ReadonlyArray<ReceivedMessage>) =>
+  Arr.map(messages, ({ ReceiptHandle }, index) => ({ Id: String(index), ReceiptHandle }))
+
+/**
+ * Logs as a warning `message`, once per entry of a batch call's response that SQS refused, under
+ * the id of the message the entry names, of `messages`, SQS's code and its reason.
+ */
+const logRefused =
+  (message: string, messages: ReadonlyArray<ReceivedMessage>) =>
+  ({ Failed = [] }: { readonly Failed?: ReadonlyArray<RefusedEntry> | undefined }) =>
+    Effect.forEach(
+      Failed,
+      ({ Id, Code, Message }) =>
+        Effect.logWarning(message).pipe(
+          Effect.annotateLogs({
+            queueMessageId: pipe(
+              Arr.get(messages, Number(Id)),
+              Option.map(({ MessageId }) => MessageId),
+              Option.getOrUndefined,
+            ),
+            code: Code,
+            reason: Message,
+          }),
+        ),
+      { discard: true },
+    )
 
 /**
  * The batches a receive loop handles at once, up to 10 messages each: enough that a long reply
@@ -131,10 +171,11 @@ export class RawQueue extends Context.Service<
   /**
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
-   * event source does; a batch whose delete fails comes back after `visibilitySeconds`. A failed
-   * receive is logged and tried again after `receiveRetry`, a failed delete logged. It receives the
-   * next batch while earlier ones are handled, up to `batchesInFlight`; its end interrupts those
-   * still running.
+   * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
+   * message whose delete SQS refuses. A failed receive is logged and tried again after
+   * `receiveRetry`, a failed delete logged, and each message SQS refuses to hide or delete logged
+   * with SQS's reason. It receives the next batch while earlier ones are handled, up to
+   * `batchesInFlight`; its end interrupts those still running.
    */
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
@@ -149,14 +190,16 @@ export class RawQueue extends Context.Service<
     const queueVisibility = Number(Attributes?.VisibilityTimeout ?? 0)
 
     const hide = (Messages: ReadonlyArray<ReceivedMessage>, seconds: number) =>
-      sqs.changeMessageVisibilityBatch({
-        QueueUrl: queueUrl,
-        Entries: Arr.map(Messages, (message) => ({
-          Id: message.MessageId,
-          ReceiptHandle: message.ReceiptHandle,
-          VisibilityTimeout: seconds,
-        })),
-      })
+      sqs
+        .changeMessageVisibilityBatch({
+          QueueUrl: queueUrl,
+          Entries: pipe(
+            Messages,
+            buildBatchEntries,
+            Arr.map((entry) => ({ ...entry, VisibilityTimeout: seconds })),
+          ),
+        })
+        .pipe(Effect.tap(logRefused('message not hidden', Messages)))
 
     const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
       const event = yield* decodeEvent({
@@ -179,13 +222,9 @@ export class RawQueue extends Context.Service<
       // SQS refuses a batch call of no entries.
       if (Arr.isReadonlyArrayNonEmpty(retried)) yield* hide(retried, queueVisibility)
       if (Arr.isReadonlyArrayEmpty(done)) return
-      yield* sqs.deleteMessageBatch({
-        QueueUrl: queueUrl,
-        Entries: Arr.map(done, (message) => ({
-          Id: message.MessageId,
-          ReceiptHandle: message.ReceiptHandle,
-        })),
-      })
+      yield* sqs
+        .deleteMessageBatch({ QueueUrl: queueUrl, Entries: buildBatchEntries(done) })
+        .pipe(Effect.tap(logRefused('message not deleted', done)))
     })
 
     const handling = yield* FiberSet.make<void>()
