@@ -9,7 +9,7 @@ import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
 
 /**
  * The e2e run's cluster, shaped as the app's, with no migrations: the run's setup migrates a
- * template on it, which each test copies its own database from.
+ * template database on it, which each test copies its own database from.
  */
 class E2eDatabase extends AuroraDatabase('database', {
   databaseName: Database.databaseName,

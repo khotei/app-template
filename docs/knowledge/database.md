@@ -373,7 +373,8 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 - The apps neither migrate nor check the schema at startup. The stack's database applies them
   at each deploy (the Aurora cluster's `migrations` prop, from this machine), recording them in
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
-  applies them with `DbMigration.apply(folder)` to a template it rebuilds on every e2e run.
+  applies them with `DbMigration.apply(folder)` to a template database it rebuilds on every e2e
+  run.
 - Biome skips `kernel/data/migrations/`: the files are drizzle-kit's output, and a
   reformatted snapshot would differ from the next one it writes.
 
@@ -387,8 +388,8 @@ process's life, the certificate unchecked); a Lambda reads the address and the u
 stand-in](aws.md#the-local-stand-in). On floci neither checks the certificate, the process's pool
 overriding the URL's `sslmode=verify-full`
 ([decisions.md](decisions.md#the-databases-certificate-unchecked-on-floci)). The e2e run's
-databases are not this one: each test copies its own from a template on the e2e stack's cluster
-([Tests](#tests)).
+databases are not this one: each test copies its own from a template database on the e2e stack's
+cluster ([Tests](#tests)).
 
 ## Tests
 

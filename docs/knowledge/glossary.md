@@ -358,8 +358,10 @@ _Avoid_: Library (for a workspace), lib, helper, kernel
 A kind of resource the stack can declare, a class factory in `runtime/templates/`
 (`<tech>-<kind>.template.ts`), named for its technology and its kind (`<Tech><Kind>`:
 `AuroraDatabase`, `SQSQueue`): it knows no app, and declares no resource until an *instance*
-extends it ([architecture.md › Where things live](architecture.md#where-things-live)).
-_Avoid_: Factory, base, common (the folder of what is neither), blueprint
+extends it ([architecture.md › Where things live](architecture.md#where-things-live)). Not the
+e2e run's Postgres template database (`templateDatabase`), nor *the template*, the whole repo.
+_Avoid_: Factory (as the concept's name; its mechanism is a class factory), base, common (the
+folder of what is neither), blueprint
 
 **Instance**:
 One of this app's resources, `class <Name> extends <Template>(id, props) {}` or Alchemy's own
