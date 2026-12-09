@@ -802,7 +802,7 @@ moves it into its own `Later` and deletes it here.
   `otel-lgtm`'s metrics-generator config. Left: the minimal feature reads traces, not metrics.
   Ways out to weigh: those dimensions in the generator's config, or a server span named
   `<method> <route>`.
-- (2026-11-15) The api's first send (then `QueueSender.send`, now `Queue.send`) spent 281 ms of its
+- (2026-11-15) The api's first send (then `QueueSender.send`, now `RawQueue.send`) spent 281 ms of its
   288 in `QueueClient.getUrl`, the second 3 ms (a trace on the local stand). Left: not looked into;
   it looks like a cold request to MiniStack. Ways out to weigh: measure it on AWS before acting, or
   resolve the queue's URL once when the layer is built.
@@ -1079,7 +1079,7 @@ For `aws-deployment` (9), and the decision
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
   the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
-  `Queue` over SQS), the jobs' sends beside the queues' definitions, and the SQS
+  `RawQueue` over SQS), the jobs' sends beside the queues' definitions, and the SQS
   queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**
   - The job commits with its message: `offer` writes through the current `SqlClient`, so inside

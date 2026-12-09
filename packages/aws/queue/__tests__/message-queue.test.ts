@@ -17,9 +17,9 @@ import {
 import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
-import { Queue } from '#aws/queue/queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { QueueMessage } from '#aws/queue/queue-message'
+import { RawQueue } from '#aws/queue/raw-queue'
 
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Replies',
@@ -58,9 +58,9 @@ class Repinged extends QueueMessage<Repinged>()(
 
 const PingQueue = MessageQueue.of([Pinged, Ponged])
 
-/** `PingQueue` over a `Queue` that puts each body through `send`. */
-const layerPingQueueTest = (send: Context.Service.Shape<typeof Queue>['send']) =>
-  PingQueue.layer.pipe(Layer.provide(Layer.succeed(Queue, { send })))
+/** `PingQueue` over a `RawQueue` that puts each body through `send`. */
+const layerPingQueueTest = (send: Context.Service.Shape<typeof RawQueue>['send']) =>
+  PingQueue.layer.pipe(Layer.provide(Layer.succeed(RawQueue, { send })))
 
 const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
 

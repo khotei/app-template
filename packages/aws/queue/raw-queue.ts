@@ -59,19 +59,19 @@ const receiveRetry = Schedule.min([
  * process's, which no event source invokes, by a loop of long polls of 1 s (`poll`). A send the
  * queue refuses fails with its `QueueError`; every `MessageQueue` sends through it.
  */
-export class Queue extends Context.Service<
-  Queue,
+export class RawQueue extends Context.Service<
+  RawQueue,
   {
     readonly send: (queue: string, body: string) => Effect.Effect<void, QueueError>
   }
->()('@app-template/packages/aws/queue/Queue') {
+>()('@app-template/packages/aws/queue/RawQueue') {
   /**
    * The sender over the `SQSService` in context, each queue's URL by the queue's name; a send to
    * a name `queueUrls` lacks fails with a `QueueError`.
    */
   static readonly layerSqs = (queueUrls: Record.ReadonlyRecord<string, string>) =>
     Layer.effect(
-      Queue,
+      RawQueue,
       Effect.gen(function* () {
         const sqs = yield* SQSService
         const send = (queue: string, MessageBody: string) =>
@@ -88,7 +88,7 @@ export class Queue extends Context.Service<
   /** `layerSqs` over the record of queues' URLs that `queueUrls` reads, by queue name. */
   static readonly layerSqsConfig = (
     queueUrls: Config.Config<Record.ReadonlyRecord<string, string>>,
-  ) => queueUrls.pipe(Effect.map(Queue.layerSqs), Layer.unwrap)
+  ) => queueUrls.pipe(Effect.map(RawQueue.layerSqs), Layer.unwrap)
 
   /**
    * The sender over Alchemy's `SQS.SendMessage`, each queue by its name: `queues` maps a name to
@@ -101,7 +101,7 @@ export class Queue extends Context.Service<
     queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
   ) =>
     Layer.effect(
-      Queue,
+      RawQueue,
       Effect.gen(function* () {
         const sendMessages = yield* Effect.all(Record.map(queues, (queue) => SendMessage(queue)))
 

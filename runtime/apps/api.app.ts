@@ -7,7 +7,7 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 import { ApiApp, SecureCookie } from '@app-template/api'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
-import { Queue } from '@app-template/packages/aws/queue'
+import { RawQueue } from '@app-template/packages/aws/queue'
 
 import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
@@ -34,7 +34,7 @@ const SecureCookieByStage = Layer.effect(
  */
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
-    Queue.layerSqsBinding(AppMessageQueues),
+    RawQueue.layerSqsBinding(AppMessageQueues),
     DatabaseClient.layerClientFromAurora(Database, {
       databaseName: Database.databaseName,
       ssl: Database.ssl,

@@ -15,7 +15,7 @@ import { IdentityService } from '@app-template/application/identity'
 import { AskChatUseCase } from '@app-template/application/use-cases'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
-import { Queue } from '@app-template/packages/aws/queue'
+import { RawQueue } from '@app-template/packages/aws/queue'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
@@ -49,7 +49,7 @@ export const ApiServices = Layer.mergeAll(
 export class ApiApp {
   /**
    * The api's routes over their services, the chat's message queue and the log level `LOG_LEVEL`
-   * names, read as it is built. It leaves open the leaves that differ by host: the `Queue`, the
+   * names, read as it is built. It leaves open the leaves that differ by host: the `RawQueue`, the
    * database's client, the HTTP platform, and `SecureCookie` where the page is served
    * over http.
    */
@@ -60,7 +60,7 @@ export class ApiApp {
   )
 
   /**
-   * `layer` in a process, over the settings the stack writes (`AppEnv`): the `Queue`, one
+   * `layer` in a process, over the settings the stack writes (`AppEnv`): the `RawQueue`, one
    * pool for the process's life, the cookie not `Secure`, as the page is served over http. The SQS
    * client reads floci's address, region and credentials from the environment itself. It leaves
    * open the HTTP server, which the process's entry gives: here it would join every Lambda's
@@ -68,7 +68,7 @@ export class ApiApp {
    */
   static readonly layerProcess = ApiApp.layer.pipe(
     Layer.provide([
-      Queue.layerSqsConfig(AppEnv.QUEUE_URLS),
+      RawQueue.layerSqsConfig(AppEnv.QUEUE_URLS),
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),

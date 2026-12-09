@@ -421,8 +421,8 @@ The words of the tests and their support; where each kind lives:
 [tooling.md › Tests](tooling.md#tests).
 
 **Unit test**:
-A test over mocks of the repositories and fakes of the other leaves (the assistant, the queue's
-sender, the files), needing no process outside the test runner.
+A test over mocks of the repositories and fakes of the other leaves (the assistant, the raw
+queue (`RawQueue`), the files), needing no process outside the test runner.
 _Avoid_: Fast test, isolated test, mock test
 
 **E2E test**:
