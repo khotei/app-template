@@ -1049,13 +1049,14 @@ moves it into its own `Later` and deletes it here.
 
 - A process consumes the queues through a loop of ours (`RawQueue.poll` in
   `packages/aws/queue/raw-queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
-  `apps/worker/worker.layer.ts`, about 110 lines by the audit's count), beside the Lambda's
-  consume through Alchemy's event source (`MessageQueue.subscriber`), so the two hosts consume by
-  two paths. Left: Alchemy hosts no plain process, and its process event source,
-  `SQSQueueEventSource`, dies on a failed receive (A13 in
+  `apps/worker/worker.layer.ts`), beside the Lambda's consume through Alchemy's event source
+  (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
+  process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
+  the upstream inventory dropped as by design, no fix tracked (A13 in
   [the upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
   Way out: consume in a process through Alchemy's queue event source when Alchemy can host a plain
-  process or A13 is fixed, deleting the three and sharing one consume path.
+  process, deleting the three and sharing one consume path; a fix of A13 would have to be filed
+  first if wanted.
 - The attachments bucket's settings are declared three ways: in the kernel's inventory
   (`resources.buckets.attachments` in `kernel/aws/resources/resources.ts`), read by
   `runtime/resources/attachments-bucket.resource.ts`, where the database is a template's instance

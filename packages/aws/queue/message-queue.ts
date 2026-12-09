@@ -1,5 +1,16 @@
 import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import { Array as Arr, Cause, Context, Effect, Layer, pipe, Record, Schema } from 'effect'
+import type { QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
+import {
+  Array as Arr,
+  Cause,
+  Context,
+  Effect,
+  Layer,
+  pipe,
+  Record,
+  Schema,
+  type Scope,
+} from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -242,7 +253,7 @@ export class MessageQueue {
         readonly queue: Effect.Effect<SqsQueue, never, RQueue>
         readonly layer: Layer.Layer<R, E, RIn>
       },
-    ) {
+    ): Effect.fn.Return<void, E, QueueEventSource | RQueue | RIn | Scope.Scope> {
       const { consume } = yield* pipe(
         consumers.get(message.queue.name),
         Effect.fromNullishOr,
