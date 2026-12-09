@@ -1033,6 +1033,18 @@ moves it into its own `Later` and deletes it here.
   floci's; a deploy checks it against the Lambda runtime's bundle. Way out: bind floci's CA into
   the Lambda on a stage of kind `dev`, about a dozen lines, if a dev run must prove TLS.
 
+### From `app-run-modes`
+
+- A worker Lambda's timeout is its queue's visibility less a minute (`buildWorkerFunction` in
+  `runtime/apps/worker.app.ts`: 14 minutes for a reply, 1 for a title), where AWS advises a source
+  queue's visibility of at least six times the function's timeout
+  ([Lambda with SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)),
+  "to retry if your function is throttled while processing a previous batch". Six times keeps a
+  reply's 14 minutes only with a visibility of 84 minutes, a failed reply's next try that much
+  later; or a reply's visibility of 15 minutes cuts its Lambda to 2.5. Awaits the owner's
+  decision: AWS's ratio, at the cost of a long retry or a short reply, or the margin of a minute,
+  at the cost of a second delivery while a throttled invocation's retry waits.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
