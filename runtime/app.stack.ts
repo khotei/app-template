@@ -1,8 +1,9 @@
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
+import * as Output from 'alchemy/Output'
 import { Stage } from 'alchemy/Stage'
-import { Config, Effect, Layer, Path } from 'effect'
+import { Config, Effect, Layer, Path, Redacted } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
@@ -42,23 +43,38 @@ const shapeByKind = {
   dev: AlchemyStage.APP_MODE,
 } as const satisfies Record<StageKind, Config.Config<AppShape>>
 
-/** The resources every shape declares, and what their consumers read of them. */
+/**
+ * The resources every shape declares, and what their consumers read of them, by kind, then role,
+ * as the stack's outputs are.
+ */
 const Resources = Effect.gen(function* () {
   const attachments = yield* AttachmentsBucket
   const database = yield* Database
   const chatQueue = yield* ChatQueue
 
   return {
-    appEnvSources: { databaseUrl: database.url, queueUrl: chatQueue.queueUrl },
-    outputs: {
-      queueUrl: chatQueue.queueUrl,
-      bucketName: attachments.bucketName,
-      databaseEndpoint: database.cluster.endpoint,
-    },
+    databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },
+    queues: { chat: { url: chatQueue.queueUrl } },
+    buckets: { attachments: { name: attachments.bucketName } },
   }
 })
 
 type Resources = Effect.Success<typeof Resources>
+
+type AppDatabase = Resources['databases']['app']
+
+/**
+ * What the stack's outputs show of the app's database, by the stage's kind: a tree's stage its
+ * URL in full, to connect and run queries while debugging; a deploy its endpoint alone, so the
+ * master password never reaches its outputs, CI's log or the state store on AWS.
+ */
+const databaseOutputByKind = {
+  dev: ({ url, endpoint }: AppDatabase) => ({
+    url: url.pipe(Output.map(Redacted.value)),
+    endpoint,
+  }),
+  deploy: ({ endpoint }: AppDatabase) => ({ endpoint }),
+} as const satisfies Record<StageKind, (database: AppDatabase) => unknown>
 
 /**
  * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
@@ -74,7 +90,7 @@ type Resources = Effect.Success<typeof Resources>
  * argument list.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
-  const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources.appEnvSources)
+  const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources)
   const { resolve } = yield* Path.Path
   const bun = 'bun --env-file=../../.env --watch'
 
@@ -91,7 +107,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   })
   const site = yield* WebSite({ apiUrl })
 
-  return { webUrl: site.url, apiUrl, appEnv: path }
+  return { apps: { web: { url: site.url }, api: { url: apiUrl } }, files: { appEnv: { path } } }
 })
 
 /**
@@ -100,8 +116,11 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
-  const { ports, apiUrl, path } = yield* AppEnvResource.write(resources.appEnvSources)
-  return { webUrl: `http://localhost:${ports.web}/`, apiUrl, appEnv: path }
+  const { ports, apiUrl, path } = yield* AppEnvResource.write(resources)
+  return {
+    apps: { web: { url: `http://localhost:${ports.web}/` }, api: { url: apiUrl } },
+    files: { appEnv: { path } },
+  }
 })
 
 /**
@@ -124,7 +143,13 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const apiUrl = api.functionUrl.as<string>()
   const site = yield* WebSite({ apiUrl })
 
-  return { webUrl: site.url, apiUrl, worker: worker.functionName }
+  return {
+    apps: {
+      web: { url: site.url },
+      api: { url: apiUrl },
+      worker: { functionName: worker.functionName },
+    },
+  }
 })
 
 /** The apps by the shape the stage runs. */
@@ -146,10 +171,16 @@ export default Alchemy.Stack(
   { providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()), state: StateByStage },
   Effect.gen(function* () {
     const stage = yield* Stage
-    const shape = yield* shapeByKind[AlchemyStage.buildKind(stage)]
+    const kind = AlchemyStage.buildKind(stage)
+    const shape = yield* shapeByKind[kind]
     const resources = yield* Resources
     const apps = yield* appsByShape[shape](resources)
 
-    return { ...resources.outputs, ...apps }
+    return {
+      databases: { app: databaseOutputByKind[kind](resources.databases.app) },
+      queues: resources.queues,
+      buckets: resources.buckets,
+      ...apps,
+    }
   }),
 )

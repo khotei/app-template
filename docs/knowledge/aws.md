@@ -71,7 +71,7 @@ server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy
 serves `prod` on `https://<DOMAIN>` and `pr-<n>` on `https://pr-<n>.<DOMAIN>`
 (`AlchemyStage.buildHostName`), Alchemy making the certificate and the records in the account's
 public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.EffectUI` runs
-Vite's dev server on the port past the tree's base, its `webUrl` `http://localhost:<port>`, and
+Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`, and
 hands it the api's address as `API_PROXY_URL`, its process's or its Function URL, to which Vite
 passes the page's `/api`
 without the prefix (`apps/web/vite.config.ts`), its host changed to the target's, as floci routes
@@ -86,8 +86,8 @@ answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a r
 loads the apps' code in `stack` mode alone, by a dynamic import of the Lambdas' classes: there a
 save of an app's file swaps the code under its Lambda's Function URL and plans the stack again; in
 `dev` and `local` it reaches `bun --watch` alone. A process's logs go to the terminal; a Lambda's
-to floci's CloudWatch Logs: `/aws/lambda/<function name>`, the name the stack's output `worker`
-gives for the worker.
+to floci's CloudWatch Logs: `/aws/lambda/<function name>`, the name the stack's output
+`apps.worker.functionName` gives for the worker.
 
 In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
 (`runtime/common/app-env.ts`): floci's address and region, the database's URL, the chat's queue's

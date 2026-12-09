@@ -186,6 +186,10 @@ Which suite runs where:
   bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: { rejectUnauthorized: false } }); console.log(await sql`select count(*)::int as chats from chats`); await sql.close()'
   ```
 
+  `make app-start` prints the same URL in full as `databases.app.url`, for a client of your own; a
+  deploy prints the cluster's `endpoint` alone, so its master password stays out of CI's log and
+  the state on AWS.
+
   The chat's events' queue and its dead-letter queue on floci, read-only, by SQS's query API
   over curl's own signing (floci takes the key `test`); the prefix lists every tree's, each
   named after its stage:
@@ -361,10 +365,10 @@ Alchemy installed has no image to compare.
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
   config hook copies (Anthropic's key, `LOG_LEVEL`).
 - **One value's path,** the queue's URL as the example. `ChatQueue` declares the queue; the
-  stack hands its `queueUrl` to `AppEnvResource.write` (`runtime/common/app-env.ts`), which builds
-  the record of every `AppEnvKey` (`CHAT_EVENTS_QUEUE_URL: queueUrl`, typed so a key left out,
-  added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it to
-  `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
+  stack hands its URL, `queues.chat.url`, to `AppEnvResource.write` (`runtime/common/app-env.ts`),
+  which builds the record of every `AppEnvKey` (`CHAT_EVENTS_QUEUE_URL: queues.chat.url`, typed
+  so a key left out, added or misspelt fails typecheck), declares the `AppEnvResource.File` that
+  writes it to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
   environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
   `AppEnv.CHAT_EVENTS_QUEUE_URL` (`kernel/config/app-env.ts`), a `Config` whose key is written
@@ -600,7 +604,7 @@ version.
 
 - **Off for now.** `.mcp.json` declares no server: the stand's database now lives in floci, and
   its address and managed password are the stack's, not a file of the tree's. It comes back with
-  the `DATABASE_URL` from the stack's output.
+  the URL the stack's output prints on a tree's stage, `databases.app.url`.
 
 ### The libraries' agent files
 

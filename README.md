@@ -52,7 +52,7 @@ The development process also needs
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
 make app-start  # the stack into floci (Postgres migrated, the bucket, the queue), the api and
-                # the worker as processes, the web on the host; prints the web's `webUrl`
+                # the worker as processes, the web on the host; prints `apps.web.url`
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
@@ -102,8 +102,8 @@ are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | <http://localhost:3000>, the `apiUrl` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
-| `apps/web` | <http://localhost:3001>, the `webUrl` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
+| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
 | `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:

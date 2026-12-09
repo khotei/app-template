@@ -14,8 +14,8 @@ import { AlchemyStage, AppEnv, type AppEnvKey } from '@app-template/kernel/confi
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
-  readonly databaseUrl: Output<Redacted.Redacted<string>>
-  readonly queueUrl: Output<string>
+  readonly databases: { readonly app: { readonly url: Output<Redacted.Redacted<string>> } }
+  readonly queues: { readonly chat: { readonly url: Output<string> } }
 }
 
 /**
@@ -96,8 +96,8 @@ export class AppEnvResource {
    * `/api` to.
    */
   static readonly write = Effect.fn('AppEnvResource.write')(function* ({
-    databaseUrl,
-    queueUrl,
+    databases,
+    queues,
   }: AppEnvSources) {
     const stage = yield* Stage
     const base = yield* AlchemyStage.PORT_BASE
@@ -113,8 +113,8 @@ export class AppEnvResource {
       AWS_REGION: FLOCI_REGION,
       AWS_ACCESS_KEY_ID: 'test',
       AWS_SECRET_ACCESS_KEY: 'test',
-      DATABASE_URL: databaseUrl,
-      CHAT_EVENTS_QUEUE_URL: queueUrl,
+      DATABASE_URL: databases.app.url,
+      CHAT_EVENTS_QUEUE_URL: queues.chat.url,
       PORT: `${ports.api}`,
       API_PROXY_URL: apiUrl,
       WEB_PORT: `${ports.web}`,
