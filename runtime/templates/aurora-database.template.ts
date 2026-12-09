@@ -3,23 +3,10 @@ import * as RDS from '@alchemy.run/aws/RDS'
 import * as SecretsManager from '@alchemy.run/aws/SecretsManager'
 import type { PgClient } from '@effect/sql-pg'
 import * as Output from 'alchemy/Output'
-import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
 import * as Random from 'alchemy/Random'
-import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Redacted, Schema, Struct } from 'effect'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
-
 import { EffectClass } from '#runtime/common/effect-class'
-
-/**
- * The cluster's capacity in ACUs by the mode its stage runs in: awake on floci (`alchemy dev`
- * and the tests), paused after five idle minutes on AWS.
- */
-const capacityByMode = {
-  local: { MinCapacity: 0.5, MaxCapacity: 4 },
-  live: { MinCapacity: 0, MaxCapacity: 4, SecondsUntilAutoPause: 300 },
-} as const satisfies Record<ProviderMode, RDS.DBClusterProps['serverlessV2ScalingConfiguration']>
 
 /** The name of a cluster's master user. */
 const masterUsername = 'app'
@@ -63,24 +50,20 @@ export const buildUserDatabaseUrl = ({
   return Redacted.make(url.href)
 }
 
-/**
- * How a Lambda's pool checks the database's certificate, by its stage's kind: against the CAs it
- * trusts on a deploy; not on a tree's stage.
- *
- * WORKAROUND(no issue): a Lambda in floci runs in floci's container, which trusts no CA of
- * floci's (`RDS.Connect`'s URL asks no check either); it goes when floci's Lambdas trust its CA.
- */
-const sslByKind = {
-  deploy: true,
-  dev: { rejectUnauthorized: false },
-} as const satisfies Record<StageKind, PgClient.PgPoolConfig['ssl']>
-
-/** What an Aurora database is made of. */
-export interface AuroraDatabaseProps {
+/** What an Aurora database is made of; an effect among them runs where its value is read. */
+export interface AuroraDatabaseProps<RCapacity, RSsl> {
   /** The one database of the cluster. */
   readonly databaseName: string
   /** The folder of the migrations each deploy applies from the deployer's machine; none, none. */
   readonly migrations?: string
+  /** The cluster's capacity in ACUs, read as the cluster is declared. */
+  readonly capacity: Effect.Effect<
+    NonNullable<RDS.DBClusterProps['serverlessV2ScalingConfiguration']>,
+    never,
+    RCapacity
+  >
+  /** How a Lambda's pool checks the database's certificate, read as its client is built. */
+  readonly ssl: Effect.Effect<PgClient.PgPoolConfig['ssl'], never, RSsl>
 }
 
 /**
@@ -89,12 +72,14 @@ export interface AuroraDatabaseProps {
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
  * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
- * connects sets. Its statics keep what a Lambda's client takes beside it
- * (`DatabaseClient.layerClientFromAurora`): the database's name and `ssl`, its certificate check.
+ * connects sets. Its instance gives what differs by where it runs, `capacity` and `ssl`, as
+ * effects. Its statics keep its props: what a Lambda's client takes beside it
+ * (`DatabaseClient.layerClientFromAurora`), the database's name and `ssl`, its certificate check,
+ * and `capacity`, which a cluster shaped as another reads.
  */
-export const AuroraDatabase = <const Id extends string>(
+export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
   id: Id,
-  { databaseName, migrations }: AuroraDatabaseProps,
+  { databaseName, migrations, capacity, ssl }: AuroraDatabaseProps<RCapacity, RSsl>,
 ) => {
   const database = Effect.gen(function* () {
     // Public subnets behind an internet gateway, no NAT, and the Postgres port open to any
@@ -104,7 +89,7 @@ export const AuroraDatabase = <const Id extends string>(
       vpcId: network.vpcId,
       ingress: [{ ipProtocol: 'tcp', fromPort: 5432, toPort: 5432, cidrIpv4: '0.0.0.0/0' }],
     })
-    const mode = yield* defaultProviderMode
+    const scaling = yield* capacity
     // Applied from this machine at each deploy; drizzle-kit's own history is converted once.
     const migrationProps = Option.fromUndefinedOr(migrations).pipe(
       Option.match({
@@ -131,7 +116,7 @@ export const AuroraDatabase = <const Id extends string>(
       // A consumer connects over Postgres's protocol through its pool, never the Data API.
       dataApi: false,
       instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
-      cluster: { serverlessV2ScalingConfiguration: capacityByMode[mode] },
+      cluster: { serverlessV2ScalingConfiguration: scaling },
       // The secret given whole: Aurora's own `secretString` takes no output.
       secret: { resource: secret },
       ...migrationProps,
@@ -170,14 +155,5 @@ export const AuroraDatabase = <const Id extends string>(
     return { ...aurora, secret, url, lambdaEnv }
   })
 
-  /** How a Lambda's pool checks the database's certificate, by the kind of the stage it runs on. */
-  const ssl = Effect.gen(function* () {
-    const stage = yield* Stage
-    return sslByKind[AlchemyStage.buildKind(stage)]
-  })
-
-  return EffectClass(`AuroraDatabase<${id}>`, database, {
-    databaseName,
-    ssl,
-  })
+  return EffectClass(`AuroraDatabase<${id}>`, database, { databaseName, capacity, ssl })
 }

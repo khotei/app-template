@@ -1647,7 +1647,7 @@ plan, Node's on a Lambda.
 **On `refactor/app-run-modes`, not merged.** On a tree's stage nothing checks the database's
 certificate: a process's pool, `DatabaseClient.layerClientFromUrl`, passes
 `ssl: { rejectUnauthorized: false }` over the URL's `sslmode=verify-full`, and a Lambda's
-`ssl` is `sslByKind`'s `{ rejectUnauthorized: false }` (`runtime/templates/aurora-database.template.ts`).
+`ssl` is `sslByKind`'s `{ rejectUnauthorized: false }` (`runtime/resources/database.resource.ts`).
 A deploy's Lambda checks it against the runtime's CA bundle (`NODE_EXTRA_CA_CERTS`).
 
 - **Why:** floci signs its database with its own CA, which neither a Lambda's container nor Bun

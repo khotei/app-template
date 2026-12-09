@@ -101,7 +101,7 @@ passed with `make dev` up.
 - **Here:** with `ssl: { rejectUnauthorized: false }` on a tree's stage the first statement
   passed (`GET /api/chats` 200). A verified connection on floci: not run here; the earlier run
   failed with `self-signed certificate in certificate chain` (`refactor/app-config-env`).
-- **Workaround:** `sslByKind` in `runtime/templates/aurora-database.template.ts`: `true` on a deploy,
+- **Workaround:** `sslByKind` in `runtime/resources/database.resource.ts`: `true` on a deploy,
   which wins over the URL's `no-verify` (`repos/alchemy/packages/sql/src/PostgresTls.ts:29`), and
   no check on a tree's stage.
 - **Cost:** 8 lines; a dev run proves no TLS. The deploy's check is not run.
