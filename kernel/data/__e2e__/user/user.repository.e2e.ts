@@ -6,7 +6,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { UserEntity, type UserEntityCredential } from '#kernel/data/user/user.entity'
 import { UserRepository } from '#kernel/data/user/user.repository'
-import { DatabaseTest } from '#testing/data/e2e/database.test-layer'
+import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const createdAt = new Date('2026-10-18T00:00:00.123Z')
 
@@ -19,7 +19,7 @@ const credential = (hex: string): UserEntityCredential => ({
 
 const SelectedUser = Schema.Option(UserEntity)
 
-const UserRepositoryDatabaseTest = UserRepository.layer.pipe(Layer.provide(DatabaseTest))
+const UserRepositoryDatabaseTest = UserRepository.layer.pipe(Layer.provide(DatabaseClientTest))
 
 describe('UserRepository', () => {
   it.effect('selects an inserted user back by its id and by its credential', () =>

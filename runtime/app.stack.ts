@@ -9,9 +9,9 @@ import { AlchemyStage, type AppMode, appMode, type StageKind } from '@app-templa
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
-import { Attachments } from '#runtime/resources/attachments-bucket.resource'
+import { AttachmentsBucket } from '#runtime/resources/attachments-bucket.resource'
 import { ChatQueue } from '#runtime/resources/chat-queue.resource'
-import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
+import { Database } from '#runtime/resources/database.resource'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -44,8 +44,8 @@ const shapeByKind = {
 
 /** The resources every shape declares, and what their consumers read of them. */
 const Resources = Effect.gen(function* () {
-  const attachments = yield* Attachments
-  const database = yield* DatabaseAurora
+  const attachments = yield* AttachmentsBucket
+  const database = yield* Database
   const chatQueue = yield* ChatQueue
 
   return {

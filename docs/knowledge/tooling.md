@@ -84,7 +84,7 @@ Which suite runs where:
 | Ring | Suite | Runs on |
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
-| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseTest`) or floci's S3 and SQS (`AwsTest`), in entities |
+| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the worker's queue consumer (`chatEventConsumer`) and handlers, each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
@@ -92,11 +92,12 @@ Which suite runs where:
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
-  `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DatabaseTest`; `flipSqlError`, which reads
-  the `SqlError` of a refused statement, comes from `@app-template/packages/db/testing/e2e`. What
-  they check: [database.md › Tests](database.md#tests). A limit, a pattern or an enum's values
-  is declared in its table, and a model that holds it declares its own. The data layer's e2e
-  accept a check's extreme value and refuse what is just past it.
+  `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DatabaseClientTest`; `flipSqlError`,
+  which reads the `SqlError` of a refused statement, comes from
+  `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
+  Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
+  model that holds it declares its own. The data layer's e2e accept a check's extreme value and
+  refuse what is just past it.
 - **One root `vitest.config.ts`, two projects,** chosen by `--project`: `unit` runs
   `__tests__/**/*.test.ts`; `e2e` runs `__e2e__/**/*.e2e.ts` and the test app's
   `apps/e2e/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the

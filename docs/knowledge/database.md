@@ -3,12 +3,12 @@
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
-`Transaction`, the shared columns and the query helpers); `Database.layerClientFromUrl` on
-`DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`), `Database.layerClientFromAurora`,
+`Transaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
+`DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`), `DatabaseClient.layerClientFromAurora`,
 Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
-(the client `Database`, made by `DbClient.create(relations)` over the `PgClient` in the context, the
-tables, their entities, the migrations and the repositories over them); and a module's models, each
-the codec of its own row. Drizzle runs on `@effect/sql-pg` and
+(the client `DatabaseClient`, made by `DbClient.create(relations)` over the `PgClient` in the
+context, the tables, their entities, the migrations and the repositories over them); and a module's
+models, each the codec of its own row. Drizzle runs on `@effect/sql-pg` and
 is reached only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
@@ -122,7 +122,7 @@ const found = yield* chats
 
 ## Relations
 
-The data layer declares the relations once, with `defineRelations` over every table, and `Database`
+The data layer declares the relations once, with `defineRelations` over every table, and `DatabaseClient`
 is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
 names its columns (`from`, `to`) and joins on their equality only, and holds no order: a query
 states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
@@ -144,7 +144,7 @@ never a condition built on the `chats` constant.
 
 ## Repositories
 
-A repository is a `Layer` over `Database` in its entity's `.repository.ts` (names:
+A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (names:
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md)). The data layer's, in
 `kernel/data/<store>/`, `FileRepository` over the bucket's objects among them
 ([aws.md › Files](aws.md#files)), speak entities: they take a table's row (an
@@ -273,11 +273,11 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 
 A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
 writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
-`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that `Database.layer` takes
-from the context, `PgClient.layerConfig` in a process, `SQL.PostgresLayer` in a Lambda and
-`PgClientTest` in the e2e, so it runs
-on the connection `Database` uses), the one way to open a transaction. A `run` inside a `run` is a
-savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
+`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that
+`DatabaseClient.layer` takes from the context, `PgClient.layerConfig` in a process,
+`SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
+on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
+is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
 inside a longer flow: `IdentityService`'s
@@ -380,8 +380,8 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 ## The local database
 
 `make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
-master password an `Alchemy.Random`. `yield* DatabaseAurora` returns the master user's `url`, which
-the stack hands the processes as `DATABASE_URL` (`Database.layerClientFromUrl`, one pool for the
+master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which
+the stack hands the processes as `DATABASE_URL` (`DatabaseClient.layerClientFromUrl`, one pool for the
 process's life, the certificate unchecked); a Lambda reads the address and the user through
 `RDS.Connect`, its pool opened per invocation: [aws.md › The local
 stand-in](aws.md#the-local-stand-in). On floci neither checks the certificate, the process's pool
@@ -392,9 +392,9 @@ databases are not this one: each test copies its own from a template on the e2e 
 
 ## Tests
 
-A repository's e2e runs on `DatabaseTest`, in entities, its parent rows written through
-`Database`. An entity's e2e checks, in entities only, what the schema itself refuses (a check, a
-foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
+A repository's e2e runs on `DatabaseClientTest`, in entities, its parent rows written through
+`DatabaseClient`. An entity's e2e checks, in entities only, what the schema itself refuses (a check,
+a foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
 `flipSqlError`. Each [guard](#guards) the database adds, the cascades of its
 [foreign keys](#schema-and-entity-files) included, has its case in a repository suite: a unit test
 mocks the repository, so it sees none

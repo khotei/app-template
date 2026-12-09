@@ -9,15 +9,15 @@ import { MessageEntity } from '#kernel/data/chat/message.entity'
 import { MessageRepository } from '#kernel/data/chat/message.repository'
 import { RunRepository } from '#kernel/data/chat/run.repository'
 import type { RunColumns } from '#kernel/data/chat/run.table'
-import { Database } from '#kernel/data/database.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DatabaseTest } from '#testing/data/e2e/database.test-layer'
+import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const RepositoriesTest = Layer.mergeAll(
   ChatRepository.layer,
   MessageRepository.layer,
   RunRepository.layer,
-).pipe(Layer.provideMerge(DatabaseTest))
+).pipe(Layer.provideMerge(DatabaseClientTest))
 
 const createdAt = new Date('2026-10-18T00:00:00.123Z')
 
@@ -64,7 +64,7 @@ const run = (
   }) satisfies RunColumns
 
 const insertUser = Effect.fnUntraced(function* (id: string) {
-  const db = yield* Database
+  const db = yield* DatabaseClient
   return yield* db.insert(users).values({ id, createdAt: new Date(0) })
 })
 

@@ -7,11 +7,11 @@ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 
 import { ApiApp, SecureCookie } from '@app-template/api'
 import { ChatEventQueue } from '@app-template/application/chat'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
-import { Database } from '@app-template/kernel/data'
+import { DatabaseClient } from '@app-template/kernel/data'
 import { QueueSender } from '@app-template/packages/aws/queue'
 
 import { ChatQueue } from '#runtime/resources/chat-queue.resource'
-import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
+import { Database } from '#runtime/resources/database.resource'
 
 /** Whether the cookie is `Secure`, by the stage's kind: a deploy serves HTTPS, Vite's dev http. */
 const secureCookieByKind = { deploy: true, dev: false } as const satisfies Record<
@@ -36,9 +36,9 @@ const SecureCookieByStage = Layer.effect(
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
     QueueSender.layerSqsBinding({ [ChatEventQueue.queue.name]: ChatQueue }),
-    Database.layerClientFromAurora(DatabaseAurora, {
-      databaseName: DatabaseAurora.databaseName,
-      ssl: DatabaseAurora.ssl,
+    DatabaseClient.layerClientFromAurora(Database, {
+      databaseName: Database.databaseName,
+      ssl: Database.ssl,
     }),
     Http.Platform,
     SecureCookieByStage,
@@ -79,7 +79,7 @@ const runAsRequestRoot = <E, R>(
 export default class ApiFunction extends Lambda.Function<ApiFunction>()(
   'api',
   Effect.gen(function* () {
-    const { lambdaEnv } = yield* DatabaseAurora
+    const { lambdaEnv } = yield* Database
     return {
       main: import.meta.url,
       // Public: the api checks its callers itself.

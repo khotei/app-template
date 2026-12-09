@@ -11,19 +11,19 @@ import { DbClient } from '@app-template/packages/db'
 import { relations } from '#kernel/data/relations'
 
 /** What a Lambda's pool connects through: the Aurora cluster and the secret of its master user. */
-export interface DatabaseAuroraAccess {
+export interface AuroraDatabaseAccess {
   readonly cluster: ConnectResource
   readonly secret: Secret
 }
 
 /**
- * Needs the `PgClient` in the context: a process provides `Database.layerClientFromUrl`, a Lambda
- * `Database.layerClientFromAurora`, a pool per invocation, tests `PgClientTest`.
+ * Needs the `PgClient` in the context: a process provides `DatabaseClient.layerClientFromUrl`, a
+ * Lambda `DatabaseClient.layerClientFromAurora`, a pool per invocation, tests `PgClientTest`.
  */
-export class Database extends Context.Service<
-  Database,
+export class DatabaseClient extends Context.Service<
+  DatabaseClient,
   PgDrizzle.EffectPgDatabase<typeof relations>
->()('@app-template/kernel/data/Database', { make: DbClient.create(relations) }) {
+>()('@app-template/kernel/data/DatabaseClient', { make: DbClient.create(relations) }) {
   static readonly layer = Layer.effect(this, this.make)
 
   /**
@@ -45,7 +45,7 @@ export class Database extends Context.Service<
    * that wakes.
    */
   static readonly layerClientFromAurora = <R, RSsl>(
-    aurora: Effect.Effect<DatabaseAuroraAccess, never, R>,
+    aurora: Effect.Effect<AuroraDatabaseAccess, never, R>,
     {
       databaseName,
       ssl: sslOfHost,

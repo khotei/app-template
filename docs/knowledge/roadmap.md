@@ -1029,7 +1029,7 @@ moves it into its own `Later` and deletes it here.
   release that carries PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), after
   `POST /identity` on `make dev` still sets `user_secret`.
 - A Lambda on a tree's stage checks no certificate of the database (`sslByKind` in
-  `runtime/common/postgres-database.ts`), as floci's runtime container trusts no CA of
+  `runtime/templates/aurora-database.template.ts`), as floci's runtime container trusts no CA of
   floci's; a deploy checks it against the Lambda runtime's bundle. Way out: bind floci's CA into
   the Lambda on a stage of kind `dev`, about a dozen lines, if a dev run must prove TLS.
 

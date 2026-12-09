@@ -1016,7 +1016,7 @@ no app.
 - **Cost:** one manifest declares every client's dependency, so the linker no longer stops a
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
-  only its inventory or its stores are held by the imported names (`*FromConfig`, `Database`).
+  only its inventory or its stores are held by the imported names (`*FromConfig`, `DatabaseClient`).
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
   `<app>.layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender) and whose event queue's name the stack's queue checks by a type-only
@@ -1121,8 +1121,8 @@ its layer over a recording client.
 ### The data at the centre
 
 `kernel/data` holds every store (tables, relations, the bucket's objects) and its
-repositories in its own types, one `Database` over every table; it imports only `packages/*` and takes
-its clients from the context. The tables stay in `public` with their foreign keys.
+repositories in its own types, one `DatabaseClient` over every table; it imports only `packages/*`
+and takes its clients from the context. The tables stay in `public` with their foreign keys.
 
 - **Why:** the data is the app's source of truth; one place declares every store, joins and
   foreign keys included, and every module's services read what they need; the domain declares
@@ -1367,7 +1367,7 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 ### Clients from the context
 
 **On `refactor/app-run-modes`, not merged.** The data layer takes its clients from the
-context: `Database` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
+context: `DatabaseClient` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
 clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in
 `apps/` (`ApiApp`, `WorkerApp`) holds its `layer`, which closes the leaves that are the same on
@@ -1377,13 +1377,13 @@ queue over the `QueueSender` tag, the assistant on `ANTHROPIC_API_KEY` over the 
 the log level on `LOG_LEVEL`. It leaves open what only the host knows: the queue's sender, the
 database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose default is
 `true`. The class's `layerProcess` provides them over the settings the stack writes, read through
-`Config` (`QueueSender.layerSqsConfig`, `Database.layerClientFromUrl`); the api's process entry
+`Config` (`QueueSender.layerSqsConfig`, `DatabaseClient.layerClientFromUrl`); the api's process entry
 (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls the queue
 over it, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each Lambda's entry
 (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings, `<App>AppLambda` over
 `<App>App.layer`, the sender over `SQS.SendMessage` (`QueueSender.layerSqsBinding`), the client over
-`RDS.Connect` (`Database.layerClientFromAurora`), which open a pool per invocation, each a static of
-the client's class ([One class per client, every host's
+`RDS.Connect` (`DatabaseClient.layerClientFromAurora`), which open a pool per invocation, each a
+static of the client's class ([One class per client, every host's
 layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
 registers its IAM statement and the environment its runtime half reads, so no stack binds an
@@ -1428,26 +1428,30 @@ test `Layer.succeed(QueueSender, …)` and `Layer.succeed(SecureCookie, false)`,
 ### One class per client, every host's layer
 
 **On `refactor/app-run-modes`, not merged.** A client's class holds the layer of each
-host that provides it: `Database` (`kernel/data/database.client.ts`) `layerClientFromUrl` for a
-process and `layerClientFromAurora` for a Lambda; `QueueSender` (`packages/aws/queue`)
+host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
+a process and `layerClientFromAurora` for a Lambda; `QueueSender` (`packages/aws/queue`)
 `layerSqsConfig` and `layerSqsBinding`; `QueueReceiver` `poll` and `subscribe`, the event
 source's implementation left to the host (`Lambda.QueueEventSource`). The resources stay declared
-in `runtime/` (`DatabaseAurora`, `ChatQueue`) and reach the class as arguments, so a process's
-entry and a Lambda's read as mirrors over the same classes. An app's class holds its own layers
-the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp` (`apps/worker/worker.layer.ts`)
-each a `layer`, the same on every host, and a `layerProcess` over the settings the stack writes,
-and `WorkerApp` its process's run, `pollProcess`: the queue's URL, the SQS client and the poll
-over `layerProcess`, a program in the main fiber, not a layer, so a failed poll ends the process.
-It is named for its work, as a `Layer` that runs work is, not `runProcess`, which is Alchemy's
-runner of a program as a process (`Runtime/Bootstrap.ts`), the job `BunRuntime.runMain` does here.
-The process's entry (`<app>.main.ts`) adds only what a process's root owns: the api's Bun's server
-and the launch, the worker's the scope and the runtime. A Lambda's layer is no static of
-the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
+in `runtime/` (`Database`, `ChatQueue`) and reach the class as arguments, so a process's
+entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
+template: the template, a kind named `<Tech><Kind>` in `runtime/templates/` (`AuroraDatabase`,
+`SQSQueue`, formerly `PostgresDatabase` and `QueueWithDeadLetter`), the instance named for its
+role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`; `AttachmentsBucket`), so the
+kernel's client is `DatabaseClient`, formerly `Database` (the owner, 2026-12-09). An app's class
+holds its own layers the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp`
+(`apps/worker/worker.layer.ts`) each a `layer`, the same on every host, and a `layerProcess` over
+the settings the stack writes, and `WorkerApp` its process's run, `pollProcess`: the queue's URL,
+the SQS client and the poll over `layerProcess`, a program in the main fiber, not a layer, so a
+failed poll ends the process. It is named for its work, as a `Layer` that runs work is, not
+`runProcess`, which is Alchemy's runner of a program as a process (`Runtime/Bootstrap.ts`), the job
+`BunRuntime.runMain` does here. The process's entry (`<app>.main.ts`) adds only what a process's
+root owns: the api's Bun's server and the launch, the worker's the scope and the runtime. A Lambda's
+layer is no static of the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
 `runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/worker.app.ts`: the workspaces
 emit declarations that `runtime/` reads, a static over the binding layers would have its type
-name Alchemy's tags (the declaration emitted for `Database` ends in `Exclude<…, Connect>`), which an
-app's manifest cannot resolve. That `runtime/` would then read the layer's requirements as `any`
-is reasoned from those declarations and from `@effect/sql-pg`'s, read so in an app once
+name Alchemy's tags (the declaration emitted for `DatabaseClient` ends in `Exclude<…, Connect>`),
+which an app's manifest cannot resolve. That `runtime/` would then read the layer's requirements as
+`any` is reasoned from those declarations and from `@effect/sql-pg`'s, read so in an app once
 (`9ec5298ed6`), not run on this layer.
 
 Imports point down, and a resource reaches a lower ring only as an argument. Below `runtime/`,
@@ -1625,9 +1629,9 @@ plan, Node's on a Lambda.
 ### The database's certificate unchecked on floci
 
 **On `refactor/app-run-modes`, not merged.** On a tree's stage nothing checks the database's
-certificate: a process's pool, `Database.layerClientFromUrl`, passes
+certificate: a process's pool, `DatabaseClient.layerClientFromUrl`, passes
 `ssl: { rejectUnauthorized: false }` over the URL's `sslmode=verify-full`, and a Lambda's
-`ssl` is `sslByKind`'s `{ rejectUnauthorized: false }` (`runtime/common/postgres-database.ts`).
+`ssl` is `sslByKind`'s `{ rejectUnauthorized: false }` (`runtime/templates/aurora-database.template.ts`).
 A deploy's Lambda checks it against the runtime's CA bundle (`NODE_EXTRA_CA_CERTS`).
 
 - **Why:** floci signs its database with its own CA, which neither a Lambda's container nor Bun
@@ -1641,7 +1645,7 @@ A deploy's Lambda checks it against the runtime's CA bundle (`NODE_EXTRA_CA_CERT
   (refused by `@effect/sql-pg`); `NODE_EXTRA_CA_CERTS` in the env file (ignored by Bun).
 - **Cost:** a floci stage's connection is encrypted but unauthenticated; the URL the stack writes
   says `verify-full`, which the pool overrides; a verified connection on floci has not been run.
-- **Guarded by:** the `WORKAROUND` labels on `Database.layerClientFromUrl` and `sslByKind`; a
+- **Guarded by:** the `WORKAROUND` labels on `DatabaseClient.layerClientFromUrl` and `sslByKind`; a
   deploy's Lambda alone checks, which no run here has reached.
 - **If reversed:** each process reads floci's CA from a path the stack writes.
 - **Revisit when:** a process or floci's Lambdas trust floci's CA without a file.
@@ -1649,10 +1653,10 @@ A deploy's Lambda checks it against the runtime's CA bundle (`NODE_EXTRA_CA_CERT
 ### The database's password from Alchemy.Random
 
 The database's master password is an `Alchemy.Random` the stage's state keeps, put with the user
-in a `SecretsManager.Secret` the cluster takes whole (`PostgresDatabase` in
-`runtime/common/postgres-database.ts`). On `refactor/app-run-modes` a Lambda reads it
+in a `SecretsManager.Secret` the cluster takes whole (`AuroraDatabase` in
+`runtime/templates/aurora-database.template.ts`). On `refactor/app-run-modes` a Lambda reads it
 where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that secret
-(`Database.layerClientFromAurora`); the e2e stack still returns the master user's `url`.
+(`DatabaseClient.layerClientFromAurora`); the e2e stack still returns the master user's `url`.
 
 - **Why:** one way on floci and AWS, the same secret and the same binding, with no mode of the
   stage deciding it.

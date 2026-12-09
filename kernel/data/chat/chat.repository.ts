@@ -11,7 +11,7 @@ import {
 } from '#kernel/data/chat/chat.entity'
 import { type ChatColumns, chats } from '#kernel/data/chat/chat.table'
 import { EntityOrder } from '#kernel/data/data-entity-order'
-import { Database } from '#kernel/data/database.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
@@ -33,7 +33,7 @@ export class ChatRepository extends Context.Service<
   }
 >()('@app-template/kernel/data/chat/ChatRepository', {
   make: Effect.gen(function* () {
-    const db = yield* Database
+    const db = yield* DatabaseClient
     return {
       insert: Effect.fn('ChatRepository.insert')(
         (chat) => db.insert(chats).values(chat),

@@ -14,7 +14,7 @@ import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
 import { AskChatUseCase } from '@app-template/application/use-cases'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
-import { Database } from '@app-template/kernel/data'
+import { DatabaseClient } from '@app-template/kernel/data'
 import { QueueSender } from '@app-template/packages/aws/queue'
 
 import { ChatHandler } from '#api/chat/chat.handler'
@@ -43,7 +43,7 @@ export const ApiServices = Layer.mergeAll(
   MessageService.layer,
   RunService.layer,
   IdentityService.layer,
-).pipe(Layer.provide(BunCrypto.layer), Layer.provide(Database.layer))
+).pipe(Layer.provide(BunCrypto.layer), Layer.provide(DatabaseClient.layer))
 
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
 export class ApiApp {
@@ -71,7 +71,7 @@ export class ApiApp {
       QueueSender.layerSqsConfig({
         [ChatEventQueue.queue.name]: AppEnv.CHAT_EVENTS_QUEUE_URL.config,
       }),
-      Database.layerClientFromUrl(AppEnv.DATABASE_URL.config),
+      DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL.config),
       Layer.succeed(SecureCookie, false),
     ]),
     // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends

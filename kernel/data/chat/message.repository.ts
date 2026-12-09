@@ -9,7 +9,7 @@ import {
 } from '#kernel/data/chat/message.entity'
 import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
 import { EntityOrder } from '#kernel/data/data-entity-order'
-import { Database } from '#kernel/data/database.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 
 /** Every read is in creation order and nests the Runs `MessageStatement.buildEntity` picks from. */
 const read = {
@@ -29,7 +29,7 @@ export class MessageRepository extends Context.Service<
   }
 >()('@app-template/kernel/data/chat/MessageRepository', {
   make: Effect.gen(function* () {
-    const db = yield* Database
+    const db = yield* DatabaseClient
     return {
       insert: Effect.fn('MessageRepository.insert')(
         (message) => db.insert(messages).values(message),

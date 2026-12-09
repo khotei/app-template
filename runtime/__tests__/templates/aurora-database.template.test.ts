@@ -4,7 +4,7 @@ import { Redacted } from 'effect'
 import {
   buildMasterUserSecretString,
   buildUserDatabaseUrl,
-} from '#runtime/common/postgres-database'
+} from '#runtime/templates/aurora-database.template'
 
 describe('buildMasterUserSecretString', () => {
   it('holds the master user as the JSON RDS.Connect reads', () => {

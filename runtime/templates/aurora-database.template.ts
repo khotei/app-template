@@ -75,8 +75,8 @@ const sslByKind = {
   dev: { rejectUnauthorized: false },
 } as const satisfies Record<StageKind, PgClient.PgPoolConfig['ssl']>
 
-/** What a Postgres database is made of. */
-export interface PostgresDatabaseProps {
+/** What an Aurora database is made of. */
+export interface AuroraDatabaseProps {
   /** The one database of the cluster. */
   readonly databaseName: string
   /** The folder of the migrations each deploy applies from the deployer's machine; none, none. */
@@ -84,17 +84,17 @@ export interface PostgresDatabaseProps {
 }
 
 /**
- * The base class of a Postgres database, declared as
- * `class <Name> extends PostgresDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
+ * The template of an Aurora database on Postgres, an instance declared as
+ * `class <Name> extends AuroraDatabase(id, props) {}` (`EffectClass`): `yield* <Name>` declares
  * an Aurora Serverless v2 cluster on Postgres 18 with its network, its master user in a secret,
  * the password an `Alchemy.Random` the stage's state keeps, and returns the cluster's parts with
  * `url`, the master user's URL, on floci and AWS alike, and `lambdaEnv`, what a Lambda that
  * connects sets. Its statics keep what a Lambda's client takes beside it
- * (`Database.layerClientFromAurora`): the database's name and `ssl`, its certificate check.
+ * (`DatabaseClient.layerClientFromAurora`): the database's name and `ssl`, its certificate check.
  */
-export const PostgresDatabase = <const Id extends string>(
+export const AuroraDatabase = <const Id extends string>(
   id: Id,
-  { databaseName, migrations }: PostgresDatabaseProps,
+  { databaseName, migrations }: AuroraDatabaseProps,
 ) => {
   const database = Effect.gen(function* () {
     // Public subnets behind an internet gateway, no NAT, and the Postgres port open to any
@@ -176,7 +176,7 @@ export const PostgresDatabase = <const Id extends string>(
     return sslByKind[AlchemyStage.buildKind(stage)]
   })
 
-  return EffectClass(`PostgresDatabase<${id}>`, database, {
+  return EffectClass(`AuroraDatabase<${id}>`, database, {
     databaseName,
     ssl,
   })

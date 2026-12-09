@@ -14,14 +14,14 @@ export interface QueueDelivery {
 }
 
 /**
- * The base class of a queue with its dead-letter queue, declared as
- * `class <Name>Queue extends QueueWithDeadLetter(id, delivery) {}` (`EffectClass`):
+ * The template of an SQS queue with its dead-letter queue, an instance declared as
+ * `class <Name>Queue extends SQSQueue(id, delivery) {}` (`EffectClass`):
  * `yield* <Name>Queue` declares the dead-letter queue (`ResourceName.buildDeadLetter`) and the
  * queue, which hands a message to it once delivered `maxReceiveCount` times unacknowledged, and
  * returns the queue. Its static keeps the delivery, which the queue's consumer sets its timeout
  * under.
  */
-export const QueueWithDeadLetter = <const Id extends string>(id: Id, delivery: QueueDelivery) => {
+export const SQSQueue = <const Id extends string>(id: Id, delivery: QueueDelivery) => {
   const queue = Effect.gen(function* () {
     const deadLetter = yield* SQS.Queue(ResourceName.buildDeadLetter(id), {})
     return yield* SQS.Queue(id, {
@@ -33,5 +33,5 @@ export const QueueWithDeadLetter = <const Id extends string>(id: Id, delivery: Q
     })
   })
 
-  return EffectClass(`QueueWithDeadLetter<${id}>`, queue, { delivery })
+  return EffectClass(`SQSQueue<${id}>`, queue, { delivery })
 }

@@ -12,7 +12,7 @@ import {
   UserMessageCreated,
 } from '@app-template/application/chat'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
-import { Database } from '@app-template/kernel/data'
+import { DatabaseClient } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 
@@ -25,7 +25,7 @@ import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-cr
  * leaving open the database's client and the assistant.
  */
 export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer).pipe(
-  Layer.provide(Database.layer),
+  Layer.provide(DatabaseClient.layer),
 )
 
 /**
@@ -72,7 +72,7 @@ export class WorkerApp {
 
   /** `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`). */
   static readonly layerProcess = WorkerApp.layer.pipe(
-    Layer.provide(Database.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
+    Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
   )
 
   /**

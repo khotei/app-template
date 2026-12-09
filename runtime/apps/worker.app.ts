@@ -1,12 +1,12 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import { Duration, Effect, Layer } from 'effect'
 
-import { Database } from '@app-template/kernel/data'
+import { DatabaseClient } from '@app-template/kernel/data'
 import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
 import { chatEventConsumer, WorkerApp } from '@app-template/worker'
 
 import { ChatQueue } from '#runtime/resources/chat-queue.resource'
-import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
+import { Database } from '#runtime/resources/database.resource'
 
 /**
  * The worker on a Lambda, over `WorkerApp.layer`, never `layerProcess`, which reads the settings
@@ -15,9 +15,9 @@ import { DatabaseAurora } from '#runtime/resources/database-aurora.resource'
  */
 const WorkerAppLambda = WorkerApp.layer.pipe(
   Layer.provide(
-    Database.layerClientFromAurora(DatabaseAurora, {
-      databaseName: DatabaseAurora.databaseName,
-      ssl: DatabaseAurora.ssl,
+    DatabaseClient.layerClientFromAurora(Database, {
+      databaseName: Database.databaseName,
+      ssl: Database.ssl,
     }),
   ),
 )
@@ -32,7 +32,7 @@ const WorkerAppLambda = WorkerApp.layer.pipe(
 export default class WorkerFunction extends Lambda.Function<WorkerFunction>()(
   'worker',
   Effect.gen(function* () {
-    const { lambdaEnv } = yield* DatabaseAurora
+    const { lambdaEnv } = yield* Database
     return {
       main: import.meta.url,
       functionUrl: false,

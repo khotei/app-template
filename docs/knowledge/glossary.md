@@ -172,7 +172,7 @@ _Avoid_: Document, item, row (its table's encoded form)
 
 **Store**:
 Where records live outside the process: Postgres, or the bucket. The data layer holds one
-repository per store's kind of record (`ChatRepository` over `Database`, `FileRepository` over
+repository per store's kind of record (`ChatRepository` over `DatabaseClient`, `FileRepository` over
 `S3Bucket`).
 _Avoid_: Database (for the bucket), storage, persistence
 
@@ -353,6 +353,19 @@ A folder under `packages/`, imported as `@app-template/packages/<name>`: a tool 
 its caller that knows no app, so it would work in another project unchanged; the kernel
 configures it for this one. Not an npm package, written *a dependency* or *an npm package*.
 _Avoid_: Library (for a workspace), lib, helper, kernel
+
+**Template**:
+A kind of resource the stack can declare, a class factory in `runtime/templates/`
+(`<tech>-<kind>.template.ts`), named for its technology and its kind (`<Tech><Kind>`:
+`AuroraDatabase`, `SQSQueue`): it knows no app, and declares no resource until an *instance*
+extends it ([architecture.md › Where things live](architecture.md#where-things-live)).
+_Avoid_: Factory, base, common (the folder of what is neither), blueprint
+
+**Instance**:
+One of this app's resources, `class <Name> extends <Template>(id, props) {}` or Alchemy's own
+resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app (`Database`,
+`ChatQueue`, `AttachmentsBucket`). Not an object `new` makes.
+_Avoid_: Resource class, concrete resource
 
 ## Queues
 

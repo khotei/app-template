@@ -28,7 +28,7 @@ each Lambda in a runtime container of floci's behind a working Function URL
 places, each a lookup by `AlchemyStage.buildKind(stage)` next to what it affects: the state
 store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
 (`runtime/apps/api.app.ts`) and the database's certificate check
-(`runtime/common/postgres-database.ts`).
+(`runtime/templates/aurora-database.template.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
 with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
@@ -36,8 +36,8 @@ plan too, on Bun: there each binding the layer yields registers its IAM statemen
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
 through `QueueSender.layerSqsBinding` (`packages/aws/queue/queue.sender.ts`), Alchemy's
 `SQS.SendMessage` bound to each queue by name, and both read the database through
-`Database.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
-bound to the cluster and its secret, which `DatabaseAurora` declares:
+`DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
+bound to the cluster and its secret, which `Database` declares:
 the Lambda reads the master user's secret and the cluster's address on an invocation's first
 statement, and the pool (`SQL.PostgresLayer`) opens then and closes as the invocation settles, so
 a frozen environment keeps no socket and the database can pause; a connection waits up to 45 s
@@ -49,7 +49,7 @@ builds `WorkerAppLambda` once (`QueueConsumer.toHandler`) and consumes the chat'
 one message per invocation (`SQS.consumeQueueMessages`). The cluster sits in a public VPC
 without NAT and opens 5432 to any address, as the Lambdas run outside any VPC; it never pauses
 on floci (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a
-secret, its password an `Alchemy.Random` the stage's state keeps (`PostgresDatabase`).
+secret, its password an `Alchemy.Random` the stage's state keeps (`AuroraDatabase`).
 
 The api is a plain Lambda `Function` on its Function URL. Not a `WebFunction`: Alchemy's bundle
 always leaves `@aws-sdk/*` out (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`),
@@ -92,9 +92,9 @@ gives for the worker.
 In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
 (`runtime/common/app-env.ts`): floci's address and region, the database's URL, the chat's queue's
 URL, the api's and the web's ports. A process's pool leaves the database's certificate unchecked
-(`Database.layerClientFromUrl`), as a Lambda on floci does: checking it takes floci's CA read from a
-file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. The file holds the
-database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
+(`DatabaseClient.layerClientFromUrl`), as a Lambda on floci does: checking it takes floci's CA read
+from a file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. The file holds
+the database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
 of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `stack` or a destroy
 removes it; `make reset` removes it after the destroy too, for one the stage's state does not
 hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or
@@ -114,8 +114,8 @@ URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static o
 the two hosts read as mirrors: the api's sender `QueueSender.layerSqsConfig` (`ApiApp.layerProcess`,
 `apps/api/api.layer.ts`) or `QueueSender.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
 receive `QueueReceiver.poll` (`WorkerApp.pollProcess`, `apps/worker/worker.layer.ts`) or `QueueReceiver.subscribe`
-(`runtime/apps/worker.app.ts`); the database's client `Database.layerClientFromUrl` or
-`Database.layerClientFromAurora` ([architecture.md › Where things
+(`runtime/apps/worker.app.ts`); the database's client `DatabaseClient.layerClientFromUrl` or
+`DatabaseClient.layerClientFromAurora` ([architecture.md › Where things
 live](architecture.md#where-things-live)). What differs in behaviour:
 
 | | A process (`dev`, `local`) | A Lambda (`stack`, a deploy) |
@@ -189,7 +189,7 @@ set.
 `runtime/resources/chat-queue.resource.ts`) repeats it as its id, a literal checked against that class by type,
 and the api's sender binds it under that name; a rename on one side fails typecheck until the other
 follows.
-`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/common/queue-with-dead-letter.ts`),
+`ChatQueue` extends `SQSQueue(id, delivery)` (`runtime/templates/sqs-queue.template.ts`),
 a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
 `ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
 and the queue with a redrive policy to it, under flat logical ids. Its static keeps `delivery`, its
