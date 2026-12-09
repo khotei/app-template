@@ -15,12 +15,7 @@ import { Database } from '#runtime/resources/database.resource'
  * use.
  */
 const WorkerAppLambda = WorkerApp.layer.pipe(
-  Layer.provide(
-    DatabaseClient.layerClientFromAurora(Database, {
-      databaseName: Database.databaseName,
-      ssl: Database.ssl,
-    }),
-  ),
+  Layer.provide(DatabaseClient.layerClientFromAurora(Database)),
 )
 
 /** The variable that names a worker Lambda's queue, which the entry below picks its Lambda by. */

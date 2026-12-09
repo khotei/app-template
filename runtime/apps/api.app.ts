@@ -35,10 +35,7 @@ const SecureCookieByStage = Layer.effect(
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
     RawQueue.layerSqsBinding(AppMessageQueues),
-    DatabaseClient.layerClientFromAurora(Database, {
-      databaseName: Database.databaseName,
-      ssl: Database.ssl,
-    }),
+    DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
     SecureCookieByStage,
   ]),
