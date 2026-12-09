@@ -100,12 +100,11 @@ graph LR
   - [Chapter 6. Receiving: consumers and activators](#chapter-6-receiving-consumers-and-activators)
   - [Chapter 7. When delivery goes wrong](#chapter-7-when-delivery-goes-wrong)
 - **[Part III. Effect-native patterns](#part-iii-effect-native-patterns)**
-  - [Chapter 8. Service factories](#chapter-8-service-factories)
-  - [Chapter 9. The layer is the plugin, and carrying
-    context](#chapter-9-the-layer-is-the-plugin-and-carrying-context)
+  - [Chapter 8. Services and layers](#chapter-8-services-and-layers)
+  - [Chapter 9. Effects that run elsewhere](#chapter-9-effects-that-run-elsewhere)
   - [Chapter 10. Errors, files and schemas](#chapter-10-errors-files-and-schemas)
   - [Chapter 11. Shared configuration](#chapter-11-shared-configuration)
-  - [Chapter 12. Traits](#chapter-12-traits)
+  - [Chapter 12. Models and agents](#chapter-12-models-and-agents)
 - **[Part IV. GoF and PoEAA in our code](#part-iv-gof-and-poeaa-in-our-code)**
   - [Chapter 13. Behaviour patterns: Strategy, Command,
     State](#chapter-13-behaviour-patterns-strategy-command-state)
@@ -1136,49 +1135,96 @@ it.
 
 # Part III. Effect-native patterns
 
-This part takes the chapters of Harry Solovay's talk ["Advanced Effect Design
-Patterns"](https://youtu.be/_tSGby_q890) (Effect Miami #3) and shows which ones our code already
-uses, in what form. These patterns are newer than the catalogs in Parts II and IV and are tied to
-Effect: they use `Context.Service`, `Layer`, `Schema` and Effect's context as building blocks.
+This part takes each of the 15 chapters of Harry Solovay's talk
+["Advanced Effect Design Patterns"](https://youtu.be/_tSGby_q890) (Effect Miami #3) and puts the
+talk's own example next to our code. Each pattern has the same three pieces:
+
+1. **From the talk**: the talk's example, copied as it is from the talk's repository
+   ([harrysolovay/effect-miami](https://github.com/harrysolovay/effect-miami), branch `main`),
+   with the file, the lines and the minute of the video where it is shown.
+2. **In our code**: where our code already does the same thing, with the names mapped; or
+   **If we applied it**: our current code, the same code with the pattern, what it would cost and
+   whether the book files it as should, could or don't (Chapter 16 defines the three).
+3. **Why it works here** or **why not**, in a few lines.
+
+These patterns are newer than the catalogs in Parts II and IV and are tied to Effect: they use
+`Context.Service`, `Layer`, `Schema` and Effect's context as building blocks. The talk's
+repository has no license file, so each quoted block is kept short and attributed
+([Appendix C](#appendix-c-sources)).
 
 The chapter names below are the video's chapter titles on YouTube. Where the slide deck titles a
 chapter differently, the slide title is in the second column:
 
-| Chapter on YouTube | Slide title, where it differs | Starts | Here |
-|---|---|---|---|
-| Service factories | | [0:00](https://youtu.be/_tSGby_q890?t=0) | Chapter 8, applied |
-| The Layer is the plugin | | [3:57](https://youtu.be/_tSGby_q890?t=237) | Chapter 9, partly |
-| Capabilities in metadata | | [8:20](https://youtu.be/_tSGby_q890?t=500) | Chapter 19, don't |
-| Branching conversations | | [11:43](https://youtu.be/_tSGby_q890?t=703) | Chapter 19, don't |
-| Carrying context | | [15:50](https://youtu.be/_tSGby_q890?t=950) | Chapter 9, applied |
-| Errors that render themselves | | [20:10](https://youtu.be/_tSGby_q890?t=1210) | Chapter 10, applied; Chapter 18 |
-| Atomic file writes | Atomic writes | [22:47](https://youtu.be/_tSGby_q890?t=1367) | Chapter 10, applied |
-| Variant schemas | | [26:00](https://youtu.be/_tSGby_q890?t=1560) | Chapter 10, applied |
-| Shared configuration | | [29:32](https://youtu.be/_tSGby_q890?t=1772) | Chapter 11, partly; Chapters 18, 19 |
-| Comparing AI models | Comparing models | [34:22](https://youtu.be/_tSGby_q890?t=2062) | Chapter 18, could |
-| Decision models | Decision models overview | [37:50](https://youtu.be/_tSGby_q890?t=2270) | Chapters 18, 19 |
-| Dynamic meta-schemas | Schemas from the model | [40:58](https://youtu.be/_tSGby_q890?t=2458) | Chapter 19, don't |
-| Iframe RPC servers | An iframe as an RPC server | [43:30](https://youtu.be/_tSGby_q890?t=2610) | Chapter 19, don't |
-| Registering layers | Layers that register | [50:24](https://youtu.be/_tSGby_q890?t=3024) | Chapter 19, don't |
-| Agent traits | Traits | [51:20](https://youtu.be/_tSGby_q890?t=3080) | Chapter 12, partly; Chapter 18 |
+| Chapter on YouTube | Slide title, where it differs | Starts | Here | Form |
+|---|---|---|---|---|
+| Service factories | | [0:00](https://youtu.be/_tSGby_q890?t=0) | Chapter 8 | in our code |
+| The Layer is the plugin | | [3:57](https://youtu.be/_tSGby_q890?t=237) | Chapter 8 | in our code; if applied |
+| Capabilities in metadata | | [8:20](https://youtu.be/_tSGby_q890?t=500) | Chapter 8 | if applied (don't) |
+| Registering layers | Layers that register | [50:24](https://youtu.be/_tSGby_q890?t=3024) | Chapter 8 | if applied (don't) |
+| Carrying context | | [15:50](https://youtu.be/_tSGby_q890?t=950) | Chapter 9 | in our code |
+| Branching conversations | | [11:43](https://youtu.be/_tSGby_q890?t=703) | Chapter 9 | if applied (don't) |
+| Iframe RPC servers | An iframe as an RPC server | [43:30](https://youtu.be/_tSGby_q890?t=2610) | Chapter 9 | if applied (don't) |
+| Errors that render themselves | | [20:10](https://youtu.be/_tSGby_q890?t=1210) | Chapter 10 | in our code; if applied |
+| Atomic file writes | Atomic writes | [22:47](https://youtu.be/_tSGby_q890?t=1367) | Chapter 10 | in our code |
+| Variant schemas | | [26:00](https://youtu.be/_tSGby_q890?t=1560) | Chapter 10 | in our code |
+| Dynamic meta-schemas | Schemas from the model | [40:58](https://youtu.be/_tSGby_q890?t=2458) | Chapter 10 | if applied (don't) |
+| Shared configuration | | [29:32](https://youtu.be/_tSGby_q890?t=1772) | Chapter 11 | in our code; if applied |
+| Comparing AI models | Comparing models | [34:22](https://youtu.be/_tSGby_q890?t=2062) | Chapter 12 | if applied (could) |
+| Decision models | Decision models overview | [37:50](https://youtu.be/_tSGby_q890?t=2270) | Chapter 12 | if applied (could) |
+| Agent traits | Traits | [51:20](https://youtu.be/_tSGby_q890?t=3080) | Chapter 12 | in our code; if applied |
 
-## Chapter 8. Service factories
+## Chapter 8. Services and layers
 
-This chapter shows the one trick behind `QueueMessage`, `MessageQueue.of` and the stack's templates:
-a function that returns a class.
+This chapter covers the four talk patterns about how a service is declared and how a layer plugs
+it in: two we use (service factories, the layer as the plugin point for host leaves) and two we do
+not (capabilities in metadata, layers that register).
 
-**Problem.** A family of similar services (one per queue, one per event) written by hand repeats the
-same five lines per member: the key, the layer, the schema, the settings. And the parts drift apart:
-the schema in one file, the queue's name in another.
+### Service factories
 
-**Pattern.** The talk's service factory ([0:00](https://youtu.be/_tSGby_q890?t=0)) wraps
-`Context.Service` (or `Schema.TaggedClass`) in a curried function, `<Self>() => (id, …) => …`, and
-attaches with `Object.assign` what every member shares (its schema, its layer). Each member is then
-one line, `class X extends Factory<X>()(…) {}`, and is used as an ordinary service.
+**From the talk.** A family of `PubSub` topics, one per event, each declared in one line. The
+factory wraps `Context.Service` in a curried function and attaches the schema and the layer with
+`Object.assign`:
 
-**In our code.** Three factories, each of this exact shape.
+```ts
+export const Service =
+  <Self>() =>
+  <Id extends string, Item extends S.Top>(id: Id, schema: Item) => {
+    const tag = Context.Service<Self, PubSub.PubSub<Item["Type"]>>()(id)
+    const layer = Layer.effect(tag, PubSub.unbounded<Item["Type"]>())
+    return Object.assign(tag, { schema, layer })
+  }
+```
+*From the talk:* [slides.md, lines 106-112](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L106-L112)
+at [0:00](https://youtu.be/_tSGby_q890?t=0).
 
-1. **`QueueMessage`** builds a message class with its queue attached:
+```ts
+export class OrderPlaced
+  extends Topic.Service<OrderPlaced>()("app/OrderPlaced", Order) {}
+export class OrderShipped
+  extends Topic.Service<OrderShipped>()("app/OrderShipped", Shipment) {}
+export class UserSignedUp
+  extends Topic.Service<UserSignedUp>()("app/UserSignedUp", User) {}
+export class PaymentFailed
+  extends Topic.Service<PaymentFailed>()("app/PaymentFailed", PaymentFailure) {}
+```
+*From the talk:* [slides.md, lines 134-141](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L134-L141)
+at [0:00](https://youtu.be/_tSGby_q890?t=0).
+
+**In our code.** Two factories have exactly this shape. `MessageQueue.of` is the closest: a
+service key built in a function, with the layer and the list of messages attached by
+`Object.assign`:
+
+```ts
+// packages/aws/queue/message-queue.ts:177-180
+    return Object.assign(key, {
+      messages: messages as L,
+      layer: Layer.effect(key, make),
+    })
+```
+([message-queue.ts#L177-L180](../../packages/aws/queue/message-queue.ts#L177-L180))
+
+`QueueMessage` is the same trick on a schema class: `Schema.TaggedClass<Self>()` in place of
+`Context.Service<Self>()`, the queue's options attached as a static:
 
 ```ts
 // packages/aws/queue/queue-message.ts:29-45
@@ -1202,80 +1248,92 @@ export const QueueMessage =
 ```
 ([queue-message.ts#L29-L45](../../packages/aws/queue/queue-message.ts#L29-L45))
 
-2. **`MessageQueue.of`** builds a module's gateway: a service key named by its queues, with
-   `messages` and `layer` attached, exactly as the talk's `Topic.Service` attaches `schema` and
-   `layer` ([message-queue.ts#L134-L170](../../packages/aws/queue/message-queue.ts#L145-L181)):
+A member is one line, as in the talk: `class UserMessageCreated extends
+QueueMessage<UserMessageCreated>()('UserMessageCreated', ids, { name: 'user-message-created', … })
+{}` ([chat-queue.messages.ts#L19-L23](../../application/chat/infrastructure/chat-queue.messages.ts#L19-L23)).
+The names map as: `Topic.Service` ↔ `QueueMessage` and `MessageQueue.of`; the talk's `schema`
+↔ our class's fields (the class *is* the schema); the talk's `layer` ↔ `ChatMessageQueue.layer`;
+`OrderPlaced` ↔ `UserMessageCreated`. The stack's templates (`EffectClass`, `SQSQueue`,
+`AuroraDatabase`) are a third factory of the same kind
+([effect-class.ts#L9-L18](../../runtime/common/effect-class.ts#L9-L18)).
+
+**Why it works here.** The repo wants one class to hold everything about one thing; the owner
+asked for it in these words: "each UserMessageCreated is as single holder of it"
+([decisions.md › Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Why").
+A factory makes that cheap, and consumers never learn a factory was involved: `yield*
+ChatMessageQueue` is an ordinary service.
+
+**Cost.** Type tricks to learn once: the `<Self>()` curry; a cast inside `QueueMessage`, as
+TypeScript refuses to extend a class whose instance type is generic (TS2509, the `WORKAROUND`
+comment above); and conditional types (`OneQueueEach`) whose errors read as a missing property
+`sharedQueue`. The talk's "signature hygiene" (an interface naming the returned type, for clearer
+hovers) is not done yet.
+
+### The Layer is the plugin
+
+**From the talk.** A library asks its user for a `Layer` that provides Effect's generic
+`LanguageModel`, and never names a provider. The user's config hands one over; the library
+validates it with `S.declare` and unwraps it:
 
 ```ts
-// packages/aws/queue/message-queue.ts:177-180
-    return Object.assign(key, {
-      messages: messages as L,
-      layer: Layer.effect(key, make),
-    })
-```
+import { XConfig } from "x-your-package"
 
-3. **`EffectClass`**, the base of the stack's templates (`AuroraDatabase`, `SQSQueue`), builds a
-   class that *is* an Effect (so `yield* Database` declares the resource) and carries statics:
+export default {
+  layerLanguageModel: OpenRouterLanguageModel.layer({
+    model: "anthropic/claude-sonnet-5.5",
+  }).pipe(
+    Layer.provide(OpenRouterClient.layerConfig({
+      apiKey: Config.Redacted("OPENROUTER_API_KEY"),
+    })),
+  ),
+} satisfies XConfig
+```
+*From the talk:* [slides.md, lines 296-306](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L296-L306)
+at [3:57](https://youtu.be/_tSGby_q890?t=237).
 
 ```ts
-// runtime/common/effect-class.ts:9-18
-export const EffectClass = <A, E, R, const Statics extends object>(
-  label: string,
-  effect: Effect.Effect<A, E, R>,
-  statics: Statics,
-) =>
-  Object.assign(
-    class {},
-    Effectable.Prototype<Effect.Effect<A, E, R>>({ label, evaluate: () => effect }),
-    statics,
-  )
+export type XConfig = typeof XConfig.Type
+export const XConfig = S.Struct({
+  layerLanguageModel: S.declare(
+    (u): u is Layer.Layer<LanguageModel.LanguageModel, unknown, HttpClient.HttpClient> =>
+      Layer.isLayer(u),
+  ),
+})
+
+export const layer = Effect.gen(function* () {
+  const module = yield* Effect.promise(() => import(configUrl))
+  const config = yield* S.decodeUnknownEffect(XConfig)(module.default)
+  return config.layerLanguageModel.pipe(Layer.orDie)
+}).pipe(Layer.unwrap)
 ```
-([effect-class.ts#L9-L18](../../runtime/common/effect-class.ts#L9-L18))
+*From the talk:* [slides.md, lines 332-344](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L332-L344)
+at [3:57](https://youtu.be/_tSGby_q890?t=237).
 
-   An instance is one line: `export class Database extends AuroraDatabase('database', { … }) {}`
-   ([database.resource.ts#L37-L45](../../runtime/resources/database.resource.ts#L37-L42)). The
-   statics (`databaseName`, `ssl`) are what `DatabaseClient.layerClientFromAurora` reads beside the
-   resource ([database.client.ts#L57-L70](../../kernel/data/database.client.ts#L57-L70)).
+**In our code, for the host leaves.** `ApiApp.layer` asks for `RawQueue`, `PgClient`, the HTTP
+platform and `SecureCookie` and never names SQS's SDK or Alchemy's binding. Each host hands its
+layers over, as the talk's user does; this is the Lambda's:
 
-**Why it works here.** The repo's rule is that one class holds everything about one thing; the owner
-asked for it in these words: "each UserMessageCreated is as single holder of it" ([decisions.md ›
-Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Why"). A factory makes
-that cheap: the class is the schema, the queue settings and the search target. And consumers never
-learn a factory was involved: `yield* ChatMessageQueue` is an ordinary service.
+```ts
+// runtime/apps/api.app.ts:29-36
+const ApiAppLambda = ApiApp.layer.pipe(
+  Layer.provide([
+    RawQueue.layerSqsBinding(AppMessageQueues),
+    DatabaseClient.layerClientFromAurora(Database),
+    Http.Platform,
+    SecureCookieByStage,
+  ]),
+)
+```
+([api.app.ts#L29-L36](../../runtime/apps/api.app.ts#L29-L36))
 
-**Cost.** The factories need type tricks a reader must learn once: the `<Self>()` curry, a cast
-inside `QueueMessage` because TypeScript refuses to extend a class whose instance type is generic
-(TS2509, the `WORKAROUND` comment above), and conditional types (`OneQueueEach`) whose errors read
-as a missing property `sharedQueue`. The talk suggests naming the returned type with an interface
-for clearer hovers ("Signature hygiene"); our factories do not do that yet.
+The names map as: the talk's library ↔ `ApiApp.layer`; `layerLanguageModel` ↔
+`RawQueue.layerSqsBinding(…)` and `DatabaseClient.layerClientFromAurora(…)`; the user's config
+file ↔ the host's entry (`runtime/apps/api.app.ts` here, `ApiApp.layerProcess` for a process,
+Chapter 2). We do not validate the layer with `S.declare`: `tsc` checks it at the root, as both
+sides are our code.
 
-### Remember
-
-- A service factory is `<Self>() => (args) => Object.assign(baseClass, statics)`.
-- `QueueMessage`, `MessageQueue.of` and `EffectClass` are our three; each member is one line.
-- The glossary calls the stack's ones **templates**, and avoids the word "factory" for the concept
-  ([glossary.md › Template](../knowledge/glossary.md)).
-
-## Chapter 9. The layer is the plugin, and carrying context
-
-This chapter shows two related ideas: let the caller choose an implementation by handing over a
-`Layer`, and when an effect runs later, somewhere else, bring its services with it.
-
-### The Layer is the plugin (partly)
-
-**Problem.** A library that supports several providers often keeps a string-keyed table
-(`providers.anthropic(options)`), and so owns every integration and its options.
-
-**Pattern.** The talk's answer ([3:57](https://youtu.be/_tSGby_q890?t=237)): the caller hands the
-library a `Layer` that provides a generic service (Effect's `LanguageModel`), and the library only
-ever asks for that service. The `Layer` is the extension point; the provider's name never appears in
-the library.
-
-**In our code, applied for host leaves.** Chapter 2's two hosts are this pattern: `ApiApp.layer`
-asks for `RawQueue` and `PgClient`, and each host plugs in its own layer. Neither `application/` nor
-the apps' shared layer names SQS's SDK or Alchemy's binding.
-
-**Not applied for the language model.** `ChatAssistant` builds its Anthropic models itself:
+**If we applied it to the language model.** Today `ChatAssistant` builds Anthropic's models from
+names:
 
 ```ts
 // application/chat/infrastructure/chat-assistant.llm.ts:116-124
@@ -1291,32 +1349,214 @@ the apps' shared layer names SQS's SDK or Alchemy's binding.
 ```
 ([chat-assistant.llm.ts#L116-L124](../../application/chat/infrastructure/chat-assistant.llm.ts#L116-L124))
 
-The worker's root chooses only the model names
-([worker.layer.ts#L35-L38](../../apps/worker/worker.layer.ts#L30-L33)). That is deliberate, by the
-"no port before a second implementation" rule (Chapter 1). Chapter 18 shows the change for the day a
-second provider, or a model comparison, arrives.
+With the pattern, the worker's root hands a layer per output, each providing `LanguageModel`
+(sketch, not compiled; `AnthropicLanguageModel.layer` is in the vendored
+`repos/effect/packages/ai/anthropic/src/AnthropicLanguageModel.ts:843`):
 
-**Why it works here.** For the leaves, the second implementation is real (two hosts), so the plugin
-point pays. For the model, there is one provider, and its settings (`cache_control`, `thinking`) are
-Anthropic's own.
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts (sketch)
+interface ChatAssistantModels {
+  readonly reply: Layer.Layer<LanguageModel.LanguageModel>
+  readonly summary: Layer.Layer<LanguageModel.LanguageModel>
+  readonly title: Layer.Layer<LanguageModel.LanguageModel>
+}
+const modelOf = (layer: Layer.Layer<LanguageModel.LanguageModel>) =>
+  Effect.gen(function* () {
+    return yield* LanguageModel.LanguageModel
+  }).pipe(Effect.provide(layer))
+// in make: const replyModel = yield* modelOf(models.reply)
 
-**Cost.** None extra for the leaves. For the model: switching provider today means editing
-`ChatAssistant`, not the root.
+// apps/worker/worker.layer.ts (sketch)
+ChatAssistant.layer({
+  reply: AnthropicLanguageModel.layer({
+    model: 'claude-sonnet-5-5',
+    config: { system: ChatAssistantPrompt.reply, max_tokens: 16_000 },
+  }),
+  // summary, title …
+})
+```
+
+**Cost and label: could.** The provider's settings (`system`, `max_tokens`, `cache_control`,
+`thinking`) are Anthropic's, so they move to the root, and the prompts with them, which today stay
+inside the assistant on purpose. It buys nothing with one provider. Trigger: a second provider, an
+internal gateway, or a comparison of models
+([roadmap.md, line 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk);
+Chapter 18).
+
+### Capabilities in metadata
+
+**From the talk.** Payment schemes are tags listed in plain data. The code walks the tags and asks
+the context, with `Effect.serviceOption`, which ones were provided; providing a layer is the act
+of turning a scheme on:
+
+```ts
+type Adapter = (deployment: Deployment) => Effect.Effect<Payload>
+
+class Erc3009 extends Context.Service<Erc3009, Adapter>()("Erc3009") {}
+class Permit2 extends Context.Service<Permit2, Adapter>()("Permit2") {}
+class SolanaTransfer extends Context.Service<SolanaTransfer, Adapter>()("SolanaTransfer") {}
+```
+*From the talk:* [slides.md, lines 419-423](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L419-L423)
+at [8:20](https://youtu.be/_tSGby_q890?t=500).
+
+```ts
+const pay = Effect.fn(function* (deployments: Record<string, Deployment>) {
+  for (const [network, deployment] of Object.entries(deployments)) {
+    for (const scheme of deployment.schemes) {
+      const adapter = yield* Effect.serviceOption(scheme)
+      if (Option.isSome(adapter)) {
+        // use the scheme
+      }
+    }
+  }
+  return yield* new NoSupportedScheme()
+})
+```
+*From the talk:* [slides.md, lines 493-503](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L493-L503)
+at [8:20](https://youtu.be/_tSGby_q890?t=500).
+
+**If we applied it.** There is no optional capability in the product: every service an app reads
+is required, and `tsc` checks the root provides it. The nearest thing is a `Context.Reference`
+with a default, which a root may override but need not provide:
+
+```ts
+// apps/api/identity/identity.handler.ts:13-16
+export const SecureCookie = Context.Reference<boolean>(
+  '@app-template/apps/api/identity/SecureCookie',
+  { defaultValue: () => true },
+)
+```
+([identity.handler.ts#L13-L16](../../apps/api/identity/identity.handler.ts#L13-L16))
+
+A capability in metadata would land where a feature is present in some deployments only, for
+example a moderation step some stages provide (sketch):
+
+```ts
+// a module's service (sketch): moderate only where a Moderation layer was provided
+const moderation = yield* Effect.serviceOption(Moderation)
+```
+
+**Label: don't.** An optional service hides a missing layer until run time, which is the check
+the repo gets from `tsc` today. Revisit if a feature must be switched on per deployment by the
+layers provided.
+
+### Registering layers
+
+**From the talk.** A `Context.Reference` holds a `Map`; a layer that provides nothing adds a
+handler to it, its context captured; a dispatcher looks handlers up by name:
+
+```ts
+type Handler = (input: string) => Effect.Effect<string>
+
+class HandlerRegistry extends Context.Reference<Map<string, Handler>>("app/HandlerRegistry", {
+  defaultValue: () => new Map(),
+}) {}
+```
+*From the talk:* [slides.md, lines 2388-2392](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2388-L2392)
+at [50:24](https://youtu.be/_tSGby_q890?t=3024).
+
+```ts
+const layerHandler = <R>(name: string, f: (input: string) => Effect.Effect<string, never, R>) =>
+  Effect.gen(function* () {
+    const registry = yield* HandlerRegistry
+    const context = yield* Effect.context<R>()
+    registry.set(name, flow(f, Effect.provideContext(context)))
+    return Layer.empty
+  }).pipe(Layer.unwrap)
+```
+*From the talk:* [slides.md, lines 2409-2415](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2409-L2415)
+at [50:24](https://youtu.be/_tSGby_q890?t=3024).
+
+```ts
+const dispatch = Effect.fn(function* (name: string, input: string) {
+  const registry = yield* HandlerRegistry
+  const handler = registry.get(name)
+  return handler ? yield* handler(input) : `no handler for "${name}"`
+})
+
+const upper = layerHandler("upper", (s) => Effect.succeed(s.toUpperCase()))
+dispatch("upper", "hi").pipe(Effect.provide(upper)) // "HI"
+```
+*From the talk:* [slides.md, lines 2432-2439](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2432-L2439)
+at [50:24](https://youtu.be/_tSGby_q890?t=3024).
+
+**If we applied it.** Our handlers are a static list, checked by `tsc`
+(Chapter 6):
+
+```ts
+// application/queue-handlers.ts:11
+export const AppQueueHandlers = MessageQueue.handlers(AppQueueMessages, [...ChatQueueHandlers])
+```
+([queue-handlers.ts#L11](../../application/queue-handlers.ts#L11))
+
+With the pattern, each handler would become a layer that registers itself, and the worker would
+provide them (sketch):
+
+```ts
+// rejected form (sketch)
+const layerUserMessageCreated = layerQueueHandler(UserMessageCreated, UserMessageCreatedHandler.handle)
+WorkerApp.layer.pipe(Layer.provide([layerUserMessageCreated, layerChatInitialized /* … */]))
+```
+
+The names map as: `HandlerRegistry` ↔ `AppQueueHandlers`; `layerHandler` ↔
+`MessageQueue.on`; `dispatch` ↔ the consumer `MessageQueue.handlers` builds.
+
+**Label: don't.** Three reasons, in Chapter 19: a missing handler would be found at run time,
+where `MessageQueue.handlers` refuses it at compile time; the stack needs the list of messages at
+plan time, before any layer builds; and a `Context.Reference`'s default is one shared `Map` per
+process, which the talk itself warns about.
+
+### Remember
+
+- A service factory is `<Self>() => (args) => Object.assign(baseClass, statics)`;
+  `QueueMessage`, `MessageQueue.of` and `EffectClass` are ours.
+- A host plugs its leaves in by handing a `Layer` to `<App>App.layer`; the language model is not
+  a plugin yet (could).
+- No optional capabilities: every service is required and checked by `tsc` (don't).
+- Handlers are a static list, not layers that register (don't).
+
+## Chapter 9. Effects that run elsewhere
+
+This chapter covers the talk patterns about an effect that runs in another fiber, another copy of
+a conversation, or another browser frame: one we use (carrying context) and two that have no place
+in our product (branching conversations, an iframe as an RPC server).
 
 ### Carrying context
 
-**Problem.** An effect that is stored and run later, by another caller, runs with the caller's
-context, not the context where it was defined. If it needs `Database`, the caller must provide it,
-and the type system cannot always see that.
+**From the talk.** A hook stored in a `Map` and run later by other code runs with that code's
+context, not its own. The fix captures the context where the hook is registered and re-provides
+it where it runs:
 
-**Pattern.** The talk's answer ([15:50](https://youtu.be/_tSGby_q890?t=950)): capture the context
-where the effect is defined (`Effect.context<R>()`), and re-provide it where it runs
-(`Effect.provideContext`). Choose what is captured, and keep a `Scope` out of it: a captured scope
-shadows a fresh one and keeps resources open.
+```ts
+class Hooks extends Context.Reference<
+  Map<string, (payload: string) => Effect.Effect<void>>
+>("app/Hooks", {
+  defaultValue: () => new Map(),
+}) {}
 
-**In our code.** A worker Lambda builds its services once, at init, and runs the consumer once per
-invocation, in a fiber Alchemy's event source starts. The function `MessageQueue.subscriber` returns
-builds the layer into a context and hands the event source a function that carries it:
+const hooks = yield* Hooks
+hooks.set("order.placed", saveOrder) // ✗ Effect<void, never, Database> is not Effect<void>
+
+const dispatch = Effect.fn(function* (event: string, payload: string) {
+  const hook = (yield* Hooks).get(event)
+  if (hook) yield* hook(payload)
+})
+```
+*From the talk:* [slides.md, lines 800-812](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L800-L812)
+at [15:50](https://youtu.be/_tSGby_q890?t=950).
+
+```ts
+const hooks = yield* Hooks
+const context = yield* Effect.context<R>()
+const fWithContext = flow(f, Effect.provideContext(context))
+hooks.set(name, fWithContext)
+```
+*From the talk:* [slides.md, lines 828-831](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L828-L831)
+at [15:50](https://youtu.be/_tSGby_q890?t=950).
+
+**In our code.** A worker Lambda builds its services once, at init, and the consumer runs once per
+invocation, in a fiber Alchemy's event source starts. The function `MessageQueue.subscriber`
+returns builds the layer into a context and hands the event source a function that carries it:
 
 ```ts
 // packages/aws/queue/message-queue.ts:257-267
@@ -1334,39 +1574,162 @@ builds the layer into a context and hands the event source a function that carri
 ```
 ([message-queue.ts#L257-L267](../../packages/aws/queue/message-queue.ts#L257-L267))
 
-**Why it works here.** `Layer.build` returns a context of the layer's *outputs* only, so the talk's
-scope trap does not apply: no `Scope` is captured, and each invocation's own scope (the database
-pool per invocation) stays its own. The services are built once per Lambda environment, not per
-message.
+The names map as: `Effect.context<R>()` ↔ `Layer.build(layer)` (both give a context);
+`flow(f, Effect.provideContext(context))` ↔ `(event) => consume(event).pipe(Effect.provideContext(
+services))`; the `Hooks` map ↔ Alchemy's event source, which stores the function and calls it per
+invocation.
 
-**Cost.** The handler's requirements are erased at the call: the event source sees an effect with no
-requirements. If `layer` did not provide something a handler reads, `tsc` catches it at the call
-`WorkerApp.subscribe(message, { queue, layer })` in the Lambda's entry
-([worker.app.ts#L51](../../runtime/apps/worker.app.ts#L51)), not at the event source: the `layer`
+**Why it works here.** `Layer.build` returns a context of the layer's *outputs* only, so the
+talk's scope trap does not apply: no `Scope` is captured, and each invocation's own scope (the
+database pool per invocation) stays its own.
+
+**Cost.** The handler's requirements are erased at the call. If `layer` did not provide something
+a handler reads, `tsc` catches it at `WorkerApp.subscribe(message, { queue, layer })` in the
+Lambda's entry ([worker.app.ts#L51](../../runtime/apps/worker.app.ts#L51)), as the `layer`
 parameter is typed by the consumers `MessageQueue.subscriber` was bound to (Chapter 6).
+
+### Branching conversations
+
+**From the talk.** The chat is a service whose history lives in a `Ref`. To let three experts
+continue one conversation in parallel, `branch` provides each its own copy of the history:
+
+```ts
+export const branch = Effect.provideServiceEffect(
+  Chat.Chat,
+  Effect.gen(function* () {
+    const chat = yield* Chat.Chat
+    const history = yield* Ref.get(chat.history)
+    return yield* Chat.fromPrompt(history)
+  }),
+)
+
+branch satisfies <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, Chat.Chat | R>
+```
+*From the talk:* [slides.md, lines 667-676](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L667-L676)
+at [11:43](https://youtu.be/_tSGby_q890?t=703).
+
+**If we applied it.** Our conversation is not held in memory: its history is read from Postgres
+and passed to the assistant as an argument, so the assistant holds no history to share:
+
+```ts
+// application/chat/services/reply-chat.service.ts:74-77
+    const answer = Effect.fnUntraced(function* (started: Run) {
+      const where = Struct.pick(started, ['chatId', 'userId'])
+      const context = yield* contexts.getMessages(where)
+      const answered = yield* assistant.reply(context)
+```
+([reply-chat.service.ts#L74-L77](../../application/chat/services/reply-chat.service.ts#L74-L77))
+
+A branch would be a second call with the same `context` value, no service to replace (sketch):
+
+```ts
+// reply-chat.service.ts (sketch): two answers from one history, nothing shared to copy
+const [first, second] = yield* Effect.all([assistant.reply(context), assistant.reply(context)])
+```
+
+**Label: don't.** There is no need for parallel answers to one message, and the history as a
+value already gives the isolation `branch` exists to provide.
+
+### Iframe RPC servers
+
+**From the talk.** A secret-holding page on another origin runs as a hidden iframe, and the host
+talks to it with Effect's RPC over a `MessagePort`, as if it were a worker. The point is that the
+RPC protocol is a layer:
+
+```ts
+export class IframeClient extends Context.Service<IframeClient>()("crosshatch/IframeClient", {
+  make: RpcClient.make(IframeRpcGroup),
+}) {
+  static readonly layer = Layer.effect(this, this.make).pipe(
+    Layer.provide(
+      RpcClient.layerProtocolWorker({ size: 1 }).pipe(Layer.provide(IframeWorker.layer)),
+    ),
+  )
+}
+```
+*From the talk:* [slides.md, lines 2290-2298](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2290-L2298)
+at [43:30](https://youtu.be/_tSGby_q890?t=2610).
+
+```ts
+RpcClient.layerProtocolHttp({ url })       // over HTTP
+RpcClient.layerProtocolSocket()            // over a WebSocket
+RpcClient.layerProtocolWorker({ size: 1 }) // over a worker or a MessagePort
+```
+*From the talk:* [slides.md, lines 2366-2368](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2366-L2368)
+at [43:30](https://youtu.be/_tSGby_q890?t=2610).
+
+**If we applied it.** Nothing in our product would use it: the browser holds no secret, and the
+web calls the api on its own origin. The nearest place is the web's typed client, over HTTP:
+
+```ts
+// apps/web/shared/api.client.ts:17-20
+  static readonly layer = Layer.effect(
+    this,
+    HttpApiClient.make(Api, { baseUrl: apiRoute.prefix }),
+  ).pipe(Layer.provide(FetchHttpClient.layer))
+```
+([api.client.ts#L17-L20](../../apps/web/shared/api.client.ts#L17-L20))
+
+If a secret ever had to live in the browser on another origin, the client would keep its shape
+and swap its transport (sketch):
+
+```ts
+// apps/web (sketch): an RpcClient over a MessagePort in place of HttpApiClient over fetch
+RpcClient.layerProtocolWorker({ size: 1 }).pipe(Layer.provide(EnclaveIframe.layer))
+```
+
+**Label: don't.** No secret in the browser, and HTTP to our own api is the protocol we need.
 
 ### Remember
 
-- Handing over a `Layer` is the plugin point; our two hosts plug in through it.
-- The language model is not a plugin yet; one provider, one class.
-- A stored effect gets its services with `Layer.build` + `Effect.provideContext`.
-- `Layer.build` captures outputs only, so no `Scope` leaks into the stored effect.
+- A stored effect gets its services with `Layer.build` + `Effect.provideContext`; no `Scope` leaks.
+- Our chat history is a value read from Postgres, so there is nothing to branch (don't).
+- The web holds no secret; its client is HTTP to the api on the same origin (don't).
 
 ## Chapter 10. Errors, files and schemas
 
-This chapter covers three small patterns from the talk, each applied in one or two places.
+This chapter covers four talk patterns about the shape of values: errors that carry their HTTP
+response, a file written atomically, one record with several schemas, and a schema built at run
+time.
 
-### Errors that render themselves (half applied)
+### Errors that render themselves
 
-**Problem.** If handlers map domain errors to HTTP statuses by hand, a forgotten mapping turns a 404
-into a 500, and the mapping is repeated in every handler.
+**From the talk.** With `HttpApi`, an error's status is part of its schema, so handlers just fail
+and the status reaches the OpenAPI document too. For expected failures the talk also marks the
+error with `ErrorReporter.ignore`:
 
-**Pattern.** The talk ([20:10](https://youtu.be/_tSGby_q890?t=1210)) puts the response on the error:
-with `HttpApi`, the status is part of the error's schema (`{ httpApiStatus: 404 }`), so it reaches
-the OpenAPI document and typed clients too. And it marks expected failures with
-`ErrorReporter.ignore`, so a reporter does not treat a 404 as an incident.
+```ts
+export class UserNotFound extends S.TaggedError<UserNotFound>()("UserNotFound", {
+  id: S.String,
+}, { httpApiStatus: 404 }) {}
 
-**In our code.** The first half, everywhere an error reaches the wire:
+HttpApiEndpoint.get("getUser", "/users/:id", {
+  params: { id: S.String },
+  success: User,
+  error: UserNotFound,
+})
+
+// OpenAPI responses:   200, 404
+// GET /users/2   →     404 {"_tag":"UserNotFound","id":"2"}
+```
+*From the talk:* [slides.md, lines 1070-1081](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1070-L1081)
+at [20:10](https://youtu.be/_tSGby_q890?t=1210).
+
+```ts
+export class UserNotFound extends Data.TaggedError("UserNotFound")<{ readonly id: string }>
+  implements HttpServerRespondable.Respondable
+{
+  [HttpServerRespondable.symbol]() {
+    return HttpServerResponse.json({ error: "UserNotFound", id: this.id }, { status: 404 })
+  }
+
+  readonly [ErrorReporter.ignore] = true
+}
+```
+*From the talk:* [slides.md, lines 971-979](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L971-L979)
+at [20:10](https://youtu.be/_tSGby_q890?t=1210).
+
+**In our code, the first half.** Every error that reaches the wire carries its status:
 
 ```ts
 // application/chat/domain/run.model.ts:37-46
@@ -1383,31 +1746,57 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
 ```
 ([run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46))
 
-Seven errors carry a status this way: `git grep -n httpApiStatus -- application` lists them, beside
-one line of `application/CLAUDE.md`, with 400, 401, 404 and 409. The api's handlers just fail;
-`HttpApi` serves the status. The rule lives in [application/CLAUDE.md](../../application/CLAUDE.md).
+The names map as: `UserNotFound` ↔ `RunNotFoundError`; `{ httpApiStatus: 404 }` ↔ the same.
+Seven errors carry a status this way: `git grep -n httpApiStatus -- application` lists them,
+beside one line of `application/CLAUDE.md`, with 400, 401, 404 and 409. We do not use the
+`Respondable` form (the second block); `HttpApi` makes it unneeded.
 
-The second half, `ErrorReporter.ignore`, is not used: no `ErrorReporter` is installed (`git grep -l
-ErrorReporter -- application apps kernel packages runtime` finds nothing). It is worth adding the
-day one is (Chapter 18).
+**If we applied the second half.** No `ErrorReporter` is installed (`git grep -l ErrorReporter --
+application apps kernel packages runtime` finds nothing). With one, each expected error would gain
+one line (sketch, unverified on a `Schema.TaggedError` class; `ErrorReporter.ignore` is in the
+vendored `repos/effect/packages/effect/src/ErrorReporter.ts:414`):
 
-**Why it works here.** The domain's errors are already `Schema.TaggedError`s; the status is one more
-argument, and the API contract reuses the domain's classes as they are.
+```diff
+ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+   'RunNotFoundError',
+   { where: /* … */ },
+   { httpApiStatus: 404 },
+-) {}
++) {
++  readonly [ErrorReporter.ignore] = true
++}
+```
 
-**Cost.** A domain model file now knows an HTTP status. The repo accepts this: the status is an
-annotation, not an import of the HTTP layer.
+**Label: could.** No reporter exists, so nothing goes wrong today; once one is installed (Sentry,
+OTel's errors), the line must come with it, or normal 404s drown the reporter's signal
+([roadmap.md, line 1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Atomic file writes
 
-**Problem.** The stack writes `.alchemy/app.env`, which holds the database's password and which a
-process reads at start. A plain write truncates the file first: a reader (or a crash) can see an
-empty or half-written file, and the file is briefly readable with default permissions.
+**From the talk.** Write the new contents to a private staging directory beside the target, copy
+the old file's mode, then `rename` over it, so readers see the old contents or the new, never a
+mix:
 
-**Pattern.** The talk ([22:47](https://youtu.be/_tSGby_q890?t=1367)): write somewhere private, then
-publish with one atomic file-system call (`rename` to replace), so readers see the old contents or
-the new, never a mix.
+```ts
+export const replace = Effect.fn(function* (directory: string, name: string, contents: string) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const target = path.join(directory, name)
 
-**In our code.** The env file's provider uses Alchemy's `writeFileAtomic`:
+  const staging = yield* fs.makeTempDirectoryScoped({ directory, prefix: ".write-" })
+  const staged = path.join(staging, name)
+  yield* fs.writeFileString(staged, contents)
+
+  const { mode } = yield* fs.stat(target)
+  yield* fs.chmod(staged, mode)
+  yield* fs.rename(staged, target)
+}, Effect.scoped)
+```
+*From the talk:* [slides.md, lines 1201-1213](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1201-L1213)
+at [22:47](https://youtu.be/_tSGby_q890?t=1367).
+
+**In our code.** The stack writes `.alchemy/app.env`, which holds the database's password, through
+Alchemy's `writeFileAtomic`:
 
 ```ts
 // runtime/common/app-env.ts:68-72
@@ -1419,28 +1808,50 @@ the new, never a mix.
 ```
 ([app-env.ts#L68-L72](../../runtime/common/app-env.ts#L68-L72))
 
-Alchemy's function writes a temporary file beside the target, sets its mode, then renames it
-(`repos/alchemy/packages/alchemy/src/Util/AtomicFile.ts`). So the password is never visible at its
-final path with default permissions.
+```ts
+// repos/alchemy/packages/alchemy/src/Util/AtomicFile.ts:20-33
+export const writeFileAtomic = (
+  fs: FileSystem.FileSystem,
+  filePath: string,
+  contents: string,
+  mode?: number,
+): Effect.Effect<void, PlatformError> =>
+  Effect.flatMap(Random.next, (random) => {
+    const tmp = `${filePath}.${process.pid}.${random.toString(36).slice(2)}.tmp`;
+    return fs.writeFileString(tmp, contents).pipe(
+      Effect.flatMap(() => (mode === undefined ? Effect.void : fs.chmod(tmp, mode))),
+      Effect.flatMap(() => fs.rename(tmp, filePath)),
+      Effect.tapError(() => fs.remove(tmp).pipe(Effect.ignore)),
+    );
+  });
+```
+([AtomicFile.ts#L20-L33](../../repos/alchemy/packages/alchemy/src/Util/AtomicFile.ts#L20-L33))
 
-**Why it works here.** We did not write the pattern; we reused Alchemy's, which already does what
-the talk shows.
+The names map as: `makeTempDirectoryScoped` + `staged` ↔ the `tmp` path beside the target;
+`fs.chmod(staged, mode)` ↔ `fs.chmod(tmp, mode)` (we set 0600 rather than copy the old mode);
+`fs.rename(staged, target)` ↔ `fs.rename(tmp, filePath)`.
 
-**Cost.** One difference from the talk's version: Alchemy removes the temporary file on failure
-(`Effect.tapError`), not through a `Scope`, so an interrupt mid-write can leave a `.tmp` file beside
-the target. (Read from the source, not run.)
+**Cost.** One difference: Alchemy removes the temporary file on failure (`Effect.tapError`), not
+through a `Scope` as the talk does, so an interrupt mid-write can leave a `.tmp` file beside the
+target (read from the source, not run).
 
 ### Variant schemas
 
-**Problem.** One record has several shapes: as stored (with id and times), as inserted (the database
-or the model generates the id), as updated, and as sent to a client (without the failure text).
-Written as separate schemas, they drift.
+**From the talk.** One `Model.Class` declares the fields once; each field says which variants have
+it, and `Model` derives six schemas (`select`, `insert`, `update`, `json`, `jsonCreate`,
+`jsonUpdate`):
 
-**Pattern.** The talk ([26:00](https://youtu.be/_tSGby_q890?t=1560)): declare the fields once and
-put "which variants have this field" on the field. Effect's `Model.Class` packages it: one
-declaration, six variants (`select`, `insert`, `update`, `json`, `jsonCreate`, `jsonUpdate`).
+```ts
+class User extends Model.Class<User>("User")({
+  id: Model.GeneratedByDb(S.Number),
+  email: S.String,
+  passwordHash: Model.Sensitive(S.String),
+}) {}
+```
+*From the talk:* [slides.md, lines 1361-1365](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1361-L1365)
+at [26:00](https://youtu.be/_tSGby_q890?t=1560).
 
-**In our code.** Every stored model is a `Model.Class`. The Run shows each kind of field:
+**In our code.** Every stored model is a `Model.Class`. The Run (trimmed):
 
 ```ts
 // application/chat/domain/run.model.ts:68-90
@@ -1462,77 +1873,169 @@ export class Run extends Model.Class<Run>('Run')({
 ```
 ([run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90))
 
-- `Model.UuidV7Insert`: the insert variant generates the id; the domain never reads the clock or a
-  random source itself.
-- `Model.FieldExcept(['update', 'jsonUpdate'])`: written once, never changed.
-- `Model.Sensitive`: stored, never on the wire. The provider's error text and the reply's cost stay
-  server-side.
-
-Services code rows only through `RowCodec`, which takes the model and uses its variants
-([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)).
-
-**Why it works here.** The repo's models are read from Postgres, written back, and served over HTTP;
-three shapes of one record is the daily case.
+The names map as: `User` ↔ `Run`; `Model.GeneratedByDb(S.Number)` ↔ `Model.UuidV7Insert(RunId)`
+(ours generates the id in the insert variant, not in the database); `Model.Sensitive(S.String)`
+for `passwordHash` ↔ `Model.Sensitive` on `failure` and `usage`. Services code rows only through
+`RowCodec`, which uses the variants ([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)).
 
 **Cost.** `Model` and `VariantSchema` are marked `@stability unstable` in Effect; every name we use
-must be checked at an Effect upgrade (the rule says so).
+is checked at an Effect upgrade.
+
+### Dynamic meta-schemas
+
+**From the talk.** The model first describes a schema in a small closed vocabulary; `hydrate`
+turns that description into a real `Schema`, which the next call's structured output must match:
+
+```ts
+const types = {
+  string: S.String,
+  number: S.Finite,
+  boolean: S.Boolean,
+  "string[]": S.Array(S.String),
+  "number[]": S.Array(S.Finite),
+} as const
+
+const hydrate = ({ title, fields }: typeof Shape.Type) =>
+  S.Struct(Object.fromEntries(fields.map((f) => [
+    f.name,
+    types[f.type].annotate({ description: f.description }),
+  ]))).annotate({ title })
+```
+*From the talk:* [slides.md, lines 2032-2044](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2032-L2044)
+at [40:58](https://youtu.be/_tSGby_q890?t=2458).
+
+**If we applied it.** Every schema we send a model is known at compile time. The nearest place is
+the title's structured output, a fixed schema:
+
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts:87-90
+/** A bare `String`: `Schema.Trim` would send the language model its `expected` text as a description. */
+const TitleObject = Schema.Struct({
+  title: Schema.String.pipe(Schema.decodeTo(ChatTitle, SchemaTransformation.trim())),
+})
+```
+([chat-assistant.llm.ts#L87-L90](../../application/chat/infrastructure/chat-assistant.llm.ts#L87-L90))
+
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts:178-182
+    const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
+      (text: string) => titleModel.generateObject({ prompt: text, schema: TitleObject }),
+      LlmCall.ask,
+      Effect.map(({ value }) => value.title),
+    )
+```
+([chat-assistant.llm.ts#L178-L182](../../application/chat/infrastructure/chat-assistant.llm.ts#L178-L182))
+
+A dynamic schema would land there if a user could ask for structured data of their own shape
+(sketch):
+
+```ts
+// chat-assistant.llm.ts (sketch): the shape comes from a first call, the value from a second
+const { value: shape } = yield* titleModel.generateObject({ prompt, schema: Shape })
+const { value } = yield* replyModel.generateObject({ prompt, schema: hydrate(shape) })
+```
+
+**Label: don't.** No feature asks for a shape the code does not know.
 
 ### Remember
 
-- An error's HTTP status is on its schema (`httpApiStatus`); handlers just fail.
-- No `ErrorReporter` is installed, so `ErrorReporter.ignore` is not needed yet.
+- An error's HTTP status is on its schema (`httpApiStatus`); `ErrorReporter.ignore` comes with the
+  first reporter (could).
 - `.alchemy/app.env` is written atomically, through Alchemy's `writeFileAtomic`, mode 0600 before
   the rename.
 - Every stored model is a `Model.Class`; ids and times are variant defaults; failures are
   `Sensitive`.
+- Every schema sent to a model is fixed at compile time (meta-schemas: don't).
 
 ## Chapter 11. Shared configuration
 
-This chapter compares the talk's "environment as a service" with our "a config read where it is
-used", and shows the part of the talk's idea we do use: the deploy and the runtime cannot disagree.
+This chapter compares the talk's environment as a service with our config read where it is used,
+and shows the two parts of the talk's idea we have or could add: the deploy and the runtime
+agree, and CI's secrets come from the same `Config`.
 
-**Problem.** Several programs read overlapping settings: the stack writes them, the api and the
-worker read them, the scripts write some of them. If each spells the keys itself, a renamed key
-breaks one side silently.
+**From the talk.** A shared base of settings, each service extending it with `Struct.assign` into
+its own `Env` service; and a small stack that copies the same `Config.Redacted` reads into GitHub
+Actions secrets:
 
-**Pattern.** The talk ([29:32](https://youtu.be/_tSGby_q890?t=1772)) makes the environment a
-`Context.Service` whose `make` is a `Config.all`, built from a shared base that each service extends
-with `Struct.assign`. It adds two consequences: Alchemy binds every `Config` an init reads onto the
-deployed function, so "deploy and runtime agree"; and `GitHub.Secrets` turns the same
-`Config.Redacted` reads into CI secrets.
+```ts
+export const SharedEnv = Effect.gen(function* () {
+  const STAGE = Config.schema(Stage, "STAGE")
+  return yield* Config.all({
+    STAGE,
+    OTEL_EXPORTER_OTLP_ENDPOINT: Config.String("OTEL_EXPORTER_OTLP_ENDPOINT"),
+    OTEL_EXPORTER_OTLP_HEADERS: Config.Redacted("OTEL_EXPORTER_OTLP_HEADERS"),
+    OTEL_METRICS_EXPORTER: STAGE.pipe(
+      Config.map((v) => (v.startsWith("dev_") ? "none" : "otlp")),
+    ),
+  })
+})
+```
+*From the talk:* [slides.md, lines 1433-1443](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1433-L1443)
+at [29:32](https://youtu.be/_tSGby_q890?t=1772).
 
-**In our code, partly.** We keep the goal (one definition of each key, checked on both sides) with a
-lighter mechanism: a union of key names that both the writer and the reader must satisfy.
+```ts
+export class ServiceAEnv extends Context.Service<ServiceAEnv>()("service-a/Env", {
+  make: Effect.gen(function* () {
+    const shared = yield* SharedEnv
+    return yield* Config.all({
+      STRIPE_API_KEY: Config.Redacted("STRIPE_API_KEY"),
+    }).pipe(Effect.map(Struct.assign(shared)))
+  }),
+}) {}
+```
+*From the talk:* [slides.md, lines 1461-1468](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1461-L1468)
+at [29:32](https://youtu.be/_tSGby_q890?t=1772).
+
+```ts
+export default Alchemy.Stack(
+  "ci-secrets",
+  { state: Cloudflare.state(), providers: GitHub.providers() },
+  GitHub.Secrets({
+    owner: "crosshatch", repository: "monorepo",
+    secrets: {
+      CLOUDFLARE_API_TOKEN: Config.Redacted("CLOUDFLARE_API_TOKEN"),
+      STRIPE_API_KEY: Config.Redacted("STRIPE_API_KEY"),
+      OPENAI_API_KEY: Config.Redacted("OPENAI_API_KEY"),
+    },
+  }),
+)
+```
+*From the talk:* [slides.md, lines 1554-1565](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1554-L1565)
+at [29:32](https://youtu.be/_tSGby_q890?t=1772).
+
+**In our code, the goal with a lighter mechanism.** One definition of each key, checked on both
+sides: a union of key names that the writer (the stack) and the reader (an app) must satisfy.
 
 ```ts
 // kernel/config/app-env.ts:12-30
 export type AppEnvKey =
   | 'APP_ENV_FILE'
   | 'AWS_ENDPOINT_URL'
-  // … 'AWS_REGION' … 'DATABASE_URL' | 'QUEUE_URLS' | 'PORT' | 'API_PROXY_URL' | 'WEB_PORT'
+  | 'AWS_REGION'
+  | 'AWS_ACCESS_KEY_ID'
+  | 'AWS_SECRET_ACCESS_KEY'
+  | 'DATABASE_URL'
+  | 'QUEUE_URLS'
+  | 'PORT'
+  | 'API_PROXY_URL'
+  | 'WEB_PORT'
 
 /** The settings a process reads of `.alchemy/app.env`, each static named as its key. */
 export class AppEnv {
-  // …
+  /** The file's name in the tree's `.alchemy/`. */
+  static readonly fileName = 'app.env'
+
+  /** The URL of the app's database, its master user's, which a process connects with. */
   static readonly DATABASE_URL = Config.Redacted('DATABASE_URL' satisfies AppEnvKey)
 ```
-([kernel/config/app-env.ts#L12-L30](../../kernel/config/app-env.ts#L12-L30))
+([app-env.ts#L12-L30](../../kernel/config/app-env.ts#L12-L30))
 
-The stack writes a record that must have every key:
-
-```ts
-// runtime/common/app-env.ts:114-133
-    const env = {
-      APP_ENV_FILE: path,
-      // … every AppEnvKey …
-      WEB_PORT: `${ports.web}`,
-    } satisfies Record<AppEnvKey, Input<string | Redacted.Redacted<string>>>
-```
-([runtime/common/app-env.ts#L114-L133](../../runtime/common/app-env.ts#L114-L133))
-
-Add a key to `AppEnvKey` and the stack stops compiling until it writes it. `AlchemyStageKey` does
-the same between the scripts and the stack
-([config-stage.ts#L20](../../kernel/config/config-stage.ts#L20)).
+The stack writes a record that must have every key (`satisfies Record<AppEnvKey, …>`,
+[runtime/common/app-env.ts#L114-L133](../../runtime/common/app-env.ts#L114-L133)): add a key and
+the stack stops compiling until it writes it. `AlchemyStageKey` does the same between the scripts
+and the stack ([config-stage.ts#L20](../../kernel/config/config-stage.ts#L20)). The names map
+as: the talk's `SharedEnv` keys ↔ `AppEnvKey`; `Config.Redacted("…")` ↔ `AppEnv.DATABASE_URL =
+Config.Redacted('DATABASE_URL' satisfies AppEnvKey)`.
 
 **"Deploy and runtime agree" is applied, through Alchemy.** The worker Lambda's init reads
 `ANTHROPIC_API_KEY` through `Config`; Alchemy's config hook binds it onto the Lambda's environment
@@ -1540,45 +2043,173 @@ at deploy ([aws.md › The local stand-in](../knowledge/aws.md#the-local-stand-i
 [alchemy-native-apps.md › The config hook](alchemy-native-apps.md#the-config-hook)). The api's
 Lambda does not read it, so it does not get it.
 
-**Not applied: the environment as a service.** Settings are `Config` values read where they are used
-(`AppEnv.DATABASE_URL` in the root that builds the pool), not one `Env` service that every service
-yields. Chapter 19 gives the reasons.
+**If we applied the environment as a service.** It would read every setting in one `make`
+(sketch):
 
-**Why it works here.** Our processes read few settings, each in one root. A `Config` read at the
-root, passed to a layer as an argument, keeps services free of config (a client of ours takes its
-settings as options, or as `Config` values its caller names, never a key of its own,
-[.claude/rules/effect/layers.md](../../.claude/rules/effect/layers.md)).
+```ts
+// kernel/config (sketch, rejected)
+export class AppEnvService extends Context.Service<AppEnvService>()('…/AppEnvService', {
+  make: Config.all({ DATABASE_URL: AppEnv.DATABASE_URL, QUEUE_URLS: AppEnv.QUEUE_URLS }),
+}) {}
+```
 
-**Cost.** The key names are checked, but not their meaning: the stack could write a wrong URL under
-the right key. And the config hook stores a bound secret in the stage's state as plain text
-([alchemy-native-apps.md › The config hook](alchemy-native-apps.md#the-config-hook), "Cost").
+**Label: don't.** Alchemy runs each Lambda's init at plan time and binds every `Config` it reads;
+an `Env` service read there would bind the deployer's `DATABASE_URL` onto the Lambda. A Lambda
+gets stack values through bindings, with no variable at all, so one `Env` shape fits only the
+process. Chapter 19 has the full reasons.
+
+**If we applied `GitHub.Secrets`.** CI runs no deploy today (`.github/workflows/` holds `ci.yml`
+and two Claude workflows). With one, a small stack would copy the secrets from `.env` (sketch;
+Alchemy's resource is in the vendored `repos/alchemy/packages/github/src/Secrets.ts`):
+
+```ts
+// runtime/ci-secrets.stack.ts (sketch)
+export default Alchemy.Stack(
+  'ci-secrets',
+  { providers: GitHub.providers(), state: AWS.state() },
+  GitHub.Secrets({
+    owner: '<owner>',
+    repository: '<repo>',
+    secrets: { ANTHROPIC_API_KEY: Config.Redacted('ANTHROPIC_API_KEY') },
+  }),
+)
+```
+
+**Label: could.** Trigger: deploys move to CI
+([roadmap.md, line 1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)). The
+provider package's exact name for our pinned Alchemy is unverified.
+
+**Cost of what we have.** The key names are checked, not their meaning: the stack could write a
+wrong URL under the right key. And the config hook stores a bound secret in the stage's state as
+plain text ([alchemy-native-apps.md › The config hook](alchemy-native-apps.md#the-config-hook),
+"Cost").
 
 ### Remember
 
 - `AppEnvKey` and `AlchemyStageKey` are unions both writer and reader must satisfy.
-- Settings are `Config` values read at the root and passed as arguments; services read none.
-- Alchemy's config hook makes the deploy bind what the init reads; that is the talk's "deploy and
-  runtime agree", applied.
-- `GitHub.Secrets` is not used: there is no CI deploy yet (Chapter 18; [roadmap.md › From Effect
-  Miami 3's design patterns
-  talk](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+- Settings are `Config` values read at the root and passed as arguments; no `Env` service (don't).
+- Alchemy's config hook makes the deploy bind what the init reads: "deploy and runtime agree",
+  applied.
+- `GitHub.Secrets` waits for a deploy from CI (could).
 
-## Chapter 12. Traits
+## Chapter 12. Models and agents
 
-This chapter shows how the repo stores its coding rules for agents, and how close that is to the
-talk's traits.
+This chapter covers the three talk patterns about language models judging and being judged: run
+one effect over several models, ask a model a typed question, and hold a coding agent to the
+repo's rules.
 
-**Problem.** A correction given to a coding agent lives in one conversation. The next session
-repeats the mistake, and the correction is given again.
+### Comparing AI models
 
-**Pattern.** The talk ([51:20](https://youtu.be/_tSGby_q890?t=3080)) and
-[traits.sh](https://traits.sh/): a trait is a natural-language assertion about code, kept in the
-repo, with a name, a subject, a requirement, an applicability and a purpose. A decision model checks
-every edit against every trait (each trait one `classify`: compliant, violation, not-applicable,
-inconclusive), and anything marked violation or inconclusive goes back to the agent to fix.
+**From the talk.** One effect, built once, run over four providers' models at once, each copy
+given its own `LanguageModel` layer:
 
-**In our code, the shape.** Every flat requirement in `.claude/rules/` is a block in the trait's
-shape:
+```ts
+const idea = LanguageModel.generateText({
+  prompt: "Suggest one idea for a venue for the next Effect Miami meetup",
+}).pipe(Effect.map((v) => v.text))
+
+const ideas = yield* Effect.all({
+  sonnet: idea.pipe(Effect.provide(sonnet)),
+  opus: idea.pipe(Effect.provide(opus)),
+  gemini: idea.pipe(Effect.provide(gemini)),
+  gpt: idea.pipe(Effect.provide(gpt)),
+}, { concurrency: "unbounded" })
+```
+*From the talk:* [slides.md, lines 1687-1696](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1687-L1696)
+at [34:22](https://youtu.be/_tSGby_q890?t=2062).
+
+**If we applied it.** It needs the language model as a layer first (Chapter 8, "The Layer is the
+plugin"). Today the worker names its models:
+
+```ts
+// apps/worker/worker.layer.ts:30-33
+const WorkerAssistant = ChatAssistant.layer({
+  replyModel: 'claude-sonnet-5-5',
+  titleModel: 'claude-haiku-5-5',
+}).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
+```
+([worker.layer.ts#L30-L33](../../apps/worker/worker.layer.ts#L30-L33))
+
+With `ChatAssistant` over layers, an evaluation could run one reply over two models (sketch):
+
+```ts
+// an evaluation script (sketch): one reply, two models
+const replies = yield* Effect.all(
+  { sonnet: reply.pipe(Effect.provide(sonnetAssistant)), opus: reply.pipe(Effect.provide(opusAssistant)) },
+  { concurrency: 'unbounded' },
+)
+```
+
+**Label: could.** Trigger: a choice between models that needs measuring
+([roadmap.md, line 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+### Decision models
+
+**From the talk.** A typed question to a model: `classify` picks one label of a closed set and
+returns a probability per label, instead of prose to parse:
+
+```ts
+const RouteTicket = Decision.make({
+  input: S.Struct({ subject: S.String, body: S.String }),
+  decisions: {
+    team: Decision.classify({
+      instructions: "Which team should handle this ticket?",
+      criteria: {
+        billing: "Charges, refunds, invoices, payment methods",
+        technical: "Bugs, errors, outages, integrations",
+        sales: "Pricing, plans, upgrades, demos",
+      },
+    }),
+  },
+})
+
+const { answers } = yield* DecisionModel.decide(RouteTicket, { input: ticket })
+answers.team.label          // "billing" | "technical" | "sales"
+answers.team.probabilities  // e.g. { billing: 0.94, technical: 0.04, sales: 0.02 }
+```
+*From the talk:* [slides.md, lines 1791-1807](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1791-L1807)
+at [37:50](https://youtu.be/_tSGby_q890?t=2270).
+
+**If we applied it.** No feature asks a model for a judgement. The nearest typed answer is the
+title, structured output against a fixed schema (Chapter 10, "Dynamic meta-schemas"). A decision
+model would land in two places this book names: the judge of a model comparison (above), and the
+per-edit traits check (below). One more cost there: `@effect/ai-anthropic` has no `DecisionModel`;
+the vendored Effect has one for OpenAI, OpenRouter, Cloudflare and Typesafe only
+(`repos/effect/packages/ai/`).
+
+**Label: could**, with the comparison or the traits check.
+
+### Agent traits
+
+**From the talk.** A trait is a natural-language requirement kept in the repo; each trait becomes
+one `classify` in a `Decision.make`, checked on every edit; anything marked violation or
+inconclusive goes back to the agent to fix:
+
+```yaml
+name: prefer-const-tuple-assertions
+requirement: Use `as const` rather than a mutable explicit tuple assertion when
+  inferring a literal tuple.
+```
+*From the talk:* [slides.md, lines 2640-2642](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2640-L2642)
+at [51:20](https://youtu.be/_tSGby_q890?t=3080).
+
+```ts
+const question = (trait: Trait) =>
+  Decision.classify({
+    instructions: `Assess state.source.text against this stored trait: ${JSON.stringify(trait)} …`,
+    criteria: {
+      compliant: "The trait applies and the input abides by it.",
+      violation: "The input violates the trait.",
+      "not-applicable": "The trait does not apply to the input.",
+      inconclusive: "Insufficient context or ambiguity prevents a reliable judgment.",
+    },
+  })
+```
+*From the talk:* [slides.md, lines 2592-2601](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2592-L2601)
+at [51:20](https://youtu.be/_tSGby_q890?t=3080).
+
+**In our code, the shape and a check per review.** Every flat requirement in `.claude/rules/` is a
+block in the trait's shape:
 
 ```md
 <!-- .claude/rules/design/handlers.md:20-28 -->
@@ -1593,44 +2224,44 @@ shape:
 ```
 ([handlers.md#L20-L28](../../.claude/rules/design/handlers.md#L20-L28))
 
-The rule that sets this shape names traits.sh as its source, and leaves Applicability out when there
-is none, as the block above does
+The rule that sets this shape names traits.sh as its source, and leaves Applicability out when
+there is none, as the block above does
 ([.claude/rules/workflow/claude-md.md#L52-L62](../../.claude/rules/workflow/claude-md.md#L52-L62)).
-Claude Code loads a rule file by its `paths:` front matter, so the traits for `application/**` reach
-an agent that edits there.
+Claude Code loads a rule file by its `paths:` front matter. The names map as: `name` ↔ the
+`### message-handled-once` heading; `requirement` ↔ **Requirement**; the talk's subject,
+applicability and purpose ↔ ours.
 
-**The talk's verdicts, by hand, once per review.** The lab's reviewer has a Rules pass that reads
-each rule file its brief lists and names every one in its report "with its findings, `none`, or
-`inconclusive` and why", so a silent file is a checked one
-([.claude/agents/reviewer.md#L29-L31](../../.claude/agents/reviewer.md#L29-L31)). That is the talk's
-four labels done by a reviewer agent, per review range rather than per edit: findings are the talk's
-violation, `none` its compliant or not-applicable, `inconclusive` its inconclusive. In the talk both
-violation and inconclusive go back to the agent. Here a review's fixes go back to the same
-`implementer` as one fix pass ([lab/SKILL.md](../../.claude/skills/lab/SKILL.md), `run`); no line
-says what happens to an `inconclusive`, which the lead reads in the report. The replays that would
-measure the `inconclusive` label were deferred by the owner, to run with the next toolkit change
-that touches the reviewer ([roadmap.md, line
-1090](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+The talk's verdicts are given by hand, once per review. The lab's reviewer has a Rules pass that
+names every rule file in its report "with its findings, `none`, or `inconclusive` and why", so a
+silent file is a checked one ([.claude/agents/reviewer.md#L29-L31](../../.claude/agents/reviewer.md#L29-L31)).
+Findings are the talk's violation, `none` its compliant or not-applicable, `inconclusive` its
+inconclusive. In the talk both violation and inconclusive go back to the agent. Here a review's
+fixes go back to the same `implementer` as one fix pass
+([lab/SKILL.md](../../.claude/skills/lab/SKILL.md), `run`); no line says what happens to an
+`inconclusive`, which the lead reads in the report. The replays that would measure the
+`inconclusive` label were deferred by the owner, to run with the next toolkit change that touches
+the reviewer ([roadmap.md, line 1090](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
-**Not applied: the per-edit check.** No decision model checks each edit. Between reviews, rules are
-held by tools where a tool can (Biome, `tsc`, `make doc-lint`) and by the agent reading the rule
-before it writes. Chapter 18 discusses adding the per-edit check.
+**If we applied the per-edit check.** A hook would batch the rules whose `paths:` match the edited
+file into one `Decision.make`, one `classify` per rule, as the talk's `question` does (sketch):
 
-**Why it works here.** The shape puts what binds, when and why in the same place in every rule, so a
-reader (human or agent) scans requirements fast. Keeping them in the rule files, not a separate
-`.agents/traits/` folder, reuses Claude Code's path-based loading.
+```ts
+// a post-edit hook (sketch): one classify per rule block that matches the edited file
+const decisions = Record.fromEntries(Arr.map(rules, (rule) => [rule.name, question(rule)]))
+const { answers } = yield* DecisionModel.decide(Decision.make({ input: Source, decisions }), { input })
+```
 
-**Cost.** Without a per-edit check, a rule is followed only as well as the agent reads it. The
-repo's limits on rule length (80 lines) exist because every loaded line costs tokens in every
-matching session.
+**Label: could.** Cost: a model call per edit (or per batch of up to 16 rules, the talk's batch
+size), its latency and tokens, false positives the agent must argue with, and a second provider,
+as Anthropic's has no `DecisionModel`. Trigger: a rule finding keeps coming back, review after
+review ([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Remember
 
-- Our rules are written as traits: `### name`, Subject, Requirement, Applicability, Purpose.
-- They load by path, through Claude Code; the reviewer's Rules pass judges each file once per review
-  (findings, `none`, `inconclusive`); no decision model checks each edit.
-- Tools enforce what they can; review enforces the rest.
-
+- Comparing models and decision models both need the language model as a layer first (could).
+- `@effect/ai-anthropic` has no `DecisionModel`; a judge needs a second provider.
+- Our rules are written as traits and judged once per review by the reviewer's Rules pass
+  (findings, `none`, `inconclusive`); no decision model checks each edit (could).
 
 ---
 
@@ -2060,7 +2691,7 @@ encapsulates access to an external system, with an interface in the application'
 **Why it works here.** The prompts are part of how the assistant works, not of who calls it; they
 stay inside, as the application's rules ask ([application/CLAUDE.md](../../application/CLAUDE.md)).
 
-**Cost.** One provider is baked in (Chapter 9, Chapter 18).
+**Cost.** One provider is baked in (Chapter 8, Chapter 18).
 
 ### Registry (partly)
 
@@ -2333,44 +2964,9 @@ need would make it worth its cost.
 
 ### `ChatAssistant` over a `LanguageModel` layer
 
-**Talk chapters.** The Layer is the plugin ([3:57](https://youtu.be/_tSGby_q890?t=237)) and
-Comparing AI models ([34:22](https://youtu.be/_tSGby_q890?t=2062)).
-
-**Today.** `ChatAssistant.make` builds three Anthropic models itself, from names (Chapter 9,
-[chat-assistant.llm.ts#L116-L138](../../application/chat/infrastructure/chat-assistant.llm.ts#L116-L138)).
-
-**After (sketch, not compiled).** The root hands the assistant a layer per output, each providing
-Effect's provider-neutral `LanguageModel` service (`AnthropicLanguageModel.layer` exists in the
-vendored `repos/effect/packages/ai/anthropic/src/AnthropicLanguageModel.ts:843`):
-
-```ts
-// application/chat/infrastructure/chat-assistant.llm.ts (sketch)
-interface ChatAssistantModels {
-  readonly reply: Layer.Layer<LanguageModel.LanguageModel>
-  readonly summary: Layer.Layer<LanguageModel.LanguageModel>
-  readonly title: Layer.Layer<LanguageModel.LanguageModel>
-}
-const modelOf = (layer: Layer.Layer<LanguageModel.LanguageModel>) =>
-  Effect.gen(function* () {
-    return yield* LanguageModel.LanguageModel
-  }).pipe(Effect.provide(layer))
-
-// in make:
-const replyModel = yield* modelOf(models.reply)
-
-// apps/worker/worker.layer.ts (sketch)
-ChatAssistant.layer({
-  reply: AnthropicLanguageModel.layer({
-    model: 'claude-sonnet-5-5',
-    config: { system: ChatAssistantPrompt.reply, max_tokens: 16_000, cache_control: { type: 'ephemeral' } },
-  }),
-  // summary, title …
-})
-```
-
-Then a model comparison is `Effect.all` over copies of one effect with different layers, as in the
-talk, and a judge can be Effect's `DecisionModel` (in the vendored
-`repos/effect/packages/effect/src/ai/DecisionModel.ts`).
+**Talk chapters.** The Layer is the plugin and Comparing AI models. The talk's examples, our
+current `ChatAssistant` and the sketch with a layer per output are in Chapter 8 ("The Layer is the
+plugin") and Chapter 12 ("Comparing AI models").
 
 **Cost.** The provider's settings (`system`, `max_tokens`, `cache_control`, `thinking`) are
 Anthropic's and must move to the root, and with them the prompts, which today stay inside the
@@ -2383,45 +2979,19 @@ provider.
 
 ### `ErrorReporter.ignore`
 
-**Today.** No `ErrorReporter` is installed, so nothing reports our expected failures (404, 409) and
-nothing goes wrong. The day one is (Effect's hook for sending failures to a tracker), it would
-report every one of them as an incident.
-
-**Pattern.** The talk ([20:10](https://youtu.be/_tSGby_q890?t=1210)): mark an expected failure with
-`ErrorReporter.ignore`, which reporters skip, without changing its response. `ErrorReporter.ignore`
-exists in the vendored Effect (`repos/effect/packages/effect/src/ErrorReporter.ts:414`).
-
-**Before → after (sketch, unverified on a `Schema.TaggedError` class):**
-
-```diff
- export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
-   'RunNotFoundError',
-   { where: /* … */ },
-   { httpApiStatus: 404 },
--) {}
-+) {
-+  readonly [ErrorReporter.ignore] = true
-+}
-```
+**Talk chapter.** Errors that render themselves. The talk's example and the one-line sketch on
+`RunNotFoundError` are in Chapter 10.
 
 **Why "could" and not "should".** No cost is recorded today, because no reporter exists; by the rule
 of Chapter 16 it is a "could". Once a reporter is installed it must come with it, or the reporter's
-signal drowns in normal 404s ([roadmap.md, line
-1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+signal drowns in normal 404s ([roadmap.md, line 1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 **Trigger.** An `ErrorReporter` is installed (Sentry, OTel's errors).
 
-
 ### Traits checked by a decision model
 
-**Talk chapter.** Agent traits ([51:20](https://youtu.be/_tSGby_q890?t=3080)).
-
-**Today.** The rules are in the trait's shape (Chapter 12), loaded by path, and checked by tools and
-review.
-
-**After.** On each edit, a hook batches the rules whose `paths:` match the edited file into one
-`Decision.make`, one `classify` per rule (compliant, violation, not-applicable, inconclusive), and
-returns violations to the agent, as traits.sh does.
+**Talk chapter.** Agent traits. The talk's example, our rule blocks, the reviewer's Rules pass and
+the sketch of a per-edit check are in Chapter 12.
 
 **Cost.** A model call per edit (or per batch of up to 16 rules, the talk's batch size), its latency
 and its tokens, and false positives that the agent must argue with. The repo already weighs every
@@ -2435,33 +3005,13 @@ review ([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-des
 
 ### `GitHub.Secrets`
 
-**Talk chapter.** Shared configuration ([29:32](https://youtu.be/_tSGby_q890?t=1772)).
-
-**Today.** There is no deploy from CI: the workflows are `ci.yml` and two Claude workflows
-(`.github/workflows/`); `make app-deploy` runs from a developer's machine.
-
-**After (sketch).** A small bootstrap stack copies the deploy's secrets from `.env` into GitHub
-Actions, with Alchemy's `GitHub.Secrets` (in the vendored
-`repos/alchemy/packages/github/src/Secrets.ts`):
-
-```ts
-// runtime/ci-secrets.stack.ts (sketch)
-export default Alchemy.Stack(
-  'ci-secrets',
-  { providers: GitHub.providers(), state: AWS.state() },
-  GitHub.Secrets({
-    owner: '<owner>',
-    repository: '<repo>',
-    secrets: { ANTHROPIC_API_KEY: Config.Redacted('ANTHROPIC_API_KEY') },
-  }),
-)
-```
+**Talk chapter.** Shared configuration. The talk's bootstrap stack and our sketch of it are in
+Chapter 11.
 
 **Cost.** One more stack and a provider package (its exact package name for our pinned Alchemy is
 unverified).
 
-**Trigger.** Deploys move to CI ([roadmap.md, line
-1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+**Trigger.** Deploys move to CI ([roadmap.md, line 1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Alchemy's queue event source in the process
 
@@ -2538,13 +3088,8 @@ them by accident.
 provides nothing but adds an entry to a `Context.Reference`-backed `Map`; providing the layer is the
 act of plugging a handler in.
 
-**What it would look like.**
-
-```ts
-// rejected form (sketch)
-const layerUserMessageCreated = layerQueueHandler(UserMessageCreated, UserMessageCreatedHandler.handle)
-WorkerApp.layer.pipe(Layer.provide([layerUserMessageCreated, layerChatInitialized /* … */]))
-```
+**What it would look like.** The talk's example and the sketch on our handlers are in Chapter 8
+("Registering layers").
 
 **What we have instead.** A static list checked by `tsc` (`MessageQueue.handlers(AppQueueMessages,
 [...])`, Chapter 6).
@@ -2649,14 +3194,14 @@ module, handlers keyed by `_tag`) and rejected it (Chapter 4).
 
 ### The talk's other chapters
 
-| Talk chapter | Why not here |
-|---|---|
-| Capabilities in metadata ([8:20](https://youtu.be/_tSGby_q890?t=500)) | No optional capability to discover: every service an app needs is required, and `tsc` checks it |
-| Branching conversations ([11:43](https://youtu.be/_tSGby_q890?t=703)) | A chat's history lives in Postgres, one conversation per chat; nothing forks it in memory |
-| Decision models ([37:50](https://youtu.be/_tSGby_q890?t=2270)) | No typed judgement is asked of a model today; it comes with a model comparison or a traits check (Chapter 18) |
-| Dynamic meta-schemas ([40:58](https://youtu.be/_tSGby_q890?t=2458)) | Every schema is known at compile time; the title's is fixed |
-| Iframe RPC servers ([43:30](https://youtu.be/_tSGby_q890?t=2610)) | No secret lives in the browser; the web holds no keys and calls the api on its own origin |
-| A memoMap shared across runtimes (talk's PATTERNS.md, 7) | One runtime per process; a Lambda builds its layer once per environment already |
+| Talk chapter | Why not here | The example and the sketch |
+|---|---|---|
+| Capabilities in metadata ([8:20](https://youtu.be/_tSGby_q890?t=500)) | No optional capability to discover: every service an app needs is required, and `tsc` checks it | Chapter 8 |
+| Branching conversations ([11:43](https://youtu.be/_tSGby_q890?t=703)) | A chat's history lives in Postgres and is passed as a value; nothing forks it in memory | Chapter 9 |
+| Iframe RPC servers ([43:30](https://youtu.be/_tSGby_q890?t=2610)) | No secret lives in the browser; the web holds no keys and calls the api on its own origin | Chapter 9 |
+| Dynamic meta-schemas ([40:58](https://youtu.be/_tSGby_q890?t=2458)) | Every schema is known at compile time; the title's is fixed | Chapter 10 |
+| Decision models ([37:50](https://youtu.be/_tSGby_q890?t=2270)) | No typed judgement is asked of a model today; it comes with a model comparison or a traits check (could) | Chapter 12 |
+| A memoMap shared across runtimes (talk's PATTERNS.md, 7) | One runtime per process; a Lambda builds its layer once per environment already | — |
 
 ### Remember
 
@@ -2749,19 +3294,19 @@ applied, partly, should, could, don't.
 | Content-Based Router | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html) | don't | one type per channel | 19 |
 | Saga | [microservices.io](https://microservices.io/patterns/data/saga.html) | don't (revisit with an undoable external effect) | one database, one local transaction | 19 |
 | Service factories | [talk 0:00](https://youtu.be/_tSGby_q890?t=0) | applied | `QueueMessage`, `MessageQueue.of`, `EffectClass` | 8 |
-| The Layer is the plugin | [talk 3:57](https://youtu.be/_tSGby_q890?t=237) | partly (host leaves; not the model) | `<App>App.layer` + host layers | 9 |
-| Capabilities in metadata | [talk 8:20](https://youtu.be/_tSGby_q890?t=500) | don't | no optional capabilities | 19 |
-| Branching conversations | [talk 11:43](https://youtu.be/_tSGby_q890?t=703) | don't | history in Postgres | 19 |
+| The Layer is the plugin | [talk 3:57](https://youtu.be/_tSGby_q890?t=237) | partly (host leaves; not the model) | `<App>App.layer` + host layers | 8, 18 |
+| Capabilities in metadata | [talk 8:20](https://youtu.be/_tSGby_q890?t=500) | don't | no optional capabilities | 8, 19 |
+| Branching conversations | [talk 11:43](https://youtu.be/_tSGby_q890?t=703) | don't | history in Postgres | 9, 19 |
 | Carrying context | [talk 15:50](https://youtu.be/_tSGby_q890?t=950) | applied | [message-queue.ts#L249-L254](../../packages/aws/queue/message-queue.ts#L262-L267) | 9 |
 | Errors that render themselves | [talk 20:10](https://youtu.be/_tSGby_q890?t=1210) | applied (`httpApiStatus`); `ErrorReporter.ignore` could, with a reporter | [run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46) | 10, 18 |
 | Atomic file writes | [talk 22:47](https://youtu.be/_tSGby_q890?t=1367) | applied (Alchemy's `writeFileAtomic`) | [runtime/common/app-env.ts#L70](../../runtime/common/app-env.ts#L70) | 10 |
 | Variant schemas | [talk 26:00](https://youtu.be/_tSGby_q890?t=1560) | applied | `Model.Class`, [run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90) | 10 |
 | Shared configuration | [talk 29:32](https://youtu.be/_tSGby_q890?t=1772) | partly (typed keys, config hook); env service don't; `GitHub.Secrets` could | [kernel/config/app-env.ts](../../kernel/config/app-env.ts) | 11, 18, 19 |
-| Comparing AI models | [talk 34:22](https://youtu.be/_tSGby_q890?t=2062) | could | with `ChatAssistant` over layers | 18 |
-| Decision models | [talk 37:50](https://youtu.be/_tSGby_q890?t=2270) | could (judge, traits check) | — | 18 |
-| Dynamic meta-schemas | [talk 40:58](https://youtu.be/_tSGby_q890?t=2458) | don't | — | 19 |
-| Iframe RPC servers | [talk 43:30](https://youtu.be/_tSGby_q890?t=2610) | don't | — | 19 |
-| Registering layers | [talk 50:24](https://youtu.be/_tSGby_q890?t=3024) | don't | static `AppQueueHandlers` | 19 |
+| Comparing AI models | [talk 34:22](https://youtu.be/_tSGby_q890?t=2062) | could | with `ChatAssistant` over layers | 12, 18 |
+| Decision models | [talk 37:50](https://youtu.be/_tSGby_q890?t=2270) | could (judge, traits check) | — | 12, 18 |
+| Dynamic meta-schemas | [talk 40:58](https://youtu.be/_tSGby_q890?t=2458) | don't | — | 10, 19 |
+| Iframe RPC servers | [talk 43:30](https://youtu.be/_tSGby_q890?t=2610) | don't | — | 9, 19 |
+| Registering layers | [talk 50:24](https://youtu.be/_tSGby_q890?t=3024) | don't | static `AppQueueHandlers` | 8, 19 |
 | Agent traits | [talk 51:20](https://youtu.be/_tSGby_q890?t=3080) | partly (shape); per-edit check could | [.claude/rules/](../../.claude/rules/) | 12, 18 |
 | Strategy | [GoF](https://refactoring.guru/design-patterns/strategy) | applied | `*ByKind` tables, `appsByShape` | 13 |
 | Command | [GoF](https://refactoring.guru/design-patterns/command) | applied | [stage-command.ts](../../scripts/stage/stage-command.ts) | 13 |
@@ -2799,9 +3344,15 @@ applied, partly, should, could, don't.
 **The talk**
 
 - Harry Solovay, "Advanced Effect Design Patterns", Effect Miami #3,
-  [youtu.be/_tSGby_q890](https://youtu.be/_tSGby_q890). The slides and the speaker's `PATTERNS.md`
-  were read from a local copy of the talk's repository; the auto-generated captions were used to
-  check chapter times.
+  [youtu.be/_tSGby_q890](https://youtu.be/_tSGby_q890). The talk's repository,
+  [harrysolovay/effect-miami](https://github.com/harrysolovay/effect-miami) (default branch `main`,
+  read at commit `936e06a`, its head when this was written), holds the slides (`slides.md`) and the
+  speaker's `PATTERNS.md`. The video's auto-generated captions were used to check chapter times.
+- **On quoting the talk.** The talk's repository has no license file, and its GitHub page names
+  no license, so the book assumes no right of reuse beyond quotation: Part III quotes only short blocks,
+  each copied unchanged from the cited lines of `slides.md`, attributed with a link to those lines
+  and to the minute of the video. Links to `slides.md` add `?plain=1`, so GitHub shows the lines
+  rather than the rendered page.
 - [traits.sh](https://traits.sh/), the traits tool the talk's last chapter shows.
 
 **This repo**
