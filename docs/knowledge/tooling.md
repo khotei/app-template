@@ -187,8 +187,8 @@ Which suite runs where:
   ```
 
   `make app-start` prints the same URL in full as `databases.app.url`, for a client of your own; a
-  deploy prints the cluster's `endpoint` alone, so its master password stays out of CI's log and
-  the state on AWS.
+  deploy prints the cluster's `endpoint` alone, so its master password stays out of its outputs
+  and CI's log.
 
   The chat's events' queue and its dead-letter queue on floci, read-only, by SQS's query API
   over curl's own signing (floci takes the key `test`); the prefix lists every tree's, each

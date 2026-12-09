@@ -66,7 +66,7 @@ type AppDatabase = Resources['databases']['app']
 /**
  * What the stack's outputs show of the app's database, by the stage's kind: a tree's stage its
  * URL in full, to connect and run queries while debugging; a deploy its endpoint alone, so the
- * master password never reaches its outputs, CI's log or the state store on AWS.
+ * master password never reaches its outputs or CI's log.
  */
 const databaseOutputByKind = {
   dev: ({ url, endpoint }: AppDatabase) => ({

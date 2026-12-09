@@ -71,8 +71,8 @@ server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy
 serves `prod` on `https://<DOMAIN>` and `pr-<n>` on `https://pr-<n>.<DOMAIN>`
 (`AlchemyStage.buildHostName`), Alchemy making the certificate and the records in the account's
 public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.EffectUI` runs
-Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`, and
-hands it the api's address as `API_PROXY_URL`, its process's or its Function URL, to which Vite
+Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
+and hands it the api's address as `API_PROXY_URL`, its process's or its Function URL, to which Vite
 passes the page's `/api`
 without the prefix (`apps/web/vite.config.ts`), its host changed to the target's, as floci routes
 a Function URL by its host. The client, the proxy and the Router read the prefix and the rewrite

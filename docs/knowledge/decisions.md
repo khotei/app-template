@@ -1596,8 +1596,9 @@ scripts write `satisfies Partial<Record<AlchemyStageKey, string>>`.
   `KEY="value"` line (the writer's test, run over one, read `p$a#ss` back as `p#ss`);
   `NODE_EXTRA_CA_CERTS` in the file, for a checked certificate: Bun takes none from an env file;
   a static per key holding the key the stack writes and the `Config` an app reads
-  (`AppEnv.<KEY>.key`, `.config`), this branch's earlier form, so one search found both ends:
-  a computed key per line of the record, and a pair where tsc checks the key alone; a hint wrapped
+  (`AppEnv.<KEY>.key`, `.config`), this branch's earlier form, whose one search found both ends:
+  it cost a computed key per line of the record and a pair per setting, where checking the key on
+  both sides with tsc gives the same safety; a hint wrapped
   around each `Config`'s failure, naming `make app-start`: a wrapper per setting, where one line
   at the start says the same once;
   `sslmode=no-verify` in the URL: `@effect/sql-pg` refuses it (`Unrecognized sslmode in URL:
