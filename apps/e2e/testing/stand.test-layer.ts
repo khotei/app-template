@@ -1,12 +1,7 @@
 import { Array as Arr, Effect, Layer, Record, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
-import {
-  AssistantReply,
-  ChatAssistant,
-  ChatMessageQueue,
-  ChatTitle,
-} from '@app-template/application/chat'
+import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
 import { AppQueueMessages } from '@app-template/application/queue-messages'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
 import { RawQueue } from '@app-template/packages/aws/queue'
@@ -44,7 +39,6 @@ const Apps = Layer.unwrap(
     const urls = yield* Effect.forEach(names, createQueue)
     const queueUrls = Record.fromEntries(Arr.zip(names, urls))
     return ApiServerTest.pipe(
-      Layer.provide(ChatMessageQueue.layer),
       Layer.provide(RawQueue.layerSqs(queueUrls)),
       Layer.merge(layerWorkerTest(queueUrls)),
     )

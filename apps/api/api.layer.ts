@@ -33,7 +33,8 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
 
 /**
  * The services and the use case the api's routes read, over Postgres's repositories and the
- * transaction, and Bun's crypto, leaving open the database's client and the chat's message queue.
+ * transaction, Bun's crypto and the chat's message queue, leaving open the database's client and
+ * the `RawQueue`, which differ by host.
  */
 export const ApiServices = Layer.mergeAll(
   AskChatUseCase.layer,
@@ -42,19 +43,21 @@ export const ApiServices = Layer.mergeAll(
   MessageService.layer,
   RunService.layer,
   IdentityService.layer,
-).pipe(Layer.provide(BunCrypto.layer), Layer.provide(DatabaseClient.layer))
+).pipe(
+  Layer.provide([BunCrypto.layer, ChatMessageQueue.layer]),
+  Layer.provide(DatabaseClient.layer),
+)
 
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
 export class ApiApp {
   /**
-   * The api's routes over their services, the chat's message queue and the log level `LOG_LEVEL`
-   * names, read as it is built. It leaves open the leaves that differ by host: the `RawQueue`, the
+   * The api's routes over their services and the log level `LOG_LEVEL` names, read as it is
+   * built. It leaves open the leaves that differ by host: the `RawQueue`, the
    * database's client, the HTTP platform, and `SecureCookie` where the page is served
    * over http.
    */
   static readonly layer = ApiRoutes.pipe(
     Layer.provide(ApiServices),
-    Layer.provide(ChatMessageQueue.layer),
     Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
   )
 
