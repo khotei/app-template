@@ -1,4 +1,4 @@
-import { Config, Effect, Option } from 'effect'
+import { Config, Effect, Option, Schema } from 'effect'
 
 /**
  * A key of `.alchemy/app.env`, the settings the stack hands the processes of a tree's stage, in
@@ -16,7 +16,7 @@ export type AppEnvKey =
   | 'AWS_ACCESS_KEY_ID'
   | 'AWS_SECRET_ACCESS_KEY'
   | 'DATABASE_URL'
-  | 'CHAT_EVENTS_QUEUE_URL'
+  | 'QUEUE_URLS'
   | 'PORT'
   | 'API_PROXY_URL'
   | 'WEB_PORT'
@@ -29,8 +29,16 @@ export class AppEnv {
   /** The URL of the app's database, its master user's, which a process connects with. */
   static readonly DATABASE_URL = Config.Redacted('DATABASE_URL' satisfies AppEnvKey)
 
-  /** The URL of the chat's events' queue, which the api's process sends to and the worker's polls. */
-  static readonly CHAT_EVENTS_QUEUE_URL = Config.String('CHAT_EVENTS_QUEUE_URL' satisfies AppEnvKey)
+  /**
+   * The URL of each queue by its name, as `<name>=<url>` pairs joined by commas: the api's process
+   * sends to them and the worker's polls them, the stack deriving the pairs from the queues it
+   * declares. Not JSON: Bun's `--env-file` reader keeps the `\"` the file's writer escapes.
+   */
+  static readonly QUEUE_URLS = Config.Record(
+    Schema.String,
+    Schema.String,
+    'QUEUE_URLS' satisfies AppEnvKey,
+  )
 
   /** The port the api's process listens on. */
   static readonly PORT = Config.Port('PORT' satisfies AppEnvKey)

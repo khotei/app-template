@@ -1,22 +1,38 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Cause, Deferred, Effect, Fiber, Layer, Ref, Schema } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  Config,
+  ConfigProvider,
+  Deferred,
+  Effect,
+  Fiber,
+  Layer,
+  Ref,
+  Schema,
+} from 'effect'
 import { TestClock } from 'effect/testing'
 
-import { QueueConsumer } from '#aws/queue/queue.consumer'
-import { QueueReceiver } from '#aws/queue/queue-receiver'
+import { QueueError } from '#aws/queue/queue-error'
+import { RawQueue } from '#aws/queue/raw-queue'
+import type { SqsEvent } from '#aws/queue/sqs-event'
 
-class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { ping: Schema.String }) {
-  static readonly queue = { name: 'pinged', schema: this }
-}
+/** A consume that runs `handle` on each record's body, every record acknowledged. */
+const buildConsume =
+  (handle: (body: string) => Effect.Effect<unknown>) =>
+  ({ Records }: SqsEvent) =>
+    Effect.forEach(Records, ({ body }) => handle(body), { discard: true }).pipe(
+      Effect.as({ batchItemFailures: [] }),
+    )
 
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
 
-/** A message of the queue, a `Pinged` of `ping`. */
+/** A message of the queue whose body is `ping`. */
 const buildMessage = (ping: string) => ({
   MessageId: ping,
   ReceiptHandle: `receipt-${ping}`,
-  Body: JSON.stringify({ _tag: 'Pinged', ping }),
+  Body: ping,
 })
 
 /** A call SQS took: its action, the queue's URL and the visibility it asked for. */
@@ -74,16 +90,14 @@ const layerSqs = (
   })
 }
 
-describe('QueueReceiver.poll', () => {
-  it.effect('runs a worker on each batch of the queue at the URL given', () =>
+describe('RawQueue.poll', () => {
+  it.effect('runs consume on each batch of the queue at the URL given', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
-      const worker = QueueConsumer.make(Pinged, [
-        QueueConsumer.on(Pinged, ({ ping }) => Deferred.succeed(handled, ping)),
-      ])
+      const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* QueueReceiver.poll(queueUrl, (event) => worker.consume(event)).pipe(
+      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -100,13 +114,11 @@ describe('QueueReceiver.poll', () => {
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
-      const worker = QueueConsumer.make(Pinged, [
-        QueueConsumer.on(Pinged, ({ ping }) =>
-          ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
-        ),
-      ])
+      const consume = buildConsume((ping) =>
+        ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
+      )
 
-      const polling = yield* QueueReceiver.poll(queueUrl, (event) => worker.consume(event)).pipe(
+      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('slow')], [buildMessage('quick')]], asked)),
         Effect.forkChild,
       )
@@ -122,9 +134,9 @@ describe('QueueReceiver.poll', () => {
     () =>
       Effect.gen(function* () {
         const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
-        const worker = QueueConsumer.make(Pinged, [QueueConsumer.on(Pinged, () => Effect.never)])
+        const consume = buildConsume(() => Effect.never)
 
-        const polling = yield* QueueReceiver.poll(queueUrl, (event) => worker.consume(event)).pipe(
+        const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('slow')]], asked)),
           Effect.forkChild,
         )
@@ -146,11 +158,9 @@ describe('QueueReceiver.poll', () => {
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
-      const worker = QueueConsumer.make(Pinged, [
-        QueueConsumer.on(Pinged, ({ ping }) => Deferred.succeed(handled, ping)),
-      ])
+      const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* QueueReceiver.poll(queueUrl, (event) => worker.consume(event)).pipe(
+      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs(['fail', [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -166,13 +176,11 @@ describe('QueueReceiver.poll', () => {
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
-      const worker = QueueConsumer.make(Pinged, [
-        QueueConsumer.on(Pinged, ({ ping }) =>
-          ping === 'undeletable' ? Effect.void : Deferred.succeed(handled, ping),
-        ),
-      ])
+      const consume = buildConsume((ping) =>
+        ping === 'undeletable' ? Effect.void : Deferred.succeed(handled, ping),
+      )
 
-      const polling = yield* QueueReceiver.poll(queueUrl, (event) => worker.consume(event)).pipe(
+      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -180,6 +188,89 @@ describe('QueueReceiver.poll', () => {
       yield* Fiber.interrupt(polling)
 
       assert.strictEqual(ping, 'p1')
+    }),
+  )
+})
+
+/** SQS recording the URL and the body of each message sent in `sent`. */
+const layerSqsSends = (
+  sent: Ref.Ref<ReadonlyArray<readonly [string | undefined, string | undefined]>>,
+) =>
+  Layer.mock(SQSService, {
+    sendMessage: ({ QueueUrl, MessageBody }) =>
+      Ref.update(sent, Arr.append([QueueUrl, MessageBody] as const)).pipe(
+        Effect.as({ $metadata: {} }),
+      ),
+  })
+
+describe('RawQueue.layerSqs', () => {
+  it.effect('sends a body to the URL its queue name maps to', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<
+        ReadonlyArray<readonly [string | undefined, string | undefined]>
+      >([])
+
+      yield* Effect.gen(function* () {
+        const queue = yield* RawQueue
+        yield* queue.send('pinged', '{"ping":"p1"}')
+      }).pipe(
+        Effect.provide(
+          RawQueue.layerSqs({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
+        ),
+      )
+
+      assert.deepStrictEqual(yield* Ref.get(sent), [[queueUrl, '{"ping":"p1"}']])
+    }),
+  )
+
+  it.effect('fails with a QueueError for a queue name it holds no URL for', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<
+        ReadonlyArray<readonly [string | undefined, string | undefined]>
+      >([])
+
+      const error = yield* Effect.gen(function* () {
+        const queue = yield* RawQueue
+        return yield* queue.send('other', '{}')
+      }).pipe(
+        Effect.provide(
+          RawQueue.layerSqs({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
+        ),
+        Effect.flip,
+      )
+
+      assert.instanceOf(error, QueueError)
+      assert.deepStrictEqual(yield* Ref.get(sent), [])
+    }),
+  )
+})
+
+describe('RawQueue.layerSqsConfig', () => {
+  it.effect('sends a body to the URL its queue name maps to in the record the Config reads', () =>
+    Effect.gen(function* () {
+      const sent = yield* Ref.make<
+        ReadonlyArray<readonly [string | undefined, string | undefined]>
+      >([])
+
+      yield* Effect.gen(function* () {
+        const queue = yield* RawQueue
+        yield* queue.send('pinged', '{"ping":"p1"}')
+      }).pipe(
+        Effect.provide(
+          RawQueue.layerSqsConfig(Config.Record(Schema.String, Schema.String, 'QUEUE_URLS')).pipe(
+            Layer.provide([
+              layerSqsSends(sent),
+              ConfigProvider.layer(
+                ConfigProvider.fromUnknown({
+                  QUEUE_URLS: `pinged=${queueUrl},other=http://sqs.test/0/other`,
+                }),
+              ),
+            ]),
+          ),
+        ),
+      )
+
+      assert.deepStrictEqual(yield* Ref.get(sent), [[queueUrl, '{"ping":"p1"}']])
     }),
   )
 })

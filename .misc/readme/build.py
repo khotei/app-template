@@ -358,7 +358,7 @@ def infrastructure():
     ra = mt + 40
     hA = 101
     f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
-    f.box(210, ra, 210, "dat", "SQS queue", ["`chat-events`", ("m", "each event told by its `_tag`")], h=hA)
+    f.box(210, ra, 210, "dat", "SQS queues", ["a queue per message", ("m", "each with its dead-letter queue")], h=hA)
     f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
     # host → floci
     f.arrow([(330, r2 + h2), (330, ra)])
@@ -471,7 +471,7 @@ def module_design():
         f.label(sx + 68, (y0 + y1) / 2 + 5, "calls" if i < 2 else "applies", anchor="start")
     # side boxes
     vy, vh = tops[1]
-    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`ChatEventQueue`", "`ChatAssistant`"])
+    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`ChatMessageQueue`", "`ChatAssistant`"])
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]

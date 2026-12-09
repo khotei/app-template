@@ -5,8 +5,8 @@ import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
 import {
   Chat,
   ChatError,
-  ChatEventQueue,
   ChatInitialized,
+  ChatMessageQueue,
   ChatNotFoundError,
   type Message,
   Run,
@@ -59,7 +59,7 @@ describe('AskChatUseCase', () => {
   it.effect(
     "a new chat's ask sends its user message's event, then its chat's initialization, returning the message with its queued Run",
     () => {
-      const events = recordMessages(ChatEventQueue)
+      const events = recordMessages(ChatMessageQueue)
       return Effect.gen(function* () {
         const useCase = yield* AskChatUseCase
 
@@ -78,7 +78,7 @@ describe('AskChatUseCase', () => {
   )
 
   it.effect("an ask of a chat with a Run sends its user message's event alone", () => {
-    const events = recordMessages(ChatEventQueue)
+    const events = recordMessages(ChatMessageQueue)
     return Effect.gen(function* () {
       const useCase = yield* AskChatUseCase
 
@@ -121,7 +121,7 @@ describe('AskChatUseCase', () => {
     'an ask with a whole chat as its where reads the chat by its id and owner alone; one the store finds none of is ChatNotFoundError before any write or event',
     () => {
       const wheres: Array<ChatEntitySelectWhere> = []
-      const events = recordMessages(ChatEventQueue)
+      const events = recordMessages(ChatMessageQueue)
       return Effect.gen(function* () {
         const useCase = yield* AskChatUseCase
 
@@ -160,7 +160,7 @@ describe('AskChatUseCase', () => {
     },
   ])("a new chat's ask interrupted while $name still sends both its events", ({ holding }) => {
     const held = holdCall()
-    const events = recordMessages(ChatEventQueue)
+    const events = recordMessages(ChatMessageQueue)
     const mocks = holding(held.hold)
     return Effect.gen(function* () {
       const useCase = yield* AskChatUseCase

@@ -1,9 +1,24 @@
-import type { Queue } from '@alchemy.run/aws/SQS/Queue'
+import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
 import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
+import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
+import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Effect, FiberSet, Predicate, Schedule, Schema, Semaphore } from 'effect'
+import {
+  Array as Arr,
+  type Config,
+  Context,
+  Effect,
+  FiberSet,
+  Layer,
+  Predicate,
+  Record,
+  Schedule,
+  Schema,
+  Semaphore,
+} from 'effect'
 
-import { type SqsBatchResponse, SqsEvent } from '#aws/queue/queue.consumer'
+import { QueueError } from '#aws/queue/queue-error'
+import { type SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
 
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
 
@@ -38,10 +53,69 @@ const receiveRetry = Schedule.min([
 ])
 
 /**
- * A queue's receive, which hands a `QueueConsumer`'s `consume` each batch: a Lambda's by its event
- * source, a process's, which no event source invokes, by a loop of long polls of 1 s.
+ * A queue of raw bodies, by its name: its `send`, which the host provides (a Lambda over Alchemy's
+ * `SQS.SendMessage`, a process or a test over the SQS client by the queues' URLs, a fake), and its
+ * receive, which hands `consume` each batch: a Lambda's by its event source (`subscribe`), a
+ * process's, which no event source invokes, by a loop of long polls of 1 s (`poll`). A send the
+ * queue refuses fails with its `QueueError`; every `MessageQueue` sends through it.
  */
-export class QueueReceiver {
+export class RawQueue extends Context.Service<
+  RawQueue,
+  {
+    readonly send: (queue: string, body: string) => Effect.Effect<void, QueueError>
+  }
+>()('@app-template/packages/aws/queue/RawQueue') {
+  /**
+   * The sender over the `SQSService` in context, each queue's URL by the queue's name; a send to
+   * a name `queueUrls` lacks fails with a `QueueError`.
+   */
+  static readonly layerSqs = (queueUrls: Record.ReadonlyRecord<string, string>) =>
+    Layer.effect(
+      RawQueue,
+      Effect.gen(function* () {
+        const sqs = yield* SQSService
+        const send = (queue: string, MessageBody: string) =>
+          Record.get(queueUrls, queue).pipe(
+            Effect.fromOption,
+            Effect.flatMap((QueueUrl) => sqs.sendMessage({ QueueUrl, MessageBody })),
+            Effect.asVoid,
+            Effect.mapError((cause) => new QueueError({ cause })),
+          )
+        return { send }
+      }),
+    )
+
+  /** `layerSqs` over the record of queues' URLs that `queueUrls` reads, by queue name. */
+  static readonly layerSqsConfig = (
+    queueUrls: Config.Config<Record.ReadonlyRecord<string, string>>,
+  ) => queueUrls.pipe(Effect.map(RawQueue.layerSqs), Layer.unwrap)
+
+  /**
+   * The sender over Alchemy's `SQS.SendMessage`, each queue by its name: `queues` maps a name to
+   * the effect that declares its queue. The binding, once per queue as the layer is built, grants
+   * the host `sqs:SendMessage` on that queue and reads its URL where the host runs. A send to a
+   * name `queues` lacks fails with a `QueueError`: nothing ties the names an app sends to the
+   * record at compile time.
+   */
+  static readonly layerSqsBinding = <R>(
+    queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
+  ) =>
+    Layer.effect(
+      RawQueue,
+      Effect.gen(function* () {
+        const sendMessages = yield* Effect.all(Record.map(queues, (queue) => SendMessage(queue)))
+
+        const send = (queue: string, MessageBody: string) =>
+          Record.get(sendMessages, queue).pipe(
+            Effect.fromOption(() => `no queue bound under the name ${queue}`),
+            Effect.flatMap((sendMessage) => sendMessage({ MessageBody })),
+            Effect.asVoid,
+            Effect.mapError((cause) => new QueueError({ cause })),
+          )
+        return { send }
+      }),
+    ).pipe(Layer.provide(SendMessageHttp))
+
   /**
    * Runs `consume` on each batch of up to `batchSize` messages that the event source of the queue
    * `queue` declares delivers, which its host provides (a Lambda's `Lambda.QueueEventSource`): the
@@ -49,7 +123,7 @@ export class QueueReceiver {
    * messages but those `consume` reports failed.
    */
   static readonly subscribe = <R, RQueue>(
-    queue: Effect.Effect<Queue, never, RQueue>,
+    queue: Effect.Effect<SqsQueue, never, RQueue>,
     consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
     { batchSize }: { readonly batchSize: number },
   ) => consumeQueueMessages(queue, { batchSize }, consume)

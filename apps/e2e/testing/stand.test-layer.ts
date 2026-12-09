@@ -1,14 +1,15 @@
-import { Effect, Layer, References } from 'effect'
+import { Array as Arr, Effect, Layer, Record, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import {
   AssistantReply,
   ChatAssistant,
-  ChatEventQueue,
+  ChatMessageQueue,
   ChatTitle,
 } from '@app-template/application/chat'
+import { AppQueueMessages } from '@app-template/application/queue-messages'
 import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
-import { QueueSender } from '@app-template/packages/aws/queue'
+import { RawQueue } from '@app-template/packages/aws/queue'
 import { createQueue } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
@@ -34,16 +35,18 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
 })
 
 /**
- * The api sending to the chat's event queue of the test's own and the worker polling it. Fresh, so
- * the apps share no layer with the test but the database's client and the SDK's.
+ * The api sending to the chat's messages' queues, of the test's own, and the worker polling them.
+ * Fresh, so the apps share no layer with the test but the database's client and the SDK's.
  */
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
-    const queueUrl = yield* createQueue(ChatEventQueue.queue.name)
+    const names = Arr.map(AppQueueMessages, (message) => message.queue.name)
+    const urls = yield* Effect.forEach(names, createQueue)
+    const queueUrls = Record.fromEntries(Arr.zip(names, urls))
     return ApiServerTest.pipe(
-      Layer.provide(ChatEventQueue.layer),
-      Layer.provide(QueueSender.layerSqs({ [ChatEventQueue.queue.name]: queueUrl })),
-      Layer.merge(layerWorkerTest(queueUrl)),
+      Layer.provide(ChatMessageQueue.layer),
+      Layer.provide(RawQueue.layerSqs(queueUrls)),
+      Layer.merge(layerWorkerTest(queueUrls)),
     )
   }),
 ).pipe(

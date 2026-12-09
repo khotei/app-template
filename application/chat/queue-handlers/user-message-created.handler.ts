@@ -1,8 +1,7 @@
 import { Effect } from 'effect'
 
-import type { UserMessageCreated } from '@app-template/application/chat'
-
-import { replyToMessage } from '#worker/chat/chat.handler'
+import type { UserMessageCreated } from '#chat/infrastructure/chat-queue.messages'
+import { replyToMessage } from '#chat/queue-handlers/chat.handler'
 
 export class UserMessageCreatedHandler {
   static readonly handle = Effect.fn('UserMessageCreatedHandler.handle')(

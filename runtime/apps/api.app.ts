@@ -5,12 +5,11 @@ import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp, SecureCookie } from '@app-template/api'
-import { ChatEventQueue } from '@app-template/application/chat'
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
-import { QueueSender } from '@app-template/packages/aws/queue'
+import { RawQueue } from '@app-template/packages/aws/queue'
 
-import { ChatQueue } from '#runtime/resources/chat-queue.resource'
+import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
 
 /** Whether the cookie is `Secure`, by the stage's kind: a deploy serves HTTPS, Vite's dev http. */
@@ -29,13 +28,13 @@ const SecureCookieByStage = Layer.effect(
 
 /**
  * The api on a Lambda, over `ApiApp.layer`, never `layerProcess`, which reads the settings the
- * stack owns at the plan: the chat's queue and the database through their bindings, which
+ * stack owns at the plan: the chat's messages' queues and the database through their bindings, which
  * declare them, grant this Lambda their use and read their addresses where it runs, and the HTTP
  * platform a router needs and a Lambda's server lacks (`alchemy/Http`).
  */
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
-    QueueSender.layerSqsBinding({ [ChatEventQueue.queue.name]: ChatQueue }),
+    RawQueue.layerSqsBinding(AppMessageQueues),
     DatabaseClient.layerClientFromAurora(Database, {
       databaseName: Database.databaseName,
       ssl: Database.ssl,
