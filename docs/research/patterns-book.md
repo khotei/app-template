@@ -1,0 +1,2814 @@
+# Design Patterns in app-template
+
+A book about the patterns this codebase is built from: what each one is in its own catalog, where
+our code uses it and how, which ones we left out on purpose, and which ones we should or could add,
+and when.
+
+## What this book is for
+
+**Goal.** After reading it you can open any file in this repo and name the pattern it uses, say why
+we chose it, and know what it costs. When you change the code, you can tell whether the change keeps
+the pattern, breaks it, or calls for a new one.
+
+**Who reads it.** A developer who knows TypeScript and the basics of Effect (`Effect.gen`,
+`Context.Service`, `Layer`, `Schema`), but has not worked in this repo. You do not need to know the
+pattern catalogs. Each pattern is explained before we look at our code.
+
+**How it is built.** Every pattern has five parts:
+
+1. **Problem**: what goes wrong without it.
+2. **Pattern**: the idea in two sentences, with a link to its catalog.
+3. **In our code**: a short real excerpt, with a link to the exact lines.
+4. **Why it works here**: what in our situation makes it a good fit.
+5. **Cost**: what we pay for it.
+
+Each chapter ends with **Remember** (the 3 to 5 points to keep). Where the reader has to decide
+something, the chapter also ends with **Questions**.
+
+**What counts as "applied".** A pattern is applied only where the code does what the catalog
+describes, and the book shows the lines. Where the code does part of it, the book says "partly" and
+names the missing part. Claims we could not check are marked "unverified".
+
+**Sources.** Five catalogs, each linked at its first use and listed in [Appendix
+C](#appendix-c-sources):
+
+| Short name | Source |
+|---|---|
+| EIP | Hohpe and Woolf, *Enterprise Integration Patterns* (2003), [enterpriseintegrationpatterns.com](https://www.enterpriseintegrationpatterns.com/) |
+| GoF | Gamma, Helm, Johnson, Vlissides, *Design Patterns* (1994), explained at [refactoring.guru](https://refactoring.guru/design-patterns) |
+| PoEAA | Fowler, *Patterns of Enterprise Application Architecture* (2002), [catalog](https://martinfowler.com/eaaCatalog/) |
+| microservices.io | Richardson, [microservices.io/patterns](https://microservices.io/patterns/) |
+| The talk | Harry Solovay, "Advanced Effect Design Patterns", Effect Miami #3, [video](https://youtu.be/_tSGby_q890) |
+
+Plus Alistair Cockburn's [Hexagonal
+Architecture](https://alistair.cockburn.us/hexagonal-architecture/) (Ports and Adapters) and Mark
+Seemann's [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/).
+
+## The words you need
+
+The repo has its own glossary, [glossary.md](../knowledge/glossary.md). These are the words this
+book uses most. Appendix A has the full list, with what each word is not.
+
+- **Ring**: one of three circles of code: the data (`kernel/data`), the behaviour (`application/`),
+  the boundary (apps, infrastructure, the kernel's clients). Imports point inward.
+- **Module**: a capability of the app, such as `chat` or `identity`, a folder in `application/` with
+  `domain/`, `services/`, `infrastructure/`, and, for chat, `queue-handlers/`.
+- **Service**: an Effect `Context.Service`, a typed key plus the shape of what it provides. You get
+  one with `yield* ChatService`.
+- **Layer**: an Effect `Layer`, the value that builds a service from its dependencies. Our layers
+  live as statics on the service's class (`ChatService.layer`).
+- **Leaf**: a service that reaches outside the process, with none of ours below it: a repository,
+  the assistant, the queue's sender (`RawQueue`), the transaction. Tests replace only leaves.
+- **Host**: where an app runs. Each app runs on two hosts: as a **process** (Bun, on a developer's
+  machine) or as a **Lambda** (AWS, or floci, the local AWS stand-in that a worktree's stage runs
+  on).
+- **Stack**: the Alchemy program that declares the cloud resources and the apps,
+  [runtime/app.stack.ts](../../runtime/app.stack.ts). **Alchemy** is the infrastructure-as-code
+  library we use; it is itself written in Effect.
+- **Stage**: one copy of the stack: a worktree's own (kind `dev`, on floci) or `prod` and `pr-<n>`
+  (kind `deploy`, on AWS).
+- **Queue message**: a class that is both a schema and the name of its one SQS queue. In this repo
+  every queue message is an **event** (a fact that happened, named `<Object><PastVerb>`, such as
+  `UserMessageCreated`). The glossary also defines a **job** (work a sender asks for); the chat
+  sends none today.
+- **Run**: the record of the work of answering one user message. Its status moves `queued →
+  generating → done | failed`.
+- **Handler**: the code that ends one HTTP request (in `apps/api`) or one queue message (in a
+  module's `queue-handlers/`).
+
+## Map of the book
+
+```mermaid
+graph LR
+  I["I. How the system is cut<br/>rings, ports and adapters,<br/>composition roots"]
+  II["II. Messaging<br/>one chat message,<br/>api to worker, EIP"]
+  III["III. Effect-native patterns<br/>the Effect Miami talk"]
+  IV["IV. GoF and PoEAA<br/>in our code"]
+  V["V. Not applied<br/>should, could, don't"]
+  I --> II --> III --> IV --> V
+```
+
+- **[Part I. How the system is cut](#part-i-how-the-system-is-cut)**
+  - [Chapter 1. Rings, ports and adapters](#chapter-1-rings-ports-and-adapters)
+  - [Chapter 2. Composition roots: one app, two
+    hosts](#chapter-2-composition-roots-one-app-two-hosts)
+- **[Part II. Messaging](#part-ii-messaging)**
+  - [Chapter 3. One chat message, end to end](#chapter-3-one-chat-message-end-to-end)
+  - [Chapter 4. The message and its channel](#chapter-4-the-message-and-its-channel)
+  - [Chapter 5. Sending: gateway, translator,
+    adapter](#chapter-5-sending-gateway-translator-adapter)
+  - [Chapter 6. Receiving: consumers and activators](#chapter-6-receiving-consumers-and-activators)
+  - [Chapter 7. When delivery goes wrong](#chapter-7-when-delivery-goes-wrong)
+- **[Part III. Effect-native patterns](#part-iii-effect-native-patterns)**
+  - [Chapter 8. Service factories](#chapter-8-service-factories)
+  - [Chapter 9. The layer is the plugin, and carrying
+    context](#chapter-9-the-layer-is-the-plugin-and-carrying-context)
+  - [Chapter 10. Errors, files and schemas](#chapter-10-errors-files-and-schemas)
+  - [Chapter 11. Shared configuration](#chapter-11-shared-configuration)
+  - [Chapter 12. Traits](#chapter-12-traits)
+- **[Part IV. GoF and PoEAA in our code](#part-iv-gof-and-poeaa-in-our-code)**
+  - [Chapter 13. Behaviour patterns: Strategy, Command,
+    State](#chapter-13-behaviour-patterns-strategy-command-state)
+  - [Chapter 14. Structure patterns: Adapter, Decorator,
+    factories](#chapter-14-structure-patterns-adapter-decorator-factories)
+  - [Chapter 15. Enterprise patterns: Service Layer, Repository, Gateway,
+    Registry](#chapter-15-enterprise-patterns-service-layer-repository-gateway-registry)
+- **[Part V. Patterns not applied](#part-v-patterns-not-applied)**
+  - [Chapter 16. Should, could, don't: how we decide](#chapter-16-should-could-dont-how-we-decide)
+  - [Chapter 17. Should apply, when the trigger
+    appears](#chapter-17-should-apply-when-the-trigger-appears)
+  - [Chapter 18. Could apply](#chapter-18-could-apply)
+  - [Chapter 19. Don't apply](#chapter-19-dont-apply)
+- **Appendices**: [A. Glossary](#appendix-a-glossary), [B. Pattern
+  index](#appendix-b-pattern-index), [C. Sources](#appendix-c-sources)
+
+**How to read it.** Part II is the heart of the book: read Chapter 3 first if you only have half an
+hour. Parts III and IV can be read in any order. Part V is for when you plan a change.
+
+**Which code.** The book describes the code of the branch `refactor/pattern-audit`. Its excerpts
+quote that code and its links name lines of it; a later change moves the lines, not the patterns.
+
+
+---
+
+# Part I. How the system is cut
+
+This part gives you the shape of the whole: which code may know about which, and where the pieces
+are put together. Every later pattern sits inside this shape.
+
+## Chapter 1. Rings, ports and adapters
+
+This chapter shows why the business code never knows whether it runs on a laptop or on AWS, and how
+that follows from Ports and Adapters.
+
+### The rings
+
+**Problem.** Business rules that call SQS, Postgres or Anthropic directly cannot be tested without
+them, and change every time the infrastructure changes. Our app runs the same code in three ways
+(processes on floci, Lambdas on floci, Lambdas on AWS), so code tied to one host would be written
+three times.
+
+**Pattern.** Ports and Adapters (Cockburn's [Hexagonal
+Architecture](https://alistair.cockburn.us/hexagonal-architecture/)) puts the application in the
+middle and lets it talk to the outside only through **ports**, contracts the application owns.
+**Adapters** at the boundary implement a port for one technology, so the same application runs with
+a real database, a fake, or a different cloud.
+
+**In our code.** The repo calls its version "the three rings" ([architecture.md › The three
+rings](../knowledge/architecture.md#the-three-rings)). Every import points inward:
+
+```mermaid
+graph TD
+  subgraph boundary["boundary: knows the outside world"]
+    apps["apps/*: api, worker, web"]
+    infra["a module's infrastructure/<br/>(ChatAssistant, ChatMessageQueue)"]
+    clients["kernel clients: config, aws, llm"]
+  end
+  subgraph behaviour["behaviour: application/"]
+    useCases["use-cases/"]
+    services["a module's services/"]
+    domain["a module's domain/ (pure)"]
+  end
+  subgraph data["data: kernel/data"]
+    db["DatabaseClient, repositories"]
+  end
+  boundary --> behaviour --> data
+```
+
+The guards are configuration, not hand-written tests: Biome overrides and `tsc` refuse an import
+that points the wrong way ([architecture.md › Dependency
+rules](../knowledge/architecture.md#dependency-rules)). A module's `domain/` imports only `effect`,
+`packages/schema` and other modules' contracts; it cannot even read the clock
+([application/CLAUDE.md](../../application/CLAUDE.md)).
+
+### Ports: two meanings in this repo
+
+Be careful with the word "port". The repo's glossary gives it a narrow meaning: a contract that a
+module's `domain/` declares, in a `.port.ts` file. **No such file exists today** ([glossary.md ›
+Port](../knowledge/glossary.md)), because of a rule: no port in front of one implementation
+([effect-services.md](../../.claude/rules/effect/services.md)). The chat's assistant has one
+implementation, so `ChatAssistant` is its own service with a layer, and a test provides another
+layer of the same class.
+
+In Cockburn's wider sense, though, ports are everywhere at the boundary of each app. They are the
+services an app's layer **leaves open**: the leaves that differ by host. Look at the api's layer:
+
+```ts
+// apps/api/api.layer.ts:53-62
+  /**
+   * The api's routes over their services and the log level `LOG_LEVEL` names, read as it is
+   * built. It leaves open the leaves that differ by host: the `RawQueue`, the
+   * database's client, the HTTP platform, and `SecureCookie` where the page is served
+   * over http.
+   */
+  static readonly layer = ApiRoutes.pipe(
+    Layer.provide(ApiServices),
+    Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
+  )
+```
+([apps/api/api.layer.ts#L53-L62](../../apps/api/api.layer.ts#L53-L62))
+
+`ApiServices`, above it, closes everything the services read that is the same on every host, the
+chat's message queue included ([api.layer.ts#L39-L49](../../apps/api/api.layer.ts#L39-L49)):
+
+```ts
+// apps/api/api.layer.ts:46-49
+).pipe(
+  Layer.provide([BunCrypto.layer, ChatMessageQueue.layer]),
+  Layer.provide(DatabaseClient.layer),
+)
+```
+
+`ApiApp.layer` still needs `RawQueue`, `PgClient`, the HTTP platform and `SecureCookie`. Those four
+are the api's ports in Cockburn's sense. Each host plugs in its adapters.
+
+The clearest port is `RawQueue`. Its contract is one method:
+
+```ts
+// packages/aws/queue/raw-queue.ts:102-107
+export class RawQueue extends Context.Service<
+  RawQueue,
+  {
+    readonly send: (queue: string, body: string) => Effect.Effect<void, QueueError>
+  }
+>()('@app-template/packages/aws/queue/RawQueue') {
+```
+([raw-queue.ts#L102-L107](../../packages/aws/queue/raw-queue.ts#L102-L107))
+
+It has three adapters in production code and one in tests:
+
+| Adapter | Over | Used by |
+|---|---|---|
+| `RawQueue.layerSqs(queueUrls)` | the AWS SDK's SQS client, by queue URLs | the two below |
+| `RawQueue.layerSqsConfig(AppEnv.QUEUE_URLS)` | `layerSqs`, URLs read from config | the api's process |
+| `RawQueue.layerSqsBinding(AppMessageQueues)` | Alchemy's `SQS.SendMessage` binding | the api's Lambda |
+| `layerQueueTest` / `recordMessages` | a `Ref` that records sends | unit tests ([queue.test-fake.ts#L13-L23](../../packages/aws/queue/__tests__/testing/queue.test-fake.ts#L13-L23)) |
+
+**Why it works here.** We have a real second implementation for every leaf we leave open: the
+process host and the Lambda host. So the port pays for itself; it is not speculative. And Effect
+makes the port nearly free: the "interface" is the service's shape, and "plugging in an adapter" is
+`Layer.provide`.
+
+**Cost.** Each open leaf must be provided twice, once per host, and the two lists must stay in step.
+The repo keeps a table of them ([architecture.md › Where things
+live](../knowledge/architecture.md#where-things-live)) because the type system checks that each host
+provides *something*, not that both hosts provide *the same thing in the same way*. A mismatch shows
+only at run time on that host.
+
+### The rule that keeps ports few
+
+The repo adds a port only with a second implementation. The assistant shows the trade: no
+`ChatAssistantPort` and `AnthropicChatAssistant`; one `ChatAssistant` class whose layer takes the
+model names
+([chat-assistant.llm.ts#L187](../../application/chat/infrastructure/chat-assistant.llm.ts#L187)).
+The day a second provider arrives, Chapter 18 shows the change.
+
+**Why it works.** A port with one adapter doubles the files a reader opens and the names they must
+learn, and buys nothing a test layer of the same class does not already give ([decisions.md › A
+module's layers](../knowledge/decisions.md#a-modules-layers)).
+
+### Remember
+
+- Imports point inward: boundary → behaviour → data. Biome and `tsc` refuse the rest.
+- In Cockburn's sense, an app's ports are the leaves its `layer` leaves open; each host provides the
+  adapters.
+- In the glossary's sense, a port is a `.port.ts` file in a module's `domain/`, and there is none
+  today: a port arrives with its second implementation.
+- `RawQueue` is the model port: one method, an adapter per host, a fake for tests.
+
+## Chapter 2. Composition roots: one app, two hosts
+
+This chapter shows where the pieces are put together, and why each app has exactly one place that
+knows its host.
+
+**Problem.** If every service picked its own dependencies, a change of host (process to Lambda)
+would touch every service. If the wiring is spread across files, nobody can see what an app is made
+of.
+
+**Pattern.** A [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) (Mark Seemann)
+is the one place, close to the entry point, where the object graph is assembled. Code below it only
+declares what it needs; it never builds its own dependencies.
+
+**In our code.** Each app has one class with two static layers, and each host has one entry file:
+
+```mermaid
+graph TD
+  L["ApiApp.layer<br/>(every host: routes,<br/>services (with ChatMessageQueue), log level)"]
+  P["ApiApp.layerProcess<br/>+ RawQueue.layerSqsConfig<br/>+ DatabaseClient.layerClientFromUrl<br/>+ SecureCookie false"]
+  M["apps/api/api.main.ts<br/>+ Bun's HTTP server, launch"]
+  La["runtime/apps/api.app.ts: ApiAppLambda<br/>+ RawQueue.layerSqsBinding<br/>+ DatabaseClient.layerClientFromAurora<br/>+ Http.Platform, SecureCookie by stage"]
+  L --> P --> M
+  L --> La
+```
+
+The process side:
+
+```ts
+// apps/api/api.layer.ts:71-78
+  static readonly layerProcess = ApiApp.layer.pipe(
+    Layer.provide([
+      RawQueue.layerSqsConfig(AppEnv.QUEUE_URLS),
+      DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
+      Layer.succeed(SecureCookie, false),
+    ]),
+    Layer.provide(RawQueue.layerSqsClient),
+  )
+```
+([api.layer.ts#L68-L75](../../apps/api/api.layer.ts#L71-L78))
+
+The Lambda side, in `runtime/`:
+
+```ts
+// runtime/apps/api.app.ts:29-36
+const ApiAppLambda = ApiApp.layer.pipe(
+  Layer.provide([
+    RawQueue.layerSqsBinding(AppMessageQueues),
+    DatabaseClient.layerClientFromAurora(Database),
+    Http.Platform,
+    SecureCookieByStage,
+  ]),
+)
+```
+([api.app.ts#L35-L42](../../runtime/apps/api.app.ts#L29-L36))
+
+The process entry is five lines of real work:
+
+```ts
+// apps/api/api.main.ts:14-21
+Effect.gen(function* () {
+  yield* AppEnv.logSource
+  return yield* ApiApp.layerProcess.pipe(
+    HttpRouter.serve,
+    Layer.provide(BunHttpServer.layerConfig({ port: AppEnv.PORT })),
+    Layer.launch,
+  )
+}).pipe(BunRuntime.runMain)
+```
+([api.main.ts#L14-L21](../../apps/api/api.main.ts#L14-L21))
+
+The worker follows the same shape: `WorkerApp.layer`, `WorkerApp.layerProcess`, and two ways to
+receive (`pollProcess` for the process, `subscribe` for a Lambda)
+([worker.layer.ts#L39-L74](../../apps/worker/worker.layer.ts#L39-L74)).
+
+**There is a third root: the stack.** [runtime/app.stack.ts](../../runtime/app.stack.ts) is the
+composition root of the infrastructure. It declares the resources once, then picks how to run the
+apps by the stage's shape (`appsByShape`, Chapter 13). The `runtime/` workspace is the only one that
+imports both the apps' layers and Alchemy's resources; the apps never import `runtime`
+([decisions.md › Independent apps](../knowledge/decisions.md#independent-apps)).
+
+**Why it works here.** Effect's `Layer` type keeps the root honest: a layer whose requirements are
+not all provided does not typecheck at the root. The repo measured this: putting `layerProcess` into
+a Lambda entry fails with TS2379, because `layerProcess` reads settings the stack owns
+([docs/research/alchemy-native-apps.md › The apps'
+classes](alchemy-native-apps.md#the-apps-classes)).
+
+**Cost.** Two files per app know its leaves (`<app>.layer.ts` and `runtime/apps/<app>.app.ts`). A
+reader who wants "what does the api run with on a Lambda" must look in `runtime/`, not in
+`apps/api/`.
+
+`ApiServices` carries everything the services read except the host's leaves, the chat's message
+queue included. The e2e stand and the api's test server build on `ApiServices`, so none of the roots
+provides the queue's send a second time (commit `b90f9c9910`, "Send the chat's messages in
+ApiServices").
+
+### Remember
+
+- One app, one class: `<App>App.layer` for every host, `<App>App.layerProcess` for a process.
+- A Lambda's root is in `runtime/apps/<app>.app.ts`; it provides the same leaves through Alchemy's
+  bindings.
+- `runtime/app.stack.ts` is the infrastructure's root: resources once, apps by shape.
+- `tsc` checks that a root provides every leaf; only the table in architecture.md checks that both
+  hosts provide the same ones.
+
+
+---
+
+# Part II. Messaging
+
+This part follows one chat message from the browser to the assistant's reply, and names every
+[Enterprise Integration Pattern](https://www.enterpriseintegrationpatterns.com/) (EIP) it passes
+through. It is the part of the code where patterns are densest, and the part where a wrong change
+loses a user's reply.
+
+## Chapter 3. One chat message, end to end
+
+This chapter gives you the whole journey in one picture, so the next four chapters have a map.
+
+The user types "Hello" in a chat. The api must store the message, answer at once, and let the worker
+ask the language model, which can take minutes. A queue sits between them.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant H as api ChatHandler
+  participant U as AskChatUseCase
+  participant A as AskChatService
+  participant DB as Postgres
+  participant Q as ChatMessageQueue and RawQueue
+  participant S as SQS queue user-message-created
+  participant W as worker consumer
+  participant R as ReplyChatService
+  participant L as ChatAssistant
+  B->>H: POST /api/chats/:id/messages "Hello"
+  H->>U: ask(where, text)
+  U->>A: ask(chat, text)
+  A->>DB: transaction: insert message + Run (queued)
+  A->>Q: send(UserMessageCreated {chatId, userId, messageId})
+  Q->>S: SendMessage(JSON body)
+  H-->>B: 202, message with Run queued
+  S->>W: deliver (Lambda event source or poll)
+  W->>R: decode, then UserMessageCreatedHandler.handle
+  R->>DB: Run queued → generating (guarded write)
+  R->>L: reply(context)
+  R->>DB: transaction: insert reply, Run → done
+  B->>H: GET the chat (reads Run status)
+```
+
+The patterns on the way, in the order a message meets them:
+
+| Step | What happens | Pattern (EIP unless marked) | Chapter |
+|---|---|---|---|
+| 4 | message and Run commit together, before any send | (send after commit; Transactional Outbox *not* applied) | 7, 17 |
+| 5 | `UserMessageCreated`, a class of ids | Message, Event Message | 4 |
+| 5 | the service calls `send`, not SQS | Messaging Gateway | 5 |
+| 5–6 | class ↔ JSON body | Message Translator | 5 |
+| 6 | `RawQueue` over SQS or Alchemy's binding | Channel Adapter | 5 |
+| 6 | one queue per message class, one consumer group | Point-to-Point, Datatype Channel | 4 |
+| 8 | Lambda invoked by SQS, or a loop of long polls | Event-Driven / Polling Consumer | 6 |
+| 8 | many Lambdas or fibers take from one queue | Competing Consumers | 6 |
+| 9 | consumer decodes, calls the handler | Service Activator | 6 |
+| 10 | a second delivery finds the Run already started or done | Idempotent Receiver | 7 |
+| — | after 3 failed deliveries the message moves aside | Dead Letter Channel | 7 |
+
+And the patterns it does **not** meet: no Publish-Subscribe Channel (one listener per message), no
+Request-Reply (the browser reads the Run, no reply message), no Transactional Outbox (the send
+follows the commit directly). Part V says which of these we should add.
+
+### Remember
+
+- The api stores, sends and answers `202`; the worker answers the user later, through the Run.
+- One message class, one SQS queue, one handler.
+- The browser learns the outcome by reading the Run, not from a reply message.
+
+## Chapter 4. The message and its channel
+
+This chapter explains what travels on the queue and why each kind of message gets its own queue.
+
+### Message, Event Message and Command Message
+
+**Problem.** Two processes share no memory. The api must hand the worker enough to do the work, in a
+form both can read, without sharing objects or a call stack.
+
+**Pattern.** A
+[Message](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Message.html) is a packet
+of data with a header and a body, sent on a channel. EIP names its intent: a [Command
+Message](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html) asks
+the receiver to do something; an [Event
+Message](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html) tells
+listeners that something happened.
+
+**In our code.** A queue message is a class built by `QueueMessage`:
+
+```ts
+// application/chat/infrastructure/chat-queue.messages.ts:9-23
+/** The ids every chat message carries: its chat, the chat's user and the message it is about. */
+const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
+
+/**
+ * How a reply's queue delivers: its visibility is Lambda's ceiling, as a reply may take minutes,
+ * and a message the reply failed three times waits in the dead-letter queue.
+ */
+const replyDelivery = { visibilityTimeout: Duration.minutes(15), maxReceiveCount: 3 }
+
+/** The user's message `messageId` was stored in the chat `chatId`, of the user `userId`. */
+export class UserMessageCreated extends QueueMessage<UserMessageCreated>()(
+  'UserMessageCreated',
+  ids,
+  { name: 'user-message-created', ...replyDelivery },
+) {}
+```
+([chat-queue.messages.ts#L9-L23](../../application/chat/infrastructure/chat-queue.messages.ts#L9-L23))
+
+Three things to notice:
+
+1. **The body is ids only.** No user text. The text stays in Postgres; the message only points at
+   it. This keeps the user's words out of SQS and out of logs, where message fields are written
+   (`QueueMessage`'s doc says so,
+   [queue-message.ts#L27](../../packages/aws/queue/queue-message.ts#L27)). EIP calls this a [Claim
+   Check](https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html):
+   store the payload, send a reference. The repo's reasons match the pattern's: the text in the
+   event would put the user's words in a second store and in logs, and tie the ask's length limit to
+   SQS's message size ([decisions.md › Jobs as queue
+   messages](../knowledge/decisions.md#jobs-as-queue-messages), "Rejected").
+2. **The class names its queue and its delivery.** `name`, `visibilityTimeout`, `maxReceiveCount`
+   live on the class as the static `queue`. Search for the class and you find its senders, its
+   handler and its queue.
+3. **It is named as an event.** `UserMessageCreated` says what happened, not what to do.
+
+That third point needs care. By EIP's test, `UserMessageCreated` behaves partly like a command: if
+nobody handles it, the Run stays `queued` forever, and the sender settles a refused send by failing
+the Run. The repo knows this. Its own decision says the test for a job is "Unheard, does the system
+break, and does the sender settle a refused send?", and that the owner made the reply's two messages
+events anyway, accepting the cost ([decisions.md › Jobs as queue
+messages](../knowledge/decisions.md#jobs-as-queue-messages)). `ChatInitialized` (the title) is a
+pure event: unheard, the chat stays untitled, and its refused send is ignored
+([ask-chat.use-case.ts#L40-L41](../../application/use-cases/chat/ask-chat.use-case.ts#L40-L41)).
+
+**Why it works here.** An event name keeps the sender ignorant of who listens. The api says "a
+message was created"; the worker decides that this means "reply". When a second listener comes
+(Chapter 17), the sender does not change.
+
+**Cost.** The name promises more freedom than the sender has: the api still depends on someone
+replying. A reader who trusts the name ("just an event, safe to drop") would be wrong.
+
+### Point-to-Point Channel
+
+**Problem.** A reply must be written once. If every worker received every message, every worker
+would answer.
+
+**Pattern.** A [Point-to-Point
+Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PointToPointChannel.html)
+delivers each message to exactly one of its receivers. Several receivers may listen, but only one
+gets a given message.
+
+**In our code.** Every queue is an SQS standard queue, which is point-to-point by nature: a receive
+hides the message from other receivers for the visibility timeout, and a delete removes it. Our
+template declares it:
+
+```ts
+// runtime/templates/sqs-queue.template.ts:24-37
+export const SQSQueue = <const Id extends string>(id: Id, delivery: QueueDelivery) => {
+  const queue = Effect.gen(function* () {
+    const deadLetter = yield* SQS.Queue(ResourceName.buildDeadLetter(id), {})
+    return yield* SQS.Queue(id, {
+      visibilityTimeout: delivery.visibilityTimeout,
+      redrivePolicy: {
+        deadLetterTargetArn: deadLetter.queueArn,
+        maxReceiveCount: delivery.maxReceiveCount,
+      },
+    })
+  })
+
+  return EffectClass(`SQSQueue<${id}>`, queue, { delivery })
+}
+```
+([sqs-queue.template.ts#L24-L37](../../runtime/templates/sqs-queue.template.ts#L24-L37))
+
+**Why it works here.** Each message has exactly one listener today, so one-of-many delivery is what
+we want.
+
+**Cost.** SQS standard queues deliver *at least* once, not exactly once. "Exactly one receiver"
+holds per delivery, but a message can be delivered twice. Chapter 7 shows how the handlers survive
+that.
+
+### Datatype Channel
+
+**Problem.** If one queue carries several kinds of message, the receiver must look inside each one
+to know what it is, and every kind shares one visibility timeout, one retry count and one
+dead-letter queue. A slow reply and a quick title would be tuned as one.
+
+**Pattern.** A [Datatype
+Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DatatypeChannel.html)
+carries one type of data only. The receiver knows the type from the channel alone.
+
+**In our code.** "One message, one queue" is enforced by the type system. `MessageQueue.of` refuses
+a list in which two classes name the same queue:
+
+```ts
+// packages/aws/queue/message-queue.ts:69-73
+/** `messages` as given when no two share a queue, else with the shared names named. */
+type OneQueueEach<L extends ReadonlyArray<QueueMessageClass>> = L &
+  ([Repeated<QueueNames<L>>] extends [never]
+    ? unknown
+    : { readonly sharedQueue: Repeated<QueueNames<L>> })
+```
+([message-queue.ts#L58-L62](../../packages/aws/queue/message-queue.ts#L69-L73))
+
+If you list two classes on `chat-events`, `tsc` asks for a property `sharedQueue` that names the
+shared queue. And each queue gets its own delivery settings: replies 15 minutes, titles 2 minutes
+([chat-queue.messages.ts#L35-L39](../../application/chat/infrastructure/chat-queue.messages.ts#L35-L39)).
+
+**Why it works here.** The repo tried the other way first: one queue per module, events told apart
+by `_tag`. It was rejected because every event shared one visibility, throughput and dead-letter
+queue ([decisions.md › Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages),
+"Rejected"). With one type per channel, the consumer decodes with one schema and no dispatch on a
+tag.
+
+**Cost.** Each message costs a queue, a dead-letter queue, a Lambda, an event source mapping and its
+IAM statements. For the chat that is three of each. Renaming a queue makes a new queue and loses
+what the old one held.
+
+### Remember
+
+- A queue message is a `Schema.TaggedClass` of ids, with its queue as a static.
+- `UserMessageCreated` is named as an event but its sender needs it heard; `ChatInitialized` is a
+  true event.
+- Every queue is point-to-point (one receiver per delivery) and carries one type (one class).
+- `tsc` refuses two classes on one queue.
+
+## Chapter 5. Sending: gateway, translator, adapter
+
+This chapter shows the three layers a send passes through, and why a domain service never sees SQS.
+
+```mermaid
+graph LR
+  S["AskChatService<br/>queue.send(event)"] --> G["MessageQueue.of(list)<br/>Messaging Gateway"]
+  G --> T["buildCodec(class)<br/>Message Translator<br/>class → JSON string"]
+  T --> R["RawQueue.send(name, body)<br/>port"]
+  R --> A1["layerSqs: SQS SDK<br/>(process)"]
+  R --> A2["layerSqsBinding: Alchemy SendMessage<br/>(Lambda)"]
+```
+
+### Messaging Gateway
+
+**Problem.** If services call the SQS client, every service knows about queue URLs, request shapes,
+encoding and SQS errors, and none can be tested without SQS.
+
+**Pattern.** A [Messaging
+Gateway](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html)
+wraps the messaging system behind a domain-shaped interface. The application calls a method; the
+gateway builds and sends the message.
+
+**In our code.** A module gets its gateway from `MessageQueue.of`:
+
+```ts
+// application/chat/infrastructure/chat-queue.messages.ts:41-45
+/** The chat's messages, each on its own queue: the one list the stack and the worker derive from. */
+export const ChatQueueMessages = [UserMessageCreated, MessageRetried, ChatInitialized] as const
+
+/** The service that sends the chat's messages, each to its own queue. */
+export const ChatMessageQueue = MessageQueue.of(ChatQueueMessages)
+```
+([chat-queue.messages.ts#L41-L45](../../application/chat/infrastructure/chat-queue.messages.ts#L41-L45))
+
+The service sees one method, typed to the chat's messages alone:
+
+```ts
+// application/chat/services/ask-chat.service.ts:89-93
+      const event = new UserMessageCreated({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      const sent = yield* queue.send(event).pipe(failRunOnRefusal(run))
+```
+([ask-chat.service.ts#L89-L93](../../application/chat/services/ask-chat.service.ts#L89-L93))
+
+`send` takes `UserMessageCreated | MessageRetried | ChatInitialized`, nothing else. It logs a
+refused send under the queue's name and the message's ids
+([message-queue.ts#L153-L162](../../packages/aws/queue/message-queue.ts#L164-L173)).
+
+**Why it works here.** The chat's services stay in the chat's words. Tests swap the gateway with
+`recordMessages(ChatMessageQueue)` and assert on the messages sent, with no SQS.
+
+**Cost.** The gateway's service key is built from the queue names
+(`MessageQueue<user-message-created,message-retried,chat-initialized>`), so two modules never share
+one; but renaming a queue changes the key too.
+
+### Message Translator
+
+**Problem.** A queue carries strings. The app speaks branded ids and classes. Something must turn
+one into the other in both directions, and must refuse a body that does not fit.
+
+**Pattern.** A [Message
+Translator](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html)
+converts a message from one format to another, so sender and receiver need not share a format.
+
+**In our code.** One line derives both directions from the class:
+
+```ts
+// packages/aws/queue/message-queue.ts:102-104
+/** The codec of a message's body: its class's JSON form, as a string. */
+const buildCodec = (message: QueueMessageClass) =>
+  Schema.fromJsonString(Schema.toCodecJson(message))
+```
+([message-queue.ts#L91-L93](../../packages/aws/queue/message-queue.ts#L102-L104))
+
+The sender encodes with it ([#L157](../../packages/aws/queue/message-queue.ts#L157)); the consumer
+decodes with it ([#L108](../../packages/aws/queue/message-queue.ts#L108)). A body that fails to
+decode is logged and reported as failed, so it is not lost.
+
+There is a second translator, less visible. The process's poll loop receives messages in the SDK's
+`ReceiveMessage` shape, but the consumer expects the Lambda event's `SqsEvent` shape. The loop
+translates one into the other before calling the same `consume`:
+
+```ts
+// packages/aws/queue/raw-queue.ts:214-220
+    const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
+      const event = yield* decodeEvent({
+        Records: Arr.map(Messages, (message) => ({
+          messageId: message.MessageId,
+          body: message.Body,
+        })),
+      }).pipe(Effect.orDie)
+```
+([raw-queue.ts#L214-L220](../../packages/aws/queue/raw-queue.ts#L214-L220))
+
+So both hosts feed the consumer one canonical shape. (EIP's
+[Normalizer](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Normalizer.html)
+routes several formats to translators that produce one; we have two sources and one target, a small
+instance of the same idea.)
+
+**Why it works here.** The schema is the single source of the format. A field added to the class is
+added to the wire, the encoder and the decoder in one edit.
+
+**Cost.** The `_tag` travels on the wire. Renaming a class strands messages in flight under the old
+tag: they no longer decode and go to the dead-letter queue after three deliveries ([decisions.md ›
+Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Cost").
+
+### Channel Adapter
+
+**Problem.** The same send must work over the AWS SDK (a process, given URLs) and over Alchemy's
+binding (a Lambda, given the resource, which also grants IAM rights). The app should not care.
+
+**Pattern.** A [Channel
+Adapter](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html)
+connects an application to a messaging system, so the application can send and receive without
+knowing the system's API.
+
+**In our code.** `RawQueue`'s layers are channel adapters (they are also GoF adapters, Chapter 14).
+The Lambda's binds each queue by its resource:
+
+```ts
+// packages/aws/queue/raw-queue.ts:150-167
+  static readonly layerSqsBinding = <R>(
+    queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
+  ) =>
+    Layer.effect(
+      RawQueue,
+      Effect.gen(function* () {
+        const sendMessages = yield* Effect.all(Record.map(queues, (queue) => SendMessage(queue)))
+
+        const send = (queue: string, MessageBody: string) =>
+          Record.get(sendMessages, queue).pipe(
+            Effect.fromOption(() => `no queue bound under the name ${queue}`),
+            Effect.flatMap((sendMessage) => sendMessage({ MessageBody })),
+            Effect.asVoid,
+            Effect.mapError((cause) => new QueueError({ cause })),
+          )
+        return { send }
+      }),
+    ).pipe(Layer.provide(SendMessageHttp))
+```
+([raw-queue.ts#L150-L167](../../packages/aws/queue/raw-queue.ts#L150-L167))
+
+The process's ([#L122-L136](../../packages/aws/queue/raw-queue.ts#L122-L136)) has the same shape
+over `SQSService` and a record of URLs.
+
+**Why it works here.** The binding does two jobs at once in Alchemy: it reads the queue's URL where
+the Lambda runs and grants `sqs:SendMessage` at deploy. Putting it behind `RawQueue` keeps that
+power without leaking Alchemy into `application/`, which may not import it.
+
+**Cost.** Names are strings at this level. Nothing ties the names an app sends to the record of
+bound queues at compile time; a missing one fails at run time with a `QueueError` (the doc comment
+says so, [#L143-L149](../../packages/aws/queue/raw-queue.ts#L143-L149)).
+
+### Remember
+
+- Services call `<Module>MessageQueue.send`, a Messaging Gateway typed to the module's messages.
+- One `Schema` codec, derived from the class, translates both ways.
+- The poll loop translates SQS's receive shape into the Lambda event's, so one consumer serves both
+  hosts.
+- `RawQueue`'s layers are the channel adapters; names are strings below the gateway.
+
+## Chapter 6. Receiving: consumers and activators
+
+This chapter shows how a message gets from SQS into a handler on each host, and why the handler
+never sees SQS either.
+
+```mermaid
+flowchart LR
+  subgraph lambda["Lambda host"]
+    ES["SQS event source mapping<br/>(Event-Driven Consumer)"] --> SUB["WorkerApp.subscribe<br/>= MessageQueue.subscriber(AppQueueHandlers)<br/>batchSize 1"]
+  end
+  subgraph process["Process host"]
+    POLL["RawQueue.poll<br/>long polls, 10 batches in flight<br/>(Polling Consumer)"]
+  end
+  SUB --> C["consumer.consume(SqsEvent)<br/>decode, run handler,<br/>report failures (Service Activator)"]
+  POLL --> C
+  C --> H["UserMessageCreatedHandler.handle"]
+  H --> SVC["ReplyChatService.reply"]
+```
+
+### Polling Consumer and Event-Driven Consumer
+
+**Problem.** Someone must take messages off the queue. On AWS, Lambda can be invoked by SQS. A Bun
+process on a laptop has no such trigger.
+
+**Pattern.** A [Polling
+Consumer](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PollingConsumer.html)
+asks the channel for messages when it is ready. An [Event-Driven
+Consumer](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html)
+is called by the messaging system when a message arrives.
+
+**In our code.** Both, one per host, behind the same `consume`:
+
+- **Event-driven, on a Lambda**: `RawQueue.subscribe` hands `consume` to Alchemy's
+  `consumeQueueMessages`, which sets up the SQS event source mapping
+  ([raw-queue.ts#L175-L179](../../packages/aws/queue/raw-queue.ts#L175-L179)). The function
+  `MessageQueue.subscriber(consumers)` returns asks for one message per invocation, because a Lambda
+  timeout retries its whole batch
+  ([message-queue.ts#L246-L269](../../packages/aws/queue/message-queue.ts#L246-L269)).
+- **Polling, in a process**: `RawQueue.poll` runs long polls of 1 s, keeps up to 10 batches in
+  flight, hides each batch again every 10 s while it runs, and deletes what succeeded
+  ([raw-queue.ts#L192-L272](../../packages/aws/queue/raw-queue.ts#L192-L272)).
+
+The re-hide is worth a look, because it solves a problem only the polling host has:
+
+```ts
+// packages/aws/queue/raw-queue.ts:221-227
+      const keepHidden = hide(Messages, visibilitySeconds).pipe(
+        Effect.ignore,
+        Effect.delay(rehideEvery),
+        Effect.forever,
+      )
+
+      const { batchItemFailures } = yield* consume(event).pipe(Effect.raceFirst(keepHidden))
+```
+([raw-queue.ts#L221-L227](../../packages/aws/queue/raw-queue.ts#L221-L227))
+
+A process under `bun --watch` dies on every save without running finalizers. With a short visibility
+(30 s) that is renewed while the work runs, a message from a killed process comes back within 30 s
+instead of the queue's 15 minutes
+([raw-queue.ts#L80-L87](../../packages/aws/queue/raw-queue.ts#L80-L87)).
+
+**Why it works here.** The worker's handlers do not know which consumer runs them. The process host
+makes local work fast (a save restarts in about 360 ms, measured in [alchemy-native-apps.md › The
+apps' classes](alchemy-native-apps.md#the-apps-classes)); the Lambda host is what production runs.
+
+**Cost.** We own about 80 lines of polling code that Lambda users never need, and its behaviour
+(delete after success, hand back failures) must match the event source mapping's by hand. Chapter 18
+discusses replacing it with Alchemy's own process-side event source.
+
+### Competing Consumers
+
+**Problem.** One reply can take minutes. If one consumer handled one message at a time, a second
+user would wait behind the first.
+
+**Pattern.** [Competing
+Consumers](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html)
+are several consumers on one point-to-point channel. Each message goes to one of them, so they share
+the load.
+
+**In our code.** On AWS, the platform does it: SQS invokes as many concurrent Lambda instances as
+the queue needs (Lambda's SQS scaling; our code sets no limit). In a process, the poll loop is a
+small pool of competing fibers: up to `batchesInFlight = 10` batches at once
+([raw-queue.ts#L72-L78](../../packages/aws/queue/raw-queue.ts#L72-L78)).
+
+**Why it works here.** The work of each message is independent: one Run per user message.
+
+**Cost.** Competing consumers can race on one record. Two deliveries of the same message can run at
+the same instant on two Lambdas. The write guard on the Run's status decides the race (Chapter 7).
+
+### Service Activator
+
+**Problem.** The handler that replies is ordinary business code. If it decoded SQS records and built
+batch responses itself, every handler would repeat that plumbing, and a bug there would lose
+messages.
+
+**Pattern.** A [Service
+Activator](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingAdapter.html)
+connects a messaging channel to a service that knows nothing of messaging. It receives the message,
+extracts the request, calls the service, and handles the outcome.
+
+**In our code.** `MessageQueue.on` pairs a class with a handler; `buildConsumer` is the activator:
+
+```ts
+// packages/aws/queue/message-queue.ts:106-132
+const buildConsumer = <R>({ message, handle }: QueueMessageHandler<QueueMessageClass, R>) => {
+  const decode = Schema.decodeEffect(buildCodec(message))
+
+  // A defect becomes a failure, so its record is reported as a failed handler's is.
+  const run = (record: SqsEvent['Records'][number]) =>
+    decode(record.body).pipe(
+      Effect.tapError((error) =>
+        Effect.logError('queue message does not decode', Cause.fail(error)),
+      ),
+      Effect.flatMap((body) =>
+        handle(body).pipe(
+          Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
+          Effect.sandbox,
+        ),
+      ),
+      Effect.mapError(() => ({ itemIdentifier: record.messageId })),
+      Effect.annotateLogs({ queueMessageId: record.messageId }),
+    )
+
+  const consume = (event: SqsEvent) =>
+    Effect.partition(event.Records, (record) => run(record), { concurrency: 'unbounded' }).pipe(
+      Effect.map(([, batchItemFailures]) => ({ batchItemFailures })),
+      Effect.annotateLogs({ queue: message.queue.name }),
+    )
+  return { message, consume } satisfies QueueMessageConsumer<R>
+}
+```
+([message-queue.ts#L95-L121](../../packages/aws/queue/message-queue.ts#L106-L132))
+
+The handler it activates is plain domain code over a service:
+
+```ts
+// application/chat/queue-handlers/chat-queue.handlers.ts:13-17
+export const ChatQueueHandlers = [
+  MessageQueue.on(UserMessageCreated, UserMessageCreatedHandler.handle),
+  MessageQueue.on(MessageRetried, MessageRetriedHandler.handle),
+  MessageQueue.on(ChatInitialized, ChatInitializedHandler.handle),
+] as const
+```
+([chat-queue.handlers.ts#L13-L17](../../application/chat/queue-handlers/chat-queue.handlers.ts#L13-L17))
+
+And the app joins every module's handlers once, checked by `tsc`:
+
+```ts
+// application/queue-handlers.ts:11
+export const AppQueueHandlers = MessageQueue.handlers(AppQueueMessages, [...ChatQueueHandlers])
+```
+([queue-handlers.ts#L11](../../application/queue-handlers.ts#L11))
+
+`MessageQueue.handlers` refuses, at compile time, a listed message with no handler (`missing`), a
+handler for an unlisted message (`unlisted`) and a message handled twice (`repeated`)
+([message-queue.ts#L69-L86](../../packages/aws/queue/message-queue.ts#L80-L97)).
+
+**Why it works here.** The consumer's type is `Effect<SqsBatchResponse, never, R>`: the `never`
+means every failure has become a reported record. A handler cannot forget to report.
+
+**Cost.** The partial-batch response is SQS-specific. A move to another broker means a new consumer
+shape (the handlers would not change).
+
+### Message Dispatcher (partly)
+
+**Pattern.** A [Message
+Dispatcher](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageDispatcher.html)
+is one consumer on a channel that hands each message to one of several performers.
+
+**In our code, partly.** `AppQueueHandlers` is a `Map` from queue name to consumer, and each host
+picks from it: a Lambda per queue chooses its consumer by `WORKER_QUEUE`
+([worker.app.ts#L65-L69](../../runtime/apps/worker.app.ts#L65-L69)), and the process polls every
+queue with its own consumer
+([message-queue.ts#L206-L225](../../packages/aws/queue/message-queue.ts#L217-L236)). Inside the poll
+loop, batches go to up to 10 fibers. But the choice is by *channel*, never by message content: each
+channel carries one type, so there is nothing to dispatch on. That is why EIP's [Content-Based
+Router](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html)
+has no place here (Chapter 19).
+
+The Lambda side binds the handlers first, then the queue and the layer.
+`MessageQueue.subscriber(consumers)` takes the consumers and returns the subscribe function, its
+`layer` typed by the services those handlers read
+([message-queue.ts#L246-L269](../../packages/aws/queue/message-queue.ts#L246-L269)). The worker
+binds it once:
+
+```ts
+// apps/worker/worker.layer.ts:73
+  static readonly subscribe = MessageQueue.subscriber(AppQueueHandlers)
+```
+([worker.layer.ts#L73](../../apps/worker/worker.layer.ts#L73))
+
+Each worker Lambda then calls `WorkerApp.subscribe(message, { queue, layer: WorkerAppLambda })`
+([worker.app.ts#L51](../../runtime/apps/worker.app.ts#L51)).
+
+### Remember
+
+- Lambda: event-driven consumer, one message per invocation. Process: polling consumer, 10 batches
+  in flight, re-hidden every 10 s.
+- Both hosts call the same `consume`, which never fails: every failure becomes a `batchItemFailures`
+  entry.
+- Handlers are plain domain code; `MessageQueue.on` and `buildConsumer` activate them.
+- `tsc` makes sure each listed message has exactly one handler.
+- `WorkerApp.subscribe` is `MessageQueue.subscriber(AppQueueHandlers)`: the handlers are bound
+  first, so the Lambda's `layer` is checked against what they read.
+
+## Chapter 7. When delivery goes wrong
+
+This chapter shows what happens when a message is delivered twice, never handled, or cannot be read,
+and which patterns keep the user's reply safe.
+
+### Idempotent Receiver
+
+**Problem.** SQS standard queues deliver at least once. A Lambda can time out after writing. Two
+deliveries of one message can run at the same instant. If the handler ran its work twice, the user
+would get two replies, or one reply would overwrite the other.
+
+**Pattern.** An [Idempotent
+Receiver](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html)
+can safely receive the same message several times. EIP gives two ways: remember the ids of messages
+already handled and drop duplicates, or make the operation itself idempotent. microservices.io's
+[Idempotent
+Consumer](https://microservices.io/patterns/communication-style/idempotent-consumer.html) is the
+same idea, with the processed-ids table as its main form.
+
+**In our code.** We use the second way: the record's status decides, and no table of handled message
+ids exists. The reply starts only a Run that is still `queued`, and the write that starts it is
+guarded:
+
+```ts
+// application/chat/services/reply-chat.service.ts:60-69
+    // Reads the message's active Run and starts it; a Run some worker started was left by a worker that
+    // died, so it fails as it is read.
+    const start = Effect.fnUntraced(function* (where: ReplyChatWhere) {
+      const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
+      const queued = yield* RunPolicy.ensureUnstarted(active).pipe(
+        Effect.onError((cause) => failUnanswered(active, cause)),
+      )
+
+      return yield* runs.update(queued, yield* RunMove.start(queued))
+    })
+```
+([reply-chat.service.ts#L60-L69](../../application/chat/services/reply-chat.service.ts#L60-L69))
+
+What each second delivery meets:
+
+| The Run when the duplicate arrives | What happens | Where |
+|---|---|---|
+| `done` or `failed` | no active Run: `RunNotFoundError`, logged as "reply skipped", the message acknowledged | [chat.handler.ts#L22-L23](../../application/chat/queue-handlers/chat.handler.ts#L22-L23) |
+| `generating` (a worker died mid-reply) | `RunStartedError`: the Run is failed, the user can retry | [reply-chat.service.ts#L64-L66](../../application/chat/services/reply-chat.service.ts#L64-L66) |
+| `queued`, two deliveries at once | both read `queued`; the loser's guarded `generating` write dies, the winner replies | [decisions.md › A Run's job on interrupt and on two deliveries](../knowledge/decisions.md#a-runs-job-on-interrupt-and-on-two-deliveries) |
+
+The title is idempotent the same way. It writes only to a chat that is still untitled:
+
+```ts
+// application/chat/services/title-chat.service.ts:33-37
+      // Only the user's untitled chat takes the title, so a rename by the user always wins.
+      yield* chats.update(
+        { title: Option.some(proposed) },
+        { id: where.chatId, userId: where.userId, title: Option.none() },
+      )
+```
+([title-chat.service.ts#L33-L37](../../application/chat/services/title-chat.service.ts#L33-L37))
+
+The Run's moves are a small state machine, checked by a table
+([run-move.ts#L12-L18](../../application/chat/domain/run-move.ts#L12-L18)):
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: ask stores the Run
+  queued --> generating: RunMove.start (guarded write)
+  queued --> failed: send refused / worker found it started
+  generating --> done: RunMove.complete
+  generating --> failed: RunMove.fail
+  done --> [*]
+  failed --> [*]
+```
+
+**Why it works here.** The Run already exists to show the user the reply's status, so it can also be
+the de-duplication record at no extra cost. A processed-ids table would be a second status for the
+same work, which the repo rejected for jobs ([decisions.md › Jobs as queue
+messages](../knowledge/decisions.md#jobs-as-queue-messages)).
+
+**Cost.** Idempotent in effect is not idempotent in cost. A duplicate title delivery calls the
+language model again before the guarded write refuses it: we pay for the tokens, then drop the
+answer. A duplicate reply that arrives after a retry can fail the retry's Run, and the user must
+retry again (the decision lists this cost).
+
+### Dead Letter Channel
+
+**Problem.** A message whose handler fails every time (a bug, or a body that never decodes) would be
+delivered forever, wasting work and hiding other messages.
+
+**Pattern.** A [Dead Letter
+Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) is
+where the messaging system moves a message it cannot deliver. EIP separates it from the [Invalid
+Message
+Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/InvalidMessageChannel.html),
+for messages that arrive but make no sense to the receiver.
+
+**In our code.** Every queue gets a dead-letter queue and a redrive policy from the template (the
+excerpt in Chapter 4,
+[sqs-queue.template.ts#L26-L32](../../runtime/templates/sqs-queue.template.ts#L26-L32)): after
+`maxReceiveCount` deliveries (3 for every chat queue), SQS moves the message. We have no separate
+invalid-message channel: a body that does not decode is reported as failed like any other, so it
+lands in the same dead-letter queue after three tries
+([message-queue.ts#L100-L104](../../packages/aws/queue/message-queue.ts#L111-L115)).
+
+**Why it works here.** A handler's defect is either a bug, which recurs, or a passing store error.
+Returning the record lets a passing error succeed on the next delivery, and keeps a bug's message
+instead of losing it.
+
+**Cost.** Nothing reads the dead-letter queues. A reply whose message was dead-lettered leaves its
+Run active and its chat busy until someone repairs it by hand ([decisions.md › Jobs as queue
+messages](../knowledge/decisions.md#jobs-as-queue-messages), "Cost"; [roadmap.md ›
+Later](../knowledge/roadmap.md#later)).
+
+### Send after commit, and the gap it leaves
+
+**Problem.** The Run and its message must exist before the worker reads them. If the api sent the
+message inside the transaction, SQS could deliver it before the commit, and the worker would find
+nothing.
+
+**In our code.** The send comes after the commit, and a refused send fails the Run:
+
+```ts
+// application/chat/services/ask-chat.service.ts:73-93
+      // The message and its Run commit together, and alone: a Run that loses the race keeps no
+      // message, and a send inside the transaction could be delivered before its Run commits.
+      const { message, run } = yield* Effect.gen(function* () {
+        // … messages.create, runs.create …
+      }).pipe(transaction.run)
+
+      const event = new UserMessageCreated({ /* … */ })
+      const sent = yield* queue.send(event).pipe(failRunOnRefusal(run))
+```
+([ask-chat.service.ts#L73-L93](../../application/chat/services/ask-chat.service.ts#L73-L93))
+
+**The gap.** If the api process dies between the commit and the send, no message is sent and the Run
+stays `queued` for good. The repo records this cost and its ways out (a ledger of jobs, an outbox
+row sent by a poller, a sweep of active Runs) ([roadmap.md › Later](../knowledge/roadmap.md#later),
+"From `reply-run`"). This is exactly the problem the Transactional Outbox solves; Chapter 17 weighs
+it.
+
+### Remember
+
+- Idempotency comes from the Run's status and guarded writes, not from a table of handled ids.
+- A duplicate is skipped (`done`/`failed`), fails a stuck Run (`generating`), or loses a write race
+  (`queued`).
+- Every queue has a dead-letter queue after 3 deliveries; undecodable bodies go there too; nothing
+  reads it yet.
+- The send follows the commit; a crash between the two leaves a Run `queued`. That is the known gap.
+
+### Questions
+
+1. Should a dead-letter queue have a reader (an alarm, or a sweep that fails the Run)? Today a
+   dead-lettered reply leaves a chat busy until someone repairs it by hand.
+2. Is the title's double cost (a second model call on a duplicate delivery) worth a cheap check
+   ("still untitled?") before the call? It would not replace the guarded write, which still decides
+   races.
+
+
+---
+
+# Part III. Effect-native patterns
+
+This part takes the chapters of Harry Solovay's talk ["Advanced Effect Design
+Patterns"](https://youtu.be/_tSGby_q890) (Effect Miami #3) and shows which ones our code already
+uses, in what form. These patterns are newer than the catalogs in Parts II and IV and are tied to
+Effect: they use `Context.Service`, `Layer`, `Schema` and Effect's context as building blocks.
+
+The chapter names below are the video's chapter titles on YouTube. Where the slide deck titles a
+chapter differently, the slide title is in the second column:
+
+| Chapter on YouTube | Slide title, where it differs | Starts | Here |
+|---|---|---|---|
+| Service factories | | [0:00](https://youtu.be/_tSGby_q890?t=0) | Chapter 8, applied |
+| The Layer is the plugin | | [3:57](https://youtu.be/_tSGby_q890?t=237) | Chapter 9, partly |
+| Capabilities in metadata | | [8:20](https://youtu.be/_tSGby_q890?t=500) | Chapter 19, don't |
+| Branching conversations | | [11:43](https://youtu.be/_tSGby_q890?t=703) | Chapter 19, don't |
+| Carrying context | | [15:50](https://youtu.be/_tSGby_q890?t=950) | Chapter 9, applied |
+| Errors that render themselves | | [20:10](https://youtu.be/_tSGby_q890?t=1210) | Chapter 10, applied; Chapter 18 |
+| Atomic file writes | Atomic writes | [22:47](https://youtu.be/_tSGby_q890?t=1367) | Chapter 10, applied |
+| Variant schemas | | [26:00](https://youtu.be/_tSGby_q890?t=1560) | Chapter 10, applied |
+| Shared configuration | | [29:32](https://youtu.be/_tSGby_q890?t=1772) | Chapter 11, partly; Chapters 18, 19 |
+| Comparing AI models | Comparing models | [34:22](https://youtu.be/_tSGby_q890?t=2062) | Chapter 18, could |
+| Decision models | Decision models overview | [37:50](https://youtu.be/_tSGby_q890?t=2270) | Chapters 18, 19 |
+| Dynamic meta-schemas | Schemas from the model | [40:58](https://youtu.be/_tSGby_q890?t=2458) | Chapter 19, don't |
+| Iframe RPC servers | An iframe as an RPC server | [43:30](https://youtu.be/_tSGby_q890?t=2610) | Chapter 19, don't |
+| Registering layers | Layers that register | [50:24](https://youtu.be/_tSGby_q890?t=3024) | Chapter 19, don't |
+| Agent traits | Traits | [51:20](https://youtu.be/_tSGby_q890?t=3080) | Chapter 12, partly; Chapter 18 |
+
+## Chapter 8. Service factories
+
+This chapter shows the one trick behind `QueueMessage`, `MessageQueue.of` and the stack's templates:
+a function that returns a class.
+
+**Problem.** A family of similar services (one per queue, one per event) written by hand repeats the
+same five lines per member: the key, the layer, the schema, the settings. And the parts drift apart:
+the schema in one file, the queue's name in another.
+
+**Pattern.** The talk's service factory ([0:00](https://youtu.be/_tSGby_q890?t=0)) wraps
+`Context.Service` (or `Schema.TaggedClass`) in a curried function, `<Self>() => (id, …) => …`, and
+attaches with `Object.assign` what every member shares (its schema, its layer). Each member is then
+one line, `class X extends Factory<X>()(…) {}`, and is used as an ordinary service.
+
+**In our code.** Three factories, each of this exact shape.
+
+1. **`QueueMessage`** builds a message class with its queue attached:
+
+```ts
+// packages/aws/queue/queue-message.ts:29-45
+export const QueueMessage =
+  <Self>() =>
+  <const Tag extends string, const Fields extends Schema.Struct.Fields, const Name extends string>(
+    tag: Tag,
+    fields: Fields,
+    queue: QueueOptions<Name>,
+  ) =>
+    // WORKAROUND(no issue): a static set on the class, not a subclass of it, as TypeScript refuses
+    // to extend a base whose instance type is generic (TS2509); the caller's class extends this.
+    Object.assign(
+      Schema.TaggedClass<Self>()(tag, fields) as Schema.Class<
+        Self,
+        Schema.TaggedStruct<Tag, Fields>,
+        unknown
+      >,
+      { queue },
+    )
+```
+([queue-message.ts#L29-L45](../../packages/aws/queue/queue-message.ts#L29-L45))
+
+2. **`MessageQueue.of`** builds a module's gateway: a service key named by its queues, with
+   `messages` and `layer` attached, exactly as the talk's `Topic.Service` attaches `schema` and
+   `layer` ([message-queue.ts#L134-L170](../../packages/aws/queue/message-queue.ts#L145-L181)):
+
+```ts
+// packages/aws/queue/message-queue.ts:177-180
+    return Object.assign(key, {
+      messages: messages as L,
+      layer: Layer.effect(key, make),
+    })
+```
+
+3. **`EffectClass`**, the base of the stack's templates (`AuroraDatabase`, `SQSQueue`), builds a
+   class that *is* an Effect (so `yield* Database` declares the resource) and carries statics:
+
+```ts
+// runtime/common/effect-class.ts:9-18
+export const EffectClass = <A, E, R, const Statics extends object>(
+  label: string,
+  effect: Effect.Effect<A, E, R>,
+  statics: Statics,
+) =>
+  Object.assign(
+    class {},
+    Effectable.Prototype<Effect.Effect<A, E, R>>({ label, evaluate: () => effect }),
+    statics,
+  )
+```
+([effect-class.ts#L9-L18](../../runtime/common/effect-class.ts#L9-L18))
+
+   An instance is one line: `export class Database extends AuroraDatabase('database', { … }) {}`
+   ([database.resource.ts#L37-L45](../../runtime/resources/database.resource.ts#L37-L42)). The
+   statics (`databaseName`, `ssl`) are what `DatabaseClient.layerClientFromAurora` reads beside the
+   resource ([database.client.ts#L57-L70](../../kernel/data/database.client.ts#L57-L70)).
+
+**Why it works here.** The repo's rule is that one class holds everything about one thing; the owner
+asked for it in these words: "each UserMessageCreated is as single holder of it" ([decisions.md ›
+Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Why"). A factory makes
+that cheap: the class is the schema, the queue settings and the search target. And consumers never
+learn a factory was involved: `yield* ChatMessageQueue` is an ordinary service.
+
+**Cost.** The factories need type tricks a reader must learn once: the `<Self>()` curry, a cast
+inside `QueueMessage` because TypeScript refuses to extend a class whose instance type is generic
+(TS2509, the `WORKAROUND` comment above), and conditional types (`OneQueueEach`) whose errors read
+as a missing property `sharedQueue`. The talk suggests naming the returned type with an interface
+for clearer hovers ("Signature hygiene"); our factories do not do that yet.
+
+### Remember
+
+- A service factory is `<Self>() => (args) => Object.assign(baseClass, statics)`.
+- `QueueMessage`, `MessageQueue.of` and `EffectClass` are our three; each member is one line.
+- The glossary calls the stack's ones **templates**, and avoids the word "factory" for the concept
+  ([glossary.md › Template](../knowledge/glossary.md)).
+
+## Chapter 9. The layer is the plugin, and carrying context
+
+This chapter shows two related ideas: let the caller choose an implementation by handing over a
+`Layer`, and when an effect runs later, somewhere else, bring its services with it.
+
+### The Layer is the plugin (partly)
+
+**Problem.** A library that supports several providers often keeps a string-keyed table
+(`providers.anthropic(options)`), and so owns every integration and its options.
+
+**Pattern.** The talk's answer ([3:57](https://youtu.be/_tSGby_q890?t=237)): the caller hands the
+library a `Layer` that provides a generic service (Effect's `LanguageModel`), and the library only
+ever asks for that service. The `Layer` is the extension point; the provider's name never appears in
+the library.
+
+**In our code, applied for host leaves.** Chapter 2's two hosts are this pattern: `ApiApp.layer`
+asks for `RawQueue` and `PgClient`, and each host plugs in its own layer. Neither `application/` nor
+the apps' shared layer names SQS's SDK or Alchemy's binding.
+
+**Not applied for the language model.** `ChatAssistant` builds its Anthropic models itself:
+
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts:116-124
+  make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
+    const replyModel = yield* AnthropicLanguageModel.make({
+      model: models.replyModel,
+      config: {
+        system: ChatAssistantPrompt.reply,
+        max_tokens: 16_000,
+        cache_control: { type: 'ephemeral' },
+      },
+    })
+```
+([chat-assistant.llm.ts#L116-L124](../../application/chat/infrastructure/chat-assistant.llm.ts#L116-L124))
+
+The worker's root chooses only the model names
+([worker.layer.ts#L35-L38](../../apps/worker/worker.layer.ts#L30-L33)). That is deliberate, by the
+"no port before a second implementation" rule (Chapter 1). Chapter 18 shows the change for the day a
+second provider, or a model comparison, arrives.
+
+**Why it works here.** For the leaves, the second implementation is real (two hosts), so the plugin
+point pays. For the model, there is one provider, and its settings (`cache_control`, `thinking`) are
+Anthropic's own.
+
+**Cost.** None extra for the leaves. For the model: switching provider today means editing
+`ChatAssistant`, not the root.
+
+### Carrying context
+
+**Problem.** An effect that is stored and run later, by another caller, runs with the caller's
+context, not the context where it was defined. If it needs `Database`, the caller must provide it,
+and the type system cannot always see that.
+
+**Pattern.** The talk's answer ([15:50](https://youtu.be/_tSGby_q890?t=950)): capture the context
+where the effect is defined (`Effect.context<R>()`), and re-provide it where it runs
+(`Effect.provideContext`). Choose what is captured, and keep a `Scope` out of it: a captured scope
+shadows a fresh one and keeps resources open.
+
+**In our code.** A worker Lambda builds its services once, at init, and runs the consumer once per
+invocation, in a fiber Alchemy's event source starts. The function `MessageQueue.subscriber` returns
+builds the layer into a context and hands the event source a function that carries it:
+
+```ts
+// packages/aws/queue/message-queue.ts:257-267
+      const { consume } = yield* pipe(
+        consumers.get(message.queue.name),
+        Effect.fromNullishOr,
+        Effect.orDie,
+      )
+      const services = yield* Layer.build(layer)
+      return yield* RawQueue.subscribe(
+        queue,
+        (event) => consume(event).pipe(Effect.provideContext(services)),
+        { batchSize: 1 },
+      )
+```
+([message-queue.ts#L257-L267](../../packages/aws/queue/message-queue.ts#L257-L267))
+
+**Why it works here.** `Layer.build` returns a context of the layer's *outputs* only, so the talk's
+scope trap does not apply: no `Scope` is captured, and each invocation's own scope (the database
+pool per invocation) stays its own. The services are built once per Lambda environment, not per
+message.
+
+**Cost.** The handler's requirements are erased at the call: the event source sees an effect with no
+requirements. If `layer` did not provide something a handler reads, `tsc` catches it at the call
+`WorkerApp.subscribe(message, { queue, layer })` in the Lambda's entry
+([worker.app.ts#L51](../../runtime/apps/worker.app.ts#L51)), not at the event source: the `layer`
+parameter is typed by the consumers `MessageQueue.subscriber` was bound to (Chapter 6).
+
+### Remember
+
+- Handing over a `Layer` is the plugin point; our two hosts plug in through it.
+- The language model is not a plugin yet; one provider, one class.
+- A stored effect gets its services with `Layer.build` + `Effect.provideContext`.
+- `Layer.build` captures outputs only, so no `Scope` leaks into the stored effect.
+
+## Chapter 10. Errors, files and schemas
+
+This chapter covers three small patterns from the talk, each applied in one or two places.
+
+### Errors that render themselves (half applied)
+
+**Problem.** If handlers map domain errors to HTTP statuses by hand, a forgotten mapping turns a 404
+into a 500, and the mapping is repeated in every handler.
+
+**Pattern.** The talk ([20:10](https://youtu.be/_tSGby_q890?t=1210)) puts the response on the error:
+with `HttpApi`, the status is part of the error's schema (`{ httpApiStatus: 404 }`), so it reaches
+the OpenAPI document and typed clients too. And it marks expected failures with
+`ErrorReporter.ignore`, so a reporter does not treat a 404 as an incident.
+
+**In our code.** The first half, everywhere an error reaches the wire:
+
+```ts
+// application/chat/domain/run.model.ts:37-46
+export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+  'RunNotFoundError',
+  {
+    where: Schema.Union([
+      Schema.Struct({ id: RunId }),
+      Schema.Struct({ userMessageId: MessageId }),
+    ]),
+  },
+  { httpApiStatus: 404 },
+) {}
+```
+([run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46))
+
+Seven errors carry a status this way: `git grep -n httpApiStatus -- application` lists them, beside
+one line of `application/CLAUDE.md`, with 400, 401, 404 and 409. The api's handlers just fail;
+`HttpApi` serves the status. The rule lives in [application/CLAUDE.md](../../application/CLAUDE.md).
+
+The second half, `ErrorReporter.ignore`, is not used: no `ErrorReporter` is installed (`git grep -l
+ErrorReporter -- application apps kernel packages runtime` finds nothing). It is worth adding the
+day one is (Chapter 18).
+
+**Why it works here.** The domain's errors are already `Schema.TaggedError`s; the status is one more
+argument, and the API contract reuses the domain's classes as they are.
+
+**Cost.** A domain model file now knows an HTTP status. The repo accepts this: the status is an
+annotation, not an import of the HTTP layer.
+
+### Atomic file writes
+
+**Problem.** The stack writes `.alchemy/app.env`, which holds the database's password and which a
+process reads at start. A plain write truncates the file first: a reader (or a crash) can see an
+empty or half-written file, and the file is briefly readable with default permissions.
+
+**Pattern.** The talk ([22:47](https://youtu.be/_tSGby_q890?t=1367)): write somewhere private, then
+publish with one atomic file-system call (`rename` to replace), so readers see the old contents or
+the new, never a mix.
+
+**In our code.** The env file's provider uses Alchemy's `writeFileAtomic`:
+
+```ts
+// runtime/common/app-env.ts:68-72
+          reconcile: Effect.fn('AppEnvResource.provider.reconcile')(function* ({ news }) {
+            const lines = yield* systemdEnvFile(news.env)
+            yield* writeFileAtomic(fs, news.path, `# ${news.header}\n${lines}\n`, 0o600)
+            return { path: news.path }
+          }),
+```
+([app-env.ts#L68-L72](../../runtime/common/app-env.ts#L68-L72))
+
+Alchemy's function writes a temporary file beside the target, sets its mode, then renames it
+(`repos/alchemy/packages/alchemy/src/Util/AtomicFile.ts`). So the password is never visible at its
+final path with default permissions.
+
+**Why it works here.** We did not write the pattern; we reused Alchemy's, which already does what
+the talk shows.
+
+**Cost.** One difference from the talk's version: Alchemy removes the temporary file on failure
+(`Effect.tapError`), not through a `Scope`, so an interrupt mid-write can leave a `.tmp` file beside
+the target. (Read from the source, not run.)
+
+### Variant schemas
+
+**Problem.** One record has several shapes: as stored (with id and times), as inserted (the database
+or the model generates the id), as updated, and as sent to a client (without the failure text).
+Written as separate schemas, they drift.
+
+**Pattern.** The talk ([26:00](https://youtu.be/_tSGby_q890?t=1560)): declare the fields once and
+put "which variants have this field" on the field. Effect's `Model.Class` packages it: one
+declaration, six variants (`select`, `insert`, `update`, `json`, `jsonCreate`, `jsonUpdate`).
+
+**In our code.** Every stored model is a `Model.Class`. The Run shows each kind of field:
+
+```ts
+// application/chat/domain/run.model.ts:68-90
+export class Run extends Model.Class<Run>('Run')({
+  id: Model.UuidV7Insert(RunId),
+  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  /** The owner of the Run's chat. */
+  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  status: RunStatus.pipe(Schema.withConstructorDefault(Effect.succeed('queued' as const))),
+  failure: Schema.OptionFromNullOr(RunFailure).pipe(
+    Schema.withConstructorDefault(Effect.succeedNone),
+    Model.Sensitive,
+  ),
+  // … assistantMessageId, usage (also Sensitive) …
+  createdAt: Model.DateTimeInsertFromDate,
+  updatedAt: Model.DateTimeUpdateFromDate,
+}) {}
+```
+([run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90))
+
+- `Model.UuidV7Insert`: the insert variant generates the id; the domain never reads the clock or a
+  random source itself.
+- `Model.FieldExcept(['update', 'jsonUpdate'])`: written once, never changed.
+- `Model.Sensitive`: stored, never on the wire. The provider's error text and the reply's cost stay
+  server-side.
+
+Services code rows only through `RowCodec`, which takes the model and uses its variants
+([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)).
+
+**Why it works here.** The repo's models are read from Postgres, written back, and served over HTTP;
+three shapes of one record is the daily case.
+
+**Cost.** `Model` and `VariantSchema` are marked `@stability unstable` in Effect; every name we use
+must be checked at an Effect upgrade (the rule says so).
+
+### Remember
+
+- An error's HTTP status is on its schema (`httpApiStatus`); handlers just fail.
+- No `ErrorReporter` is installed, so `ErrorReporter.ignore` is not needed yet.
+- `.alchemy/app.env` is written atomically, through Alchemy's `writeFileAtomic`, mode 0600 before
+  the rename.
+- Every stored model is a `Model.Class`; ids and times are variant defaults; failures are
+  `Sensitive`.
+
+## Chapter 11. Shared configuration
+
+This chapter compares the talk's "environment as a service" with our "a config read where it is
+used", and shows the part of the talk's idea we do use: the deploy and the runtime cannot disagree.
+
+**Problem.** Several programs read overlapping settings: the stack writes them, the api and the
+worker read them, the scripts write some of them. If each spells the keys itself, a renamed key
+breaks one side silently.
+
+**Pattern.** The talk ([29:32](https://youtu.be/_tSGby_q890?t=1772)) makes the environment a
+`Context.Service` whose `make` is a `Config.all`, built from a shared base that each service extends
+with `Struct.assign`. It adds two consequences: Alchemy binds every `Config` an init reads onto the
+deployed function, so "deploy and runtime agree"; and `GitHub.Secrets` turns the same
+`Config.Redacted` reads into CI secrets.
+
+**In our code, partly.** We keep the goal (one definition of each key, checked on both sides) with a
+lighter mechanism: a union of key names that both the writer and the reader must satisfy.
+
+```ts
+// kernel/config/app-env.ts:12-30
+export type AppEnvKey =
+  | 'APP_ENV_FILE'
+  | 'AWS_ENDPOINT_URL'
+  // … 'AWS_REGION' … 'DATABASE_URL' | 'QUEUE_URLS' | 'PORT' | 'API_PROXY_URL' | 'WEB_PORT'
+
+/** The settings a process reads of `.alchemy/app.env`, each static named as its key. */
+export class AppEnv {
+  // …
+  static readonly DATABASE_URL = Config.Redacted('DATABASE_URL' satisfies AppEnvKey)
+```
+([kernel/config/app-env.ts#L12-L30](../../kernel/config/app-env.ts#L12-L30))
+
+The stack writes a record that must have every key:
+
+```ts
+// runtime/common/app-env.ts:114-133
+    const env = {
+      APP_ENV_FILE: path,
+      // … every AppEnvKey …
+      WEB_PORT: `${ports.web}`,
+    } satisfies Record<AppEnvKey, Input<string | Redacted.Redacted<string>>>
+```
+([runtime/common/app-env.ts#L114-L133](../../runtime/common/app-env.ts#L114-L133))
+
+Add a key to `AppEnvKey` and the stack stops compiling until it writes it. `AlchemyStageKey` does
+the same between the scripts and the stack
+([config-stage.ts#L20](../../kernel/config/config-stage.ts#L20)).
+
+**"Deploy and runtime agree" is applied, through Alchemy.** The worker Lambda's init reads
+`ANTHROPIC_API_KEY` through `Config`; Alchemy's config hook binds it onto the Lambda's environment
+at deploy ([aws.md › The local stand-in](../knowledge/aws.md#the-local-stand-in);
+[alchemy-native-apps.md › The config hook](alchemy-native-apps.md#the-config-hook)). The api's
+Lambda does not read it, so it does not get it.
+
+**Not applied: the environment as a service.** Settings are `Config` values read where they are used
+(`AppEnv.DATABASE_URL` in the root that builds the pool), not one `Env` service that every service
+yields. Chapter 19 gives the reasons.
+
+**Why it works here.** Our processes read few settings, each in one root. A `Config` read at the
+root, passed to a layer as an argument, keeps services free of config (a client of ours takes its
+settings as options, or as `Config` values its caller names, never a key of its own,
+[.claude/rules/effect/layers.md](../../.claude/rules/effect/layers.md)).
+
+**Cost.** The key names are checked, but not their meaning: the stack could write a wrong URL under
+the right key. And the config hook stores a bound secret in the stage's state as plain text
+([alchemy-native-apps.md › The config hook](alchemy-native-apps.md#the-config-hook), "Cost").
+
+### Remember
+
+- `AppEnvKey` and `AlchemyStageKey` are unions both writer and reader must satisfy.
+- Settings are `Config` values read at the root and passed as arguments; services read none.
+- Alchemy's config hook makes the deploy bind what the init reads; that is the talk's "deploy and
+  runtime agree", applied.
+- `GitHub.Secrets` is not used: there is no CI deploy yet (Chapter 18; [roadmap.md › From Effect
+  Miami 3's design patterns
+  talk](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+## Chapter 12. Traits
+
+This chapter shows how the repo stores its coding rules for agents, and how close that is to the
+talk's traits.
+
+**Problem.** A correction given to a coding agent lives in one conversation. The next session
+repeats the mistake, and the correction is given again.
+
+**Pattern.** The talk ([51:20](https://youtu.be/_tSGby_q890?t=3080)) and
+[traits.sh](https://traits.sh/): a trait is a natural-language assertion about code, kept in the
+repo, with a name, a subject, a requirement, an applicability and a purpose. A decision model checks
+every edit against every trait (each trait one `classify`: compliant, violation, not-applicable,
+inconclusive), and anything marked violation or inconclusive goes back to the agent to fix.
+
+**In our code, the shape.** Every flat requirement in `.claude/rules/` is a block in the trait's
+shape:
+
+```md
+<!-- .claude/rules/design/handlers.md:20-28 -->
+### message-handled-once
+- **Subject:** the handling of a queue message.
+- **Requirement:** once, unretried, each handler safe to run twice
+  ([why](../../../docs/knowledge/aws.md#queues)). The worker's `<Verb><Model>Service` ends its
+  work on any outcome but success, an interrupt included, and work a dead handling left started.
+  Each handler ends its work in one tail: what it skips and logs.
+- **Purpose:** no failure or interrupt leaves work started for the next delivery, and a job's end
+  is its transport's policy, as a status is the api's
+```
+([handlers.md#L20-L28](../../.claude/rules/design/handlers.md#L20-L28))
+
+The rule that sets this shape names traits.sh as its source, and leaves Applicability out when there
+is none, as the block above does
+([.claude/rules/workflow/claude-md.md#L52-L62](../../.claude/rules/workflow/claude-md.md#L52-L62)).
+Claude Code loads a rule file by its `paths:` front matter, so the traits for `application/**` reach
+an agent that edits there.
+
+**The talk's verdicts, by hand, once per review.** The lab's reviewer has a Rules pass that reads
+each rule file its brief lists and names every one in its report "with its findings, `none`, or
+`inconclusive` and why", so a silent file is a checked one
+([.claude/agents/reviewer.md#L29-L31](../../.claude/agents/reviewer.md#L29-L31)). That is the talk's
+four labels done by a reviewer agent, per review range rather than per edit: findings are the talk's
+violation, `none` its compliant or not-applicable, `inconclusive` its inconclusive. In the talk both
+violation and inconclusive go back to the agent. Here a review's fixes go back to the same
+`implementer` as one fix pass ([lab/SKILL.md](../../.claude/skills/lab/SKILL.md), `run`); no line
+says what happens to an `inconclusive`, which the lead reads in the report. The replays that would
+measure the `inconclusive` label were deferred by the owner, to run with the next toolkit change
+that touches the reviewer ([roadmap.md, line
+1090](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+**Not applied: the per-edit check.** No decision model checks each edit. Between reviews, rules are
+held by tools where a tool can (Biome, `tsc`, `make doc-lint`) and by the agent reading the rule
+before it writes. Chapter 18 discusses adding the per-edit check.
+
+**Why it works here.** The shape puts what binds, when and why in the same place in every rule, so a
+reader (human or agent) scans requirements fast. Keeping them in the rule files, not a separate
+`.agents/traits/` folder, reuses Claude Code's path-based loading.
+
+**Cost.** Without a per-edit check, a rule is followed only as well as the agent reads it. The
+repo's limits on rule length (80 lines) exist because every loaded line costs tokens in every
+matching session.
+
+### Remember
+
+- Our rules are written as traits: `### name`, Subject, Requirement, Applicability, Purpose.
+- They load by path, through Claude Code; the reviewer's Rules pass judges each file once per review
+  (findings, `none`, `inconclusive`); no decision model checks each edit.
+- Tools enforce what they can; review enforces the rest.
+
+
+---
+
+# Part IV. GoF and PoEAA in our code
+
+This part maps the classic object-oriented catalogs, the Gang of Four's [Design
+Patterns](https://refactoring.guru/design-patterns) and Fowler's
+[PoEAA](https://martinfowler.com/eaaCatalog/), onto a codebase that has almost no inheritance. In
+Effect code, most of these patterns survive, but change form: a class hierarchy becomes a table of
+functions, a wrapper object becomes a combinator, an interface becomes a service's shape.
+
+## Chapter 13. Behaviour patterns: Strategy, Command, State
+
+This chapter shows how we pick behaviour by a key, how scripts turn work into data, and how a Run's
+life is a state machine without state classes.
+
+### Strategy, as `*ByKind` tables
+
+**Problem.** The stack behaves differently by stage: where state lives, whether the cookie is
+`Secure`, how the database checks its certificate, how the apps run. Written as `if` chains, every
+new stage kind means finding every `if`.
+
+**Pattern.** [Strategy](https://refactoring.guru/design-patterns/strategy) defines a family of
+interchangeable algorithms behind one interface and lets the caller pick one at run time. The
+context code calls the strategy without knowing which one it has.
+
+**In our code.** A strategy is a row of a table keyed by a closed union, and `satisfies Record<…>`
+makes the table complete:
+
+```ts
+// runtime/app.stack.ts:153-159
+/** The apps by the shape the stage runs. */
+const appsByShape = {
+  dev: AppsDev,
+  local: AppsLocal,
+  stack: AppsLambda,
+  deploy: AppsLambda,
+} as const satisfies Record<AppShape, unknown>
+```
+([app.stack.ts#L153-L159](../../runtime/app.stack.ts#L153-L159))
+
+The stack calls whichever it gets, without branching:
+
+```ts
+// runtime/app.stack.ts:170-175
+  Effect.gen(function* () {
+    const shapeConfig = yield* CurrentStage.pick(shapeByKind)
+    const shape = yield* shapeConfig
+    const buildDatabaseOutput = yield* CurrentStage.pick(databaseOutputByKind)
+    const resources = yield* Resources
+    const apps = yield* appsByShape[shape](resources)
+```
+([app.stack.ts#L170-L175](../../runtime/app.stack.ts#L170-L175))
+
+`appsByShape` is keyed by `AppShape`, `AppMode | 'deploy'`
+([app.stack.ts#L34-L35](../../runtime/app.stack.ts#L34-L35)): a worktree's stage runs in its
+`APP_MODE`, a deploy's as a deploy. The tables keyed by the stage's kind are read through one
+selector, `CurrentStage.pick`, which reads the stage in context and returns the table's row:
+
+```ts
+// runtime/common/current-stage.ts:7-18
+export class CurrentStage {
+  /**
+   * The row of `byKind` for the kind of the stage in context (`AlchemyStage.buildKind`): each
+   * table of what differs by kind stays beside the code that reads it, and this alone selects.
+   */
+  static readonly pick = Effect.fnUntraced(function* <ByKind extends Record<StageKind, unknown>>(
+    byKind: ByKind,
+  ): Effect.fn.Return<ByKind[StageKind], never, Stage> {
+    const stage = yield* Stage
+    return byKind[AlchemyStage.buildKind(stage)]
+  })
+}
+```
+([current-stage.ts#L7-L18](../../runtime/common/current-stage.ts#L7-L18))
+
+The same form appears eight times in `runtime/`: `stateByKind`, `shapeByKind`,
+`databaseOutputByKind` and `appsByShape` in the stack; `secureCookieByKind`
+([api.app.ts#L16-L19](../../runtime/apps/api.app.ts#L16-L19)); `webByKind`
+([web.app.ts#L108](../../runtime/apps/web.app.ts#L108)); `capacityByMode` and `sslByKind`
+([database.resource.ts#L16-L31](../../runtime/resources/database.resource.ts#L16-L31)). Some rows
+are functions (true strategies: `AppsDev`, `WebDeploy`); some are plain values (`true`/`false` for
+the cookie). The plain-value tables are table-driven configuration more than Strategy, but they
+follow the same rule.
+
+The rule is in [.claude/rules/effect/style.md](../../.claude/rules/effect/style.md): "A rule that
+varies by a key … indexes a table `as const satisfies Record<Key, …>` … so a new key fails typecheck
+until its row exists."
+
+**Why it works here.** The keys are closed unions (`StageKind`, `AppMode`, `ProviderMode`).
+`satisfies Record<Key, …>` turns "did I handle the new kind everywhere?" into a compile error in
+every table. No class per strategy, no interface: a function value is the strategy.
+
+**Cost.** None left worth naming: one selector reads the stage's kind for every table keyed by it
+(`CurrentStage.pick`, called in `app.stack.ts`, `api.app.ts`, `web.app.ts` and
+`database.resource.ts`). A table keyed by another union (`appsByShape`, `capacityByMode`) is indexed
+directly.
+
+### Command, in the scripts
+
+**Problem.** `make app-start` runs two Alchemy commands in order (a repair, then `dev`), `make
+reset` runs two destroys. If each script spawned processes inline, the order and the arguments could
+only be tested by spawning processes.
+
+**Pattern.** [Command](https://refactoring.guru/design-patterns/command) turns a request into a
+stand-alone object holding everything about it. The object can be stored, queued, logged, tested and
+run later by an invoker that knows nothing of its content.
+
+**In our code.** `StageCommand` builds the requests as data:
+
+```ts
+// scripts/stage/stage-command.ts:16-20, 52-56
+export type AlchemyCommand = {
+  readonly args: ReadonlyArray<string>
+  readonly stage: string
+  readonly env?: Readonly<Record<string, string>>
+}
+// …
+  /** `reset`'s: the tree's stage, its app stack then the e2e run's database. */
+  static readonly buildReset = (stage: string): ReadonlyArray<AlchemyCommand> => [
+    { args: ['destroy', ...appStack, '--yes'], stage },
+    { args: ['destroy', ...e2eStack, '--yes'], stage },
+  ]
+```
+([stage-command.ts#L16-L56](../../scripts/stage/stage-command.ts#L16-L56))
+
+The invoker runs any list in order
+([stage.service.ts#L89](../../scripts/stage/stage.service.ts#L89)), and `AlchemyClient.run` is the
+receiver that turns one command into a child process
+([alchemy.client.ts#L25-L31](../../scripts/stage/alchemy.client.ts#L25-L31)). The unit tests assert
+on the lists, with no process
+([scripts/__tests__/stage/stage-command.test.ts](../../scripts/__tests__/stage/stage-command.test.ts)).
+
+The queue messages are commands in EIP's sense too (Chapter 4), a related idea: a request as data,
+sent to another process.
+
+**Why it works here.** The interesting part of a script is *which* commands and in *what order*;
+that is now a pure function.
+
+**Cost.** None worth noting. We use no undo, which GoF's Command often adds.
+
+### State, as a transition table (not GoF State)
+
+**Problem.** A Run may move only along certain edges: `queued → generating → done`, or to `failed`.
+A move outside them is a bug.
+
+**Pattern.** GoF's [State](https://refactoring.guru/design-patterns/state) lets an object change its
+behaviour when its state changes, by delegating to one object per state.
+
+**In our code: the problem, solved another way.** A table of allowed moves and pure functions per
+move ([run-move.ts#L12-L53](../../application/chat/domain/run-move.ts#L12-L53)):
+
+```ts
+// application/chat/domain/run-move.ts:12-18
+/** Where a Run may move from each status; `done` and `failed` end it. */
+const moveRunRules = {
+  queued: ['generating', 'failed'],
+  generating: ['done', 'failed'],
+  done: [],
+  failed: [],
+} as const satisfies Record<RunStatus, ReadonlyArray<RunStatus>>
+```
+
+A refused move dies (`RunStatusInvalidError`), because every caller moves a Run it has just read.
+This is a table-driven state machine. It is not GoF State: there is no object per state, and a Run's
+behaviour does not change by state; only which moves are allowed does. The repo's models "hold no
+member" ([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)), so an object per
+state would go against the grain (Chapter 19).
+
+### Remember
+
+- Strategy here is a `*ByKind` table `satisfies Record<Key, …>`; a new key fails typecheck.
+- One selector, `CurrentStage.pick`, reads the stage's kind for every table keyed by it.
+- `StageCommand` is Command: scripts as lists of data, run by an invoker, tested without processes.
+- A Run's status is a transition table, not GoF State.
+
+## Chapter 14. Structure patterns: Adapter, Decorator, factories
+
+This chapter shows the three structural patterns we use, and corrects a common reading of our
+factories.
+
+### Adapter
+
+**Problem.** The app expects `RawQueue.send(name, body)`. The AWS SDK offers `sendMessage({
+QueueUrl, MessageBody })`; Alchemy offers a binding function per queue. Neither fits.
+
+**Pattern.** [Adapter](https://refactoring.guru/design-patterns/adapter) wraps an object with an
+incompatible interface so it can be used through the interface the client expects.
+
+**In our code.** The host layers. `RawQueue.layerSqs` adapts the SDK
+([raw-queue.ts#L122-L136](../../packages/aws/queue/raw-queue.ts#L122-L136)),
+`RawQueue.layerSqsBinding` adapts Alchemy's binding (Chapter 5). `DatabaseClient` has two adapters
+from very different sources to the same `PgClient`: a URL, or an Aurora binding resolved per
+invocation:
+
+```ts
+// kernel/data/database.client.ts:46-47, 57-70
+  static readonly layerClientFromUrl = (url: Config.Config<Redacted.Redacted<string>>) =>
+    PgClient.layerConfig({ url, ssl: Config.succeed({ rejectUnauthorized: false }) })
+  // …
+  static readonly layerClientFromAurora = <R, RSsl>(aurora: AuroraDatabaseResource<R, RSsl>) =>
+    Layer.unwrap(
+      Effect.gen(function* () {
+        const { cluster, secret } = yield* aurora
+        const ssl = yield* aurora.ssl
+        const connect = yield* Connect(cluster, { secret, database: aurora.databaseName })
+
+        return PostgresLayer({
+          url: Effect.map(connect, (connection) => connection.url),
+          ssl,
+          connectTimeout: Duration.seconds(45),
+        })
+      }),
+    ).pipe(Layer.provide(ConnectHttp))
+```
+([database.client.ts#L46-L70](../../kernel/data/database.client.ts#L46-L70))
+
+**Why it works here.** In Effect, an adapter is a `Layer` that provides the expected service from
+another one. No wrapper class, and the choice is made at the root.
+
+**Cost.** One adapter per host per leaf. The repo's decision puts every host's layer as a static of
+the one class (`layer<Variant>`), so they are found together ([decisions.md › One class per client,
+every host's layer](../knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+
+### Decorator
+
+**Problem.** Retries, transactions, logging and tracing apply to many operations. Written inside
+each operation, they bury its main path.
+
+**Pattern.** [Decorator](https://refactoring.guru/design-patterns/decorator) wraps an object in
+another of the same interface that adds behaviour before or after delegating, and decorators stack.
+
+**In our code.** In Effect, the "object" is an effect, and a decorator is a function `Effect<A, E,
+R> → Effect<A, E', R'>` of the same kind. We have several, each with one purpose:
+
+- **`Transaction.run`** wraps an effect in a database transaction
+  ([db-transaction.ts#L4-L18](../../packages/db/db-transaction.ts#L4-L18)), piped on the writes:
+  `}).pipe(transaction.run)`.
+- **`LlmCall.ask`** wraps a model call with retries (only retryable errors, honouring `retryAfter`
+  up to 30 s), maps the error, and refuses an unfinished answer
+  ([llm-call.ts#L45-L59](../../kernel/llm/llm-call.ts#L45-L59)). `ChatAssistant` stacks it inside
+  `Effect.fn`'s pipeline: `Effect.fn('ChatAssistant.summarise')(call, LlmCall.ask, …)`
+  ([chat-assistant.llm.ts#L167-L176](../../application/chat/infrastructure/chat-assistant.llm.ts#L167-L176)).
+- **`runAsRequestRoot`** wraps the api Lambda's handler so a response passes the handlers appended
+  to it (the identity's cookie), a workaround for an Alchemy issue
+  ([api.app.ts#L44-L64](../../runtime/apps/api.app.ts#L38-L58)). It stacks on another decorator,
+  Effect's `HttpMiddleware.logger`: `HttpMiddleware.logger(routes).pipe(runAsRequestRoot)`.
+- **`Effect.fn`'s extra arguments**, the repo's standard form: a handler's tail of `catchReasons`,
+  `catchTag` and `annotateLogs` decorates its body
+  ([chat.handler.ts#L10-L44](../../application/chat/queue-handlers/chat.handler.ts#L10-L44)).
+
+At the level of services, the repo has a written form for a decorator, the **wrap**: a
+`layer<Variant>` that reads the same service below and provides it again with one method changed
+([.claude/rules/design/composition.md](../../.claude/rules/design/composition.md), the
+`layerAudited` example). No production service uses a wrap today (`grep "\.\.\.inner"` finds only
+the rule); it is the prescribed form for the first cross-cutting need.
+
+**Why it works here.** Effect values compose by `pipe`; a decorator is just a function in the pipe.
+The repo's style rule asks for exactly this: plumbing "piped onto the step it serves … never a
+function taking the step (`withRetry(step)`)"
+([.claude/rules/effect/style.md](../../.claude/rules/effect/style.md)).
+
+**Cost.** Order matters and the types do not always show it (the talk's scope trap is one example).
+A reader must read a pipeline from the inside out.
+
+### Factories: what we have, and what it is not
+
+**Problem.** Many similar classes (one per message, one per queue, one per database) built by hand.
+
+**What we have.** Chapter 8's service factories: `QueueMessage`, `MessageQueue.of`, `EffectClass`
+and its templates `SQSQueue` and `AuroraDatabase`. Each is a function that returns a class.
+
+**What it is not: GoF Factory Method.** GoF's [Factory
+Method](https://refactoring.guru/design-patterns/factory-method) is a method that subclasses
+*override* to choose which product class to create; the base class calls it without knowing the
+product. Nothing in our code overrides a creation method. Our factories are closer to what is often
+called a Simple Factory, or a class factory: one function, arguments in, a class out. The glossary
+agrees: it calls the stack's ones templates and their mechanism "a class factory" ([glossary.md ›
+Template](../knowledge/glossary.md)). Calling them Factory Method would suggest an inheritance hook
+that does not exist.
+
+Nor is any of it GoF's [Abstract Factory](https://refactoring.guru/design-patterns/abstract-factory)
+(a family of related products behind one factory interface). The closest candidate, a "host" factory
+giving `RawQueue`, `PgClient` and the HTTP platform together, was considered and rejected (Chapter
+19).
+
+### Remember
+
+- Host layers are adapters: `Layer`s that provide the expected service from another one.
+- Decorators are effect-to-effect functions piped on a step: `Transaction.run`, `LlmCall.ask`,
+  `runAsRequestRoot`, `Effect.fn`'s tail.
+- A service-level wrap (`layer<Variant>`) is the written form for a decorator; none is used yet.
+- Our factories return classes; they are not GoF Factory Method (no override) nor Abstract Factory.
+
+## Chapter 15. Enterprise patterns: Service Layer, Repository, Gateway, Registry
+
+This chapter maps Fowler's patterns of enterprise application architecture onto `application/` and
+`kernel/data`.
+
+### Service Layer
+
+**Problem.** The api and the worker both act on chats. If each held its own rules and writes, they
+would drift, and a rule would be fixed in one place only.
+
+**Pattern.** A [Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html) defines the
+application's boundary as a set of operations, coordinating the application's response in each
+operation, so every client (UI, API, worker) goes through the same operations.
+
+**In our code.** Two levels. Each model has a `<Model>Service` that owns its records (`ChatService`,
+`RunService`, `MessageService`). Above them, a `<Verb><Model>Service` orders calls for one module
+(`AskChatService`, `ReplyChatService`, `TitleChatService`), and a use case orders calls across
+modules or adds an entry's steps (`AskChatUseCase`). Handlers call one of these and nothing else
+([.claude/rules/design/handlers.md](../../.claude/rules/design/handlers.md),
+`handler-calls-one-thing`):
+
+```ts
+// application/use-cases/chat/ask-chat.use-case.ts:31-43
+    const ask = Effect.fn('AskChatUseCase.ask')(function* (where: AskChatWhere, text: string) {
+      const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+      const message = yield* asks.ask(chat, text)
+      if (!ChatState.isNew(chat)) return message
+
+      const event = new ChatInitialized({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      // Its send logs a refusal, which settles nothing here: the ask goes on.
+      yield* queue.send(event).pipe(Effect.ignore)
+      return message
+    }, Effect.uninterruptible)
+```
+([ask-chat.use-case.ts#L31-L43](../../application/use-cases/chat/ask-chat.use-case.ts#L31-L43))
+
+**Why it works here.** The api's handler and the worker's handler are both thin; all behaviour lives
+in services they share.
+
+**Cost.** One flow (an ask) spans a service and a use case, so a reader looks in two places. The
+decision records this ([decisions.md › Use cases above the
+modules](../knowledge/decisions.md#use-cases-above-the-modules)).
+
+### Repository and Data Mapper
+
+**Problem.** Services should ask for "the user's chat by id", not build SQL. And the database's row
+shape (nulls, column names) differs from the model's (`Option`, branded ids).
+
+**Pattern.** A [Repository](https://martinfowler.com/eaaCatalog/repository.html) mediates between
+the domain and the data mapping layer with a collection-like interface. A [Data
+Mapper](https://martinfowler.com/eaaCatalog/dataMapper.html) moves data between objects and the
+database while keeping them independent. A [Query
+Object](https://martinfowler.com/eaaCatalog/queryObject.html) represents a query as an object.
+
+**In our code.** The two jobs are split. A repository in `kernel/data` speaks entities (the data
+layer's types) and takes a `where` object:
+
+```ts
+// kernel/data/chat/chat.repository.ts:19-34
+export class ChatRepository extends Context.Service<
+  ChatRepository,
+  {
+    readonly insert: (chat: ChatColumns) => Effect.Effect<void>
+    /** Writes the fields of `set` a chat may change on the chat `where` finds; dies when it writes nothing. */
+    readonly update: (set: ChatEntitySet, where: ChatEntityWhere) => Effect.Effect<void>
+    readonly selectOne: (where: ChatEntitySelectWhere) => Effect.Effect<Option.Option<ChatEntity>>
+    /** Rows where `where` holds, the newest created first, then the greater id. */
+    readonly selectMany: (where: ChatEntitySelectWhere) => Effect.Effect<ReadonlyArray<ChatEntity>>
+    // … delete …
+  }
+>()('@app-template/kernel/data/chat/ChatRepository', {
+```
+([chat.repository.ts#L19-L34](../../kernel/data/chat/chat.repository.ts#L19-L34))
+
+The mapping to the model happens in the service, through `RowCodec` and the model's variants
+(Chapter 10):
+
+```ts
+// application/chat/services/chat.service.ts:58-68
+    const getOne = Effect.fn('ChatService.getOne')(
+      (where: ChatWhere) => chats.selectOne(Where.encode(where)),
+      Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
+      (found, where) =>
+        Effect.flatMap(found, (chat) =>
+          Effect.fromOption(
+            chat,
+            () => new ChatError({ reason: new ChatNotFoundError({ id: where.id }) }),
+          ),
+        ),
+    )
+```
+([chat.service.ts#L58-L68](../../application/chat/services/chat.service.ts#L58-L68))
+
+So: repository = PoEAA Repository (one verb each over a typed `where`, a light Query Object);
+`RowCodec` + `Model.Class` = Data Mapper; `<Model>Service` = the domain's collection. The repo's
+rule calls this "a deep repository": the question is data, not a method per question
+([.claude/rules/drizzle/repositories.md](../../.claude/rules/drizzle/repositories.md)).
+
+**Why it works here.** The data ring (`kernel/data`) knows tables, not domain models; the domain
+knows models, not tables. Each side changes alone.
+
+**Cost.** Two types per record (entity and model) and a codec between them. A write that misses its
+row dies: the caller checked the rule, so a miss is a lost race, not a typed error.
+
+### Unit of Work (not applied)
+
+**Pattern.** A [Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html) keeps a list of
+objects changed during a business transaction and writes them out together at the end.
+
+**In our code: no.** `Transaction.run` is a database transaction around explicit writes
+([db-transaction.ts](../../packages/db/db-transaction.ts)). Nothing tracks changed objects; each
+repository write is one SQL statement sent when it runs. That is deliberate: a service decides which
+writes commit together and pipes `transaction.run` on them. It is easy to mistake `Transaction` for
+a Unit of Work; it is not.
+
+### Gateway
+
+**Problem.** Calling Anthropic needs a client, three model configurations, prompts, retries and
+error mapping. Callers should not see any of it.
+
+**Pattern.** A [Gateway](https://martinfowler.com/eaaCatalog/gateway.html) is an object that
+encapsulates access to an external system, with an interface in the application's terms. (GoF's
+[Facade](https://refactoring.guru/design-patterns/facade) is the same idea for a subsystem.)
+
+**In our code.** `ChatAssistant` is a gateway: three methods in the chat's words (`reply`,
+`summarise`, `proposeTitle`), its models, prompts and `LlmCall.ask` inside
+([chat-assistant.llm.ts#L100-L188](../../application/chat/infrastructure/chat-assistant.llm.ts#L100-L188)).
+`RawQueue` and the S3 client are gateways to their systems at a lower level.
+
+**Why it works here.** The prompts are part of how the assistant works, not of who calls it; they
+stay inside, as the application's rules ask ([application/CLAUDE.md](../../application/CLAUDE.md)).
+
+**Cost.** One provider is baked in (Chapter 9, Chapter 18).
+
+### Registry (partly)
+
+**Problem.** The stack needs the list of queues, the worker the list of handlers, and both must
+agree. Each module adds messages.
+
+**Pattern.** A [Registry](https://martinfowler.com/eaaCatalog/registry.html) is a well-known object
+that other objects use to find common objects and services.
+
+**In our code, a static form.** `AppQueueMessages` is the one well-known list every consumer derives
+from:
+
+```ts
+// application/queue-messages.ts:3-8
+/**
+ * Every module's queue messages, each on its own queue: the one list the stack derives the queues,
+ * their URLs and the worker's Lambdas from, and `AppQueueHandlers` must cover. A module's list
+ * joins it here.
+ */
+export const AppQueueMessages = [...ChatQueueMessages] as const
+```
+([queue-messages.ts#L3-L8](../../application/queue-messages.ts#L3-L8))
+
+From it, the stack derives a queue and dead-letter queue per message
+([app-message-queues.resource.ts#L10](../../runtime/resources/app-message-queues.resource.ts#L10)),
+a worker Lambda per message ([worker.app.ts#L56-L58](../../runtime/apps/worker.app.ts#L56-L58)), and
+the api's bindings; `AppQueueHandlers` must cover it. It is "partly" a Registry because it is a
+compile-time constant, not a lookup service; nothing registers into it at run time. That is the
+point (Chapter 19, "Registering layers").
+
+Effect's `Context` is, in a sense, a typed registry of services. But code never looks services up by
+name: it declares them with `yield*`, and `tsc` checks the root provides them. That is dependency
+injection, not a Service Locator.
+
+### Remember
+
+- Service Layer: `<Model>Service` owns records; `<Verb><Model>Service` orders a module's calls; a
+  use case orders modules. Handlers call one.
+- Repository (entities, typed `where`) plus Data Mapper (`RowCodec`, `Model.Class`).
+- `Transaction.run` is a transaction, not a Unit of Work.
+- `ChatAssistant` is a Gateway; `AppQueueMessages` is a static Registry.
+
+
+---
+
+# Part V. Patterns not applied
+
+This part is for when you plan a change. It lists the patterns we do not use, sorts them into
+**should**, **could** and **don't**, and for each one says what would make us change our mind.
+
+## Chapter 16. Should, could, don't: how we decide
+
+This chapter gives the test behind the three labels, so you can sort a pattern this book does not
+list.
+
+The repo's own rules set the bar. A unit is added only when deleting it in thought would make its
+purpose reappear in a caller
+([.claude/rules/design/composition.md](../../.claude/rules/design/composition.md), "Deletion"), and
+a port only arrives with a second implementation (Chapter 1). Each decision in
+[decisions.md](../knowledge/decisions.md) ends with a **Revisit when** line: the signal that reopens
+it. The three labels follow from that:
+
+| Label | What is true today | When to act |
+|---|---|---|
+| **Should** | A cost or defect is recorded now, and this pattern removes it | When the decision's trigger appears (a log line, a second listener, a reporter) |
+| **Could** | No defect; the pattern would add an option we do not need yet | Only when a new need arrives; otherwise it is speculative code |
+| **Don't** | Considered and rejected: it breaks a decision or costs more than it gives | Only if the reason stops holding |
+
+The difference between **should** and **could** is a recorded cost. "Should" points at a line in
+decisions.md or roadmap.md that says "this goes wrong when…". "Could" points at nothing that goes
+wrong; only at something we might want.
+
+The overview:
+
+| Pattern | Catalog | Label | Trigger |
+|---|---|---|---|
+| Publish-Subscribe Channel | EIP | **should** | a second listener for one message |
+| Transactional Outbox | microservices.io | **should** | logs show Runs stuck `queued` after an api crash |
+| `ErrorReporter.ignore` | talk | could | an `ErrorReporter` is installed |
+| `ChatAssistant` over a `LanguageModel` layer | talk (plugin, comparing models) | could | a second provider, a gateway, or a model comparison |
+| Traits checked by a decision model | talk | could | a rule finding keeps coming back |
+| `GitHub.Secrets` | talk (shared configuration) | could | deploys move to CI |
+| Alchemy's queue event source in the process | Alchemy | could | Alchemy hosts a plain process, and its consume loop stops dying on a failed receive |
+| The bucket as a template instance | ours (templates) | could | a second bucket |
+| Request-Reply, Correlation Identifier | EIP | could | the reply streams to the browser |
+| Registering layers | talk | don't | — |
+| A layer per stage kind | (Effect) | don't | — |
+| The environment as a service | talk | don't | — |
+| A "host" Abstract Factory | GoF | don't | — |
+| Factory Method, Template Method, Visitor, Mediator, Observer, State | GoF | don't | — |
+| Unit of Work | PoEAA | don't | — |
+| Saga | microservices.io | don't (revisit with an external side effect to undo) | — |
+| Content-Based Router | EIP | don't | — |
+| Capabilities in metadata, branching conversations, dynamic meta-schemas, iframe RPC, shared memoMap | talk | don't | — |
+
+The four "could" items from the talk each have a line in [roadmap.md › From Effect Miami 3's design
+patterns talk](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk), with the same
+trigger; the process event source and the bucket have theirs in [roadmap.md › From the pattern audit
+of 2026-12-09](../knowledge/roadmap.md#from-the-pattern-audit-of-2026-12-09).
+
+### Remember
+
+- **Should** points at a cost written down today; **could** at a need nobody has yet; **don't** at a
+  reason recorded against the pattern.
+- Each "should" and "could" waits for a trigger you can observe: a log line, a second listener, a
+  reporter, a second provider.
+- "Don't" lasts only while its reason holds; Chapter 19 names each reason.
+
+## Chapter 17. Should apply, when the trigger appears
+
+This chapter shows the two patterns that fix a cost the repo has already written down, with the
+change each would make.
+
+### Publish-Subscribe Channel
+
+**The cost today.** Each message has one handler, by type (`MessageQueue.handlers` refuses a second,
+`repeated`). A second listener of `UserMessageCreated` (say, a usage counter) would have to run
+inside the one handler. The decision records what that costs: "a failure of either delivers the
+message to both again, until it becomes a queue of its own" ([decisions.md › Jobs as queue
+messages](../knowledge/decisions.md#jobs-as-queue-messages), "Cost"). So a failing counter would
+make the reply run again.
+
+**Pattern.** A [Publish-Subscribe
+Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html)
+delivers a copy of each message to every subscriber. On AWS the usual form is an SNS topic with one
+SQS queue per subscriber (fan-out), so each listener keeps its own retries and dead-letter queue.
+
+**Before and after.** Today the sender puts one message on one queue:
+
+```mermaid
+graph LR
+  A["AskChatService"] -->|send| Q1["SQS user-message-created"] --> H1["reply"]
+```
+
+After, the sender publishes once, and each listener has its own queue:
+
+```mermaid
+graph LR
+  A["AskChatService"] -->|publish| T["SNS user-message-created"]
+  T -->|subscription| Q1["SQS user-message-created-reply"] --> H1["reply"]
+  T -->|subscription| Q2["SQS user-message-created-usage"] --> H2["count usage"]
+```
+
+A sketch of the template, with Alchemy's resources (`SNS.Topic`, `SNS.Subscription`, both in the
+vendored `repos/alchemy/packages/aws/src/SNS/`). **Not compiled**; the names of our side are
+invented for the sketch:
+
+```ts
+// runtime/templates/sns-topic.template.ts (sketch)
+export const SNSTopic = <const Id extends string>(
+  id: Id,
+  listeners: ReadonlyArray<{ readonly name: string; readonly delivery: QueueDelivery }>,
+) => {
+  const topic = Effect.gen(function* () {
+    const topic = yield* SNS.Topic(id)
+    yield* Effect.forEach(listeners, ({ name, delivery }) =>
+      Effect.gen(function* () {
+        const queue = yield* SQSQueue(name, delivery)
+        yield* SNS.Subscription(`${name}-subscription`, {
+          topicArn: topic.topicArn,
+          protocol: 'sqs',
+          endpoint: queue.queueArn,
+          // the body arrives as our JSON, not wrapped in SNS's envelope
+          attributes: { RawMessageDelivery: 'true' },
+        })
+      }),
+    )
+    return topic
+  })
+  return EffectClass(`SNSTopic<${id}>`, topic, { listeners })
+}
+```
+
+The code side changes too: a message class names its topic and its listeners; `RawQueue` (or a
+sibling) gains a publish over Alchemy's `SNS.Publish` binding; `MessageQueue.handlers` keys a
+consumer by listener queue instead of by message, so "one handler per message" becomes "one handler
+per listener queue".
+
+**Why it works.** Each listener fails, retries and dead-letters alone, and the sender still names no
+listener, which keeps the event an event (Chapter 4). This is the standard fan-out on AWS (the
+vendored Subscription's own example, "Fan Out a Topic to an SQS Queue").
+
+**Cost.** A topic, a queue, a dead-letter queue and a Lambda per listener. Unverified: whether
+Alchemy's `Subscription` also writes the SQS queue policy that lets SNS deliver (if not, the
+template must), and whether floci delivers SNS to SQS. The decision "Jobs as queue messages" would
+be rewritten: "one message, one queue" becomes "one listener, one queue".
+
+**Why "should" and not "could".** The cost of the alternative is recorded, and the decision already
+names the way out ("until it becomes a queue of its own"). Apply it with the second listener, not
+before: with one listener, a topic is a resource with nothing to fan out to.
+
+### Transactional Outbox
+
+**The cost today.** The api commits the message and the Run, then sends. If the process dies in
+between, the Run stays `queued` and the chat refuses every ask ([roadmap.md ›
+Later](../knowledge/roadmap.md#later), "From `reply-run`"; Chapter 7).
+
+**Pattern.** The [Transactional
+Outbox](https://microservices.io/patterns/data/transactional-outbox.html) writes the message to an
+outbox table in the same transaction as the business data, and a separate relay sends rows from the
+table to the broker. The send can no longer be lost: if the transaction commits, the row exists
+until it is sent.
+
+**Before:**
+
+```ts
+// application/chat/services/ask-chat.service.ts:75-93 (trimmed)
+const { message, run } = yield* Effect.gen(function* () {
+  const message = yield* messages.create({ /* … */ })
+  const run = yield* runs.create({ /* … */ })
+  return { message, run }
+}).pipe(transaction.run)
+
+const sent = yield* queue.send(event).pipe(failRunOnRefusal(run))
+```
+
+**After (sketch, not compiled):**
+
+```ts
+const { message, run } = yield* Effect.gen(function* () {
+  const message = yield* messages.create({ /* … */ })
+  const run = yield* runs.create({ /* … */ })
+  yield* outbox.add(new UserMessageCreated({ /* … */ }))   // same transaction
+  return { message, run }
+}).pipe(transaction.run)
+// no send here: a relay reads the outbox, sends each row, then deletes it
+```
+
+```mermaid
+sequenceDiagram
+  participant A as AskChatService
+  participant DB as Postgres
+  participant R as Relay
+  participant S as SQS
+  A->>DB: one transaction: message, Run, outbox row
+  loop every few seconds
+    R->>DB: read unsent rows
+    R->>S: SendMessage
+    R->>DB: delete sent rows
+  end
+```
+
+**Why it works.** The database's atomicity covers the send's intent. A crash after the commit loses
+nothing; the relay sends later. The relay sends at least once, and our handlers are already
+idempotent (Chapter 7), so a duplicate send is safe.
+
+**Cost.** A table, a relay (a schedule or a loop in the worker), and a delay of up to one relay
+period before a reply starts. A refused send can no longer fail the Run at once in the request; the
+relay must fail it. And it collides with a recorded decision, which rejected "a table of jobs in the
+data layer" and "a sweep resending unsent work" ([decisions.md › Jobs as queue
+messages](../knowledge/decisions.md#jobs-as-queue-messages), "Rejected"). Adopting it means
+rewriting that decision. The roadmap lists two other ways out (a ledger of jobs, a sweep of active
+Runs); the owner refused a rule by a Run's age, which narrows the sweep.
+
+**Why "should".** The loss is real and recorded, and the decision's "Revisit when" names the
+trigger: "the logs show replies stuck by a process that died before its send". Until such a log line
+appears, the relay's cost buys nothing that happened.
+
+### Remember
+
+- Publish-Subscribe: with the second listener of one message, move to a topic and a queue per
+  listener.
+- Transactional Outbox: when logs show a Run stuck after a crash; it rewrites "Jobs as queue
+  messages".
+
+## Chapter 18. Could apply
+
+This chapter lists patterns that would give us an option we do not need today. Each one says what
+need would make it worth its cost.
+
+### `ChatAssistant` over a `LanguageModel` layer
+
+**Talk chapters.** The Layer is the plugin ([3:57](https://youtu.be/_tSGby_q890?t=237)) and
+Comparing AI models ([34:22](https://youtu.be/_tSGby_q890?t=2062)).
+
+**Today.** `ChatAssistant.make` builds three Anthropic models itself, from names (Chapter 9,
+[chat-assistant.llm.ts#L116-L138](../../application/chat/infrastructure/chat-assistant.llm.ts#L116-L138)).
+
+**After (sketch, not compiled).** The root hands the assistant a layer per output, each providing
+Effect's provider-neutral `LanguageModel` service (`AnthropicLanguageModel.layer` exists in the
+vendored `repos/effect/packages/ai/anthropic/src/AnthropicLanguageModel.ts:843`):
+
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts (sketch)
+interface ChatAssistantModels {
+  readonly reply: Layer.Layer<LanguageModel.LanguageModel>
+  readonly summary: Layer.Layer<LanguageModel.LanguageModel>
+  readonly title: Layer.Layer<LanguageModel.LanguageModel>
+}
+const modelOf = (layer: Layer.Layer<LanguageModel.LanguageModel>) =>
+  Effect.gen(function* () {
+    return yield* LanguageModel.LanguageModel
+  }).pipe(Effect.provide(layer))
+
+// in make:
+const replyModel = yield* modelOf(models.reply)
+
+// apps/worker/worker.layer.ts (sketch)
+ChatAssistant.layer({
+  reply: AnthropicLanguageModel.layer({
+    model: 'claude-sonnet-5-5',
+    config: { system: ChatAssistantPrompt.reply, max_tokens: 16_000, cache_control: { type: 'ephemeral' } },
+  }),
+  // summary, title …
+})
+```
+
+Then a model comparison is `Effect.all` over copies of one effect with different layers, as in the
+talk, and a judge can be Effect's `DecisionModel` (in the vendored
+`repos/effect/packages/effect/src/ai/DecisionModel.ts`).
+
+**Cost.** The provider's settings (`system`, `max_tokens`, `cache_control`, `thinking`) are
+Anthropic's and must move to the root, and with them the prompts, which today stay inside the
+assistant on purpose. Or the prompts move into each request as a system message, which changes what
+the prompt cache sees (unverified). Both are real costs for a benefit we do not need with one
+provider.
+
+**Trigger.** A second provider, an internal gateway, or an evaluation that compares models
+([roadmap.md, line 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+### `ErrorReporter.ignore`
+
+**Today.** No `ErrorReporter` is installed, so nothing reports our expected failures (404, 409) and
+nothing goes wrong. The day one is (Effect's hook for sending failures to a tracker), it would
+report every one of them as an incident.
+
+**Pattern.** The talk ([20:10](https://youtu.be/_tSGby_q890?t=1210)): mark an expected failure with
+`ErrorReporter.ignore`, which reporters skip, without changing its response. `ErrorReporter.ignore`
+exists in the vendored Effect (`repos/effect/packages/effect/src/ErrorReporter.ts:414`).
+
+**Before → after (sketch, unverified on a `Schema.TaggedError` class):**
+
+```diff
+ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+   'RunNotFoundError',
+   { where: /* … */ },
+   { httpApiStatus: 404 },
+-) {}
++) {
++  readonly [ErrorReporter.ignore] = true
++}
+```
+
+**Why "could" and not "should".** No cost is recorded today, because no reporter exists; by the rule
+of Chapter 16 it is a "could". Once a reporter is installed it must come with it, or the reporter's
+signal drowns in normal 404s ([roadmap.md, line
+1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+**Trigger.** An `ErrorReporter` is installed (Sentry, OTel's errors).
+
+
+### Traits checked by a decision model
+
+**Talk chapter.** Agent traits ([51:20](https://youtu.be/_tSGby_q890?t=3080)).
+
+**Today.** The rules are in the trait's shape (Chapter 12), loaded by path, and checked by tools and
+review.
+
+**After.** On each edit, a hook batches the rules whose `paths:` match the edited file into one
+`Decision.make`, one `classify` per rule (compliant, violation, not-applicable, inconclusive), and
+returns violations to the agent, as traits.sh does.
+
+**Cost.** A model call per edit (or per batch of up to 16 rules, the talk's batch size), its latency
+and its tokens, and false positives that the agent must argue with. The repo already weighs every
+rule line by its token cost
+([.claude/rules/workflow/claude-md.md](../../.claude/rules/workflow/claude-md.md)). And it needs a
+second provider: `@effect/ai-anthropic` has no `DecisionModel`; the vendored Effect has one for
+OpenAI, OpenRouter, Cloudflare and Typesafe only (`repos/effect/packages/ai/`).
+
+**Trigger.** A rule finding keeps coming back: the Rules pass reports the same break review after
+review ([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+### `GitHub.Secrets`
+
+**Talk chapter.** Shared configuration ([29:32](https://youtu.be/_tSGby_q890?t=1772)).
+
+**Today.** There is no deploy from CI: the workflows are `ci.yml` and two Claude workflows
+(`.github/workflows/`); `make app-deploy` runs from a developer's machine.
+
+**After (sketch).** A small bootstrap stack copies the deploy's secrets from `.env` into GitHub
+Actions, with Alchemy's `GitHub.Secrets` (in the vendored
+`repos/alchemy/packages/github/src/Secrets.ts`):
+
+```ts
+// runtime/ci-secrets.stack.ts (sketch)
+export default Alchemy.Stack(
+  'ci-secrets',
+  { providers: GitHub.providers(), state: AWS.state() },
+  GitHub.Secrets({
+    owner: '<owner>',
+    repository: '<repo>',
+    secrets: { ANTHROPIC_API_KEY: Config.Redacted('ANTHROPIC_API_KEY') },
+  }),
+)
+```
+
+**Cost.** One more stack and a provider package (its exact package name for our pinned Alchemy is
+unverified).
+
+**Trigger.** Deploys move to CI ([roadmap.md, line
+1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+### Alchemy's queue event source in the process
+
+**Today.** The process host polls with our own `RawQueue.poll`, about 80 lines whose behaviour must
+match Lambda's event source by hand (Chapter 6).
+
+**After.** Alchemy has a process-side SQS event source (`SQSQueueEventSource`, in the vendored
+`repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts`). If the worker's process ran through
+it, the process and the Lambda would share one receive implementation, and `RawQueue.poll` would go.
+
+**Why not now.** Two blockers. The worker's process is a `Command.Dev` that Alchemy starts, not a
+host Alchemy runs with event sources. And that loop dies on a failed receive: its `Effect.forever`
+ends in `Effect.orDie` (`SQSQueueEventSource.ts:34` and `:124`), the upstream issue the repo's
+inventory lists as A13 and marks "drop", with no fix tracked ([upstream inventory ›
+A13](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
+Ours logs and retries a failed receive. Unverified: whether Alchemy's loop re-hides a long batch, as
+ours does for `bun --watch`.
+
+**Trigger.** Alchemy can host a plain process with its event sources, and the loop survives a failed
+receive ([roadmap.md › From the pattern audit of
+2026-12-09](../knowledge/roadmap.md#from-the-pattern-audit-of-2026-12-09); a fix of A13 would have
+to be filed first).
+
+### The bucket as a template instance
+
+**Today.** The database and the queues are template instances (`class Database extends
+AuroraDatabase(…)`, `SQSQueue.fromMessages`). The bucket is Alchemy's resource called directly, its
+name and lifecycle read from the kernel's inventory
+([attachments-bucket.resource.ts#L5-L19](../../runtime/resources/attachments-bucket.resource.ts#L5-L19)).
+
+**After.** An `S3Bucket(id, props)` template in `runtime/templates/` and `class AttachmentsBucket
+extends S3Bucket('attachments', { abortIncompleteUploadDays }) {}`.
+
+**Cost.** A template for one instance is a pass-through by the repo's deletion test.
+
+**Trigger.** A second bucket, or the attachments' redesign, which the roadmap names ([roadmap.md ›
+From the pattern audit of
+2026-12-09](../knowledge/roadmap.md#from-the-pattern-audit-of-2026-12-09)).
+
+### Request-Reply and Correlation Identifier
+
+**Today.** The browser learns the reply by reading the chat, whose newest Run carries the status.
+There is no reply message.
+
+**Pattern.**
+[Request-Reply](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)
+sends a reply on a return channel; a [Correlation
+Identifier](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html)
+on it says which request it answers.
+
+**Why not now.** The database is the reply channel, and the Run's id is already the correlation.
+Adding a reply channel duplicates what a read of the chat gives.
+
+**Trigger.** Streaming the reply to the browser as the model writes it (server-sent events or a
+WebSocket keyed by the Run).
+
+### Remember
+
+- Each "could" names a need that does not exist yet; without it, the pattern is speculative code.
+- `ErrorReporter.ignore` comes with the first reporter, on every expected error.
+- The language model as a plugin layer costs moving the prompts and settings out of the assistant.
+- A per-edit traits check costs a model call per edit.
+- Alchemy's process event source would delete our poll loop, once it can host the process and
+  survive a failed receive.
+
+## Chapter 19. Don't apply
+
+This chapter lists patterns that were considered and rejected, with the reason, so nobody re-adds
+them by accident.
+
+### Registering layers, for queue handlers
+
+**Talk chapter.** Registering layers ([50:24](https://youtu.be/_tSGby_q890?t=3024)): a layer that
+provides nothing but adds an entry to a `Context.Reference`-backed `Map`; providing the layer is the
+act of plugging a handler in.
+
+**What it would look like.**
+
+```ts
+// rejected form (sketch)
+const layerUserMessageCreated = layerQueueHandler(UserMessageCreated, UserMessageCreatedHandler.handle)
+WorkerApp.layer.pipe(Layer.provide([layerUserMessageCreated, layerChatInitialized /* … */]))
+```
+
+**What we have instead.** A static list checked by `tsc` (`MessageQueue.handlers(AppQueueMessages,
+[...])`, Chapter 6).
+
+**Why not.**
+
+1. **We would lose exhaustiveness.** Today, a listed message with no handler fails typecheck
+   (`missing`). A registry filled by layers only knows at run time what was registered; a message
+   whose queue nobody reads would be found in production.
+2. **The stack needs the list before any layer runs.** The stack derives queues, dead-letter queues
+   and worker Lambdas from `AppQueueMessages` at plan time. A registry filled while layers build
+   would exist only inside a running process.
+3. **The default is one shared `Map` per process.** A `Context.Reference`'s default value is shared
+   by everything that does not provide its own, so tests would share registrations unless each
+   provides a fresh one. The talk itself gives this warning.
+
+### A layer per stage kind, instead of `*ByKind` tables
+
+**What it would look like.** A `StageSettings` service with a `layerDeploy` and a `layerDev`, each
+providing the cookie flag, the certificate check, the capacity and the state store.
+
+**Why not.** The values that vary are read inside the stack's Effect, mostly at plan time, and many
+are plain values (`true`, `{ rejectUnauthorized: false }`). A table puts each varying value next to
+the code that uses it, and `satisfies Record<StageKind, …>` already makes every table complete. A
+service would add a tag and a layer per host to carry values that need no implementation, and would
+gather unrelated settings into one unit. The selector `CurrentStage.pick` keeps the table form and
+only reads the kind once per table (Chapter 13).
+
+### The environment as a service
+
+**Talk chapter.** Shared configuration: an `Env` service built by `Config.all`, extended with
+`Struct.assign`.
+
+**Why not.**
+
+1. **A Lambda's layer must be safe to build at plan time.** Alchemy runs each Lambda's init at plan,
+   and its config hook binds every `Config` the init reads onto the Lambda. So the shared
+   `<App>App.layer` reads no `Config` of a value the stack owns ([decisions.md › Clients from the
+   context](../knowledge/decisions.md#clients-from-the-context)). An `Env` service whose `make`
+   reads every setting would read `DATABASE_URL` at plan and bind the deployer's value. The repo has
+   the evidence: a Lambda's init over `layerProcess`, which reads settings, fails `tsc` with TS2379
+   ([alchemy-native-apps.md › The apps' classes](alchemy-native-apps.md#the-apps-classes)).
+2. **The two hosts get stack values differently.** A process reads URLs from `.alchemy/app.env`; a
+   Lambda gets them through bindings, with no variable at all. One `Env` shape would fit only the
+   process.
+3. **Services take settings as arguments.** A client of ours takes options or `Config` values its
+   caller names ([.claude/rules/effect/layers.md](../../.claude/rules/effect/layers.md),
+   `client-takes-settings-from-its-caller`). An `Env` every service yields would make each service
+   depend on every setting.
+
+### A "host" Abstract Factory
+
+**What it would look like.** A `Host` interface with methods `queue()`, `database()`,
+`httpPlatform()`, and a `ProcessHost` and a `LambdaHost`.
+
+**Why not.** The families differ: the api's Lambda provides four leaves, the worker's Lambda one
+(the database's client). A `Layer.provide([...])` list at each root already *is* the family, typed
+by what the app's layer leaves open. An interface would be a second name for it, with methods some
+hosts cannot implement.
+
+### GoF patterns built on inheritance or object graphs
+
+- **Factory Method** and **Template Method**: both hang behaviour on a subclass overriding a method.
+  The repo grows by composition, never by subclassing behaviour ([decisions.md › Composition: wrap
+  or compose](../knowledge/decisions.md#composition-wrap-or-compose)). Our class factories (Chapter
+  14) are not Factory Method.
+- **State**: an object per state. Models hold no members; the Run's moves are a transition table
+  (Chapter 13).
+- **Visitor**: double dispatch over a class hierarchy. We have closed unions and tables or `Match`
+  over them, which `tsc` checks for exhaustiveness.
+- **Mediator**: an object that coordinates many objects that would otherwise talk to each other. Our
+  modules do not talk to each other; a use case orders them explicitly, and a module reacts to
+  another only by an event
+  ([.claude/rules/design/modules.md](../../.claude/rules/design/modules.md)).
+- **Observer**: in-process subscribers. An in-process event dies with the process; ours cross
+  processes through SQS, which keeps them. An in-process `PubSub` (the talk's first example) would
+  lose a reply's trigger on a crash.
+
+### Unit of Work
+
+Each write is sent when it runs, and a service pipes `transaction.run` on the writes that commit
+together (Chapter 15). Tracking changed objects would hide which writes commit together, which the
+repo wants visible in the flow.
+
+### Saga
+
+**Pattern.** A [Saga](https://microservices.io/patterns/data/saga.html) keeps data consistent across
+services without a distributed transaction, as a sequence of local transactions with compensating
+actions.
+
+**Why not.** One database holds every record, so a cross-module flow is one local transaction in a
+use case ([decisions.md › Use cases above the
+modules](../knowledge/decisions.md#use-cases-above-the-modules)). The Run's flow has one external
+side effect (the model's call), which needs no undo: a failed Run keeps its text and the user
+retries. **Revisit** when a flow calls an external system whose effect must be undone on failure (a
+payment, an email that must not repeat).
+
+### Content-Based Router
+
+One type per channel leaves nothing to route on. The repo had a tag-based form (one queue per
+module, handlers keyed by `_tag`) and rejected it (Chapter 4).
+
+### The talk's other chapters
+
+| Talk chapter | Why not here |
+|---|---|
+| Capabilities in metadata ([8:20](https://youtu.be/_tSGby_q890?t=500)) | No optional capability to discover: every service an app needs is required, and `tsc` checks it |
+| Branching conversations ([11:43](https://youtu.be/_tSGby_q890?t=703)) | A chat's history lives in Postgres, one conversation per chat; nothing forks it in memory |
+| Decision models ([37:50](https://youtu.be/_tSGby_q890?t=2270)) | No typed judgement is asked of a model today; it comes with a model comparison or a traits check (Chapter 18) |
+| Dynamic meta-schemas ([40:58](https://youtu.be/_tSGby_q890?t=2458)) | Every schema is known at compile time; the title's is fixed |
+| Iframe RPC servers ([43:30](https://youtu.be/_tSGby_q890?t=2610)) | No secret lives in the browser; the web holds no keys and calls the api on its own origin |
+| A memoMap shared across runtimes (talk's PATTERNS.md, 7) | One runtime per process; a Lambda builds its layer once per environment already |
+
+### Remember
+
+- Registering layers loses `tsc`'s check that every message has a handler, and the stack needs the
+  list at plan time.
+- Tables beat a layer per stage kind for plain values read at plan time.
+- An `Env` service would read stack-owned settings at plan time and bind the deployer's values.
+- Inheritance-based GoF patterns do not fit a repo that grows by composition and keeps models
+  without members.
+
+### Questions
+
+1. **Publish-Subscribe before or with the second listener?** The book recommends *with*. Do you know
+   of a second listener of `UserMessageCreated` coming soon (usage, analytics, notifications)?
+2. **Outbox, or a sweep?** If a stuck Run is ever logged, the outbox fixes the cause and rewrites
+   "Jobs as queue messages"; a sweep of active Runs patches the effect. Which cost would you rather
+   carry?
+3. **Should a reader of the dead-letter queues come first?** It is neither in the should list nor in
+   a catalog chapter, but it is the cheapest fix for a recorded cost (a chat busy until repaired by
+   hand).
+
+
+---
+
+# Appendix A. Glossary
+
+The words this book uses, the field each comes from, and what each must not be confused with. The
+repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they differ.
+
+| Term | Field | Meaning here | Not to confuse with | Source |
+|---|---|---|---|---|
+| Adapter (GoF) | design patterns | an object or `Layer` that makes one interface usable through another | the glossary's *adapter*, an implementation of a domain port (none exists today) | [refactoring.guru](https://refactoring.guru/design-patterns/adapter) |
+| Channel Adapter | messaging | code that connects the app to a messaging system: `RawQueue`'s layers | a GoF adapter in general (it is one, specialised to a channel) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) |
+| Composition root | architecture | the one place an app's object graph is assembled: `<App>App.layer*`, `runtime/apps/*.app.ts`, `runtime/app.stack.ts` | a module's `index.ts` entry | [Seemann](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) |
+| Consumer | messaging, this repo | `QueueMessageConsumer`: decodes each record, runs the handler, reports failures | a *handler* (the domain code it runs) | [message-queue.ts](../../packages/aws/queue/message-queue.ts) |
+| Dead-letter queue | AWS, messaging | the queue SQS moves a message to after `maxReceiveCount` failed deliveries | an invalid-message channel (we have none separate) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) |
+| Event | this repo, messaging | a queue message stating a fact, `<Object><PastVerb>`; every chat message today | SQS's event (`SqsEvent`, the batch a Lambda receives); a DOM event | [glossary.md](../knowledge/glossary.md) |
+| Gateway | PoEAA | an object that hides an external system behind the app's words: `ChatAssistant` | Messaging Gateway (a gateway to a messaging system) | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) |
+| Handler | this repo | code that ends one request or one queue message: `<Message>Handler.handle` | a *consumer* (the plumbing that calls it) | [glossary.md](../knowledge/glossary.md) |
+| Host | this repo | where an app runs: a process (Bun) or a Lambda | a network host name | [architecture.md](../knowledge/architecture.md) |
+| Idempotent | messaging | safe to receive or run more than once with the same outcome | free to run twice (a duplicate title still pays for a model call) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html) |
+| Job | this repo, messaging | a queue message asking for work, `<Verb><Object>`, a command; none today | a CI job; a Run | [glossary.md](../knowledge/glossary.md) |
+| Layer | Effect | the value that builds a service from its dependencies | a module's layer (`domain/`, `services/`, `infrastructure/`); the data ring | [glossary.md](../knowledge/glossary.md) |
+| Leaf | this repo | a service of ours with none of ours below it, reaching outside the process | a tree's leaf node | [glossary.md](../knowledge/glossary.md) |
+| Messaging Gateway | messaging | `MessageQueue.of(list)`: a typed `send` that hides the queue | PoEAA Gateway (general) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html) |
+| Mode | this repo | how a worktree's stage runs the apps: `dev`, `local`, `stack` | a stage's *kind*; Alchemy's provider mode (`local`, `live`) | [config-stage.ts](../../kernel/config/config-stage.ts) |
+| Port (Cockburn) | architecture | a contract at the app's boundary that adapters implement; here, the leaves an app's layer leaves open | the glossary's *port* (a `.port.ts` in `domain/`, none today); a TCP port | [Cockburn](https://alistair.cockburn.us/hexagonal-architecture/) |
+| Queue message | this repo | a class on `QueueMessage`, a schema plus its one queue | a chat *message* (the user's or the assistant's text) | [glossary.md](../knowledge/glossary.md) |
+| Registry | PoEAA | a well-known object to find shared things: `AppQueueMessages` (static) | the talk's registering layers (filled at run time) | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) |
+| Repository | PoEAA, this repo | one store's access, one verb each over a typed `where`: `ChatRepository` | a domain service (`ChatService`, which owns the model) | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) |
+| Run | this repo | the record of the work of answering one user message | the verb *run*; a *job* | [glossary.md](../knowledge/glossary.md) |
+| Service | Effect | a `Context.Service`: a typed key and the shape it provides | a *domain service* (one kind of service); a microservice | [effect services rule](../../.claude/rules/effect/services.md) |
+| Service factory | the talk | a function that returns a service or schema class with statics attached | GoF Factory Method (needs a subclass override) | [talk, 0:00](https://youtu.be/_tSGby_q890?t=0) |
+| Stage | Alchemy | one copy of the stack: a worktree's (`dev` kind) or `prod`/`pr-<n>` (`deploy` kind) | a pipeline stage in CI | [config-stage.ts](../../kernel/config/config-stage.ts) |
+| Strategy | GoF | one of interchangeable behaviours picked at run time; here a row of a `*ByKind` table | a configuration value (a row that is a plain value) | [refactoring.guru](https://refactoring.guru/design-patterns/strategy) |
+| Template | this repo | a class factory for a kind of resource in `runtime/templates/` (`SQSQueue`) | the e2e's template database; the whole repo ("the template") | [glossary.md](../knowledge/glossary.md) |
+| Trait | the talk, traits.sh | a natural-language requirement about code, with subject, applicability and purpose | a TypeScript or Rust trait | [traits.sh](https://traits.sh/) |
+| Transaction | this repo | `Transaction.run`: one database transaction around explicit writes | a Unit of Work (tracks changed objects) | [db-transaction.ts](../../packages/db/db-transaction.ts) |
+| Visibility timeout | AWS | how long a received message stays hidden from other receivers | a Lambda timeout (ours is a minute below it) | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) |
+
+# Appendix B. Pattern index
+
+Every pattern the book discusses, its catalog entry, and where it lives in our code. **Status**:
+applied, partly, should, could, don't.
+
+| Pattern | Catalog | Status | Our code, or why not | Chapter |
+|---|---|---|---|---|
+| Ports and Adapters | [Cockburn](https://alistair.cockburn.us/hexagonal-architecture/) | applied (at the boundary) | leaves left open in [api.layer.ts](../../apps/api/api.layer.ts#L53-L62); `RawQueue` and its layers | 1 |
+| Composition Root | [Seemann](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) | applied | [api.layer.ts](../../apps/api/api.layer.ts), [worker.layer.ts](../../apps/worker/worker.layer.ts), [runtime/apps/](../../runtime/apps/), [app.stack.ts](../../runtime/app.stack.ts) | 2 |
+| Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Message.html) | applied | [queue-message.ts](../../packages/aws/queue/queue-message.ts) | 4 |
+| Event Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html) | applied (the reply's two with command semantics) | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) | 4 |
+| Command Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html) | partly (by behaviour, not by name) | `UserMessageCreated`, `MessageRetried` | 4 |
+| Claim Check | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html) | applied (ids only) | [chat-queue.messages.ts#L10](../../application/chat/infrastructure/chat-queue.messages.ts#L10) | 4 |
+| Point-to-Point Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PointToPointChannel.html) | applied | [sqs-queue.template.ts](../../runtime/templates/sqs-queue.template.ts) | 4 |
+| Datatype Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DatatypeChannel.html) | applied | `OneQueueEach` in [message-queue.ts#L58-L62](../../packages/aws/queue/message-queue.ts#L69-L73) | 4 |
+| Messaging Gateway | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html) | applied | `MessageQueue.of`, [message-queue.ts#L134-L170](../../packages/aws/queue/message-queue.ts#L145-L181) | 5 |
+| Message Translator | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html) | applied | `buildCodec`, [message-queue.ts#L91-L93](../../packages/aws/queue/message-queue.ts#L102-L104); poll's receive → `SqsEvent` | 5 |
+| Channel Adapter | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) | applied | `RawQueue.layerSqs*`, [raw-queue.ts#L116-L167](../../packages/aws/queue/raw-queue.ts#L116-L167) | 5 |
+| Polling Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PollingConsumer.html) | applied | `RawQueue.poll`, [raw-queue.ts#L192-L272](../../packages/aws/queue/raw-queue.ts#L192-L272) | 6 |
+| Event-Driven Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html) | applied | `RawQueue.subscribe`, `MessageQueue.subscriber` | 6 |
+| Competing Consumers | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) | applied (by Lambda's scaling; 10 fibers in a process) | [raw-queue.ts#L72-L78](../../packages/aws/queue/raw-queue.ts#L72-L78) | 6 |
+| Service Activator | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingAdapter.html) | applied | `buildConsumer`, `MessageQueue.on`, [message-queue.ts#L95-L121](../../packages/aws/queue/message-queue.ts#L106-L132) | 6 |
+| Message Dispatcher | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageDispatcher.html) | partly (by channel, not content) | `AppQueueHandlers` map; `WORKER_QUEUE` | 6 |
+| Idempotent Receiver / Idempotent Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html), [microservices.io](https://microservices.io/patterns/communication-style/idempotent-consumer.html) | applied (by status, no processed-ids table) | [reply-chat.service.ts#L60-L69](../../application/chat/services/reply-chat.service.ts#L60-L69), [title-chat.service.ts#L33-L37](../../application/chat/services/title-chat.service.ts#L33-L37) | 7 |
+| Dead Letter Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) | applied (nothing reads it) | [sqs-queue.template.ts#L26-L32](../../runtime/templates/sqs-queue.template.ts#L26-L32) | 7 |
+| Invalid Message Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/InvalidMessageChannel.html) | merged into the dead-letter queue | undecodable bodies reported failed | 7 |
+| Publish-Subscribe Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) | **should** (second listener) | — | 17 |
+| Transactional Outbox | [microservices.io](https://microservices.io/patterns/data/transactional-outbox.html) | **should** (stuck Run logged) | send after commit today | 17 |
+| Request-Reply, Correlation Identifier | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html), [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html) | could (streaming) | the browser reads the Run | 18 |
+| Content-Based Router | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html) | don't | one type per channel | 19 |
+| Saga | [microservices.io](https://microservices.io/patterns/data/saga.html) | don't (revisit with an undoable external effect) | one database, one local transaction | 19 |
+| Service factories | [talk 0:00](https://youtu.be/_tSGby_q890?t=0) | applied | `QueueMessage`, `MessageQueue.of`, `EffectClass` | 8 |
+| The Layer is the plugin | [talk 3:57](https://youtu.be/_tSGby_q890?t=237) | partly (host leaves; not the model) | `<App>App.layer` + host layers | 9 |
+| Capabilities in metadata | [talk 8:20](https://youtu.be/_tSGby_q890?t=500) | don't | no optional capabilities | 19 |
+| Branching conversations | [talk 11:43](https://youtu.be/_tSGby_q890?t=703) | don't | history in Postgres | 19 |
+| Carrying context | [talk 15:50](https://youtu.be/_tSGby_q890?t=950) | applied | [message-queue.ts#L249-L254](../../packages/aws/queue/message-queue.ts#L262-L267) | 9 |
+| Errors that render themselves | [talk 20:10](https://youtu.be/_tSGby_q890?t=1210) | applied (`httpApiStatus`); `ErrorReporter.ignore` could, with a reporter | [run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46) | 10, 18 |
+| Atomic file writes | [talk 22:47](https://youtu.be/_tSGby_q890?t=1367) | applied (Alchemy's `writeFileAtomic`) | [runtime/common/app-env.ts#L70](../../runtime/common/app-env.ts#L70) | 10 |
+| Variant schemas | [talk 26:00](https://youtu.be/_tSGby_q890?t=1560) | applied | `Model.Class`, [run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90) | 10 |
+| Shared configuration | [talk 29:32](https://youtu.be/_tSGby_q890?t=1772) | partly (typed keys, config hook); env service don't; `GitHub.Secrets` could | [kernel/config/app-env.ts](../../kernel/config/app-env.ts) | 11, 18, 19 |
+| Comparing AI models | [talk 34:22](https://youtu.be/_tSGby_q890?t=2062) | could | with `ChatAssistant` over layers | 18 |
+| Decision models | [talk 37:50](https://youtu.be/_tSGby_q890?t=2270) | could (judge, traits check) | — | 18 |
+| Dynamic meta-schemas | [talk 40:58](https://youtu.be/_tSGby_q890?t=2458) | don't | — | 19 |
+| Iframe RPC servers | [talk 43:30](https://youtu.be/_tSGby_q890?t=2610) | don't | — | 19 |
+| Registering layers | [talk 50:24](https://youtu.be/_tSGby_q890?t=3024) | don't | static `AppQueueHandlers` | 19 |
+| Agent traits | [talk 51:20](https://youtu.be/_tSGby_q890?t=3080) | partly (shape); per-edit check could | [.claude/rules/](../../.claude/rules/) | 12, 18 |
+| Strategy | [GoF](https://refactoring.guru/design-patterns/strategy) | applied | `*ByKind` tables, `appsByShape` | 13 |
+| Command | [GoF](https://refactoring.guru/design-patterns/command) | applied | [stage-command.ts](../../scripts/stage/stage-command.ts) | 13 |
+| State | [GoF](https://refactoring.guru/design-patterns/state) | don't (a transition table instead) | [run-move.ts](../../application/chat/domain/run-move.ts) | 13, 19 |
+| Adapter | [GoF](https://refactoring.guru/design-patterns/adapter) | applied | host layers of `RawQueue`, `DatabaseClient` | 14 |
+| Decorator | [GoF](https://refactoring.guru/design-patterns/decorator) | applied (effect wrappers); service wrap is a rule, unused | `Transaction.run`, `LlmCall.ask`, `runAsRequestRoot` | 14 |
+| Factory Method | [GoF](https://refactoring.guru/design-patterns/factory-method) | don't (our factories are class factories) | — | 14, 19 |
+| Abstract Factory | [GoF](https://refactoring.guru/design-patterns/abstract-factory) | don't | — | 19 |
+| Facade | [GoF](https://refactoring.guru/design-patterns/facade) | applied as Gateway | `ChatAssistant` | 15 |
+| Mediator, Observer, Visitor, Template Method | [GoF](https://refactoring.guru/design-patterns/catalog) | don't | — | 19 |
+| Service Layer | [PoEAA](https://martinfowler.com/eaaCatalog/serviceLayer.html) | applied | `application/*/services/`, `application/use-cases/` | 15 |
+| Repository | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) | applied | `kernel/data/*/*.repository.ts` | 15 |
+| Data Mapper | [PoEAA](https://martinfowler.com/eaaCatalog/dataMapper.html) | applied | `RowCodec` + `Model.Class` | 15 |
+| Query Object | [PoEAA](https://martinfowler.com/eaaCatalog/queryObject.html) | partly (typed `where` objects) | `Where.encode`, `DbFilter` | 15 |
+| Unit of Work | [PoEAA](https://martinfowler.com/eaaCatalog/unitOfWork.html) | don't | `Transaction.run` is not one | 15, 19 |
+| Gateway | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) | applied | `ChatAssistant`, `RawQueue` | 15 |
+| Registry | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) | partly (static) | [queue-messages.ts](../../application/queue-messages.ts) | 15 |
+
+# Appendix C. Sources
+
+**Catalogs**
+
+- Gregor Hohpe, Bobby Woolf, *Enterprise Integration Patterns* (Addison-Wesley, 2003); pattern pages
+  at
+  [enterpriseintegrationpatterns.com](https://www.enterpriseintegrationpatterns.com/patterns/messaging/).
+- Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides, *Design Patterns* (Addison-Wesley,
+  1994); explained at [refactoring.guru/design-patterns](https://refactoring.guru/design-patterns).
+- Martin Fowler, *Patterns of Enterprise Application Architecture* (Addison-Wesley, 2002);
+  [catalog](https://martinfowler.com/eaaCatalog/).
+- Chris Richardson, [microservices.io/patterns](https://microservices.io/patterns/): Idempotent
+  Consumer, Transactional Outbox, Saga.
+- Alistair Cockburn, [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/).
+- Mark Seemann, [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/).
+
+**The talk**
+
+- Harry Solovay, "Advanced Effect Design Patterns", Effect Miami #3,
+  [youtu.be/_tSGby_q890](https://youtu.be/_tSGby_q890). The slides and the speaker's `PATTERNS.md`
+  were read from a local copy of the talk's repository; the auto-generated captions were used to
+  check chapter times.
+- [traits.sh](https://traits.sh/), the traits tool the talk's last chapter shows.
+
+**This repo**
+
+- [architecture.md](../knowledge/architecture.md), [decisions.md](../knowledge/decisions.md),
+  [glossary.md](../knowledge/glossary.md), [aws.md](../knowledge/aws.md),
+  [roadmap.md](../knowledge/roadmap.md), [alchemy-native-apps.md](alchemy-native-apps.md).
+- The vendored sources the book checks names against: `repos/effect` (Effect 4) and `repos/alchemy`
+  (Alchemy, including `repos/alchemy/examples/`, `repos/alchemy/packages/aws/src/SNS/` and
+  `repos/alchemy/packages/github/src/Secrets.ts`).
