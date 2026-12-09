@@ -37,10 +37,7 @@ const sslByKind = {
 export class Database extends AuroraDatabase('database', {
   databaseName: 'app_template',
   migrations: migrationsFolder,
-  capacity: Effect.gen(function* () {
-    const mode = yield* defaultProviderMode
-    return capacityByMode[mode]
-  }),
+  capacity: Effect.map(defaultProviderMode, (mode) => capacityByMode[mode]),
   ssl: Effect.gen(function* () {
     const stage = yield* Stage
     return sslByKind[AlchemyStage.buildKind(stage)]

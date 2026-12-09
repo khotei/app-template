@@ -107,7 +107,8 @@ export class RawQueue extends Context.Service<
 >()('@app-template/packages/aws/queue/RawQueue') {
   /**
    * The SQS client a process sends and polls over, which reads its address, region and
-   * credentials from the environment.
+   * credentials from the environment. It provides `SQSService`, not a `RawQueue`: it sits here so
+   * floci's workaround lives once, beside the queue's code that reads the client.
    *
    * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
@@ -182,9 +183,11 @@ export class RawQueue extends Context.Service<
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
    * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
    * message whose delete SQS refuses. A failed receive is logged and tried again after
-   * `receiveRetry`, a failed delete logged, and each message SQS refuses to hide or delete logged
-   * with SQS's reason. It receives the next batch while earlier ones are handled, up to
-   * `batchesInFlight`; its end interrupts those still running.
+   * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
+   * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
+   * handled is not logged, as the final hide or the batch's redelivery shows it. It receives the
+   * next batch while earlier ones are handled, up to `batchesInFlight`; its end interrupts those
+   * still running.
    */
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
@@ -199,16 +202,14 @@ export class RawQueue extends Context.Service<
     const queueVisibility = Number(Attributes?.VisibilityTimeout ?? 0)
 
     const hide = (Messages: ReadonlyArray<ReceivedMessage>, seconds: number) =>
-      sqs
-        .changeMessageVisibilityBatch({
-          QueueUrl: queueUrl,
-          Entries: pipe(
-            Messages,
-            buildBatchEntries,
-            Arr.map((entry) => ({ ...entry, VisibilityTimeout: seconds })),
-          ),
-        })
-        .pipe(Effect.tap(logRefused('message not hidden', Messages)))
+      sqs.changeMessageVisibilityBatch({
+        QueueUrl: queueUrl,
+        Entries: pipe(
+          Messages,
+          buildBatchEntries,
+          Arr.map((entry) => ({ ...entry, VisibilityTimeout: seconds })),
+        ),
+      })
 
     const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
       const event = yield* decodeEvent({
@@ -229,7 +230,11 @@ export class RawQueue extends Context.Service<
       const retried = Arr.filter(Messages, isFailed)
       const done = Arr.filter(Messages, Predicate.not(isFailed))
       // SQS refuses a batch call of no entries.
-      if (Arr.isReadonlyArrayNonEmpty(retried)) yield* hide(retried, queueVisibility)
+      if (Arr.isReadonlyArrayNonEmpty(retried)) {
+        yield* hide(retried, queueVisibility).pipe(
+          Effect.tap(logRefused('message not hidden', retried)),
+        )
+      }
       if (Arr.isReadonlyArrayEmpty(done)) return
       yield* sqs
         .deleteMessageBatch({ QueueUrl: queueUrl, Entries: buildBatchEntries(done) })
