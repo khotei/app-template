@@ -1087,6 +1087,11 @@ comes; each waits for its own.
   keeps coming back. Way out: if one does, check each trait on every edit with a decision model,
   which needs a provider other than Anthropic, as `@effect/ai-anthropic` has no `DecisionModel`
   ([the talk at 51:20](https://youtu.be/_tSGby_q890?t=3080)).
+- The reviewer's Rules pass names a rule file it cannot judge `inconclusive`
+  (`.claude/agents/reviewer.md`), unchecked by the replays of
+  [sdd.md › Evaluating the toolkit](sdd.md#evaluating-the-toolkit). Left: the owner deferred them
+  for a one-line change of the report's format. Way out: run them with the next toolkit change
+  that touches the reviewer, both changes in one run.
 
 ## Ideas to weigh
 
