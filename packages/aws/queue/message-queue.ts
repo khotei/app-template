@@ -225,32 +225,35 @@ export class MessageQueue {
   })
 
   /**
-   * Subscribes the consumer of `message`'s queue to `queue`, the resource that queue is, one
-   * message per invocation, as a Lambda's timeout retries its whole batch, over the services
-   * `layer` builds once per environment, on the scope of the host's init (`RawQueue.subscribe`). A
-   * message `consumers` lacks dies: `MessageQueue.handlers` gives every listed one its consumer.
+   * The subscribe of `consumers`, which subscribes the consumer of `message`'s queue to `queue`,
+   * the resource that queue is, one message per invocation, as a Lambda's timeout retries its
+   * whole batch, over the services `layer` builds once per environment, on the scope of the host's
+   * init (`RawQueue.subscribe`). Bound to `consumers` first, so its `layer` is checked against the
+   * services their handlers read. A message `consumers` lacks dies: `MessageQueue.handlers` gives
+   * every listed one its consumer.
    */
-  static readonly subscribe = Effect.fnUntraced(function* <R, E, RIn, RQueue>(
-    consumers: ReadonlyMap<string, QueueMessageConsumer<R>>,
-    message: QueueMessageClass,
-    {
-      queue,
-      layer,
-    }: {
-      readonly queue: Effect.Effect<SqsQueue, never, RQueue>
-      readonly layer: Layer.Layer<R, E, RIn>
-    },
-  ) {
-    const { consume } = yield* pipe(
-      consumers.get(message.queue.name),
-      Effect.fromNullishOr,
-      Effect.orDie,
-    )
-    const services = yield* Layer.build(layer)
-    return yield* RawQueue.subscribe(
-      queue,
-      (event) => consume(event).pipe(Effect.provideContext(services)),
-      { batchSize: 1 },
-    )
-  })
+  static subscriber<R>(consumers: ReadonlyMap<string, QueueMessageConsumer<R>>) {
+    return Effect.fnUntraced(function* <E, RIn, RQueue>(
+      message: QueueMessageClass,
+      {
+        queue,
+        layer,
+      }: {
+        readonly queue: Effect.Effect<SqsQueue, never, RQueue>
+        readonly layer: Layer.Layer<R, E, RIn>
+      },
+    ) {
+      const { consume } = yield* pipe(
+        consumers.get(message.queue.name),
+        Effect.fromNullishOr,
+        Effect.orDie,
+      )
+      const services = yield* Layer.build(layer)
+      return yield* RawQueue.subscribe(
+        queue,
+        (event) => consume(event).pipe(Effect.provideContext(services)),
+        { batchSize: 1 },
+      )
+    })
+  }
 }

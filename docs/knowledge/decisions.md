@@ -1398,7 +1398,7 @@ services (`ApiServices`, `WorkerServices`).
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
   leaves the Lambdas' environment. `make app-start MODE=stack` runs the same Lambdas a deploy runs.
 - **Sources:** the owner (2026-12-08): option A, the queue's sender a generic tag (now
-  `RawQueue`), the handlers' layer built once (now `MessageQueue.poll` and `subscribe`), one stack;
+  `RawQueue`), the handlers' layer built once (now `MessageQueue.poll` and `subscriber`), one stack;
   the plan of `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine
   (2026-12-06).
 - **Rejected:** the stack binding each Lambda's environment
