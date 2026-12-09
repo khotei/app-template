@@ -106,6 +106,15 @@ export class RawQueue extends Context.Service<
   }
 >()('@app-template/packages/aws/queue/RawQueue') {
   /**
+   * The SQS client a process sends and polls over, which reads its address, region and
+   * credentials from the environment.
+   *
+   * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
+   * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
+   */
+  static readonly layerSqsClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
+
+  /**
    * The sender over the `SQSService` in context, each queue's URL by the queue's name; a send to
    * a name `queueUrls` lacks fails with a `QueueError`.
    */

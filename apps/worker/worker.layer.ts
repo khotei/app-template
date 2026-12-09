@@ -1,4 +1,3 @@
-import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
@@ -11,6 +10,7 @@ import {
   MessageQueue,
   type QueueMessageClass,
   type QueueMessageConsumer,
+  RawQueue,
 } from '@app-template/packages/aws/queue'
 
 /**
@@ -72,11 +72,7 @@ export class WorkerApp {
   static readonly pollProcess = Effect.gen(function* () {
     const queueUrls = yield* AppEnv.QUEUE_URLS
     return yield* MessageQueue.poll(AppQueueHandlers, { queueUrls, layer: WorkerApp.layerProcess })
-  }).pipe(
-    // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
-    // to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
-    Effect.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
-  )
+  }).pipe(Effect.provide(RawQueue.layerSqsClient))
 
   /**
    * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its

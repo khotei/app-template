@@ -1,5 +1,4 @@
 import { BunCrypto } from '@effect/platform-bun'
-import { SQSService } from '@effect-aws/client-sqs'
 import { Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
@@ -72,9 +71,7 @@ export class ApiApp {
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),
-    // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
-    // to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
-    Layer.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
+    Layer.provide(RawQueue.layerSqsClient),
   )
 }
 
