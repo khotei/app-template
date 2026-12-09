@@ -5,9 +5,9 @@ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 
 import { chats } from '#kernel/data/chat/chat.table'
 import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
-import { Db } from '#kernel/data/db.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const createdAt = new Date('2026-10-18T00:00:00.123Z')
 
@@ -27,18 +27,18 @@ const message = {
 describe('messages', () => {
   it.effect('refuses a message in a chat no row holds through its key', () =>
     Effect.gen(function* () {
-      const db = yield* Db
+      const db = yield* DatabaseClient
 
       const error = yield* flipSqlError(db.insert(messages).values(message))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'messages_chat_id_user_id_fk')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
   it.effect("refuses a message of another user than its chat's through the key over both", () =>
     Effect.gen(function* () {
-      const db = yield* Db
+      const db = yield* DatabaseClient
       yield* db.insert(users).values([
         { id: userId, createdAt: new Date(0) },
         { id: strangerId, createdAt: new Date(0) },
@@ -53,6 +53,6 @@ describe('messages', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'messages_chat_id_user_id_fk')
-    }).pipe(Effect.provide(DbTest)),
+    }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

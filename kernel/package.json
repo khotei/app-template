@@ -18,6 +18,8 @@
     "#testing/aws/e2e/*": "./aws/__tests__/testing/e2e/*.ts"
   },
   "dependencies": {
+    "@alchemy.run/aws": "catalog:alchemy",
+    "@alchemy.run/sql": "catalog:alchemy",
     "@app-template/packages": "workspace:*",
     "@effect-aws/client-s3": "catalog:effect-aws",
     "@effect-aws/client-sqs": "catalog:effect-aws",

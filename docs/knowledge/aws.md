@@ -3,50 +3,53 @@
 How the app reaches S3 and SQS, locally and on AWS, and how the resources it needs are described,
 created and tested. The code: the kernel's `aws` part (the inventory of buckets, the naming rule
 with the dead-letter suffix, the e2e's S3 and SQS clients and, in its e2e support, the provisioner),
-`packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the queue's tags and
-the client over S3) and `runtime/` (the Alchemy stack, its resources, the binding layers the apps
-run on, the apps' Lambdas); the e2e support,
+`packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the queue's tags with
+their layers, over the SQS client and over Alchemy's bindings, and the client over S3) and
+`runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
 [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
 
-**Experiment branch `refactor/alchemy-native-apps`:** one stack, `runtime/app.stack.ts`, runs
-under `make dev` on the tree's stage, `<app name>_<tree name>`
-([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack lives too, and under
-`make deploy` on `prod` or `pr-<n>`; the api and the worker are Lambdas in both. What a run
+One stack, `runtime/app.stack.ts`, runs under `make app-start` on the tree's stage,
+`<app name>_<tree name>` ([tooling.md › Worktrees](tooling.md#worktrees)), where the e2e stack
+lives too, and under `make app-deploy` on `prod` or `pr-<n>`. It declares the resources once,
+then the apps by the stage's shape: a deploy's, the api and the worker as Lambdas on AWS; a
+tree's by `MODE`, the api and the worker as processes (`dev`), started by hand (`local`), or
+Lambdas in floci (`stack`) ([tooling.md › Run and debug](tooling.md#run-and-debug)). What runs
 showed against Alchemy's docs, with the costs:
-[research/alchemy-native-apps.md](../research/alchemy-native-apps.md). `make dev` refuses a
-deploy's stage and `make deploy` a tree's (`AlchemyStage.buildKind` of
-`@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
+[research/alchemy-native-apps.md](../research/alchemy-native-apps.md).
+`make app-start` refuses a deploy's stage and `make app-deploy` a tree's (`AlchemyStage.buildKind`
+of `@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
 provider over floci, the AWS emulator Alchemy starts once per machine as the container
 `alchemy-floci` on port 4566, shared by every tree: the queue, the bucket, the Aurora Serverless
-v2 cluster with its network, Postgres 18 in a container of floci's own, and each Lambda in a
-runtime container of floci's behind a working Function URL
+v2 cluster with its network, Postgres 18 in a container of floci's own, and, in `stack` mode,
+each Lambda in a runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
 places, each a lookup by `AlchemyStage.buildKind(stage)` next to what it affects: the state
-store (`app.stack.ts`), the web (`runtime/stack/web-site.ts`), the cookie's `Secure`
-(`runtime/stack/api.ts`) and the database's certificate check
-(`runtime/resources/postgres-database.ts`).
+store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
+(`runtime/apps/api.app.ts`) and the database's certificate check
+(`runtime/templates/aurora-database.template.ts`).
 
-Each Lambda's entry (`runtime/stack/api.ts`, `runtime/stack/worker.ts`) builds its app's layer
-with its resources provided (`ApiBound`, `WorkerBound`) in its init, which Alchemy runs at the
+Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
+with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `layerQueueSender` (`runtime/resources/layer-queue-sender.ts`), Alchemy's
+through `RawQueue.layerSqsBinding` (`packages/aws/queue/raw-queue.ts`), Alchemy's
 `SQS.SendMessage` bound to each queue by name, and both read the database through
-`Database.layerDatabaseClient`, Alchemy's `RDS.Connect` bound to the cluster and its secret:
+`DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
+bound to the cluster and its secret, which `Database` declares:
 the Lambda reads the master user's secret and the cluster's address on an invocation's first
 statement, and the pool (`SQL.PostgresLayer`) opens then and closes as the invocation settles, so
 a frozen environment keeps no socket and the database can pause; a connection waits up to 45 s
 for one that wakes. The certificate is checked against the Lambda runtime's CA bundle on a
 deploy (`NODE_EXTRA_CA_CERTS`, part of the database's `lambdaEnv`) and not on a tree's stage,
 whose Lambda trusts no CA of floci's. `lambdaEnv` also carries `SCHEMA_VERSION`, the count of the
-migrations the writer applied, which orders each Lambda's update after them. The worker's init
-builds `WorkerBound` once (`QueueConsumer.toHandler`) and consumes the chat's events' queue,
-one message per invocation (`SQS.consumeQueueMessages`). The cluster sits in a public VPC
+migrations the writer applied, which orders each Lambda's update after them. Each worker Lambda's
+init builds `WorkerAppLambda` once (`Layer.build`) and consumes its own queue, one message per
+invocation (`SQS.consumeQueueMessages`). The cluster sits in a public VPC
 without NAT and opens 5432 to any address, as the Lambdas run outside any VPC; it never pauses
 on floci (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a
-secret, its password an `Alchemy.Random` the stage's state keeps (`PostgresDatabase`).
+secret, its password an `Alchemy.Random` the stage's state keeps (`AuroraDatabase`).
 
 The api is a plain Lambda `Function` on its Function URL. Not a `WebFunction`: Alchemy's bundle
 always leaves `@aws-sdk/*` out (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts:185`),
@@ -57,46 +60,96 @@ runs its routes as a request root (`runAsRequestRoot`), or the identity's cookie
 response (alchemy-run/alchemy#4079, fixed by #4092 in a later release). A Lambda takes another's
 URL in one direction only: Alchemy refuses the cycle of two URLs on a deploy that creates or
 replaces both. Alchemy names every resource after the stack, its logical id and the stage
-(`app-template-chat-events-<stage>-<suffix>`), so two trees' stages share none.
+(`app-template-user-message-created-<stage>-<suffix>`), so two trees' stages share none.
 
 The browser reaches the web and the api on one origin. On a deploy (`WebDeploy`) an
 `AWS.Website.Router`, one CloudFront distribution, sends `/api/*` to the api's Function URL with
 the prefix taken off (`/api/health` reaches the api as `/health`), waiting 60 s for its answer,
 and every other path to the web, an `AWS.Website.EffectUI` attached to it, which runs effect/ui's
 `vite build` of `apps/web`, serves the client's files from S3 and every other path from its
-server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make deploy` runs, the Router
+server entry on a Lambda `WebFunction`. With `DOMAIN` set where `make app-deploy` runs, the Router
 serves `prod` on `https://<DOMAIN>` and `pr-<n>` on `https://pr-<n>.<DOMAIN>`
 (`AlchemyStage.buildHostName`), Alchemy making the certificate and the records in the account's
 public Route 53 hosted zone. On a tree's stage (`WebDev`) the same `AWS.Website.EffectUI` runs
-Vite's dev server on the port past the tree's base, its `webUrl` `http://localhost:<port>`, and
-hands it the api's Function URL as `API_PROXY_URL`, to which Vite passes the page's `/api`
+Vite's dev server on the port past the tree's base, its `apps.web.url` `http://localhost:<port>`,
+and hands it the api's address as `API_PROXY_URL`, its process's or its Function URL, to which Vite
+passes the page's `/api`
 without the prefix (`apps/web/vite.config.ts`), its host changed to the target's, as floci routes
 a Function URL by its host. The client, the proxy and the Router read the prefix and the rewrite
-from one value, `apiRoute` of `packages/ui`. No Router under `make dev`: floci's CloudFront edge
+from one value, `apiRoute` of `packages/ui`. No Router under `make app-start`: floci's CloudFront
+edge
 answers 502 for an origin floci runs and keeps only the last `Set-Cookie` of a response
 (alchemy-run/alchemy#4082, #2197).
 
 `alchemy dev` plans the stack again on a save of any file the stack loaded, outside
-`node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`), and the
-stack now loads the apps: a save of an app's file swaps the code under its Lambda's Function URL
-and plans the stack again. A Lambda's logs go to floci's CloudWatch Logs, not to the terminal of
-`make dev`: `/aws/lambda/<function name>`, the name the stack's output `worker` gives for the
-worker.
+`node_modules` (`repos/alchemy/packages/alchemy/src/Cli/exec.ts`, `runBunDevWatcher`). The stack
+loads the apps' code in `stack` mode alone, by a dynamic import of the Lambdas' classes: there a
+save of an app's file swaps the code under its Lambda's Function URL and plans the stack again; in
+`dev` and `local` it reaches `bun --watch` alone. A process's logs go to the terminal; a Lambda's
+to floci's CloudWatch Logs: `/aws/lambda/<function name>`, the name the stack's output
+`apps.workers.<queue>.functionName` gives for each worker Lambda.
+
+In `dev` and `local` the stack writes `.alchemy/app.env`, the processes' settings
+(`runtime/common/app-env.ts`): floci's address and region, the database's URL, each queue's
+URL, the api's and the web's ports. A process's pool leaves the database's certificate unchecked
+(`DatabaseClient.layerClientFromUrl`), as a Lambda on floci does: checking it takes floci's CA read
+from a file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. The file holds
+the database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
+of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `stack` or a destroy
+removes it; `make reset` removes it after the destroy too, for one the stage's state does not
+hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or
+the Lambdas) and leaves the resources as they are, with their data.
+
+What the stack declares in each mode, the resources always the same rows (a switch plans them
+`noop`):
+
+| Mode | The resources | The apps' rows |
+|---|---|---|
+| `dev` | the bucket, the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `worker-dev` (`Command.Dev`), the web's site, `app-env-file` |
+| `local` | the same | `app-env-file` alone |
+| `stack`, a deploy | the same | the `api` Lambda and a `worker-<queue>` Lambda per queue, with their bindings, each worker's event source on its queue, the web's site; on a deploy the Router too |
+
+**The queues and the database are built once and reached two ways.** A process reaches them by the
+URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same class, so
+the two hosts read as mirrors: the api's send `RawQueue.layerSqsConfig` (`ApiApp.layerProcess`,
+`apps/api/api.layer.ts`) or `RawQueue.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
+receive `MessageQueue.poll` over `RawQueue.poll` (`WorkerApp.pollProcess`,
+`apps/worker/worker.layer.ts`) or `RawQueue.subscribe` (`runtime/apps/worker.app.ts`); the
+database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
+([architecture.md › Where things live](architecture.md#where-things-live)). What differs in
+behaviour:
+
+| | A process (`dev`, `local`) | A Lambda (`stack`, a deploy) |
+|---|---|---|
+| the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles |
+| the certificate | unchecked | unchecked on floci, checked against the runtime's CA bundle on a deploy |
+| the queues' receive | every queue polled at once over one layer (`MessageQueue.poll`), each by `RawQueue.poll`: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
+| a send | the SQS client to the queue's URL, from `QUEUE_URLS` by its name, sent to floci's endpoint (`RawQueue.layerSqsClient`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
+| a save of its code | `bun --watch` restarts it, no plan | the stack plans again and swaps the Lambda's code |
+| its logs | the terminal | floci's CloudWatch Logs |
+
+A failure in either is the same to the queue: a handler that fails reports its record in
+`batchItemFailures`, which comes back after the queue's visibility, and a third delivery leaves
+it in the dead-letter queue ([Queues](#queues)). The e2e run reaches neither stack's queue: each
+test creates its own queue (`createQueue`) and copies its own database from the template the
+run's setup migrates on the e2e stack's cluster
+([Tests on Docker](#tests-on-docker), [tooling.md › Tests](tooling.md#tests)).
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`: `make` runs the CLI at the
 root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`prod`, a pull
 request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the store picked by the stage's
 kind, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
 tree's. A restart of floci, or of Docker, loses every resource of every stage while the states
-keep them: `make dev` first runs `alchemy drift --repair`, which recreates the lost ones under
+keep them: `make app-start` first runs `alchemy drift --repair` in the same `MODE`, which
+recreates the lost ones under
 the same names and applies the migrations again. floci runs on the image Alchemy pins: Alchemy
 recreates the shared container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which
 wipes every stage ([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to check before a run).
 
 | Target | Does |
 |---|---|
-| `make dev` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage: deploys what changed, the api and the worker as Lambdas in floci and the web as Vite's dev server, and watches; Ctrl-C stops the watch, the resources stay. |
-| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack and the e2e run's database. floci stays: it holds every tree's stage. |
+| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
+| `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack, whose destroy removes `.alchemy/app.env`, and the e2e run's database, then removes that file if a destroy left it. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
 
 Credentials never pass through the configuration: a Lambda signs as the role its bindings
 grant; floci accepts any. The database's password never enters a Lambda's environment: the
@@ -114,11 +167,12 @@ key, unless the store is given `stateEncryption`, off by default.
 
 | When | Then |
 |---|---|
-| Docker is not running | `make dev` fails starting floci; start Docker and run it again |
-| `make dev` fails on the web's port | another process listens on the port past the tree's base: a `make dev` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
-| a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make dev` again |
-| the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make dev`, at the cost of the tree's dev data |
-| you want a clean slate | `make reset`, then `make dev`: a new database, queue and bucket |
+| Docker is not running | `make app-start` fails starting floci; start Docker and run it again |
+| `make app-start` fails on the api's or the web's port | another process listens on the tree's base or the port past it: an app started by hand, a `make app-start` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
+| an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
+| a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
+| the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
+| you want a clean slate | `make reset`, then `make app-start`: a new database, queue and bucket |
 
 ## The inventory
 
@@ -131,22 +185,24 @@ set.
 | Resource | Carries | Provisioned as |
 |---|---|---|
 | a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
- The queue is no entry of the inventory: its name is written once, on its module's event queue
-(`ChatEventQueue`, `chat-events`), and the stack's queue (`ChatQueue` in
-`runtime/stack/chat.queue.ts`) repeats it as its id, a literal checked against that class by type,
-and the api's sender binds it under that name; a rename on one side fails typecheck until the other
-follows.
-`ChatQueue` extends `QueueWithDeadLetter(id, delivery)` (`runtime/resources/queue-with-dead-letter.ts`),
-a class that is itself the queue's Effect, as Alchemy's `Lambda.Function` class is: yielding
-`ChatQueue` declares the dead-letter queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`),
-and the queue with a redrive policy to it, under flat logical ids. Its static keeps `delivery`, its
-visibility and `maxReceiveCount`; the worker Lambda sets its timeout a minute
-below that visibility (`runtime/stack/worker.ts`). A queue whose name changed is a new logical id, as SQS renames
-none: the next `make dev` creates the new queue and its dead-letter queue and deletes the old two
-with the messages they held.
 
-`make dev` declares the bucket and the queue on the stack (`runtime/stack/attachments.bucket.ts`,
-`runtime/stack/chat.queue.ts`); the e2e tests create each test's stage with
+A queue is no entry of the inventory: each queue message's class names its queue once, in its
+static `queue` (`QueueMessage`, [Queues](#queues)), and the stack derives every queue from the
+app's list of them, `AppQueueMessages` (`application/queue-messages.ts`):
+`AppMessageQueues = SQSQueue.fromMessages(AppQueueMessages)`
+(`runtime/resources/app-message-queues.resource.ts`), a record by queue name, which the api's
+send binds whole, a worker Lambda each reads one of, and the processes' `QUEUE_URLS` lists.
+`SQSQueue(id, delivery)` (`runtime/templates/sqs-queue.template.ts`) is a class that is itself the
+queue's Effect, as Alchemy's `Lambda.Function` class is: yielding it declares the dead-letter
+queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`), and the queue with a redrive policy
+to it, under flat logical ids. Its static keeps `delivery`, the class's visibility and
+`maxReceiveCount`; each worker Lambda sets its timeout a minute below its queue's visibility
+(`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical id, as SQS renames
+none: the next `make app-start` creates the new queue and its dead-letter queue and deletes the old
+two with the messages they held.
+
+`make app-start` declares the bucket and the queues on the stack (`runtime/resources/attachments-bucket.resource.ts`,
+`runtime/resources/app-message-queues.resource.ts`); the e2e tests create each test's stage with
 `provision(resources, stage)` from the e2e support of `kernel/aws`, in milliseconds and on floci:
 the provisioner names each bucket by `ResourceName.build` and creates it without its lifecycle
 rule (none would run in a test's life), idempotent, as `CreateBucket` on a bucket the account
@@ -159,11 +215,14 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
    files adds its client
    ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)). Code that
    names a missing entry fails typecheck.
-2. An event: add its `Schema.TaggedClass` to its module's `<module>-event.queue.ts` and to the
-   union there (`ChatEvent`); typecheck then asks for its handlers under its tag in the worker's
-   `QueueConsumer.make` (`apps/worker/layer.ts`), and nothing else: the queue, its bindings and the
-   api's roots stay as they are.
-3. `make dev` creates a new resource locally.
+2. A queue message: add its class on `QueueMessage` to its module's
+   `infrastructure/<module>-queue.messages.ts`, with its queue's name and delivery, and to the
+   module's list there (`<Module>QueueMessages`); typecheck then asks for its handler in the
+   module's `queue-handlers/` (`<Module>QueueHandlers`, joined in `AppQueueHandlers`), and nothing
+   else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS` are
+   derived. A new module adds its list to `AppQueueMessages` and its handlers to
+   `AppQueueHandlers`.
+3. `make app-start` creates a new resource locally.
 
 ## Files
 
@@ -192,66 +251,91 @@ gone.
 
 ## Queues
 
-`EventQueue` and `QueueConsumer` (`packages/aws/queue`) are the two sides of SQS: the first encodes
-an event by its queue's definition ([database.md › The sends](database.md#the-sends)), the second
-decodes each body by it. A module declares one `<Module>EventQueue` for its events, their union
-its schema, each event told apart in the body by its class's `_tag`, and its `layer` sends through
-the `QueueSender` in context (`packages/aws/queue/queue.sender.ts`), which puts a body on a queue
-by the queue's name; a root that leaves the queue out fails typecheck, as `EventQueue` types each
-queue's class by its key. The host provides the sender: the api's Lambda `layerQueueSender`
-(`runtime/resources/layer-queue-sender.ts`), Alchemy's `SQS.SendMessage` bound to each queue by
-name, which grants `sqs:SendMessage` on that queue alone; the e2e `layerQueueSenderTest` to a
-queue of the test's own (`createQueue`); a unit test a fake.
-`EventQueue` is the base of a queue of events,
-`class <Module>EventQueue extends EventQueue<<Module>EventQueue>()(key, { name, schema })`: its
-`send` encodes the event, puts it on the queue through what its layer is over, and
-logs a refused send as `event not queued` under the queue's name and the event's fields; its
-static `queue` is the definition `QueueConsumer.make` decodes the queue's records by.
+One message, one queue. `packages/aws/queue` holds three units:
 
-- **SQS invokes the worker.** The chat's events' queue has one Lambda
-  (`runtime/stack/worker.ts`), whose init builds the worker's services once per
-  environment and subscribes `chatEventConsumer` (`apps/worker/layer.ts`), which runs each event's
-  handler, through an event source mapping of one message per invocation
+- **`RawQueue`**, the raw queue by name: `send(name, body)`, which the host provides
+  (`layerSqs` over URLs, `layerSqsConfig` over one `Config` of them (`QUEUE_URLS`,
+  `<name>=<url>` pairs joined by commas, read by `Config.Record`), `layerSqsBinding` over
+  Alchemy's `SQS.SendMessage`, a fake), and the receive that hands `consume` each batch:
+  `RawQueue.subscribe`, a Lambda's event source, or `RawQueue.poll`, a process's loop of long polls.
+- **`QueueMessage`**, the base of a message's class:
+  `class <Name> extends QueueMessage<<Name>>()(tag, fields, { name, visibilityTimeout,
+  maxReceiveCount })`, a `Schema.TaggedClass` whose static `queue` names its one queue and how it
+  delivers (plain `Duration` and numbers, no Alchemy type).
+- **`MessageQueue`**, typed messages over `RawQueue`: `MessageQueue.of(<list>)` gives a module the
+  service whose `send` takes only its listed messages, encodes one by its class and sends it to its
+  class's queue, logging a refusal as `message not queued` under the queue's name and the
+  message's fields; `MessageQueue.handlers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
+  gives a `Map` from each queue's name to its consumer, which decodes each record by the message's
+  class and runs its one handler; `MessageQueue.poll(consumers, { queueUrls, layer })` polls every
+  queue of that map at once over `layer` built once, and `MessageQueue.subscribe(consumers,
+  message, { queue, layer })` hands one queue's consumer to a Lambda's event source.
+
+```
+<Module>MessageQueue.send(message) ──encode by class──▶ RawQueue.send(class.queue.name, body)
+AppQueueMessages ──SQSQueue.fromMessages──▶ AppMessageQueues (queue + DLQ per message)
+AppQueueHandlers ──Map name→consumer──▶ worker-<name> Lambda (WorkerApp.subscribe) │ WorkerApp.pollProcess
+```
+
+A module's `infrastructure/<module>-queue.messages.ts`
+(`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their list
+(`ChatQueueMessages`) and its send (`ChatMessageQueue = MessageQueue.of(ChatQueueMessages)`); its
+`queue-handlers/` holds their handlers and their list (`ChatQueueHandlers`,
+`application/chat/queue-handlers/chat-queue.handlers.ts`). `AppQueueMessages`
+(`application/queue-messages.ts`) joins every module's messages, the list the stack derives the
+queues, their URLs and the worker Lambdas from; `AppQueueHandlers`
+(`application/queue-handlers.ts`, `MessageQueue.handlers(AppQueueMessages, [...ChatQueueHandlers])`)
+joins their handlers, which the worker alone plugs into a receive (`WorkerApp.pollProcess`,
+`WorkerApp.subscribe`): Biome refuses the file in the api and `runtime`, so the stack's graph
+loads no handler. tsc refuses a send of an unlisted message, two listed messages on one queue
+(`{ sharedQueue: … }`), and, in `AppQueueHandlers`, a listed message with no handler
+(`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled twice (`{ repeated: … }`)
+and a handler that takes another message (at `MessageQueue.on`).
+
+- **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
+  message of `AppQueueMessages` (`QueueWorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout
+  a minute below its queue's visibility; its init builds the worker's services once per environment
+  and subscribes its queue's consumer, through an event source mapping of one message per invocation
   (`SQS.consumeQueueMessages`, `batchSize: 1`), as a timeout retries the whole batch; the mapping
-  reports batch item failures (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS
-  deletes the message once the invocation succeeds and does not list it in `batchItemFailures`.
-  One Lambda per queue, as one consuming several hands every batch to its first listener; a
-  module's queue carries all of its events. The Lambda opens a database pool
-  per invocation, so a frozen environment keeps no socket. Where no event source invokes it, a
-  process feeds the worker by `QueueReceiver.poll` (`packages/aws/queue`), on its queue at the
-  URL its root gives, which receives 1 s at a time, up to 10 batches handled at once, so a long
-  reply holds up no other event, and deletes as the event source does, every message of the
-  batch but those `consume` reports failed: the e2e's `layerWorkerTest` on the
-  test's own queue, its one caller.
+  reports batch item failures (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS deletes
+  the message once the invocation succeeds and does not list it in `batchItemFailures`. The Lambdas
+  share one file, as Alchemy's bootstrap imports a `main`'s `default` export alone
+  (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts`): its default picks the Lambda by
+  `WORKER_QUEUE`, which each Lambda's environment sets to its queue. The Lambda opens a database
+  pool per invocation, so a frozen environment keeps no socket. Where no event source invokes it,
+  the worker's process polls every queue at once over one layer (`WorkerApp.pollProcess`, one pool
+  for them all), each by `RawQueue.poll` at its URL in `QUEUE_URLS`, which receives 1 s at a time, up
+  to 10 batches handled at once, so a long reply holds up no other message, and deletes as the event
+  source does, every message of the batch but those `consume` reports failed, which it hands back
+  for the queue's visibility. It hides a batch for 30 s at a time while it runs, so a process
+  stopped mid-batch (a save under `bun --watch`, which waits for no finalizer) gives it back within
+  30 s, and retries a failed receive with a backoff of at most 5 s; the e2e's `layerWorkerTest` does
+  the same on the test's own queues.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through `ReplyChatService` and `TitleChatService`, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
-  ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode, or whose
-  tag has no handler (`queue message has no handler`), is logged and reported failed, unrun, so
-  its third delivery leaves it in the dead-letter queue, while the batch's other records run.
+  ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode by the
+  queue's class is logged and reported failed, unrun, so its third delivery leaves it in the
+  dead-letter queue, while the batch's other records run.
 - **Delivery is at-least-once:** the reply fails a Run it finds started, as the worker that
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
-- **A failed record returns to the queue.** A queue's `QueueConsumer` takes one handler per event,
-  entered by the event's class (`QueueConsumer.make(<Queue>, [QueueConsumer.on(<Event>, <handler>),
-  …])`), so an event with no handler, one the queue does not carry or one entered twice fails
-  typecheck, the error naming it (`{ missing: '<Event>' }`); a record's handler runs on it, its logs
-  annotated `queue=<name>` and `event=<tag>`. A handler settles the failures of its work it can;
-  one that fails or dies is logged once (`queue message failed`), and its record is reported in
-  `batchItemFailures`; every other record is acknowledged. A reported
-  record, or one whose Lambda died or timed out (at 14 min, its tail given 10 s more), is not
-  acknowledged; SQS delivers it again once the queue's visibility timeout, 900 s, Lambda's
-  ceiling, has passed, and its event's handler runs again, so each is safe to run twice;
-  after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`, which holds every event of the
-  queue that failed. A delivery after the work settled
-  skips it.
+- **A failed record returns to the queue.** A record's handler runs on it, its logs annotated
+  `queue=<name>`. A handler settles the failures of its work it can; one that fails or dies is
+  logged once (`queue message failed`), and its record is reported in `batchItemFailures`; every
+  other record is acknowledged. A reported record, or one whose Lambda died or timed out (a minute
+  below its queue's visibility, its tail given 10 s more), is not acknowledged; SQS delivers it
+  again once its queue's visibility timeout has passed (900 s for a reply, Lambda's ceiling; 120 s
+  for a title), and its handler runs again, so each is safe to run twice; after
+  `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips
+  it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
 
-`QueueConsumer` calls no SQS, so its suite needs none.
+`MessageQueue`'s consumers call no SQS, so their suite needs none.
 
 ## Tests on Docker
 

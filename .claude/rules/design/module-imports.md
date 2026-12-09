@@ -41,5 +41,6 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
 - **Requirement:** refuse, in the data's tests, more than the kernel's configuration and, in
   their e2e, the part whose stage they run on, through its entry and its `/testing/e2e` (the
   inventory, `AwsTest`); in `runtime`, more than the configuration, the inventory, the files'
-  key, the data's stores and migrations, and the api's, the worker's and a module's entries.
+  key, the data's stores and migrations, the api's, the worker's and a module's entries, and the
+  app's queue messages (`@app-template/application/queue-messages`), never its queue handlers.
 - **Purpose:** each takes only what it runs on, so neither is tied to the parts it leaves out.

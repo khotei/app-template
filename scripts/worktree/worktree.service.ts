@@ -12,7 +12,7 @@ import {
   String as Str,
 } from 'effect'
 
-import { portBase } from '@app-template/kernel/config'
+import { AlchemyStage } from '@app-template/kernel/config'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import {
@@ -47,7 +47,7 @@ const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
 /** The port base the `.env` at `path`, holding `dotEnv`, sets, if any; one that is no port fails. */
 const parsePortBase = (dotEnv: string, path: string) =>
-  Config.option(portBase)
+  Config.option(AlchemyStage.PORT_BASE)
     .parse(ConfigProvider.fromDotEnvContents(dotEnv))
     .pipe(Effect.mapError(() => new WorktreeEnvInvalidError({ path })))
 

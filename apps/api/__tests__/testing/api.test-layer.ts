@@ -3,7 +3,7 @@ import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { ChatEventQueue } from '@app-template/application/chat'
+import { ChatMessageQueue } from '@app-template/application/chat'
 import { layerChatTest, owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
@@ -18,8 +18,8 @@ import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
+import { ApiRoutes, ApiServices } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
-import { ApiRoutes, ApiServices } from '#api/layer'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
 const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
@@ -103,7 +103,7 @@ export const layerApiServerTest = (
 ) => {
   const services = Layer.mergeAll(
     AskChatUseCase.layerNoDeps.pipe(
-      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(ChatEventQueue).layer })),
+      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(ChatMessageQueue).layer })),
     ),
     IdentityService.layerNoDeps.pipe(
       Layer.provide([Layer.mock(UserRepository, users), Transaction.layerTest, BunCrypto.layer]),

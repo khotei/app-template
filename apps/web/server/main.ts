@@ -16,13 +16,18 @@ export default Layer.mergeAll(
   layerWebPages({ document }),
   // The log line per response, with a failed render's cause, which the plugin's handler leaves out
   // under `vite dev` alone: the built handler logs each response itself. Vite sets `import.meta.hot`
-  // under `vite dev` alone; `import.meta.env.DEV` follows `NODE_ENV`, `production` in `make dev`'s
-  // Vite process.
+  // under `vite dev` alone; `import.meta.env.DEV` follows `NODE_ENV`, `production` in
+  // `make app-start`'s Vite process.
   UndefinedOr.match(import.meta.hot, {
     onUndefined: () => Layer.empty,
     onDefined: () => HttpRouter.middleware(HttpMiddleware.logger, { global: true }),
   }),
 )
 
-/** No page is prerendered; named all the same, as the plugin's server entry imports it. */
+/**
+ * No page is prerendered.
+ *
+ * WORKAROUND(no issue): named all the same, as effect/ui's server entry reads it off a namespace
+ * import, which Rolldown warns of when it is missing; it goes when the plugin reads it optionally.
+ */
 export const prerender: ReadonlyArray<string> = []

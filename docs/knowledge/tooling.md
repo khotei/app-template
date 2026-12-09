@@ -9,7 +9,7 @@ the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never rep
 
 Everything runs through the root `Makefile` (GNU Make 3.81, the macOS default). There is no
 `Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`
-and `make dev`; `make check` needs only Docker, and `make setup` and `make test-unit` need none.
+and `make app-start`; `make check` needs only Docker, and `make setup` and `make test-unit` need none.
 
 `make help` lists every target with what it does; a recipe, and why it is so, is in the
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
@@ -43,7 +43,7 @@ runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
 and `make fmt` call Biome themselves); each process app (`api`, `worker`, `web`) holds
-`dev` and `debug`; `apps/e2e` and the other workspaces hold none.
+`dev`; `apps/e2e` and the other workspaces hold none.
 
 ## Tests
 
@@ -84,19 +84,20 @@ Which suite runs where:
 | Ring | Suite | Runs on |
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
-| data | `kernel/data/__e2e__/<store>/` | Postgres (`DbTest`) or floci's S3 and SQS (`AwsTest`), in entities |
+| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the worker's queue consumer (`chatEventConsumer`) and handlers, each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the queue handlers (`AppQueueHandlers`, in `application/__tests__/` and `application/<module>/__tests__/queue-handlers/`), each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
-  `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DbTest`; `flipSqlError`, which reads
-  the `SqlError` of a refused statement, comes from `@app-template/packages/db/testing/e2e`. What
-  they check: [database.md › Tests](database.md#tests). A limit, a pattern or an enum's values
-  is declared in its table, and a model that holds it declares its own. The data layer's e2e
-  accept a check's extreme value and refuse what is just past it.
+  `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DatabaseClientTest`; `flipSqlError`,
+  which reads the `SqlError` of a refused statement, comes from
+  `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
+  Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
+  model that holds it declares its own. The data layer's e2e accept a check's extreme value and
+  refuse what is just past it.
 - **One root `vitest.config.ts`, two projects,** chosen by `--project`: `unit` runs
   `__tests__/**/*.test.ts`; `e2e` runs `__e2e__/**/*.e2e.ts` and the test app's
   `apps/e2e/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the
@@ -108,12 +109,12 @@ Which suite runs where:
   (`runtime/app.e2e.stack.ts`, the stack `app-template-e2e`, the app's Aurora cluster and its
   network) to the tree's stage in floci through Alchemy's test harness, rebuilds a migrated
   template database on it each run and provides the master user's URL and floci's endpoint; the
-  stack stays up between runs, and `make test-e2e` first repairs it as `make dev` repairs its
+  stack stays up between runs, and `make test-e2e` first repairs it as `make app-start` repairs its
   own. Each test provides
   `PgClientTest` from `@app-template/packages/db/testing/e2e`, a fresh database copied from the
   template, and a test on S3 or SQS `AwsTest` from the kernel's `aws` e2e support, a stage of its own
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests
-  need Docker and nothing else: no `.env`, no `make dev`, and two trees run them side by side.
+  need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them side by side.
 - **The journey, in the `apps/e2e` test app.** `StandTest`, in the test app's support, runs the
   api's and the worker's layers in the test's runtime over a `PgClientTest` database, an
   `AwsTest` stage and the chat module's scripted assistant ([ai.md](ai.md)). The races share
@@ -146,49 +147,186 @@ Which suite runs where:
 
 ## Run and debug
 
-- **One command.** `make dev` runs the scripts' `dev` on the tree's stage: it deploys the app
-  stack into floci, the api and the worker as Lambdas in floci's runtime containers and the web
-  as Vite's dev server on the port past the tree's `PORT_BASE`, and watches; a save swaps the
-  code under the Lambda's Function URL in seconds, the web's in the open page in a fraction of
-  one, and Ctrl-C stops the watch
-  ([aws.md › The local stand-in](aws.md#the-local-stand-in)). `make dev STAGE=<name>` runs another
+- **One command, three modes.** `make app-start` runs the scripts' `start-app` on the tree's
+  stage: it deploys the app stack into floci and watches, the resources the same in each mode, the
+  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `drift` and `dev` alike):
+
+  | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
+  |---|---|---|---|---|
+  | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
+  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make worker-dev`, `make web-dev` |
+  | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
+
+  A save of an app's file restarts its process, with no plan: the api answered with its new code
+  408 ms after the save in `dev` and 398 ms in `local`, at the median of five; in `stack` the
+  stack loads the apps' code, so a save plans the stack again (`Plan ready` 2.3 to 4.4 s) and
+  swaps the Lambda's code, the api's new answer 3.95 s after the save
+  ([research › Verification of the run
+  modes](../research/alchemy-native-apps.md#verification-of-the-run-modes-one-tree-and-two)). A
+  switch of mode on one stage deletes and creates the apps' rows alone; the resources keep their
+  data. Ctrl-C stops the watch and the processes. `make app-start STAGE=<name>` runs another
   tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
-  `make deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1` on
-  make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
+  `make app-deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1`
+  on make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
-- **Debugging.** A Lambda under `make dev` runs in a container floci starts on Docker's bridge,
-  its ports unpublished, so the host reaches no inspector: one is reachable only through a relay
-  container ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint
-  in the api's or the worker's code is hit in an in-process stand, the e2e's `StandTest`
-  ([Tests](#tests)), or a unit test, run under the editor's debugger (`bun --inspect`).
+- **By hand.** `make app-start MODE=local` writes `.alchemy/app.env` (mode 0600: the database's
+  password is in it) and starts nothing but the resources; `make api-dev`, `make worker-dev` and
+  `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
+  under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
+  the stack wrote the file logs `no .alchemy/app.env loaded (make app-start writes it)`, then fails
+  on the first setting it misses; the web's Vite fails naming `make app-start MODE=local`, from its
+  own config, as the web declares no kernel. Where a setting comes from, and which wins:
+  [Environment](#environment).
+- **Look inside the stage.** With `.alchemy/app.env` written, from the tree's root; neither
+  `psql` nor `aws` is needed. The database, its certificate unchecked as a process's is
+  (floci's CA is self-signed: without `tls` the query fails with `SELF_SIGNED_CERT_IN_CHAIN`):
+
+  ```sh
+  bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: { rejectUnauthorized: false } }); console.log(await sql`select count(*)::int as chats from chats`); await sql.close()'
+  ```
+
+  `make app-start` prints the same URL in full as `databases.app.url`, for a client of your own; a
+  deploy prints the cluster's `endpoint` alone, so its master password stays out of its outputs
+  and CI's log.
+
+  A queue message's queue and its dead-letter queue on floci, read-only, by SQS's query API
+  over curl's own signing (floci takes the key `test`); the prefix lists every tree's, each
+  named after its stage:
+
+  ```sh
+  curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test \
+    'http://localhost:4566/?Action=ListQueues&QueueNamePrefix=app-template-user-message-created'
+  curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test http://localhost:4566/ \
+    --data-urlencode Action=GetQueueAttributes --data-urlencode QueueUrl=<a QueueUrl above> \
+    --data-urlencode AttributeName.1=ApproximateNumberOfMessages \
+    --data-urlencode AttributeName.2=ApproximateNumberOfMessagesNotVisible
+  ```
+
+  A message the worker failed three times waits in the `-dlq-` queue (`maxReceiveCount` 3 in the
+  queue's `RedrivePolicy`, which `AttributeName.1=All` shows).
+- **A deploy** (`make app-deploy`) runs the `stack` shape on AWS; it differs from a tree's stage
+  in four places, each chosen by the stage's kind: the state store, the web's site, the cookie's
+  `Secure` and the database's certificate check
+  ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
+- **What each target runs.** A target is a thin line in the `Makefile`; the scripts' CLI
+  ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)) turns its flags into
+  Alchemy's commands, each run at the root, in the foreground. Each level, as the code holds it
+  now, with `<stage>` the tree's `STAGE` and `<base>` its `PORT_BASE`:
+
+  ```sh
+  make app-start MODE=local
+  # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
+  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts --stage=<stage>
+  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts --stage=<stage>
+  #   (MODE=stack first removes .alchemy/app.env)
+
+  # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
+  cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
+  cd apps/worker && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/worker worker.main.ts
+
+  make api-dev
+  # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
+  # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
+  make worker-dev      # the same in apps/worker: <base> + 3, /worker, worker.main.ts
+  make web-dev
+  # → cd apps/web && bun run dev
+  # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite
+
+  make test-e2e
+  # → bun scripts/main.ts test-e2e
+  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.e2e.stack.ts --stage=<stage>
+  # → STAGE=<stage> bun --bun vitest run --project e2e
+  make reset
+  # → bun scripts/main.ts reset
+  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.stack.ts --yes --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.e2e.stack.ts --yes --stage=<stage>
+  # → rm .alchemy/app.env
+  make app-deploy STAGE=prod YES=1
+  # → bun scripts/main.ts deploy-app -s prod --yes
+  # → bun --bun runtime/node_modules/.bin/alchemy deploy -c runtime/app.stack.ts --yes --stage=prod
+  ```
+
+  Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
+  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), and plans in the same
+  `APP_MODE`, or it would plan another shape than the run deploys; `--stage=<stage>` is one token,
+  so a stage that reads as a flag is still checked as a name; a `stack` start removes the env file
+  first, for one an earlier form of the stack wrote that its state does not hold; each process
+  names the root `.env` by `--env-file`, as `bunfig.toml`'s `env = false` loads none by itself
+  (the worker would miss `ANTHROPIC_API_KEY`); a `Command.Dev` runs from its app's folder by a
+  relative path, as Alchemy splits a command on whitespace and a tree's folder may hold a space
+  (`runtime/app.stack.ts`, a `WORKAROUND`). Never run `alchemy` yourself: the scripts pass the
+  tree's stage, and one `alchemy-floci` holds every tree's
+  ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
+- **The variables make reads.** `MODE` (`dev`, `local`, `stack`; `dev` when empty) from make's
+  command line or the shell's environment, as any make variable; `STAGE` and `YES` from make's
+  command line alone, as one exported in a shell that loaded another tree's `.env` would run that
+  tree's stage or approve a deploy unasked, the scripts reading `STAGE` from the tree's `.env`
+  otherwise; the inspectors' ports from `PORT_BASE` in the tree's `.env`, which `api-dev` and
+  `worker-dev` read with `sed` and pass as `INSPECT_PORT`, none without a `PORT_BASE`; `NAME`,
+  `KEEP` and `DIR` for the [Worktrees](#worktrees) targets.
+- **Bun's own flags.** A flag after a script's name reaches the app, not Bun (`bun run dev --smol`
+  put `--smol` in the app's `process.argv`); Bun's own go through `BUN_OPTIONS`
+  (`BUN_OPTIONS=--smol make api-dev` puts it in `process.execArgv`). To change the inspector
+  flag itself (`--inspect-wait`, which holds the first line until a debugger attaches), run the
+  raw line above in the app's folder with that flag in place of `--inspect`.
+- **Debugging.** Wherever the api and the worker run as processes, they run under Bun's
+  inspector, on the tree's port base plus 2 and plus 3 (`AppEnvResource.buildPorts`): the
+  `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make worker-dev` set
+  `INSPECT_PORT`, which their `dev` scripts read. Each prints the `Bun Inspector` block with the
+  address to attach to, `ws://localhost:<port>/api` or `/worker`, and a `debug.bun.sh` link that
+  opens Bun's debugger in a browser; an editor attaches to the `ws://` address. The path is fixed,
+  so the address holds across the restart a save makes, and a debugger reattaches at it. A
+  `bun run dev` without `INSPECT_PORT` takes a free port Bun picks, a new one on each restart, so
+  two apps or two trees started by hand never meet on one port. A port another process holds
+  does not stop the app: Bun prints the banner and runs, and the address reaches the other
+  listener (a `WebSocket` to it failed with `Expected 101 status code: 200`). A Lambda under
+  `MODE=stack` runs in a container floci starts on Docker's bridge, its ports unpublished, so the
+  host reaches no inspector but through a relay container
+  ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint is also
+  hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test. A
+  breakpoint set from an editor has not been run.
 
 ### Worktrees
 
 A worktree is a full copy of the environment with a stage of its own, and two stages run on the one
-floci side by side (a run of two showed it), and two trees run `make dev` at once, each on its
-own ports.
+floci side by side (a run of two showed it), and two trees run `make app-start` at once, each on
+its own ports.
 Each owns its `node_modules` (`bun install`) and its stage, `<app name>_<tree name>`
 (`app-template_main` in the main tree, `app-template_<name>` in a worktree), whose resources, the
 api's URL included, Alchemy names after it; the tree's stacks, the app stack and the e2e's, share
 the stage and differ by name, and every tree shares the one floci container. The stage is `STAGE`
-in the tree's `.env`, which the scripts that `make dev`, `make reset` and `make test-e2e` call
+in the tree's `.env`, which the scripts that `make app-start`, `make reset` and `make test-e2e` call
 read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
 command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
 tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
-whose next port the web listens on under `make dev`: `make setup` writes the main tree's, 3000, and
-`make worktree` the first a step of 10 past it that no other tree's `.env` holds, so two trees
-run `make dev` at once.
+whose next port the web listens on under `make app-start`, the two past it the debuggers:
+`make setup` writes the main tree's, 3000, and `make worktree` the first a step of 10 past it that
+no other tree's `.env` holds, so two trees run `make app-start` at once.
 
-`make worktree NAME=<name>`, run inside the new worktree, writes it. It renames the worktree's
-branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree, which stands on
-its ticket branch so accepted code needs no moving ([`/lab`](../../.claude/skills/lab/SKILL.md)).
+What two trees share and what each owns, as a run of two showed it, one in `dev` and the other
+in `dev` or `stack` ([research › Two
+trees](../research/alchemy-native-apps.md#two-trees)): they share the `alchemy-floci` container
+and Docker, and nothing else. Each owns its stage, so its own queue, database cluster and
+bucket under names Alchemy derives from it; its ports, `PORT_BASE` to `PORT_BASE + 3` (3030 to
+3033 and 3040 to 3043 in that run); its `.env`, `.alchemy/` with the stage's state and
+`app.env`, and `node_modules`. A cookie of one tree is unknown to the other (401
+`IdentityUnknownError`), a message sent in one is handled by that tree's worker alone, a save
+restarts that tree's process alone, and `make test-e2e` runs in both at once, each on its own e2e
+stack. Run a target from inside the tree it is for: `make` reads that tree's `.env`.
+
+`make worktree NAME=<name>`, run inside the new worktree, writes the worktree's `.env`. It renames
+the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for a lab's worktree,
+which stands on its ticket branch so accepted code needs no moving
+([`/lab`](../../.claude/skills/lab/SKILL.md)).
 It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
 that name or a link already holds it, wherever it points, and refuses the main tree, and before
 any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
 and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
 without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
-`make worktree-remove DIR=<path>`, run from the main tree, removes one: it asks, runs the
+`make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
+target: the main tree, or, while the main tree is on a commit before the target (it stops with
+`No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
 deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command
 line confirms without asking, as an agent or CI must (one from the shell's environment does not),
@@ -207,9 +345,9 @@ Alchemy installed has no image to compare.
   by `make worktree`: the secrets, its stage and its port base.
   `.env.example` is the template of `.env`: the names you set, uncommented and empty, save the
   deploy's own AWS account, commented, and every other name the code reads, commented, each
-  group saying where it comes from under `make dev` and on a deploy (`make`, the stack), as a value
-  set there is ignored at best, and at worst reaches a process or a
-  Lambda the stack did not give it to. Nothing checks that it lists every name.
+  group saying where it comes from under `make app-start` and on a deploy (`make`, the stack), as
+  a value set there is ignored at best, and at worst reaches a process or a Lambda the stack did
+  not give it to. Nothing checks that it lists every name.
 - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
 - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
@@ -220,15 +358,95 @@ Alchemy installed has no image to compare.
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.
   Variables exported in the shell work without a file, which is how CI runs.
+- **Three sources.** The tree's `.env`, yours and `make`'s (the secrets, `STAGE`, `PORT_BASE`);
+  `.alchemy/app.env`, which the stack writes in `dev` and `local` with what it declared (floci's
+  address, the database's URL, the queues' URLs, the ports), as a process reaches no binding; and
+  a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
+  a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
+  config hook copies (Anthropic's key, `LOG_LEVEL`).
+- **One value's path,** the queues' URLs as the example. `AppMessageQueues` declares a queue per
+  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
+  (`runtime/common/app-env.ts`), which builds the record of every `AppEnvKey` (`QUEUE_URLS`, the
+  `<name>=<url>` pairs joined by commas, typed so a key left out, added or misspelt fails
+  typecheck), declares the `AppEnvResource.File` that
+  writes it to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
+  `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
+  environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
+  `AppEnv.QUEUE_URLS` (`kernel/config/app-env.ts`), a `Config.Record` by queue name, not JSON, as
+  Bun's `--env-file` keeps the `\"` the writer escapes; its key is written
+  `satisfies AppEnvKey`, so tsc checks the key on both sides. Before anything else a process's
+  entry runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
+  `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
+  setting's `ConfigError` that follows names its key. The file, its password elided:
+
+  ```sh
+  # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset removes it.
+  API_PROXY_URL="http://localhost:3000"
+  APP_ENV_FILE="/<tree>/.alchemy/app.env"
+  AWS_ACCESS_KEY_ID="test"
+  AWS_ENDPOINT_URL="http://localhost:4566"
+  AWS_REGION="us-east-1"
+  AWS_SECRET_ACCESS_KEY="test"
+  DATABASE_URL="postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full"
+  PORT="3000"
+  QUEUE_URLS="user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…"
+  WEB_PORT="3001"
+  ```
+
+  A process's pool overrides the URL's `sslmode` and leaves the certificate unchecked
+  ([decisions.md › The database's certificate unchecked on
+  floci](decisions.md#the-databases-certificate-unchecked-on-floci)).
+- **Who reads which key.**
+
+  | Reader | Reads |
+  |---|---|
+  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
+  | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
+  | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
+  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY`, `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
+  | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
+  | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
+
+- **Three starts.** `make app-start` (`dev`): the stack writes the file and hands each process the
+  same record in its environment, the root `.env` by `--env-file` for the rest. `make app-start
+  MODE=local`, then `make api-dev` and the others: the stack writes the file, each `dev` script
+  reads `.env`, then the file. `make app-start MODE=stack` or `make app-deploy`: no file, each
+  Lambda its bindings.
+- **Which value wins.** Bun's `--env-file` sets only what the environment lacks, and of two files
+  the later wins (`bun --env-file=a.env --env-file=b.env` printed `b`'s value; with the key in the
+  shell, the shell's). So in `local` the shell wins over `.alchemy/app.env`, which wins over
+  `.env`; an empty variable in the shell wins too. In `dev` a `Command.Dev` sets its record over
+  the CLI's environment (`extendEnv`, `repos/alchemy/packages/alchemy/src/Command/Command.ts`), so
+  the stack's values win there and the shell's reach only the keys the record lacks. When an app
+  reaches the wrong database, queue or port:
+
+  ```sh
+  env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|API_PROXY_URL|WEB_PORT|AWS_[A-Z_]+)='
+  # a line here wins under make api-dev: unset it
+  head -1 .alchemy/app.env; grep -E '^(STAGE|PORT_BASE)=' .env
+  # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
+  ```
+
+- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by those names in
+  `apps/web/vite.config.ts`, not through `AppEnv`: the web declares no kernel. They are
+  `AppEnvKey`s all the same, so the record the stack writes holds them. Under `make app-start` the
+  stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
+  reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
-  built: the app's layer (`ApiApp`, `WorkerApp`) closes its leaves on them (Anthropic's key,
-  `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and a Lambda's entry gives what only the
-  host knows over Alchemy's bindings: the queue's sender, the database's client, the platform.
+  built: the app's layer (`ApiApp.layer`, `WorkerApp.layer`) closes its leaves on them
+  (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
+  what only it knows, the queue's sender, the database's client, the platform: a Lambda's entry
+  over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
+  `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
-  places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`);
-  the web's Vite config reads `API_PROXY_URL`, the api's Function URL it proxies `/api` to under
-  `make dev`, itself, since the web declares no kernel. A client of ours takes a `Config` its
-  caller names (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
+  places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`),
+  and so is each setting the stack hands the processes, a `Config` static of `AppEnv` named as its
+  key (`AppEnv.DATABASE_URL`), the key a member of `AppEnvKey`, which the stack's record satisfies,
+  and each the scripts and the stack read of `.env`, a static of `AlchemyStage`
+  (`AlchemyStage.PORT_BASE`) over `AlchemyStageKey`;
+  the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web
+  declares no kernel. A client of ours takes a `Config` its caller names
+  (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
   Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
   `.env`.
 
@@ -388,7 +606,7 @@ version.
 
 - **Off for now.** `.mcp.json` declares no server: the stand's database now lives in floci, and
   its address and managed password are the stack's, not a file of the tree's. It comes back with
-  the `DATABASE_URL` from the stack's output.
+  the URL the stack's output prints on a tree's stage, `databases.app.url`.
 
 ### The libraries' agent files
 
@@ -431,7 +649,7 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
-| `make dev` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
-| `make dev` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
+| `make app-start` fails with a `ConfigError` for `ANTHROPIC_API_KEY` | the tree has no `.env`, which the CLI skips unsaid, or its key is empty | `make setup` (in a worktree, `make worktree`), then set the key |
+| `make app-start` fails with a `ConfigError` for `PORT_BASE` | the tree's `.env` predates the port base | `make setup` in the main tree; in a worktree, `make worktree NAME=<its name>` again, `KEEP=1` if it keeps its branch |
 | `… at ["LOG_LEVEL"]` | `LOG_LEVEL` is case-sensitive since the Effect config: `Info`, not `info` | write `LOG_LEVEL="Info"` in the tree's `.env`, or leave it out for `Info` |
 | `bun install` fails with a workspace path error | an explicit `workspaces` entry points to a folder that does not exist yet | create the folder first, then add the path |

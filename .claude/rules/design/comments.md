@@ -1,6 +1,8 @@
 ---
 paths:
   - "**/*.ts"
+  - "Makefile"
+  - "**/package.json"
 ---
 
 # What stays as a comment
@@ -29,3 +31,12 @@ The sentence a doc holds is that of question 6 of [name-and-body.md](name-and-bo
 - **Applicability:** `biome-ignore`, `@ts-expect-error` and pragmas are code: keep.
 - **Purpose:** each repeats what the code, the types or the commit already say, and goes stale
   with them.
+
+### workaround-is-labelled
+- **Subject:** a comment on code that works around a defect or a limit of a tool (not a choice of
+  ours), in code, the `Makefile` or a script.
+- **Requirement:** it opens with `WORKAROUND(<owner>/<repo>#<number>):`, the upstream issue or
+  pull request (several, comma-separated, when it waits on each), or `WORKAROUND(no issue):`, and
+  says what it works around and when it can go; an
+  upstream reference there is no ticket id. `git grep -n "WORKAROUND("` lists them all.
+- **Purpose:** each workaround is found by one search and removed at the release that fixes it.

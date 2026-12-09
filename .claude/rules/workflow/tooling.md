@@ -18,9 +18,12 @@ paths:
   knows (a store's client over Alchemy's binding, a platform), never a `Config` of a value the
   stack owns. A variable one layer reads is read inline there (`Config.String('<NAME>')`); one
   that several layers, stacks or tests read is a `Config` of `@app-template/kernel/config`.
-- **Applicability:** the web's Vite config reads `API_PROXY_URL` itself; a stack and a script
-  read their own settings where they use them.
-- **Purpose:** `make dev` and a deploy run one app layer, and a missing variable fails the
+- **Applicability:** the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` itself; a stack
+  and a script read their own settings where they use them; an app's `<App>App.layerProcess` and
+  its `pollProcess`, where it has one, read the stack's values `.alchemy/app.env` holds
+  through `AppEnv` of `@app-template/kernel/config`, as no binding reaches a process and no plan
+  runs it.
+- **Purpose:** `make app-start` and a deploy run one app layer, and a missing variable fails the
   layer's build, naming it; a read in an init at the plan would bind the deployer's shell value
   into the Lambda through Alchemy's config hook
   ([tooling.md › Environment](../../../docs/knowledge/tooling.md#environment)).

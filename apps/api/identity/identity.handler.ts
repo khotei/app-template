@@ -8,7 +8,7 @@ const cookieMaxAge = Duration.days(365)
 
 /**
  * Whether the identity's cookie is `Secure`: it is, but where the page is served over http, a
- * tree's stage under `make dev`, whose root provides `false`.
+ * tree's stage under `make app-start`, whose roots (a process, a Lambda in floci) provide `false`.
  */
 export const SecureCookie = Context.Reference<boolean>(
   '@app-template/apps/api/identity/SecureCookie',

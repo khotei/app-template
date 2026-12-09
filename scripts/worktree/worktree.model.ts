@@ -24,7 +24,7 @@ export class WorktreeEnvInvalidError extends Data.TaggedError('WorktreeEnvInvali
   readonly path: string
 }> {
   override get [CliError.userMessage]() {
-    return `${this.path} holds a PORT_BASE that is no port, so the tree's ports are unknown: set it to the port its make dev starts from.`
+    return `${this.path} holds a PORT_BASE that is no port, so the tree's ports are unknown: set it to the port its make app-start starts from.`
   }
 }
 

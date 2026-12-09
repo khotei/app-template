@@ -2,8 +2,11 @@
   "name": "@app-template/api",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts"
+  },
   "exports": {
-    ".": "./layer.ts",
+    ".": "./api.layer.ts",
     "./testing": "./__tests__/testing/index.ts"
   },
   "imports": {
@@ -14,11 +17,12 @@
     "@app-template/application": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
+    "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/platform-bun": "catalog:effect",
-    "@effect/sql-pg": "catalog:effect",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/sql-pg": "catalog:effect",
     "@effect/vitest": "catalog:effect"
   }
 }
