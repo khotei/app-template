@@ -555,8 +555,9 @@ How each number was taken, so it compares with the rounds above:
 - **A save** is a script's write of the file, then a poll every 20 ms. The api's health handler
   toggled between `Effect.succeed` and `Effect.die` (200 and 500), timed to the first changed
   status. The worker: a module-top `console.log` probe in
-  `apps/worker/chat/handlers/user-message-created.handler.ts`, timed to its line in the output; in
-  `stack`, to `[worker] code swapped in`. Each file was restored by `git restore` after.
+  `application/chat/queue-handlers/user-message-created.handler.ts` (then in the worker), timed to
+  its line in the output; in `stack`, to `[worker] code swapped in`. Each file was restored by `git
+  restore` after.
 - **A start** is `make app-start MODE=<mode>` to the `Done:` of its `Dev` phase, the stage already
   in that shape; **a switch**, the same from the other shape.
 - **Message to Run done** is the `POST` of a message in a new chat to the message's Run `done`,

@@ -334,14 +334,13 @@ and use cases alike. Decision:
 _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, decoration
 
 **Handler**:
-The function that serves one request or one queue message in an app: an HTTP group's
-(`<Name>Handler`) or, in the worker, a job's (`<Name>Handler.<work>`) or an event's
-(`<Event>Handler.handle`),
-which ends its work in one tail; a queue's `QueueConsumer`, one per queue, takes one handler per
-event, entered by the event's class (`QueueConsumer.on`), and runs a message's on it. Not a
-Lambda's `handler` setting, AWS's field.
-_Avoid_: Controller, consumer (a queue's `QueueConsumer`, which runs its handlers), processor,
-endpoint, queue worker ("worker" names the app alone)
+The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
+the api, or a queue message's (`<Message>Handler.handle`), in its module's `queue-handlers/`,
+which ends its work in one tail. Each queue message has one, entered by its class
+(`MessageQueue.on`) in its module's `<Module>QueueHandlers`; the worker runs them on its queues.
+Not a Lambda's `handler` setting, AWS's field.
+_Avoid_: Controller, consumer (a queue's `MessageQueue` consumer, which decodes a batch and runs
+the handler), processor, endpoint, queue worker ("worker" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
@@ -363,11 +362,10 @@ e2e run's Postgres template database (`templateDatabase`), nor *the template*, t
 _Avoid_: Factory (as the concept's name; its mechanism is a class factory), base, common (the
 folder of what is neither), blueprint
 
-**Instance**:
-One of this app's resources, `class <Name> extends <Template>(id, props) {}` or Alchemy's own
-resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app (`Database`,
-`ChatQueue`, `AttachmentsBucket`). Not an object `new` makes.
-_Avoid_: Resource class, concrete resource
+**Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
+Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
+(`Database`, `AttachmentsBucket`), or a record of them derived from a list (`AppMessageQueues`). Not
+an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues
 
@@ -382,16 +380,14 @@ sends none: the owner made each of its queue messages an event, the reply's two 
 sender settles a refused send all the same. Not a CI job (a workflow's `jobs:`).
 _Avoid_: Task, message (the chat's word)
 
-**Event**:
-A queue message that states a fact a module's commit made true, named `<Object><PastVerb>`
-(`UserMessageCreated` and `MessageRetried`, which name the user's message, its chat and its user,
-and which the reply hears; `ChatInitialized`, below): its listeners run in its one handler in the
-worker, each ending alone, none required but the reply, as the sender of its two events
-fails the Run on a refused send. A `Schema.TaggedClass` whose tag, its name, tells it apart on its
-module's one queue (`chat-events`), where the union of its module's events (`ChatEvent`) is the
-one list of them. Not a job, a command with one handler whose sender settles its refused send;
-not SQS's event (`SqsEvent`), the batch the worker receives.
-_Avoid_: Notification, signal, message (the chat's word)
+**Event**: A queue message that states a fact a module's commit made true, named
+`<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
+chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
+one handler in the worker, each ending alone, none required but the reply, as the sender of its two
+events fails the Run on a refused send. A class on `QueueMessage` whose tag is its name, on a queue
+of its own (`user-message-created`), listed in its module's `<Module>QueueMessages`. Not a job, a
+command with one handler whose sender settles its refused send; not SQS's event (`SqsEvent`), the
+batch the worker receives. _Avoid_: Notification, signal, message (the chat's word)
 
 **Initialized**:
 Of a chat: it got its first user message (`ChatInitialized`, which names that message, its chat and
@@ -399,21 +395,23 @@ its user, and which the title hears). Not the chat's creation, which stores no m
 _Avoid_: Started, first message created
 
 **Queue message**:
-A message on a queue as `packages/aws/queue` sends and consumes it: a body its definition's schema
-encodes, an event's with its `_tag`. Every job and event is one; SQS's own names stay
+A message on a queue as `packages/aws/queue` sends and consumes it: a class on `QueueMessage`,
+whose static `queue` names its one queue and how it delivers, and whose body is the class's JSON
+with its `_tag`. One message, one queue; the app's are listed in `AppQueueMessages`. Every job and
+event is one; SQS's own names stay
 (`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
 **Send**:
-A job or an event put on its queue after the commit of what it reads: an event through its
-module's `<Module>EventQueue`'s `send`, in the module's `<module>-event.queue` file, which encodes
-it by its queue's definition.
+A job or an event put on its queue after the commit of what it reads: through its module's
+`<Module>MessageQueue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
+file, which encodes it by its class and sends it to its class's queue.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)
 
 **Handling**:
-The worker's work on one delivery: the handlers of its message's tag on it. A Run is the
+The worker's work on one delivery: its queue's handler on its message. A Run is the
 work of answering, whichever handling does it.
 _Avoid_: Run (the domain's), execution, processing
 

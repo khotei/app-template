@@ -14,7 +14,7 @@ import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
+import { ChatInitializedHandler } from '#chat/queue-handlers/chat-initialized.handler'
 
 /** A message read that finds `firstMessage`. */
 const selectsFirstMessage = () => SchemaCodec.encode(Message)(firstMessage).pipe(Effect.asSome)

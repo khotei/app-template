@@ -1,14 +1,11 @@
 import { Cause, Effect } from 'effect'
 
-import {
-  type MessageRetried,
-  ReplyChatService,
-  type UserMessageCreated,
-} from '@app-template/application/chat'
+import type { MessageRetried, UserMessageCreated } from '#chat/infrastructure/chat-queue.messages'
+import { ReplyChatService } from '#chat/services/reply-chat.service'
 
 /**
  * Replies to the event's user message, stored or retried, and ends its handling on any outcome but
- * a bug, logging each end but a defect, which the queue's `QueueConsumer` logs.
+ * a bug, logging each end but a defect, which the queue's `MessageQueue` consumer logs.
  */
 export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
   function* (event: UserMessageCreated | MessageRetried) {
@@ -31,7 +28,7 @@ export const replyToMessage = Effect.fn('ChatHandler.replyToMessage')(
     (reason) => Effect.die(reason),
   ),
   Effect.catchTag('LlmError', (error) => Effect.logWarning('reply failed', Cause.fail(error))),
-  // An interrupt skips every catch and tap, the `QueueConsumer`'s log too; this handler still runs.
+  // An interrupt skips every catch and tap, the `MessageQueue` consumer's log too; this handler still runs.
   // Its Run may have ended either way: an interrupt that lands while the reply is written waits
   // for the commit, so the log says only that the handling was interrupted.
   Effect.onErrorIf(

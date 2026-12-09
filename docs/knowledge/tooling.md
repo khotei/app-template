@@ -87,7 +87,7 @@ Which suite runs where:
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or floci's S3 and SQS (`AwsTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the worker's queue consumer (`chatEventConsumer`) and handlers, each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutes`), served by `BunHttpServer.layerTest`, and the queue handlers (`AppQueueHandlers`, in `application/__tests__/` and `application/<module>/__tests__/queue-handlers/`), each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
@@ -190,13 +190,13 @@ Which suite runs where:
   deploy prints the cluster's `endpoint` alone, so its master password stays out of its outputs
   and CI's log.
 
-  The chat's events' queue and its dead-letter queue on floci, read-only, by SQS's query API
+  A queue message's queue and its dead-letter queue on floci, read-only, by SQS's query API
   over curl's own signing (floci takes the key `test`); the prefix lists every tree's, each
   named after its stage:
 
   ```sh
   curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test \
-    'http://localhost:4566/?Action=ListQueues&QueueNamePrefix=app-template-chat-events'
+    'http://localhost:4566/?Action=ListQueues&QueueNamePrefix=app-template-user-message-created'
   curl -s --aws-sigv4 aws:amz:us-east-1:sqs --user test:test http://localhost:4566/ \
     --data-urlencode Action=GetQueueAttributes --data-urlencode QueueUrl=<a QueueUrl above> \
     --data-urlencode AttributeName.1=ApproximateNumberOfMessages \
@@ -360,18 +360,20 @@ Alchemy installed has no image to compare.
   Variables exported in the shell work without a file, which is how CI runs.
 - **Three sources.** The tree's `.env`, yours and `make`'s (the secrets, `STAGE`, `PORT_BASE`);
   `.alchemy/app.env`, which the stack writes in `dev` and `local` with what it declared (floci's
-  address, the database's URL, the queue's URL, the ports), as a process reaches no binding; and
+  address, the database's URL, the queues' URLs, the ports), as a process reaches no binding; and
   a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
   config hook copies (Anthropic's key, `LOG_LEVEL`).
-- **One value's path,** the queue's URL as the example. `ChatQueue` declares the queue; the
-  stack hands its URL, `queues.chat.url`, to `AppEnvResource.write` (`runtime/common/app-env.ts`),
-  which builds the record of every `AppEnvKey` (`CHAT_EVENTS_QUEUE_URL: queues.chat.url`, typed
-  so a key left out, added or misspelt fails typecheck), declares the `AppEnvResource.File` that
+- **One value's path,** the queues' URLs as the example. `AppMessageQueues` declares a queue per
+  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
+  (`runtime/common/app-env.ts`), which builds the record of every `AppEnvKey` (`QUEUE_URLS`, the
+  `<name>=<url>` pairs joined by commas, typed so a key left out, added or misspelt fails
+  typecheck), declares the `AppEnvResource.File` that
   writes it to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
   environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
-  `AppEnv.CHAT_EVENTS_QUEUE_URL` (`kernel/config/app-env.ts`), a `Config` whose key is written
+  `AppEnv.QUEUE_URLS` (`kernel/config/app-env.ts`), a `Config.Record` by queue name, not JSON, as
+  Bun's `--env-file` keeps the `\"` the writer escapes; its key is written
   `satisfies AppEnvKey`, so tsc checks the key on both sides. Before anything else a process's
   entry runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
   `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
@@ -385,9 +387,9 @@ Alchemy installed has no image to compare.
   AWS_ENDPOINT_URL="http://localhost:4566"
   AWS_REGION="us-east-1"
   AWS_SECRET_ACCESS_KEY="test"
-  CHAT_EVENTS_QUEUE_URL="https://localhost:4566/000000000000/app-template-chat-events-app-template-main-<suffix>"
   DATABASE_URL="postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full"
   PORT="3000"
+  QUEUE_URLS="user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…"
   WEB_PORT="3001"
   ```
 
@@ -398,10 +400,10 @@ Alchemy installed has no image to compare.
 
   | Reader | Reads |
   |---|---|
-  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
-  | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
+  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
+  | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
   | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
-  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, the queue's URL), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY`, `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
+  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY`, `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
   | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
   | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
 
@@ -419,7 +421,7 @@ Alchemy installed has no image to compare.
   reaches the wrong database, queue or port:
 
   ```sh
-  env | grep -E '^(DATABASE_URL|CHAT_EVENTS_QUEUE_URL|PORT|API_PROXY_URL|WEB_PORT|AWS_[A-Z_]+)='
+  env | grep -E '^(DATABASE_URL|QUEUE_URLS|PORT|API_PROXY_URL|WEB_PORT|AWS_[A-Z_]+)='
   # a line here wins under make api-dev: unset it
   head -1 .alchemy/app.env; grep -E '^(STAGE|PORT_BASE)=' .env
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local

@@ -1,34 +1,37 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option } from 'effect'
+import { Array as Arr, Effect, Option, pipe } from 'effect'
 
 import { chatId, firstMessage, layerChatTest, owner } from '@app-template/application/chat/testing'
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { chatEventConsumer } from '#worker/worker.layer'
+import { AppQueueHandlers } from '#queue-handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('chatEventConsumer', () => {
+describe('AppQueueHandlers', () => {
   it.effect.each([
     {
       tag: 'ChatInitialized',
+      queue: 'chat-initialized',
       store: 'messages',
       where: { id: firstMessage.id, chatId, userId: owner },
     },
     {
       tag: 'UserMessageCreated',
+      queue: 'user-message-created',
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
     {
       tag: 'MessageRetried',
+      queue: 'message-retried',
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
   ])(
-    'runs a batch of $tag on its handler, which reads $store first by the event',
-    ({ tag, store, where }) => {
+    'runs a batch of $tag on the handler of its queue, $queue, which reads $store first',
+    ({ tag, queue, store, where }) => {
       const reads: Array<readonly [string, MessageEntityWhere | RunEntitySelectWhere]> = []
       const { logs, layer: logger } = recordLogs()
       // Only the first read of each handler returns, empty: any other store call dies, which the
@@ -50,7 +53,9 @@ describe('chatEventConsumer', () => {
       return Effect.gen(function* () {
         const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 
-        yield* chatEventConsumer.consume({ Records: [record] })
+        const consumer = yield* pipe(AppQueueHandlers.get(queue), Effect.fromNullishOr)
+
+        yield* consumer.consume({ Records: [record] })
 
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),

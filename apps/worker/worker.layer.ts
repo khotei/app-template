@@ -2,23 +2,16 @@ import { SQSService } from '@effect-aws/client-sqs'
 import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import {
-  ChatAssistant,
-  ChatEventQueue,
-  ChatInitialized,
-  MessageRetried,
-  ReplyChatService,
-  TitleChatService,
-  UserMessageCreated,
-} from '@app-template/application/chat'
+import { ChatAssistant, ReplyChatService, TitleChatService } from '@app-template/application/chat'
+import { AppQueueHandlers } from '@app-template/application/queue-handlers'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import { QueueConsumer, QueueReceiver } from '@app-template/packages/aws/queue'
-
-import { ChatInitializedHandler } from '#worker/chat/handlers/chat-initialized.handler'
-import { MessageRetriedHandler } from '#worker/chat/handlers/message-retried.handler'
-import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-created.handler'
+import {
+  MessageQueue,
+  type QueueMessageClass,
+  type QueueMessageConsumer,
+} from '@app-template/packages/aws/queue'
 
 /**
  * The services the worker's handlers read, over Postgres's repositories and the transaction,
@@ -27,16 +20,6 @@ import { UserMessageCreatedHandler } from '#worker/chat/handlers/user-message-cr
 export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer).pipe(
   Layer.provide(DatabaseClient.layer),
 )
-
-/**
- * The chat's events' `QueueConsumer`, one handler per event, keyed by the event's class: an event with
- * none, one the queue does not carry or one handled twice fails typecheck.
- */
-export const chatEventConsumer = QueueConsumer.make(ChatEventQueue, [
-  QueueConsumer.on(UserMessageCreated, UserMessageCreatedHandler.handle),
-  QueueConsumer.on(MessageRetried, MessageRetriedHandler.handle),
-  QueueConsumer.on(ChatInitialized, ChatInitializedHandler.handle),
-])
 
 /**
  * The assistant the worker's jobs ask, over Anthropic's client with the key of
@@ -53,6 +36,10 @@ const WorkerAssistant = ChatAssistant.layer({
   replyModel: 'claude-sonnet-5-5',
   titleModel: 'claude-haiku-5-5',
 }).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
+
+/** The services the app's queue handlers read. */
+type WorkerQueueServices =
+  typeof AppQueueHandlers extends ReadonlyMap<string, QueueMessageConsumer<infer R>> ? R : never
 
 /**
  * The worker's layers, the one every host builds on and the process's, and the process's run. A
@@ -76,19 +63,28 @@ export class WorkerApp {
   )
 
   /**
-   * The worker as a process: its handlers over `layerProcess` on each batch of the chat's events'
-   * queue at `CHAT_EVENTS_QUEUE_URL`, received by long polls, as an event source hands a Lambda its
-   * batch. The SQS client reads floci's address, region and credentials from the environment
-   * itself. A program, not a layer: run in the main fiber, a failed poll ends the process, where a
-   * layer's forked fiber would fail unseen.
+   * The worker as a process: the app's queue handlers (`AppQueueHandlers`) on every queue at once,
+   * each at its URL in `QUEUE_URLS`, by long polls, as an event source hands a Lambda its batch,
+   * over `layerProcess` built once, so the queues share one pool. The SQS client reads floci's
+   * address, region and credentials from the environment itself. A program, not a layer: run in
+   * the main fiber, a failed poll ends the process, where a layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
-    const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL
-    const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerApp.layerProcess)
-    return yield* QueueReceiver.poll(queueUrl, handler)
+    const queueUrls = yield* AppEnv.QUEUE_URLS
+    return yield* MessageQueue.poll(AppQueueHandlers, { queueUrls, layer: WorkerApp.layerProcess })
   }).pipe(
     // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
     // to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
     Effect.provide(SQSService.layer({ useQueueUrlAsEndpoint: false })),
   )
+
+  /**
+   * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its
+   * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its leaves provided, built
+   * once per environment.
+   */
+  static readonly subscribe = <E, RIn, RQueue>(
+    message: QueueMessageClass,
+    options: Parameters<typeof MessageQueue.subscribe<WorkerQueueServices, E, RIn, RQueue>>[2],
+  ) => MessageQueue.subscribe(AppQueueHandlers, message, options)
 }

@@ -27,9 +27,20 @@ paths:
   is its transport's policy, as a status is the api's
   ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
 
+### queue-handlers-in-their-module
+- **Subject:** where a queue message's handler lives and who runs it.
+- **Requirement:** in its module's `queue-handlers/`, as `<Message>Handler.handle` over the module's
+  services, entered once by its class in `<Module>QueueHandlers` (`MessageQueue.on(<Message>,
+  <Message>Handler.handle)`), which `@app-template/application/queue-handlers` joins to the app's
+  list; only the worker imports that file, to plug it into a receive, Biome refusing it in the api
+  and `runtime`.
+- **Purpose:** a new message touches its module alone, tsc asks for its handler, and the stack's
+  graph and the api load no handler
+  ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
+
 ### handler-span
 - **Subject:** the form and span of a handler.
-- **Requirement:** `Effect.fn('<Group>Handler.<endpoint|job>' | '<Event>Handler.handle')`; an api
+- **Requirement:** `Effect.fn('<Group>Handler.<endpoint|job>' | '<Message>Handler.handle')`; an api
   handler of a constant has no span; an effectful group or router builder is `Effect.fnUntraced`
   ([why](../effect/functions.md#effectful-function-follows-llms)).
 - **Purpose:** a trace names each handler by its group and endpoint, and a builder that runs once

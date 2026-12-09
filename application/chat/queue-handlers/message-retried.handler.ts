@@ -1,8 +1,7 @@
 import { Effect } from 'effect'
 
-import type { MessageRetried } from '@app-template/application/chat'
-
-import { replyToMessage } from '#worker/chat/chat.handler'
+import type { MessageRetried } from '#chat/infrastructure/chat-queue.messages'
+import { replyToMessage } from '#chat/queue-handlers/chat.handler'
 
 export class MessageRetriedHandler {
   static readonly handle = Effect.fn('MessageRetriedHandler.handle')((event: MessageRetried) =>

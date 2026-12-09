@@ -2,20 +2,20 @@ import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
 import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import { dotAlchemyDirectory } from 'alchemy/AlchemyContext'
 import type { Input } from 'alchemy/Input'
-import type { Output } from 'alchemy/Output'
+import * as Output from 'alchemy/Output'
 import * as Provider from 'alchemy/Provider'
 import { Resource } from 'alchemy/Resource'
 import { Stage } from 'alchemy/Stage'
 import { writeFileAtomic } from 'alchemy/Util/AtomicFile'
 import { systemdEnvFile } from 'alchemy/Util/envFile'
-import { Effect, FileSystem, Path, type Redacted } from 'effect'
+import { Array as Arr, Effect, FileSystem, Path, pipe, Record, type Redacted } from 'effect'
 
 import { AlchemyStage, AppEnv, type AppEnvKey } from '@app-template/kernel/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
-  readonly databases: { readonly app: { readonly url: Output<Redacted.Redacted<string>> } }
-  readonly queues: { readonly chat: { readonly url: Output<string> } }
+  readonly databases: { readonly app: { readonly url: Output.Output<Redacted.Redacted<string>> } }
+  readonly queues: Record.ReadonlyRecord<string, { readonly url: Output.Output<string> }>
 }
 
 /**
@@ -92,7 +92,7 @@ export class AppEnvResource {
    * apply and removed when a shape declares it no more, and returns the record, the ports, the
    * api's address and the file's path. The record holds the file's path, which a process logs at
    * its start, floci's address and region for the AWS SDK, credentials floci takes whatever they
-   * are, the database's URL, the chat's queue, and the ports and the address the web's Vite proxies
+   * are, the database's URL, each queue's URL by its name, and the ports and the address the web's Vite proxies
    * `/api` to.
    */
   static readonly write = Effect.fn('AppEnvResource.write')(function* ({
@@ -105,6 +105,10 @@ export class AppEnvResource {
     const { resolve } = yield* Path.Path
 
     const ports = AppEnvResource.buildPorts(base)
+    const queueUrls = pipe(
+      Record.values(queues),
+      Arr.map(({ url }) => url),
+    )
     const apiUrl = `http://localhost:${ports.api}`
     const path = resolve(dotAlchemy, AppEnv.fileName)
     const env = {
@@ -114,7 +118,15 @@ export class AppEnvResource {
       AWS_ACCESS_KEY_ID: 'test',
       AWS_SECRET_ACCESS_KEY: 'test',
       DATABASE_URL: databases.app.url,
-      CHAT_EVENTS_QUEUE_URL: queues.chat.url,
+      QUEUE_URLS: pipe(
+        Output.all(...queueUrls),
+        Output.map((urls: Array<string>) =>
+          pipe(
+            Arr.zipWith(Record.keys(queues), urls, (name, url) => `${name}=${url}`),
+            Arr.join(','),
+          ),
+        ),
+      ),
       PORT: `${ports.api}`,
       API_PROXY_URL: apiUrl,
       WEB_PORT: `${ports.web}`,

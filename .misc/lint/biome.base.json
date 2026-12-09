@@ -128,7 +128,7 @@
         "application/*/domain/**",
         "application/*/infrastructure/*.llm.ts",
         "apps/*/*.layer.ts",
-        "apps/worker/*/handlers/*.handler.ts",
+        "application/*/queue-handlers/*.handler.ts",
         "packages/**",
         "kernel/**",
         "runtime/**",
@@ -317,7 +317,7 @@
                     "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
+                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
                     "message": "a module's services' tests reach its infrastructure only through a port, save its queue file, whose events the ask service's tests read (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
@@ -367,8 +367,8 @@
                     "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
-                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its event queue's file, whose <Module>EventQueue it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
+                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
+                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue messages' file, whose <Module>MessageQueue it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
                     "group": [

@@ -3,7 +3,7 @@ import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { ChatEventQueue } from '@app-template/application/chat'
+import { ChatMessageQueue } from '@app-template/application/chat'
 import { layerChatTest, owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
@@ -103,7 +103,7 @@ export const layerApiServerTest = (
 ) => {
   const services = Layer.mergeAll(
     AskChatUseCase.layerNoDeps.pipe(
-      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(ChatEventQueue).layer })),
+      Layer.provideMerge(layerChatTest(chat, { queue: recordMessages(ChatMessageQueue).layer })),
     ),
     IdentityService.layerNoDeps.pipe(
       Layer.provide([Layer.mock(UserRepository, users), Transaction.layerTest, BunCrypto.layer]),
