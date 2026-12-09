@@ -1564,15 +1564,24 @@ reaches into `.alchemy/app.env`, a file of `KEY="value"` lines at mode 0600, and
 reads it by `bun --env-file`: the stack declares it as a resource of its own,
 `AppEnvResource.File` (`runtime/common/app-env.ts`), whose provider renders the record with
 Alchemy's `systemdEnvFile` and writes it with `writeFileAtomic` on every apply and removes it when
-the stack declares it no more, on a switch to `stack` or a destroy. Each key is a static of
-`AppEnv` (`kernel/config/app-env.ts`) holding the key the stack writes and the `Config` an app
-reads, and the record is typed to hold every key once. In `dev` the same record also goes to each
-`Command.Dev`'s environment.
+the stack declares it no more, on a switch to `stack` or a destroy. Each key is a member of
+`AppEnvKey` (`kernel/config/app-env.ts`): the stack writes plain keys in a record typed
+`satisfies Record<AppEnvKey, …>`, so it holds every key once, and an app reads a `Config` static
+of `AppEnv` named as its key, written `'<KEY>' satisfies AppEnvKey`, so tsc checks the key on
+both sides. The record holds the file's path too, `APP_ENV_FILE`, and a process's entry logs,
+before anything else, `AppEnv.logSource`: `settings from <path>`, or that no file was loaded and
+it reads the environment. In `dev` the same record also goes to each `Command.Dev`'s
+environment. The settings the scripts and the stack read of the tree's `.env` follow the same
+shape: `AlchemyStageKey` and the `Config` statics of `AlchemyStage`
+(`kernel/config/config-stage.ts`), `STAGE`, `PORT_BASE`, `APP_MODE`, `DOMAIN`, each record the
+scripts write `satisfies Partial<Record<AlchemyStageKey, string>>`.
 
 - **Why:** a process runs outside Alchemy's plan, so no binding reaches it, and a start by hand
   (`make api-dev`) needs the values without the stack running; a file Bun reads needs no code in
   the app, its `Config` reads the environment, and the AWS SDK its own keys.
-- **Sources:** the owner (2026-12-08): the file, one class per key; the runs in
+- **Sources:** the owner (2026-12-08): the file, one class per key; the owner (2026-12-09): key
+  types and `Config` statics in place of a `{ key, config }` pair per key, and one log line at a
+  process's start in place of a hint wrapped around each `Config`; the runs in
   [research/alchemy-native-apps.md](../research/alchemy-native-apps.md); Alchemy at the pinned
   version, which exports no outputs to a file (no such flag in its CLI).
 - **Rejected:** Alchemy's state file (`.alchemy/state/…/__stack_output__.json`), a private format
@@ -1586,17 +1595,24 @@ reads, and the record is typed to hold every key once. In `dev` the same record 
   each of which leaves `$` unescaped, which Bun expands (their source read, no run), or a naive
   `KEY="value"` line (the writer's test, run over one, read `p$a#ss` back as `p#ss`);
   `NODE_EXTRA_CA_CERTS` in the file, for a checked certificate: Bun takes none from an env file;
+  a static per key holding the key the stack writes and the `Config` an app reads
+  (`AppEnv.<KEY>.key`, `.config`), this branch's earlier form, so one search found both ends:
+  a computed key per line of the record, and a pair where tsc checks the key alone; a hint wrapped
+  around each `Config`'s failure, naming `make app-start`: a wrapper per setting, where one line
+  at the start says the same once;
   `sslmode=no-verify` in the URL: `@effect/sql-pg` refuses it (`Unrecognized sslmode in URL:
   "no-verify"`).
 - **Cost:** the file holds the database's password in clear, mode 0600, as the stage's state beside
   it does; a file older than the stage fails as a connection error; Bun passes over a missing
-  `--env-file` without a word, so the message comes from `AppEnv`'s `Config`, and the web's from its
-  Vite config, which reads its two keys itself and repeats the message; the shell wins over the file
+  `--env-file` without a word, so a missing setting's `ConfigError` names the key alone, and the
+  log line before it says whether the file was read; the web's Vite config reads its two keys by
+  name, as the web declares no kernel, and fails with its own hint; the shell wins over the file
   under `make api-dev`, the record over the shell under `make app-start`; the scripts still remove
   the file on a reset and before a `stack` start, for one the earlier `Command.Exec` wrote.
-- **Guarded by:** typecheck of the record (`satisfies Record<AppEnvKey, …>`); the writer's unit
-  test (the values Bun reads back, mode 0600, the file gone after a destroy); the scripts' tests
-  of the removals.
+- **Guarded by:** typecheck of the record (`satisfies Record<AppEnvKey, …>`) and of each key an
+  app or a script reads or writes (`satisfies AppEnvKey`, `AlchemyStageKey`); the writer's unit
+  test (the values Bun reads back, mode 0600, the file gone after a destroy); `logSource`'s unit
+  test, both ways; the scripts' tests of the removals.
 - **If reversed:** the processes read their settings another way, and `AppEnv` goes. It mirrors,
   on `main`, the `.env.pulumi` that `make up` wrote from Pulumi's outputs, now written by the
   stack that declares the resources.

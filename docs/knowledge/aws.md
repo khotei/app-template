@@ -168,7 +168,7 @@ key, unless the store is given `stateEncryption`, off by default.
 |---|---|
 | Docker is not running | `make app-start` fails starting floci; start Docker and run it again |
 | `make app-start` fails on the api's or the web's port | another process listens on the tree's base or the port past it: an app started by hand, a `make app-start` of a tree with the same `PORT_BASE`, or a process its run left; stop it, or give the tree a free base |
-| an app started by hand fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
+| an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
 | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
 | you want a clean slate | `make reset`, then `make app-start`: a new database, queue and bucket |

@@ -72,7 +72,7 @@ export class WorkerApp {
 
   /** `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`). */
   static readonly layerProcess = WorkerApp.layer.pipe(
-    Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL.config)),
+    Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
   )
 
   /**
@@ -83,7 +83,7 @@ export class WorkerApp {
    * layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
-    const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL.config
+    const queueUrl = yield* AppEnv.CHAT_EVENTS_QUEUE_URL
     const handler = yield* QueueConsumer.toHandler(chatEventConsumer, WorkerApp.layerProcess)
     return yield* QueueReceiver.poll(queueUrl, handler)
   }).pipe(

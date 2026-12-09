@@ -5,7 +5,7 @@ import { Stage } from 'alchemy/Stage'
 import { Config, Effect, Layer, Path } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
-import { AlchemyStage, type AppMode, appMode, type StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -39,7 +39,7 @@ type AppShape = AppMode | 'deploy'
  */
 const shapeByKind = {
   deploy: Config.succeed('deploy' as const),
-  dev: appMode,
+  dev: AlchemyStage.APP_MODE,
 } as const satisfies Record<StageKind, Config.Config<AppShape>>
 
 /** The resources every shape declares, and what their consumers read of them. */

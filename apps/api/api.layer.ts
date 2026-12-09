@@ -69,9 +69,9 @@ export class ApiApp {
   static readonly layerProcess = ApiApp.layer.pipe(
     Layer.provide([
       QueueSender.layerSqsConfig({
-        [ChatEventQueue.queue.name]: AppEnv.CHAT_EVENTS_QUEUE_URL.config,
+        [ChatEventQueue.queue.name]: AppEnv.CHAT_EVENTS_QUEUE_URL,
       }),
-      DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL.config),
+      DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),
     // WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends

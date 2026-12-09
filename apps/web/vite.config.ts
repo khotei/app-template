@@ -21,10 +21,9 @@ const reloadOnServerSave: Plugin = {
 /**
  * The api's address under `make app-start`, its process's or its Function URL, which the stack
  * hands Vite's dev server as it starts it (`runtime/apps/web.app.ts`), or `.alchemy/app.env` a
- * start by hand (`bun run dev`); `vite build` reads none. Missing, it fails with how to get it, as
- * the api's and the worker's settings do: Bun passes a missing `--env-file` over without a word.
- * The stack names the two settings in `AppEnv` of `kernel/config`, which the web, declaring no
- * kernel, cannot import, so the message is written here again.
+ * start by hand (`bun run dev`); `vite build` reads none. Missing, it fails with how to get it: Bun
+ * passes a missing `--env-file` over without a word. Its key and `WEB_PORT` are `AppEnvKey`s of
+ * `kernel/config`, which the web, declaring no kernel, cannot import, so it names them itself.
  */
 const apiProxyUrl = Config.String('API_PROXY_URL').pipe(
   Config.orElse((error) =>

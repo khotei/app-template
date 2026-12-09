@@ -1,4 +1,4 @@
-import type { AppMode } from '@app-template/kernel/config'
+import type { AlchemyStageKey, AppMode } from '@app-template/kernel/config'
 
 /**
  * The apps' one stack, by the file that declares it, as Alchemy's CLI takes it: a tree's stage and
@@ -34,7 +34,7 @@ export class StageCommand {
    * second fixing a repair that recreates from stale stored props (alchemy-run/alchemy#4080).
    */
   static readonly buildStart = (stage: string, mode: AppMode): ReadonlyArray<AlchemyCommand> => {
-    const env = { APP_MODE: mode }
+    const env = { APP_MODE: mode } satisfies Partial<Record<AlchemyStageKey, string>>
     return [
       { args: ['drift', '--repair', ...appStack], stage, env },
       { args: ['dev', ...appStack], stage, env },

@@ -10,8 +10,9 @@ server renders and the browser hydrates).
   database's client, the platform ([decision](../docs/knowledge/decisions.md#clients-from-the-context));
   `layerProcess` closes those over the settings the stack writes to `.alchemy/app.env`, read
   through `AppEnv`; the worker's `pollProcess` polls the queue over it. `<app>.main.ts` adds what a
-  process's root owns alone (the api's Bun's server, the worker's scope and runtime), and
-  `make app-start` (a `Command.Dev`) and `bun run dev` by hand start that file
+  process's root owns alone (the line `AppEnv.logSource` logs first, the api's Bun's server,
+  the worker's scope and runtime), and `make app-start` (a `Command.Dev`) and `bun run dev` by
+  hand start that file
   ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)); a Lambda's entry in
   `runtime/` builds on `layer`, over Alchemy's bindings. The file also exports the services
   (`<App>Services`), the e2e's seam. An app imports no Alchemy: its manifest declares none, so

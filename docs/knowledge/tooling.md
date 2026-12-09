@@ -174,7 +174,8 @@ Which suite runs where:
   password is in it) and starts nothing but the resources; `make api-dev`, `make worker-dev` and
   `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
   under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
-  the stack wrote the file fails naming `make app-start MODE=local`, the web's Vite too, from its
+  the stack wrote the file logs `no .alchemy/app.env loaded (make app-start writes it)`, then fails
+  on the first setting it misses; the web's Vite fails naming `make app-start MODE=local`, from its
   own config, as the web declares no kernel. Where a setting comes from, and which wins:
   [Environment](#environment).
 - **Look inside the stage.** With `.alchemy/app.env` written, from the tree's root; neither
@@ -361,18 +362,21 @@ Alchemy installed has no image to compare.
   config hook copies (Anthropic's key, `LOG_LEVEL`).
 - **One value's path,** the queue's URL as the example. `ChatQueue` declares the queue; the
   stack hands its `queueUrl` to `AppEnvResource.write` (`runtime/common/app-env.ts`), which builds
-  the record of every key `AppEnv` names (`[AppEnv.CHAT_EVENTS_QUEUE_URL.key]: queueUrl`, typed so
-  a key left out or added fails typecheck), declares the `AppEnvResource.File` that writes it to
+  the record of every `AppEnvKey` (`CHAT_EVENTS_QUEUE_URL: queueUrl`, typed so a key left out,
+  added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it to
   `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
-  environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads `AppEnv.CHAT_EVENTS_QUEUE_URL.config`
-  (`kernel/config/app-env.ts`), a `Config` that, missing, fails naming the file and
-  `make app-start MODE=local`. One static holds the key the stack writes and the `Config` an app
-  reads, so its usages show both ends. The file, its password elided:
+  environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
+  `AppEnv.CHAT_EVENTS_QUEUE_URL` (`kernel/config/app-env.ts`), a `Config` whose key is written
+  `satisfies AppEnvKey`, so tsc checks the key on both sides. Before anything else a process's
+  entry runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
+  `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
+  setting's `ConfigError` that follows names its key. The file, its password elided:
 
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset removes it.
   API_PROXY_URL="http://localhost:3000"
+  APP_ENV_FILE="/<tree>/.alchemy/app.env"
   AWS_ACCESS_KEY_ID="test"
   AWS_ENDPOINT_URL="http://localhost:4566"
   AWS_REGION="us-east-1"
@@ -390,12 +394,12 @@ Alchemy installed has no image to compare.
 
   | Reader | Reads |
   |---|---|
-  | the api's process | `PORT`, `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
-  | the worker's process | `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
+  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
+  | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `CHAT_EVENTS_QUEUE_URL`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
   | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
   | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, the queue's URL), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY`, `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
-  | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
-  | the scripts | `STAGE` from `.env`, through `ConfigProvider.fromDotEnvContents` |
+  | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
+  | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
 
 - **Three starts.** `make app-start` (`dev`): the stack writes the file and hands each process the
   same record in its environment, the root `.env` by `--env-file` for the rest. `make app-start
@@ -418,8 +422,8 @@ Alchemy installed has no image to compare.
   ```
 
 - **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by those names in
-  `apps/web/vite.config.ts`, not through `AppEnv`: the web declares no kernel. The stack names
-  them in `AppEnv` all the same, so the record it writes holds them. Under `make app-start` the
+  `apps/web/vite.config.ts`, not through `AppEnv`: the web declares no kernel. They are
+  `AppEnvKey`s all the same, so the record the stack writes holds them. Under `make app-start` the
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
@@ -430,8 +434,10 @@ Alchemy installed has no image to compare.
   `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`),
-  and so is each setting the stack hands the processes, a static of `AppEnv` named as its key,
-  holding the key the stack writes and the `Config` an app reads (`AppEnv.DATABASE_URL.config`);
+  and so is each setting the stack hands the processes, a `Config` static of `AppEnv` named as its
+  key (`AppEnv.DATABASE_URL`), the key a member of `AppEnvKey`, which the stack's record satisfies,
+  and each the scripts and the stack read of `.env`, a static of `AlchemyStage`
+  (`AlchemyStage.PORT_BASE`) over `AlchemyStageKey`;
   the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web
   declares no kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.

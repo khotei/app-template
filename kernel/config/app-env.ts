@@ -1,60 +1,53 @@
-import { Config, ConfigProvider } from 'effect'
+import { Config, Effect, Option } from 'effect'
 
 /**
- * `config`, failing, when it fails, with how to get the setting: the stack writes it, and Bun
- * passes a missing `--env-file` over without a word.
+ * A key of `.alchemy/app.env`, the settings the stack hands the processes of a tree's stage, in
+ * that file and in a `Command.Dev`'s environment: the stack writes a record of every key
+ * (`runtime/common/app-env.ts`), an app reads one through `AppEnv`, so tsc checks the key on both
+ * sides. `APP_ENV_FILE` is the file's path, which tells a process its settings came from it; the
+ * AWS SDK reads the `AWS_*` keys itself (floci's address and region, credentials floci takes
+ * whatever they are), and the web's Vite `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`.
  */
-const fromAppEnv = <A>(config: Config.Config<A>) =>
-  config.pipe(
-    Config.orElse((error) =>
-      Config.fail(
-        new ConfigProvider.SourceError({
-          message: `${error.message}: the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`,
-        }),
-      ),
-    ),
-  )
+export type AppEnvKey =
+  | 'APP_ENV_FILE'
+  | 'AWS_ENDPOINT_URL'
+  | 'AWS_REGION'
+  | 'AWS_ACCESS_KEY_ID'
+  | 'AWS_SECRET_ACCESS_KEY'
+  | 'DATABASE_URL'
+  | 'CHAT_EVENTS_QUEUE_URL'
+  | 'PORT'
+  | 'API_PROXY_URL'
+  | 'WEB_PORT'
 
-/** A key of the env file and the `Config` an app reads it by. */
-const readSetting = <const Key extends string, A>(
-  key: Key,
-  read: (key: Key) => Config.Config<A>,
-) => ({ key, config: fromAppEnv(read(key)) })
-
-/**
- * The settings the stack hands the processes of a tree's stage, in `.alchemy/app.env` and in a
- * `Command.Dev`'s environment, each static named as its key in the file: the stack writes
- * `[AppEnv.<KEY>.key]` (`runtime/common/app-env.ts`), an app reads `AppEnv.<KEY>.config`, so the
- * usages of one static show both. A key the AWS SDK or the web's Vite config reads itself holds
- * its name alone.
- */
+/** The settings a process reads of `.alchemy/app.env`, each static named as its key. */
 export class AppEnv {
   /** The file's name in the tree's `.alchemy/`. */
   static readonly fileName = 'app.env'
 
-  /** floci's address, which the AWS SDK sends to. */
-  static readonly AWS_ENDPOINT_URL = { key: 'AWS_ENDPOINT_URL' } as const
-  static readonly AWS_REGION = { key: 'AWS_REGION' } as const
-  /** Credentials floci takes whatever they are. */
-  static readonly AWS_ACCESS_KEY_ID = { key: 'AWS_ACCESS_KEY_ID' } as const
-  static readonly AWS_SECRET_ACCESS_KEY = { key: 'AWS_SECRET_ACCESS_KEY' } as const
-
   /** The URL of the app's database, its master user's, which a process connects with. */
-  static readonly DATABASE_URL = readSetting('DATABASE_URL', (key) => Config.Redacted(key))
+  static readonly DATABASE_URL = Config.Redacted('DATABASE_URL' satisfies AppEnvKey)
 
   /** The URL of the chat's events' queue, which the api's process sends to and the worker's polls. */
-  static readonly CHAT_EVENTS_QUEUE_URL = readSetting('CHAT_EVENTS_QUEUE_URL', (key) =>
-    Config.String(key),
-  )
+  static readonly CHAT_EVENTS_QUEUE_URL = Config.String('CHAT_EVENTS_QUEUE_URL' satisfies AppEnvKey)
 
   /** The port the api's process listens on. */
-  static readonly PORT = readSetting('PORT', (key) => Config.Port(key))
+  static readonly PORT = Config.Port('PORT' satisfies AppEnvKey)
 
-  /** The api's address, which the web's Vite passes the page's `/api` on to. */
-  static readonly API_PROXY_URL = { key: 'API_PROXY_URL' } as const
-  /** The port the web's Vite listens on. */
-  static readonly WEB_PORT = { key: 'WEB_PORT' } as const
+  /**
+   * Logs where a process's settings come from, at its start: the file, or the environment alone.
+   * Bun passes a missing `--env-file` over without a word, so a missing setting's error that
+   * follows reads with this line.
+   */
+  static readonly logSource = Effect.gen(function* () {
+    const file = yield* Config.option(Config.String('APP_ENV_FILE' satisfies AppEnvKey))
+
+    yield* Effect.logInfo(
+      Option.match(file, {
+        onNone: () =>
+          'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
+        onSome: (path) => `settings from ${path}`,
+      }),
+    )
+  })
 }
-
-/** A key of `.alchemy/app.env`. */
-export type AppEnvKey = Extract<(typeof AppEnv)[keyof typeof AppEnv], { key: string }>['key']

@@ -10,7 +10,7 @@ import { writeFileAtomic } from 'alchemy/Util/AtomicFile'
 import { systemdEnvFile } from 'alchemy/Util/envFile'
 import { Effect, FileSystem, Path, type Redacted } from 'effect'
 
-import { AppEnv, type AppEnvKey, portBase } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv, type AppEnvKey } from '@app-template/kernel/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
@@ -34,10 +34,9 @@ export interface AppEnvFile
   > {}
 
 /**
- * What the stack does with the settings `AppEnv` names: the ports a tree's processes listen on,
- * and the record of settings it hands them, in a `Command.Dev`'s environment and in
- * `.alchemy/app.env`. It extends no `AppEnv`: a key has one name, `AppEnv.<KEY>`, so one search
- * finds every use of it.
+ * What the stack does with the settings of `.alchemy/app.env`: the ports a tree's processes listen
+ * on, and the record of settings it hands them, in a `Command.Dev`'s environment and in the file,
+ * a value per `AppEnvKey`.
  */
 export class AppEnvResource {
   /**
@@ -91,16 +90,17 @@ export class AppEnvResource {
   /**
    * Declares the `File` that holds the record of settings in `.alchemy/app.env`, written on every
    * apply and removed when a shape declares it no more, and returns the record, the ports, the
-   * api's address and the file's path. The record holds floci's address and region for the AWS
-   * SDK, credentials floci takes whatever they are, the database's URL, the chat's queue, and the
-   * ports and the address the web's Vite proxies `/api` to.
+   * api's address and the file's path. The record holds the file's path, which a process logs at
+   * its start, floci's address and region for the AWS SDK, credentials floci takes whatever they
+   * are, the database's URL, the chat's queue, and the ports and the address the web's Vite proxies
+   * `/api` to.
    */
   static readonly write = Effect.fn('AppEnvResource.write')(function* ({
     databaseUrl,
     queueUrl,
   }: AppEnvSources) {
     const stage = yield* Stage
-    const base = yield* portBase
+    const base = yield* AlchemyStage.PORT_BASE
     const dotAlchemy = yield* dotAlchemyDirectory
     const { resolve } = yield* Path.Path
 
@@ -108,15 +108,16 @@ export class AppEnvResource {
     const apiUrl = `http://localhost:${ports.api}`
     const path = resolve(dotAlchemy, AppEnv.fileName)
     const env = {
-      [AppEnv.AWS_ENDPOINT_URL.key]: DEFAULT_LOCAL_ENDPOINT,
-      [AppEnv.AWS_REGION.key]: FLOCI_REGION,
-      [AppEnv.AWS_ACCESS_KEY_ID.key]: 'test',
-      [AppEnv.AWS_SECRET_ACCESS_KEY.key]: 'test',
-      [AppEnv.DATABASE_URL.key]: databaseUrl,
-      [AppEnv.CHAT_EVENTS_QUEUE_URL.key]: queueUrl,
-      [AppEnv.PORT.key]: `${ports.api}`,
-      [AppEnv.API_PROXY_URL.key]: apiUrl,
-      [AppEnv.WEB_PORT.key]: `${ports.web}`,
+      APP_ENV_FILE: path,
+      AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
+      AWS_REGION: FLOCI_REGION,
+      AWS_ACCESS_KEY_ID: 'test',
+      AWS_SECRET_ACCESS_KEY: 'test',
+      DATABASE_URL: databaseUrl,
+      CHAT_EVENTS_QUEUE_URL: queueUrl,
+      PORT: `${ports.api}`,
+      API_PROXY_URL: apiUrl,
+      WEB_PORT: `${ports.web}`,
     } satisfies Record<AppEnvKey, Input<string | Redacted.Redacted<string>>>
 
     yield* AppEnvResource.File('app-env-file', {

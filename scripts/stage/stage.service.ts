@@ -9,7 +9,12 @@ import {
   type PlatformError,
 } from 'effect'
 
-import { AppEnv, type AppMode, treeStage } from '@app-template/kernel/config'
+import {
+  AlchemyStage,
+  type AlchemyStageKey,
+  AppEnv,
+  type AppMode,
+} from '@app-template/kernel/config'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
@@ -71,7 +76,7 @@ export class StageService extends Context.Service<
 
     const readTreeStage = fs.readFileString('.env').pipe(
       Effect.map((dotEnv) => ConfigProvider.fromDotEnvContents(dotEnv)),
-      Effect.flatMap((provider) => treeStage.parse(provider)),
+      Effect.flatMap((provider) => AlchemyStage.STAGE.parse(provider)),
       Effect.flatMap((stage) => Effect.fromOption(stage, () => new StageMissingError())),
       Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new StageMissingError())),
     )
@@ -110,7 +115,7 @@ export class StageService extends Context.Service<
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
       yield* runAll(StageCommand.buildRepairE2e(stage))
       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], {
-        env: { STAGE: stage },
+        env: { STAGE: stage } satisfies Partial<Record<AlchemyStageKey, string>>,
       })
     })
 

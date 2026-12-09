@@ -5,7 +5,7 @@ import { PgClient } from '@effect/sql-pg'
 import { Effect, Option, Redacted } from 'effect'
 import type { TestProject } from 'vitest/node'
 
-import { treeStage } from '@app-template/kernel/config'
+import { AlchemyStage } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data'
 // The clients' module, whose `ProvidedContext` declares the `awsEndpoint` this setup provides.
 import type {} from '@app-template/packages/aws/testing/e2e'
@@ -66,7 +66,7 @@ const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
  */
 export default async function setup(project: TestProject) {
   const databaseUrl = await Effect.gen(function* () {
-    const stage = yield* treeStage
+    const stage = yield* AlchemyStage.STAGE
     const options: Core.MakeOptions = {
       providers: AWS.providers(),
       // Its providers target floci; no `Command.Dev` needs the sidecar.
