@@ -1,4 +1,6 @@
-import { Array as Arr, pipe, String as Str } from 'effect'
+import { Array as Arr, pipe, Record as Rec, String as Str } from 'effect'
+
+import type { AlchemyStageKey } from '@app-template/kernel/config'
 
 /** The main tree's secret a worktree's `.env` copies, by its whole line. */
 const isSecret = Str.startsWith('ANTHROPIC_API_KEY=')
@@ -32,7 +34,14 @@ export class WorktreeSetup {
       mainDotEnv,
       Str.split('\n'),
       Arr.filter((line) => isSecret(line)),
-      Arr.appendAll([`STAGE="${stage}"`, `PORT_BASE=${portBase}`]),
+      Arr.appendAll(
+        Rec.collect(
+          { STAGE: `"${stage}"`, PORT_BASE: `${portBase}` } satisfies Partial<
+            Record<AlchemyStageKey, string>
+          >,
+          (key, value) => `${key}=${value}`,
+        ),
+      ),
       Arr.join('\n'),
       Str.concat('\n'),
     )

@@ -5,7 +5,7 @@ import { PgClient } from '@effect/sql-pg'
 import { Effect, Option, Redacted } from 'effect'
 import type { TestProject } from 'vitest/node'
 
-import { treeStage } from '@app-template/kernel/config'
+import { AlchemyStage } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data'
 // The clients' module, whose `ProvidedContext` declares the `awsEndpoint` this setup provides.
 import type {} from '@app-template/packages/aws/testing/e2e'
@@ -13,7 +13,7 @@ import { DbMigration } from '@app-template/packages/db'
 import { templateDatabase } from '@app-template/packages/db/testing/e2e'
 
 import E2eStack from '#runtime/app.e2e.stack'
-import { Database } from '#runtime/stack/database'
+import { Database } from '#runtime/resources/database.resource'
 
 /**
  * The master user's URL of `database` on the cluster of `clusterUrl`, the stack's; floci serves its
@@ -26,8 +26,9 @@ function buildDatabaseUrl(clusterUrl: Redacted.Redacted<string>, database: strin
   return url.href
 }
 
-// The CA floci signs with reaches only the processes started after the deploy (the tests'),
-// through `NODE_EXTRA_CA_CERTS` (`aws/src/Local/Floci.ts:209-219`), not this one.
+// WORKAROUND(no issue): the certificate goes unchecked, as the CA floci signs with reaches only
+// the processes started after the deploy (the tests'), through `NODE_EXTRA_CA_CERTS`
+// (`aws/src/Local/Floci.ts:209-219`), not this one.
 const onDatabase = (clusterUrl: Redacted.Redacted<string>, database: string) =>
   PgClient.layer({
     url: Redacted.make(buildDatabaseUrl(clusterUrl, database)),
@@ -65,7 +66,7 @@ const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
  */
 export default async function setup(project: TestProject) {
   const databaseUrl = await Effect.gen(function* () {
-    const stage = yield* treeStage
+    const stage = yield* AlchemyStage.STAGE
     const options: Core.MakeOptions = {
       providers: AWS.providers(),
       // Its providers target floci; no `Command.Dev` needs the sidecar.

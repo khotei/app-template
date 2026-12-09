@@ -5,7 +5,7 @@ import { layerQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
-import { ChatEventQueue } from '#chat/infrastructure/chat-event.queue'
+import { ChatMessageQueue } from '#chat/infrastructure/chat-queue.messages'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
@@ -29,11 +29,11 @@ export interface ChatRepositoryMocks {
 }
 
 /**
- * The leaves the services take in their `make`, each a case's double: `recordMessages(ChatEventQueue)`,
+ * The leaves the services take in their `make`, each a case's double: `recordMessages(ChatMessageQueue)`,
  * `recordChatAssistant()`; one a case leaves out dies on its first call.
  */
 export interface ChatLeaves {
-  readonly queue?: Layer.Layer<ChatEventQueue>
+  readonly queue?: Layer.Layer<ChatMessageQueue>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
@@ -47,7 +47,9 @@ export interface ChatLeaves {
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
   {
-    queue = layerQueueTest(ChatEventQueue, () => Effect.die(new Error('the case sends no event'))),
+    queue = layerQueueTest(ChatMessageQueue, () =>
+      Effect.die(new Error('the case sends no event')),
+    ),
     assistant = Layer.mock(ChatAssistant, {}),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,

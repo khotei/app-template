@@ -243,7 +243,7 @@ left.
     `Alchemy.Random` ([decision](decisions.md#the-databases-password-from-alchemyrandom)).
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
     `SecurityHeadersPolicy`; the api's Lambda sets the identity's cookie `Secure`
-    (`SECURE_COOKIE=true`, bound by `runtime/app.prod.stack.ts`).
+    (`SecureCookie` by the stage's kind in `runtime/apps/api.app.ts`).
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
     country, network and TLS fingerprint with no application code; cookie logging stays off, and
     a rate rule is never keyed on the `user_secret` cookie as is, since a WAF log prints the first
@@ -387,7 +387,7 @@ left.
   - **A title is asked for an untitled chat alone.** `TitleChatService.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
-  - **A batch runs bounded.** `QueueWorker` runs a batch's records with
+  - **A batch runs bounded.** A `MessageQueue` consumer runs a batch's records with
     `concurrency: 'unbounded'`; a number takes its place.
   - **A request's body is bounded.** `BunHttpServer.layer` takes only a port in
     `apps/api/layer.ts` and `apps/worker/layer.ts`, so a body is buffered up to Bun's own cap
@@ -397,9 +397,9 @@ left.
     cookie with a new user and its cookie, and a cross-site form post carries none
     (`SameSite=Lax`), so a page elsewhere can replace a visitor's user, whose chats are then out
     of reach for good; the endpoint requires what a form cannot send.
-  - **A stack states how it serves the api.** The cookie is `Secure` where the stack injects
-    `SECURE_COOKIE=true`: the api's Lambda (`runtime/app.prod.stack.ts`); the process under
-    `make dev` and the tests get `false`.
+  - **A stack states how it serves the api.** The cookie is `Secure` by `SecureCookie`'s
+    default, on a deploy's stage; a tree's stage under `make dev` and the tests provide `false`
+    (`runtime/apps/api.app.ts`).
   - **The local stand listens on loopback.** The containers of `deployment/local/` and the three
     dev servers bind every interface, with no authentication on MiniStack, Postgres (`app`/`app`)
     or Grafana.
@@ -629,10 +629,10 @@ left.
   carries.
 - **The shape, decided by the owner (2026-12-04).** It replaces that day's earlier goal, a
   tree's stage run as a deploy on two hosts behind the deploy's Router.
-  - **dev:** three units on this machine over a stage's resources in floci, linked by localhost
-    URLs on ports from the tree's `PORT_BASE`: the api and the worker each a `Command.Dev`
-    process, the web `AWS.Website.EffectUI`'s dev server (Vite), which passes the page's `/api`
-    on to the api. No Router, domain or https; one stage per tree
+  - **dev:** on `refactor/alchemy-native-apps`, the api and the worker as Lambdas in floci, the
+    web `AWS.Website.EffectUI`'s dev server (Vite) on the port past the tree's `PORT_BASE`, which
+    passes the page's `/api` on to the api's Function URL. No Router, domain or https; one stage
+    per tree
     ([aws.md › The local stand-in](./aws.md#the-local-stand-in)).
   - **deploy:** `prod` and `pr-<n>` on AWS: the same `AWS.Website.EffectUI` attached to an
     `AWS.Website.Router`, which sends `/api/*` to the api's Lambda, and the worker's Lambda; an
@@ -659,26 +659,23 @@ left.
   [the lab's upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md),
   their one author, its Watch list for what we filed or follow and its Summary for the rest; the
   ids below are that file's.
-- **Workarounds** (lines checked 2026-12-04). The first four are a deploy's alone:
+- **Workarounds** (lines checked 2026-12-04), each comment in code opening with its label,
+  `git grep -n "WORKAROUND("`. The first four are a deploy's alone:
 
   | Workaround | Code | Waits on | When it lands |
   |---|---|---|---|
-  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/stack/web.prod.ts:62-72` | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
+  | The Router passed by `Struct.pick`, as the whole Router fails to type under `exactOptionalPropertyTypes` | `runtime/apps/web.app.ts` (`WebDeploy`) | N1 [#4103](https://github.com/alchemy-run/alchemy/issues/4103) (PR [#3043](https://github.com/alchemy-run/alchemy/pull/3043)) | `router` passed whole |
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
-  | The api a `Function`, not a `WebFunction` | `runtime/stack/api.prod.ts:31-42` | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
-  | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.prod.stack.ts:42-43` | none filed | the cast goes |
+  | The api a `Function`, not a `WebFunction` | `runtime/apps/api.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
+  | `.as<string>()` on an address Alchemy types `string \| undefined` whatever the props: a `Function`'s `functionUrl` (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.stack.ts` (`apiUrl`) | none filed | the cast goes |
   | No code: the web's dev server, once it exits, starts again only with `make dev` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
-  | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts:26-33`, `:50-56` | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
-  | floci's CA handed to each `Command.Dev` | `runtime/app.dev.stack.ts:26-36` | A17 [#2888](https://github.com/alchemy-run/alchemy/issues/2888) (PR [#2897](https://github.com/alchemy-run/alchemy/pull/2897)); the rest of `flociClientEnv` M4 [#3288](https://github.com/alchemy-run/alchemy/issues/3288) | `NODE_EXTRA_CA_CERTS` goes |
-  | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts:26-32` | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
-  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts:56-67`; `scripts/worktree/worktree-state.ts:7`, `:17-21` | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
-  | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts:7-17` | M5, Effect, none filed | the plugin goes |
-  | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts:27-28` | Effect, none filed | the export goes, unless `/` is prerendered |
+  | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
+  | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
+  | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` (`onDatabase`) | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
+  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts` (`ensureFlociImage`); `scripts/worktree/worktree-state.ts` (`buildFlociImage`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
+  | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts` (`reloadOnServerSave`) | M5, Effect, none filed | the plugin goes |
+  | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts` (`prerender`) | Effect, none filed | the export goes, unless `/` is prerendered |
 
-- **Ours, no upstream.** `AlchemyStage.buildPreview` and `make reset`'s destroy of a tree's
-  `<stage>-preview` (`kernel/config/config-stage.ts:20-23`, `scripts/stage/stage-command.ts:37-42`)
-  outlived `make preview`, kept so a preview stage left in floci can go (the lab's L8.146); they
-  go, with their tests and the docs that name the preview stage, once no tree holds one.
 - **Facts (2026-12-04).** `npm view alchemy dist-tags` gives `latest` `2.0.0-beta.88`; Alchemy
   pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
 - **Status.** Planned: waits on upstream.
@@ -726,10 +723,10 @@ moves it into its own `Later` and deletes it here.
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
-- (2026-11-27) `QueueWorker.make` (`packages/aws/queue/queue-worker.ts`): no test that an
+- (2026-11-27) `MessageQueue.handlers` (`packages/aws/queue/message-queue.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
   interrupts itself has its record reported failed, as a probe showed, with no test either.
-- (2026-11-27) The worker's handler test (`apps/worker/__tests__/chat/chat.handler.test.ts`)
+- (2026-11-27) The worker's handler test (`application/chat/__tests__/queue-handlers/chat.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
 - (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Jobs as queue
   messages states.
@@ -805,9 +802,9 @@ moves it into its own `Later` and deletes it here.
   `otel-lgtm`'s metrics-generator config. Left: the minimal feature reads traces, not metrics.
   Ways out to weigh: those dimensions in the generator's config, or a server span named
   `<method> <route>`.
-- (2026-11-15) The api's first `QueueSender.send` spends 281 ms of its 288 in
-  `QueueClient.getUrl`, the second 3 ms (a trace on the local stand). Left: not looked into; it
-  looks like a cold request to MiniStack. Ways out to weigh: measure it on AWS before acting, or
+- (2026-11-15) The api's first send (then `QueueSender.send`, now `RawQueue.send`) spent 281 ms of its
+  288 in `QueueClient.getUrl`, the second 3 ms (a trace on the local stand). Left: not looked into;
+  it looks like a cold request to MiniStack. Ways out to weigh: measure it on AWS before acting, or
   resolve the queue's URL once when the layer is built.
 - Entry 8's scope that the ticket narrowed away: `web` in the trace, Effect DevTools, health and
   readiness endpoints, and log conventions.
@@ -1025,24 +1022,28 @@ moves it into its own `Later` and deletes it here.
 
 ### From `app-config-env`
 
-- A deployed api sets no identity cookie: Alchemy serves a Function URL's request on the bare
-  effect, which skips the handlers `HttpApiBuilder.securitySetCookie` appends to a response
-  (`runtime/stack/api.prod.ts`, `fetch` of the init), so `POST /identity` answers without
-  `user_secret` and a browser never signs in. Left: the owner's word that Alchemy's next release
-  runs `toHandled` in its Lambda handler
-  (A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079),
-  PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)). Way out: on that bump, check
-  that `POST /identity` on a deployed api sets `user_secret`; if not, run the handler as a request
-  root (`HttpEffect.toHandled`) in the init again.
-- A Lambda in floci reaches no database: its first statement fails with `SqlError: PgConnection:
-  Failed to connect`, caused by `Error: self-signed certificate in certificate chain` (the api's
-  Lambda, `alchemy dev -c runtime/app.prod.stack.ts` on a tree's preview stage, 2026-12-06), as
-  the `NODE_EXTRA_CA_CERTS` the prod stack binds (`Database.lambdaCaEnv`, the Lambda runtime's
-  bundle) holds RDS's CAs, not floci's. So the prod stack on floci is checked only up to
-  `/health`. Left: no daily run needs it
-  ([decisions.md › Dev runs the apps as processes](decisions.md#dev-runs-the-apps-as-processes)).
-  Way out: bind floci's CA into a Lambda on a stage of kind `dev`, as the dev stack hands it to a
-  process.
+- On `refactor/alchemy-native-apps` the api's init runs its routes as a request root again
+  (`runAsRequestRoot` in `runtime/apps/api.app.ts`), as Alchemy beta.88 serves a Function URL's
+  request on the bare effect, which skips the identity's cookie
+  (A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079)). Way out: delete it at the
+  release that carries PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), after
+  `POST /identity` on `make dev` still sets `user_secret`.
+- A Lambda on a tree's stage checks no certificate of the database (`sslByKind` in
+  `runtime/resources/database.resource.ts`), as floci's runtime container trusts no CA of
+  floci's; a deploy checks it against the Lambda runtime's bundle. Way out: bind floci's CA into
+  the Lambda on a stage of kind `dev`, about a dozen lines, if a dev run must prove TLS.
+
+### From `app-run-modes`
+
+- A worker Lambda's timeout is its queue's visibility less a minute (`buildWorkerFunction` in
+  `runtime/apps/worker.app.ts`: 14 minutes for a reply, 1 for a title), where AWS advises a source
+  queue's visibility of at least six times the function's timeout
+  ([Lambda with SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)),
+  "to retry if your function is throttled while processing a previous batch". Six times keeps a
+  reply's 14 minutes only with a visibility of 84 minutes, a failed reply's next try that much
+  later; or a reply's visibility of 15 minutes cuts its Lambda to 2.5. Awaits the owner's
+  decision: AWS's ratio, at the cost of a long retry or a short reply, or the margin of a minute,
+  at the cost of a second delivery while a throttled invocation's retry waits.
 
 ## Ideas to weigh
 
@@ -1089,9 +1090,9 @@ For `aws-deployment` (9), and the decision
 [Jobs as queue messages](decisions.md#jobs-as-queue-messages).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
-  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`QueueWorker.make`,
-  `QueueSender` over SQS), the jobs' sends beside the queues' definitions, and the SQS
-  queues, their dead letters and the worker's event source mapping in `runtime/`.
+  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
+  `RawQueue` over SQS), the jobs' sends beside the queues' definitions, and the SQS
+  queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**
   - The job commits with its message: `offer` writes through the current `SqlClient`, so inside
     the send's transaction (assumed from the code, to prove by one e2e), and a process that dies

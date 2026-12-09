@@ -14,15 +14,16 @@ paths:
 ### service-reads-its-settings
 - **Subject:** how code reads a setting.
 - **Requirement:** a service reads the setting it owns from `Config` in its own layer, as it is
-  built, and an app's layer closes its leaves on them; a root gives only what differs by host (a
-  pool's lifetime, a platform). A stack injects the environment from the resources it creates (a
-  `Command.Dev`'s `env`, a Lambda's ``bind`AppEnv`({ env })``). A variable one layer reads is
-  read inline there (`Config.String('<NAME>_URL')`); one that several layers, stacks or tests
-  read is a `Config` of `@app-template/kernel/config`. A Lambda's init builds its app under
-  `runtimeOnly`.
-- **Applicability:** the web's Vite config reads `API_PROXY_URL` itself; a stack and a script
-  read their own settings where they use them.
-- **Purpose:** the dev process and the Lambda run one app layer, and a missing variable fails the
+  built, and an app's layer closes its leaves on them; a root gives only what the host alone
+  knows (a store's client over Alchemy's binding, a platform), never a `Config` of a value the
+  stack owns. A variable one layer reads is read inline there (`Config.String('<NAME>')`); one
+  that several layers, stacks or tests read is a `Config` of `@app-template/kernel/config`.
+- **Applicability:** the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` itself; a stack
+  and a script read their own settings where they use them; an app's `<App>App.layerProcess` and
+  its `pollProcess`, where it has one, read the stack's values `.alchemy/app.env` holds
+  through `AppEnv` of `@app-template/kernel/config`, as no binding reaches a process and no plan
+  runs it.
+- **Purpose:** `make app-start` and a deploy run one app layer, and a missing variable fails the
   layer's build, naming it; a read in an init at the plan would bind the deployer's shell value
   into the Lambda through Alchemy's config hook
   ([tooling.md › Environment](../../../docs/knowledge/tooling.md#environment)).

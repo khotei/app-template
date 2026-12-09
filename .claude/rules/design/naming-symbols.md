@@ -40,7 +40,8 @@ a name passes: [name-and-body.md](name-and-body.md).
 - `create<Thing>`: a factory that takes dependencies and assembles them, or a write that takes
   a new record's fields and stores it (a domain service's `create`, a use case's step over it);
 - `layer<Variant>`: a static building one variant of a service's `Layer`; a `Layer` that runs
-  work is named for it;
+  work is named for it, and so is a program a variant's host runs (`<work><Variant>`), never
+  `run`, the word of the runners that take it (`runMain`, Alchemy's `runProcess`);
 - `build` / `ensure`: a pure function that derives a value or guards an invariant; a pure
   transition, a static of `<Model>Move`, is named for the move, as a verb (`start`, `complete`,
   `fail`), which wins over this list;

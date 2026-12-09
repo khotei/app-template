@@ -14,8 +14,8 @@ of the scaffold ticket and of the architecture audit
 
 Every dependency points inward, from the boundary to the behaviour to the data:
 
-- **The data**, `kernel/data`, the one source of truth over every store: `Db` over every table and
-  relation, the migrations, and a repository per store in the data layer's own types, the
+- **The data**, `kernel/data`, the one source of truth over every store: `DatabaseClient` over every
+  table and relation, the migrations, and a repository per store in the data layer's own types, the
   bucket's objects among them. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules and above them every use case in
   `application/use-cases/<module>/`. A module's `domain/` holds its models, pure rules and the utils
@@ -76,7 +76,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a contract | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓, through its own entry only | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗ | ✓, through its entry | ✗ | ✓, but `Db` and the relations | ✗ | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
+| a module's `services/` | ✗ | ✓, through its entry | ✗ | ✓, but `DatabaseClient` and the relations | ✗ | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
 | a module's `infrastructure/` | ✗, its own entry too | ✓, through its entry | ✗ | ✓ | ✓ | ✓ | `application/*/infrastructure/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a contract | ✗; of its module only `domain/` files, never their index, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` |
 | `application/http-api` | ✗, but its contract | ✓, through its own entry only | ✗ | ✗ | ✗ | ✗ | `application/http-api/**` |
@@ -84,31 +84,37 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `noImportCycles` on a cycle, else review |
 | `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | `biome-imports.grit` and TS2307, any workspace; a package above it: `noImportCycles` on a cycle, else review |
-| `apps/api` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
-| `apps/worker` | ✓ | ✓ | ✓ | `layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
+| `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app, `runtime` and `application/queue-handlers.ts`; review, the data |
+| `apps/worker` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
-| `runtime` | its entry only | ✓, through a module's entry only | ✗ | the stores, `Db` and the migrations; the files' key | `/config`, `/aws`: the settings and the inventory | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts` | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the kernel's names |
+| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only; `application/queue-messages.ts`, never `application/queue-handlers.ts` | ✗ | ✗ | `/migrations` only | `/config`, `/aws`: the settings and the inventory | `ui` only; no app | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the rest of the ✗ |
+| `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 
-- **Inside a module** the layers point inward too: `domain/` imports neither
-  `#<module>/services/*` nor `#<module>/infrastructure/*`, `services/` not
-  `#<module>/infrastructure/*` but, in the chat's ask service, its events' `<module>-event.queue`
-  file, whose events the services' tests read too, and, in its reply, context and title services,
-  the assistant's `.llm` file, and `infrastructure/` not `#<module>/services/*`; a service reaches
-  the outside world only
-  through a port its `domain/` declares, the send of its `<Module>EventQueue`, or, in the worker's
-  services, the assistant that does the queues' work, and a module reaches its
-  own files, its contract's too, through `#<module>/…`, never its entry. A module's `domain/`
-  takes another module only through its contract's entry, which Biome holds; of another module's
-  entry its other layers take only the names of its contract, which review holds
-  ([modules.md](../../.claude/rules/design/modules.md)).
+- **Inside a module** the layers point inward too: `domain/` imports neither `#<module>/services/*`
+  nor `#<module>/infrastructure/*`, `services/` not `#<module>/infrastructure/*` but, in the chat's
+  ask service, its `<module>-queue.messages` file, whose messages the services' tests read too, and,
+  in its reply, context and title services, the assistant's `.llm` file, and `infrastructure/` not
+  `#<module>/services/*`, which its `queue-handlers/` import, above the services, as a use case
+  does; a service reaches the outside world only through a port its `domain/` declares, the send of
+  its `<Module>MessageQueue`, or, in the worker's services, the assistant that does the queues'
+  work, and a module reaches its own files, its contract's too, through `#<module>/…`, never its
+  entry. A module's `domain/` takes another module only through its contract's entry, which Biome
+  holds; of another module's entry its other layers take only the names of its contract, which
+  review holds ([modules.md](../../.claude/rules/design/modules.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
-  apps' entries, which its Lambdas' inits and its processes' entries
-  (`runtime/stack/<app>.dev.ts`) run, and a module's entry, whose services it provides
-  ([One kernel](decisions.md#one-kernel)). What a
-  handler may call and import: [handlers.md](../../.claude/rules/design/handlers.md).
+  apps' entries in its Lambdas' entries alone (`runtime/apps/<app>.app.ts`), which build on
+  `<App>App.layer`, never `layerProcess`, and a module's entry, whose services they provide
+  ([One kernel](decisions.md#one-kernel)); the stack loads those files by `import()` in the
+  Lambda shapes alone, so a save of an app's file re-plans nothing in `dev`. The processes'
+  entries, `apps/<app>/<app>.main.ts`, it names by path and never imports. What a handler may
+  call and import: [handlers.md](../../.claude/rules/design/handlers.md).
+- **Alchemy below `runtime`** only by a file's subpath, inside a static of a client's class in
+  `kernel` or `packages`, a resource as an argument; never in `application` or an app, whose
+  manifests declare none, so TS2307 refuses it; what may come in:
+  [One class per client, every host's layer](decisions.md#one-class-per-client-every-hosts-layer).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
   only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
   and of the use cases refuse it; the web takes none of them, only its generated client
@@ -181,40 +187,69 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/chat/domain/chat-policy.ts`, `run-move.ts`, `chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
 | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over the data layer's `ChatRepository` |
-| a module's events and their one queue | `application/chat/infrastructure/chat-event.queue.ts` | the events (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`), each a `Schema.TaggedClass` of ids; `ChatEvent`, their union, the one list of them; `ChatEventQueue`, the `EventQueue` of `chat-events`, whose name it holds, whose `send` its senders call and which the api's root provides, over the SQS client or over the queue's binding |
+| a module's queue messages, a queue each, and their send | `application/chat/infrastructure/chat-queue.messages.ts` | the messages (`UserMessageCreated` on `user-message-created`, `MessageRetried` on `message-retried`, each 15 minutes' visibility; `ChatInitialized` on `chat-initialized`, 2 minutes; 3 deliveries each), each a class on `QueueMessage` of ids; `ChatQueueMessages`, their list; `ChatMessageQueue`, `MessageQueue.of(ChatQueueMessages)`, whose `send` its senders call and which the api's root provides over a `RawQueue` |
+| a module's queue messages' handlers | `application/chat/queue-handlers/user-message-created.handler.ts`, `message-retried.handler.ts`, `chat-initialized.handler.ts`, `chat.handler.ts`; `chat-queue.handlers.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services; `replyToMessage`, the reply both reply messages' handlers call, spanned `ChatHandler.replyToMessage`; `ChatQueueHandlers`, one `MessageQueue.on(<Message>, <handler>)` per message |
+| the app's queue messages and their handlers | `application/queue-messages.ts`, `application/queue-handlers.ts` | `AppQueueMessages`, every module's list, which the stack derives the queues, `QUEUE_URLS` and the worker Lambdas from; `AppQueueHandlers`, `MessageQueue.handlers(AppQueueMessages, [...])`, a `Map` from each queue's name to its consumer, one handler per message by tsc, which the worker alone imports (Biome refuses it in the api and `runtime`) |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/infrastructure/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
-| repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `Db`; `FileRepository` over `S3Bucket` |
-| database client and migrations | `kernel/data/db.client.ts`, `kernel/data/data-migrations.ts` | `Db`, over the `PgClient` in the context ([database.md](database.md)) |
+| repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `DatabaseClient`; `FileRepository` over `S3Bucket` |
+| database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
 | database tools any app could use | `packages/db/` | `Transaction`, with its doubles `Transaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
-| the queue's two ends: the send of one queue's messages, the run of a queue's handlers on each job a batch delivers, and a process's receive loop that hands it each batch | `packages/aws/queue/event-queue.ts`, `queue-worker.ts`, `queue-receiver.ts` | `EventQueue`, the base class of a queue of events: its `send`, a refusal logged under the event's fields, its `layer` over the `SQSService` to the queue at the URL given, its `layerConfig` the same to the URL a `Config` its caller names holds, and its `queue`, which `QueueWorker.make` reads; `QueueWorker.make`, one handler per event of a queue, each entered by `QueueWorker.on(<Event>, <handler>)`; `QueueReceiver.poll`, a queue by URL, its batches handed to a `consume` and deleted after ([aws.md](aws.md)) |
+| the queues: raw bodies by name, a message's class with its queue, and typed messages over them | `packages/aws/queue/raw-queue.ts`, `queue-message.ts`, `message-queue.ts`, `sqs-event.ts` | `RawQueue`, `send(name, body)`, which the host provides (`layerSqs` by URLs, `layerSqsConfig` by one `Config` of them, over the SQS client, which a process builds by `layerSqsClient`, floci's `WORKAROUND` once; `layerSqsBinding`, each queue by the effect that declares it, over Alchemy's `SQS.SendMessage`), `RawQueue.poll`, a process's loop over a queue by URL, its batches handed to a `consume` and deleted after, and `RawQueue.subscribe`, a Lambda's, Alchemy's event source; `QueueMessage`, the base of a message's class, a `Schema.TaggedClass` with its static `queue` (`name`, `visibilityTimeout`, `maxReceiveCount`); `MessageQueue.of(list)`, a module's send, a refusal logged under the message's fields; `MessageQueue.on`, `MessageQueue.handlers(list, [...])`, the consumers by queue name, one handler per message by tsc; `MessageQueue.poll(consumers, { queueUrls, layer })` and `MessageQueue.subscribe(consumers, message, { queue, layer })`, each over a layer built once ([aws.md](aws.md#queues)) |
 | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema | `packages/schema/` | `SchemaCodec`, `RowCodec`, `SchemaId.build` |
 | HTTP group | `application/http-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
 | a resource's wire shapes | `application/http-api/chat/api-chat.model.ts`, `request/api-request.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
 | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its snapshot | `application/http-api/api.ts`, `identity/identity.middleware.ts`, `request/request.middleware.ts`; `apps/api/openapi.json` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors` |
 | a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
-| use case: an order over modules, or the owner's `AskChatUseCase` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `AskChatUseCase`, its `ask` over `ChatService`, `AskChatService` and `ChatEventQueue` |
+| use case: an order over modules, or the owner's `AskChatUseCase` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `AskChatUseCase`, its `ask` over `ChatService`, `AskChatService` and `ChatMessageQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
-| worker handler: each job's or event's handling ended in one tail, what it skips and logs, run by its queue's `QueueWorker`, entered by the event's class | `apps/worker/chat/handlers/user-message-created.handler.ts`, `message-retried.handler.ts`, `chat-initialized.handler.ts`; `apps/worker/chat/chat.handler.ts` | `<Event>Handler.handle`, the handler of one event, spanned so; `replyToMessage`, the reply both reply events' handlers call, spanned `ChatHandler.replyToMessage` |
-| a stack, the composition root of one way to run the apps, the file the scripts hand the CLI | `runtime/app.dev.stack.ts`, `runtime/app.prod.stack.ts`, `runtime/app.e2e.stack.ts`; `runtime/stack/app-outputs.ts` | the stack `app-template` twice, by the stage's kind: on a tree's stage, its state in the tree, the bucket, the database and the chat's queue in floci and the apps on the tree's ports, each a `Command.Dev`: the api (`api-dev`, on the port base) and the worker (`worker-dev`, the stack's `worker` output) of their `runtime/stack/<app>.dev.ts` entries, named by path, over the variables the stack hands them, and the web (`web-dev`, on the next port), Vite's dev server in `apps/web`, given the api's address; on `prod` and `pr-<n>`, its state in AWS's store (a tree's preview stage, run by hand on floci, keeps it in the tree, by the stage's kind; any other stage of kind `dev` is refused, as it holds the dev stack under the same name), the bucket, the database, the chat's queue, `WorkerFunction` and `ApiFunction`, each given its environment by ``bind`AppEnv`({ env, policyStatements })``, and `WebSite` over the api's URL; both return `AppOutputs` (`webUrl`, `apiUrl`, `worker`, `queueUrl`, `bucketName`, `databaseEndpoint`); the stack `app-template-e2e`, the e2e run's cluster, a `PostgresDatabase` of the app's database name with no migrations |
-| what knows no app and no module: a class factory for a resource, `class <Name> extends <Factory>(id, props) {}` the resource's Effect, its statics what a consumer connects with; a helper over Alchemy's phases | `runtime/resources/effect-class.ts`, `runtime/resources/postgres-database.ts`, `runtime/resources/queue-with-dead-letter.ts`, `runtime/resources/runtime-only.ts` | `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is; `PostgresDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`buildMasterUserSecretString`), returning `url`, the master user's URL, on floci and AWS alike its certificate verified (`buildUserDatabaseUrl`), and with `lambdaCaEnv`, the CA bundle a Lambda that connects is given; `runtimeOnly(effect)`, `effect` run only where the bundle runs, `Option.none()` at the deploy's plan, where Alchemy's config hook would record every `Config` read; `QueueWithDeadLetter(id, delivery)`, a queue with its dead-letter queue, with `delivery` (visibility and `maxReceiveCount`) |
-| the app's resources, each a class on its factory or Alchemy's own resource, which both app stacks yield | `runtime/stack/database.ts`, `runtime/stack/chat.queue.ts`, `runtime/stack/attachments.bucket.ts` | `Database`, the app's Postgres with its migrations; `ChatQueue`, the queue of `chat-events`, its id checked against `ChatEventQueue`'s name by type alone; `Attachments`, the files' bucket |
-| an app as a deploy runs it: a Lambda, its class the file's default export and the file its entry, with its init (`<App>Prod`), which gives the app its pool per invocation and its platform under `runtimeOnly`, and its limits; the web's site | `runtime/stack/api.prod.ts`, `runtime/stack/worker.prod.ts`, `runtime/stack/web.prod.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiApp` on its Function URL over Alchemy's `SQL.PostgresLayer`; `WorkerFunction`, the `Lambda.Function` that runs `chatEventWorker` on each message of the chat's events' queue over `WorkerApp`, `SQL.PostgresLayer` and undici, its consumer registered at the plan, its timeout a minute below the queue's visibility; `WebSite`, the one origin of a deploy: an `AWS.Website.Router` sending `/api/*` to the api without the prefix, and the web, an `AWS.Website.EffectUI` attached to it |
-| an app as `make dev` runs it, a process of its own, its entry (`<App>Dev`), which gives the app one pool for the process's life and its platform | `runtime/stack/api.dev.ts`, `runtime/stack/worker.dev.ts` | `ApiApp` on `PORT` (`BunHttpServer.layerConfig`), over `PgClient.layerConfig` on `DATABASE_URL`, over TLS, its certificate verified; `chatEventWorker` under `QueueReceiver.poll` on `CHAT_EVENTS_QUEUE_URL`, over `WorkerApp`, the same pool, `fetch` and `SQSService.layer`, which reads `AWS_REGION` and `AWS_ENDPOINT_URL` itself and sends to that endpoint, not to the https host of floci's queue URLs |
-| the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `layerWebPages` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `apiProxy`, `/api` passed on to the api's process under `make dev` |
-| a stage's kind, which the stack's state store and the scripts read; the preview stage `reset` destroys; a deploy stage's host under `DOMAIN` | `kernel/config/config-stage.ts` | `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage; `AlchemyStage.buildPreview`: `<stage>-preview`; `AlchemyStage.buildHostName`: the domain for `prod`, `<stage>.<domain>` for `pr-<n>` |
-| the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/dev.command.ts`, `scripts/stage/deploy.command.ts` | the root command `scripts`; `dev`, Alchemy's repair then its dev on a tree's stage, and `deploy`, Alchemy's deploy of `prod` or `pr-<n>` |
+| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's store), the bucket, the database, the chat's queue, then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+| a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `runtime/templates/sqs-queue.template.ts`; `runtime/common/effect-class.ts` | `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`buildMasterUserSecretString`), returning `url`, the master user's URL (`buildUserDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `SQSQueue(id, delivery)`, a queue with its dead-letter queue, with `delivery` (visibility and `maxReceiveCount`); `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
+| an instance, one of the app's resources, named for its role in the app (`<Role>`, `<Role><Kind>`): a class on a template or Alchemy's own resource, which the stack and the Lambdas' inits yield | `runtime/resources/database.resource.ts`, `runtime/resources/app-message-queues.resource.ts`, `runtime/resources/attachments-bucket.resource.ts` | `Database`, the app's Postgres with its migrations, an `AuroraDatabase`, named apart from the kernel's `DatabaseClient`, which a Lambda's file imports beside it; `AppMessageQueues`, `SQSQueue.fromMessages(AppQueueMessages)`, an `SQSQueue` with its dead-letter queue per queue message, by its queue's name; `AttachmentsBucket`, the files' bucket |
+| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the keys of `AppEnvKey`: `File`, Alchemy's resource of an `AppEnvFile`, a file of `KEY="value"` lines `bun --env-file` reads, and `provider()`, which writes it at mode 0600 on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the worker's inspectors (base + 2, + 3); `write(sources)`, the record of every `AppEnvKey` and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
+| an app as `make app-start MODE=stack` and a deploy run it: a Lambda, its class the file's default export and the file its entry, with its init over `<App>AppLambda`, `<App>App.layer` with its resources provided, and its limits; the web's site | `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`, `runtime/apps/web.app.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiAppLambda`, `ApiApp.layer` over the bindings, on its Function URL as a request root (`runAsRequestRoot`), its cookie `Secure` by the stage's kind; `QueueWorkerFunctions`, a `worker-<queue>` `Lambda.Function` per message of `AppQueueMessages`, each running its queue's handler (`WorkerApp.subscribe`) over `WorkerAppLambda`, `WorkerApp.layer` over the database's binding, its timeout a minute below its queue's visibility; the Lambdas share the file, whose default export picks one by `WORKER_QUEUE`, as Alchemy's bootstrap imports a `main`'s default alone; `WebSite`, the one origin by the stage's kind: on a deploy an `AWS.Website.Router` sending `/api/*` to the api without the prefix and the web, an `AWS.Website.EffectUI` attached to it; on a tree's stage the same site as Vite's dev server, given the api's Function URL |
+| the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `layerWebPages` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `buildApiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's; a dev server without `API_PROXY_URL` fails, naming `make app-start MODE=local` |
+| the settings the stack writes to `.alchemy/app.env` for the processes | `kernel/config/app-env.ts` | `AppEnvKey`, the union of the file's keys, which the stack's record satisfies; `AppEnv`, the `Config` an app reads per key, each static named as its key (`AppEnv.DATABASE_URL`), none for a key the AWS SDK or the web's Vite reads itself; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `AppEnv.fileName` |
+| a stage's kind and the settings the stack and the scripts read of the tree's `.env`; a deploy stage's host under `DOMAIN` | `kernel/config/config-stage.ts` | `AlchemyStageKey`, `STAGE`, `PORT_BASE`, `APP_MODE`, `DOMAIN`, which a record the scripts write satisfies; `AlchemyStage`'s `Config` statics of the same names; `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage; `AlchemyStage.buildHostName`: the domain for `prod`, `<stage>.<domain>` for `pr-<n>` |
+| the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/start-app.command.ts`, `scripts/stage/deploy-app.command.ts` | the root command `scripts`; `start-app`, Alchemy's repair then its dev on a tree's stage in a `--mode`, and `deploy-app`, Alchemy's deploy of `prod` or `pr-<n>` |
 | the scripts' values with their refusals, and their rules, a class of statics per kind, beside them in the folder of what they act on | `scripts/worktree/worktree.model.ts`, `worktree-policy.ts`, `worktree-setup.ts`, `worktree-state.ts`; `scripts/stage/stage.model.ts`, `stage-policy.ts`, `stage-command.ts` | `Worktree`, `StageName`, `WorktreePolicy`, `WorktreeSetup`, `WorktreeState`; `StageMissingError`, `StageKindError`; `StagePolicy`, which stage kind a command takes; `StageCommand`, the Alchemy commands each script runs on a stage |
 | the scripts' services, which read, call the rules and run or write: a folder's beside its commands, one several folders share at the root, named `scripts-<what>` | `scripts/stage/stage.service.ts`, `scripts/stage/alchemy.client.ts`, `scripts/worktree/worktree.service.ts`; `scripts/scripts-program.service.ts` | `StageService`, the stage a script runs on, the flag's or the tree's `.env`'s, whose name Alchemy checks, and its `dev`, `deploy`, `reset` and `testE2e`; `AlchemyClient`, one command of Alchemy's CLI on a stage; `WorktreeService`, a worktree's set-up, the tree a removal may take, and its removal; `ProgramService`, a program run in the foreground, its exit code the script's, or read for its stdout |
-| what a process runs, its leaves built on the settings they read; the web's pages | `apps/api/layer.ts`, `apps/worker/layer.ts`; `apps/web/server/web-pages.ts` | `layerWebPages`, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkerApp`, each app over its services and its leaves, each reading its settings from `Config` as it is built (the queue's URL, `SECURE_COOKIE`, Anthropic's key, `LOG_LEVEL`), the database's client and the platform left to its root, which a Lambda's init and a process's entry run alike; `ApiRoutes`, the routes, the services and the use case the api's handlers read left open; `ApiServices` and `WorkerServices`, the services over Postgres's repositories and the transaction, their clients and assistant left open, which the e2e stand builds on; `chatEventWorker`, the `QueueWorker` of the chat's events, one handler per event entered by its class |
+| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/worker/worker.layer.ts`; `apps/api/api.main.ts`, `apps/worker/worker.main.ts`; `apps/web/server/web-pages.ts` | `layerWebPages`, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkerApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the chat's message queue, the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the `RawQueue`, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkerApp.pollProcess`, the worker's process run: `QUEUE_URLS`, the SQS client and `MessageQueue.poll(AppQueueHandlers, …)` over `layerProcess` built once, which the worker's process entry runs in a scope; `WorkerApp.subscribe`, a Lambda's: one queue's handler on its event source; `ApiRoutes`, the routes, the services and the use case the api's handlers read left open; `ApiServices` and `WorkerServices`, the services over Postgres's repositories and the transaction, their clients and assistant left open, which the e2e stand builds on |
 | the page, an `effect/ui` component the server renders and the browser hydrates, and the browser's entry; a browser feature, a component whose query runs in the browser only | `apps/web/app/web-page.ts`, `apps/web/app/web-route.ts`, `apps/web/app/main.ts`; `apps/web/features/health/health-panel.ts` | `WebPage`; `WebRoute`, its one route, which the server resolves and the browser hydrates with (`Router.props`); `HealthPanel`, provided `{ server: false }`, over the `GetHealth` query |
 | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
 | test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
 | test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
-| test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/db.test-layer.ts` | `layerChatTest(…)`; `DbTest` |
+| test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
 | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
+
+**An app has one class and two hosts that mirror each other.** `apps/<app>/<app>.layer.ts`
+holds `<App>App`: `layer`, what runs on every host, leaving open what only a host knows, and
+`layerProcess`, that layer over the settings the stack writes (`AppEnv.<KEY>` of
+`kernel/config`); `WorkerApp` also holds `pollProcess`, the worker's process run, its poll over
+`layerProcess`. `apps/<app>/<app>.main.ts`, the process's entry, adds what a process's root owns:
+the line that says where its settings come from (`AppEnv.logSource`), the api's Bun's server and
+the launch, the worker's the scope and the runtime.
+`runtime/apps/<app>.app.ts`, the Lambda's entry, provides `layer` over
+Alchemy's bindings to the resources of `runtime/resources/` (`<App>AppLambda`). Each provides the
+same tags through a static of the same class, the one a process reads by URL and the one a Lambda
+reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
+
+| Leaf | The process (`<App>App.layerProcess`, `WorkerApp.pollProcess`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
+|---|---|---|
+| the queues' send (api) | `RawQueue.layerSqsConfig(AppEnv.QUEUE_URLS)` | `RawQueue.layerSqsBinding(AppMessageQueues)` |
+| the database's client | `DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)` | `DatabaseClient.layerClientFromAurora(Database)` |
+| the queues' receive (worker) | `MessageQueue.poll(AppQueueHandlers, { queueUrls, layer })`, every queue | `MessageQueue.subscribe(AppQueueHandlers, message, { queue, layer })`, a Lambda per queue |
+| the HTTP server (api) | `BunHttpServer.layerConfig({ port: AppEnv.PORT })` | the Function URL, `Http.Platform` |
+| `SecureCookie` (api) | `false`: Vite serves http | by the stage's kind |
+
+`runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
+(`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
+(`Database`). `runtime/common/` holds what else knows no app: `EffectClass`, the templates' base,
+and `AppEnvResource`, whose statics are the env file's resource (`File`, `provider`), the ports
+(`buildPorts`) and the record the stack writes (`write`), its keys checked against `AppEnvKey`,
+as each key an app reads through `AppEnv` is.
 
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The
@@ -282,7 +317,7 @@ export class PlaceOrderUseCase extends Context.Service<
 
 - **It is a service, its method's type its `Shape`'s.** A handler yields it and calls its method
   as it calls a domain service's, and what the handler hands the result to checks what it fails
-  with: an endpoint's error list, or the worker's `QueueWorker.make`, whose `never` makes a
+  with: an endpoint's error list, or a `MessageQueue` consumer, whose `never` makes a
   queue's handler end every failure; its layers are statics on the class
   ([effect/layers.md](../../.claude/rules/effect/layers.md)), and the process provides them.
   Decision: [Use cases as services](decisions.md#use-cases-as-services).
@@ -307,7 +342,7 @@ imports need.
 
 1. **The data.** `kernel/data/<store>/`, a store's folder (messages share `chat/`):
    `<entity>.table.ts` (the table), `<entity>.entity.ts` (`<Name>Entity` with its `Where` and
-   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `Db`), and an `index.ts`, re-exported
+   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `DatabaseClient`), and an `index.ts`, re-exported
    by `kernel/data/index.ts`; the table in `kernel/data/relations.ts` when a relational query
    reads or nests it ([database.md › Repositories](database.md#repositories)); the repository's
    layer is provided by the `layer` of the service that reads it
@@ -315,8 +350,8 @@ imports need.
    ([database.md](database.md#migrations)). What a table and an entity may import and declare:
    [kernel/CLAUDE.md](../../kernel/CLAUDE.md).
    Ownership is a field of the `<Name>EntityWhere` the reads take, so a record of another owner
-   reads as absent, never a check after the read. Test the repository on `DbTest`, every guard
-   the database adds included; the unit tests above it mock it
+   reads as absent, never a check after the read. Test the repository on `DatabaseClientTest`, every
+   guard the database adds included; the unit tests above it mock it
    ([tooling.md › Tests](tooling.md#tests)).
 2. **The model.** `application/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
    (a `Model.Class`, its fields by `.claude/rules/drizzle/models.md`, its rules in a class per kind
@@ -337,13 +372,14 @@ imports need.
    the new files. A purpose the service was not made for comes later as a service composed over it,
    never as an edit of it ([Composition: wrap or compose](decisions.md#composition-wrap-or-compose)).
 4. **The flows.** An order over the module's services, their transaction or their sends is its
-   `<Verb><Model>Service`; an order over modules is a [use case](#a-use-case); a job's or an
-   event's handling is ended by its handler, in the worker.
-   An event joins its module's `<module>-event.queue.ts`, its class in the union
+   `<Verb><Model>Service`; an order over modules is a [use case](#a-use-case); a queue
+   message's handling is ended by its handler, which the worker runs.
+   A message joins its module's `infrastructure/<module>-queue.messages.ts` and its list there
    ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send
    ([database.md › The sends](database.md#the-sends)) and its handler in
-   `apps/worker/<module>/handlers/<event>.handler.ts`, entered under its tag in the worker's
-   `QueueWorker.make`, the services it reads provided in the worker's layer.
+   `<module>/queue-handlers/<message>.handler.ts`, entered by its class in
+   `<Module>QueueHandlers`, the services it reads provided in the worker's layer; tsc asks for
+   the handler, and the queue, its Lambda and its URL are derived.
 5. **The boundary.** A group in `application/http-api/<entity>/<entity>.http.ts` over the
    domain's ids, models and errors, each error with the status its class carries, a wire shape
    only where it differs from the model, in `api-<entity>.model.ts` beside it
@@ -364,17 +400,17 @@ A new entity in existing workspaces usually needs no new dependency; an undeclar
 ## Add a store's client
 
 The data layer names the client it needs; an app's layer builds it on the settings it reads from
-`Config`, or leaves it to its root where its lifetime differs by host, as the database's pool:
-a process's entry for the process's life, a Lambda's init for each invocation. Decision:
+`Config`, or leaves it to the host where only the host knows it, as the database's pool, which a
+Lambda's init builds over Alchemy's binding, one per invocation. Decision:
 [Clients from the context](decisions.md#clients-from-the-context).
 
 ```ts
 // kernel/data: the repository asks the context for the client
 make: Effect.gen(function* () { const client = yield* <Client>; return { … } })
-// the app's layer: the client on the settings it reads as it is built
-Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>.layerConfig({ url: Config.Redacted('<STORE>_URL') })))
-// a Lambda's init, where the client's lifetime differs: one that connects per invocation
-<App>App.pipe(Layer.provide(<Store>Layer({ url: Config.Redacted('<STORE>_URL') })))
+// a process: the app's layer over the settings the stack writes
+static readonly layerProcess = <App>App.layer.pipe(Layer.provide(<Client>.layerClientFromUrl(AppEnv.<STORE>_URL)))
+// a Lambda's init: the same layer over the binding's static, the resource passed from runtime/
+<App>App.layer.pipe(Layer.provide(<Client>.layerClientFrom<Resource>(<Resource>)))
 ```
 
 1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
@@ -382,16 +418,18 @@ Layer.mergeAll(<Name>Repository.layer, …).pipe(Layer.provide(<Client>.layerCon
    its own.
 2. **The data layer** takes its service from the context in the repository's `make`, and
    imports nothing of the rest of the kernel ([Dependency rules](#dependency-rules)).
-3. **The settings** the app's layer reads from `Config` where it builds the client, a value two
-   places read a `Config` of `kernel/config`.
-4. **The stack injects the settings** from the resources it creates: a process's as the
-   variables of its `Command.Dev` in `runtime/app.dev.stack.ts`, a Lambda's by
-   ``<lambda>.bind`AppEnv`({ env, policyStatements })`` in `runtime/app.prod.stack.ts`, a
-   `Redacted` value kept in the Lambda's SSM parameter. A Lambda's init builds its app under
-   `runtimeOnly`, so no setting is read at the deploy's plan, and its client connects on an
-   invocation's first call, as Alchemy's `SQL.PostgresLayer` does.
+3. **The settings** the app's `layerProcess` reads from `Config` where it builds the client, a
+   value two places read a `Config` of `kernel/config`.
+4. **A Lambda's entry provides the client** over Alchemy's binding to the store, the binding's
+   layer a static of the client's class beside the process's (`DatabaseClient.layerClientFromAurora`
+   over `RDS.Connect`, `RawQueue.layerSqsBinding` over `SQS.SendMessage`), the resource
+   declared in `runtime/` and passed as an argument: the binding grants the Lambda the store and
+   hands it the address where it runs, and the client connects on an invocation's first call, as
+   Alchemy's `SQL.PostgresLayer` does. The class imports Alchemy by a file's subpath
+   (`@alchemy.run/aws/RDS/Connect`); an app imports none
+   ([decision](decisions.md#one-class-per-client-every-hosts-layer)).
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
-   provides a client of the test's own (a database, a stage) the same way `DbTest` and `AwsTest`
+   provides a client of the test's own (a database, a stage) the same way `DatabaseClientTest` and `AwsTest`
    do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
 
 ## Add a module

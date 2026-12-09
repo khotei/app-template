@@ -38,10 +38,10 @@
         "@app-template/packages": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
       },
       "devDependencies": {
+        "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
       },
     },
@@ -78,18 +78,20 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@effect-aws/client-sqs": "catalog:effect-aws",
+        "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
       },
     },
     "kernel": {
       "name": "@app-template/kernel",
       "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
+        "@alchemy.run/sql": "catalog:alchemy",
         "@app-template/packages": "workspace:*",
         "@effect-aws/client-s3": "catalog:effect-aws",
         "@effect-aws/client-sqs": "catalog:effect-aws",
@@ -108,6 +110,7 @@
     "packages": {
       "name": "@app-template/packages",
       "dependencies": {
+        "@alchemy.run/aws": "catalog:alchemy",
         "@effect-aws/client-s3": "catalog:effect-aws",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/sql-pg": "catalog:effect",
@@ -132,9 +135,6 @@
         "@app-template/packages": "workspace:*",
         "@app-template/worker": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
-        "@effect-aws/client-sqs": "catalog:effect-aws",
-        "@effect/platform-bun": "catalog:effect",
-        "@effect/platform-node": "catalog:effect",
         "@effect/sql-pg": "catalog:effect",
         "alchemy": "catalog:alchemy",
         "effect": "catalog:effect",

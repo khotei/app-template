@@ -20,10 +20,11 @@ The services they build: [services.md](services.md).
 - **Applicability:** a port's implementation, a platform service and a client stay open through
   every `layer` over them: the first two sit past the import guard of a module's `services/`
   ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
-  and a client is built by an app's layer on its settings, or by its root where its lifetime
-  differs by host ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
-  `<Module>EventQueue` and its assistant, each what its `infrastructure/` implements, stay open as a
-  port's implementation does: the process picks the implementation, the real one or a test's
+  and a client is built by an app's layer on its settings, or by its root where only the host knows
+  it, a store's client over Alchemy's binding
+  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
+  `<Module>MessageQueue` and its assistant, each what its `infrastructure/` implements, stay open as
+  a port's implementation does: the process picks the implementation, the real one or a test's
   double.
 - **Purpose:** the wiring sits with the service, so no root repeats the services' graph: the
   Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in
@@ -50,14 +51,22 @@ static readonly layer = this.layerNoDeps.pipe(
   service, is `static layer<Variant>`, a function when it takes options, in the service's file;
   a layer for a service declared elsewhere (a domain port) is a constant in the workspace that
   implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
+- **Applicability:** a client's class holds each host's layer of the client it is built over
+  (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included), as a static; an app's
+  class `<App>App` its `layer`, the same on every host, `layerProcess`, and `<work>Process` where a
+  process's run is a program, not a layer, named for its work as a `Layer` that runs work is
+  (the worker's `pollProcess`), never `run`, which names Alchemy's and Effect's runners; a
+  Lambda's layer is the constant `<App>AppLambda` beside its function in `runtime/apps/`, as its
+  type names Alchemy's tags, which an app cannot resolve
+  ([decision](../../../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 
 ### provide-from-the-nearest-dependency
 - **Subject:** how layers are provided to each other.
 - **Requirement:** chain `Layer.provide` from the nearest dependency outward;
   `Layer.provide([a, b])` only for siblings that cannot feed each other. `Layer.provideMerge`
-  only for the client a caller opens transactions on (`DbTest`) and a test layer that merges what
-  its cases read.
+  only for the client a caller opens transactions on (`DatabaseClientTest`) and a test layer that
+  merges what its cases read.
 - **Purpose:** `Layer.provideMerge` publishes internals, and a chain reads in the order the
   layers build.
 
