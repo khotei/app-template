@@ -1064,6 +1064,30 @@ moves it into its own `Later` and deletes it here.
   attachments' redesign will reshape the bucket. Way out: when it starts, declare the bucket as a
   template's instance with statics, as the database is.
 
+### From Effect Miami 3's design patterns talk
+
+Patterns of Harry Solovay's
+[Advanced Effect Design Patterns](https://youtu.be/_tSGby_q890) that fit only once a trigger
+comes; each waits for its own.
+
+- An expected failure (a chat not found, a 404) would reach an error reporter beside the real
+  ones, as no error class says it is expected. Left: no reporter is installed. Way out: when one
+  is (Sentry, OTel's errors), mark each expected error class with `ErrorReporter.ignore`
+  ([the talk at 20:10](https://youtu.be/_tSGby_q890?t=1210)).
+- `ChatAssistant.layer` takes its models' names and binds Anthropic itself
+  (`application/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
+  `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
+  of models comes, pass a `LanguageModel` layer per output
+  ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
+  [34:22](https://youtu.be/_tSGby_q890?t=2062)).
+- CI's secrets are set by hand. Left: CI runs no deploy. Way out: when it does, set them from a
+  small stack with Alchemy's `GitHub.Secrets` (`repos/alchemy/packages/github/src/Secrets.ts`;
+  [the talk at 29:32](https://youtu.be/_tSGby_q890?t=1772)).
+- A rule's traits are checked once per review, by the lab's Rules pass. Left: no rule finding
+  keeps coming back. Way out: if one does, check each trait on every edit with a decision model,
+  which needs a provider other than Anthropic, as `@effect/ai-anthropic` has no `DecisionModel`
+  ([the talk at 51:20](https://youtu.be/_tSGby_q890?t=3080)).
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature

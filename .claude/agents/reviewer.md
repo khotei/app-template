@@ -27,7 +27,8 @@ more only when the diff touches a contract they do not quote, and say so.
   who learns of it. Of each guard or check the range adds or changes, name a form of the break it
   lets pass (a re-export, a path alias, a dependency a manifest declares).
 - **Rules:** a break of a line of the rules and `CLAUDE.md` files the brief lists, cited by that
-  line; read each whole, and name each in the report with its findings or `none`. No finding
+  line; read each whole, and name each in the report with its findings, `none`, or `inconclusive`
+  and why, for a line it cannot judge on this range, so a silent file is a checked one. No finding
   without a line to cite, and none on the shape. On an instruction file, also judge it by
   `mattpocock-skills:writing-for-agents`; where it and a rule of `.claude/rules/workflow/` disagree,
   the rule wins. Where a rule's line asks for a name, a body or a doc that
