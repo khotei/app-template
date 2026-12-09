@@ -1045,6 +1045,24 @@ moves it into its own `Later` and deletes it here.
   decision: AWS's ratio, at the cost of a long retry or a short reply, or the margin of a minute,
   at the cost of a second delivery while a throttled invocation's retry waits.
 
+### From the pattern audit of 2026-12-09
+
+- A process consumes the queues through a loop of ours (`RawQueue.poll` in
+  `packages/aws/queue/raw-queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
+  `apps/worker/worker.layer.ts`, about 110 lines by the audit's count), beside the Lambda's
+  consume through Alchemy's event source (`MessageQueue.subscriber`), so the two hosts consume by
+  two paths. Left: Alchemy hosts no plain process, and its process event source,
+  `SQSQueueEventSource`, dies on a failed receive (A13 in
+  [the upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
+  Way out: consume in a process through Alchemy's queue event source when Alchemy can host a plain
+  process or A13 is fixed, deleting the three and sharing one consume path.
+- The attachments bucket's settings are declared three ways: in the kernel's inventory
+  (`resources.buckets.attachments` in `kernel/aws/resources/resources.ts`), read by
+  `runtime/resources/attachments-bucket.resource.ts`, where the database is a template's instance
+  with statics (`Database`) and each queue its message class's (`QueueMessage`). Left: the
+  attachments' redesign will reshape the bucket. Way out: when it starts, declare the bucket as a
+  template's instance with statics, as the database is.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
