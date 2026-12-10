@@ -636,7 +636,8 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   processes (the queue's sender, the assistant) in one unit, which each process provides whole.
   Every dependency of a service left open, the services it is composed over included, each
   process and test layer providing them below it: every root repeats the services' graph in
-  levels of provides.
+  levels of provides. An api handler group alone wires its own services so, by the owner's choice
+  ([Handler groups provide their services](#handler-groups-provide-their-services)).
 - **Cost:** more units, files and layers, and longer provide lists; Gamma et al. name the price,
   "more objects (if fewer classes)". Whether a change extends a unit's purpose or adds another is
   judgement: review decides it, and the owner settles a dispute. For a model with bytes, two
@@ -1391,8 +1392,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 (the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(RawQueue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `RawQueue.layerSqs`
-over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the apps'
-services (`ApiServices`, `WorkerServices`).
+over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the api's
+leaves (`ApiLeavesLayer`) and the worker's services (`WorkerServicesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1423,6 +1424,40 @@ services (`ApiServices`, `WorkerServices`).
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
 - **Revisit when:** the experiment is judged against its issue log.
+
+### Handler groups provide their services
+
+An api handler group provides the services and use case its handlers read, each by its
+`layerNoDeps`, beside the handlers (`ChatHandler` over its five services chained in place, `IdentityHandler`
+and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's root,
+`apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
+the transaction, the chat's message queue and Bun's crypto, over the database's client and the
+`RawQueue` its host gives. The same layer value builds once in one graph, so a service two groups
+read is one instance. The worker keeps `WorkerServicesLayer`, the services by their `layer`, as its
+handlers are functions run per message, not layers
+([effect/layers.md](../../.claude/rules/effect/layers.md)).
+
+- **Why:** the domain is wired beside the code that reads it and the environment in the app's
+  root, which connects the app to its infrastructure.
+- **Sources:** the owner (2026-12-10): "Maybe we could move service provide into handlers??";
+  option B, "we provide "core"/"domain" and anything from edge/boudaries inside api/worker where
+  we connect apps with environment and infrastructure"; "do it in api/worker too if it has
+  meaning for worker".
+- **Rejected:** a group providing its services by their `layer`, which carries Postgres's
+  repositories inside, so a unit test's repository mocks no longer reach the services
+  (`make typecheck` refused `chat.handler.test.ts` for a missing `DatabaseClient`); one
+  `ApiServices` list in the root, the previous form, which hid from a handler where its services
+  come from.
+- **Cost:** a group whose services read each other lists them in a chain of `Layer.provide`,
+  nearest first, repeating that part of the services' graph. A handler test doubles leaves only:
+  a service double given from outside is ignored without an error, as the group's own service
+  wins.
+- **Guarded by:** the layers' requirements in `tsc -b`: a group that leaves a service open fails
+  the api's root; review, by the layers rule.
+- **If reversed:** the groups drop their `.pipe(Layer.provide(…))` and the root provides the
+  services again by their `layer`.
+- **Revisit when:** the worker's handlers become layers, or a group's chain of services grows past
+  what one reads at a glance.
 
 ### One class per client, every host's layer
 
@@ -1901,7 +1936,7 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   either hears every user message or retry, beside the reply. A refused send responds with `202`, so
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its queue messages' file, so the ask service's guard admits that file of infrastructure, whose
-  `ChatMessageQueue` it takes in its `make`, a service whose layer `ApiServices` provides
+  `ChatMessageQueue` it takes in its `make`, a service whose layer `ApiLeavesLayer` provides
   (`ChatMessageQueue.layer`) over a `RawQueue` the api's roots provide (the SQS client in a process
   and the e2e, the queues' bindings in the api's Lambda); a send inside its transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md`

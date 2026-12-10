@@ -18,8 +18,6 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
   boolean
 >
 
-const SecureCookieByStage = Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind))
-
 /**
  * The api on a Lambda, over `ApiApp.layer`, never `layerProcess`, which reads the settings the
  * stack owns at the plan: the chat's messages' queues and the database through their bindings, which
@@ -31,7 +29,7 @@ const ApiAppLambda = ApiApp.layer.pipe(
     RawQueue.layerSqsBinding(AppMessageQueues),
     DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
-    SecureCookieByStage,
+    Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind)),
   ]),
 )
 

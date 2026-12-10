@@ -55,7 +55,9 @@ a name passes: [name-and-body.md](name-and-body.md).
 ### constant-names
 - **Subject:** any other constant.
 - **Requirement:** `camelCase`, `as const` for literal objects and arrays; a `Layer` constant is
-  `PascalCase`, `<Service><Variant>` for a service declared elsewhere.
+  `PascalCase`: `<Service><Variant>` for one service declared elsewhere, `<Owner><What>Layer` for
+  one that merges several (`<App>RoutesLayer`). A layer read once is written where it is read,
+  but a Lambda's `<App>AppLambda` ([layers.md](../effect/layers.md#layer-variant-is-a-static)).
 - **Purpose:** a `Layer` reads as the service it provides, a value as a value.
 
 ### test-layer-is-a-layer-test-static

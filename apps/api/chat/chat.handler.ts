@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option } from 'effect'
+import { Array as Arr, Effect, Layer, Option } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import {
@@ -141,4 +141,8 @@ export const ChatHandler = HttpApiBuilder.group(
       ),
     })
   }),
+).pipe(
+  Layer.provide(AskChatUseCase.layerNoDeps),
+  Layer.provide(AskChatService.layerNoDeps),
+  Layer.provide([ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps]),
 )
