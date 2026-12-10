@@ -2,7 +2,7 @@ import { BunCrypto } from '@effect/platform-bun'
 import { Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { ChatMessageQueue } from '@app-template/application/chat'
+import { ChatQueue } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
@@ -41,7 +41,7 @@ export const ApiLeavesLayer = Layer.mergeAll(
   RunRepository.layer,
   UserRepository.layer,
   Transaction.layer,
-  ChatMessageQueue.layer,
+  ChatQueue.layer,
   BunCrypto.layer,
 ).pipe(Layer.provide(DatabaseClient.layer))
 

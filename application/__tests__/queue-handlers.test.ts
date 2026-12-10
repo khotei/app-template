@@ -5,11 +5,11 @@ import { chatId, firstMessage, layerChatTest, owner } from '@app-template/applic
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { AppQueueHandlers } from '#queue-handlers'
+import { AppQueueConsumers } from '#queue-handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('AppQueueHandlers', () => {
+describe('AppQueueConsumers', () => {
   it.effect.each([
     {
       tag: 'ChatInitialized',
@@ -53,7 +53,7 @@ describe('AppQueueHandlers', () => {
       return Effect.gen(function* () {
         const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 
-        const consumer = yield* pipe(AppQueueHandlers.get(queue), Effect.fromNullishOr)
+        const consumer = yield* pipe(AppQueueConsumers.get(queue), Effect.fromNullishOr)
 
         yield* consumer.consume({ Records: [record] })
 

@@ -10,7 +10,7 @@ import {
   RunService,
   TitleChatService,
 } from '@app-template/application/chat'
-import { AppQueueHandlers } from '@app-template/application/queue-handlers'
+import { AppQueueConsumers } from '@app-template/application/queue-handlers'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -86,21 +86,22 @@ export class WorkerApp {
   )
 
   /**
-   * The worker as a process: the app's queue handlers (`AppQueueHandlers`) on every queue at once,
-   * each at its URL in `QUEUE_URLS`, by long polls, as an event source hands a Lambda its batch,
-   * over `layerProcess` built once, so the queues share one pool. The SQS client reads floci's
-   * address, region and credentials from the environment itself. A program, not a layer: run in
+   * The worker as a process: the app's queue consumers (`AppQueueConsumers`) on every queue at
+   * once, each at its URL in `QUEUE_URLS`, by long polls, as an event source hands a Lambda its
+   * batch, over `layerProcess` built once, so the queues share one pool. The SQS client reads
+   * floci's address, region and credentials from the environment itself. A program, not a layer: run in
    * the main fiber, a failed poll ends the process, where a layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
     const queueUrls = yield* AppEnv.QUEUE_URLS
-    return yield* MessageQueue.poll(AppQueueHandlers, { queueUrls, layer: WorkerApp.layerProcess })
+    return yield* MessageQueue.poll(AppQueueConsumers, { queueUrls, layer: WorkerApp.layerProcess })
   }).pipe(Effect.provide(Queue.layerClient))
 
   /**
-   * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its
-   * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its database client provided,
-   * built once per environment. Here, not in the Lambda's entry, which may not import the handlers.
+   * The worker on a Lambda's event source: the consumer of `message`'s queue (`AppQueueConsumers`)
+   * on its queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its database client
+   * provided, built once per environment. Here, not in the Lambda's entry, which may not import
+   * the handlers.
    */
-  static readonly subscribe = MessageQueue.subscriber(AppQueueHandlers)
+  static readonly subscribe = MessageQueue.subscriber(AppQueueConsumers)
 }

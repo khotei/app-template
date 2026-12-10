@@ -9,7 +9,7 @@ import { DatabaseClient } from '@app-template/kernel/data'
 import { Queue } from '@app-template/packages/aws/queue'
 
 import { CurrentStage } from '#runtime/common/current-stage'
-import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
+import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
 
 /** Whether the cookie is `Secure`, by the stage's kind: a deploy serves HTTPS, Vite's dev http. */
@@ -26,7 +26,7 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
  */
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
-    Queue.layerFromBinding(AppMessageQueues),
+    Queue.layerFromBinding(AppQueues),
     DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
     Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind)),

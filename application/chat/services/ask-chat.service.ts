@@ -11,7 +11,7 @@ import type { Run } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import {
-  ChatMessageQueue,
+  ChatQueue,
   MessageRetried,
   UserMessageCreated,
 } from '#chat/infrastructure/chat-queue.messages'
@@ -47,7 +47,7 @@ export class AskChatService extends Context.Service<
     const messages = yield* MessageService
     const runs = yield* RunService
     const transaction = yield* Transaction
-    const queue = yield* ChatMessageQueue
+    const queue = yield* ChatQueue
 
     // Piped on the send of the event the reply listens to, after the commit of `run`, so every
     // delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,

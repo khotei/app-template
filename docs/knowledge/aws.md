@@ -190,8 +190,8 @@ set.
 A queue is no entry of the inventory: each queue message's class names its queue once, in its
 static `queue` (`QueueMessage`, [Queues](#queues)), and the stack derives every queue from the
 app's list of them, `AppQueueMessages` (`application/queue-messages.ts`):
-`AppMessageQueues = SQSQueue.fromMessages(AppQueueMessages)`
-(`runtime/resources/app-message-queues.resource.ts`), a record by queue name, which the api's
+`AppQueues = SQSQueue.fromMessages(AppQueueMessages)`
+(`runtime/resources/app-queues.resource.ts`), a record by queue name, which the api's
 send binds whole, a worker Lambda each reads one of, and the processes' `QUEUE_URLS` lists.
 `SQSQueue(id, delivery)` (`runtime/templates/sqs-queue.template.ts`) is a class that is itself the
 queue's Effect, as Alchemy's `Lambda.Function` class is: yielding it declares the dead-letter
@@ -203,7 +203,7 @@ none: the next `make app-start` creates the new queue and its dead-letter queue 
 two with the messages they held.
 
 `make app-start` declares the bucket and the queues on the stack (`runtime/resources/attachments-bucket.resource.ts`,
-`runtime/resources/app-message-queues.resource.ts`); the e2e tests create each test's stage with
+`runtime/resources/app-queues.resource.ts`); the e2e tests create each test's stage with
 `provision(resources, stage)` from the e2e support of `kernel/aws`, in milliseconds and on floci:
 the provisioner names each bucket by `ResourceName.build` and creates it without its lifecycle
 rule (none would run in a test's life), idempotent, as `CreateBucket` on a bucket the account
@@ -219,10 +219,10 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
 2. A queue message: add its class on `QueueMessage` to its module's
    `infrastructure/<module>-queue.messages.ts`, with its queue's name and delivery, and to the
    module's list there (`<Module>QueueMessages`); typecheck then asks for its handler in the
-   module's `queue-handlers/` (`<Module>QueueHandlers`, joined in `AppQueueHandlers`), and nothing
+   module's `queue-handlers/` (`<Module>QueueHandlers`, joined in `AppQueueConsumers`), and nothing
    else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS` are
    derived. A new module adds its list to `AppQueueMessages` and its handlers to
-   `AppQueueHandlers`.
+   `AppQueueConsumers`.
 3. `make app-start` creates a new resource locally.
 
 ## Files
@@ -276,25 +276,25 @@ One message, one queue. `packages/aws/queue` holds three units:
   `(message, { queue, layer })`, its `layer` checked against the consumers' services.
 
 ```
-<Module>MessageQueue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)
-AppQueueMessages ──SQSQueue.fromMessages──▶ AppMessageQueues (queue + DLQ per message)
-AppQueueHandlers ──Map name→consumer──▶ worker-<name> Lambda (WorkerApp.subscribe) │ WorkerApp.pollProcess
+<Module>Queue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)
+AppQueueMessages ──SQSQueue.fromMessages──▶ AppQueues (queue + DLQ per message)
+AppQueueConsumers ──Map name→consumer──▶ worker-<name> Lambda (WorkerApp.subscribe) │ WorkerApp.pollProcess
 ```
 
 A module's `infrastructure/<module>-queue.messages.ts`
 (`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their list
-(`ChatQueueMessages`) and its send (`ChatMessageQueue = MessageQueue.of(ChatQueueMessages)`); its
+(`ChatQueueMessages`) and its send (`ChatQueue = MessageQueue.of(ChatQueueMessages)`); its
 `queue-handlers/` holds their handlers and their list (`ChatQueueHandlers`,
 `application/chat/queue-handlers/chat-queue.handlers.ts`). `AppQueueMessages`
 (`application/queue-messages.ts`) joins every module's messages, the list the stack derives the
-queues, their URLs and the worker Lambdas from; `AppQueueHandlers`
+queues, their URLs and the worker Lambdas from; `AppQueueConsumers`
 (`application/queue-handlers.ts`, `MessageQueue.consumers(AppQueueMessages, [...ChatQueueHandlers])`)
-joins their handlers, which the worker alone plugs into a receive (`WorkerApp.pollProcess`,
-`WorkerApp.subscribe`): Biome refuses the file in the api and `runtime`, so the stack's graph
-loads no handler. tsc refuses a send of an unlisted message, two listed messages on one queue
-(`{ sharedQueue: … }`), and, in `AppQueueHandlers`, a listed message with no handler
-(`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled twice (`{ repeated: … }`)
-and a handler that takes another message (at `MessageQueue.on`).
+joins their handlers into a consumer per queue, which the worker alone plugs into a receive
+(`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses the file in the api and
+`runtime`, so the stack's graph loads no handler. tsc refuses a send of an unlisted message, two
+listed messages on one queue (`{ sharedQueue: … }`), and, in `AppQueueConsumers`, a listed
+message with no handler (`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled
+twice (`{ repeated: … }`) and a handler that takes another message (at `MessageQueue.on`).
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   message of `AppQueueMessages` (`QueueWorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout

@@ -32,7 +32,7 @@ export const SQSQueue = <const Id extends string>(id: Id, delivery: QueueDeliver
 /**
  * The queue of each message class `messages` lists, by the queue's name, each declared with the
  * delivery its class holds: a module's messages' queues, declared once, as
- * `export const <Module>MessageQueues = SQSQueue.fromMessages(<Module>Messages)`.
+ * `export const <Module>Queues = SQSQueue.fromMessages(<Module>Messages)`.
  */
 SQSQueue.fromMessages = <const Name extends string>(
   messages: ReadonlyArray<{ readonly queue: QueueDefinition<Name> }>,

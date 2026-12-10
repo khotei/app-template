@@ -751,7 +751,7 @@ moves it into its own `Later` and deletes it here.
 ### From `reply-run`
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
-  and the reply's send (`ChatQueue.sendUserMessageCreated` or `sendMessageRetried`, called by
+  and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
   `application/chat/services/ask-chat.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-job-on-interrupt-and-on-two-deliveries)), but no handler runs in

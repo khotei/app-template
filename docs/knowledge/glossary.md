@@ -364,7 +364,7 @@ folder of what is neither), blueprint
 
 **Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
 Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
-(`Database`, `AttachmentsBucket`), or a record of them derived from a list (`AppMessageQueues`). Not
+(`Database`, `AttachmentsBucket`), or a record of them derived from a list (`AppQueues`). Not
 an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues
@@ -411,7 +411,7 @@ _Avoid_: Queue options, queue config
 
 **Send**:
 A job or an event put on its queue after the commit of what it reads: through its module's
-`<Module>MessageQueue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
+`<Module>Queue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
 file, which encodes it by its class and sends it to its class's queue.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
