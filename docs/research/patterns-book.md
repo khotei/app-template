@@ -88,7 +88,8 @@ graph LR
   V["V. GoF and PoEAA<br/>in our code"]
   VI["VI. Not applied<br/>should, could, don't"]
   VII["VII. Other styles and practices<br/>if we applied them"]
-  I --> II --> III --> IV --> V --> VI --> VII
+  VIII["VIII. Implementing them<br/>with Effect and Alchemy"]
+  I --> II --> III --> IV --> V --> VI --> VII --> VIII
 ```
 
 - **[Part I. How the system is cut](#part-i-how-the-system-is-cut)**
@@ -142,13 +143,27 @@ graph LR
   - [Chapter 32. Documentation views](#chapter-32-documentation-views)
   - [Chapter 33. Validation and the architecture
     process](#chapter-33-validation-and-the-architecture-process)
+- **[Part VIII. Implementing the patterns with Effect and
+  Alchemy](#part-viii-implementing-the-patterns-with-effect-and-alchemy)**
+  - [Chapter 34. The map](#chapter-34-the-map)
+  - [Chapter 35. Styles](#chapter-35-styles)
+  - [Chapter 36. Modularity and coupling](#chapter-36-modularity-and-coupling)
+  - [Chapter 37. Data, transactions and messaging](#chapter-37-data-transactions-and-messaging)
+  - [Chapter 38. Long flows: workflows, sagas and
+    schedules](#chapter-38-long-flows-workflows-sagas-and-schedules)
+  - [Chapter 39. Domain modelling](#chapter-39-domain-modelling)
+  - [Chapter 40. Quality attributes](#chapter-40-quality-attributes)
+  - [Chapter 41. Governance](#chapter-41-governance)
+  - [Chapter 42. Which tool, for each should and
+    could](#chapter-42-which-tool-for-each-should-and-could)
 - **Appendices**: [A. Glossary](#appendix-a-glossary), [B. Pattern
   index](#appendix-b-pattern-index), [C. Sources](#appendix-c-sources)
 
 **How to read it.** Part III is the heart of the book: read Chapter 9 first if you only have half an
 hour. Part II gives the vocabulary above the patterns; Parts IV and V can be read in any order. Part
 VI is for when you plan a change, and Part VII for when a larger move (another style, a split, a new
-practice) is on the table.
+practice) is on the table. Part VIII says which Effect module and Alchemy resource would carry
+each of them.
 
 **Which code.** The book describes the code of the branch `refactor/pattern-audit`. Its excerpts
 quote that code and its links name lines of it; a later change moves the lines, not the patterns.
@@ -6422,6 +6437,1211 @@ the owner's design reviews. **Label: don't** adopt a separate process.
 
 ---
 
+# Part VIII. Implementing the patterns with Effect and Alchemy
+
+The parts before this one say *which* patterns we use, should use, could use or reject. This part
+says *with what*: for each pattern, the Effect module and the Alchemy resource that would carry it,
+whether our local AWS emulator runs it, and what choosing that tool would gain, cost and tie us to.
+It is organised as Part II is, by the guide's topics: styles, modularity and coupling, data and
+transactions, integration and messaging, long flows, domain modelling, quality attributes and
+governance.
+
+![The guide's topics and their tools](patterns-book/figures/p8-overview.svg)
+
+*Part VIII at a glance — Each of the guide's topics, the Effect tool and the Alchemy or AWS
+resource that would carry it, and whether floci runs it.*
+
+**The tools, at the versions we install.**
+
+- **Effect 4.2.0** (`effect` in `package.json`'s catalog; source read in `repos/effect/`, whose
+  `repos/effect/packages/effect/package.json` says `4.2.0`). In 4.x the unstable modules live
+  under `effect/*` with no `unstable` segment: `effect/cluster`, `effect/workflow`, `effect/rpc`, `effect/sql`,
+  `effect/eventlog`, `effect/persistence`, `effect/ai` (`repos/effect/MIGRATION.md`, "Unstable
+  Module System": "Imports using `effect/unstable/<module>` must drop the `unstable` segment").
+  Each such module is marked `@stability unstable`: "breaking changes in minor releases".
+- **Alchemy 2.0.0-beta.88** (`@alchemy.run/aws` and `alchemy` in `node_modules/.bun/`;
+  `repos/alchemy/packages/aws/package.json` says `2.0.0-beta.88`, and the latest vendoring commit is
+  `ee3732c2e9` "Vendor Alchemy at 2.0.0-beta.88"). Alchemy ships more than AWS resources: a core
+  model (resources, stacks, stages, bindings, event sources, sinks),
+  `@alchemy.run/effect-cluster` (Effect Cluster deployed to Docker, AWS, Fly and others) and
+  `@alchemy.run/domain` (a DDD framework). The last two are in the vendored source but **not
+  installed** in our workspace.
+- **floci**, the AWS emulator Alchemy runs for `alchemy dev`, pinned by Alchemy to
+  `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6` ([roadmap.md:679-680](../knowledge/roadmap.md)).
+  "Supported" below means Alchemy registers a local (floci) provider for the resource
+  (`flociDual(...)` or `ProviderLayer.dual(...)` in `repos/alchemy/packages/aws/src/Providers.ts`)
+  and, for delivery between services, that Alchemy's local-development guide says it works
+  (`repos/alchemy/website/src/content/docs/aws/local-development.mdx`, "Event sources fire
+  locally"). Anything past that is marked unverified.
+
+**The website and our version.** The four pages the owner named ([core](https://alchemy.run/),
+[domain](https://alchemy.run/domain/), [aws](https://alchemy.run/aws/),
+[cluster](https://alchemy.run/cluster/), read 2026-12-10) name no release. Every concept they name
+(stacks, resources, stages, bindings, providers; the domain's commands, aggregates, decisions,
+events, views, projections, policies and sagas; the cluster's entities, runners, pools, database,
+workflows, singletons and crons; the AWS categories) exists in the vendored beta.88 source and its
+`website/` folder. Whether the live site already describes a later release is unverified; the
+examples below are quoted from the vendored copy, so they match what we would install.
+
+Each section has the same pieces:
+
+1. **The clean pattern**, in one or two sentences, with its book chapter.
+2. **From the source**: the tool's own doc or source example, copied as it is and short, with the
+   file at the version above (and the public page where one exists).
+3. **In our app**: today's code (`path:line`, only the needed lines), or a sketch in our names,
+   marked "sketch, not compiled"; names a sketch invents are marked *new*.
+4. **Outcome / Cost / Check**, as in Part VII, where **Cost** also names what the tool ties us to:
+   Alchemy, AWS, an unstable Effect module, or floci. The book's label (applied, partly, should,
+   could, don't) is repeated, never changed.
+
+## Chapter 34. The map
+
+This chapter gives the one table to read first: each pattern of the book, the tool that implements
+it, and where it stands in our code.
+
+Columns: the pattern and its chapter; the Effect tool; the Alchemy resource or AWS service; whether
+floci runs it ("yes", "no", "unverified", or "n/a" for code that runs in the process); and the
+book's label. "—" in the label column means the book has no label for it; this part proposes none.
+
+| Pattern (chapter) | Effect | Alchemy / AWS | floci | Status |
+|---|---|---|---|---|
+| Ports and adapters (1) | `Context.Service`, `Layer` | bindings | n/a | applied |
+| Composition root (2) | `Layer.provide` at a root | `Lambda.Function`, process | yes | applied |
+| Modular monolith (3) | a `Layer` per module | one stack, three apps | yes | applied |
+| Service-based (26) | the same layers, split | a `Lambda.Function` each | yes | partly (by role); by capability could |
+| Microservices (26) | `HttpApi` / `Rpc` between | a Function and DB each | yes | don't |
+| Space-based (26) | `effect/cluster` `Entity` | `ClusterAWS.EcsPool` | unverified | don't |
+| Orchestration-driven (26) | `effect/workflow` | `Lambda.WorkflowFunction` | unverified | don't |
+| Microkernel slice (24, 28) | `LanguageModel` layer | — | n/a | could |
+| Pipeline (28) | `Stream` | a queue per stage | yes | don't |
+| Contracts, Datatype Channel (4, 10) | `Schema.TaggedClass` | `SQS.Queue` per type | yes | applied |
+| Messaging Gateway (11) | `MessageQueue.of` | — | n/a | applied |
+| Message Translator (11) | `Schema.fromJsonString` | — | n/a | applied |
+| Channel Adapter (11) | `RawQueue` layers | `SQS.SendMessage` binding | yes | applied |
+| Point-to-Point Channel (10) | — | `SQS.Queue` | yes | applied |
+| Polling Consumer (12) | `Schedule`, `FiberSet` | SQS long poll | yes | applied |
+| Event-Driven Consumer (12) | the consumer | `Lambda.QueueEventSource` | yes | applied |
+| Competing Consumers (12) | `Semaphore` (process) | Lambda concurrency | yes | applied |
+| Service Activator (12) | `MessageQueue.on` | — | n/a | applied |
+| Idempotent Receiver (13) | a guarded write | — | n/a | applied |
+| Dead Letter Channel (13) | — | `redrivePolicy` | yes | applied |
+| Publish-Subscribe (23) | (`PubSub` is in-process) | `SNS.Topic` + queues | yes, see 37 | should |
+| Transactional Outbox (23) | `PersistedQueue` (SQL) | Aurora | yes | should |
+| Process event source (24) | — | `SQSQueueEventSource` | yes | could |
+| Request-Reply (24) | `Stream`, `Rpc` stream | Function URL | unverified | could |
+| `ErrorReporter.ignore` (24) | `ErrorReporter` | — | n/a | could |
+| Content-Based Router (25) | `Match` | `EventBridge.Rule` | yes | don't |
+| Observer (25) | `PubSub` | — | n/a | don't |
+| Saga (25, 29) | `Workflow.withCompensation` | `WorkflowFunction` | unverified | don't |
+| Process manager (29) | `Workflow`, `DurableDeferred` | `WorkflowFunction` | unverified | partly (the Run's status); component don't |
+| Event sourcing (29) | `EventLog`, `EventJournal` | Domain on a cluster | unverified | don't |
+| CQRS (29) | views over a journal | Domain views | unverified | don't |
+| API gateway (27) | `HttpApi` middleware | `Website.Router` | yes | partly |
+| Rate limit at the edge (27) | `RateLimiter` | `CloudFront.Function` | yes | could |
+| Backends for frontends (27) | `HttpApi` in the web | — | n/a | could |
+| Strangler fig (27) | — | `Website.Router` routes | yes | could |
+| Data product (29) | an SQL view | `Scheduler` + S3 | yes | could |
+| Repository, Data Mapper (21) | `Model.Class`, `SqlClient` | `RDS.Aurora` | yes | applied |
+| Retry with backoff (13) | `Schedule` | `maxReceiveCount` | yes | — |
+| Spans (31) | `Effect.fn` | Alchemy telemetry | n/a | — |
+| Claim check (10) | — | S3 + bucket events | yes | applied (ids only) |
+| Ordered delivery (FIFO) | — | `SQS.Queue` `fifo: true` | unverified | — |
+| Change data capture | — | DynamoDB / DSQL streams | DynamoDB yes | — |
+| A sweep on a schedule | `ClusterCron`, `Schedule` | `Scheduler.every` | yes | — |
+
+![A guide topic, its Effect tool, its AWS resource](patterns-book/figures/34-tool-map-a-generic.svg)
+
+*Figure 34.1 — How the map reads: a pattern of the guide is carried in one process by an
+Effect module, across processes by an Alchemy resource on AWS, and locally by floci when it
+emulates that resource.*
+![Our patterns by label and by floci support](patterns-book/figures/34-tool-map-b-ours.svg)
+
+*Figure 34.2 — The map for our app: each pattern by its label (rows) and by whether floci
+runs its tool (columns); both should patterns run on floci, while the durable workflow and
+Effect Cluster are unverified.*
+
+### Remember
+
+- Effect 4.2.0's unstable modules import as `effect/workflow`, `effect/cluster` and so on, and may
+  break in a minor release.
+- Alchemy beta.88 ships three layers of tools: AWS resources, Effect Cluster hosting, and a DDD
+  framework; only the first is installed.
+- floci runs nearly every resource we would add; whether it runs a durable Lambda's execution or
+  an Effect Cluster on ECS is unverified.
+
+## Chapter 35. Styles
+
+This chapter maps the guide's architecture styles to the tools that would carry each, and shows
+that our modular monolith is already written in the tools a distributed style would use.
+
+### The modular monolith, as layers and three apps
+
+**The clean pattern.** One deployable codebase cut into modules with explicit interfaces, each
+module owning its data ([guide › Modular
+Monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/);
+Chapter 3).
+
+**From the source.** Effect's module boundary is a service with its layer; Effect's own advice:
+
+```ts
+// repos/effect/ai-docs/src/01_effect/07_pubsub/10_pubsub.ts (effect 4.2.0), the service shape
+export class OrderEvents extends Context.Service<OrderEvents, {
+  publish(event: OrderEvent): Effect.Effect<void>
+  publishAll(events: ReadonlyArray<OrderEvent>): Effect.Effect<void>
+  readonly subscribe: Stream.Stream<OrderEvent>
+}>()("acme/OrderEvents") {
+```
+
+Alchemy's unit of deployment is a stack of resources; a Stack "groups resources together, wires up
+providers, and tracks state across deploys"
+([stack.mdx](https://alchemy.run/infrastructure-as-code/stack/), vendored
+`website/src/content/docs/infrastructure-as-code/stack.mdx`).
+
+**In our app.** Each module exports layers; each app merges them, and the root provides the
+leaves:
+
+```ts
+// apps/worker/worker.layer.ts:15-16
+export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer).pipe(
+  Layer.provide(DatabaseClient.layer),
+```
+
+```ts
+// runtime/apps/worker.app.ts:17-19
+const WorkerAppLambda = WorkerApp.layer.pipe(
+  Layer.provide(DatabaseClient.layerClientFromAurora(Database)),
+)
+```
+
+![Modules as layers, apps in one stack](patterns-book/figures/35-modular-monolith-a-generic.svg)
+
+*Figure 35.1 — Modular monolith, generic: each module is a `Context.Service` with its
+layer, each app merges the modules' layers at its root, and one Alchemy stack groups the
+apps and their resources.*
+![The worker's layers and its two roots](patterns-book/figures/35-modular-monolith-b-ours.svg)
+
+*Figure 35.2 — In our app: the worker merges `ReplyChatService.layer` and
+`TitleChatService.layer`; its process root and its Lambda root differ only in the leaves,
+and a Lambda's layer reads no `Config` the stack owns.*
+
+- **Outcome.** A module is a set of layers whose requirements `tsc` checks; the same layers run in a
+  process (`layerProcess`) and on a Lambda (`layer` plus bindings).
+- **Cost.** None new; the coupling already paid is to Alchemy's two phases: a Lambda's layer is
+  built at plan time, so it may read no `Config` the stack owns (Chapter 25, "The environment as
+  a service").
+- **Check.** A module added touches its folder, its list in `application/`, and no root.
+- **Label: applied.**
+
+### Service-based and microservices, as a Function per capability
+
+**The clean pattern.** A few coarse services by capability (service-based) or many independently
+deployed services each owning its data (microservices) (Chapter 26).
+
+**From the source.** In Alchemy a service is a `Lambda.Function` class; a caller reaches another
+one through a binding. The RPC guide's steps:
+
+```text
+3. **Return `{ fetch }`** where `fetch` is the `HttpEffect` produced
+   by `RpcServer.toHttpEffect`.
+```
+
+(vendored `website/src/content/docs/aws/apis/effect-rpc.mdx`; `RpcServer.toHttpEffect` in
+`repos/effect/packages/effect/src/rpc/RpcServer.ts:1569`.)
+
+**In our app.** Today one api Function serves every route
+([api.app.ts:69-80](../../runtime/apps/api.app.ts#L69-L80)). The service-based split is a second
+class beside it, over a layer cut by module (sketch, not compiled):
+
+```ts
+// runtime/apps/identity.app.ts (new, sketch)
+export default class IdentityFunction extends Lambda.Function<IdentityFunction>()(
+  'identity',
+  Effect.gen(function* () {
+    const { lambdaEnv } = yield* Database
+    return { main: import.meta.url, functionUrl: true, env: lambdaEnv }
+  }),
+  /* IdentityApp.layer (new) as the api's ApiAppLambda is built */
+) {}
+```
+
+- **Outcome.** Identity deploys and scales alone; a typed `Rpc` client between services keeps the
+  contract in one `RpcGroup` value.
+- **Cost.** A second cold start and bundle; the Router's routes split by path; for microservices, a
+  database per service and the outbox of Chapter 37. Ties: none beyond today's Alchemy and Lambda.
+- **Check.** Deploys per Function per week; changes that touch both Functions.
+- **Labels: service-based could; microservices don't** (Chapter 26).
+
+### Space-based and the actor model, as Effect Cluster entities
+
+**The clean pattern.** Hot state lives in memory, partitioned by key, each partition owned by one
+node; a persistence agent writes to the database later (Chapter 26). The actor model is its
+smallest form: one addressable instance per id, one message at a time.
+
+**From the source.** Effect Cluster's entity, as Effect's own example declares it:
+
+```ts
+// repos/effect/ai-docs/src/80_cluster/10_entities.ts:12-27 (effect 4.2.0)
+export const Increment = Rpc.make("Increment", {
+  payload: { amount: Schema.Int },
+  success: Schema.Int
+})
+// ...
+export const Counter = Entity.make("Counter", [Increment, GetCount])
+```
+
+Alchemy deploys the runners: "Postgres runs on RDS ... and runners run on ECS Fargate in the same
+VPC" ([cluster/aws](https://alchemy.run/cluster/aws/), vendored
+`website/src/content/docs/cluster/aws.mdx`):
+
+```ts
+// vendored website/src/content/docs/cluster/aws.mdx (alchemy 2.0.0-beta.88)
+export const Database = ClusterAWS.Database("Cluster");
+
+export const Default = ClusterAWS.EcsPool("Default", { replicas: 2 }).pipe(
+  Layer.provide(Database),
+);
+```
+
+**In our app.** A chat would be an entity keyed by `ChatId`, holding its newest Run in memory and
+refusing a second ask while one is active, without the unique index the guarded write uses today
+(sketch, not compiled):
+
+```ts
+// application/chat (new, sketch)
+export const AskChat = Rpc.make('AskChat', { payload: { text: Schema.String }, success: Message })
+export const ChatEntity = Entity.make('Chat', [AskChat]) // one instance per ChatId
+```
+
+![Entities by id on runners that share shards](patterns-book/figures/35-actor-model-a-generic.svg)
+
+*Figure 35.3 — Effect Cluster, generic: one entity instance per id, one message at a time;
+shards live on runners in an `EcsPool`, which agree on shard ownership through the cluster's
+Postgres.*
+![A guarded write vs a chat entity per ChatId](patterns-book/figures/35-actor-model-b-ours.svg)
+
+*Figure 35.4 — In our app: today the active Run's unique index and guarded write decide a
+race of two asks; a `ChatEntity` per `ChatId` would refuse the second ask in its mailbox, at
+the price of always-on runners.*
+
+- **Outcome.** "Chat busy" becomes the entity's sequential mailbox; the competing consumers of
+  Chapter 12 stop racing on one Run.
+- **Cost.** Long-running runners on ECS Fargate in a VPC, plus the cluster's own Postgres (an RDS
+  instance; "A new RDS instance takes 10 to 15 minutes to create"): the end of scale-to-zero.
+  Ties: `effect/cluster` (unstable), `@alchemy.run/effect-cluster` (not installed), ECS. floci
+  emulates ECS and RDS, but a cluster on them locally is unverified; a Docker pool
+  (`ClusterDocker.SwarmPool`, vendored `domain/effect-cluster.mdx`) is the documented local form.
+- **Check.** p99 of an ask at peak; races on a Run (should be none by construction).
+- **Label: don't** (Chapter 26): our load is the model's minutes, not the database's milliseconds.
+
+### Orchestration-driven, as an Effect workflow on a durable Lambda
+
+**The clean pattern.** A central orchestrator runs each business process as steps, tracks where
+each one is, and recovers by retry or compensation (Chapter 26).
+
+**From the source.** Alchemy hosts `effect/workflow` on Lambda durable functions:
+
+```ts
+// vendored website/src/content/docs/aws/compute/effect-workflows.mdx (alchemy 2.0.0-beta.88)
+export class OrderWorkflows extends AWS.Lambda.WorkflowFunction<OrderWorkflows>()(
+  "OrderWorkflows",
+  { workflows: [PlaceOrder] },
+) {}
+
+export default OrderWorkflows.make(
+  { main: import.meta.url, executionTimeout: "7 days" },
+  PlaceOrderLive,
+);
+```
+
+The guide calls each run "one durable execution of the function" and caps a run "up to a year"
+(same file). The alternative, AWS Step Functions, is `StepFunctions.StateMachine` with an
+Amazon States Language definition (`repos/alchemy/packages/aws/src/StepFunctions/StateMachine.ts`,
+example "Invoke a Lambda Function").
+
+**In our app.** Chapter 26 sketched the reply as a state machine; with Effect it stays TypeScript.
+`ReplyChatService.reply` today:
+
+```ts
+// application/chat/services/reply-chat.service.ts:114-120
+    const reply = Effect.fn('ReplyChatService.reply')(
+      function* (where: ReplyChatWhere) {
+        const started = yield* start(where)
+
+        yield* answer(started).pipe(
+          Effect.flatMap((answered) => complete(started, answered)),
+          Effect.onError((cause) => failUnanswered(started, cause)),
+```
+
+The full sketch is in Chapter 38, "Saga and process manager".
+
+- **Outcome.** Each step's result is stored; a worker that dies mid-reply resumes after its last
+  finished step instead of failing the Run.
+- **Cost.** See Chapter 38.
+- **Label: don't** (Chapter 26): five steps, one transaction.
+
+### Remember
+
+- Our modular monolith is already Effect layers plus Alchemy Functions; a split is more Functions,
+  not new tools.
+- Space-based would arrive as Effect Cluster on ECS, at the price of always-on runners.
+- Orchestration would arrive as an Effect workflow on a durable Lambda, not as Step Functions JSON.
+
+## Chapter 36. Modularity and coupling
+
+This chapter shows the tools that draw and hold module boundaries: services and layers for ports,
+schemas for contracts, bindings for infrastructure, and a model layer as a plugin.
+
+### Ports, adapters and the composition root
+
+**The clean pattern.** The core declares what it needs (a port); an adapter implements it; one
+place per process, the composition root, chooses the adapters (Chapters 1 and 2).
+
+**From the source.** Effect: a service with a `layer` per implementation, chosen where the program
+is run. Alchemy: a binding is an adapter generated from a resource; "you yield the resource and get
+back a typed client" ([binding](https://alchemy.run/infrastructure-as-effects/binding/), vendored
+`infrastructure-as-effects/binding.mdx`).
+
+**In our app.** `RawQueue` is the port; its layers are the adapters, one per host:
+
+```ts
+// packages/aws/queue/raw-queue.ts:150-156
+  static readonly layerSqsBinding = <R>(
+    queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
+  ) =>
+    Layer.effect(
+      RawQueue,
+      Effect.gen(function* () {
+        const sendMessages = yield* Effect.all(Record.map(queues, (queue) => SendMessage(queue)))
+```
+
+The api's Lambda root picks it beside the database's binding:
+
+```ts
+// runtime/apps/api.app.ts:29-36
+const ApiAppLambda = ApiApp.layer.pipe(
+  Layer.provide([
+    RawQueue.layerSqsBinding(AppMessageQueues),
+    DatabaseClient.layerClientFromAurora(Database),
+    Http.Platform,
+    SecureCookieByStage,
+  ]),
+)
+```
+
+![A port with an SDK and a binding adapter](patterns-book/figures/36-binding-as-adapter-a-generic.svg)
+
+*Figure 36.1 — A binding as an adapter, generic: the core declares a service; one layer
+adapts an SDK client, another yields an Alchemy resource and gets back a typed client, with
+the permission granted and the address read.*
+![RawQueue and its two host adapters](patterns-book/figures/36-binding-as-adapter-b-ours.svg)
+
+*Figure 36.2 — In our app: `RawQueue` is the port; the api's Lambda root provides
+`layerSqsBinding`, one `SendMessage` binding per queue, and a process, where no binding
+exists, provides `layerSqs`.*
+
+- **Outcome.** One binding line grants the IAM permission, reads the address where the Function
+  runs, and returns a client; the port keeps Alchemy out of the modules.
+- **Cost.** The binding exists only inside an Alchemy runtime, so a process needs a second adapter
+  (`layerSqs` over the SQS client). Ties: Alchemy's binding API (beta), confined to `runtime/` and
+  `RawQueue`.
+- **Check.** No module imports `@alchemy.run/*` (Biome's import rules, Chapter 8).
+- **Label: applied.**
+
+### Contracts: schemas on the wire
+
+**The clean pattern.** A contract between parts is a published shape both sides validate; the
+weaker the coupling it causes, the better (Chapter 4, "Contracts and stamp coupling").
+
+**From the source.** Effect has three contract tools on one `Schema`: `Schema.TaggedClass` for a
+message, `HttpApi` for REST, `Rpc`/`RpcGroup` for procedures; the RPC guide's rule is "Define
+schemas outside the Function ... importable by both server and client" (vendored
+`aws/apis/effect-rpc.mdx`).
+
+**In our app.** The message's class is its contract and owns its queue:
+
+```ts
+// application/chat/infrastructure/chat-queue.messages.ts:19-23
+export class UserMessageCreated extends QueueMessage<UserMessageCreated>()(
+  'UserMessageCreated',
+  ids,
+  { name: 'user-message-created', ...replyDelivery },
+) {}
+```
+
+and the codec on the wire is derived from it, never written by hand:
+
+```ts
+// packages/aws/queue/message-queue.ts:103-104
+const buildCodec = (message: QueueMessageClass) =>
+  Schema.fromJsonString(Schema.toCodecJson(message))
+```
+
+- **Outcome.** A field renamed in the class fails `tsc` at every sender and handler.
+- **Cost.** The tag rides on the wire, so a rename strands messages in flight (decisions.md, Jobs
+  as queue messages, "Cost"). Ties: Effect `Schema` (stable).
+- **Check.** No hand-written JSON on a queue.
+- **Label: applied** (Datatype Channel, Message Translator).
+
+### The model as a plugin layer
+
+**The clean pattern.** A core with extension points that plugins fill (microkernel, Chapter 28);
+here, the language model provider.
+
+**From the source.** Effect's `LanguageModel` is a service a provider layer fills, and
+`ExecutionPlan` chains providers (`repos/effect/packages/effect/src/ExecutionPlan.ts`):
+
+```ts
+// repos/effect/ai-docs/src/71_ai/10_language-model.ts:7-10 (effect 4.2.0)
+import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic"
+import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai"
+import { Config, Context, Effect, ExecutionPlan, Layer, Schema, Stream } from "effect"
+import { AiError, LanguageModel, Model, type Response } from "effect/ai"
+```
+
+**In our app.** The assistant builds Anthropic's models itself, settings beside the prompts:
+
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts:117-124
+    const replyModel = yield* AnthropicLanguageModel.make({
+      model: models.replyModel,
+      config: {
+        system: ChatAssistantPrompt.reply,
+        max_tokens: 16_000,
+        cache_control: { type: 'ephemeral' },
+      },
+    })
+```
+
+The plugin form, and its cost (the prompts and settings move out), is Chapter 24's
+"`ChatAssistant` over a `LanguageModel` layer". Alchemy adds Bedrock resources
+(`repos/alchemy/packages/aws/src/Bedrock/`) for a provider inside AWS; Effect has a provider
+package: `repos/effect/packages/ai/amazon-bedrock/package.json` names `@effect/ai-amazon-bedrock`
+4.2.0 (vendored, not installed).
+
+- **Outcome.** A second provider or a fallback (`ExecutionPlan`) without touching the assistant.
+- **Cost.** Chapter 24's. Ties: `effect/ai` (unstable).
+- **Check.** Files touched in `application/chat` when a provider is added.
+- **Label: could.**
+
+### Remember
+
+- `Context.Service` plus a layer per host is our port and adapter; an Alchemy binding is one more
+  adapter, kept in `runtime/` and `RawQueue`.
+- `Schema` classes are the contracts; codecs are derived, never written.
+- The model as a plugin is a `LanguageModel` layer; it waits for a second provider.
+
+## Chapter 37. Data, transactions and messaging
+
+This chapter covers where the data lives and how messages leave and arrive: Aurora and Effect SQL,
+SQS with its dead-letter queues, the two "should" patterns (fan-out and the outbox), and the
+AWS channels we do not use.
+
+### The data at the centre: Aurora, `SqlClient`, `Model.Class`
+
+**The clean pattern.** One operational database, each table written by one module, rows mapped to
+models (Chapters 4 and 21).
+
+**From the source.** Alchemy's Aurora resource is `RDS.Aurora`
+(`repos/alchemy/packages/aws/src/RDS/Aurora.ts`); Effect's transaction is
+`SqlClient.withTransaction` (`repos/effect/packages/effect/src/sql/SqlClient.ts`), and its model
+is `Model.Class` (`repos/effect/packages/effect/src/schema/Model.ts`).
+
+**In our app.** One transaction service over `SqlClient`:
+
+```ts
+// packages/db/db-transaction.ts:11-15
+  make: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    return {
+      run: (self) =>
+        sql.withTransaction(self).pipe(Effect.catchTag('SqlError', (error) => Effect.die(error))),
+```
+
+the models on `Model.Class`
+([message.model.ts:20](../../application/chat/domain/message.model.ts#L20)),
+Drizzle for queries (Chapter 21; [decisions.md](../knowledge/decisions.md) keeps it), and the
+cluster declared by our template over `RDS.Aurora`
+([aurora-database.template.ts:109](../../runtime/templates/aurora-database.template.ts#L109)).
+
+- **Outcome.** Cross-module work is one local transaction (Chapter 5).
+- **Cost.** Paid today: a VPC and an Aurora cluster per stage; floci's database certificate is not
+  checked ([database.resource.ts:25-31](../../runtime/resources/database.resource.ts#L25-L31)).
+  Ties: Aurora (RDS), Drizzle, `effect/sql` (unstable).
+- **Label: applied.**
+
+### Point-to-point queues, dead letters and retries: SQS
+
+**The clean pattern.** One channel per message type, one consumer group each; a message that keeps
+failing goes to a dead-letter channel; retries wait longer each time (Chapters 10 to 13).
+
+**From the source.** Alchemy's consumer reports only the failed records:
+
+```ts
+// vendored website/src/content/docs/aws/messaging/sqs.mdx (alchemy 2.0.0-beta.88)
+yield* AWS.SQS.consumeQueueMessages(Jobs, { batchSize: 10 }, (event) =>
+  Effect.filter(
+    event.Records,
+    (record) =>
+      handleJob(record.body).pipe(
+        Effect.as(false),
+        Effect.catchCause(() => Effect.succeed(true)),
+      ),
+    { concurrency: 4 },
+  ).pipe(
+```
+
+**In our app.** The template declares a queue and its dead-letter queue from the message's class:
+
+```ts
+// runtime/templates/sqs-queue.template.ts:24-34
+export const SQSQueue = <const Id extends string>(id: Id, delivery: QueueDelivery) => {
+  const queue = Effect.gen(function* () {
+    const deadLetter = yield* SQS.Queue(ResourceName.buildDeadLetter(id), {})
+    return yield* SQS.Queue(id, {
+      visibilityTimeout: delivery.visibilityTimeout,
+      redrivePolicy: {
+        deadLetterTargetArn: deadLetter.queueArn,
+        maxReceiveCount: delivery.maxReceiveCount,
+      },
+    })
+  })
+```
+
+and the process's poll retries a failed receive with an Effect `Schedule`:
+
+```ts
+// packages/aws/queue/raw-queue.ts:90-93
+const receiveRetry = Schedule.min([
+  Schedule.exponential('500 millis'),
+  Schedule.spaced('5 seconds'),
+])
+```
+
+![Retries, the dead-letter queue, redrive](patterns-book/figures/37-dead-letter-a-generic.svg)
+
+*Figure 37.1 — Dead letter and redrive, generic: a failed record becomes visible again and
+is retried; after `maxReceiveCount` receives it moves to the dead-letter queue, and a move
+task sends it back.*
+![Our queue, its dead-letter queue, no reader](patterns-book/figures/37-dead-letter-b-ours.svg)
+
+*Figure 37.2 — In our app: `SQSQueue` builds each queue and its dead-letter queue from the
+message class; nothing reads the dead-letter queue today, and `SQS.StartMessageMoveTask`
+would be the reader.*
+
+**The reader of the dead-letter queue** (Chapter 25, Question 3) has tools in the vendored source:
+`SQS.StartMessageMoveTask` moves messages back from a dead-letter queue
+(`repos/alchemy/packages/aws/src/SQS/StartMessageMoveTask.ts`), and `SQS.ListDeadLetterSourceQueues`
+finds its sources; whether floci implements the move task is unverified.
+
+**FIFO.** `SQS.Queue` takes `fifo: true` and `contentBasedDeduplication`
+(`repos/alchemy/packages/aws/src/SQS/Queue.ts:138-158`). We need no order between messages: each
+reply is keyed by its own Run, and the guarded write already settles duplicates. FIFO would also
+cap throughput per message group. The book has no label for it; nothing here asks for one.
+
+- **Outcome.** Each message type retries and dead-letters alone.
+- **Cost.** Paid today: a queue, a dead-letter queue and a Lambda per message. Ties: SQS, Alchemy's
+  `SQS.Queue` and `consumeQueueMessages`; our own poll loop (about 80 lines) for the process host.
+- **Label: applied.**
+
+### Publish-subscribe: SNS fan-out, EventBridge, or in-process `PubSub`
+
+**The clean pattern.** One message, a copy to every subscriber, each with its own retries
+(Chapter 23, **should**).
+
+**From the source.** Three tools, three scopes. In process, Effect's `PubSub`:
+
+```ts
+// repos/effect/ai-docs/src/01_effect/07_pubsub/10_pubsub.ts (effect 4.2.0)
+      const pubsub = yield* PubSub.bounded<OrderEvent>({
+        capacity: 256,
+```
+
+Across processes, SNS with a queue per subscriber:
+
+```ts
+// repos/alchemy/packages/aws/src/SNS/Subscription.ts:76-87 (alchemy 2.0.0-beta.88)
+ * **Example:** Fan Out a Topic to an SQS Queue
+ * const topic = yield* SNS.Topic("Events");
+ * const queue = yield* SQS.Queue("Notifications");
+ *
+ * const subscription = yield* Subscription("QueueSubscription", {
+ *   topicArn: topic.topicArn,
+ *   protocol: "sqs",
+ *   endpoint: queue.queueArn,
+```
+
+Or an event bus with rules that route by content:
+
+```ts
+// vendored website/src/content/docs/aws/messaging/eventbridge.mdx (alchemy 2.0.0-beta.88)
+yield* AWS.EventBridge.events(bus, { source: ["app.orders"] }).toQueue(audit);
+```
+
+**In our app.** Chapter 23 has the SNS sketch (runtime/templates/sns-topic.template.ts, new)
+with a queue per listener. The choice between the three, for our app:
+
+| Tool | Survives the api's crash | A listener's own DLQ | Routes by content | Fits a decision |
+|---|---|---|---|---|
+| `PubSub` | no | no | no | Observer: don't |
+| SNS + SQS per listener | yes | yes | filter policy | **should** |
+| EventBridge rule → SQS | yes | yes | yes | Router: don't |
+
+![PubSub, SNS with queues, EventBridge rules](patterns-book/figures/37-fan-out-a-generic.svg)
+
+*Figure 37.3 — Fan-out in three scopes: Effect's `PubSub` in one process, an SNS topic with
+a queue per subscriber across processes, and an EventBridge bus routing by content.*
+![The three fan-out tools rated for our app](patterns-book/figures/37-fan-out-b-ours.svg)
+
+*Figure 37.4 — In our app: only SNS with a queue per listener survives the api's crash and
+gives each listener its own dead-letter queue without routing by content; it is the should
+of Chapter 23.*
+
+- **Outcome.** A second listener of `UserMessageCreated` fails alone; the reply does not run again.
+- **Cost.** A topic, and per listener a queue, a dead-letter queue and a Lambda. Ties: SNS. floci:
+  Alchemy registers local providers for `SNS.Topic` and `SNS.Subscription` and its guide says "SNS
+  subscriptions deliver"; delivery from SNS to SQS specifically is unverified.
+- **Check.** A failing usage counter leaves the reply's Run `done`.
+- **Label: should** (SNS); EventBridge and `PubSub`: don't (Chapter 25).
+
+### The outbox: `PersistedQueue`, or a stream from the database
+
+**The clean pattern.** Write the message to a table in the business transaction; a relay sends it
+later (Chapter 23, **should**).
+
+**From the source.** Effect 4.2.0 has a persisted queue whose own doc names this use:
+
+> It is useful for durable handoffs, background jobs, outbox-style integrations, and work that
+> should retry across fibers, process restarts, or multiple workers.
+
+(`repos/effect/packages/effect/src/persistence/PersistedQueue.ts:1-9`; store over SQL:
+`layerStoreSql`, `:2564`.) AWS's own form needs a database that emits changes: DynamoDB streams,
+which Alchemy turns on as it subscribes a Function ("There's nothing to turn on first", vendored
+`aws/messaging/dynamodb-streams.mdx`), or Aurora DSQL's CDC stream to Kinesis
+(`repos/alchemy/packages/aws/src/DSQL/Stream.ts`). Aurora PostgreSQL has no Alchemy event source.
+
+**In our app.** Today the send follows the commit:
+
+```ts
+// application/chat/services/ask-chat.service.ts:75-93 (trimmed)
+      const { message, run } = yield* Effect.gen(function* () {
+        // … messages.create, runs.create …
+      }).pipe(transaction.run)
+      // …
+      const sent = yield* queue.send(event).pipe(failRunOnRefusal(run))
+```
+
+With `PersistedQueue` on our Postgres (sketch, not compiled; `outbox` and `OutboxRelay` are new):
+
+```ts
+// application/chat/services/ask-chat.service.ts (sketch)
+const { message, run } = yield* Effect.gen(function* () {
+  const message = yield* messages.create({ /* … */ })
+  const run = yield* runs.create({ /* … */ })
+  yield* outbox.offer(new UserMessageCreated({ /* … */ }))  // same SqlClient, same transaction
+  return { message, run }
+}).pipe(transaction.run)
+
+// worker (sketch): the relay, one take per message, retried by the queue's own schedule
+const OutboxRelay = outbox.take((event) => queue.send(event)).pipe(Effect.forever)
+```
+
+![A persisted queue with a relay, or a stream](patterns-book/figures/37-outbox-relay-a-generic.svg)
+
+*Figure 37.5 — Outbox relay, generic: the business write and the offer commit in one
+transaction and a relay sends each item later; on AWS the alternative is a change stream the
+database emits.*
+![AskChatService offering to an outbox, a relay](patterns-book/figures/37-outbox-relay-b-ours.svg)
+
+*Figure 37.6 — In our app: `AskChatService` offers `UserMessageCreated` in the transaction
+of the message and the Run, and a new `OutboxRelay` sends it; that `offer` joins our
+transaction is unverified.*
+
+- **Outcome.** A crash between commit and send loses nothing; the Run never stays `queued` for it.
+- **Cost.** A table and its migrations (`layerMigrationsSql`), a relay that must run somewhere: a
+  worker process, or a Lambda on `Scheduler.every` (a delay of up to one period);
+  `effect/persistence` is unstable. Presumably `offer` joins our transaction, as both read the
+  one `SqlClient` and `withTransaction` holds the connection for the fiber; unverified. The store's
+  own `sql.withTransaction` (`PersistedQueue.ts:2109`) runs only inside `replaceExecuted`, the
+  re-offer of a completed or failed id (`:2130`); a nested transaction is a savepoint
+  (`SqlClient.ts:106`: "Retrying a nested transaction only retries its savepoint").
+  The streams alternative means moving data to DynamoDB or DSQL: every data decision rewritten.
+  Rewrites "Jobs as queue messages" either way.
+- **Check.** Kill the api between commit and send in a test: the message arrives.
+- **Label: should**, when the trigger of Chapter 23 appears.
+
+### Claim check: S3 and bucket events
+
+**The clean pattern.** Put a large payload in a store, send only a reference (EIP's Claim Check).
+Chapter 10 covers it, and Appendix B labels it "applied (ids only)": our rule is that "a message
+carries ids, never a user's text" (`packages/aws/queue/queue-message.ts:27`).
+
+**From the source.**
+
+```ts
+// vendored website/src/content/docs/aws/messaging/s3-events.mdx (alchemy 2.0.0-beta.88)
+    yield* AWS.S3.consumeBucketEvents(uploads, (stream) =>
+      stream.pipe(Stream.runForEach((event) => Console.log(`${event.type}: ${event.key}`))),
+    );
+```
+
+**In our app.** Our messages already carry ids and the database is the claim; the bucket's
+attachments were removed (decisions.md › Attachments removed). A file upload would be the case:
+the object's key in the message, the bytes in S3.
+
+- **Outcome / Cost / Check.** Not applicable until files return. floci: S3 notifications fire per
+  Alchemy's guide. **Label: applied (ids only)**, Chapter 10.
+
+### Remember
+
+- SQS with a dead-letter queue per message is used; `StartMessageMoveTask` is the tool for the
+  missing dead-letter reader.
+- Fan-out is SNS with a queue per listener; EventBridge and in-process `PubSub` stay rejected.
+- The Effect-native outbox is `PersistedQueue` on our Postgres; whether it joins our transaction
+  must be proved before it is chosen.
+
+## Chapter 38. Long flows: workflows, sagas and schedules
+
+This chapter covers the flows that outlive one handler: durable workflows, sagas with
+compensation, process managers, and work that runs on a clock.
+
+### Saga and process manager: `effect/workflow`
+
+**The clean pattern.** A saga: local steps, each undone by a compensation if a later one fails. A
+process manager: an explicit state of a process that decides the next step (Chapters 25 and 29).
+
+**From the source.** Effect's workflow declares its payload and its idempotency key; each step is
+an `Activity`, stored when it first completes:
+
+```ts
+// vendored website/src/content/docs/aws/compute/effect-workflows.mdx (alchemy 2.0.0-beta.88)
+export const PlaceOrder = Workflow.make("PlaceOrder", {
+  payload: { orderId: Schema.String },
+  success: Schema.String,
+  idempotencyKey: ({ orderId }) => orderId,
+});
+```
+
+Compensation is one combinator:
+
+> The compensation finalizer is called if the entire workflow fails, allowing you to perform
+> cleanup or other actions based on the success value and the cause of the workflow failure.
+
+(`Workflow.withCompensation`, `repos/effect/packages/effect/src/workflow/Workflow.ts:967-1000`; its
+gotcha: "only registered for top-level effects in the workflow".) A process waits durably with
+`DurableClock.sleep` and `DurableDeferred` (same folder). Alchemy's Domain builds its sagas on it:
+"A saga is an Effect workflow" (vendored `domain/saga.mdx`).
+
+**Three hosts for one workflow.**
+
+| Host | Engine | Where | floci |
+|---|---|---|---|
+| `Lambda.WorkflowFunction` | Lambda durable functions | AWS | unverified |
+| `ClusterWorkflowEngine.layer` | Effect Cluster | ECS + RDS | unverified |
+| `WorkflowEngine.layerMemory` | memory, not durable | any process | n/a |
+
+(`repos/alchemy/packages/aws/src/Lambda/WorkflowFunction.ts`;
+`repos/effect/packages/effect/src/cluster/ClusterWorkflowEngine.ts:1308`;
+`repos/effect/packages/effect/src/workflow/WorkflowEngine.ts:742`.)
+
+**In our app.** The reply as a workflow keyed by its Run (sketch, not compiled; `ReplyWorkflow`,
+`ReplyWorkflowLive`, `ReplyWorkflows` are new). `ReplyChatService` exposes only `{ reply }`
+(`application/chat/services/reply-chat.service.ts:128`); `start`, `answer` and `complete` are local
+constants in it (`:62`), so the service would have to expose them as new methods. The module uses
+Effect's `toLayer` and imports nothing of Alchemy:
+
+```ts
+// application/chat (sketch)
+export const ReplyWorkflow = Workflow.make('ReplyWorkflow', {
+  payload: { chatId: ChatId, userId: UserId, messageId: MessageId },
+  idempotencyKey: ({ messageId }) => messageId,
+})
+
+// replies.start, replies.answer, replies.complete: new methods of ReplyChatService
+export const ReplyWorkflowLive = ReplyWorkflow.toLayer(
+  Effect.fn(function* (where) {
+    const replies = yield* ReplyChatService
+    const started = yield* Activity.make({
+      name: 'start', success: Run, execute: replies.start(where),
+    })
+    const answered = yield* Activity.make({
+      name: 'answer', success: Answer, execute: replies.answer(started), // Answer: new
+    })
+    yield* Activity.make({ name: 'complete', execute: replies.complete(started, answered) })
+  }),
+)
+
+// runtime/apps (sketch): the host, beside the worker's Functions
+export class ReplyWorkflows extends Lambda.WorkflowFunction<ReplyWorkflows>()('reply-workflows', {
+  workflows: [ReplyWorkflow],
+}) {}
+
+export default ReplyWorkflows.make({ main: import.meta.url }, ReplyWorkflowLive)
+```
+
+`ReplyWorkflow.toLayer` is Effect's (`repos/effect/packages/effect/src/workflow/Workflow.ts:142`);
+the Alchemy part stays in `runtime/`. The default export is the form of the docs' "Host it in a
+workflow function" (vendored `aws/compute/effect-workflows.mdx`). Alchemy's host type-checks that
+every listed workflow is implemented through an `Implemented` marker that only its
+`Workflows.layer` adds (`repos/alchemy/packages/alchemy/src/Workflows.ts:119`, `:167`), so the
+runtime may have to add it; whether a bare `toLayer` layer compiles there is
+unverified.
+
+A saga appears only with the trigger Chapter 25 names, an external effect to undo; then the
+step that commits it carries its undo, for example a paid action (new):
+`chargeCredits.pipe(ReplyWorkflow.withCompensation((charge) => refund(charge)))`.
+
+![A failed step runs compensations](patterns-book/figures/38-workflow-a-generic.svg)
+
+*Figure 38.1 — Workflow, generic: `PlaceOrder` runs activities stored once; when `ShipOrder`
+fails, the compensations run in reverse, `RefundCard` then `ReleaseStock`.*
+![The reply today vs ReplyWorkflow](patterns-book/figures/38-workflow-b-ours.svg)
+
+*Figure 38.2 — In our app: today a worker that dies after `start` leaves the Run to be failed;
+as `ReplyWorkflow` on a `Lambda.WorkflowFunction`, the replay resumes at `answer`.*
+
+- **Outcome.** A worker that dies mid-reply resumes after `start` instead of failing the Run;
+  the Run's status keeps its meaning for the browser.
+- **Cost.** The reply's uninterruptible start and its one transaction in `complete` become
+  activities, each run once per execution; code outside an activity re-runs on replay and must be
+  deterministic (`DurableFunctionImpl`'s doc, `repos/alchemy/packages/aws/src/Lambda/
+  DurableFunction.ts`). The process host has no durable engine: `layerMemory` loses runs on a
+  restart, so `MODE=dev` would differ from the Lambda. Ties: `effect/workflow` (unstable), Alchemy's
+  `WorkflowFunction` (beta), AWS Lambda durable functions; Alchemy's own tests of it run on AWS,
+  not floci (`repos/alchemy/packages/integration-tests/test/AWS/Lambda/WorkflowFunction.test.ts`).
+- **Check.** Kill a worker after `start`: the reply completes on the next invocation.
+- **Labels: saga don't** (revisit with an external effect to undo); **process manager don't** as
+  a separate component (Chapter 29).
+
+### Step Functions, for comparison
+
+**From the source.**
+
+```ts
+// repos/alchemy/packages/aws/src/StepFunctions/StateMachine.ts:275-285 (alchemy 2.0.0-beta.88)
+ * const machine = yield* StepFunctions.StateMachine("Pipeline", {
+ *   definition: {
+ *     StartAt: "Process",
+ *     States: {
+ *       Process: {
+ *         Type: "Task",
+ *         Resource: fn.functionArn,
+ *         End: true,
+```
+
+- **Outcome.** Each execution's history in the AWS console; retries as configuration.
+- **Cost.** State passed between steps as JSON outside `Schema`, a definition language beside
+  TypeScript, a Lambda per step. floci: the resource has a local provider; running Task states
+  that invoke a local Lambda is unverified.
+- **Label: don't**, as orchestration-driven (Chapter 26); the Effect workflow above is the
+  Effect-native form of the same idea.
+
+### Work on a clock: `Scheduler`, `ClusterCron`, `Schedule`
+
+**The clean pattern.** A job that runs at a time or every period, once across all instances; the
+"sweep of active Runs" the roadmap names as an alternative to the outbox (Chapter 25, Question 2).
+
+**From the source.**
+
+```ts
+// vendored website/src/content/docs/aws/messaging/eventbridge.mdx (alchemy 2.0.0-beta.88)
+const report = yield* Report;
+yield* AWS.Scheduler.every("5 minutes").toLambda(report);
+```
+
+On a cluster, `ClusterCron.make({ name, cron, execute })` and `Singleton.make(name, run)` run once
+across runners (`repos/effect/packages/effect/src/cluster/ClusterCron.ts:91`,
+`Singleton.ts:48`); in a process, `Effect.repeat` with a `Schedule`.
+
+**In our app.** Nothing runs on a clock today. A sweep would be one Function (sketch, new names):
+`yield* AWS.Scheduler.every('1 minute').toLambda(RunSweepFunction)`, reading active Runs.
+
+- **Outcome.** A stuck Run is settled without a person.
+- **Cost.** A Function and a schedule; the owner refused a rule by a Run's age, which narrows what
+  the sweep may decide (Chapter 23). floci: `Scheduler.Schedule` has a local provider and fires per
+  Alchemy's guide.
+- **Label: —** (the roadmap's option, not a book pattern).
+
+### Remember
+
+- Saga, process manager and orchestration all map to `effect/workflow`; Alchemy hosts it on Lambda
+  durable functions or on Effect Cluster.
+- The workflow's cost here is determinism on replay and a process host with no durable engine.
+- A schedule is `Scheduler.every` on AWS, `ClusterCron` on a cluster.
+
+## Chapter 39. Domain modelling
+
+This chapter compares our domain code with Alchemy's Domain framework and with Effect's event log,
+the two tools that would carry event sourcing and CQRS.
+
+### Our models, and Alchemy's Domain
+
+**The clean pattern.** Aggregates that decide commands and emit events; views and projections that
+answer reads; policies that react (Chapters 6 and 29).
+
+**From the source.** Alchemy's Domain splits `decide` from `evolve`:
+
+```ts
+// vendored website/src/content/docs/domain/index.mdx (alchemy 2.0.0-beta.88)
+decide: {
+  DepositMoney: (account, cmd) =>
+    account._tag !== "Open"
+      ? new NotOpen()
+      : [new MoneyDeposited({ amount: cmd.amount, balanceAfter: account.balance + cmd.amount })],
+},
+```
+
+and "Keeping `evolve` separate from `decide` is what lets the state be derived from events"
+(vendored `domain/aggregate.mdx`). It runs "on Cloudflare, Rivet or Effect Cluster"
+([domain](https://alchemy.run/domain/)); its `AWS` export holds only a key store and KMS wrapping
+(`repos/alchemy/packages/domain/src/AWS/index.ts`), not a host.
+
+**In our app.** The Run's moves are pure functions over a row; the service writes the result:
+
+```ts
+// application/chat/services/reply-chat.service.ts:62-68
+    const start = Effect.fnUntraced(function* (where: ReplyChatWhere) {
+      const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
+      const queued = yield* RunPolicy.ensureUnstarted(active).pipe(
+        Effect.onError((cause) => failUnanswered(active, cause)),
+      )
+
+      return yield* runs.update(queued, yield* RunMove.start(queued))
+```
+
+`RunMove.start` is our `decide`; `runs.update` writes state, not an event, so there is no
+`evolve`.
+
+![decide and evolve](patterns-book/figures/39-decide-evolve-a-generic.svg)
+
+*Figure 39.1 — The decide and evolve pattern, generic: `decide` turns a command into events or
+an error; the events are appended, and `evolve` folds them into the state.*
+![RunMove.start: a row vs an event](patterns-book/figures/39-decide-evolve-b-ours.svg)
+
+*Figure 39.2 — In our app: `RunMove.start` is our `decide`, and `runs.update` overwrites the row;
+with Alchemy's Domain it would return `RunStarted`, folded by `evolve` on a non-Lambda host.*
+
+- **Outcome.** Every Run's history kept; stories test the model in memory ("given this history,
+  when this command, then these events").
+- **Cost.** A new framework (not installed), event-sourced storage, and a host we do not run:
+  Effect Cluster on ECS, Cloudflare or Rivet. Every data decision rewritten (Chapter 29). Ties:
+  `@alchemy.run/domain` (beta), `effect/cluster`.
+- **Check.** "Why did this reply fail twice?" answered from the stream alone.
+- **Label: don't** (event sourcing and CQRS, Chapter 29).
+
+### Effect's event log
+
+**From the source.** `effect/eventlog` is a local-first journal:
+
+> Writers send typed payloads through a client; the matching handler runs first, and the journal
+> entry is committed only after the handler succeeds.
+
+(`repos/effect/packages/effect/src/eventlog/EventLog.ts:1-8`; groups by `EventGroup.empty.add`,
+handlers by `EventLog.group`; a SQL journal in `SqlEventJournal.ts`.) Its remotes, encryption and
+compaction serve replicas on devices, not a server-side event store.
+
+- **In our app.** It would fit a web client that works offline and syncs, which we do not have.
+- **Label: don't** (as event sourcing, Chapter 29).
+
+### Remember
+
+- Our Run is a state row moved by pure functions; Alchemy's Domain is the event-sourced form of
+  the same model, hosted outside Lambda.
+- `effect/eventlog` is a sync journal for clients, not our event store.
+
+## Chapter 40. Quality attributes
+
+This chapter maps each quality attribute of Chapter 31 to the tool that serves it and says what we
+already use.
+
+### Availability and recovery
+
+- **Effect.** `Schedule` for retries ([llm-call.ts:32-37](../../kernel/llm/llm-call.ts#L32-L37),
+  the model's call honouring `retryAfter`); `Effect.uninterruptible` around a Run's start.
+- **Alchemy / AWS.** A dead-letter queue per message; `SQS.StartMessageMoveTask` to redrive.
+- **Missing.** No reader of the dead-letter queues (Chapter 13); the durable workflow of Chapter
+  38 would remove a class of stuck Runs.
+
+### Scalability and performance
+
+- **Effect.** In a process, `Semaphore` and `FiberSet` bound the batches in flight
+  ([raw-queue.ts:72-78](../../packages/aws/queue/raw-queue.ts#L72-L78)).
+- **Alchemy / AWS.** Lambda scales per queue; Aurora Serverless v2 from 0 to 4 ACUs
+  ([database.resource.ts:16-19](../../runtime/resources/database.resource.ts#L16-L19)).
+- **Not needed.** Effect Cluster's sharding and RDS Proxy (`RDS.DBProxy`): no load calls for them.
+
+### Security
+
+**From the source.** "Each binding grants one permission and returns a client that can only make
+that call" ([alchemy.run](https://alchemy.run/)).
+
+- **In our app.** The api's Lambda gets `sqs:SendMessage` on its three queues only, by binding
+  (`RawQueue.layerSqsBinding`).
+- **Could.** A rate limit before the api runs: Effect's `RateLimiter` needs a shared store (memory
+  or Redis, `repos/effect/packages/effect/src/persistence/RateLimiter.ts:1-9`); at the edge,
+  `CloudFront.Function` on the Router's distribution. Both answer Chapter 27's "full API gateway"
+  (could). Ties: Redis (ElastiCache, which floci emulates) or CloudFront Functions.
+
+![Checks on the request path](patterns-book/figures/40-edge-checks-a-generic.svg)
+
+*Figure 40.1 — Edge checks, generic: an edge function and a gateway reject a request before the
+service; a per-client rate limit needs a store every instance shares.*
+![Our checks and the rate limits to add](patterns-book/figures/40-edge-checks-b-ours.svg)
+
+*Figure 40.2 — In our app: the Router routes only, the api checks identity, the binding allows
+`sqs:SendMessage` on three queues; a rate limit could sit at the edge or in the api.*
+
+### Observability
+
+**From the source.** "Use `Effect.fn("name")` when the function should create a tracing span"
+(`repos/effect/ai-docs/src/01_effect/01_basics/02_effect-fn.ts:8-9`). Alchemy: "OpenTelemetry is
+built into every runtime — exporters are Layers" (vendored
+`infrastructure-as-effects/telemetry.mdx`).
+
+- **In our app.** 71 `Effect.fn('…')` spans in `application`, `kernel`, `packages` and `apps`
+  (`grep -rn "Effect.fn('"`); no exporter layer is installed (no match for `Otlp` or
+  `effect/observability`), so spans end in logs only.
+- **Could.** An exporter layer at each root; `ErrorReporter.ignore` with the first reporter
+  (Chapter 24).
+
+### Testability and local parity
+
+- **Effect.** A layer per test (`Transaction.layerTest`,
+  [db-transaction.ts:22](../../packages/db/db-transaction.ts#L22));
+  `WorkflowEngine.layerMemory` and the cluster's `TestRunner.layer` would test workflows and
+  entities in memory.
+- **Alchemy.** floci for the whole stack, and `Test.make({ dev: true })` to deploy a test's stack to
+  it (vendored `aws/local-development.mdx`, "Test against the local stack").
+- **Cost to watch.** Each tool this part adds widens the gap between floci and AWS: durable
+  Lambdas and ECS-hosted clusters are the two whose run on floci is unverified.
+
+### Remember
+
+- Retries, dead letters and least-privilege bindings are in place; a dead-letter reader is not.
+- Spans exist on every service method; nothing exports them.
+- Every new AWS tool should be checked on floci before it is chosen.
+
+## Chapter 41. Governance
+
+This chapter shows how the tools turn decisions into checks, the guide's fitness functions
+(Chapter 8).
+
+**From the source.** Alchemy checks a workflow host against its implementations at compile time:
+"The Layer must implement every workflow the function lists: leaving one out is a type error"
+(vendored `aws/compute/effect-workflows.mdx`); its type is `ImplementsAll`
+(`repos/alchemy/packages/aws/src/Lambda/WorkflowFunction.ts:52-54`).
+
+**In our app.** The same idea, written by us for queues:
+
+```ts
+// packages/aws/queue/message-queue.ts:85-97 (trimmed)
+type OnePerMessage<
+  L extends ReadonlyArray<QueueMessageClass>,
+  H extends ReadonlyArray<AnyHandler>,
+> = H &
+  ([Exclude<L[number], HandledMessage<H>>] extends [never]
+    ? unknown
+    : { readonly missing: Exclude<L[number], HandledMessage<H>> }) &
+```
+
+Alchemy's stages ("isolated instances of a Stack", vendored `environments/stages.mdx`) give each
+worktree its own stage, which the repo's worktree rules build on.
+
+- **Outcome.** A decision broken by code fails `tsc`, not review.
+- **Cost.** Type-level checks cost compile time and readable errors; ties: none new.
+- **Check.** `make check` fails on a message without a handler.
+- **Label: applied** (fitness functions as configuration and types, Chapter 8).
+
+### Remember
+
+- Both Alchemy and our queue package encode "every listed thing has an implementation" in types.
+- A stage per worktree is Alchemy's; keeping each worktree's floci state apart is ours.
+
+## Chapter 42. Which tool, for each should and could
+
+This chapter picks one tool for each pattern the book labels should or could, Effect-native first,
+and gives its cost.
+
+- **Publish-Subscribe (should)**: `SNS.Topic` + `SQSQueue` per listener. Why: no Effect tool crosses
+  processes durably; keeps each listener's DLQ. Cost: a topic, queue, DLQ, Lambda each.
+- **Transactional Outbox (should)**: `PersistedQueue` with `layerStoreSql`. Why: Effect-native, on
+  our Postgres, no data move. Cost: unstable module; joins the transaction unproved.
+- **`LanguageModel` layer (could)**: `effect/ai` `LanguageModel`, `ExecutionPlan`. Why:
+  Effect-native; a fallback is one plan. Cost: prompts and settings move out.
+- **`ErrorReporter.ignore` (could)**: `ErrorReporter` (`effect`). Why: core module. Cost: none until
+  a reporter exists.
+- **Process event source (could)**: Alchemy `SQSQueueEventSource`. Why: deletes our poll loop. Cost:
+  waits on two blockers: Alchemy's receive loop dies on a failed receive (A13, marked "drop" in
+  the inventory, no fix tracked), and the worker's process is not a host Alchemy runs (Chapter 24).
+- **Request-Reply, streaming (could)**: a streamed `HttpServerResponse.stream` keyed by the Run
+  (`effect/http`; fitting it into our `HttpApi` endpoint is unverified). Why: Effect-native, same
+  api. Cost: a long-lived response per Run on a Lambda Function URL.
+- **Traits checked by a decision model (could)**: `effect/ai` `DecisionModel`. Why: Effect-native.
+  Cost: a second provider, as the vendored Effect has no Anthropic one (Chapter 24).
+- **`GitHub.Secrets` (could)**: Alchemy's `@alchemy.run/github` package (vendored
+  `repos/alchemy/packages/github/`). Why: the stack writes CI secrets. Cost: one more stack.
+- **The bucket as a template instance (could)**: an `S3Bucket` template over `S3.Bucket`. Why: our
+  template pattern. Cost: a pass-through until a second bucket.
+- **Service-based split (partly, by role; by capability could)**: a `Lambda.Function` per
+  capability. Why: same layers, one more root. Cost: cold starts, routes by path.
+- **API gateway checks (could)**: `RateLimiter` in the api first. Why: Effect-native, testable.
+  Cost: a shared store (Redis).
+- **BFF (could)**: `HttpApi` client in the web server. Why: Effect-native; one contract. Cost: a
+  second contract to keep.
+- **Strangler fig (could)**: `Website.Router` routes. Why: already our edge. Cost: two
+  implementations meanwhile.
+- **Data product (could)**: SQL view + `Scheduler.every` export. Why: no new service. Cost: a schema
+  promise.
+- **Durable reply (no label)**: `effect/workflow` on `WorkflowFunction`. Why: Effect-native
+  durability. Cost: unstable, durable Lambda, no floci proof.
+
+![Effect-native or a cloud binding](patterns-book/figures/42-tool-choice-a-generic.svg)
+
+*Figure 42.1 — Tool choice, generic: work that stays in one process or database takes an
+Effect-native module; work that crosses processes, a cloud service through a binding.*
+![A tool for each should and could](patterns-book/figures/42-tool-choice-b-ours.svg)
+
+*Figure 42.2 — In our app: the tool for each should and could, Effect-native or AWS through
+Alchemy, and whether floci runs it; the streamed and the durable reply are unproved.*
+
+**Why Effect-native first.** The owner prefers `effect`/`@effect/*` over third-party tools; an
+Effect module keeps the contract in `Schema`, the wiring in layers, and the tests in memory. The
+exception is anything that must survive the process: there the tool is AWS (SNS, SQS, Aurora),
+reached through an Alchemy binding behind one of our ports, so the lock-in stays in `runtime/` and
+`packages/aws/`.
+
+**What each pick couples us to.**
+
+- **Unstable Effect modules** (`effect/workflow`, `effect/persistence`, `effect/cluster`,
+  `effect/ai`): a minor release may break them; pin exact versions, as the catalog already does.
+- **Alchemy beta**: `WorkflowFunction`, bindings and event sources may change between betas;
+  our code already carries Alchemy workarounds (`WORKAROUND(alchemy-run/alchemy#…)` in
+  `runtime/apps/api.app.ts`).
+- **AWS**: SNS, SQS, Aurora and Lambda durable functions have no drop-in elsewhere; Effect
+  workflows and Alchemy Domain also run on Cloudflare, which the app does not use.
+- **floci**: every pick but the durable workflow has a local provider; that one needs proof first.
+
+
+### Unverified points
+
+1. Whether floci runs Lambda durable executions, so `WorkflowFunction` works under `alchemy dev`
+   (Alchemy's local Function provider handles `durableConfig`; its workflow tests run on AWS).
+2. Whether floci delivers SNS to SQS, and runs Step Functions Task states that invoke a local
+   Lambda; and whether it implements `StartMessageMoveTask` and FIFO queues.
+3. Whether an Effect Cluster on `ClusterAWS.EcsPool` runs on floci (ECS and RDS are emulated).
+4. Whether `PersistedQueue.offer` over `layerStoreSql` joins the caller's `SqlClient`
+   transaction (presumably yes).
+5. Whether the live alchemy.run pages describe a release later than beta.88.
+
+### Remember
+
+- Fan-out: SNS. Outbox: `PersistedQueue` on Postgres, once its transaction is proved.
+- Effect-native wherever the work stays in one process or one database; AWS through a binding
+  where it must cross processes.
+- The durable workflow is the most valuable unlabelled tool, and the least proved locally.
+
+
+---
+
 # Appendix A. Glossary
 
 The words this book uses, the field each comes from, and what each must not be confused with. The
@@ -6430,6 +7650,7 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Term | Field | Meaning here | Not to confuse with | Source |
 |---|---|---|---|---|
 | 4+1 | documentation | four views (logical, development, process, physical) tied together by scenarios | C4 (zoom levels of one diagram family) | [guide](https://software-architecture-guild.com/guide/architecture/documentation/producing-architectural-models/#using-architecture-frameworks-for-consistency) |
+| Activity | Effect | a named step of a workflow whose result is stored once | an Effect activity in general | `effect/workflow/Activity.ts` |
 | Adapter (GoF) | design patterns | an object or `Layer` that makes one interface usable through another | the glossary's *adapter*, an implementation of a domain port (none exists today) | [refactoring.guru](https://refactoring.guru/design-patterns/adapter) |
 | Aggregate | DDD | a cluster with one consistency boundary, changed only through its root; our Run with `RunMove` comes close | a database transaction; an aggregate root's class (our models hold no members) | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) |
 | Anti-corruption layer | DDD | a translator that keeps an upstream model out of ours: `ChatAssistant` before Anthropic's types | an Adapter in general (an ACL is one, at a model's edge) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
@@ -6438,9 +7659,12 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Architecture decision record (ADR) | architecture | one recorded decision with its context, consequences and alternatives: an entry of `decisions.md` | a ticket's lab notes; an ADR folder (banned here) | [guide](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/) |
 | Architecture style | architecture | a named macro-structure (modular monolith, layered, event-driven) that constrains how parts are organised | a pattern (smaller, local); a framework | [guide](https://software-architecture-guild.com/guide/architecture/styles/foundations/) |
 | Backends for frontends (BFF) | architecture | a backend per kind of client, shaped for its screens | an API gateway shared by all clients | [Azure](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) |
+| Binding | Alchemy | one line that grants a permission and returns a typed client | a value bound in code | [alchemy.run](https://alchemy.run/infrastructure-as-effects/binding/) |
 | C4 model | documentation | diagrams at four zoom levels: context, containers, components, code | a container in Docker's sense (C4's is a deployable or a store) | [c4model.com](https://c4model.com/) |
+| Change data capture (CDC) | data | a stream of a database's committed changes | an event a service publishes | DynamoDB / DSQL streams |
 | Channel Adapter | messaging | code that connects the app to a messaging system: `RawQueue`'s layers | a GoF adapter in general (it is one, specialised to a channel) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) |
 | Choreography | architecture | a workflow driven by events, each listener doing its part: our reply and title | orchestration; Effect's fibers | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
+| Claim check | EIP | send a reference; keep the payload in a store | a receipt | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html) |
 | Composition root | architecture | the one place an app's object graph is assembled: `<App>App.layer*`, `runtime/apps/*.app.ts`, `runtime/app.stack.ts` | a module's `index.ts` entry | [Seemann](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) |
 | Conformist | DDD | downstream adopts upstream's model as it is: our use of SQS's and Alchemy's models | an Anti-corruption layer (which translates instead) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Consumer | messaging, this repo | `QueueMessageConsumer`: decodes each record, runs the handler, reports failures | a *handler* (the domain code it runs) | [message-queue.ts](../../packages/aws/queue/message-queue.ts) |
@@ -6450,10 +7674,15 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Data ownership | architecture | one writer per dataset; here a rule has one owner while records are open | a database schema per module (we have one data layer) | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/) |
 | Data product | data | a curated dataset a domain publishes for analysis | a table read by hand | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/) |
 | Dead-letter queue | AWS, messaging | the queue SQS moves a message to after `maxReceiveCount` failed deliveries | an invalid-message channel (we have none separate) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) |
+| Durable function | AWS | a Lambda whose steps are checkpointed and replayed | a Lambda with retries | `Lambda/DurableFunction.ts` |
+| Effect Cluster | Effect | entities by id on runners that share shards via Postgres | an ECS or Aurora cluster | `effect/cluster`, [alchemy.run/cluster](https://alchemy.run/cluster/) |
+| Entity | Effect Cluster | one addressable instance per id, one message at a time | a database entity | `cluster/Entity.ts` |
 | Event | this repo, messaging | a queue message stating a fact, `<Object><PastVerb>`; every chat message today | SQS's event (`SqsEvent`, the batch a Lambda receives); a DOM event | [glossary.md](../knowledge/glossary.md) |
+| Event source | Alchemy | a binding that invokes a Function when a resource changes | event sourcing | `event-sources.mdx` |
 | Event sourcing | architecture | storing every change as an event and rebuilding state from the stream | an event-driven style (events between parts, state still in rows) | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) |
 | EventStorming | DDD | a workshop that maps a process as events, commands, actors and policies | our queue messages (a few of its events) | [guide](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/) |
 | Fitness function | architecture | an executable check of an architecture characteristic; here Biome, the linker and `tsc` | a unit test of behaviour; an architecture test written as code (none here) | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/) |
+| floci | tooling | the AWS emulator `alchemy dev` runs (Alchemy's fork) | LocalStack | `aws/local-development.mdx` |
 | Flow metrics | validation | deployment frequency, lead time, change failure rate, time to restore | test coverage | [guide](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/) |
 | Gateway | PoEAA | an object that hides an external system behind the app's words: `ChatAssistant` | Messaging Gateway (a gateway to a messaging system) | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) |
 | Goal–Question–Metric | validation | metrics derived from questions about a goal | a dashboard of what a tool measures | [guide](https://software-architecture-guild.com/guide/architecture/validation/measuring-system-qualities/) |
@@ -6471,6 +7700,7 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Open host service, published language | DDD | an upstream's public contract made for integration | an internal API | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Orchestration | architecture | a workflow one coordinator runs step by step: our use cases | choreography; the orchestration-driven style | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
 | Partnership | DDD | two contexts whose teams coordinate changes and releases together: `chat` and `identity` | Customer–supplier (one side leads) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
+| `PersistedQueue` | Effect | a queue stored in memory, SQL or Redis, at-least-once | `Queue` (in memory) | `persistence/PersistedQueue.ts` |
 | Pipeline (pipes and filters) | architecture | stages that each do one job and pass typed data on | a CI pipeline | [guide](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/) |
 | Port (Cockburn) | architecture | a contract at the app's boundary that adapters implement; here, the leaves an app's layer leaves open | the glossary's *port* (a `.port.ts` in `domain/`, none today); a TCP port | [Cockburn](https://alistair.cockburn.us/hexagonal-architecture/) |
 | Process manager | architecture | a component holding a process's state and deciding its next step | a saga (linear, no branching) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
@@ -6480,6 +7710,7 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Repository | PoEAA, this repo | one store's access, one verb each over a typed `where`: `ChatRepository` | a domain service (`ChatService`, which owns the model) | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) |
 | Risk storming | validation | marking risks on architecture diagrams together, by likelihood and impact | a pre-mortem (imagined failure, no diagram) | [riskstorming.com](https://riskstorming.com/) |
 | Run | this repo | the record of the work of answering one user message | the verb *run*; a *job* | [glossary.md](../knowledge/glossary.md) |
+| Runner, pool | Effect Cluster | a process holding shards; a group of runners | a CI runner | `cluster/` |
 | Saga | architecture | local transactions in sequence with compensations | a database transaction; Redux-saga | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
 | Separate ways | DDD | two contexts that do not integrate and each solve their need alone | a module with no dependency by accident | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Service | Effect | a `Context.Service`: a typed key and the shape it provides | a *domain service* (one kind of service); a microservice | [effect services rule](../../.claude/rules/effect/services.md) |
@@ -6487,6 +7718,7 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Service mesh, sidecar | operations | a companion process per service, wired by a control plane, for operational policy | a shared library | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/) |
 | Service-based architecture | architecture | a few coarse services, often over a shared database | microservices | [guide](https://software-architecture-guild.com/guide/architecture/styles/service-based/) |
 | Shared kernel | DDD | a small slice of model two contexts share: `user`'s contract, `packages/*` | the repo's `kernel/` folder as a whole (wider than a DDD shared kernel) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
+| Sink | Alchemy | a binding for writing, as an Effect `Sink` | a log sink | `sinks.mdx` |
 | Space-based architecture | architecture | hot state in an in-memory grid, persisted asynchronously | a cache in front of a database | [guide](https://software-architecture-guild.com/guide/architecture/styles/space-based/) |
 | Stage | Alchemy | one copy of the stack: a worktree's (`dev` kind) or `prod`/`pr-<n>` (`deploy` kind) | a pipeline stage in CI | [config-stage.ts](../../kernel/config/config-stage.ts) |
 | Stamp coupling | architecture | a consumer handed a whole structure where it needs a few fields | a contract (a stamp is a bad one) | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/) |
@@ -6498,6 +7730,7 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Transaction | this repo | `Transaction.run`: one database transaction around explicit writes | a Unit of Work (tracks changed objects) | [db-transaction.ts](../../packages/db/db-transaction.ts) |
 | Ubiquitous language | DDD | one meaning per term, one term per meaning: `glossary.md` | a naming style guide alone | [guide](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/) |
 | Visibility timeout | AWS | how long a received message stays hidden from other receivers | a Lambda timeout (ours is a minute below it) | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) |
+| Workflow | Effect | a durable process of activities, keyed by an idempotency key | a CI workflow | `effect/workflow/Workflow.ts` |
 
 # Appendix B. Pattern index
 
@@ -6700,6 +7933,31 @@ applied, partly, should, could, don't.
   [Risk-storming](https://riskstorming.com/) (Creative Commons Attribution 4.0).
 - [arc42 template overview](https://arc42.org/overview) (the site's footer names CC BY-SA 4.0; one
   short quote).
+
+**Effect and Alchemy** (Part VIII)
+
+- Effect 4.2.0, `repos/effect/` (vendored; `repos/effect/packages/effect/package.json` "4.2.0"),
+  API at [effect.website/docs/v4/api/effect](https://effect.website/docs/v4/api/effect). Read:
+  `MIGRATION.md` ("Unstable Module System"); `packages/effect/src/workflow/{Workflow,Activity,
+  DurableClock,DurableDeferred,DurableQueue,WorkflowEngine}.ts`; `src/cluster/{Entity,Singleton,
+  ClusterCron,ClusterWorkflowEngine,SingleRunner,HttpRunner}.ts`; `src/persistence/{PersistedQueue,
+  RateLimiter}.ts`; `src/eventlog/{EventLog,EventGroup,EventJournal,SqlEventJournal}.ts`;
+  `src/rpc/{RpcServer,RpcGroup}.ts`; `src/sql/SqlModel.ts`; `src/schema/Model.ts`;
+  `ai-docs/src/` (01_effect, 06_schedule, 71_ai, 80_cluster).
+- Alchemy 2.0.0-beta.88, `repos/alchemy/` (vendored): `repos/alchemy/packages/aws/src/` (SQS, SNS,
+  EventBridge, StepFunctions, DynamoDB, Kinesis, Pipes, Scheduler, S3, RDS, DSQL, Lambda
+  incl. `WorkflowFunction.ts`, `DurableFunction.ts`; `Providers.ts`; `Local/`),
+  `repos/alchemy/packages/effect-cluster/src/AWS/`, `repos/alchemy/packages/domain/src/`,
+  `repos/alchemy/packages/alchemy/src/Workflows.ts`,
+  and `website/src/content/docs/` (aws/messaging, aws/compute/effect-workflows, aws/apis,
+  aws/local-development, cluster, domain, infrastructure-as-code, infrastructure-as-effects,
+  environments/stages).
+- Alchemy's site, read 2026-12-10: [core](https://alchemy.run/),
+  [domain](https://alchemy.run/domain/), [aws](https://alchemy.run/aws/),
+  [cluster](https://alchemy.run/cluster/). No page names a version.
+- floci: Alchemy's fork [alchemy-run/floci](https://github.com/alchemy-run/floci) of
+  [floci](https://floci.io), image `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`
+  (`docs/knowledge/roadmap.md:679-680`).
 
 **The talk**
 
