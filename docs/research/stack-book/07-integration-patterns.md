@@ -69,7 +69,7 @@ through a message channel»
 гл. 10. Message — **применён**; Event Message — **применён (у ответа два события с поведением
 команды)**; Command Message — **частично (по поведению, не по имени)**.
 
-Подробнее: [старая книга, гл. 10](../patterns-book.md#L1632) — тест на трёх наших сообщениях.
+Подробнее: [старая книга, гл. 10][pb-L1632] — тест на трёх наших сообщениях.
 
 <a id="p-point-to-point"></a>
 ### 7.2 Point-to-Point и Publish-Subscribe Channel — канал одному и канал всем
@@ -120,7 +120,7 @@ Point-to-Point — **применён**. Publish-Subscribe — **стоит пр
 ([decisions.md:1917-1919](../../../docs/knowledge/decisions.md#L1917-L1919)). Разбор в гл. 10.
 
 Подробнее: [гид: fan-out](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/#worked-example-messaging-style-for-fan-out)
-— разбор выбора между двумя каналами; [старая книга, Publish-Subscribe](../patterns-book.md#L4408) —
+— разбор выбора между двумя каналами; [старая книга, Publish-Subscribe][pb-L4408] —
 набросок темы SNS у нас.
 
 <a id="p-datatype-channel"></a>
@@ -157,7 +157,7 @@ the same type»
 ([message-queue.ts:69-73](../../../packages/aws/queue/message-queue.ts#L69-L73)). Разбор в гл. 10.
 **Применён.**
 
-Подробнее: [старая книга, Datatype Channel](../patterns-book.md#L1754) — отвергнутая очередь на
+Подробнее: [старая книга, Datatype Channel][pb-L1754] — отвергнутая очередь на
 модуль.
 
 <a id="p-sending"></a>
@@ -205,7 +205,7 @@ channel…»
 ([raw-queue.ts:122-167](../../../packages/aws/queue/raw-queue.ts#L122-L167)). Разбор в гл. 10.
 Все три — **применён**.
 
-Подробнее: [старая книга, гл. 11](../patterns-book.md#L1804) — слои отправки и их стоимость.
+Подробнее: [старая книга, гл. 11][pb-L1804] — слои отправки и их стоимость.
 
 <a id="p-receiving"></a>
 ### 7.5 Приём: Polling и Event-Driven Consumer, Competing Consumers, Service Activator
@@ -253,7 +253,7 @@ messages concurrently»
 Service Activator — **применён**; Competing Consumers — **применён (масштабированием Lambda; 10
 файберов в процессе)**; файбер — лёгкий поток Effect.
 
-Подробнее: [старая книга, гл. 12](../patterns-book.md#L1983) — повторное скрытие пачки и диспетчер.
+Подробнее: [старая книга, гл. 12][pb-L1983] — повторное скрытие пачки и диспетчер.
 
 <a id="p-delivery-failures"></a>
 ### 7.6 Сбои доставки: Idempotent Receiver, Dead Letter Channel, Claim Check, Outbox
@@ -330,8 +330,8 @@ outbox table or field in the same transaction»
 
 Разбор всех четырёх — в гл. 10.
 
-Подробнее: [старая книга, гл. 13](../patterns-book.md#L2202) — таблица случаев дубля;
-[старая книга, Transactional Outbox](../patterns-book.md#L4500) — «до и после» на нашем коде.
+Подробнее: [старая книга, гл. 13][pb-L2202] — таблица случаев дубля;
+[старая книга, Transactional Outbox][pb-L4500] — «до и после» на нашем коде.
 
 <a id="p-integration-others"></a>
 ### 7.7 Остальные паттерны, коротко
@@ -414,3 +414,11 @@ outbox table or field in the same transaction»
 ### Примечания
 
 - Доставляет ли floci сообщения из SNS в SQS для публикации и подписки — не проверено.
+
+[pb-L1632]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1632
+[pb-L1754]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1754
+[pb-L1804]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1804
+[pb-L1983]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1983
+[pb-L2202]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L2202
+[pb-L4408]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4408
+[pb-L4500]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4500

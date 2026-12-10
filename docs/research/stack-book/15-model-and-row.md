@@ -75,7 +75,7 @@ export const ChatEntity = Schema.Struct({
 
 Подробнее: [`database.md:73-121`](../../knowledge/database.md#entities-and-models) — сущности и
 модели; [`row-codec.md`](../../../.claude/rules/drizzle/row-codec.md) — правило;
-[старая книга, гл. 21](../patterns-book.md#L4160) — Repository и Data Mapper.
+[старая книга, гл. 21][pb-L4160] — Repository и Data Mapper.
 
 <a id="p-variant-schemas"></a>
 ### 15.2 Variant schemas — одна модель, схема на каждое использование
@@ -309,3 +309,5 @@ update: Effect.fn('RunRepository.update')(
    бренда (§15.4).
 
 </details>
+
+[pb-L4160]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4160

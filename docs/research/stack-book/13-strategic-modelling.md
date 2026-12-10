@@ -52,7 +52,7 @@ subdomains](https://software-architecture-guild.com/guide/architecture/domains/w
 [`architecture.md`](../../knowledge/architecture.md). Статус: **можно**; повод — `identity` должен
 расти (OAuth), и тогда подключают продукт, а не растят модуль.
 
-Подробнее: [старая книга, гл. 6](../patterns-book.md#L1106) — подписи и их цена.
+Подробнее: [старая книга, гл. 6][pb-L1106] — подписи и их цена.
 
 <a id="p-ubiquitous-language"></a>
 ### 13.2 Ubiquitous language — единый язык
@@ -130,7 +130,7 @@ changes together» ([`decisions.md:29-65`](../../knowledge/decisions.md#modules-
 
 Подробнее: [Guide: Data
 Ownership](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/#data-ownership-one-writer-many-readers)
-— один писатель; [старая книга, гл. 4](../patterns-book.md#L658) — оба варианта с рисунком.
+— один писатель; [старая книга, гл. 4][pb-L658] — оба варианта с рисунком.
 
 <a id="p-context-map"></a>
 ### 13.4 Context map — карта связей между контекстами
@@ -207,3 +207,6 @@ maps](https://software-architecture-guild.com/guide/architecture/domains/integra
    поддомен формы провайдера не видит (§13.3).
 
 </details>
+
+[pb-L1106]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1106
+[pb-L658]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L658

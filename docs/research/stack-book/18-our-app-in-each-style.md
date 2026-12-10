@@ -42,7 +42,7 @@ Alchemy (28 ноября — 9 декабря): мы сменили **развё
 [порты и корни](20-ports-roots.md)).
 
 Подробнее: [старая книга, «The modular monolith, as layers and three
-apps»](../patterns-book.md#L6577).
+apps»][pb-L6577].
 
 ### 18.2 Если сервисная архитектура по возможностям
 
@@ -94,8 +94,8 @@ export default class IdentityFunction extends Lambda.Function<IdentityFunction>(
 Статус: **частично (по ролям); по возможностям — можно**. Сигнал: две команды или два профиля
 нагрузки; например, identity растёт (OAuth), и её выпуски начинают задерживать chat.
 
-Подробнее: [старая книга, Service-based](../patterns-book.md#L5229);
-[Function per capability](../patterns-book.md#L6635).
+Подробнее: [старая книга, Service-based][pb-L5229];
+[Function per capability][pb-L6635].
 
 ### 18.3 Если микросервисы
 
@@ -142,7 +142,7 @@ Saga?](https://software-architecture-guild.com/guide/architecture/boundaries/man
 ([guide ›
 Microservices-Based](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/)).
 
-Подробнее: [старая книга, Microservices](../patterns-book.md#L5151);
+Подробнее: [старая книга, Microservices][pb-L5151];
 [guide › Data
 Disintegrators](https://software-architecture-guild.com/guide/architecture/boundaries/managing-operational-data/#data-disintegrators-reasons-to-split-operational-data)
 — когда данные действительно делят.
@@ -195,7 +195,7 @@ RawQueue.layerSnsBinding(AppMessageTopics)
 Статус: Publish-Subscribe — **стоит применить** со вторым слушателем; Transactional Outbox — **стоит
 применить**, когда в логе появится зависший Run (событие не дошло после коммита).
 
-Подробнее: [старая книга, SNS, EventBridge, PubSub](../patterns-book.md#L7046) — три инструмента и
+Подробнее: [старая книга, SNS, EventBridge, PubSub][pb-L7046] — три инструмента и
 их цена; [Alchemy › SNS › Fan out to
 Queues](https://alchemy.run/aws/messaging/sns/#fan-out-to-queues);
 [Alchemy › EventBridge](https://alchemy.run/aws/messaging/eventbridge/).
@@ -279,7 +279,7 @@ workflows](https://alchemy.run/aws/compute/effect-workflows/#host-it-in-a-workfl
 [Workflow.ts:181](https://github.com/Effect-TS/effect/blob/effect%404.2.0/packages/effect/src/workflow/Workflow.ts#L181));
 Process manager — **частично** (статус Run), как отдельный компонент **не применяем**.
 
-Подробнее: [старая книга, гл. 38](../patterns-book.md#L7202) — три хоста одного процесса и
+Подробнее: [старая книга, гл. 38][pb-L7202] — три хоста одного процесса и
 расписания.
 
 ### 18.6 Порядок переходов
@@ -302,8 +302,8 @@ Process manager — **частично** (статус Run), как отдель
 ![Strangler fig на нашем Router](figures/27-strangler-fig-b-ours.svg)
 *Рис. 18.5 — Разделение как strangler fig: Router остаётся, `/api/identity/*` уходит первым.*
 
-Подробнее: [старая книга, Strangler fig](../patterns-book.md#L5528);
-[«Which tool, for each should and could»](../patterns-book.md#L7559). CQRS, event sourcing,
+Подробнее: [старая книга, Strangler fig][pb-L5528];
+[«Which tool, for each should and could»][pb-L7559]. CQRS, event sourcing,
 разделение базы и data mesh — в приложении Г, по строке со статусом.
 
 ### Запомнить
@@ -358,3 +358,12 @@ Process manager — **частично** (статус Run), как отдель
 ### Примечания
 
 - Доставка SNS → SQS и durable Lambda в floci — не проверено.
+
+[pb-L5151]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5151
+[pb-L5229]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5229
+[pb-L5528]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5528
+[pb-L6577]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6577
+[pb-L6635]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6635
+[pb-L7046]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L7046
+[pb-L7202]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L7202
+[pb-L7559]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L7559

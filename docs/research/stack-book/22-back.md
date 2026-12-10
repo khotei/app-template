@@ -33,7 +33,7 @@
    `LanguageModel` (гл. 20, порты и корни, [20.3](20-ports-roots.md#p-model-as-plugin)).
 
 Полные доводы «стоит применить / можно / не применяем» — в части VI старой книги
-([patterns-book.md:4330](../patterns-book.md#L4330)).
+([patterns-book.md:4330][pb-L4330]).
 
 <a id="app-a"></a>
 ## Приложение А. Глоссарий
@@ -414,7 +414,7 @@
 ## Приложение Б. Указатель паттернов
 
 Статусы и уточнения — из приложения Б старой книги
-([patterns-book.md:7735](../patterns-book.md#L7735)), в переводе. «—» стоит там, где старая книга
+([patterns-book.md:7735][pb-L7735]), в переводе. «—» стоит там, где старая книга
 даёт не один из пяти статусов («departed», «merged»): её слово — в скобках. `L<n>` — строка
 старой книги, где паттерн разобран, если в этой книге его нет. Каталоги: гид, EIP, RG
 (refactoring.guru), PoEAA, доклад (видео с минутой).
@@ -428,18 +428,18 @@
 |Aggregates, domain events, repositories|[гид](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/)|частично (Run и `RunMove`; модели без методов; типизированный `where`)|[14.2](14-tactical-modelling.md#p-aggregate)|[14.4](14-tactical-modelling.md#p-functional-domain-model)|
 |Anti-corruption layer|[гид](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/)|применён|[13.3](13-strategic-modelling.md#p-bounded-context)|[13.3](13-strategic-modelling.md#p-bounded-context)|
 |API gateway|[m.io](https://microservices.io/patterns/apigateway.html)|частично (только маршрутизация); полный — можно|[17.3](17-styles.md#p-orchestration-driven)|—|
-|arc42|[arc42](https://arc42.org/overview)|не применяем (только сопоставление)|[L6281](../patterns-book.md#L6281)|—|
+|arc42|[arc42](https://arc42.org/overview)|не применяем (только сопоставление)|[L6281][pb-L6281]|—|
 |Architecture decision records|[гид](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/)|применён (одна страница, семь полей)|[6.5](06-architecture-vocabulary.md#p-adr-fitness)|[6.5](06-architecture-vocabulary.md#p-adr-fitness)|
 |Atomic file writes|[22:47](https://youtu.be/_tSGby_q890?t=1367)|применён (`writeFileAtomic` Alchemy)|[12.5](12-our-effect.md#p-talk-patterns)|[12.5](12-our-effect.md#p-talk-patterns)|
 |Backends for frontends|[Azure](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends)|можно|[17.3](17-styles.md#p-orchestration-driven)|—|
 |Balancing coupling|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/)|применён (сообщения только с id; use cases в одном процессе)|[6.3](06-architecture-vocabulary.md#p-coupling)|—|
 |Branching conversations|[11:43](https://youtu.be/_tSGby_q890?t=703)|не применяем|[12.5](12-our-effect.md#p-talk-patterns)|—|
-|C4 model|[c4](https://c4model.com/)|можно|[L6236](../patterns-book.md#L6236)|—|
+|C4 model|[c4](https://c4model.com/)|можно|[L6236][pb-L6236]|—|
 |Capabilities in metadata|[8:20](https://youtu.be/_tSGby_q890?t=500)|не применяем|[12.5](12-our-effect.md#p-talk-patterns)|—|
 |Carrying context|[15:50](https://youtu.be/_tSGby_q890?t=950)|применён|[2.7](02-effect-services-layers.md#p-carrying-context)|[12.5](12-our-effect.md#p-talk-patterns)|
 |Channel Adapter|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html)|применён|[7.4](07-integration-patterns.md#p-sending)|[10.3](10-our-messaging.md#p-sending-ours)|
 |Claim Check|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html)|применён (только идентификаторы)|[7.6](07-integration-patterns.md#p-delivery-failures)|[10.2](10-our-messaging.md#p-message-channel-ours)|
-|Code replication, shared services|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)|репликация применена (значения); общий сервис — не применяем|[L6100](../patterns-book.md#L6100)|—|
+|Code replication, shared services|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)|репликация применена (значения); общий сервис — не применяем|[L6100][pb-L6100]|—|
 |Command (GoF)|[RG](https://refactoring.guru/ru/design-patterns/command)|применён|[8.3](08-gof-enterprise.md#p-command)|[8.3](08-gof-enterprise.md#p-command)|
 |Command Message|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html)|частично (по поведению, не по имени)|[7.1](07-integration-patterns.md#p-message)|[10.2](10-our-messaging.md#p-message-channel-ours)|
 |Comparing AI models|[34:22](https://youtu.be/_tSGby_q890?t=2062)|можно|[12.5](12-our-effect.md#p-talk-patterns)|[20.3](20-ports-roots.md#p-model-as-plugin)|
@@ -449,36 +449,36 @@
 |Context map|[гид](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/)|применён (связи); карта как документ — можно|[13.4](13-strategic-modelling.md#p-context-map)|[13.4](13-strategic-modelling.md#p-context-map)|
 |Contracts, no stamp coupling|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/)|применён|[6.3](06-architecture-vocabulary.md#p-coupling)|[19.2](19-rings-and-layers.md#p-module-layers)|
 |Core, supporting, generic subdomains|[гид](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/)|можно (подписать модули)|[13.1](13-strategic-modelling.md#p-subdomains)|—|
-|CQRS|[гид](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/)|не применяем|[L5750](../patterns-book.md#L5750)|—|
+|CQRS|[гид](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/)|не применяем|[L5750][pb-L5750]|—|
 |Data Mapper|[PoEAA](https://martinfowler.com/eaaCatalog/dataMapper.html)|применён|[8.6](08-gof-enterprise.md#p-enterprise)|[15.1](15-model-and-row.md#p-data-mapper)|
 |Data ownership, one writer|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/)|— (departed: записи открыты, правила вызываются)|[6.2](06-architecture-vocabulary.md#p-modularity)|[13.3](13-strategic-modelling.md#p-bounded-context)|
-|Data product, data mesh|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/)|можно (представление расхода); mesh — не применяем|[L5933](../patterns-book.md#L5933)|—|
+|Data product, data mesh|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/)|можно (представление расхода); mesh — не применяем|[L5933][pb-L5933]|—|
 |Datatype Channel|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DatatypeChannel.html)|применён|[7.3](07-integration-patterns.md#p-datatype-channel)|[10.1](10-our-messaging.md#p-queue-redesign)|
 |Dead Letter Channel|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html)|применён (его никто не читает)|[7.6](07-integration-patterns.md#p-delivery-failures)|[10.4](10-our-messaging.md#p-receiving-ours)|
 |Decision models|[37:50](https://youtu.be/_tSGby_q890?t=2270)|можно (судья, проверка traits)|[12.5](12-our-effect.md#p-talk-patterns)|—|
 |Decorator|[RG](https://refactoring.guru/ru/design-patterns/decorator)|применён (обёртки эффектов); обёртка сервиса — правило, пока без применения|[8.4](08-gof-enterprise.md#p-adapter-decorator-facade)|[20.4](20-ports-roots.md#p-wrap-or-compose)|
 |Deep modules|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-modularity/)|применён|[6.2](06-architecture-vocabulary.md#p-modularity)|—|
-|Documentation management|[гид](https://software-architecture-guild.com/guide/architecture/documentation/documentation-management/)|применён|[L6296](../patterns-book.md#L6296)|—|
+|Documentation management|[гид](https://software-architecture-guild.com/guide/architecture/documentation/documentation-management/)|применён|[L6296][pb-L6296]|—|
 |Domain Model|[PoEAA](https://martinfowler.com/eaaCatalog/domainModel.html)|— (в старой книге нет)|[14.3](14-tactical-modelling.md#p-where-rules-live)|[14.4](14-tactical-modelling.md#p-functional-domain-model)|
 |Dynamic meta-schemas|[40:58](https://youtu.be/_tSGby_q890?t=2458)|не применяем|[12.5](12-our-effect.md#p-talk-patterns)|—|
 |Errors that render themselves|[20:10](https://youtu.be/_tSGby_q890?t=1210)|применён (`httpApiStatus`); `ErrorReporter.ignore` — можно, с репортёром|[12.2](12-our-effect.md#p-one-tail)|[12.2](12-our-effect.md#p-one-tail)|
 |Event Message|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html)|применён (два сообщения ответа — с семантикой команды)|[7.1](07-integration-patterns.md#p-message)|[10.2](10-our-messaging.md#p-message-channel-ours)|
-|Event sourcing|[гид](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/)|не применяем|[L5672](../patterns-book.md#L5672)|—|
+|Event sourcing|[гид](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/)|не применяем|[L5672][pb-L5672]|—|
 |Event-Driven Consumer|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html)|применён|[7.5](07-integration-patterns.md#p-receiving)|[10.4](10-our-messaging.md#p-receiving-ours)|
 |Event-driven style|[гид](https://software-architecture-guild.com/guide/architecture/styles/event-driven/)|частично (события и идемпотентные потребители; без outbox)|[17.4](17-styles.md#p-event-driven)|[18.4](18-our-app-in-each-style.md#p-our-pubsub)|
-|EventStorming|[гид](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/)|можно|[L6045](../patterns-book.md#L6045)|—|
-|Evolving the domain model|[гид](https://software-architecture-guild.com/guide/architecture/domains/domains-evolution/)|применён|[L6084](../patterns-book.md#L6084)|[14.3](14-tactical-modelling.md#p-where-rules-live)|
+|EventStorming|[гид](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/)|можно|[L6045][pb-L6045]|—|
+|Evolving the domain model|[гид](https://software-architecture-guild.com/guide/architecture/domains/domains-evolution/)|применён|[L6084][pb-L6084]|[14.3](14-tactical-modelling.md#p-where-rules-live)|
 |Facade|[RG](https://refactoring.guru/ru/design-patterns/facade)|применён как Gateway|[8.4](08-gof-enterprise.md#p-adapter-decorator-facade)|[8.4](08-gof-enterprise.md#p-adapter-decorator-facade)|
 |Factory Method|[RG](https://refactoring.guru/ru/design-patterns/factory-method)|не применяем (у нас фабрики классов)|[8.5](08-gof-enterprise.md#p-factories)|—|
 |Fitness functions, dynamic|[гид](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/)|можно|[6.5](06-architecture-vocabulary.md#p-adr-fitness)|—|
 |Fitness functions, static|[гид](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/)|применён как настройка|[6.5](06-architecture-vocabulary.md#p-adr-fitness)|[19.3](19-rings-and-layers.md#p-fitness-function)|
-|Flow metrics|[гид](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/)|можно|[L6381](../patterns-book.md#L6381)|—|
+|Flow metrics|[гид](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/)|можно|[L6381][pb-L6381]|—|
 |Gateway (PoEAA)|[PoEAA](https://martinfowler.com/eaaCatalog/gateway.html)|применён|[8.6](08-gof-enterprise.md#p-enterprise)|[8.6](08-gof-enterprise.md#p-enterprise)|
-|Goal–Question–Metric|[гид](https://software-architecture-guild.com/guide/architecture/validation/measuring-system-qualities/)|можно|[L6208](../patterns-book.md#L6208)|—|
+|Goal–Question–Metric|[гид](https://software-architecture-guild.com/guide/architecture/validation/measuring-system-qualities/)|можно|[L6208][pb-L6208]|—|
 |Hybrid governance|[гид](https://software-architecture-guild.com/guide/architecture/validation/architecture-governance/)|применён|[6.5](06-architecture-vocabulary.md#p-adr-fitness)|—|
 |Idempotent Receiver|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html)|применён (по статусу, без таблицы обработанных id)|[7.6](07-integration-patterns.md#p-delivery-failures)|[10.4](10-our-messaging.md#p-receiving-ours)|
 |Iframe RPC servers|[43:30](https://youtu.be/_tSGby_q890?t=2610)|не применяем|[12.5](12-our-effect.md#p-talk-patterns)|—|
-|Invalid Message Channel|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/InvalidMessageChannel.html)|— (merged: слит с очередью недоставленных)|[L2282](../patterns-book.md#L2282)|—|
+|Invalid Message Channel|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/InvalidMessageChannel.html)|— (merged: слит с очередью недоставленных)|[L2282][pb-L2282]|—|
 |Layered monolith|[гид](https://software-architecture-guild.com/guide/architecture/styles/layered-monolith/)|применён (внутри каждого модуля и как кольца)|[17.2](17-styles.md#p-layered-monolith)|[19.2](19-rings-and-layers.md#p-module-layers)|
 |Mediator, Observer, Visitor, Template Method|[RG](https://refactoring.guru/ru/design-patterns/catalog)|не применяем|[8.7](08-gof-enterprise.md#p-gof-not-applied)|—|
 |Message|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Message.html)|применён|[7.1](07-integration-patterns.md#p-message)|[10.2](10-our-messaging.md#p-message-channel-ours)|
@@ -489,7 +489,7 @@
 |Microservices|[гид](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/)|не применяем|[17.3](17-styles.md#p-microservices)|[18.3](18-our-app-in-each-style.md#p-our-microservices)|
 |Modular monolith|[гид](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/)|применён, с четырьмя записанными отступлениями|[17.2](17-styles.md#p-modular-monolith)|[18.1](18-our-app-in-each-style.md#p-our-style-today)|
 |Optimistic Offline Lock|[PoEAA](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html)|— (в старой книге нет)|[16.2](16-consistency.md#p-optimistic-concurrency)|[16.2](16-consistency.md#p-optimistic-concurrency)|
-|Options thinking|[гид](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/)|применён на словах; числа — можно|[L6370](../patterns-book.md#L6370)|—|
+|Options thinking|[гид](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/)|применён на словах; числа — можно|[L6370][pb-L6370]|—|
 |Orchestration and choreography|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/)|применён (use cases; события)|[17.4](17-styles.md#p-event-driven)|—|
 |Orchestration-driven architecture|[гид](https://software-architecture-guild.com/guide/architecture/styles/orchestration-driven/)|не применяем|[17.3](17-styles.md#p-orchestration-driven)|[18.5](18-our-app-in-each-style.md#p-our-workflow)|
 |Pipeline (pipes and filters)|[гид](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/)|не применяем|[17.2](17-styles.md#p-pipeline)|—|
@@ -504,24 +504,24 @@
 |Registry|[PoEAA](https://martinfowler.com/eaaCatalog/registry.html)|частично (статический)|[8.6](08-gof-enterprise.md#p-enterprise)|—|
 |Repository|[PoEAA](https://martinfowler.com/eaaCatalog/repository.html)|применён|[8.6](08-gof-enterprise.md#p-enterprise)|[15.6](15-model-and-row.md#p-repository-shape)|
 |Request-Reply, Correlation Identifier|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)|можно (потоковая выдача)|[7.7](07-integration-patterns.md#p-integration-others)|[9.4](09-one-message.md#p-not-in-journey)|
-|Risk storming|[rs](https://riskstorming.com/)|можно|[L6336](../patterns-book.md#L6336)|—|
+|Risk storming|[rs](https://riskstorming.com/)|можно|[L6336][pb-L6336]|—|
 |Saga|[m.io](https://microservices.io/patterns/data/saga.html)|не применяем (вернуться, когда появится внешнее действие, которое надо отменять)|[7.7](07-integration-patterns.md#p-integration-others)|[18.5](18-our-app-in-each-style.md#p-our-workflow)|
-|Scenario-based evaluation|[гид](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/)|можно|[L6323](../patterns-book.md#L6323)|—|
+|Scenario-based evaluation|[гид](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/)|можно|[L6323][pb-L6323]|—|
 |Serverless (FaaS)|[Fowler](https://martinfowler.com/articles/serverless.html)|— (развёртывание, не стиль)|[17.5](17-styles.md#p-serverless)|[18.1](18-our-app-in-each-style.md#p-our-style-today)|
 |Service Activator|[EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingAdapter.html)|применён|[7.5](07-integration-patterns.md#p-receiving)|[10.4](10-our-messaging.md#p-receiving-ours)|
 |Service factories|[0:00](https://youtu.be/_tSGby_q890?t=0)|применён|[2.5](02-effect-services-layers.md#p-service-factories)|[12.5](12-our-effect.md#p-talk-patterns)|
 |Service Layer|[PoEAA](https://martinfowler.com/eaaCatalog/serviceLayer.html)|применён|[8.6](08-gof-enterprise.md#p-enterprise)|[12.1](12-our-effect.md#p-services-ours)|
-|Service mesh, sidecar|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)|не применяем|[L5492](../patterns-book.md#L5492)|—|
+|Service mesh, sidecar|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)|не применяем|[L5492][pb-L5492]|—|
 |Service-based architecture|[гид](https://software-architecture-guild.com/guide/architecture/styles/service-based/)|частично (по ролям); по возможностям — можно|[17.3](17-styles.md#p-service-based)|[18.2](18-our-app-in-each-style.md#p-our-service-based)|
 |Shared configuration|[29:32](https://youtu.be/_tSGby_q890?t=1772)|частично (типизированные ключи, хук конфигурации); сервис env — не применяем; `GitHub.Secrets` — можно|[2.8](02-effect-services-layers.md#p-shared-configuration)|[12.5](12-our-effect.md#p-talk-patterns)|
-|Shared kernel|[гид](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/)|применён (контракт `user`, `packages/*`); `kernel/data` шире|[L836](../patterns-book.md#L836)|—|
+|Shared kernel|[гид](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/)|применён (контракт `user`, `packages/*`); `kernel/data` шире|[L836][pb-L836]|—|
 |Space-based architecture|[гид](https://software-architecture-guild.com/guide/architecture/styles/space-based/)|не применяем|[17.3](17-styles.md#p-space-based)|—|
-|Splitting the operational database|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/managing-operational-data/)|не применяем|[L5891](../patterns-book.md#L5891)|—|
+|Splitting the operational database|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/managing-operational-data/)|не применяем|[L5891][pb-L5891]|—|
 |State (GoF)|[RG](https://refactoring.guru/ru/design-patterns/state)|не применяем (таблица переходов вместо него)|[8.2](08-gof-enterprise.md#p-state)|[14.4](14-tactical-modelling.md#p-functional-domain-model)|
 |Strangler fig|[Fowler](https://martinfowler.com/bliki/StranglerFigApplication.html)|можно, при разделении|[17.6](17-styles.md#p-strangler-fig)|[18.6](18-our-app-in-each-style.md#p-order-of-moves)|
 |Strategy|[RG](https://refactoring.guru/ru/design-patterns/strategy)|применён|[8.1](08-gof-enterprise.md#p-strategy)|[11.2](11-our-infrastructure.md#p-stack-root)|
 |Table Module|[PoEAA](https://martinfowler.com/eaaCatalog/tableModule.html)|— (в старой книге нет)|[14.3](14-tactical-modelling.md#p-where-rules-live)|—|
-|The architecture process, katas|[гид](https://software-architecture-guild.com/guide/architecture/fundamentals/architecture-process/)|не применяем|[L6405](../patterns-book.md#L6405)|—|
+|The architecture process, katas|[гид](https://software-architecture-guild.com/guide/architecture/fundamentals/architecture-process/)|не применяем|[L6405][pb-L6405]|—|
 |The Layer is the plugin|[3:57](https://youtu.be/_tSGby_q890?t=237)|частично (листья хоста; не модель)|[2.6](02-effect-services-layers.md#p-layer-plugin)|[20.3](20-ports-roots.md#p-model-as-plugin)|
 |Trade-off analysis|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/)|применён (поля Rejected и Cost, без матрицы)|[6.4](06-architecture-vocabulary.md#p-characteristics)|—|
 |Trade-off: publish-subscribe vs point-to-point|[гид](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/)|выбран «точка — точка»; веер — стоит применить со вторым слушателем|[7.2](07-integration-patterns.md#p-point-to-point)|[18.4](18-our-app-in-each-style.md#p-our-pubsub)|
@@ -531,7 +531,7 @@
 |Ubiquitous language|[гид](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/)|применён|[13.2](13-strategic-modelling.md#p-ubiquitous-language)|[13.2](13-strategic-modelling.md#p-ubiquitous-language)|
 |Unit of Work|[PoEAA](https://martinfowler.com/eaaCatalog/unitOfWork.html)|не применяем|[8.6](08-gof-enterprise.md#p-enterprise)|—|
 |Variant schemas|[26:00](https://youtu.be/_tSGby_q890?t=1560)|применён|[15.2](15-model-and-row.md#p-variant-schemas)|[15.2](15-model-and-row.md#p-variant-schemas)|
-|View families|[гид](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/)|применён|[L6270](../patterns-book.md#L6270)|—|
+|View families|[гид](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/)|применён|[L6270][pb-L6270]|—|
 
 <a id="app-c"></a>
 ## Приложение В. Источники
@@ -750,14 +750,14 @@
 [mvcc](https://www.postgresql.org/docs/current/mvcc.html); гид и EIP — выше.
 
 **Наш репозиторий.** [`docs/knowledge/`](../../knowledge/) — решения, глоссарий, архитектура, база,
-AWS; старая книга [`patterns-book.md`](../patterns-book.md) на коммите `fc595fc6ab` — во всех
+AWS; старая книга [`patterns-book.md`][pb] на коммите `fc595fc6ab` — во всех
 главах.
 
 <a id="app-d"></a>
 ## Приложение Г. Чего мы не делаем; где старый текст
 
 **Не применяем**, с причиной из старой книги (приложение Б и глава 25,
-[patterns-book.md:4772](../patterns-book.md#L4772)):
+[patterns-book.md:4772][pb-L4772]):
 
 - **Microservices** — одна команда, общие транзакции.
 - **Space-based** — нагрузка — это минуты работы модели, а не миллисекунды базы.
@@ -794,3 +794,28 @@ AWS; старая книга [`patterns-book.md`](../patterns-book.md) на ко
 |VII. Стили, которых у нас нет (5115–6439)|гл. 13, 17, 18; гл. 31–33 — только по ссылке|
 |VIII. Инструменты (6440–7644)|гл. 3, 4, 10, 11, 14, 18, 20|
 |Приложения А–В (7645–7983)|прил. А, Б, В|
+
+[pb]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1
+[pb-L2282]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L2282
+[pb-L4330]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4330
+[pb-L4772]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4772
+[pb-L5492]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5492
+[pb-L5672]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5672
+[pb-L5750]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5750
+[pb-L5891]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5891
+[pb-L5933]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5933
+[pb-L6045]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6045
+[pb-L6084]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6084
+[pb-L6100]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6100
+[pb-L6208]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6208
+[pb-L6236]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6236
+[pb-L6270]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6270
+[pb-L6281]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6281
+[pb-L6296]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6296
+[pb-L6323]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6323
+[pb-L6336]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6336
+[pb-L6370]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6370
+[pb-L6381]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6381
+[pb-L6405]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6405
+[pb-L7735]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L7735
+[pb-L836]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L836

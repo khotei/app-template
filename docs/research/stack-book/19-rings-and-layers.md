@@ -62,7 +62,7 @@ Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-archite
 — начало «Intent» у [Alistair Cockburn › Hexagonal
 Architecture](https://alistair.cockburn.us/hexagonal-architecture/).
 
-Подробнее: [старая книга, «The rings»](../patterns-book.md#L190) — проблема и решение на трёх
+Подробнее: [старая книга, «The rings»][pb-L190] — проблема и решение на трёх
 хостах.
 
 ### 19.2 Слои модуля
@@ -153,7 +153,7 @@ application/chat/
 ловит ревью.*
 
 Подробнее: [architecture.md › Boundary guards](../../../docs/knowledge/architecture.md#L465-L490);
-[старая книга, «Fitness functions»](../patterns-book.md#L1451).
+[старая книга, «Fitness functions»][pb-L1451].
 
 ### 19.4 Импорт говорит, где живёт код
 
@@ -230,3 +230,6 @@ module's domain is pure: … never the kernel …»; `make typecheck` молчи
 3. Импорт пространства имён точки входа, `import * as Data from '@app-template/kernel/data'` (19.3).
 
 </details>
+
+[pb-L1451]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1451
+[pb-L190]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L190

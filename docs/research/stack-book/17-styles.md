@@ -129,8 +129,8 @@ Monolith](https://software-architecture-guild.com/guide/architecture/styles/pipe
 *Рис. 17.2 — Модульный монолит гида: одна единица развёртывания, модули по возможностям, у каждого
 свои таблицы и контракт.*
 
-Подробнее: [старая книга, гл. 3](../patterns-book.md#L491) — пример гида и наши отступления;
-[гл. 28](../patterns-book.md#L5574) — микроядро и конвейер на нашем коде.
+Подробнее: [старая книга, гл. 3][pb-L491] — пример гида и наши отступления;
+[гл. 28][pb-L5574] — микроядро и конвейер на нашем коде.
 
 ### 17.3 Распределённые стили: сервисы, микросервисы, пространство, оркестратор
 
@@ -206,9 +206,9 @@ Orchestration-Driven](https://software-architecture-guild.com/guide/architecture
 ([reply-chat.service.ts:114-126](../../../application/chat/services/reply-chat.service.ts#L114-L126));
 оркестратору там нечего вести.
 
-Подробнее: [старая книга, гл. 26](../patterns-book.md#L5145) — каждый стиль на нашем чате;
-[гл. 27](../patterns-book.md#L5401) — API gateway, BFF, service mesh; [акторы как сущности Effect
-Cluster](../patterns-book.md#L6674) —
+Подробнее: [старая книга, гл. 26][pb-L5145] — каждый стиль на нашем чате;
+[гл. 27][pb-L5401] — API gateway, BFF, service mesh; [акторы как сущности Effect
+Cluster][pb-L6674] —
 ближайшая к space-based форма в Effect.
 
 ### 17.4 Event-driven — архитектура на событиях
@@ -241,8 +241,8 @@ Definition](https://software-architecture-guild.com/guide/architecture/styles/ev
 ![События и команды](figures/03-event-driven.svg)
 *Рис. 17.4 — Событие сообщает факт и не знает слушателей; команда приказывает одному получателю.*
 
-Подробнее: [старая книга, «Event-driven»](../patterns-book.md#L604) — предупреждения гида и какие
-мы соблюдаем; [«Orchestration and choreography»](../patterns-book.md#L927) — оба вида координации у
+Подробнее: [старая книга, «Event-driven»][pb-L604] — предупреждения гида и какие
+мы соблюдаем; [«Orchestration and choreography»][pb-L927] — оба вида координации у
 нас.
 
 ### 17.5 Бессерверные функции: развёртывание, а не стиль
@@ -338,3 +338,11 @@ runtime](https://alchemy.run/aws/compute/choosing-a-runtime/#lambda-functions-ru
    процессе и дешёвую эксплуатацию (17.2).
 
 </details>
+
+[pb-L491]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L491
+[pb-L5145]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5145
+[pb-L5401]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5401
+[pb-L5574]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L5574
+[pb-L604]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L604
+[pb-L6674]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6674
+[pb-L927]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L927

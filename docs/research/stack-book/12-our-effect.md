@@ -59,7 +59,7 @@ export class AskChatService extends Context.Service<
 
 Подробнее: [services.md](../../../.claude/rules/effect/services.md) и
 [layers.md](../../../.claude/rules/effect/layers.md) — наши правила; [старая книга, Service
-Layer](../patterns-book.md#L4114).
+Layer][pb-L4114].
 
 <a id="p-one-tail"></a>
 ### 12.2 Ошибки в одном хвосте и ошибки, которые отображают себя сами
@@ -126,8 +126,8 @@ reply ──interrupt─────────▶ logWarning «reply interrupt
 что повторная доставка — норма; обработчик знает.
 
 Подробнее: [error-classes.md](../../../.claude/rules/effect/error-classes.md); [старая книга,
-Errors that render themselves](../patterns-book.md#L3028) и
-[`ErrorReporter.ignore`](../patterns-book.md#L4602).
+Errors that render themselves][pb-L3028] и
+[`ErrorReporter.ignore`][pb-L4602].
 
 <a id="p-interruption-regions"></a>
 ### 12.3 Области прерывания
@@ -184,7 +184,7 @@ yield* runs.update(row, Where.encode({ id: from.id, status: from.status }))
 ### 12.5 Пятнадцать паттернов доклада одним взглядом
 
 Статусы — как в приложении Б старой книги
-([patterns-book.md:7736](../patterns-book.md#L7736)).
+([patterns-book.md:7736][pb-L7736]).
 
 | Паттерн | Что делает | Статус | Где в книге |
 |---|---|---|---|
@@ -208,11 +208,11 @@ yield* runs.update(row, Where.encode({ id: from.id, status: from.status }))
 layers: признак — частые конфликтующие правки общего списка `application/queue-handlers.ts`
 (`git log --oneline -- application/queue-handlers.ts`). Но цена высокая: пропадёт проверка
 `missing` в tsc, а стек потеряет список очередей на время плана
-([старая книга, гл. 25](../patterns-book.md#L4777)). Раньше него сработают «можно»:
+([старая книга, гл. 25][pb-L4777]). Раньше него сработают «можно»:
 `ErrorReporter.ignore` — с первым репортёром ошибок, Comparing AI models — со вторым провайдером.
 
-Подробнее: [часть IV старой книги](../patterns-book.md#L2368) — каждый паттерн с кодом доклада;
-[гл. 24–25 там же](../patterns-book.md#L4582); [доклад](https://youtu.be/_tSGby_q890).
+Подробнее: [часть IV старой книги][pb-L2368] — каждый паттерн с кодом доклада;
+[гл. 24–25 там же][pb-L4582]; [доклад](https://youtu.be/_tSGby_q890).
 
 ### Запомнить
 
@@ -267,3 +267,11 @@ layers: признак — частые конфликтующие правки 
    списка), но он стоит проверки `missing`; раньше сработают «можно» (12.5).
 
 </details>
+
+[pb-L2368]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L2368
+[pb-L3028]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L3028
+[pb-L4114]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4114
+[pb-L4582]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4582
+[pb-L4602]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4602
+[pb-L4777]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4777
+[pb-L7736]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L7736

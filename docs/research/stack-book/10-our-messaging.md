@@ -108,7 +108,7 @@ id; worker читает запись сам. Статус — **применён
 сообщения ответа — с семантикой команды)**; Command Message — **частично (по поведению, не по
 имени)**.
 
-Подробнее: [старая книга, гл. 10](../patterns-book.md#L1628) — сообщение и канал, с исходными
+Подробнее: [старая книга, гл. 10][pb-L1628] — сообщение и канал, с исходными
 примерами EIP.
 
 <a id="p-sending-ours"></a>
@@ -161,7 +161,7 @@ RawQueue ──layerSqs: SDK по URL | layerSqsBinding: Alchemy──▶ SQS
 *Рис. 10.2 — Отправка у нас: `ChatMessageQueue` кодирует класс и передаёт тело в `RawQueue`, у
 которой свой лист на процесс и на Lambda.*
 
-Подробнее: [старая книга, гл. 11](../patterns-book.md#L1804) — отправка по шагам, с исходными
+Подробнее: [старая книга, гл. 11][pb-L1804] — отправка по шагам, с исходными
 примерами EIP.
 
 <a id="p-receiving-ours"></a>
@@ -234,10 +234,10 @@ SQS удаляет.
   ([database.md › Stuck Runs](../../knowledge/database.md#stuck-runs)). Dead Letter Channel —
   **применён (его никто не читает)**.
 
-Подробнее: [старая книга, гл. 12–13](../patterns-book.md#L1983) — потребители и сбои;
+Подробнее: [старая книга, гл. 12–13][pb-L1983] — потребители и сбои;
 [decisions.md › A Run's job on interrupt and on two
 deliveries](../../knowledge/decisions.md#a-runs-job-on-interrupt-and-on-two-deliveries); [старая
-книга, «Alchemy's queue event source in the process»](../patterns-book.md#L4650) — почему процесс не
+книга, «Alchemy's queue event source in the process»][pb-L4650] — почему процесс не
 принимает через event source Alchemy: процесс не хост Alchemy (это `Command.Dev`), и цикл Alchemy
 умирает на первом неудачном приёме (issue в Alchemy об этом не заведён).
 
@@ -322,9 +322,9 @@ for durable handoffs, background jobs, outbox-style integrations"
 нужно 15 минут, заголовку 2); общие повторы и общий DLQ для разных работ. **Статус: не
 применяем** — Datatype Channel убрал все три проблемы, а новый тип сообщения стоит одной строки.
 
-Подробнее: [старая книга, Publish-Subscribe](../patterns-book.md#L4408) и
-[Transactional Outbox](../patterns-book.md#L4500) — полный разбор; [часть VIII старой
-книги](../patterns-book.md#L7046) — SNS, EventBridge, `PersistedQueue` и потоки из базы.
+Подробнее: [старая книга, Publish-Subscribe][pb-L4408] и
+[Transactional Outbox][pb-L4500] — полный разбор; [часть VIII старой
+книги][pb-L7046] — SNS, EventBridge, `PersistedQueue` и потоки из базы.
 
 ### Запомнить
 
@@ -375,3 +375,11 @@ typecheck (`missing`).
 - Форма «одна очередь, `switch` по `_tag`» (2026-12-05) взята из истории проекта; на коммите книги
   её кода нет.
 - Доставка SNS→SQS в floci и вхождение `PersistedQueue.offer` в нашу транзакцию не проверены.
+
+[pb-L1628]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1628
+[pb-L1804]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1804
+[pb-L1983]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1983
+[pb-L4408]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4408
+[pb-L4500]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4500
+[pb-L4650]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4650
+[pb-L7046]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L7046

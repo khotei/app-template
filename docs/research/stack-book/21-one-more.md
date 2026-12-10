@@ -112,7 +112,7 @@ the sender settle a refused send? Yes to either makes it a job»
 `AppQueueHandlers`. Если биллинг должен слышать событие ответа, а не задачу, это уже сигнал к
 публикации и подписке (гл. 18.4).
 
-Подробнее: [старая книга, «Registering layers, for queue handlers»](../patterns-book.md#L4777) —
+Подробнее: [старая книга, «Registering layers, for queue handlers»][pb-L4777] —
 регистрация обработчиков при запуске (**не применяем**: проверку «один обработчик на сообщение»
 делает tsc).
 
@@ -233,3 +233,5 @@ the sender settle a refused send? Yes to either makes it a job»
 - Наброски шагов 2 и 4 и правки корней не запускались: что `tsc` назовёт непредоставленный
   `RawQueue`
   в корнях, выведено из типов `MessageQueue.poll`, не проверено.
+
+[pb-L4777]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4777

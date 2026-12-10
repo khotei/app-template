@@ -60,7 +60,7 @@ Run. Синий — путь сообщения.*
    `GET /chats/:chatId/runs/:runId` каждые 100 мс, «as the browser's polling does»
    ([chat.e2e.ts:11-24](../../../apps/e2e/api/chat.e2e.ts#L11-L24)).
 
-Подробнее: [старая книга, гл. 9](../patterns-book.md#L1590) — таблица паттернов по шагам;
+Подробнее: [старая книга, гл. 9][pb-L1590] — таблица паттернов по шагам;
 [architecture.md › A use case](../../knowledge/architecture.md#a-use-case) — где живёт use case.
 
 <a id="p-journey-hops"></a>
@@ -156,7 +156,7 @@ floci.
 
 Нет потоковой выдачи ответа: клиент читает Run через api, ответного сообщения нет (Request-Reply —
 **можно**, если понадобится выдавать ответ по мере генерации; [старая книга,
-гл. 24](../patterns-book.md#L4727)). Цена — обратный канал от worker к браузеру, которого сегодня
+гл. 24][pb-L4727]). Цена — обратный канал от worker к браузеру, которого сегодня
 нет, и сопоставление каждой части ответа с её Run.
 
 ### Запомнить
@@ -217,3 +217,6 @@ Api: `ChatHandler.ask` → `AskChatUseCase.ask` → `ChatService.getOne` → `As
 ### Примечания
 
 - Что логгер Effect печатает имена открытых span'ов рядом со строкой лога, не проверено запуском.
+
+[pb-L1590]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1590
+[pb-L4727]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4727

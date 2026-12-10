@@ -77,8 +77,8 @@ the second implementation»
 
 Статус: **применён (на границе)**.
 
-Подробнее: [старая книга, «Ports: two meanings»](../patterns-book.md#L216) и
-[«The rule that keeps ports few»](../patterns-book.md#L300);
+Подробнее: [старая книга, «Ports: two meanings»][pb-L216] и
+[«The rule that keeps ports few»][pb-L300];
 [layering.md › port-speaks-the-domain](../../../.claude/rules/design/layering.md#L23-L27) — порт
 говорит словами домена, не клиента.
 
@@ -152,10 +152,10 @@ const ApiAppLambda = ApiApp.layer.pipe(
 
 Подробнее: [decisions.md › Clients from the
 context](../../../docs/knowledge/decisions.md#L1367-L1426);
-[старая книга, гл. 2](../patterns-book.md#L341); [«A layer per stage
-kind»](../patterns-book.md#L4810)
+[старая книга, гл. 2][pb-L341]; [«A layer per stage
+kind»][pb-L4810]
 — слой на вид стадии вместо таблиц `*ByKind` (**не применяем**);
-[«A "host" Abstract Factory»](../patterns-book.md#L4891) (**не применяем**).
+[«A "host" Abstract Factory»][pb-L4891] (**не применяем**).
 
 ### 20.3 Модель как слой-плагин
 
@@ -204,8 +204,8 @@ ChatAssistant.layer({
 хотя сегодня они намеренно живут в ассистенте. Статус: **можно**. Сигнал: второй поставщик,
 внутренний шлюз или сравнение моделей.
 
-Подробнее: [старая книга, «The model as a plugin layer»](../patterns-book.md#L6885);
-[«`ChatAssistant` over a `LanguageModel` layer»](../patterns-book.md#L4587).
+Подробнее: [старая книга, «The model as a plugin layer»][pb-L6885];
+[«`ChatAssistant` over a `LanguageModel` layer»][pb-L4587].
 
 ### 20.4 Обернуть или собрать
 
@@ -327,3 +327,11 @@ Use case над сервисами — `AskChatUseCase`
    сервис, должны получить новое за тем же интерфейсом — обернуть (20.4).
 
 </details>
+
+[pb-L216]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L216
+[pb-L300]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L300
+[pb-L341]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L341
+[pb-L4587]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4587
+[pb-L4810]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4810
+[pb-L4891]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4891
+[pb-L6885]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6885

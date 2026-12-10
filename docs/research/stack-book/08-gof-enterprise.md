@@ -48,7 +48,7 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
 ([current-stage.ts:12-17](../../../runtime/common/current-stage.ts#L12-L17)); разбор в
 [гл. 11, инфраструктура у нас](11-our-infrastructure.md). **Применён.**
 
-Подробнее: [старая книга, Strategy](../patterns-book.md#L3756) — восемь таблиц `*ByKind`.
+Подробнее: [старая книга, Strategy][pb-L3756] — восемь таблиц `*ByKind`.
 
 <a id="p-state"></a>
 ### 8.2 State против таблицы переходов
@@ -93,7 +93,7 @@ const moveRunRules = {
 `moveRunRules` и `RunMove`; разбор в [гл. 14, тактическое моделирование](14-tactical-modelling.md).
 GoF State — **не применяем (таблица переходов вместо него)**.
 
-Подробнее: [старая книга, State](../patterns-book.md#L3896) — цена и признак, когда переходить.
+Подробнее: [старая книга, State][pb-L3896] — цена и признак, когда переходить.
 
 <a id="p-command"></a>
 ### 8.3 Command — запрос как объект
@@ -173,7 +173,7 @@ Factory Method — **не применяем (у нас фабрики клас�
 «хоста», — **не применяем**: Lambda api подключает четыре зависимости, Lambda воркера одну, и
 интерфейс хоста дал бы воркеру методы, которые нечем заполнить.
 
-Подробнее: [старая книга, фабрики](../patterns-book.md#L4061) — рисунки «до и после».
+Подробнее: [старая книга, фабрики][pb-L4061] — рисунки «до и после».
 
 <a id="p-enterprise"></a>
 ### 8.6 Корпоративные паттерны (PoEAA): от Service Layer до Unit of Work
@@ -222,7 +222,7 @@ that other objects can use to find common objects and services». У нас эт
 ([db-transaction.ts:4-17](../../../packages/db/db-transaction.ts#L4-L17)). Нужду Unit of Work
 («эти записи вместе или никак») закрывает транзакция на соединении из контекста. **Не применяем.**
 
-Подробнее: [старая книга, гл. 21](../patterns-book.md#L4109) — код каждого паттерна.
+Подробнее: [старая книга, гл. 21][pb-L4109] — код каждого паттерна.
 
 <a id="p-gof-not-applied"></a>
 ### 8.7 Чего мы не применяем
@@ -233,7 +233,7 @@ that other objects can use to find common objects and services». У нас эт
 таблицы или `Match`, полноту которых проверяет `tsc`. **Mediator** дублировал бы сценарий, который
 уже упорядочивает модули. **Observer** в памяти процесса потерял бы событие вместе с процессом;
 наши события идут через SQS, который их хранит. Подробнее:
-[старая книга](../patterns-book.md#L4934).
+[старая книга][pb-L4934].
 
 ### Запомнить
 
@@ -297,3 +297,9 @@ that other objects can use to find common objects and services». У нас эт
    не отслеживает, так что это не Unit of Work (8.6).
 
 </details>
+
+[pb-L3756]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L3756
+[pb-L3896]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L3896
+[pb-L4061]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4061
+[pb-L4109]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4109
+[pb-L4934]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4934

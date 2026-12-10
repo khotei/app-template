@@ -100,7 +100,7 @@ Effect.gen(function* () {
 стек на каждое сохранение и в `dev`, где Lambda нет
 ([:126-136](../../../runtime/app.stack.ts#L126-L136)).
 
-Подробнее: [старая книга, гл. 2](../patterns-book.md#L341) — один стек, два хоста.
+Подробнее: [старая книга, гл. 2][pb-L341] — один стек, два хоста.
 
 <a id="p-templates-instances"></a>
 ### 11.3 Шаблоны и экземпляры
@@ -127,7 +127,7 @@ export class Database extends AuroraDatabase('database', {
 следуют правилу: шаблон `<Tech><Kind>` в `runtime/templates/`, экземпляр по роли в
 `runtime/resources/` ([architecture.md:247-249](../../../docs/knowledge/architecture.md#L247-L249)).
 
-Подробнее: [старая книга, «The bucket as a template instance»](../patterns-book.md#L4693).
+Подробнее: [старая книга, «The bucket as a template instance»][pb-L4693].
 
 <a id="p-hosts-bindings"></a>
 ### 11.4 Хосты и привязки: один класс на клиента
@@ -199,7 +199,7 @@ Alchemy выполняет тот же init на Bun, и каждая привя
 
 Подробнее: [decisions.md:1367-1512](../../../docs/knowledge/decisions.md#L1367-L1512) — клиенты из
 контекста, один класс на клиента; [старая книга, «Ports, adapters and the composition
-root»](../patterns-book.md#L6794); три корня рядом — рис. в гл. 20 (порты и корни).
+root»][pb-L6794]; три корня рядом — рис. в гл. 20 (порты и корни).
 
 <a id="p-workarounds"></a>
 ### 11.5 Обходные пути и что убирает каждый
@@ -245,7 +245,7 @@ for hours", [Alchemy: ECS](https://alchemy.run/aws/compute/ecs/)); тот же E
 ли ECS в floci, не проверено. **Статус: можно**, если ответу понадобится больше 30 минут, потолка
 AWS; между 15 и 30 достаточно снять потолок Alchemy, оставаясь на Lambda.
 
-Подробнее: [старая книга, часть VIII, гл. 35](../patterns-book.md#L6572) — стили размещения.
+Подробнее: [старая книга, часть VIII, гл. 35][pb-L6572] — стили размещения.
 
 ### Запомнить
 
@@ -305,3 +305,8 @@ AWS; между 15 и 30 достаточно снять потолок Alchemy,
 - Даты удаления `make preview` (2026-12-03) и его возвращения как `MODE=stack` (2026-12-08) взяты
   из заметок проекта, не из репозитория.
 - Цена ACU-часа и то, что пауза не срабатывает при минимуме выше 0, не проверены.
+
+[pb-L341]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L341
+[pb-L4693]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4693
+[pb-L6572]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6572
+[pb-L6794]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L6794

@@ -59,7 +59,7 @@ export const ChatTitle = Schema.String.check(
 ).pipe(Schema.brand('ChatTitle'))
 ```
 
-Подробнее: [старая книга, гл. 6](../patterns-book.md#L1162) — строительные блоки на нашем коде.
+Подробнее: [старая книга, гл. 6][pb-L1162] — строительные блоки на нашем коде.
 
 <a id="p-aggregate"></a>
 ### 14.2 Aggregate — граница согласованности
@@ -338,3 +338,5 @@ Events](https://software-architecture-guild.com/guide/architecture/domains/domai
    (§14.4).
 
 </details>
+
+[pb-L1162]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1162

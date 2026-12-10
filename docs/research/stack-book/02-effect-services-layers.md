@@ -247,7 +247,7 @@ Anthropic ([config.ts:20](../../../kernel/config/config.ts#L20)), при сбо�
 Подробнее: [Config.ts](https://github.com/Effect-TS/effect/blob/effect%404.2.0/packages/effect/src/Config.ts)
 и [ConfigProvider.ts](https://github.com/Effect-TS/effect/blob/effect%404.2.0/packages/effect/src/ConfigProvider.ts)
 — описания модулей, `fromEnv`, `fromDotEnv`, `layerAdd`; старая книга, гл. 17
-([Shared configuration](../patterns-book.md#L3333)) — ключи `AppEnvKey` с двух сторон.
+([Shared configuration][pb-L3333]) — ключи `AppEnvKey` с двух сторон.
 
 <a id="p-service-factories"></a>
 ### 2.5 Service factories — фабрика сервисов
@@ -364,7 +364,7 @@ Lambda воркера строит сервисы один раз, при init (
 ![Init строит сервисы; каждый вызов получает их](figures/15-carrying-context.svg)
 *Рис. 2.3 — Перенос контекста в Lambda воркера: построено при init, дано каждому вызову.*
 
-Подробнее: старая книга, гл. 15 ([Carrying context](../patterns-book.md#L2817)) — полный код
+Подробнее: старая книга, гл. 15 ([Carrying context][pb-L2817]) — полный код
 доклада и почему не захватывается `Scope`.
 
 <a id="p-shared-configuration"></a>
@@ -400,10 +400,10 @@ export class ServiceAEnv extends Context.Service<ServiceAEnv>()("service-a/Env",
 config hook Alchemy привязывает к Lambda то, что прочитал её Construction (2.4), так что деплой и
 выполнение сходятся. **Частично (типизированные ключи, config hook).** Сервис окружения — **не
 применяем**: при плане он прочитал бы `DATABASE_URL` с машины деплоя (2.4;
-[старая книга](../patterns-book.md#L4862)). `GitHub.Secrets` — **можно**, когда деплой переедет в
-CI ([старая книга](../patterns-book.md#L4629)).
+[старая книга][pb-L4862]). `GitHub.Secrets` — **можно**, когда деплой переедет в
+CI ([старая книга][pb-L4629]).
 
-Подробнее: старая книга, гл. 14 ([Services and layers](../patterns-book.md#L2414)) — код доклада
+Подробнее: старая книга, гл. 14 ([Services and layers][pb-L2414]) — код доклада
 целиком; там же отложенные паттерны о метаданных и регистрации слоёв.
 
 ### Запомнить
@@ -461,3 +461,9 @@ CI ([старая книга](../patterns-book.md#L4629)).
 
 - Исход «Применить» (какой кейс падает при лимите 1000) выведен из кода, запуском не проверен.
 - Наброски кода в главе не компилировались.
+
+[pb-L2414]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L2414
+[pb-L2817]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L2817
+[pb-L3333]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L3333
+[pb-L4629]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4629
+[pb-L4862]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4862

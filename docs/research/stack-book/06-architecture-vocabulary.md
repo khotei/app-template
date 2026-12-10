@@ -77,7 +77,7 @@
 called](../../../docs/knowledge/decisions.md#L533-L554)). Цена записана там же: запись в обход
 чужого правила не остановит ни один инструмент. Разбор — гл. 13, стратегическое моделирование.
 
-Подробнее: [старая книга, гл. 4](../patterns-book.md#L653) — модули, связанность, контракты.
+Подробнее: [старая книга, гл. 4][pb-L653] — модули, связанность, контракты.
 
 <a id="p-coupling"></a>
 ### 6.3 Coupling — сила, расстояние, изменчивость
@@ -203,7 +203,7 @@ const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
 ([`decisions.md:10-11`](../../../docs/knowledge/decisions.md#L10-L11)). Наш выбор «одна очередь на
 сообщение» — гл. 10, обмен сообщениями у нас.
 
-Подробнее: [старая книга, гл. 7](../patterns-book.md#L1285) — сценарии и компромиссы.
+Подробнее: [старая книга, гл. 7][pb-L1285] — сценарии и компромиссы.
 
 <a id="p-adr-fitness"></a>
 ### 6.5 ADR и fitness function — запись решения и его проверка
@@ -244,7 +244,7 @@ Biome с плагином GritQL; что не выражается настро�
 нарушение, которое видит только ревью, проходит `make check`, если ревью его пропустило. Разбор —
 гл. 19, кольца и слои.
 
-Подробнее: [старая книга, гл. 8](../patterns-book.md#L1393) — решения и управление;
+Подробнее: [старая книга, гл. 8][pb-L1393] — решения и управление;
 [Architecture Governance](https://software-architecture-guild.com/guide/architecture/validation/architecture-governance/)
 — управление архитектурой целиком.
 
@@ -286,3 +286,7 @@ Biome с плагином GritQL; что не выражается настро�
    <details>`tsc -b`, изолированный линкер, Biome и GritQL в `make check`; Вы решили не держать
    код тестов архитектуры, который отстаёт от правил, ценой того, что часть правил держит только
    ревью (6.5).</details>
+
+[pb-L1285]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1285
+[pb-L1393]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L1393
+[pb-L653]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L653

@@ -168,7 +168,7 @@ worker Lambda — на минуту меньше visibility, плюс 10 с за
 Наш выбор возвращает упавший ответ через 15 минут, а не через полтора часа; цена — при throttling
 сообщение быстрее дойдёт до DLQ (предполагаю, не проверяли).
 
-Подробнее: [`patterns-book.md` › Dead Letter Channel](../patterns-book.md#L2282) — DLQ как
+Подробнее: [`patterns-book.md` › Dead Letter Channel][pb-L2282] — DLQ как
 паттерн, статус «применён (его никто не читает)».
 
 ### 4.4 SNS и fan-out
@@ -198,7 +198,7 @@ SNS у нас нет: у сообщения один обработчик. Он 
 слушателем)»; разбор — гл. 10, обмен сообщениями у нас.
 
 Подробнее: [Alchemy: SNS](https://alchemy.run/aws/messaging/sns/);
-[`patterns-book.md` › Publish-Subscribe Channel](../patterns-book.md#L4408).
+[`patterns-book.md` › Publish-Subscribe Channel][pb-L4408].
 
 ### 4.5 Aurora Serverless v2
 
@@ -312,3 +312,6 @@ Alchemy), руками — ни одной. IAM охраняет вызовы AP
 - Цена нового подключения на каждый вызов не измерена — не проверено.
 - Ускорит ли throttling путь сообщения в DLQ при visibility = `timeout` + 1 мин — не проверено.
 - Ответ к «Применить» (1) выведен из исходников Effect и Alchemy, Lambda не запускалась.
+
+[pb-L2282]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L2282
+[pb-L4408]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L4408

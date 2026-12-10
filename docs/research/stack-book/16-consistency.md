@@ -61,7 +61,7 @@ Anthropic
 сообщениями у нас](10-our-messaging.md#p-outbox-ours)).
 
 Подробнее: [`database.md:272-295`](../../knowledge/database.md#transactions) — что присоединяется;
-[старая книга, гл. 5](../patterns-book.md#L880) — граница гайда и наша с рисунком.
+[старая книга, гл. 5][pb-L880] — граница гайда и наша с рисунком.
 
 <a id="p-optimistic-concurrency"></a>
 ### 16.2 Условие в записи вместо блокировки
@@ -288,3 +288,5 @@ insert: Effect.fn('RunRepository.insert')(
 ### Примечания
 
 - Ловит ли Serializable конфликт двух вставок раньше частичного уникального индекса — не проверено.
+
+[pb-L880]: https://github.com/khotei/app-template/blob/974753401e0fdd090b15b6236389259a19875b4e/docs/research/patterns-book.md?plain=1#L880
