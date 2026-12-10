@@ -41,9 +41,10 @@ static readonly layer = this.layerNoDeps.pipe(
 
 ### root-provides-what-it-reads
 - **Subject:** what a root provides.
-- **Requirement:** only what its handlers and flows read, and what their layers leave open.
-- **Purpose:** the same layer value, given twice, builds once, so a root need not provide what a
-  service's `layer` already carries.
+- **Requirement:** an api handler group provides the services it reads by their `layerNoDeps`,
+  and its root only the leaves they leave open; a root whose handlers are functions (the worker's)
+  provides the services they read by their `layer`. The same layer value builds once.
+- **Purpose:** the domain is wired beside what reads it, the environment in the app's root.
 
 ### layer-variant-is-a-static
 - **Subject:** a variant of a service's layer, and a layer for a service declared elsewhere.
@@ -65,10 +66,9 @@ static readonly layer = this.layerNoDeps.pipe(
 - **Subject:** how layers are provided to each other.
 - **Requirement:** chain `Layer.provide` from the nearest dependency outward;
   `Layer.provide([a, b])` only for siblings that cannot feed each other. `Layer.provideMerge`
-  only for the client a caller opens transactions on (`DatabaseClientTest`) and a test layer that
-  merges what its cases read.
-- **Purpose:** `Layer.provideMerge` publishes internals, and a chain reads in the order the
-  layers build.
+  only for the client a caller opens transactions on (`DatabaseClientTest`), a handler group's
+  services that feed each other, and a test layer that merges what its cases read.
+- **Purpose:** `Layer.provideMerge` publishes internals; a chain reads in the order layers build.
 
 ### client-takes-settings-from-its-caller
 - **Subject:** how a client gets its settings.

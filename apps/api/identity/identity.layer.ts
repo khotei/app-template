@@ -16,4 +16,4 @@ export const IdentityMiddlewareLayer = Layer.effect(
         ),
     })
   }),
-)
+).pipe(Layer.provide(IdentityService.layerNoDeps))

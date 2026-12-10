@@ -1,4 +1,4 @@
-import { Context, Duration, Effect } from 'effect'
+import { Context, Duration, Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api, Identity, IdentityMiddleware } from '@app-template/application/http-api'
@@ -41,4 +41,4 @@ export const IdentityHandler = HttpApiBuilder.group(
       }),
     })
   }),
-)
+).pipe(Layer.provide(IdentityService.layerNoDeps))

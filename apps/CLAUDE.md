@@ -4,8 +4,8 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effe
 server renders and the browser hydrates).
 
 - **An app's layers are one class, `<App>App` in `<app>.layer.ts`:** `layer`, the same on every
-  host, provides the app's services by their `layer`
-  ([effect/layers.md](../.claude/rules/effect/layers.md)) and closes their leaves on the settings
+  host, provides the services' leaves, an api handler group its services
+  ([effect/layers.md](../.claude/rules/effect/layers.md)), and closes the leaves on the settings
   they read from `Config`, leaving open what only the host knows: the queue's sender, the
   database's client, the platform ([decision](../docs/knowledge/decisions.md#clients-from-the-context));
   `layerProcess` closes those over the settings the stack writes to `.alchemy/app.env`, read

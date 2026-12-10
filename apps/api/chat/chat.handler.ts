@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option } from 'effect'
+import { Array as Arr, Effect, Layer, Option } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import {
@@ -25,6 +25,17 @@ const failChatNotFound = <A, E, R>(self: Effect.Effect<A, E | ChatError, R>) =>
     (reason) => Effect.fail(reason),
     (reason) => Effect.die(reason),
   )
+
+/**
+ * The chat's services and use case its handlers read, each by its `layerNoDeps`, leaving open the
+ * leaves the api's root provides: the repositories, the transaction and the message queue.
+ */
+const ChatHandlerServices = AskChatUseCase.layerNoDeps.pipe(
+  Layer.provideMerge(AskChatService.layerNoDeps),
+  Layer.provideMerge(
+    Layer.mergeAll(ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps),
+  ),
+)
 
 export const ChatHandler = HttpApiBuilder.group(
   Api,
@@ -141,4 +152,4 @@ export const ChatHandler = HttpApiBuilder.group(
       ),
     })
   }),
-)
+).pipe(Layer.provide(ChatHandlerServices))
