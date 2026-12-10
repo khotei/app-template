@@ -87,7 +87,8 @@ graph LR
   IV["IV. Effect-native patterns<br/>the Effect Miami talk"]
   V["V. GoF and PoEAA<br/>in our code"]
   VI["VI. Not applied<br/>should, could, don't"]
-  I --> II --> III --> IV --> V --> VI
+  VII["VII. Other styles and practices<br/>if we applied them"]
+  I --> II --> III --> IV --> V --> VI --> VII
 ```
 
 - **[Part I. How the system is cut](#part-i-how-the-system-is-cut)**
@@ -129,12 +130,25 @@ graph LR
     appears](#chapter-23-should-apply-when-the-trigger-appears)
   - [Chapter 24. Could apply](#chapter-24-could-apply)
   - [Chapter 25. Don't apply](#chapter-25-dont-apply)
+- **[Part VII. Other styles and practices, if we applied
+  them](#part-vii-other-styles-and-practices-if-we-applied-them)**
+  - [Chapter 26. Distributed styles](#chapter-26-distributed-styles)
+  - [Chapter 27. The edge and the migration](#chapter-27-the-edge-and-the-migration)
+  - [Chapter 28. The other monoliths](#chapter-28-the-other-monoliths)
+  - [Chapter 29. Data, history and long flows](#chapter-29-data-history-and-long-flows)
+  - [Chapter 30. Working across contexts and
+    teams](#chapter-30-working-across-contexts-and-teams)
+  - [Chapter 31. Quality attributes, one by one](#chapter-31-quality-attributes-one-by-one)
+  - [Chapter 32. Documentation views](#chapter-32-documentation-views)
+  - [Chapter 33. Validation and the architecture
+    process](#chapter-33-validation-and-the-architecture-process)
 - **Appendices**: [A. Glossary](#appendix-a-glossary), [B. Pattern
   index](#appendix-b-pattern-index), [C. Sources](#appendix-c-sources)
 
 **How to read it.** Part III is the heart of the book: read Chapter 9 first if you only have half an
 hour. Part II gives the vocabulary above the patterns; Parts IV and V can be read in any order. Part
-VI is for when you plan a change.
+VI is for when you plan a change, and Part VII for when a larger move (another style, a split, a new
+practice) is on the table.
 
 **Which code.** The book describes the code of the branch `refactor/pattern-audit`. Its excerpts
 quote that code and its links name lines of it; a later change moves the lines, not the patterns.
@@ -447,7 +461,7 @@ Each topic has the same pieces as Part IV:
 
 The guide's site is built from a public repository under the MIT license ([Appendix
 C](#appendix-c-sources)). Topics of the guide that do not bear on this codebase are listed at the
-end of Chapter 8 with the reason.
+end of Chapter 8 with the reason, and Part VII treats each one in full.
 
 ```mermaid
 graph LR
@@ -594,6 +608,20 @@ guide's rules we keep only in part: "emit events via an outbox" (we send after t
 Transactional Outbox of Chapter 23), and "Messages direct a receiver … events announce a fact. Be
 explicit about which one you use" (the reply's two events behave as commands, Chapter 10).
 
+- **Outcome.** For the half not applied here, the explicit name (the outbox half is in Chapter 23):
+  if `UserMessageCreated` and `MessageRetried` were named as the commands they act as
+  (`ReplyToMessage`, a new name), the name would say that the api depends on a worker answering, and
+  nobody would take the reply's message for one that is safe to drop or add a second listener to a
+  job by mistake.
+- **Cost.** A renamed class renames its tag on the wire, so messages in flight under the old tag
+  stop decoding and are dead-lettered after three deliveries, and a renamed queue is a new queue
+  ([decisions.md › Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages),
+  "Cost"); the owner chose event names in that decision, which would be rewritten; the sender would
+  then name its receiver, which an event name avoids.
+- **Check.** The trigger is a plan that adds a listener to `UserMessageCreated` or `MessageRetried`
+  (each hears every user message or retry); paid off if no review finding treats the reply's message
+  as droppable.
+
 ![Events versus commands, and the warnings we keep](patterns-book/figures/03-event-driven.svg)
 
 *Figure 3.3 — Events announce, commands direct: `ChatInitialized` is a true event,
@@ -647,6 +675,18 @@ records past that module's rules … and no tool stops it" ([decisions.md › Re
 called](../knowledge/decisions.md#records-open-rules-called)). Inside a module, the guide's rule
 holds: each model's `<Model>Service` owns its records for every caller above it
 ([.claude/rules/design/layering.md](../../.claude/rules/design/layering.md)).
+
+- **Outcome.** Each table would have one writing module. Today `identity` writes `users`
+  (`IdentityService` imports `UserRepository`), while `user` has a model and no service; with one
+  writer, a write past another module's rule would fail `make check` instead of waiting for review,
+  and `chat` could leave with its own tables.
+- **Cost.** A guard per module (a Biome override or a GritQL rule refusing another module's
+  repositories in its `services/`), a new `UserService` (new) for the writes `identity` makes, and
+  two decisions rewritten, "Records open, rules called" and "The data at the centre"; a flow that
+  needs another module's records calls that module's service.
+- **Check.** `git grep -n Repository -- 'application/*/services'` lists each module importing only
+  its own tables' repositories; the trigger is a review finding of a write past another module's
+  rule, the cost the decision says "no tool stops".
 
 ![One writer, versus records open and rules called](patterns-book/figures/04-data-ownership.svg)
 
@@ -853,6 +893,16 @@ only. The decisions give the cost: "a shared transaction makes a module harder t
 module can be extracted only with its stores carved out of the data layer" ([decisions.md › Use
 cases above the modules](../knowledge/decisions.md#use-cases-above-the-modules), [› The data at the
 centre](../knowledge/decisions.md#the-data-at-the-centre)).
+
+- **Outcome.** Little changes today: `git grep -in transaction -- application/use-cases` finds
+  nothing, as `AskChatUseCase.ask` holds no transaction and the message and its Run commit inside
+  `AskChatService` in `chat`. Applied as a rule, it would keep `chat` extractable without first
+  splitting a shared transaction.
+- **Cost.** A flow that later needs all-or-nothing over two modules would need an event and a
+  compensation (a saga, Chapter 25) or one module instead of two; "Use cases above the modules" is
+  rewritten; presumably only review could hold the rule, as a transaction is a call, not an import.
+- **Check.** `git grep -in transaction -- application/use-cases` stays empty; the trigger is a plan
+  to extract a module, the cost "The data at the centre" names.
 
 ![Where a transaction ends: module or use case](patterns-book/figures/05-transactions.svg)
 
@@ -1065,10 +1115,21 @@ decisions. **Label: could**, with the trigger that `identity` must grow (OAuth, 
 › Modules by capability](../knowledge/decisions.md#modules-by-capability) already names as its next
 change).
 
+- **Outcome.** A reader of architecture.md would know where effort goes: `chat` (Runs, context,
+  replies) is built here; `identity` (a user recognised by a secret cookie, 143 lines outside its
+  tests in `application/identity/`) is kept small and, once OAuth comes, integrated rather than
+  grown.
+- **Cost.** One line per module now; replacing `identity` with a product later removes a module and
+  its `users` writes, and adds a vendor, its tokens checked in the api, and a decision to rewrite
+  (Modules by capability).
+- **Check.** The trigger is OAuth planned (decisions.md › Modules by capability names it); paid off
+  if that change is planned as an integration of a product, not as new code in
+  `application/identity/`.
+
 ![The guide's three kinds of subdomain](patterns-book/figures/06-subdomains-a-generic.svg)
 
 *Figure 6.2 — The pattern: core, supporting and generic subdomains, from what sets the product apart
-to what is bought and configured.*
+to what is bought and configured; the strategy lines are DDD's usual terms, not the guide's words.*
 
 ![Our modules labelled by kind, if we applied it](patterns-book/figures/06-subdomains-b-ours.svg)
 
@@ -1134,6 +1195,19 @@ are statics of a class beside the model,
 [.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)), and our repositories take
 a typed `where`, which is the guide's "generic query builder" in a typed form, rather than a method
 named per question (Chapter 4, "Deep and shallow modules").
+
+- **Outcome.** For the two departures: a Run would carry its moves as members
+  (`run.complete(replyId, usage)`) and `RunRepository` would name each question
+  (`findActiveFor(where)`), so the invariant and the query would read in the domain's words at the
+  call.
+- **Cost.** It breaks two rules, models hold no members
+  ([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)) and a repository takes
+  a typed `where` ([repositories.md](../../.claude/rules/drizzle/repositories.md)); every
+  `Model.Class` and repository changes, and a repository grows a method per question, the shallow
+  form of Chapter 4.
+- **Check.** Presumably worth it only if the same question is rebuilt as a `where` in several
+  services; `git grep -n activeRunStatuses -- application` shows one such question, used in
+  `reply-chat.service.ts` and `run-state.ts` today.
 
 ![An aggregate: Order beside Run and RunMove](patterns-book/figures/06-aggregate.svg)
 
@@ -1245,6 +1319,16 @@ After, the same intent as a scenario (sketch; 15 minutes is the reply queue's vi
 response and a place to test it. Trigger: a quality the team must report on (an SLA, an on-call
 target).
 
+- **Outcome.** The reply's reliability (a dead worker's Run failed and retryable within the reply
+  queue's 15 minutes) and its speed would each carry a number in `decisions.md` that a test or an
+  alarm can hold, instead of prose a reviewer reads.
+- **Cost.** A scenario line in each decision that names a quality, and someone to choose the
+  numbers; a number nothing measures is a promise nothing checks, so each scenario wants a dynamic
+  check (Chapter 8) or an alarm.
+- **Check.** The trigger is a target the team must report on (an SLA, an on-call target); paid off
+  when each scenario names the test or metric that measures it, such as `make test-e2e` for the
+  reply's flow.
+
 ### Trade-off analysis
 
 **From the guide.**
@@ -1270,6 +1354,14 @@ The names map as: the guide's "naming the options" ↔ **Rejected**; "rating the
 that matter" ↔ **Cost** in prose (no matrix); "recording why" ↔ **Why**. The guide's matrix form
 (options as columns, dimensions as rows, ✓ and ✗) is not used; Chapter 5 shows one of its matrices
 next to our choice.
+
+- **Outcome.** A decision that rates several options on the same dimensions (point-to-point against
+  a topic, Chapter 5) would show the comparison at a glance, and a reader would see which dimension
+  decided it.
+- **Cost.** A table per such decision in `decisions.md`, kept in step with the **Rejected** and
+  **Cost** prose; ✓ and ✗ cells drop the conditions the prose states.
+- **Check.** Presumably worth it for a decision whose **Rejected** names three or more options; paid
+  off if reviews of such a decision stop asking "why not X" for an option the matrix already rates.
 
 ![A trade-off matrix beside our decision fields](patterns-book/figures/07-trade-off.svg)
 
@@ -1333,6 +1425,14 @@ its history in `git log` and its ticket ([decisions.md › Decisions recorded in
 page](../knowledge/decisions.md#decisions-recorded-in-one-page)). So there is no "superseded"
 status: the page holds only what binds today.
 
+- **Outcome.** A file per decision with a Status would keep a superseded decision readable beside
+  the one that replaced it, so a reader sees why a decision changed without `git log`.
+- **Cost.** A folder of ADR files, which the repo's CLAUDE.md bans by name; every link to `decisions.md#…`
+  rewritten; and two places to read for what binds today.
+- **Check.** The trigger is a question about a replaced decision that `git log -p --
+  docs/knowledge/decisions.md` cannot answer quickly; presumably rare while one team writes the
+  decisions.
+
 ### Fitness functions and conformance checks
 
 **From the guide.**
@@ -1395,6 +1495,16 @@ architectural tests … in the CI"; the repo writes no architecture test code, o
 leaves to review what no tool sees ([decisions.md › Guards are
 configuration](../knowledge/decisions.md#guards-are-configuration)).
 
+- **Outcome.** For the departure, architecture tests in CI: a rule no configuration sees would fail
+  the build, such as a `queue.send` inside `transaction.run`, which only
+  `.claude/rules/design/writes-and-sends.md` and review hold today (decisions.md › Jobs as queue
+  messages, "Cost"), or the blocks of `module-imports.md` and `handlers.md`.
+- **Cost.** Test code to keep, which "Guards are configuration" rejects ("a fitness test is code to
+  keep, and drifts"), and a parser or graph tool the repo lacks (dependency-cruiser was rejected for
+  that); the decision is rewritten.
+- **Check.** The trigger is a breach of a review-only rule that reached `main`; count such findings
+  in the reviewer's Rules pass reports, and a test pays off when `make check` refuses the next one.
+
 ![A dynamic fitness function, generic](patterns-book/figures/08-dynamic-fitness-a-generic.svg)
 
 *Figure 8.3 — The pattern: drive the system, measure a runtime property, and fail the build when it
@@ -1405,8 +1515,10 @@ breaks its threshold.*
 *Figure 8.4 — If we applied it: the e2e run that awaits a reply would measure it and fail past a
 budget, a number a quality scenario (Chapter 7) would set.*
 
-**If we applied dynamic fitness functions.** None runs today: no check observes latency or error
-rates. One would land where the e2e run already measures a reply (sketch):
+**If we applied dynamic fitness functions.** None runs today. The e2e run waits for a reply with
+`Effect.timeout('15 seconds')` (`apps/e2e/api/chat.e2e.ts`), but that is an upper bound on waiting,
+not a budget, and its assistant is scripted, so it measures no real model. A fitness function would
+land there (sketch):
 
 ```ts
 // apps/e2e/api/chat.e2e.ts (sketch): a reply within its budget, measured, not just awaited
@@ -1415,21 +1527,30 @@ expect(Duration.toMillis(elapsed)).toBeLessThan(30_000)
 
 **Label: could**, with a quality scenario to measure against (Chapter 7).
 
+- **Outcome.** For the dynamic function: a slow reply flow (api, SQS, worker, Postgres) would fail
+  `make test-e2e` against a budget. Today `apps/e2e/api/chat.e2e.ts` already polls a Run with
+  `Effect.timeout('15 seconds')`, a ceiling that fails only a stalled flow, not a slow one.
+- **Cost.** A budget to choose and keep; the e2e's assistant is scripted (`scriptedAnswers` in
+  `apps/e2e/testing/stand.test-layer.ts`), so it measures our code and floci, not the model; a tight
+  budget may fail on a slow CI runner.
+- **Check.** Paid off when a regression in the reply's flow fails CI's `make test-e2e` job before
+  review; the trigger is a quality scenario with a number (Chapter 7).
+
 ### What does not bear on us
 
-| Guide topic | Why not here |
-|---|---|
-| [Microservices](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/), [space-based](https://software-architecture-guild.com/guide/architecture/styles/space-based/), [orchestration-driven](https://software-architecture-guild.com/guide/architecture/styles/orchestration-driven/) styles | One team, one database; no service fleet or in-memory grid |
-| [Microkernel](https://software-architecture-guild.com/guide/architecture/styles/microkernel-monolith/), [pipeline](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/) monoliths | No plugins and no staged data flow |
-| [Managing analytical data](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/), data mesh | No analytics store; the Run's usage is the only measure kept |
-| Sidecars and service mesh ([sharing](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)) | No service-to-service network |
-| CQRS and event sourcing ([bounded contexts](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/), [building blocks](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/)) | Reads and writes share one model per record; state is current rows |
-| [Integration patterns](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) between teams (partnership, conformist, open-host) | One team owns every module |
-| [Discovering domains](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/), EventStorming, [domains evolution](https://software-architecture-guild.com/guide/architecture/domains/domains-evolution/) | Practices for workshops, not code; the owner settles the domain |
-| [Availability](https://software-architecture-guild.com/guide/architecture/characteristics/availability/), [usability](https://software-architecture-guild.com/guide/architecture/characteristics/usability/), [interoperability](https://software-architecture-guild.com/guide/architecture/characteristics/interoperability/) | No stated target yet; see "Quality attribute scenarios" (Chapter 7) |
-| [Economic analysis](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/), [risk analysis](https://software-architecture-guild.com/guide/architecture/validation/risk-analysis/), [evaluation](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/), [metrics](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/) | Organisation-level practices; the decisions' Cost and Revisit when carry what the repo needs |
-| [Documentation](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/) views, [diagramming](https://software-architecture-guild.com/guide/architecture/documentation/diagraming-and-presenting/), [architectural description](https://software-architecture-guild.com/guide/architecture/documentation/architectural-description/) | The repo's docs are `docs/knowledge/`, one owner per fact, with Mermaid diagrams |
-| [Architecture process](https://software-architecture-guild.com/guide/architecture/fundamentals/architecture-process/), [sample architecture](https://software-architecture-guild.com/guide/architecture/fundamentals/sample-architecture/) (katas) | The repo's process is its lab ([sdd.md](../knowledge/sdd.md)) |
+| Guide topic | Why not here | Treated in |
+|---|---|---|
+| [Microservices](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/), [space-based](https://software-architecture-guild.com/guide/architecture/styles/space-based/), [orchestration-driven](https://software-architecture-guild.com/guide/architecture/styles/orchestration-driven/) styles | One team, one database; no service fleet or in-memory grid | [Chapter 26](#chapter-26-distributed-styles) |
+| [Microkernel](https://software-architecture-guild.com/guide/architecture/styles/microkernel-monolith/), [pipeline](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/) monoliths | No plugins and no staged data flow | [Chapter 28](#chapter-28-the-other-monoliths) |
+| [Managing analytical data](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/), data mesh | No analytics store; the Run's usage is the only measure kept | [Chapter 29](#chapter-29-data-history-and-long-flows) |
+| Sidecars and service mesh ([sharing](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)) | No service-to-service network | [Chapter 27](#chapter-27-the-edge-and-the-migration) |
+| CQRS and event sourcing ([bounded contexts](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/), [building blocks](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/)) | Reads and writes share one model per record; state is current rows | [Chapter 29](#chapter-29-data-history-and-long-flows) |
+| [Integration patterns](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) between teams (partnership, conformist, open-host) | One team owns every module | [Chapter 30](#chapter-30-working-across-contexts-and-teams) |
+| [Discovering domains](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/), EventStorming, [domains evolution](https://software-architecture-guild.com/guide/architecture/domains/domains-evolution/) | Practices for workshops, not code; the owner settles the domain | [Chapter 30](#chapter-30-working-across-contexts-and-teams) |
+| [Availability](https://software-architecture-guild.com/guide/architecture/characteristics/availability/), [usability](https://software-architecture-guild.com/guide/architecture/characteristics/usability/), [interoperability](https://software-architecture-guild.com/guide/architecture/characteristics/interoperability/) | No stated target yet; see "Quality attribute scenarios" (Chapter 7) | [Chapter 31](#chapter-31-quality-attributes-one-by-one) |
+| [Economic analysis](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/), [risk analysis](https://software-architecture-guild.com/guide/architecture/validation/risk-analysis/), [evaluation](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/), [metrics](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/) | Organisation-level practices; the decisions' Cost and Revisit when carry what the repo needs | [Chapter 33](#chapter-33-validation-and-the-architecture-process) |
+| [Documentation](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/) views, [diagramming](https://software-architecture-guild.com/guide/architecture/documentation/diagraming-and-presenting/), [architectural description](https://software-architecture-guild.com/guide/architecture/documentation/architectural-description/) | The repo's docs are `docs/knowledge/`, one owner per fact, with Mermaid diagrams | [Chapter 32](#chapter-32-documentation-views) |
+| [Architecture process](https://software-architecture-guild.com/guide/architecture/fundamentals/architecture-process/), [sample architecture](https://software-architecture-guild.com/guide/architecture/fundamentals/sample-architecture/) (katas) | The repo's process is its lab ([sdd.md](../knowledge/sdd.md)) | [Chapter 33](#chapter-33-validation-and-the-architecture-process) |
 
 ### Remember
 
@@ -2504,6 +2625,16 @@ inside the assistant on purpose. It buys nothing with one provider. Trigger: a s
 internal gateway, or a comparison of models ([roadmap.md, line
 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk); Chapter 24).
 
+- **Outcome.** The worker's root would choose the provider and model of each output (reply, summary,
+  title) by handing a `LanguageModel` layer, so a second provider or an internal gateway is a change
+  in `apps/worker/worker.layer.ts` alone, with none inside `ChatAssistant`.
+- **Cost.** `ChatAssistantModels` and `make` in `chat-assistant.llm.ts` change; Anthropic's settings
+  (`system`, `max_tokens`, `cache_control`, `thinking`) and the prompts move to the root; presumably
+  "The language model in the kernel" in decisions.md is rewritten. With one provider it buys
+  nothing.
+- **Check.** The trigger is a second provider, a gateway or a comparison of models (roadmap, line
+  1077); paid off when that change leaves `chat-assistant.llm.ts` out of its `git diff --stat`.
+
 ### Capabilities in metadata
 
 **From the talk.** Payment schemes are tags listed in plain data. The code walks the tags and asks
@@ -2570,6 +2701,13 @@ root to a silent `None` at run time.*
 **Label: don't.** An optional service hides a missing layer until run time, which is the check the
 repo gets from `tsc` today. Revisit if a feature must be switched on per deployment by the layers
 provided.
+
+- **Outcome.** A feature present in some stages only (the moderation sketch) would switch on by
+  providing its layer at a root, with no flag and no `*ByKind` row.
+- **Cost.** A forgotten layer moves from a `tsc` error at the root to a silent `None` at run time,
+  and each optional service needs tests with and without its layer.
+- **Check.** The trigger is a feature some deployments must run and others must not; until then `git
+  grep -n serviceOption -- application apps kernel packages runtime` stays empty, as it is today.
 
 ### Registering layers
 
@@ -2785,6 +2923,14 @@ call with the same value.*
 **Label: don't.** There is no need for parallel answers to one message, and the history as a value
 already gives the isolation `branch` exists to provide.
 
+- **Outcome.** Several answers to one message from one history, run in parallel (candidates for the
+  user to pick, or one answer per model).
+- **Cost.** A model call per branch; the Run holds one reply and one `usage` (one model, one set of
+  token counts), so the Run, the reply and the API contract would need a place for several. The
+  isolation itself is free: `context` is a value.
+- **Check.** The trigger is a feature that shows several answers to one message; until then no code
+  calls `assistant.reply` twice on one `context`.
+
 ### Iframe RPC servers
 
 **From the talk.** A secret-holding page on another origin runs as a hidden iframe, and the host
@@ -2844,6 +2990,13 @@ RpcClient.layerProtocolWorker({ size: 1 }).pipe(Layer.provide(EnclaveIframe.laye
 would swap its transport (magenta).*
 
 **Label: don't.** No secret in the browser, and HTTP to our own api is the protocol we need.
+
+- **Outcome.** A secret kept in the browser on another origin (a key the api must never see) could
+  be used by `web` through a typed client whose transport is a layer.
+- **Cost.** A second origin to host and deploy, an iframe page, an `RpcGroup` and its server;
+  `apps/web` today holds a health panel only (`apps/web/features/health`) and no secret.
+- **Check.** The trigger is a requirement that a secret stays in the browser; none exists while
+  every key, Anthropic's included, lives on the server.
 
 ### Remember
 
@@ -2950,6 +3103,14 @@ drown a defect; with it, only the defect is reported.*
 **Label: could.** No reporter exists, so nothing goes wrong today; once one is installed (Sentry,
 OTel's errors), the line must come with it, or normal 404s drown the reporter's signal ([roadmap.md,
 line 1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+- **Outcome.** Once a reporter is installed, it would see only defects (a store error, a bug in a
+  handler), not the expected 400, 401, 404 and 409 of the seven errors that carry `httpApiStatus`,
+  so a report means something to act on.
+- **Cost.** One line on each expected error class, seven today, and a rule that a new expected error
+  gets it; unverified that the field works on a `Schema.TaggedError` class.
+- **Check.** The trigger is the reporter itself; then compare reported events per day with and
+  without the line, and the share of them that are 4xx.
 
 ### Atomic file writes
 
@@ -3136,6 +3297,13 @@ const { value } = yield* replyModel.generateObject({ prompt, schema: hydrate(sha
 first call for a shape nobody asks for.*
 
 **Label: don't.** No feature asks for a shape the code does not know.
+
+- **Outcome.** A user could ask for structured data of a shape they describe, and the assistant
+  would return a value checked against that shape.
+- **Cost.** A first model call per such ask for the shape (tokens and latency), a closed vocabulary
+  of types to keep, and a value whose type `tsc` cannot know, so the API would carry it as JSON.
+- **Check.** The trigger is a feature that lets a user define an output shape; none of
+  `ChatAssistant`'s three methods takes one today.
 
 ### Remember
 
@@ -3380,6 +3548,15 @@ one reply runs over two assistants.*
 **Label: could.** Trigger: a choice between models that needs measuring ([roadmap.md, line
 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
+- **Outcome.** The choice of `replyModel` and `titleModel` in `apps/worker/worker.layer.ts`
+  (`claude-sonnet-5-5` and `claude-haiku-5-5` today) would rest on a run of the same replies over
+  two models, with each Run's `usage` (model, prompt, output and cache tokens) to compare cost.
+- **Cost.** `ChatAssistant` over a `LanguageModel` layer first (Chapter 14), an evaluation script, a
+  set of chats to replay and the model calls of every run; judging quality needs a decision model or
+  a person.
+- **Check.** The trigger is a model change to decide; paid off when the choice cites the run's
+  numbers (tokens per reply from `RunUsage`, failed answers per run).
+
 ### Decision models
 
 **From the talk.** A typed question to a model: `classify` picks one label of a closed set and
@@ -3425,6 +3602,14 @@ the vendored Effect has one for OpenAI, OpenRouter, Cloudflare and Typesafe only
 Anthropic package has none (magenta).*
 
 **Label: could**, with the comparison or the traits check.
+
+- **Outcome.** A typed judgement with probabilities (which reply is better, whether an edit breaks a
+  rule) instead of prose to parse, for the two uses above.
+- **Cost.** A second provider (the vendored Effect has a `DecisionModel` for OpenAI, OpenRouter,
+  Cloudflare and Typesafe only), its key and client beside `AnthropicClientFromConfig` in
+  `kernel/llm`, and its calls.
+- **Check.** The trigger is either use arriving; paid off if the judge's labels agree with a
+  person's on a sample, at a share set before the run.
 
 ### Agent traits
 
@@ -3518,6 +3703,13 @@ decision; its costs in magenta.*
 size), its latency and tokens, false positives the agent must argue with, and a second provider, as
 Anthropic's has no `DecisionModel`. Trigger: a rule finding keeps coming back, review after review
 ([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+
+- **Outcome.** For the per-edit check: a rule break would be found at the edit that makes it, so the
+  `implementer` fixes it before its commit, and the lab's review rounds find fewer.
+- **Cost.** A post-edit hook, a model call per edit (or per batch of up to 16 rules), its latency
+  and tokens on every edit, false positives to argue with, and a second provider.
+- **Check.** The trigger is the Rules pass reporting the same rule broken review after review; paid
+  off if that rule's findings per review fall to zero over the next reviews.
 
 ### Remember
 
@@ -3719,6 +3911,16 @@ behaviour does not change by state; only which moves are allowed does. The repo'
 member" ([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)), so an object per
 state would go against the grain (Chapter 25).
 
+- **Outcome.** A class per status (`QueuedRun`, `GeneratingRun`, …, new names) offering only its own
+  moves, so `complete` on a queued Run would not compile instead of dying with
+  `RunStatusInvalidError`.
+- **Cost.** Four classes with members against "models hold no member", a decode from a row into the
+  right class, `moveRunRules` split across them, and `RunMove`'s three statics and their tests
+  rewritten.
+- **Check.** Presumably worth it only if a Run's behaviour, not just its allowed moves, comes to
+  differ by status; a sign is `RunStatusInvalidError` in the logs, a caller moving a Run it had not
+  just read.
+
 ![moveRunRules as a matrix, with RunMove](patterns-book/figures/19-state-b-ours.svg)
 
 *Figure 19.5 — Our Run: `moveRunRules` allows four moves, `RunMove` makes them; an object per
@@ -3856,6 +4058,15 @@ called a Simple Factory, or a class factory: one function, arguments in, a class
 agrees: it calls the stack's ones templates and their mechanism "a class factory" ([glossary.md ›
 Template](../knowledge/glossary.md)). Calling them Factory Method would suggest an inheritance hook
 that does not exist.
+
+- **Outcome.** For GoF Factory Method: a base message class whose subclasses override a creation
+  method (say `makeQueue()`) would let a message change how its queue is built, not only its
+  options.
+- **Cost.** Inheritance of behaviour, which "Composition: wrap or compose" rules out; the three chat
+  messages and `SQSQueue.fromMessages` would change, and a queue's settings would move from data
+  into code.
+- **Check.** The trigger is a message whose queue differs in kind, not in options (a FIFO queue,
+  say); `git grep -n 'QueueMessage<' -- application` lists the classes it would touch.
 
 ![GoF Factory Method: subclasses override](patterns-book/figures/20-factory-a-generic.svg)
 
@@ -4007,6 +4218,15 @@ objects changed during a business transaction and writes them out together at th
 repository write is one SQL statement sent when it runs. That is deliberate: a service decides which
 writes commit together and pipes `transaction.run` on them. It is easy to mistake `Transaction` for
 a Unit of Work; it is not.
+
+- **Outcome.** Services would change models in memory and one commit at the end would write them
+  all, so `AskChatService` would not list its writes (a message and its Run) inside
+  `transaction.run`.
+- **Cost.** Change tracking Drizzle does not offer, a new unit in `packages/db` or `kernel/data`,
+  and hidden order: which writes commit together, and that the send follows the commit, would no
+  longer show in the flow.
+- **Check.** Presumably the trigger is many services piping `transaction.run` on long lists of
+  writes; `git grep -n transaction.run -- application` finds three today (ask, reply, identity).
 
 ![Unit of Work: one flush at commit](patterns-book/figures/21-uow-a-generic.svg)
 
@@ -4252,6 +4472,16 @@ be rewritten: "one message, one queue" becomes "one listener, one queue".
 names the way out ("until it becomes a queue of its own"). Apply it with the second listener, not
 before: with one listener, a topic is a resource with nothing to fan out to.
 
+- **Outcome.** A second listener of `UserMessageCreated` (the usage counter) would fail, retry and
+  dead-letter alone, so a failing counter could no longer make SQS deliver the message again and the
+  reply run again.
+- **Cost.** An SNS topic and, per listener, a queue, a dead-letter queue and a Lambda with its event
+  source mapping; a publish beside `RawQueue.send`; `MessageQueue.handlers` keyed by listener queue;
+  "Jobs as queue messages" rewritten; floci's SNS-to-SQS delivery unverified.
+- **Check.** The trigger is a second listener of one message in a plan; paid off when an e2e case
+  shows a failing listener leaving the reply's Run `done` and its record only in that listener's
+  dead-letter queue.
+
 ### Transactional Outbox
 
 **The cost today.** The api commits the message and the Run, then sends. If the process dies in
@@ -4316,6 +4546,16 @@ Runs); the owner refused a rule by a Run's age, which narrows the sweep.
 **Why "should".** The loss is real and recorded, and the decision's "Revisit when" names the
 trigger: "the logs show replies stuck by a process that died before its send". Until such a log line
 appears, the relay's cost buys nothing that happened.
+
+- **Outcome.** An api that dies between the commit and the send could no longer leave a Run `queued`
+  and its chat refusing every ask with `ChatBusyError`: the row commits with the message and the
+  Run, and a relay sends it.
+- **Cost.** An outbox table and its migration, a relay (a schedule or a loop in the worker), a delay
+  of up to one relay period before a reply starts, `failRunOnRefusal`'s work moved into the relay,
+  and "Jobs as queue messages" rewritten, as it rejected a table of jobs.
+- **Check.** The trigger is a Run found stuck `queued` after an api crash; presumably found by
+  `select id from runs where status = 'queued' and created_at < now() - interval '45 minutes'`
+  (three deliveries of 15 minutes) with the reply queue's dead-letter queue empty.
 
 ### Remember
 
@@ -4382,6 +4622,16 @@ unverified).
 **Trigger.** Deploys move to CI ([roadmap.md, line
 1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
+- **Outcome.** (placed here, as Chapter 17 has no heading of its own for it) CI's secrets,
+  `ANTHROPIC_API_KEY` first, would be set from the same `Config.Redacted` read the deploy uses, by
+  one stack, instead of by hand in GitHub's settings.
+- **Cost.** A `ci-secrets` stack, a GitHub provider package, and a token allowed to write the
+  repository's secrets; presumably its state holds the secrets in plain text, as the config hook's
+  does.
+- **Check.** The trigger is a deploy job in `.github/workflows/` (today `ci.yml`, `claude.yml` and
+  `claude-code-review.yml`, none deploys, and `ci.yml` reads no `secrets.`); paid off when a rotated
+  key reaches CI by one run of the stack.
+
 ### Alchemy's queue event source in the process
 
 **Today.** The process host polls with our own `RawQueue.poll`, about 80 lines whose behaviour must
@@ -4415,6 +4665,16 @@ receive ([roadmap.md › From the pattern audit of
 2026-12-09](../knowledge/roadmap.md#from-the-pattern-audit-of-2026-12-09); a fix of A13 would have
 to be filed first).
 
+- **Outcome.** The worker's process and its Lambdas would receive through one implementation;
+  `RawQueue.poll` and its re-hiding (about 80 lines) would go, and with it the match to Lambda's
+  event source mapping kept by hand.
+- **Cost.** The worker's process run as an Alchemy host instead of a `Command.Dev`; a receive loop
+  that dies on a failed receive (A13) unless fixed upstream; perhaps no re-hide of a long batch
+  under `bun --watch` (unverified).
+- **Check.** The trigger is Alchemy hosting a plain process with A13 fixed; paid off when `make
+  test-e2e` passes with `RawQueue.poll` and its e2e (`packages/aws/queue/__e2e__/raw-queue.e2e.ts`)
+  deleted.
+
 ### The bucket as a template instance
 
 **Today.** The database and the queues are template instances (`class Database extends
@@ -4441,10 +4701,18 @@ its kind is one line that extends it.*
 From the pattern audit of
 2026-12-09](../knowledge/roadmap.md#from-the-pattern-audit-of-2026-12-09)).
 
+- **Outcome.** Every store declared the same way (`class AttachmentsBucket extends S3Bucket(…) {}`),
+  so a second bucket is one line with its settings checked by the template.
+- **Cost.** A template in `runtime/templates/` for one bucket, a pass-through by the deletion test;
+  and the bucket holds nothing the app uses yet (decisions.md › Attachments removed: "No app wires
+  the files today").
+- **Check.** The trigger is a second bucket or the attachments' redesign; `ls runtime/resources`
+  shows a second bucket's resource.
+
 ### Request-Reply and Correlation Identifier
 
-**Today.** The browser learns the reply by reading the chat, whose newest Run carries the status.
-There is no reply message.
+**Today.** A client learns the reply by reading the chat through `api`, whose newest Run carries
+the status; `apps/web` has no chat screen yet. There is no reply message.
 
 **Pattern.**
 [Request-Reply](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html)
@@ -4468,6 +4736,14 @@ database is the reply channel and the Run's id the correlation; a stream keyed b
 
 **Trigger.** Streaming the reply to the browser as the model writes it (server-sent events or a
 WebSocket keyed by the Run).
+
+- **Outcome.** The reply would reach a client as the model writes it, keyed by the Run's id, instead
+  of after the Run is `done` and the client reads it again (`getRun`).
+- **Cost.** A streaming channel the api's Lambda must hold open, a way for the worker to push chunks
+  to it (presumably a store or a broker between them), and a client that renders a stream;
+  `apps/web` has no chat screen yet (`apps/web/features/` holds `health` only).
+- **Check.** The trigger is streaming on the roadmap; paid off on the time to the first words a user
+  sees, against the time to a settled Run today.
 
 ### Remember
 
@@ -4506,6 +4782,15 @@ act of plugging a handler in.
 3. **The default is one shared `Map` per process.** A `Context.Reference`'s default value is shared
    by everything that does not provide its own, so tests would share registrations unless each
    provides a fresh one. The talk itself gives this warning.
+
+- **Outcome.** A module would plug its handlers in by providing a layer, with no edit to
+  `application/queue-handlers.ts`.
+- **Cost.** `MessageQueue.handlers`' `missing` check lost (a message with no handler found in
+  production), the stack's plan-time list of queues and worker Lambdas lost, and one shared `Map`
+  per process for tests to reset.
+- **Check.** Presumably never, while the stack derives the queues at plan time; a sign it might pay
+  is many modules and conflicting edits to the one list (`git log --oneline --
+  application/queue-handlers.ts`).
 
 ### A layer per stage kind, instead of `*ByKind` tables
 
@@ -4551,6 +4836,14 @@ service would add a tag and a layer per host to carry values that need no implem
 gather unrelated settings into one unit. The selector `CurrentStage.pick` keeps the table form and
 only reads the kind once per table (Chapter 19).
 
+- **Outcome.** Every value that varies by stage in one `StageSettings` service, read with `yield*`:
+  one place that lists how a deploy and a dev stage differ.
+- **Cost.** A tag and a layer per kind to carry plain values, unrelated settings gathered into one
+  unit, and the layer needed at plan time, where most of these values are read.
+- **Check.** Presumably the trigger is a value by stage that needs an implementation, not a value (a
+  client that differs by stage); `git grep -n -E '(ByKind|ByShape|ByMode) =' -- runtime` lists the
+  tables it would gather.
+
 ### The environment as a service
 
 **Talk chapter.** Shared configuration: an `Env` service built by `Config.all`, extended with
@@ -4572,6 +4865,13 @@ only reads the kind once per table (Chapter 19).
    caller names ([.claude/rules/effect/layers.md](../../.claude/rules/effect/layers.md),
    `client-takes-settings-from-its-caller`). An `Env` every service yields would make each service
    depend on every setting.
+
+- **Outcome.** A process's settings read once, in one `make`, typed and listed in one place.
+- **Cost.** On a Lambda the init runs at plan time, so the service would read `DATABASE_URL` there
+  and Alchemy's config hook would bind the deployer's value onto the Lambda; every service would
+  depend on every setting, against `client-takes-settings-from-its-caller`.
+- **Check.** The trigger is Alchemy no longer binding what a Lambda's init reads, or the app
+  dropping Lambda; until then `AppEnvKey` checks the keys on both sides.
 
 ### A "host" Abstract Factory
 
@@ -4607,6 +4907,14 @@ interface Host {
 (the database's client). A `Layer.provide([...])` list at each root already *is* the family, typed
 by what the app's layer leaves open. An interface would be a second name for it, with methods some
 hosts cannot implement.
+
+- **Outcome.** A host would be one value: pick `LambdaHost` or `ProcessHost` (new names) and every
+  leaf comes with it, so a new host is one class.
+- **Cost.** A `Host` interface whose methods the worker's Lambda cannot fill (it provides only the
+  database's client), and a second name for the `Layer.provide([...])` list at each root.
+- **Check.** The trigger is three or more hosts that each provide the same leaves; today the api's
+  Lambda provides four and the worker's one (`runtime/apps/api.app.ts`,
+  `runtime/apps/worker.app.ts`).
 
 ### GoF patterns built on inheritance or object graphs
 
@@ -4648,6 +4956,41 @@ memory.*
 the api dies; an in-process `PubSub` (magenta) would lose the reply's trigger with the
 process.*
 
+**Template Method.**
+
+- **Outcome.** A base handler whose steps subclasses fill in, so a new handler writes only its
+  steps.
+- **Cost.** Subclassing behaviour, which "Composition: wrap or compose" rules out; the shared part
+  already composes: `UserMessageCreatedHandler` and `MessageRetriedHandler` both call
+  `replyToMessage` in `application/chat/queue-handlers/chat.handler.ts`.
+- **Check.** Presumably never; a sign would be several handlers repeating a tail that a shared
+  function cannot hold.
+
+**Visitor.**
+
+- **Outcome.** An operation over every message or model kind added without touching their classes.
+- **Cost.** An `accept` member on each class, against "models hold no member"; a closed union with
+  `Match` or a `satisfies Record<…>` table already gives the same exhaustiveness.
+- **Check.** None expected; a sign would be an operation over kinds that a table or `Match` cannot
+  express.
+
+**Mediator.**
+
+- **Outcome.** One object deciding which module acts next, so modules never call each other.
+- **Cost.** A second place that orders flows beside the use cases (`AskChatUseCase`), each flow's
+  order split between them.
+- **Check.** None expected while modules call no module
+  ([.claude/rules/design/modules.md](../../.claude/rules/design/modules.md)) and a use case orders
+  them.
+
+**Observer.**
+
+- **Outcome.** In-process listeners (an in-memory `PubSub`) with no queue, no Lambda and no SQS
+  request per event.
+- **Cost.** An event dies with its process: an api that crashed after the commit would lose the
+  reply's trigger, which SQS keeps today.
+- **Check.** Only for a reaction whose loss costs nothing (a cache refresh, say); none exists today.
+
 ### Unit of Work
 
 Each write is sent when it runs, and a service pipes `transaction.run` on the writes that commit
@@ -4678,6 +5021,13 @@ payment, an email that must not repeat).
 one external effect, the model call, needs no undo; the magenta panel is the trigger that
 would reopen the decision.*
 
+- **Outcome.** A flow over an external system (a payment, an email) could undo its earlier steps
+  when a later one fails, each step a local commit.
+- **Cost.** A compensation per step, the flow's state (presumably on the Run or in a new table) and
+  its recovery after a crash; for the model's call there is nothing to undo.
+- **Check.** The trigger is a flow with an external effect that must be undone on failure; until
+  then a message and its Run commit in one transaction in `AskChatService`.
+
 ### Content-Based Router
 
 One type per channel leaves nothing to route on. The repo had a tag-based form (one queue per
@@ -4694,6 +5044,16 @@ reads each one to forward it to the channel of its kind.*
 rejected form, one `chat-events` queue switched on `_tag`, shared one visibility, throughput
 and dead-letter queue (magenta).*
 
+- **Outcome.** Several message kinds on one queue (a `chat-events` queue per module, the rejected
+  form), so a new kind adds no queue, dead-letter queue or Lambda; it also covers the half of
+  Message Dispatcher (Chapter 12) we do not apply, dispatch by content.
+- **Cost.** One visibility, retry count and dead-letter queue for every kind (a 15-minute reply and
+  a 2-minute title tuned as one), a router reading `_tag`, and `MessageQueue.of`'s `sharedQueue`
+  check given up.
+- **Check.** Presumably the trigger is the per-message cost (a queue, a dead-letter queue and a
+  Lambda each, three of each for the chat today) growing past what a stage should carry; count
+  `AppQueueMessages` as modules join it.
+
 ### The talk's other chapters
 
 | Talk chapter | Why not here | The example and the sketch |
@@ -4704,6 +5064,15 @@ and dead-letter queue (magenta).*
 | Dynamic meta-schemas ([40:58](https://youtu.be/_tSGby_q890?t=2458)) | Every schema is known at compile time; the title's is fixed | Chapter 16 |
 | Decision models ([37:50](https://youtu.be/_tSGby_q890?t=2270)) | No typed judgement is asked of a model today; it comes with a model comparison or a traits check (could) | Chapter 18 |
 | A memoMap shared across runtimes (talk's PATTERNS.md, 7) | One runtime per process; a Lambda builds its layer once per environment already | — |
+
+**A memoMap shared across runtimes.**
+
+- **Outcome.** Two runtimes in one process would share the layers they build (one database pool, one
+  Anthropic client) instead of building each twice.
+- **Cost.** A shared memo map passed to each runtime and a scope that outlives them; with one
+  runtime per process it changes nothing.
+- **Check.** The trigger is a second runtime in one process; `git grep -n ManagedRuntime -- apps
+  runtime application kernel packages` finds none today.
 
 ### Remember
 
@@ -4728,6 +5097,1327 @@ and dead-letter queue (magenta).*
 
 ---
 
+# Part VII. Other styles and practices, if we applied them
+
+This part gives a full treatment to every architecture style, pattern and practice the book had
+dismissed in one line or left out: the distributed styles (microservices, service-based,
+space-based, orchestration-driven), the edge (API gateway, backends for frontends, service mesh,
+strangler fig), the other monoliths (microkernel, pipeline), data and long flows (event sourcing,
+CQRS, sagas, process managers, split databases, data mesh), work across contexts and teams (the
+context map, EventStorming, sharing), the quality attributes one by one, documentation views (C4,
+4+1, arc42) and validation (evaluation, risk storming, economic analysis, flow metrics, governance).
+Each section answers one question: *if this app switched to it, what would change, what would it
+buy, and what would it cost?*
+
+![Part VII's styles and practices by label](patterns-book/figures/p7-overview.svg)
+
+*Part VII at a glance — The styles and practices of Chapters 26 to 33, each marked applied,
+partly, could or don't.*
+
+Each topic has the form of Part II:
+
+1. **From the source**: the guide's own passage where it has one, else the pattern's canonical
+   source; copied as it is, short, attributed and linked.
+2. **If we applied it**: what we would split, add or change, in our names (the `chat` module, the
+   Run, `UserMessageCreated`, `api`, `worker`, `web`, the queues, Postgres); how one chat message
+   would flow then; a before → after sketch on our code.
+3. **Outcome** (what gets better, concretely), **Cost** (files, decisions in `decisions.md` it would
+   rewrite, operations, risk), **Check** (how we would know the outcome was reached), and a
+   **label** by the rule of Chapter 22: should, could or don't, with the trigger or the reason.
+
+Sketches are not compiled. Names they invent are marked as new.
+
+## Chapter 26. Distributed styles
+
+This chapter takes the four distributed styles the guide describes and runs our chat through each:
+what the services would be, where the database would split, and why our app stays a modular monolith
+for now.
+
+### Microservices
+
+**From the guide.**
+
+> Microservices-based architecture decomposes a system into independently deployable services that
+> each own a coherent capability and its data. The payoff is team autonomy and selective scale; the
+> price is distributed complexity across networking, data, and operations.
+
+*From the guide:* [Microservices-Based › Definition](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/#definition)
+
+> In an e-commerce system, *Catalog* owns product data and pricing; *Ordering* owns carts and
+> orders; *Billing* authorizes and settles payments. Checkout calls *Ordering*, which performs local
+> validation and publishes `OrderPlaced`. *Billing* consumes `OrderPlaced`, authorizes payment, and
+> emits `PaymentAuthorized`; *Ordering* reacts to finalize the order. *Catalog* provides coarse read
+> models to reduce hot-path cross-calls. Each service deploys and scales independently, sharing no
+> write models.
+
+*From the guide:* [Microservices-Based › Example](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/#example)
+
+![Microservices, each deployed over its own database](patterns-book/figures/26-microservices-a-generic.svg)
+
+*Figure 26.1 — Microservices in the guide's example: each service owns its data and deploys
+alone; `OrderPlaced` and `PaymentAuthorized` travel on a bus between Ordering and Billing.*
+
+**If we applied it.** Each module becomes a service with its own database and deploy: a `chat`
+service (chats, messages, Runs, the reply and the title), an `identity` service (users and their
+secrets), and the `web`. `kernel/data` splits into one schema per service; the foreign key from
+`runs.userId` to `users` is cut, and `chat` keeps a copy of the user ids it needs, fed by a
+`UserCreated` event (new). The use case `AskChatUseCase`, which today reads the chat and asks in one
+process, stays inside `chat`, as it touches only chat's records; a flow that wrote both `chat` and
+`identity` would become a saga (below). A chat message then flows: browser → gateway → `chat`
+service (stores message and Run in chat's database, outbox row) → relay → `user-message-created` →
+`chat`'s worker. The identity check moves from an in-process middleware to a token the gateway or
+each service verifies.
+
+![Our app split into chat and identity services](patterns-book/figures/26-microservices-b-ours.svg)
+
+*Figure 26.2 — Our app as microservices: a gateway token check, an outbox and relay in `chat`, a
+copy of user ids fed by `UserCreated`, and the cut foreign key are what the split adds
+(magenta).*
+
+Before, one data layer every module reads:
+
+```ts
+// kernel/data/database.client.ts:33-37
+export class DatabaseClient extends Context.Service<
+  DatabaseClient,
+  PgDrizzle.EffectPgDatabase<typeof relations>
+>()('@app-template/kernel/data/DatabaseClient', { make: DbClient.create(relations) }) {
+  static readonly layer = Layer.effect(this, this.make)
+```
+([database.client.ts#L33-L37](../../kernel/data/database.client.ts#L33-L37))
+
+After (sketch): one client per service, over its own database.
+
+```ts
+// services/chat/data/chat-database.client.ts (new, sketch)
+export class ChatDatabaseClient extends Context.Service<
+  ChatDatabaseClient,
+  PgDrizzle.EffectPgDatabase<typeof chatRelations> // chats, messages, runs, user_ids (a copy)
+>()('@app-template/services/chat/data/ChatDatabaseClient', { make: DbClient.create(chatRelations) }) {}
+```
+
+- **Outcome.** `chat` and `identity` deploy, scale and fail apart; a bad identity release cannot
+  break replies.
+- **Cost.** A database per service, a gateway, an outbox and relay, a copy of users in `chat`, token
+  verification; every decision that departs from the guide is rewritten (The data at the centre,
+  Records open, rules called, Use cases above the modules, One kernel). The guide's own integrator:
+  a use case needing "strong all-or-nothing behavior" argues to keep work together.
+- **Check.** Deploys per service per week; incidents whose blast radius crosses services; p95 of the
+  ask endpoint before and after (the extra hop and token check).
+- **Label: don't.** One team, three small modules and a shared transaction per use case: the guide's
+  own signal to "consider consolidation toward a modular monolith" describes us. Revisit when two
+  teams need to release `chat` and `identity` on separate schedules.
+
+### Service-based architecture
+
+**From the guide.**
+
+> Service-based architecture organizes a system around a small number of coarse-grained services
+> aligned to business capabilities. Each service exposes a clear contract and can be developed and
+> deployed independently, while operations remain simpler than those of large microservices fleets.
+> It’s a pragmatic step when a monolith has grown seams and a complete microservices platform would
+> be overkill.
+
+*From the guide:* [Service-Based › Definition](https://software-architecture-guild.com/guide/architecture/styles/service-based/#definition)
+
+> * **Shared database (pragmatic):** services share a schema or database instance with negotiated
+>   ownership of tables or views. Pros: simpler reporting and multi-entity queries; easier initial
+>   migration from a monolith. Cons: weaker autonomy, coordination during schema changes, and a
+>   higher blast radius.
+
+*From the guide:* [Service-Based › Data & Transactions](https://software-architecture-guild.com/guide/architecture/styles/service-based/#data--transactions)
+
+![Coarse services over one shared database](patterns-book/figures/26-service-based-a-generic.svg)
+
+*Figure 26.3 — Service-based architecture: a few coarse services by capability, each deployed
+alone, over one shared database with negotiated table ownership.*
+
+**If we applied it.** We are already close. `api`, `worker` and `web` are coarse services, each its
+own deployable (Lambdas or processes), over one shared database: the guide's "shared database
+(pragmatic)" option. What the style would add is to cut the services by capability rather than by
+role: a `chat-service` (its api routes and its worker) and an `identity-service`, each with its own
+deploy, still on one Postgres.
+
+![Our services by role, and by capability](patterns-book/figures/26-service-based-b-ours.svg)
+
+*Figure 26.4 — Our three services are cut by role today; by capability, `chat` and `identity`
+would deploy apart, still over one Postgres, the Router splitting their paths (magenta).*
+
+Before, the stack declares the apps by role:
+
+```ts
+// runtime/app.stack.ts:154-159
+const appsByShape = {
+  dev: AppsDev,
+  local: AppsLocal,
+  stack: AppsLambda,
+  deploy: AppsLambda,
+} as const satisfies Record<AppShape, unknown>
+```
+([app.stack.ts#L154-L159](../../runtime/app.stack.ts#L154-L159))
+
+After (sketch): the Lambdas by capability.
+
+```ts
+// runtime/app.stack.ts (sketch): a function per capability, one shared database
+const ChatFunction = Lambda.Function('chat', /* chat's routes over ChatApp.layer */)
+const IdentityFunction = Lambda.Function('identity', /* identity's routes */)
+// the Router sends /api/chats/* to chat and /api/identity/* to identity
+```
+
+- **Outcome.** A change to identity deploys only identity's Lambda.
+- **Cost.** A second api Lambda and its cold starts, the Router's routes split by path, the identity
+  middleware shared by both (a package), `ApiApp` split in two; decisions rewritten: One class per
+  client, every host's layer; Independent apps.
+- **Check.** Deploy time and bundle size per function; the share of changes that touch both.
+- **Label: could.** Today one api Lambda is cheaper. Trigger: identity grows (OAuth) and its
+  releases start to block chat's.
+
+### Space-based architecture
+
+**From the guide.**
+
+> During a flash sale, requests are routed to any node. The node’s processing unit validates the
+> cart and reserves inventory **in the grid partition that owns those SKUs**. The reservation is
+> replicated to a backup partition; the user session also lives in the grid. A persistence agent
+> later writes the confirmed order to the database. If a node fails, partitions fail over to
+> replicas and requests are re-routed—no central database round-trips on the critical path.
+
+*From the guide:* [Space-Based › Example](https://software-architecture-guild.com/guide/architecture/styles/space-based/#example)
+
+![Hot state in an in-memory grid, persisted later](patterns-book/figures/26-space-based-a-generic.svg)
+
+*Figure 26.5 — Space-based architecture: processing units work on grid partitions with replicas;
+a persistence agent writes to the database later.*
+
+**If we applied it.** The hot state (chats, their newest Run) would live in an in-memory grid
+partitioned by `chatId`; the api would check "chat busy" and store the message and Run in the grid,
+and a persistence agent would write them to Postgres later. The reply would read its context from
+the grid too.
+
+![Our ask over a grid partitioned by chatId](patterns-book/figures/26-space-based-b-ours.svg)
+
+*Figure 26.6 — Our ask space-based: the grid by `chatId`, a persistence agent, and eventually
+consistent history are what it would add (magenta).*
+
+- **Outcome.** Asks would not touch Postgres on the hot path; bursts would be absorbed by adding
+  grid nodes.
+- **Cost.** A grid product (none in our stack or in floci), eventual consistency for every read of
+  history, a second copy of the data; the Run's guarded writes (Chapter 13) would move into the
+  grid. Every data decision in `decisions.md` is rewritten.
+- **Check.** p99 of an ask at peak; Postgres write rate.
+- **Label: don't.** Our bottleneck is the language model's minutes, not the database's milliseconds;
+  there is no flash-sale load.
+
+### Orchestration-driven architecture
+
+**From the guide.**
+
+> Consider order fulfillment. The orchestrator validates the order, then calls *Inventory* to
+> reserve stock, *Billing* to authorize payment, and *Shipping* to schedule delivery. If *Billing*
+> declines, the orchestrator triggers a compensation in *Inventory* to release the reservation and
+> marks the workflow as failed with a reason code. All steps are visible in the workflow state;
+> retries and backoff are policy, not ad-hoc code in each service.
+
+*From the guide:* [Orchestration-Driven › Example](https://software-architecture-guild.com/guide/architecture/styles/orchestration-driven/#example)
+
+![An orchestrator calling services, with compensation](patterns-book/figures/26-orchestration-driven-a-generic.svg)
+
+*Figure 26.7 — Orchestration-driven: the orchestrator calls each service in order, compensates in
+Inventory when Billing declines, and keeps every step in its workflow state.*
+
+**If we applied it.** A workflow engine (AWS Step Functions, for example) would run the reply as a
+definition: start the Run, call the model, cut the context if over the limit, write the reply, and
+on failure fail the Run. `ReplyChatService.reply` today is that sequence in code:
+
+```ts
+// application/chat/services/reply-chat.service.ts:114-126
+    const reply = Effect.fn('ReplyChatService.reply')(
+      function* (where: ReplyChatWhere) {
+        const started = yield* start(where)
+
+        yield* answer(started).pipe(
+          Effect.flatMap((answered) => complete(started, answered)),
+          Effect.onError((cause) => failUnanswered(started, cause)),
+        )
+      },
+      // A Run's chat is there while the Run is, so a chat not found is a defect.
+      Effect.catchReason('ChatError', 'ChatNotFoundError', (reason) => Effect.die(reason)),
+      Effect.uninterruptible,
+    )
+```
+([reply-chat.service.ts#L114-L126](../../application/chat/services/reply-chat.service.ts#L114-L126))
+
+After (sketch): the steps as a definition the engine runs, each a Lambda.
+
+```ts
+// runtime (sketch): the reply as a state machine
+const ReplyWorkflow = StepFunctions.StateMachine('reply', {
+  steps: ['startRun', 'answer', 'cutContextIfOver', 'complete'], // each a Lambda over the services
+  onError: 'failRun',
+})
+```
+
+![The reply as one function, and as a state machine](patterns-book/figures/26-orchestration-driven-b-ours.svg)
+
+*Figure 26.8 — `ReplyChatService.reply` is one uninterruptible function today; in a workflow
+engine each step would be a Lambda, with JSON between steps and `failRun` on error (magenta).*
+
+- **Outcome.** Each reply's progress is visible in the engine's console; retries and timeouts are
+  configuration.
+- **Cost.** A new service and its definitions, state passed between steps as JSON, the
+  uninterruptible start and the transaction of `complete` re-built across Lambdas; the decisions on
+  a Run's job and its interrupt rewritten. Step Functions' support in Alchemy and floci is
+  unverified.
+- **Check.** Time to diagnose a stuck reply, from the logs today versus the engine's history.
+- **Label: don't.** Four steps in one function, one transaction: the guide's "explicit error
+  handling for complex business processes" is not our case. Revisit with a flow of many steps across
+  systems (payment, then provisioning).
+
+### Remember
+
+- Microservices: don't; one team and shared transactions are the guide's own signal against it.
+- Service-based: we are close (role-based services over one database); by capability: could.
+- Space-based and orchestration-driven: don't; our load is model latency, our flows are short.
+
+## Chapter 27. The edge and the migration
+
+This chapter covers what sits between the browser and our services (an API gateway, a backend per
+frontend, a service mesh) and the strangler fig, the way a system moves from one style to another.
+
+### API gateway
+
+**From the source.** The guide names a gateway in passing; the canonical pattern is Chris
+Richardson's:
+
+> Implement an API gateway that is the single entry point for all clients. The API gateway handles
+> requests in one of two ways. Some requests are simply proxied/routed to the appropriate service.
+> It handles other requests by fanning out to multiple services.
+
+*From the source:* [Pattern: API Gateway / Backends for Frontends](https://microservices.io/patterns/apigateway.html)
+
+![One entry point that routes and fans out](patterns-book/figures/27-api-gateway-a-generic.svg)
+
+*Figure 27.1 — An API gateway: the single entry point routes some requests and fans others out to
+several services, combining the answers.*
+
+**Partly applied.** On a deploy, a CloudFront Router is the single origin the browser reaches; it
+routes `/api/*` to the api's Function URL and every other path to the web:
+
+```ts
+// runtime/apps/web.app.ts:54-59
+  const router = yield* AWS.Website.Router('router', {
+    routes: {
+      [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
+    },
+    domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
+  })
+```
+([web.app.ts#L54-L59](../../runtime/apps/web.app.ts#L54-L59))
+
+It routes only; it does not fan out, verify identity or rate-limit. **If we applied the full
+pattern**, the gateway would verify the identity cookie and rate-limit asks per user before the api
+runs, so a flood of asks would cost no Lambda invocations.
+
+![Our Router routes; a full gateway would also check](patterns-book/figures/27-api-gateway-b-ours.svg)
+
+*Figure 27.2 — Our CloudFront Router only routes; as a full gateway it would verify the identity
+cookie and rate-limit asks, rejecting at the edge with no Lambda invoked (magenta).*
+
+- **Outcome.** Abuse is stopped at the edge; the api stays thin.
+- **Cost.** A gateway product (API Gateway or CloudFront functions) with its own config, identity
+  checks in two places, a second hop; the decision "HTTP outside the modules" grows an edge rule.
+- **Check.** Lambda invocations per rejected request; p95 added by the hop.
+- **Label: could.** Trigger: abuse or a second backend behind one origin.
+
+### Backends for frontends
+
+**From the source.**
+
+> Create a separate backend service for each frontend interface, instead of using a single
+> general-purpose backend for all of them. This approach lets you tailor each backend to the needs
+> of its frontend and avoids the bottleneck of a shared backend that serves multiple interfaces.
+
+*From the source:* [Backends for Frontends pattern (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends)
+
+![A backend per kind of client](patterns-book/figures/27-backends-for-frontends-a-generic.svg)
+
+*Figure 27.3 — Backends for frontends: each client gets a backend shaped for its screens, in
+front of the shared services.*
+
+**If we applied it.** We have one frontend, the web. Its server already renders pages and calls the
+api; a BFF would be the web's server taking over the calls the page needs, shaped for its screens,
+while a mobile app (new) would get its own BFF. Before, the page calls the api's generic contract
+through its generated client ([api.client.ts#L17-L20](../../apps/web/shared/api.client.ts#L17-L20)).
+After (sketch): a web-only endpoint that returns a page's data in one call.
+
+```ts
+// apps/web/server (sketch): the chat page's data in one call, shaped for the screen
+const ChatPageData = Effect.fn('WebPages.chatPage')(function* (chatId: ChatId) {
+  const api = yield* ApiClient
+  const [chat, messages] = yield* Effect.all([api.chats.get({ params: { chatId } }), api.chats.messages({ params: { chatId } })])
+  return { title: chat.title, messages }
+})
+```
+
+![The chat page through a web BFF](patterns-book/figures/27-backends-for-frontends-b-ours.svg)
+
+*Figure 27.4 — Today the chat page makes a call per resource through `ApiClient`; a web BFF would
+return the page's data in one call, and a mobile app would get its own (magenta, dashed).*
+
+- **Outcome.** A screen loads in one round trip; a second client changes its own BFF, not the api.
+- **Cost.** A second contract to keep; logic drifting into the BFF; the API contract decision (The
+  API contract in the api) gains a layer.
+- **Check.** Round trips per page load; changes to the api caused by one client.
+- **Label: could.** Trigger: a second client (mobile) with different needs.
+
+### Service mesh and sidecars
+
+**From the guide.**
+
+> Sidecars and meshes target operational reuse, not domain reuse.
+>
+> * A **sidecar** is a companion process that sits next to your service and handles things like:
+>   * TLS, authentication, retries, timeouts.
+>   * Logging, metrics, tracing.
+>   * Service discovery, traffic shaping.
+> * A **service mesh** wires all sidecars together into a control plane that can:
+>   * Apply policies centrally.
+>   * Route and observe traffic consistently.
+>   * Roll out operational changes without touching the domain code.
+>
+> You’re not sharing domain classes in the sidecar; you’re sharing infrastructure capabilities.
+
+*From the guide:* [Sharing › Sidecars and Service Mesh](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/#sidecars-and-service-mesh)
+
+![Services with sidecars and a control plane](patterns-book/figures/27-service-mesh-a-generic.svg)
+
+*Figure 27.5 — A service mesh: sidecars carry TLS, retries and telemetry for each service, and a
+control plane sets their policy; ours has no service-to-service traffic to put through one.*
+
+**If we applied it.** There is no service-to-service traffic: the api and the worker talk through
+SQS and Postgres, both managed by AWS. A mesh would need containers (ECS or EKS) in place of our
+Lambdas; retries, timeouts and tracing would move from Effect (`LlmCall.ask`, spans by `Effect.fn`)
+to the sidecar.
+
+- **Outcome.** Operational policy changes without code changes.
+- **Cost.** A container platform, a control plane, and the loss of Lambda's scale-to-zero; the
+  hosting decisions rewritten (One class per client, every host's layer; Jobs as queue messages,
+  which puts a worker Lambda on each queue).
+- **Check.** Not applicable until services call each other.
+- **Label: don't.** No east-west traffic to manage.
+
+### Strangler fig
+
+**From the source.**
+
+> the term “Strangler Fig” is now often used to describe a gradual approach to legacy modernization.
+
+*From the source:* [Strangler Fig (Martin Fowler)](https://martinfowler.com/bliki/StranglerFigApplication.html)
+
+![A router moving routes to a new system](patterns-book/figures/27-strangler-fig-a-generic.svg)
+
+*Figure 27.6 — Strangler fig: the router stays in front while the new system takes one route at a
+time, until the legacy system is removed.*
+
+**If we applied it.** It is how we would make any of this chapter's or the previous chapter's moves:
+the Router in front stays; a new service takes over one route at a time (`/api/identity/*` first),
+and the old api serves the rest until nothing is left. The repo already has a seam of that kind: one
+app runs on two hosts side by side, a process or a Lambda by `MODE=dev|local|stack` ([decisions.md ›
+A tree's stage runs the apps by
+mode](../knowledge/decisions.md#a-trees-stage-runs-the-apps-by-mode)).
+
+```ts
+// runtime/apps/web.app.ts (sketch): one more route, the new service taking identity first
+routes: {
+  '/api/identity/*': { url: identityUrl, rewrite: apiRoute.rewrite },
+  [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
+},
+```
+
+![Our Router moving identity first](patterns-book/figures/27-strangler-fig-b-ours.svg)
+
+*Figure 27.7 — Our split as a strangler fig: the CloudFront Router stays, `/api/identity/*` moves
+to a new service first, and the old api shrinks until it is removed (magenta: the new side).*
+
+- **Outcome.** A style change ships in small, reversible steps.
+- **Cost.** Two implementations of a route's area while the move lasts; the Router's routes to keep
+  in step.
+- **Check.** Share of routes served by the new side; rollbacks needed.
+- **Label: could**, as the method for any split this part describes; never needed by itself.
+
+### Remember
+
+- The CloudFront Router is a thin gateway: it routes, nothing more (full gateway: could).
+- A backend per frontend waits for a second client (could).
+- No service mesh without service-to-service traffic (don't).
+- The strangler fig is how any split would ship (could, with the split).
+
+## Chapter 28. The other monoliths
+
+This chapter covers the guide's two monolith styles the book had not treated: a core with plugins,
+and a pipeline of stages.
+
+### Microkernel (plugins)
+
+**From the guide.**
+
+> Consider an insurance platform. The core provides intake, authentication, lifecycle, and extension
+> points for Rating and Compliance. A US-Rating plugin implements state-specific rules and registers
+> capabilities; an EU-Compliance plugin enforces GDPR checks. The Claims plugin consumes
+> “PolicyRated” events, but it never accesses the US-Rating internals or its tables. If a regulator
+> changes a rule, only the US-Rating plugin is updated and hot-reloaded; the core and other plugins
+> remain untouched.
+
+*From the guide:* [Microkernel Monolith › Example](https://software-architecture-guild.com/guide/architecture/styles/microkernel-monolith/#example)
+
+![A core with two extension points and plugins](patterns-book/figures/28-microkernel-a-generic.svg)
+
+*Figure 28.1 — Microkernel, generic: plugins fill the core's extension points; Claims reads
+`PolicyRated` events, never US-Rating's tables.*
+
+**If we applied it.** The chat would be the core: messages, Runs, the reply's flow. Plugins would
+add or vary behaviour through extension points: the assistant (Anthropic, another provider), the
+title, a moderation step, each registered with the core. Chapter 14's "The Layer is the plugin" is
+the Effect form of this: a `LanguageModel` layer handed to the assistant. Before, the worker names
+one provider ([worker.layer.ts#L30-L33](../../apps/worker/worker.layer.ts#L30-L33)); after (sketch):
+
+```ts
+// apps/worker (sketch): the core's extension points filled by plugins
+WorkerApp.layer.pipe(Layer.provide([AnthropicAssistantPlugin, TitlePlugin, ModerationPlugin]))
+```
+
+![The chat module as a core with plugin layers](patterns-book/figures/28-microkernel-b-ours.svg)
+
+*Figure 28.2 — In our app: today the worker names one provider; as a microkernel the chat module
+offers extension points that new plugin layers fill, checked only at run time.*
+
+- **Outcome.** A provider or a step added without touching the core.
+- **Cost.** Extension points to design and version; the registry question of Chapter 25 (registering
+  layers: `tsc` loses exhaustiveness).
+- **Check.** Files touched in `application/chat` when a provider is added (today: the assistant).
+- **Label: could**, through the Layer-is-the-plugin step of Chapter 14; a full microkernel: don't,
+  as nothing varies per customer.
+
+### Pipeline (pipes and filters)
+
+**From the guide.**
+
+> Consider an image-processing pipeline: *ingest* receives uploads, *preprocess* resizes/normalizes,
+> *classify* applies a model, and *postprocess* formats results. Each stage exposes a handler (for
+> example, `handle(Image|Tensor|Result)`) and produces a typed output for the next. Under load,
+> duplicate the *classify* workers and shard by image key. If *preprocess* lags, back-pressure slows
+> *ingest* rather than dropping images. Errors at *classify* move items to a retry lane with a cap
+> and jitter; repeated failures are directed to a dead-letter stage for inspection.
+
+*From the guide:* [Pipeline Monolith › Example](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/#example)
+
+![Four stages with retry and dead-letter lanes](patterns-book/figures/28-pipeline-a-generic.svg)
+
+*Figure 28.3 — Pipeline, generic: typed outputs pass stage to stage; classify scales alone, back-
+pressure slows ingest, failures go to a capped retry lane, then a dead-letter stage.*
+
+**If we applied it.** The reply is already a short pipeline inside one function: start the Run →
+read the context → ask the model → cut the context if over the limit → write the reply. As a
+pipeline style, each stage would be a queue and a handler: `run-started` → `context-read` →
+`model-answered` → `reply-written`, each with its own dead-letter queue.
+
+```ts
+// application/chat (sketch): one message per stage, each handled alone
+export class ModelAnswered extends QueueMessage<ModelAnswered>()('ModelAnswered', ids, {
+  name: 'model-answered', ...replyDelivery,
+}) {}
+```
+
+![The reply as one function vs a queue per stage](patterns-book/figures/28-pipeline-b-ours.svg)
+
+*Figure 28.4 — In our app: the reply's five steps run in one function over ids; as a pipeline
+each stage gets a queue and a dead-letter queue, and the transaction splits.*
+
+- **Outcome.** A slow stage scales alone; a failed stage retries alone.
+- **Cost.** The reply's one transaction and its uninterruptible start split across stages; the
+  answer's text carried between stages (today only ids travel); more queues and Lambdas.
+- **Check.** Retries per stage; end-to-end latency of a reply.
+- **Label: don't.** The stages are seconds apart and share one transaction.
+
+### Remember
+
+- Microkernel: the language model as a plugin layer is the useful slice (could).
+- Pipeline: the reply is one short in-process pipeline; stages as queues would split its transaction
+  (don't).
+
+## Chapter 29. Data, history and long flows
+
+This chapter covers the data patterns the book had named only: event sourcing, CQRS, sagas, the
+process manager, splitting the database, and analytical data.
+
+### Event sourcing
+
+**From the guide.**
+
+> Event sourcing persists every state change as a stream of domain events, and treats that event
+> stream as the source of truth. The aggregate’s current state is just a projection of its event
+> history.
+>
+> Typical flow:
+>
+> 1. Load all events for the aggregate’s stream (or from the latest snapshot).
+> 2. Apply them to rebuild the current state in memory.
+> 3. Execute a command, which emits new domain events.
+> 4. Append those events to the stream with optimistic concurrency checks.
+
+*From the guide:* [Domain Model Building Blocks › Event Sourcing: modeling the dimension of time](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/#event-sourcing-modeling-the-dimension-of-time)
+
+![Load, fold, command, append with a version](patterns-book/figures/29-event-sourcing-a-generic.svg)
+
+*Figure 29.1 — Event sourcing, generic: the stream is loaded and folded into state, a command
+emits an event, and the append succeeds only if the stream is still at the version read.*
+
+**If we applied it.** A Run would be stored as its events (`RunQueued`, `RunStarted`,
+`RunCompleted`, `RunFailed`), not as a row whose `status` is updated. Before, the row:
+
+```ts
+// kernel/data/chat/run.table.ts:44-59
+export const runs = snakeCase.table(
+  'runs',
+  {
+    id: DbColumn.id(),
+    chatId: uuid().notNull(),
+    /** The owner of the Run's chat, held by `runs_chat_id_user_id_fk`. */
+    userId: uuid().notNull(),
+    userMessageId: uuid().notNull(),
+    status: runStatus().notNull(),
+    failure: jsonb().$type<RunFailure>(),
+    /** The assistant's message the Run wrote, once it is done. */
+    assistantMessageId: uuid().references(() => messages.id, { onDelete: 'cascade' }),
+    usage: jsonb().$type<RunUsage>(),
+    createdAt: DbColumn.createdAt(),
+    updatedAt: DbColumn.updatedAt(),
+  },
+```
+([run.table.ts#L44-L59](../../kernel/data/chat/run.table.ts#L44-L59))
+
+After (sketch): an append-only stream, the Run rebuilt from it.
+
+```ts
+// kernel/data/chat/run-event.table.ts (new, sketch)
+export const runEvents = snakeCase.table('run_events', {
+  runId: uuid().notNull(),
+  version: integer().notNull(), // unique (runId, version): the optimistic check
+  type: text().notNull(),       // RunQueued | RunStarted | RunCompleted | RunFailed
+  payload: jsonb().notNull(),
+  createdAt: DbColumn.createdAt(),
+})
+// RunMove.start(run) returns RunStarted; the service appends it with version = last + 1
+```
+
+A chat message would flow as now, but each `runs.update(…)` becomes an append, and "the chat's
+newest Run" becomes a projection kept up to date by those appends.
+
+![A runs row vs a Run as its event stream](patterns-book/figures/29-event-sourcing-b-ours.svg)
+
+*Figure 29.2 — In our app: a `runs` row overwritten by each move becomes a `run_events` stream;
+the version check replaces the guard in the write, and every read needs a projection.*
+
+- **Outcome.** Every Run's history is kept: when it started, how often it failed, how long each step
+  took, for debugging and cost reports.
+- **Cost.** An event store table, projections for every read (`ChatRepository` nests the newest Run
+  today), event schema versioning; decisions rewritten: State from the newest Run, Guards in the
+  write, no lock (the guard becomes the version check).
+- **Check.** A support question ("why did this reply fail twice?") answered from the stream alone.
+- **Label: don't.** The guide's own advice: "Reach for event sourcing in core domains where history,
+  insight, or regulatory traceability justify the complexity". A Run's history is in the logs and
+  its final `failure` text.
+
+### CQRS
+
+**From the guide.**
+
+> * **A command model** — single source of truth, handles writes, enforces invariants.
+> * **One or more read models** — projections optimized for queries and reporting.
+
+*From the guide:* [Bounded Contexts › Keeping the model clean with CQRS](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/#keeping-the-model-clean-with-cqrs)
+
+![A command model feeding read models](patterns-book/figures/29-cqrs-a-generic.svg)
+
+*Figure 29.3 — CQRS, generic: commands go to one command model that enforces invariants;
+projections feed read models made for queries.*
+
+**If we applied it.** The chat list the web shows (each chat with its title and newest Run) would
+become a read model: a `chat_summaries` table (new) updated when a message, Run or title is written,
+and `ChatService.list` would read it rather than nesting the newest Run on each read.
+
+```ts
+// application/chat/services/chat.service.ts:53-56
+    const list = Effect.fn('ChatService.list')(
+      (userId: UserId) => chats.selectMany(Where.encode({ userId })),
+      Effect.flatMap((rows) => RowCodec.decodeMany(Chat)(rows)),
+    )
+```
+([chat.service.ts#L53-L56](../../application/chat/services/chat.service.ts#L53-L56))
+
+```ts
+// application/chat (sketch): the list from a projection, written beside each change
+const list = Effect.fn('ChatSummaryService.list')(
+  (userId: UserId) => summaries.selectMany(Where.encode({ userId })),
+)
+```
+
+![One nested read vs a chat_summaries read model](patterns-book/figures/29-cqrs-b-ours.svg)
+
+*Figure 29.4 — In our app: today `GET /chats` is one nested read; with a read model every write
+also writes `chat_summaries`, a second shape per record.*
+
+- **Outcome.** The list reads one table, whatever the number of Runs.
+- **Cost.** A second table and its writes in every transaction that changes a chat; a second shape
+  per record, which `repositories.md` forbids ("One shape per entity").
+- **Check.** p95 of `GET /chats` with many chats and Runs.
+- **Label: don't** for now; the nested read is one query. Revisit when the list's query shows in
+  latency.
+
+### Sagas, orchestrated and choreographed
+
+**From the guide.**
+
+> A saga is:
+>
+> * A sequence of local transactions, each in its own service.
+> * Plus compensating actions to undo effects if something fails.
+>
+> Instead of a global commit or rollback, sagas accept that:
+>
+> * Other requests may see intermediate states.
+> * Failures are handled by compensations and reconciliation, not magic atomicity.
+
+*From the guide:* [Managing Distributed Workflows › What is a Saga?](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/#what-is-a-saga)
+
+> A Saga coordinates a linear sequence of steps:
+>
+> * It listens for events.
+> * For each event, it triggers the following command in the process.
+> * It may store minimal state (like correlation IDs and current step).
+
+*From the guide:* [Integration of Bounded Contexts › Saga: event-driven chains](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#saga-event-driven-chains)
+
+![An orchestrated and a choreographed saga](patterns-book/figures/29-saga-a-generic.svg)
+
+*Figure 29.5 — Saga, generic: local transactions T1 to T3; when T3 fails, compensations C2 and C1
+undo the earlier steps, sent by an orchestrator or triggered by failure events.*
+
+**If we applied it.** A saga needs a flow over services with separate databases. With microservices
+(Chapter 26), "a new chat for a new user" would be one: `identity` creates the user and emits
+`UserCreated`; `chat` creates the first chat and emits `ChatCreated`; if `chat` fails, `identity`
+compensates by removing the user. Orchestrated: an `OnboardingSaga` (new) sends each command and
+waits for each event. Choreographed: each service listens and reacts. Today the same flow would be
+one use case, one transaction:
+
+```ts
+// application/use-cases/chat/ask-chat.use-case.ts:31-43
+    const ask = Effect.fn('AskChatUseCase.ask')(function* (where: AskChatWhere, text: string) {
+      const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+      const message = yield* asks.ask(chat, text)
+      if (!ChatState.isNew(chat)) return message
+
+      const event = new ChatInitialized({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      // Its send logs a refusal, which settles nothing here: the ask goes on.
+      yield* queue.send(event).pipe(Effect.ignore)
+      return message
+    }, Effect.uninterruptible)
+```
+([ask-chat.use-case.ts#L31-L43](../../application/use-cases/chat/ask-chat.use-case.ts#L31-L43))
+
+```ts
+// services/onboarding (sketch): an orchestrated saga, its state by correlation id
+const onboard = Effect.fn('OnboardingSaga.onboard')(function* (userId: UserId) {
+  yield* identity.send(new CreateUser({ userId }))       // step 1, compensation: DeleteUser
+  yield* chat.send(new CreateFirstChat({ userId }))      // step 2
+}, Effect.onError(() => identity.send(new DeleteUser({ userId }))))
+```
+
+![One transaction vs an onboarding saga](patterns-book/figures/29-saga-b-ours.svg)
+
+*Figure 29.6 — In our app: today one use case and one transaction; only after a split into
+services would an `OnboardingSaga` send each command and compensate with `DeleteUser`.*
+
+- **Outcome.** A flow over separate databases ends consistent, without a distributed transaction.
+- **Cost.** Compensations to design per step, intermediate states users can see, an outbox per
+  service; only exists with the split of Chapter 26.
+- **Check.** Flows left half-done after a failure (should be zero after reconciliation).
+- **Label: don't**, with microservices; one database keeps one transaction.
+
+### Process manager
+
+**From the guide.**
+
+> When the workflow has complex branching or decision logic (“if user is enterprise do X, else Y”),
+> a Process Manager fits better:
+>
+> * It keeps an explicit state about the process.
+> * It decides what to do next based on a richer internal model.
+> * It may coordinate multiple sagas or command chains.
+
+*From the guide:* [Integration of Bounded Contexts › Process Manager: when the flow branches](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#process-manager-when-the-flow-branches)
+
+**Partly applied.** The Run is an explicit state of one process (the reply): its status says where
+the process is, and the reply decides its next step from it (start a queued Run, fail a started one,
+skip a settled one, Chapter 13). It is not a separate component, and the flow has no branches beyond
+that. **If we applied it** fully, a `ReplyProcess` (new) would own the Run's state machine and send
+the next command after each event, which only pays with more steps (Chapter 26,
+"Orchestration-driven").
+
+- **Label: don't** as a separate component; the Run already holds the state.
+
+### Splitting the operational database
+
+**From the guide.**
+
+> Data disintegrators are forces that push you to move tables into separate schemas or databases.
+> The key ones are:
+>
+> * **Change control** – Every breaking schema change forces coordinated updates across all
+>   dependent services; the more services, the more dangerous each change.
+> * **Connection management** – Many services, each with their own connection pool, can overwhelm a
+>   single database’s connection limits when scaled out.
+> * **Scalability** – No matter how many services you add, a single database often stays the
+>   throughput bottleneck.
+> * **Fault tolerance** – One shared DB is a single point of failure; maintenance and outages take
+>   down everything that depends on it.
+
+*From the guide:* [Managing Operational Data › Data Disintegrators: Reasons to Split Operational Data](https://software-architecture-guild.com/guide/architecture/boundaries/managing-operational-data/#data-disintegrators-reasons-to-split-operational-data)
+
+![Disintegrators pushing a shared database apart](patterns-book/figures/29-split-db-a-generic.svg)
+
+*Figure 29.7 — Splitting the database, generic: four data disintegrators push tables from one
+shared database into a database per service.*
+
+**If we applied it.** `identity`'s `users` table would move to its own Postgres schema, its own
+Drizzle client and migrations; `chat`'s tables would keep `userId` without the foreign key to
+`users`. Before, one migration folder and one client for every table
+([database.client.ts#L33-L37](../../kernel/data/database.client.ts#L33-L37)); after, two, as in the
+microservices sketch above but in one database.
+
+![One Postgres vs identity and chat schemas](patterns-book/figures/29-split-db-b-ours.svg)
+
+*Figure 29.8 — In our app: `users` would move to an identity schema with its own client and
+migrations, and the foreign key from `chats` would go; none of the disintegrators applies.*
+
+- **Outcome.** A schema change in identity cannot lock chat's tables; the split is a step toward
+  extraction.
+- **Cost.** A cross-schema join becomes a read through `identity`; decisions rewritten: The data at
+  the centre, Checks kept in the tables (the foreign key goes).
+- **Check.** Migrations that touch both schemas (should be none).
+- **Label: don't.** None of the guide's disintegrators applies: one service writes, connection
+  limits are per Lambda invocation, Aurora scales. Revisit with a module to extract.
+
+### Analytical data and data mesh
+
+**From the guide.**
+
+> * **The domain team** that understands a slice of the business also owns the analytical
+>   representation of that slice.
+> * **Domains produce data products**: curated, documented datasets for others to consume.
+> * **A shared platform** provides tooling, not centralized ownership.
+> * **Governance is federated** and automated: consistent policies, distributed responsibility.
+
+*From the guide:* [Managing Analytical Data › The Core Idea: Domains Own Their Analytical Data](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/#the-core-idea-domains-own-their-analytical-data)
+
+![Domains publishing data products to consumers](patterns-book/figures/29-data-mesh-a-generic.svg)
+
+*Figure 29.9 — Data mesh, generic: each domain team owns and publishes a data product; a shared
+platform gives tooling, and governance is federated.*
+
+**If we applied it.** The only analytical data we keep is a Run's `usage` (model, tokens, cache
+hits). A data product would be a `chat_usage_daily` view (new), owned by the chat module, with a
+documented schema, exported to S3 nightly for a cost dashboard.
+
+```sql
+-- kernel/data (sketch): the chat module's data product, tokens per day and model
+create view chat_usage_daily as
+select date_trunc('day', created_at) as day, usage->>'model' as model,
+       sum((usage->>'promptTokens')::int) as prompt_tokens
+from runs where status = 'done' group by 1, 2;
+```
+
+![Run usage as a daily view exported to S3](patterns-book/figures/29-data-mesh-b-ours.svg)
+
+*Figure 29.10 — In our app: the one data product we could offer, a `chat_usage_daily` view over
+the Runs' usage, exported nightly for a cost dashboard.*
+
+- **Outcome.** Cost per day and per model without reading production tables by hand.
+- **Cost.** A view and an export job; a schema promise to consumers.
+- **Check.** The cost report built from the product alone.
+- **Label: could** (the view); a data mesh across teams: don't. Trigger: someone needs the costs.
+
+### Remember
+
+- Event sourcing and CQRS: don't; the Run's row and one nested read are enough today.
+- Sagas need separate databases; with one, a use case keeps one transaction (don't).
+- The Run already holds the reply's process state; no separate process manager (don't).
+- No disintegrator applies to our database (don't); a usage view is the one data product we could
+  offer (could).
+
+## Chapter 30. Working across contexts and teams
+
+This chapter covers the guide's patterns for how models and teams relate (the context map), how a
+domain is discovered (EventStorming), how a model evolves, and the techniques for sharing behaviour.
+
+### The context map
+
+**From the guide.** Five relationships beyond the anti-corruption layer and the shared kernel of
+Chapter 6:
+
+> Partnership is a two-way collaboration pattern:
+>
+> * Teams coordinate changes and releases together.
+> * Nobody unilaterally imposes their model; they negotiate.
+> * Continuous integration across contexts keeps feedback loops short.
+
+*From the guide:* [Integration of Bounded Contexts › Partnership](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#partnership)
+
+> In a Conformist relationship, downstream simply adopts upstream’s model “as is”:
+>
+> * You deserialize their JSON, map it to very similar objects, and live with their names and
+>   quirks.
+> * You adjust when they change; your model bends around theirs.
+
+*From the guide:* [Integration of Bounded Contexts › Conformist](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#conformist)
+
+> * Upstream exposes a published language optimized for integration, not for its internal model.
+> * It can evolve its internals freely, as long as the published contract remains stable.
+
+*From the guide:* [Integration of Bounded Contexts › Open-Host Service](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#open-host-service)
+
+> Separate Ways is the pattern for explicitly not integrating:
+>
+> * You might link UIs via deep links instead of sharing data.
+> * You might accept duplicate implementations of a generic function in two contexts.
+
+*From the guide:* [Integration of Bounded Contexts › Separate Ways](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#separate-ways)
+
+![A context map with its relationships](patterns-book/figures/30-context-map-a-generic.svg)
+
+*Figure 30.1 — A context map in the guide's terms: partnership, a shared kernel, an open host
+service its downstream conforms to, a conformist to an outside API, an ACL, separate ways.*
+
+**Applied, in our names.** The map of our contexts and their outside world:
+
+| Relationship | Ours |
+|---|---|
+| Partnership | `chat` ↔ `identity`: one team, released together |
+| Shared kernel | `user`'s contract (`UserId`), imported by both (Chapter 4) |
+| Customer–supplier, conformist | the web ↔ the api: the web takes the api's OpenAPI contract as it is, generated (`api.generated.ts`) |
+| Open host service, published language | the api's contract (`Api`, its OpenAPI document) for any client |
+| Anti-corruption layer | `ChatAssistant` before Anthropic (Chapter 6) |
+| Conformist | our use of AWS's and Alchemy's models (SQS's `batchItemFailures`, Alchemy's bindings) as they are |
+| Separate ways | none |
+
+![Our context map](patterns-book/figures/30-context-map-b-ours.svg)
+
+*Figure 30.2 — Our map: `chat` and `identity` in partnership over `user`'s contract, the web
+conforming to the api's OpenAPI, `ChatAssistant` before Anthropic; drawing it in
+`architecture.md` is new.*
+
+**If we applied it as a document**, a context map (new, in `architecture.md`) would draw this table,
+so a reader sees who adapts to whom. **Label: could**; the table above is its first draft. Trigger:
+a second team or a second external upstream.
+
+### EventStorming
+
+**From the guide.**
+
+> * Brainstorm all the **events** that can happen in the process, in the past tense.
+> * Arrange them into a **timeline**: happy path first, then branches and exceptions.
+> * Mark pain points and unknowns so you don’t lose them.
+>
+> **2. Understand who and what drives it**
+>
+> * Add **commands**: the actions that trigger those events (“Submit Order”).
+> * Add **actors**: humans or systems that issue the commands.
+> * Add **policies**: rules like “When PaymentFailed and user is VIP, trigger ManualReview”.
+
+*From the guide:* [Discovering Domains and Contexts › The EventStorming flow (in plain language)](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/#the-eventstorming-flow-in-plain-language)
+
+![An EventStorming board for orders](patterns-book/figures/30-eventstorming-a-generic.svg)
+
+*Figure 30.3 — An EventStorming board: events on a timeline, the commands and actors behind them, policies
+that react, a branch for a failed payment, and a pain point kept on the wall.*
+
+**If we applied it.** A session on the chat would put on the wall, in order: `ChatCreated`,
+`UserMessageCreated`, `RunStarted`, `ReplyWritten`, `RunFailed`, `MessageRetried`,
+`ChatInitialized`, `ChatTitled`; commands (Ask, Retry, Rename); actors (the user, the worker);
+policies ("When UserMessageCreated, reply", "When ChatInitialized, propose a title"). Several of
+these are already our queue messages and moves; the others (`ChatCreated`, `ChatTitled`) are facts
+with no message today.
+
+![An EventStorming board for the chat](patterns-book/figures/30-eventstorming-b-ours.svg)
+
+*Figure 30.4 — The chat on the wall: the reply and the title as two bands; `ChatCreated` and `ChatTitled`
+(magenta) are facts with no message today.*
+
+- **Outcome.** The events, policies and their names agreed before code, checked against the
+  glossary.
+- **Cost.** Half a day with the owner per area.
+- **Check.** New glossary entries and decisions that follow from the session.
+- **Label: could**, before a new module (attachments' redesign, named in the roadmap).
+
+### Evolving the domain model
+
+**From the guide.**
+
+> You start with Transaction Script for a small, linear area:
+>
+> * A simple use case.
+> * A couple of checks.
+> * One or two tables touched.
+
+*From the guide:* [Domains Evolution › Transaction Script → Active Record](https://software-architecture-guild.com/guide/architecture/domains/domains-evolution/#transaction-script--active-record)
+
+**Applied.** The repo's models moved the way the guide describes: from flows over rows to models
+with rules (`ChatPolicy`, `RunMove`) and services that own them; the last step the guide names
+(event-sourced domain model) is the "don't" above.
+
+### Sharing behaviour: replication, libraries, services
+
+**From the guide.**
+
+> Code replication means copying a piece of code into multiple services with no shared artifact.
+>
+> You literally duplicate:
+>
+> * A small utility function.
+> * A simple formatter or mapper.
+> * A constant or attribute used for annotations.
+
+*From the guide:* [Sharing › Code Replication](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/#code-replication)
+
+> A shared service is a network-accessible service that centralizes some capability:
+>
+> * Discount calculation.
+> * Document rendering.
+> * Shared search or rules evaluation.
+>
+> Instead of linking to a library, callers send requests over the network.
+
+*From the guide:* [Sharing › Shared Services](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/#shared-services)
+
+**Applied, in one repository.** Shared libraries are `packages/*`; replication is the repo's rule
+that a module's `domain/` declares a value the table declares too
+([application/CLAUDE.md](../../application/CLAUDE.md)); there is no shared service. **If we applied
+a shared service**, the title (`proposeTitle`) could become one other apps call over HTTP. **Label:
+don't**; one app uses it.
+
+### Remember
+
+- Our context map: partnership inside, conformist to the api's contract and to AWS, an ACL before
+  the model (drawing it: could).
+- EventStorming fits before a new module (could).
+- Sharing is by library (`packages/*`) and by deliberate replication of values; no shared service.
+
+## Chapter 31. Quality attributes, one by one
+
+This chapter takes each quality the guide describes through its general scenario and states it for
+our app: what the scenario would say, what in the code serves it, and what we would add.
+
+![Six parts of a quality scenario, by attribute](patterns-book/figures/31-quality-scenarios-a-generic.svg)
+
+*Figure 31.1 — A scenario's six parts, with the guide's security example, and the part of the general
+scenario each section of this chapter quotes.*
+
+### Availability
+
+> Availability tactics address the lifecycle of faults: prevention, detection, recovery, and repair.
+
+*From the guide:* [Availability › Tactics to Achieve Availability](https://software-architecture-guild.com/guide/architecture/characteristics/availability/#tactics-to-achieve-availability)
+
+**Ours.** Recovery is the queue's: a failed reply is retried, then dead-lettered (Chapter 13);
+detection is the logs. **If we applied it**: a scenario "when Aurora pauses, the first ask waits at
+most 45 s and succeeds" (the 45 s is the client's `connectTimeout`,
+[database.client.ts#L57-L70](../../kernel/data/database.client.ts#L57-L70)), and a health check that
+alarms on dead-lettered messages. **Label: could**; trigger: an availability target.
+
+### Scalability and performance
+
+> - **Stimulus**: A sustained increase or sudden spike in requests, data volume, or concurrent
+>   users.
+
+*From the guide:* [Scalability › Scalability General Scenario](https://software-architecture-guild.com/guide/architecture/characteristics/scalability/#scalability-general-scenario)
+
+**Ours.** Lambdas scale per request and per queue message; the limit is the model provider's rate
+limit, which `LlmCall.ask` retries within 30 s. **If we applied it**: a load test of 100 asks at
+once on a stack, measuring p95 of the ask and of the reply. **Label: could**; trigger: a launch.
+
+### Security
+
+> - **Stimulus**: An attack or misuse attempt (for example, unauthorized access or data tampering).
+> - **Source of stimulus**: Malicious actors or accidental misuse.
+> - **Environment**: Operational context such as a distributed deployment or a high-security zone.
+> - **Artifact**: Targeted assets such as data, services, or processes.
+> - **Response**: Defensive action such as deny, log, alert, or isolate.
+
+*From the guide:* [Security › Security General Scenario](https://software-architecture-guild.com/guide/architecture/characteristics/security/#security-general-scenario)
+
+**Ours.** A user's secret in an http-only cookie, `Secure` on a deploy; every service call carries
+the owner (`userId` required in a `where`), so another user's chat is not found; failures with the
+provider's text are `Model.Sensitive`. **If we applied it**: a scenario per asset (a chat, a secret)
+and a rate limit at the edge (Chapter 27). **Label: could.**
+
+### Testability and modifiability
+
+> - **Response measure**: Time to detect and fix defects, coverage achieved, and ease of test
+>   creation.
+
+*From the guide:* [Testability › Testability General Scenario](https://software-architecture-guild.com/guide/architecture/characteristics/testability/#testability-general-scenario)
+
+**Ours.** Leaves are the only doubles; a service runs real over them; `make check` runs unit and e2e
+tests on every change. Modifiability is what Parts I and II are about. **Applied**; a measure (time
+of `make check`, files touched per feature) is not tracked. **Label: could.**
+
+### Usability and interoperability
+
+> - **Response measure**: Task completion time, error rates, or user satisfaction scores.
+
+*From the guide:* [Usability › Usability General Scenario](https://software-architecture-guild.com/guide/architecture/characteristics/usability/#usability-general-scenario)
+
+**Ours.** The web shows a Run's status and offers a retry after a failure; the api serves an OpenAPI
+document any client can generate from (interoperability). **If we applied it**: a usability measure
+such as "time from ask to first visible reply". **Label: could**, with streaming (Chapter 24,
+Request-Reply).
+
+### Measuring fuzzy qualities: Goal–Question–Metric
+
+> * **Start with a goal**: for example, “Detect provider failures early enough to protect users from
+>   long delays.”
+> * **Derive questions**: “How close are we to hitting rate limits?” “Are failures coming from them
+>   or us?” “How long do jobs stay in queues?”
+> * **Define metrics** that answer those questions: queue depth, provider error rate, time jobs
+>   spend in each stage, and usage as a percentage of quota.
+
+*From the guide:* [Measuring System Qualities › Goal–Question–Metric for Fuzzy Qualities](https://software-architecture-guild.com/guide/architecture/validation/measuring-system-qualities/#goalquestionmetric-for-fuzzy-qualities)
+
+**If we applied it.** The guide's own example fits our worker almost exactly. Goal: detect provider
+failures before users wait. Questions: how often does `LlmCall.ask` retry, how deep are the reply
+queues, how long does a Run stay `generating`? Metrics: retries per hour, queue depth (SQS's
+`ApproximateNumberOfMessagesVisible`), Run duration from `createdAt` to `updatedAt`. **Label:
+could**; trigger: the first provider outage users notice.
+
+### Remember
+
+- Each quality gets a scenario with a measure; ours are in prose inside decisions today.
+- The worker's provider failures are the guide's own GQM example; three metrics would cover it.
+- Every item here is a "could" until a target (SLA, launch, outage) asks for it.
+
+## Chapter 32. Documentation views
+
+This chapter compares the documentation frameworks the guide and the field use (C4, 4+1, view
+families, arc42) with the repo's `docs/knowledge/`.
+
+### C4 and 4+1
+
+**From the guide.**
+
+> * **C4** for visualizing software systems at different levels of zoom, from system context down to
+>   containers and components.
+> * **4+1** for organizing models around logical, development, process, and physical views, anchored
+>   by concrete scenarios.
+
+*From the guide:* [Producing Architectural Models › Using architecture frameworks for consistency](https://software-architecture-guild.com/guide/architecture/documentation/producing-architectural-models/#using-architecture-frameworks-for-consistency)
+
+> A set of hierarchical diagrams - system context, containers, components, and code.
+
+*From the source:* [The C4 model (Simon Brown)](https://c4model.com/)
+
+![The C4 model's four zoom levels](patterns-book/figures/32-c4-a-generic.svg)
+
+*Figure 32.1 — C4's four levels for an online shop: each diagram zooms into one box of the level before.*
+
+**If we applied it.** Three diagrams would replace the ad-hoc ones: a system context (the user, the
+app, Anthropic, AWS), containers (web, api, worker Lambdas, Postgres, the three queues, the bucket)
+and components of the chat module (domain, services, infrastructure, queue handlers). Mermaid draws
+all three; architecture.md's rings diagram is close to the component level today.
+
+![Our system context and containers in C4](patterns-book/figures/32-c4-b-ours.svg)
+
+*Figure 32.2 — Our app in C4: the system context, the containers (web, api, a worker Lambda per queue,
+Postgres, three queues, the bucket) and `chat`'s components; the diagrams would be new.*
+
+- **Outcome.** A reader finds the zoom level they need.
+- **Cost.** Three diagrams to keep true; a rename touches them.
+- **Check.** Questions in review that a diagram would answer.
+- **Label: could**; the containers diagram first, as it changes least.
+
+### View families
+
+> Many architectures can be documented effectively by combining three families of views: static,
+> dynamic, and allocation. Each family answers different questions about the same system.
+
+*From the guide:* [Overview › Three core view families](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/#three-core-view-families)
+
+**Applied.** Static: architecture.md's rings and import table; dynamic: Chapter 9's sequence diagram
+and the Run's state diagram; allocation: aws.md and the stack's shapes (process or Lambda per mode).
+No change needed.
+
+### arc42
+
+> arc42 answers two questions in a pragmatic way: what should you document and communicate about
+> your architecture, and how. Twelve sections, each with a clear purpose, tailorable to your
+> specific needs.
+
+*From the source:* [arc42 template overview](https://arc42.org/overview)
+
+**If we applied it.** The twelve sections map onto our docs: goals and quality (none yet; Chapter
+31), constraints (`CLAUDE.md`), context and building blocks (architecture.md), runtime (aws.md, Part
+III), deployment (aws.md), cross-cutting concepts (`.claude/rules/`), decisions (decisions.md),
+risks (roadmap.md's Later), glossary (glossary.md). Adopting the template would mean renaming files,
+not writing new ones; the repo's rule of one owner per fact already holds. **Label: don't**; the
+mapping is the value, and it fits in this paragraph.
+
+### Documentation management
+
+> A core rule: for any category of architecture knowledge, there should be a single canonical
+> location. For example:
+>
+> * ADRs live in `/adrs` in the main repo.
+> * Architecture descriptions live in `/architecture` in the same repo.
+> * High-level diagrams live in a specific wiki space, linked from the description.
+>
+> This does not mean one tool for everything. It means one *obvious* place per type.
+
+*From the guide:* [Documentation Management › Canonical sources and “one place to look.”](https://software-architecture-guild.com/guide/architecture/documentation/documentation-management/#canonical-sources-and-one-place-to-look)
+
+**Applied.** The repo's table of owners: each fact has one home, every other file links it
+([.claude/rules/workflow/claude-md.md](../../.claude/rules/workflow/claude-md.md)).
+
+### Remember
+
+- C4's containers diagram would help most (could); our view families are already covered.
+- arc42's sections map onto our files one to one (don't adopt the template).
+- One home per fact is the guide's "single canonical location", applied.
+
+## Chapter 33. Validation and the architecture process
+
+This chapter covers how an architecture is evaluated, how its risks and economics are weighed, how
+flow is measured, how it is governed, and the guide's process and katas.
+
+### Scenario-based evaluation
+
+> Scenario-based evaluation is the backbone of modern architecture assessment. Instead of asking “Is
+> the architecture good?”, you ask, “How does this architecture behave in these specific
+> situations?”
+
+*From the guide:* [Architecture Evaluation › Scenario-Based Evaluation](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/#scenario-based-evaluation)
+
+**If we applied it.** Once a year, or before a style change, the team would take five scenarios (a
+worker dies mid-reply, Aurora pauses, the provider rate-limits, a second listener is added, identity
+gains OAuth) and walk each through the code and decisions, recording risks. **Label: could**; the
+first three are already worked through in decisions; trigger: a style change.
+
+### Risk analysis and risk storming
+
+> * **Likelihood:** How probable is it that the risk will materialize within a meaningful timeframe?
+> * **Impact:** What happens if it does—minor inconvenience, significant pain, or existential
+>   threat?
+
+*From the guide:* [Risk Analysis › Likelihood and Impact](https://software-architecture-guild.com/guide/architecture/validation/risk-analysis/#likelihood-and-impact)
+
+> "risk-storming"; a quick, fun, collaborative, and visual technique for identifying risk that the
+> whole team (architects, developers, testers, project managers, operational staff, etc) can take
+> part in.
+
+*From the source:* [Risk-storming (Simon Brown)](https://riskstorming.com/)
+
+![Risk storming: mark, then rank](patterns-book/figures/33-risk-storming-a-generic.svg)
+
+*Figure 33.1 — Risk storming: each person marks risks on a containers diagram, then the team places
+them by likelihood and impact.*
+
+**If we applied it.** On the containers diagram (Chapter 32), each person marks risks by likelihood
+and impact. Known ones from the decisions would land at once: the api dying between commit and send
+(low likelihood, high impact: a chat busy for good), dead-lettered replies with no reader (medium,
+high), the model's 300 s cut on Node's `fetch` (low, medium).
+
+![Our three known risks, ranked](patterns-book/figures/33-risk-storming-b-ours.svg)
+
+*Figure 33.2 — Our known risks on the containers: the api dying between commit and send, dead-lettered
+replies with no reader, and the model's 300 s cut, placed by likelihood and impact.*
+
+- **Outcome.** Risks ranked, so the "should" list of Chapter 23 is ordered by evidence.
+- **Cost.** An hour with the diagram.
+- **Check.** Each high risk has an owner or a roadmap line.
+- **Label: could**; trigger: before a deploy to real users.
+
+### Economic analysis: options thinking
+
+> Options thinking asks: what flexibility is this design buying or selling, and what is that
+> flexibility likely to be worth?
+
+*From the guide:* [Economic Analysis › Options Thinking](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/#options-thinking)
+
+**Applied, in words.** The decisions' **Revisit when** and **If reversed** are options thinking: the
+modular monolith keeps the option to extract a module, and each departure states what it sells
+(Chapter 3). No costs are put in numbers. **Label: could** (numbers), when hosting costs matter.
+
+### Flow metrics
+
+> * **Deployment frequency** – how often you successfully deploy changes to production.
+> * **Lead time for changes** – how long it takes a completed change to reach production.
+> * **Change failure rate** – what fraction of deployments cause user-visible problems.
+> * **Time to restore service** – how long it takes to recover when something breaks.
+
+*From the guide:* [Architecture Metrics › Flow Metrics: How Change Moves Through the System](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/#flow-metrics-how-change-moves-through-the-system)
+
+**If we applied it.** The four numbers from git and CI: merges to `main` per week, time from a PR's
+first commit to merge, reverted merges, time to fix a broken `main`. **Label: could**; trigger: real
+deploys from CI.
+
+### Governance
+
+> * A small set of global principles and guardrails (for example, security policies, critical data
+>   standards, core platform choices).
+> * Strong local ownership of implementation details and internal design within domains.
+
+*From the guide:* [Architecture Governance › Hybrid Governance](https://software-architecture-guild.com/guide/architecture/validation/architecture-governance/#hybrid-governance)
+
+**Applied.** The guardrails are `.claude/rules/` and the guards of Chapter 8; ownership of a change
+is the lab's (`.claude/skills/lab/SKILL.md`); the owner decides what binds. No change.
+
+### The architecture process, katas, and choosing a style
+
+> * Pilot the style in a single slice with real users and production-like data.
+> * Set a review horizon (e.g., 3 months) tied to measurable outcomes.
+
+*From the guide:* [Selecting a Style › Make style a small reversible bet](https://software-architecture-guild.com/guide/architecture/styles/selecting-a-style/#make-style-a-small-reversible-bet)
+
+**Applied.** The repo's lab is its process; a style change (Chapter 26) would be piloted on one
+slice through the strangler fig of Chapter 27. Katas are a training format; the repo's equivalent is
+the owner's design reviews. **Label: don't** adopt a separate process.
+
+### Pages of the guide and where this book treats them
+
+| Guide page | Here |
+|---|---|
+| fundamentals: understanding, visualizing, styles, characteristics, process, sample | Chapters 3, 7, 32, 33 |
+| characteristics: what is, identifying, catalog, addressing (tactics), modeling and analysis | Chapters 7, 31 |
+| characteristics: availability, interoperability, modifiability, performance, scalability, security, testability, usability, measuring and governing | Chapters 8, 31 |
+| styles: foundations, selecting, layered, modular, event-driven | Chapters 3, 33 |
+| styles: microservices, service-based, space-based, orchestration-driven, microkernel, pipeline | Chapters 26, 28 |
+| domains: what is DDD, business domain, modeling, building blocks, bounded contexts, integration, discovering, evolution, applying in practice, best practices | Chapters 6, 29, 30 |
+| boundaries: modularity, component, coupling, dimensions, balancing, contracts, sharing, service, defining components, trade-off analysis | Chapters 4, 5, 7, 30 |
+| boundaries: operational data, analytical data, distributed workflows | Chapters 5, 29 |
+| documentation: overview, description, models, diagramming, management, ADRs | Chapters 8, 32 |
+| validation: evaluation, governance, implementation and testing, metrics, reconstruction, economic, qualities, risk | Chapters 8, 31, 33 |
+
+### Remember
+
+- Scenario evaluation and risk storming would rank the known risks (could).
+- Options thinking is in every decision's Revisit when; flow metrics wait for CI deploys (could).
+- Governance and process are the rules and the lab; no new process.
+
+
+---
+
 # Appendix A. Glossary
 
 The words this book uses, the field each comes from, and what each must not be confused with. The
@@ -4738,18 +6428,29 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Adapter (GoF) | design patterns | an object or `Layer` that makes one interface usable through another | the glossary's *adapter*, an implementation of a domain port (none exists today) | [refactoring.guru](https://refactoring.guru/design-patterns/adapter) |
 | Aggregate | DDD | a cluster with one consistency boundary, changed only through its root; our Run with `RunMove` comes close | a database transaction; an aggregate root's class (our models hold no members) | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) |
 | Anti-corruption layer | DDD | a translator that keeps an upstream model out of ours: `ChatAssistant` before Anthropic's types | an Adapter in general (an ACL is one, at a model's edge) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
+| API gateway | architecture | the single entry point that routes, and may check and combine, client requests; our CloudFront Router routes only | AWS's API Gateway product; an ACL | [microservices.io](https://microservices.io/patterns/apigateway.html) |
+| arc42 | documentation | a twelve-section template for architecture documentation | C4 (diagrams, not a document template) | [arc42.org](https://arc42.org/overview) |
 | Architecture decision record (ADR) | architecture | one recorded decision with its context, consequences and alternatives: an entry of `decisions.md` | a ticket's lab notes; an ADR folder (banned here) | [guide](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/) |
 | Architecture style | architecture | a named macro-structure (modular monolith, layered, event-driven) that constrains how parts are organised | a pattern (smaller, local); a framework | [guide](https://software-architecture-guild.com/guide/architecture/styles/foundations/) |
+| Backends for frontends (BFF) | architecture | a backend per kind of client, shaped for its screens | an API gateway shared by all clients | [Azure](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) |
+| C4 model | documentation | diagrams at four zoom levels: context, containers, components, code | a container in Docker's sense (C4's is a deployable or a store) | [c4model.com](https://c4model.com/) |
 | Channel Adapter | messaging | code that connects the app to a messaging system: `RawQueue`'s layers | a GoF adapter in general (it is one, specialised to a channel) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) |
 | Choreography | architecture | a workflow driven by events, each listener doing its part: our reply and title | orchestration; Effect's fibers | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
 | Composition root | architecture | the one place an app's object graph is assembled: `<App>App.layer*`, `runtime/apps/*.app.ts`, `runtime/app.stack.ts` | a module's `index.ts` entry | [Seemann](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) |
 | Consumer | messaging, this repo | `QueueMessageConsumer`: decodes each record, runs the handler, reports failures | a *handler* (the domain code it runs) | [message-queue.ts](../../packages/aws/queue/message-queue.ts) |
+| Context map | DDD | the relationships between bounded contexts and the teams behind them | a module dependency graph | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Coupling strength, distance, volatility | architecture | how much knowledge crosses a boundary, how far it travels, how often it changes | cohesion; a dependency count | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/) |
+| CQRS | architecture | separate models for writes and reads | event sourcing (often paired, not required) | [guide](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/) |
 | Data ownership | architecture | one writer per dataset; here a rule has one owner while records are open | a database schema per module (we have one data layer) | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/) |
+| Data product | data | a curated dataset a domain publishes for analysis | a table read by hand | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/) |
 | Dead-letter queue | AWS, messaging | the queue SQS moves a message to after `maxReceiveCount` failed deliveries | an invalid-message channel (we have none separate) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) |
 | Event | this repo, messaging | a queue message stating a fact, `<Object><PastVerb>`; every chat message today | SQS's event (`SqsEvent`, the batch a Lambda receives); a DOM event | [glossary.md](../knowledge/glossary.md) |
+| Event sourcing | architecture | storing every change as an event and rebuilding state from the stream | an event-driven style (events between parts, state still in rows) | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) |
+| EventStorming | DDD | a workshop that maps a process as events, commands, actors and policies | our queue messages (a few of its events) | [guide](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/) |
 | Fitness function | architecture | an executable check of an architecture characteristic; here Biome, the linker and `tsc` | a unit test of behaviour; an architecture test written as code (none here) | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/) |
+| Flow metrics | validation | deployment frequency, lead time, change failure rate, time to restore | test coverage | [guide](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/) |
 | Gateway | PoEAA | an object that hides an external system behind the app's words: `ChatAssistant` | Messaging Gateway (a gateway to a messaging system) | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) |
+| Goal–Question–Metric | validation | metrics derived from questions about a goal | a dashboard of what a tool measures | [guide](https://software-architecture-guild.com/guide/architecture/validation/measuring-system-qualities/) |
 | Handler | this repo | code that ends one request or one queue message: `<Message>Handler.handle` | a *consumer* (the plumbing that calls it) | [glossary.md](../knowledge/glossary.md) |
 | Host | this repo | where an app runs: a process (Bun) or a Lambda | a network host name | [architecture.md](../knowledge/architecture.md) |
 | Idempotent | messaging | safe to receive or run more than once with the same outcome | free to run twice (a duplicate title still pays for a model call) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html) |
@@ -4757,20 +6458,31 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Layer | Effect | the value that builds a service from its dependencies | a module's layer (`domain/`, `services/`, `infrastructure/`); the data ring | [glossary.md](../knowledge/glossary.md) |
 | Leaf | this repo | a service of ours with none of ours below it, reaching outside the process | a tree's leaf node | [glossary.md](../knowledge/glossary.md) |
 | Messaging Gateway | messaging | `MessageQueue.of(list)`: a typed `send` that hides the queue | PoEAA Gateway (general) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html) |
+| Microkernel | architecture | a small core with plugins at extension points | the repo's `kernel/` folder | [guide](https://software-architecture-guild.com/guide/architecture/styles/microkernel-monolith/) |
+| Microservices | architecture | independently deployable services, each owning its data | our three processes over one database (service-based) | [guide](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/) |
 | Mode | this repo | how a worktree's stage runs the apps: `dev`, `local`, `stack` | a stage's *kind*; Alchemy's provider mode (`local`, `live`) | [config-stage.ts](../../kernel/config/config-stage.ts) |
 | Modular monolith | architecture | one codebase cut into modules by capability, each behind a contract | a monolith without boundaries; microservices | [guide](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/) |
+| Open host service, published language | DDD | an upstream's public contract made for integration | an internal API | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Orchestration | architecture | a workflow one coordinator runs step by step: our use cases | choreography; the orchestration-driven style | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
+| Pipeline (pipes and filters) | architecture | stages that each do one job and pass typed data on | a CI pipeline | [guide](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/) |
 | Port (Cockburn) | architecture | a contract at the app's boundary that adapters implement; here, the leaves an app's layer leaves open | the glossary's *port* (a `.port.ts` in `domain/`, none today); a TCP port | [Cockburn](https://alistair.cockburn.us/hexagonal-architecture/) |
+| Process manager | architecture | a component holding a process's state and deciding its next step | a saga (linear, no branching) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Quality attribute scenario | architecture | a stimulus, an environment and a measurable response for one quality | a decision's Why line (prose, no measure) | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/what-is-an-architecture-characteristic/) |
 | Queue message | this repo | a class on `QueueMessage`, a schema plus its one queue | a chat *message* (the user's or the assistant's text) | [glossary.md](../knowledge/glossary.md) |
 | Registry | PoEAA | a well-known object to find shared things: `AppQueueMessages` (static) | the talk's registering layers (filled at run time) | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) |
 | Repository | PoEAA, this repo | one store's access, one verb each over a typed `where`: `ChatRepository` | a domain service (`ChatService`, which owns the model) | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) |
+| Risk storming | validation | marking risks on architecture diagrams together, by likelihood and impact | a pre-mortem (imagined failure, no diagram) | [riskstorming.com](https://riskstorming.com/) |
 | Run | this repo | the record of the work of answering one user message | the verb *run*; a *job* | [glossary.md](../knowledge/glossary.md) |
-| Service factory | the talk | a function that returns a service or schema class with statics attached | GoF Factory Method (needs a subclass override) | [talk, 0:00](https://youtu.be/_tSGby_q890?t=0) |
+| Saga | architecture | local transactions in sequence with compensations | a database transaction; Redux-saga | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
 | Service | Effect | a `Context.Service`: a typed key and the shape it provides | a *domain service* (one kind of service); a microservice | [effect services rule](../../.claude/rules/effect/services.md) |
+| Service factory | the talk | a function that returns a service or schema class with statics attached | GoF Factory Method (needs a subclass override) | [talk, 0:00](https://youtu.be/_tSGby_q890?t=0) |
+| Service mesh, sidecar | operations | a companion process per service, wired by a control plane, for operational policy | a shared library | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/) |
+| Service-based architecture | architecture | a few coarse services, often over a shared database | microservices | [guide](https://software-architecture-guild.com/guide/architecture/styles/service-based/) |
 | Shared kernel | DDD | a small slice of model two contexts share: `user`'s contract, `packages/*` | the repo's `kernel/` folder as a whole (wider than a DDD shared kernel) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
+| Space-based architecture | architecture | hot state in an in-memory grid, persisted asynchronously | a cache in front of a database | [guide](https://software-architecture-guild.com/guide/architecture/styles/space-based/) |
 | Stage | Alchemy | one copy of the stack: a worktree's (`dev` kind) or `prod`/`pr-<n>` (`deploy` kind) | a pipeline stage in CI | [config-stage.ts](../../kernel/config/config-stage.ts) |
 | Stamp coupling | architecture | a consumer handed a whole structure where it needs a few fields | a contract (a stamp is a bad one) | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/) |
+| Strangler fig | migration | replacing a system gradually, route by route | a rewrite | [martinfowler.com](https://martinfowler.com/bliki/StranglerFigApplication.html) |
 | Strategy | GoF | one of interchangeable behaviours picked at run time; here a row of a `*ByKind` table | a configuration value (a row that is a plain value) | [refactoring.guru](https://refactoring.guru/design-patterns/strategy) |
 | Subdomain (core, supporting, generic) | DDD | a part of the business by its value: `chat` core, `identity` generic by the guide's kinds | a module (code); a bounded context (a model) | [guide](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/) |
 | Template | this repo | a class factory for a kind of resource in `runtime/templates/` (`SQSQueue`) | the e2e's template database; the whole repo ("the template") | [glossary.md](../knowledge/glossary.md) |
@@ -4830,7 +6542,7 @@ applied, partly, should, could, don't.
 | Transactional Outbox | [microservices.io](https://microservices.io/patterns/data/transactional-outbox.html) | **should** (stuck Run logged) | send after commit today | 23 |
 | Request-Reply, Correlation Identifier | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html), [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html) | could (streaming) | the browser reads the Run | 24 |
 | Content-Based Router | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html) | don't | one type per channel | 25 |
-| Saga | [microservices.io](https://microservices.io/patterns/data/saga.html) | don't (revisit with an undoable external effect) | one database, one local transaction | 25 |
+| Saga | [microservices.io](https://microservices.io/patterns/data/saga.html) | don't (revisit with an undoable external effect) | one database, one local transaction | 25, 29 |
 | Service factories | [talk 0:00](https://youtu.be/_tSGby_q890?t=0) | applied | `QueueMessage`, `MessageQueue.of`, `EffectClass` | 14 |
 | The Layer is the plugin | [talk 3:57](https://youtu.be/_tSGby_q890?t=237) | partly (host leaves; not the model) | `<App>App.layer` + host layers | 14, 24 |
 | Capabilities in metadata | [talk 8:20](https://youtu.be/_tSGby_q890?t=500) | don't | no optional capabilities | 14, 25 |
@@ -4862,6 +6574,34 @@ applied, partly, should, could, don't.
 | Unit of Work | [PoEAA](https://martinfowler.com/eaaCatalog/unitOfWork.html) | don't | `Transaction.run` is not one | 21, 25 |
 | Gateway | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) | applied | `ChatAssistant`, `RawQueue` | 21 |
 | Registry | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) | partly (static) | [queue-messages.ts](../../application/queue-messages.ts) | 21 |
+| Microservices | [guide](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/) | don't | one team, shared transactions | 26 |
+| Service-based architecture | [guide](https://software-architecture-guild.com/guide/architecture/styles/service-based/) | partly (by role); by capability could | `api`, `worker`, `web` over one Postgres | 26 |
+| Space-based architecture | [guide](https://software-architecture-guild.com/guide/architecture/styles/space-based/) | don't | load is model latency | 26 |
+| Orchestration-driven architecture | [guide](https://software-architecture-guild.com/guide/architecture/styles/orchestration-driven/) | don't | the reply is four steps in one function | 26 |
+| API gateway | [microservices.io](https://microservices.io/patterns/apigateway.html) | partly (routing only); full could | CloudFront Router, [web.app.ts](../../runtime/apps/web.app.ts) | 27 |
+| Backends for frontends | [Azure](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) | could | one frontend | 27 |
+| Service mesh, sidecar | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/) | don't | no service-to-service traffic | 27 |
+| Strangler fig | [martinfowler.com](https://martinfowler.com/bliki/StranglerFigApplication.html) | could, with a split | — | 27 |
+| Microkernel | [guide](https://software-architecture-guild.com/guide/architecture/styles/microkernel-monolith/) | could (model as plugin); full don't | [worker.layer.ts](../../apps/worker/worker.layer.ts) | 28 |
+| Pipeline (pipes and filters) | [guide](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/) | don't | the reply's steps share a transaction | 28 |
+| Event sourcing | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) | don't | [run.table.ts](../../kernel/data/chat/run.table.ts) | 29 |
+| CQRS | [guide](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/) | don't | one nested read | 29 |
+| Process manager | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) | partly (the Run's status); component don't | [run-move.ts](../../application/chat/domain/run-move.ts) | 29 |
+| Splitting the operational database | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-operational-data/) | don't | no disintegrator applies | 29 |
+| Data product, data mesh | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/) | could (a usage view); mesh don't | — | 29 |
+| Context map (partnership, customer–supplier, conformist, OHS, separate ways) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) | applied (relationships); map document could | Chapter 30's table | 30 |
+| EventStorming | [guide](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/) | could | — | 30 |
+| Code replication, shared services | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/) | replication applied (values); shared service don't | [application/CLAUDE.md](../../application/CLAUDE.md) | 30 |
+| Quality attribute scenarios per attribute | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/) | could | — | 31 |
+| Goal–Question–Metric | [guide](https://software-architecture-guild.com/guide/architecture/validation/measuring-system-qualities/) | could | — | 31 |
+| C4 model | [c4model.com](https://c4model.com/) | could | — | 32 |
+| View families (static, dynamic, allocation) | [guide](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/) | applied | architecture.md, aws.md | 32 |
+| arc42 | [arc42.org](https://arc42.org/overview) | don't (mapping only) | — | 32 |
+| Scenario-based evaluation | [guide](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/) | could | — | 33 |
+| Risk storming | [riskstorming.com](https://riskstorming.com/) | could | — | 33 |
+| Options thinking | [guide](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/) | applied in words; numbers could | decisions' Revisit when | 33 |
+| Flow metrics | [guide](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/) | could | — | 33 |
+| Hybrid governance | [guide](https://software-architecture-guild.com/guide/architecture/validation/architecture-governance/) | applied | `.claude/rules/`, the lab | 33 |
 
 # Appendix C. Sources
 
@@ -4879,7 +6619,7 @@ applied, partly, should, could, don't.
 - Alistair Cockburn, [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/).
 - Mark Seemann, [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/).
 
-**The guide** (Part II)
+**The guide** (Parts II and VII)
 
 - Software Architecture Guild, [architecture
   guide](https://software-architecture-guild.com/guide/architecture/), read on 2026-12-10 from the
@@ -4925,6 +6665,30 @@ applied, partly, should, could, don't.
   [reconstruction and
   conformance](https://software-architecture-guild.com/guide/architecture/validation/architecture-reconstruction-and-conformance/);
   the others are listed in Chapter 8's table or bear on nothing in the repo.
+
+- Software Architecture Guild guide pages quoted here for the first time: microservices-based,
+  service-based, space-based, orchestration-driven, microkernel-monolith, pipeline-monolith,
+  sharing, managing-operational-data, managing-analytical-data, bounded-contexts,
+  discovering-domains-and-contexts, domains-evolution, availability, scalability, security,
+  testability, usability, measuring-system-qualities, producing-architectural-models,
+  overview-documenting-architecture, documentation-management, architecture-evaluation,
+  risk-analysis, economic-analysis, architecture-metrics, architecture-governance, selecting-a-style
+  (same license and source commit as Part II).
+
+**Other sources** (Part VII)
+
+- Chris Richardson, [Pattern: API Gateway / Backends for
+  Frontends](https://microservices.io/patterns/apigateway.html), microservices.io ("Copyright © 2026
+  Chris Richardson • All rights reserved"; one short quote).
+- Microsoft, [Backends for Frontends
+  pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends),
+  Azure Architecture Center (the page names no license in its HTML; one short quote).
+- Martin Fowler, [Strangler Fig](https://martinfowler.com/bliki/StranglerFigApplication.html),
+  martinfowler.com ("© Martin Fowler"; one short quote).
+- Simon Brown, [The C4 model](https://c4model.com/) (Creative Commons Attribution 4.0) and
+  [Risk-storming](https://riskstorming.com/) (Creative Commons Attribution 4.0).
+- [arc42 template overview](https://arc42.org/overview) (the site's footer names CC BY-SA 4.0; one
+  short quote).
 
 **The talk**
 
