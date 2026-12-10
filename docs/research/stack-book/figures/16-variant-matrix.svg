@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="t-16-variant-matrix" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t-16-variant-matrix">Поля Run по шести вариантам Model.Class: Sensitive не идут на провод, id и времена создаёт вариант.</title>
+<defs><marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ah-ink-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#14110f"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker><marker id="ah-blue-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1d2bd8"/></marker><marker id="ah-mag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker><marker id="ah-mag-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e0115f"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9da8"/></marker><marker id="ah-grey-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9a9da8"/></marker><marker id="ah-greyd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d606b"/></marker><marker id="ah-greyd-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5d606b"/></marker></defs>
+<rect width="960" height="520" fill="#ffffff"/>
+<text x="547.5" y="30" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">база</tspan></text>
+<text x="802.5" y="30" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">провод (JSON)</tspan></text>
+<line x1="426" y1="38" x2="669" y2="38" stroke="#9a9da8" stroke-width="1.5"/>
+<line x1="681" y1="38" x2="924" y2="38" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="462.5" y="60" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">select</tspan></text>
+<text x="547.5" y="60" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">insert</tspan></text>
+<text x="632.5" y="60" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">update</tspan></text>
+<text x="717.5" y="60" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">json</tspan></text>
+<text x="802.5" y="60" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">jsonCreate</tspan></text>
+<text x="887.5" y="60" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">jsonUpdate</tspan></text>
+<text x="30" y="60" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">поле</tspan></text>
+<text x="200" y="60" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">объявлено через</tspan></text>
+<rect x="20" y="72" width="920" height="38" rx="4" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="30" y="96" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">id</tspan></text>
+<text x="200" y="96" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">UuidV7Insert(RunId)</tspan></text>
+<circle cx="462.5" cy="91" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="91" r="6" fill="#ffffff" stroke="#1d2bd8" stroke-width="2"/>
+<circle cx="632.5" cy="91" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="717.5" cy="91" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="797.5" y1="91" x2="807.5" y2="91" stroke="#d5d7de" stroke-width="2"/>
+<line x1="882.5" y1="91" x2="892.5" y2="91" stroke="#d5d7de" stroke-width="2"/>
+<text x="30" y="134" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">chatId</tspan></text>
+<text x="200" y="134" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">FieldExcept(…)</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400"> ¹</tspan></text>
+<circle cx="462.5" cy="129" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="129" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="627.5" y1="129" x2="637.5" y2="129" stroke="#d5d7de" stroke-width="2"/>
+<circle cx="717.5" cy="129" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="802.5" cy="129" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="882.5" y1="129" x2="892.5" y2="129" stroke="#d5d7de" stroke-width="2"/>
+<rect x="20" y="148" width="920" height="38" rx="4" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="30" y="172" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">userId</tspan></text>
+<text x="200" y="172" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">FieldExcept(…)</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400"> ¹</tspan></text>
+<circle cx="462.5" cy="167" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="167" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="627.5" y1="167" x2="637.5" y2="167" stroke="#d5d7de" stroke-width="2"/>
+<circle cx="717.5" cy="167" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="802.5" cy="167" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="882.5" y1="167" x2="892.5" y2="167" stroke="#d5d7de" stroke-width="2"/>
+<text x="30" y="210" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">userMessageId</tspan></text>
+<text x="200" y="210" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">FieldExcept(…)</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400"> ¹</tspan></text>
+<circle cx="462.5" cy="205" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="205" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="627.5" y1="205" x2="637.5" y2="205" stroke="#d5d7de" stroke-width="2"/>
+<circle cx="717.5" cy="205" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="802.5" cy="205" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="882.5" y1="205" x2="892.5" y2="205" stroke="#d5d7de" stroke-width="2"/>
+<rect x="20" y="224" width="920" height="38" rx="4" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="30" y="248" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">status</tspan></text>
+<text x="200" y="248" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">простая схема</tspan></text>
+<circle cx="462.5" cy="243" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="243" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="632.5" cy="243" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="717.5" cy="243" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="802.5" cy="243" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="887.5" cy="243" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="30" y="286" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">failure</tspan></text>
+<text x="200" y="286" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">Model.Sensitive</tspan></text>
+<circle cx="462.5" cy="281" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="281" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="632.5" cy="281" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="802.5" y="286" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">на провод не идёт</tspan></text>
+<rect x="20" y="300" width="920" height="38" rx="4" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="30" y="324" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">assistantMessageId</tspan></text>
+<text x="200" y="324" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">простая схема</tspan></text>
+<circle cx="462.5" cy="319" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="319" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="632.5" cy="319" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="717.5" cy="319" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="802.5" cy="319" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="887.5" cy="319" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="30" y="362" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">usage</tspan></text>
+<text x="200" y="362" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">Model.Sensitive</tspan></text>
+<circle cx="462.5" cy="357" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="357" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="632.5" cy="357" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="802.5" y="362" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">на провод не идёт</tspan></text>
+<rect x="20" y="376" width="920" height="38" rx="4" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="30" y="400" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">createdAt</tspan></text>
+<text x="200" y="400" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">DateTimeInsertFromDate</tspan></text>
+<circle cx="462.5" cy="395" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="395" r="6" fill="#ffffff" stroke="#1d2bd8" stroke-width="2"/>
+<line x1="627.5" y1="395" x2="637.5" y2="395" stroke="#d5d7de" stroke-width="2"/>
+<circle cx="717.5" cy="395" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="797.5" y1="395" x2="807.5" y2="395" stroke="#d5d7de" stroke-width="2"/>
+<line x1="882.5" y1="395" x2="892.5" y2="395" stroke="#d5d7de" stroke-width="2"/>
+<text x="30" y="438" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">updatedAt</tspan></text>
+<text x="200" y="438" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">DateTimeUpdateFromDate</tspan></text>
+<circle cx="462.5" cy="433" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="547.5" cy="433" r="6" fill="#ffffff" stroke="#1d2bd8" stroke-width="2"/>
+<circle cx="632.5" cy="433" r="6" fill="#ffffff" stroke="#1d2bd8" stroke-width="2"/>
+<circle cx="717.5" cy="433" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="797.5" y1="433" x2="807.5" y2="433" stroke="#d5d7de" stroke-width="2"/>
+<line x1="882.5" y1="433" x2="892.5" y2="433" stroke="#d5d7de" stroke-width="2"/>
+<circle cx="40" cy="481" r="6" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="54" y="486" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">есть в варианте</tspan></text>
+<circle cx="180" cy="481" r="6" fill="#ffffff" stroke="#1d2bd8" stroke-width="2"/>
+<text x="194" y="486" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">есть, создаётся, если нет (UUID v7, текущее время)</tspan></text>
+<line x1="600" y1="481" x2="610" y2="481" stroke="#d5d7de" stroke-width="2"/>
+<text x="618" y="486" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">нет в варианте</tspan></text>
+<text x="30" y="516" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">¹ </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">FieldExcept([&#x27;update&#x27;, &#x27;jsonUpdate&#x27;])</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">: все варианты, кроме этих двух. Прочитано в </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">schema/Model.ts</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400"> Effect.</tspan></text>
+</svg>
