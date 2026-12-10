@@ -1393,7 +1393,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(RawQueue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `RawQueue.layerSqs`
 over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the api's
-leaves (`ApiLeavesLayer`) and the worker's services (`WorkerServicesLayer`).
+leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesLayer`,
+`WorkerLeavesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1433,13 +1434,15 @@ and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's roo
 `apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction, the chat's message queue and Bun's crypto, over the database's client and the
 `RawQueue` its host gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. The worker keeps `WorkerServicesLayer`, the services by their `layer`, as its
-handlers are functions run per message, not layers
-([effect/layers.md](../../.claude/rules/effect/layers.md)).
+read is one instance. The worker's handlers are functions run per message, not layers, so its
+root does the same in two constants: `WorkerServicesLayer`, the services by their `layerNoDeps`,
+over `WorkerLeavesLayer`, the repositories and the transaction; its assistant, which the e2e
+doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
 - **Why:** the domain is wired beside the code that reads it and the environment in the app's
   root, which connects the app to its infrastructure.
 - **Sources:** the owner (2026-12-10): "Maybe we could move service provide into handlers??";
+  for the worker's leaves, "YES";
   option B, "we provide "core"/"domain" and anything from edge/boudaries inside api/worker where
   we connect apps with environment and infrastructure"; "do it in api/worker too if it has
   meaning for worker".
