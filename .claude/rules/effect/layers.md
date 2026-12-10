@@ -23,7 +23,7 @@ The services they build: [services.md](services.md).
   and a client is built by an app's layer on its settings, or by its root where only the host knows
   it, a store's client over Alchemy's binding
   ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
-  `<Module>MessageQueue` and its assistant, what `infrastructure/` implements, stay open as a
+  `<Module>Queue` and its assistant, what `infrastructure/` implements, stay open as a
   port's implementation does: the process picks the real one or a test's double.
 - **Purpose:** the wiring sits with the service, so no app root repeats the services' graph: the
   Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in

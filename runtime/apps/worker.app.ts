@@ -6,7 +6,7 @@ import { DatabaseClient } from '@app-template/kernel/data'
 import type { QueueMessageClass } from '@app-template/packages/aws/queue'
 import { WorkerApp } from '@app-template/worker'
 
-import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
+import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
 
 /**
@@ -43,11 +43,7 @@ const buildWorkerFunction = (message: QueueMessageClass) =>
       }
     }),
     Effect.gen(function* () {
-      const queue = yield* pipe(
-        AppMessageQueues[message.queue.name],
-        Effect.fromNullishOr,
-        Effect.orDie,
-      )
+      const queue = yield* pipe(AppQueues[message.queue.name], Effect.fromNullishOr, Effect.orDie)
       yield* WorkerApp.subscribe(message, { queue, layer: WorkerAppLambda })
     }).pipe(Effect.provide(Lambda.QueueEventSource)),
   )

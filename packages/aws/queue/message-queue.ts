@@ -14,9 +14,9 @@ import {
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
+import { Queue } from '#aws/queue/queue'
 import { QueueError } from '#aws/queue/queue-error'
 import type { QueueMessageClass } from '#aws/queue/queue-message'
-import { RawQueue } from '#aws/queue/raw-queue'
 import type { SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
 
 /** The service of a module's messages: each sent to its own class's queue. */
@@ -29,13 +29,13 @@ export interface MessageQueueShape<M> {
 }
 
 /** One message's handler, as `MessageQueue.on` builds it. */
-export interface QueueMessageHandler<C extends QueueMessageClass, R> {
+export interface MessageQueueHandler<C extends QueueMessageClass, R> {
   readonly message: C
   readonly handle: (message: C['Type']) => Effect.Effect<unknown, unknown, R>
 }
 
 /** A queue's run of its message's handler on each batch an event source or a poll delivers. */
-export interface QueueMessageConsumer<R> {
+export interface MessageQueueConsumer<R> {
   readonly message: QueueMessageClass
   /**
    * Runs the handler on each record's message and reports each record whose body does not decode
@@ -97,14 +97,14 @@ type OnePerMessage<
     : { readonly repeated: Repeated<HandledMessages<H>> })
 
 /** The services a handler reads, the union of each member's when `H` is a union of handlers. */
-type HandlerServices<H> = H extends QueueMessageHandler<infer _C, infer R> ? R : never
+type HandlerServices<H> = H extends MessageQueueHandler<infer _C, infer R> ? R : never
 
 /** The codec of a message's body: its class's JSON form, as a string. */
 const buildCodec = (message: QueueMessageClass) =>
   Schema.fromJsonString(Schema.toCodecJson(message))
 
 /** `handler`'s run on each batch of its message's queue. */
-const buildConsumer = <R>({ message, handle }: QueueMessageHandler<QueueMessageClass, R>) => {
+const buildConsumer = <R>({ message, handle }: MessageQueueHandler<QueueMessageClass, R>) => {
   const decode = Schema.decodeEffect(buildCodec(message))
 
   // A defect becomes a failure, so its record is reported as a failed handler's is.
@@ -128,18 +128,20 @@ const buildConsumer = <R>({ message, handle }: QueueMessageHandler<QueueMessageC
       Effect.map(([, batchItemFailures]) => ({ batchItemFailures })),
       Effect.annotateLogs({ queue: message.queue.name }),
     )
-  return { message, consume } satisfies QueueMessageConsumer<R>
+  return { message, consume } satisfies MessageQueueConsumer<R>
 }
 
 /**
- * Typed messages over a `RawQueue`: one message, one queue, its class's (`QueueMessage`). `of`
- * gives a module the service that sends its messages; `handlers` gives the worker the consumer of
- * each message's queue, by the queue's name.
+ * The queue at the level of typed messages, over a `Queue`: one message, one queue, its class's
+ * (`QueueMessage`), its two sides in order. Its send side, `of`, gives a module the service that
+ * sends its messages. Its receive side gives the worker each message's handler (`on`), the
+ * consumer of each message's queue by the queue's name (`consumers`), and their run on a process
+ * (`poll`) or a Lambda (`subscriber`).
  */
 export class MessageQueue {
   /**
    * The service that sends each message `messages` lists to its class's queue, through the
-   * `RawQueue` in context: its `send` takes those messages alone, and two messages on one queue
+   * `Queue` in context: its `send` takes those messages alone, and two messages on one queue
    * fail typecheck. The service's key names the queues, so two modules' services never share one.
    */
   static of<const L extends ReadonlyArray<QueueMessageClass>>(messages: OneQueueEach<L>) {
@@ -150,7 +152,7 @@ export class MessageQueue {
     )
 
     const make = Effect.gen(function* () {
-      const queue = yield* RawQueue
+      const queue = yield* Queue
       const encoders = new Map(
         Arr.map(messages, (message) => [
           message as unknown,
@@ -184,7 +186,7 @@ export class MessageQueue {
   static on<C extends QueueMessageClass, R>(
     message: C,
     handle: (message: C['Type']) => Effect.Effect<unknown, unknown, R>,
-  ): QueueMessageHandler<C, R> {
+  ): MessageQueueHandler<C, R> {
     return { message, handle }
   }
 
@@ -193,17 +195,17 @@ export class MessageQueue {
    * one handler (`MessageQueue.on`); a listed message with no handler, an unlisted one or one
    * handled twice fails typecheck.
    */
-  static handlers<
+  static consumers<
     const L extends ReadonlyArray<QueueMessageClass>,
     const H extends ReadonlyArray<AnyHandler>,
   >(
     messages: L,
     handlers: OnePerMessage<L, H>,
-  ): ReadonlyMap<string, QueueMessageConsumer<HandlerServices<H[number]>>>
-  static handlers<R>(
+  ): ReadonlyMap<string, MessageQueueConsumer<HandlerServices<H[number]>>>
+  static consumers<R>(
     _messages: ReadonlyArray<QueueMessageClass>,
-    handlers: ReadonlyArray<QueueMessageHandler<QueueMessageClass, R>>,
-  ): ReadonlyMap<string, QueueMessageConsumer<R>> {
+    handlers: ReadonlyArray<MessageQueueHandler<QueueMessageClass, R>>,
+  ): ReadonlyMap<string, MessageQueueConsumer<R>> {
     return new Map(
       Arr.map(handlers, (handler) => [handler.message.queue.name, buildConsumer(handler)]),
     )
@@ -211,11 +213,11 @@ export class MessageQueue {
 
   /**
    * Polls each consumer's queue at its URL in `queueUrls`, by the queue's name, all at once
-   * (`RawQueue.poll` per queue), over the services `layer` builds once, so the queues share them
+   * (`Queue.poll` per queue), over the services `layer` builds once, so the queues share them
    * (one database pool for all). A queue `queueUrls` lacks fails it with a `QueueError` before any poll.
    */
   static readonly poll = Effect.fnUntraced(function* <R, E, RIn>(
-    consumers: ReadonlyMap<string, QueueMessageConsumer<R>>,
+    consumers: ReadonlyMap<string, MessageQueueConsumer<R>>,
     {
       queueUrls,
       layer,
@@ -227,7 +229,7 @@ export class MessageQueue {
     const polls = yield* Effect.forEach(consumers, ([name, { consume }]) =>
       Record.get(queueUrls, name).pipe(
         Effect.fromOption(() => new QueueError({ cause: `no URL for the queue ${name}` })),
-        Effect.map((url) => RawQueue.poll(url, consume)),
+        Effect.map((url) => Queue.poll(url, consume)),
       ),
     )
     return yield* Effect.all(polls, { concurrency: 'unbounded', discard: true }).pipe(
@@ -239,11 +241,11 @@ export class MessageQueue {
    * The subscribe of `consumers`, which subscribes the consumer of `message`'s queue to `queue`,
    * the resource that queue is, one message per invocation, as a Lambda's timeout retries its
    * whole batch, over the services `layer` builds once per environment, on the scope of the host's
-   * init (`RawQueue.subscribe`). Bound to `consumers` first, so its `layer` is checked against the
-   * services their handlers read. A message `consumers` lacks dies: `MessageQueue.handlers` gives
+   * init (`Queue.subscribe`). Bound to `consumers` first, so its `layer` is checked against the
+   * services their handlers read. A message `consumers` lacks dies: `MessageQueue.consumers` gives
    * every listed one its consumer.
    */
-  static subscriber<R>(consumers: ReadonlyMap<string, QueueMessageConsumer<R>>) {
+  static subscriber<R>(consumers: ReadonlyMap<string, MessageQueueConsumer<R>>) {
     return Effect.fnUntraced(function* <E, RIn, RQueue>(
       message: QueueMessageClass,
       {
@@ -260,7 +262,7 @@ export class MessageQueue {
         Effect.orDie,
       )
       const services = yield* Layer.build(layer)
-      return yield* RawQueue.subscribe(
+      return yield* Queue.subscribe(
         queue,
         (event) => consume(event).pipe(Effect.provideContext(services)),
         { batchSize: 1 },

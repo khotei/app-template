@@ -43,6 +43,6 @@ export class ChatInitialized extends QueueMessage<ChatInitialized>()('ChatInitia
 export const ChatQueueMessages = [UserMessageCreated, MessageRetried, ChatInitialized] as const
 
 /** The service that sends the chat's messages, each to its own queue. */
-export const ChatMessageQueue = MessageQueue.of(ChatQueueMessages)
+export const ChatQueue = MessageQueue.of(ChatQueueMessages)
 
-export type ChatMessageQueue = Context.Service.Identifier<typeof ChatMessageQueue>
+export type ChatQueue = Context.Service.Identifier<typeof ChatQueue>

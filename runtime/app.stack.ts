@@ -10,7 +10,7 @@ import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
-import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
+import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { AttachmentsBucket } from '#runtime/resources/attachments-bucket.resource'
 import { Database } from '#runtime/resources/database.resource'
 
@@ -39,7 +39,7 @@ const shapeByKind = {
 const Resources = Effect.gen(function* () {
   const attachments = yield* AttachmentsBucket
   const database = yield* Database
-  const queues = yield* Effect.all(AppMessageQueues)
+  const queues = yield* Effect.all(AppQueues)
 
   return {
     databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },

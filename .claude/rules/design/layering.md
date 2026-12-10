@@ -49,7 +49,7 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.
 - **Requirement:** a `<Verb><Model>Service` ([its form](naming-symbols.md#type-names)): it composes
   the module's services, rules, `Transaction` and what one process provides, the api's its message
-  queue, `<Module>MessageQueue`, the worker's its `.llm` file, each admitted by its file's own Biome
+  queue, `<Module>Queue`, the worker's its `.llm` file, each admitted by its file's own Biome
   override, and calls no use case.
 - **Purpose:** each such service holds what one process provides, and no flow above it holds a
   rule, a transaction or a send

@@ -17,9 +17,9 @@ import {
 import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
+import { Queue } from '#aws/queue/queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { QueueMessage } from '#aws/queue/queue-message'
-import { RawQueue } from '#aws/queue/raw-queue'
 
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Replies',
@@ -58,9 +58,9 @@ class Repinged extends QueueMessage<Repinged>()(
 
 const PingQueue = MessageQueue.of([Pinged, Ponged])
 
-/** `PingQueue` over a `RawQueue` that puts each body through `send`. */
-const layerPingQueueTest = (send: Context.Service.Shape<typeof RawQueue>['send']) =>
-  PingQueue.layer.pipe(Layer.provide(Layer.succeed(RawQueue, { send })))
+/** `PingQueue` over a `Queue` that puts each body through `send`. */
+const layerPingQueueTest = (send: Context.Service.Shape<typeof Queue>['send']) =>
+  PingQueue.layer.pipe(Layer.provide(Layer.succeed(Queue, { send })))
 
 const pinged = new Pinged({ chatId: 'c1', messageId: 'm1' })
 
@@ -131,11 +131,11 @@ describe('MessageQueue.of', () => {
   })
 })
 
-describe('MessageQueue.handlers', () => {
+describe('MessageQueue.consumers', () => {
   it.effect('reports a record whose handler fails, and acknowledges the others', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
-      const consumers = MessageQueue.handlers(
+      const consumers = MessageQueue.consumers(
         [Pinged],
         [
           MessageQueue.on(Pinged, ({ messageId }) =>
@@ -161,7 +161,7 @@ describe('MessageQueue.handlers', () => {
     () => {
       const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
       return Effect.gen(function* () {
-        const consumers = MessageQueue.handlers(
+        const consumers = MessageQueue.consumers(
           [Pinged],
           [
             MessageQueue.on(Pinged, ({ messageId }) =>
@@ -186,7 +186,7 @@ describe('MessageQueue.handlers', () => {
     () =>
       Effect.gen(function* () {
         const seen = yield* Ref.make<ReadonlyArray<string>>([])
-        const consumers = MessageQueue.handlers(
+        const consumers = MessageQueue.consumers(
           [Pinged, Ponged],
           [
             MessageQueue.on(
@@ -226,13 +226,13 @@ describe('MessageQueue.handlers', () => {
     const onPonged = MessageQueue.on(Ponged, () => Effect.void)
     const withUnlisted = [onPinged, onPonged, MessageQueue.on(Punged, () => Effect.void)] as const
     // @ts-expect-error a listed message with no handler: nothing would read its queue
-    MessageQueue.handlers([Pinged, Ponged], [onPinged])
+    MessageQueue.consumers([Pinged, Ponged], [onPinged])
     // @ts-expect-error a message the list lacks
-    MessageQueue.handlers([Pinged, Ponged], withUnlisted)
+    MessageQueue.consumers([Pinged, Ponged], withUnlisted)
     // @ts-expect-error the same message twice
-    MessageQueue.handlers([Pinged, Ponged], [onPinged, onPonged, onPinged])
+    MessageQueue.consumers([Pinged, Ponged], [onPinged, onPonged, onPinged])
     // @ts-expect-error no handler at all
-    MessageQueue.handlers([Pinged, Ponged], [])
+    MessageQueue.consumers([Pinged, Ponged], [])
     // @ts-expect-error a handler of another message
     MessageQueue.on(Ponged, (message: Pinged) => Effect.succeed(message))
   })
@@ -240,7 +240,7 @@ describe('MessageQueue.handlers', () => {
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
-      const consumers = MessageQueue.handlers(
+      const consumers = MessageQueue.consumers(
         [Pinged],
         [MessageQueue.on(Pinged, () => Effect.die('handler ran'))],
       )
@@ -271,7 +271,7 @@ describe('MessageQueue.poll', () => {
       const builds = yield* Ref.make(0)
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
       const handled = yield* Deferred.make<void>()
-      const consumers = MessageQueue.handlers(
+      const consumers = MessageQueue.consumers(
         [Pinged, Ponged],
         [
           MessageQueue.on(
@@ -339,7 +339,7 @@ describe('MessageQueue.poll', () => {
 describe('MessageQueue.subscriber', () => {
   it("refuses at compile time a layer that lacks the services its consumers' handlers read", () => {
     const subscribe = MessageQueue.subscriber(
-      MessageQueue.handlers(
+      MessageQueue.consumers(
         [Pinged],
         [
           MessageQueue.on(

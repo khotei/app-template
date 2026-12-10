@@ -5,7 +5,7 @@ import {
   type AskChatWhere,
   type ChatError,
   ChatInitialized,
-  ChatMessageQueue,
+  ChatQueue,
   ChatService,
   ChatState,
   type Message,
@@ -24,7 +24,7 @@ export class AskChatUseCase extends Context.Service<
   make: Effect.gen(function* () {
     const chats = yield* ChatService
     const asks = yield* AskChatService
-    const queue = yield* ChatMessageQueue
+    const queue = yield* ChatQueue
 
     // Uninterruptible whole: a client's abort after the ask would leave a new chat with no event
     // that titles it.

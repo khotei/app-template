@@ -18,8 +18,8 @@ import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
 
+import { Queue } from '#aws/queue/queue'
 import { QueueError } from '#aws/queue/queue-error'
-import { RawQueue } from '#aws/queue/raw-queue'
 import type { SqsEvent } from '#aws/queue/sqs-event'
 
 /** A consume that runs `handle` on each record's body, every record acknowledged. */
@@ -118,14 +118,14 @@ const layerSqs = (
   })
 }
 
-describe('RawQueue.poll', () => {
+describe('Queue.poll', () => {
   it.effect('runs consume on each batch of the queue at the URL given', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+      const polling = yield* Queue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -146,7 +146,7 @@ describe('RawQueue.poll', () => {
         ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
       )
 
-      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+      const polling = yield* Queue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('slow')], [buildMessage('quick')]], asked)),
         Effect.forkChild,
       )
@@ -164,7 +164,7 @@ describe('RawQueue.poll', () => {
         const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
         const consume = buildConsume(() => Effect.never)
 
-        const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+        const polling = yield* Queue.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('slow')]], asked)),
           Effect.forkChild,
         )
@@ -188,7 +188,7 @@ describe('RawQueue.poll', () => {
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+      const polling = yield* Queue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs(['fail', [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -208,7 +208,7 @@ describe('RawQueue.poll', () => {
         ping === 'undeletable' ? Effect.void : Deferred.succeed(handled, ping),
       )
 
-      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+      const polling = yield* Queue.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -231,7 +231,7 @@ describe('RawQueue.poll', () => {
           ),
         })
 
-      const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+      const polling = yield* Queue.poll(queueUrl, consume).pipe(
         Effect.provide(
           layerSqs([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
         ),
@@ -273,7 +273,7 @@ describe('RawQueue.poll', () => {
             ),
           })
 
-        const polling = yield* RawQueue.poll(queueUrl, consume).pipe(
+        const polling = yield* Queue.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('p1'), buildMessage('refused')]], asked)),
           Effect.forkChild,
         )
@@ -301,7 +301,7 @@ const layerSqsSends = (
       ),
   })
 
-describe('RawQueue.layerSqs', () => {
+describe('Queue.layerFromUrls', () => {
   it.effect('sends a body to the URL its queue name maps to', () =>
     Effect.gen(function* () {
       const sent = yield* Ref.make<
@@ -309,11 +309,11 @@ describe('RawQueue.layerSqs', () => {
       >([])
 
       yield* Effect.gen(function* () {
-        const queue = yield* RawQueue
+        const queue = yield* Queue
         yield* queue.send('pinged', '{"ping":"p1"}')
       }).pipe(
         Effect.provide(
-          RawQueue.layerSqs({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
+          Queue.layerFromUrls({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
         ),
       )
 
@@ -328,11 +328,11 @@ describe('RawQueue.layerSqs', () => {
       >([])
 
       const error = yield* Effect.gen(function* () {
-        const queue = yield* RawQueue
+        const queue = yield* Queue
         return yield* queue.send('other', '{}')
       }).pipe(
         Effect.provide(
-          RawQueue.layerSqs({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
+          Queue.layerFromUrls({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
         ),
         Effect.flip,
       )
@@ -343,7 +343,7 @@ describe('RawQueue.layerSqs', () => {
   )
 })
 
-describe('RawQueue.layerSqsFromConfig', () => {
+describe('Queue.layerFromConfig', () => {
   it.effect('sends a body to the URL its queue name maps to in the record the Config reads', () =>
     Effect.gen(function* () {
       const sent = yield* Ref.make<
@@ -351,13 +351,11 @@ describe('RawQueue.layerSqsFromConfig', () => {
       >([])
 
       yield* Effect.gen(function* () {
-        const queue = yield* RawQueue
+        const queue = yield* Queue
         yield* queue.send('pinged', '{"ping":"p1"}')
       }).pipe(
         Effect.provide(
-          RawQueue.layerSqsFromConfig(
-            Config.Record(Schema.String, Schema.String, 'QUEUE_URLS'),
-          ).pipe(
+          Queue.layerFromConfig(Config.Record(Schema.String, Schema.String, 'QUEUE_URLS')).pipe(
             Layer.provide([
               layerSqsSends(sent),
               ConfigProvider.layer(
