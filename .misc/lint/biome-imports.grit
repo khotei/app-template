@@ -33,7 +33,7 @@ or {
     $filename <: r".*/(?:application|kernel|packages)/([a-z0-9-]+)/.*"($part),
     $source <: r"['\"`]#(?:kernel/|testing/)?([a-z0-9-]+)/.*['\"`]"($target),
     not $target <: $part,
-    register_diagnostic(span=$source, message="a part reaches its own files through #<part>/… and another part only through its entry, @app-template/<folder>/<part> or its /testing, never one of its files (decisions.md › Imports through subpaths)")
+    register_diagnostic(span=$source, message="a part reaches its own files through #<part>/… and another part only through its entry, @app-template/<folder>/<part>, a module's /contract or /queue-messages, or its /testing, never one of its files (decisions.md › Imports through subpaths)")
   },
   specifier($source) where {
     $filename <: ring($ring),

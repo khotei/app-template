@@ -5,6 +5,7 @@
   "exports": {
     "./chat": "./chat/index.ts",
     "./chat/contract": "./chat/contract/index.ts",
+    "./chat/queue-messages": "./chat/infrastructure/chat-queue.messages.ts",
     "./identity": "./identity/index.ts",
     "./identity/contract": "./identity/contract/index.ts",
     "./user": "./user/index.ts",

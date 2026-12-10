@@ -160,7 +160,11 @@ import { buildApiChat } from '#api/chat/chat.mapper'          // this part
   (`@app-template/packages/aws/queue`, `/aws/s3`),
   a module by its own (`@app-template/application/<module>` →
   `application/<module>/index.ts`, every layer), a module's contract by its folder
-  (`@app-template/application/<module>/contract`), each with its test support's entries
+  (`@app-template/application/<module>/contract`), a module's queue messages by their file
+  (`@app-template/application/<module>/queue-messages` →
+  `application/<module>/infrastructure/<module>-queue.messages.ts`, which loads no service, so the
+  app's list of queue messages and the stack read them without the module's entry), each with its
+  test support's entries
   ([tooling.md › Tests](tooling.md#tests)). An entry only re-exports what other parts import,
   never what loads code they do not run (a process's entry, the migration runner,
   Alchemy's test harness), so e2e support sits behind an entry of its own.

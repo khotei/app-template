@@ -32,6 +32,13 @@ What `make check` cannot see, so review refuses it. The imports review refuses:
 + export { Order, OrderNotFoundError } from '#order/domain/order.model'
 ```
 
+### queue-messages-entry-reads-them-alone
+- **Subject:** a module's queue messages' entry, `@app-template/application/<module>/queue-messages`.
+- **Requirement:** it maps the module's `infrastructure/<module>-queue.messages.ts` alone, and only
+  the app's list of queue messages imports it; every other reader takes the module's entry.
+- **Purpose:** the stack's static graph reads the messages without the services and the data
+  layer the module's entry loads.
+
 ### other-layers-take-the-contracts-names
 - **Subject:** what another module's other layers take through its whole entry.
 - **Requirement:** only the names its contract exports, never a service, a rule's group, a mapper
