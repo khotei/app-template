@@ -343,7 +343,7 @@ describe('RawQueue.layerSqs', () => {
   )
 })
 
-describe('RawQueue.layerSqsConfig', () => {
+describe('RawQueue.layerSqsFromConfig', () => {
   it.effect('sends a body to the URL its queue name maps to in the record the Config reads', () =>
     Effect.gen(function* () {
       const sent = yield* Ref.make<
@@ -355,7 +355,9 @@ describe('RawQueue.layerSqsConfig', () => {
         yield* queue.send('pinged', '{"ping":"p1"}')
       }).pipe(
         Effect.provide(
-          RawQueue.layerSqsConfig(Config.Record(Schema.String, Schema.String, 'QUEUE_URLS')).pipe(
+          RawQueue.layerSqsFromConfig(
+            Config.Record(Schema.String, Schema.String, 'QUEUE_URLS'),
+          ).pipe(
             Layer.provide([
               layerSqsSends(sent),
               ConfigProvider.layer(

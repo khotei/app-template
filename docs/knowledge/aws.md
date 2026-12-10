@@ -35,7 +35,7 @@ Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) bu
 with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `RawQueue.layerSqsBinding` (`packages/aws/queue/raw-queue.ts`), Alchemy's
+through `RawQueue.layerSqsFromBinding` (`packages/aws/queue/raw-queue.ts`), Alchemy's
 `SQS.SendMessage` bound to each queue by name, and both read the database through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
 bound to the cluster and its secret, which `Database` declares:
@@ -112,8 +112,8 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 **The queues and the database are built once and reached two ways.** A process reaches them by the
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same class, so
-the two hosts read as mirrors: the api's send `RawQueue.layerSqsConfig` (`ApiApp.layerProcess`,
-`apps/api/api.layer.ts`) or `RawQueue.layerSqsBinding` (`runtime/apps/api.app.ts`); the worker's
+the two hosts read as mirrors: the api's send `RawQueue.layerSqsFromConfig` (`ApiApp.layerProcess`,
+`apps/api/api.layer.ts`) or `RawQueue.layerSqsFromBinding` (`runtime/apps/api.app.ts`); the worker's
 receive `MessageQueue.poll` over `RawQueue.poll` (`WorkerApp.pollProcess`,
 `apps/worker/worker.layer.ts`) or `RawQueue.subscribe` (`runtime/apps/worker.app.ts`); the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
@@ -255,8 +255,8 @@ gone.
 One message, one queue. `packages/aws/queue` holds three units:
 
 - **`RawQueue`**, the raw queue by name: `send(name, body)`, which the host provides
-  (`layerSqs` over URLs, `layerSqsConfig` over one `Config` of them (`QUEUE_URLS`,
-  `<name>=<url>` pairs joined by commas, read by `Config.Record`), `layerSqsBinding` over
+  (`layerSqs` over URLs, `layerSqsFromConfig` over one `Config` of them (`QUEUE_URLS`,
+  `<name>=<url>` pairs joined by commas, read by `Config.Record`), `layerSqsFromBinding` over
   Alchemy's `SQS.SendMessage`, a fake), and the receive that hands `consume` each batch:
   `RawQueue.subscribe`, a Lambda's event source, or `RawQueue.poll`, a process's loop of long polls.
 - **`QueueMessage`**, the base of a message's class:

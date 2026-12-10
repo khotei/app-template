@@ -14,7 +14,7 @@ The services they build: [services.md](services.md).
 - **Requirement:** statics on the class. `static readonly layer` provides the services the
   service is composed over, its repositories and the transaction, each by its own `layer`.
   `static readonly layerNoDeps` is the same build with every dependency open, which a test, a
-  handler group, or a process giving a wrap, a double or another implementation, provides. A
+  handler group, a per-message root, or a process giving a wrap or a double provides. A
   service that yields nothing has `layer = Layer.effect(this, this.make)` alone, never a
   `layerNoDeps` equal to it.
 - **Applicability:** a port's implementation, a platform service and a client stay open through
@@ -43,7 +43,7 @@ static readonly layer = this.layerNoDeps.pipe(
 - **Requirement:** an `HttpApiBuilder.group` provides the services it reads by their
   `layerNoDeps`; the app's root provides only the leaves they leave open.
 - **Applicability:** a root whose handlers are functions run per message provides the services
-  they read by their `layer`: a layer provided inside such a handler builds per message.
+  they read by their `layerNoDeps` too: a layer provided inside such a handler builds per message.
 - **Purpose:** domain wiring sits beside its reader, the environment in the root; layers build once.
 
 ### layer-variant-is-a-static

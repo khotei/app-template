@@ -1377,12 +1377,12 @@ runtime's `fetch` (undici's client fails every call under Bun, where a process a
 at the plan run), the log level on `LOG_LEVEL`. It leaves open what only the host knows: the
 `RawQueue`, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose
 default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
-through `Config` (`RawQueue.layerSqsConfig`, `DatabaseClient.layerClientFromUrl`); the api's process
+through `Config` (`RawQueue.layerSqsFromConfig`, `DatabaseClient.layerClientFromUrl`); the api's process
 entry (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls every
 queue over it, built once, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each
 Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
 `<App>AppLambda` over `<App>App.layer`, the `RawQueue` over `SQS.SendMessage`
-(`RawQueue.layerSqsBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
+(`RawQueue.layerSqsFromBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
 which open a pool per invocation, each a static of the client's class ([One class per client, every
 host's layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
@@ -1393,7 +1393,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(RawQueue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `RawQueue.layerSqs`
 over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the api's
-leaves (`ApiLeavesLayer`) and the worker's services (`WorkerServicesLayer`).
+leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesLayer`,
+`WorkerLeavesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1411,7 +1412,7 @@ leaves (`ApiLeavesLayer`) and the worker's services (`WorkerServicesLayer`).
   secret from Secrets Manager before its pool opens, and a warm `GET /chats` took 110 ms at the
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the queues
-  an app sends to to the names `RawQueue.layerSqsBinding` binds but the derivation of both from
+  an app sends to to the names `RawQueue.layerSqsFromBinding` binds but the derivation of both from
   `AppQueueMessages`, so a queue left out of it fails the send at run time; no test builds
   `<App>AppLambda`, which `make app-start MODE=stack` alone runs; `layerProcess` and
   `WorkerApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
@@ -1433,13 +1434,15 @@ and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's roo
 `apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction, the chat's message queue and Bun's crypto, over the database's client and the
 `RawQueue` its host gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. The worker keeps `WorkerServicesLayer`, the services by their `layer`, as its
-handlers are functions run per message, not layers
-([effect/layers.md](../../.claude/rules/effect/layers.md)).
+read is one instance. The worker's handlers are functions run per message, not layers, so its
+root does the same in two constants: `WorkerServicesLayer`, the services by their `layerNoDeps`,
+over `WorkerLeavesLayer`, the repositories and the transaction; its assistant, which the e2e
+doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
 - **Why:** the domain is wired beside the code that reads it and the environment in the app's
   root, which connects the app to its infrastructure.
 - **Sources:** the owner (2026-12-10): "Maybe we could move service provide into handlers??";
+  for the worker's leaves, "YES";
   option B, "we provide "core"/"domain" and anything from edge/boudaries inside api/worker where
   we connect apps with environment and infrastructure"; "do it in api/worker too if it has
   meaning for worker".
@@ -1464,7 +1467,7 @@ handlers are functions run per message, not layers
 **On `refactor/app-run-modes`, not merged.** A client's class holds the layer of each
 host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
 a process and `layerClientFromAurora` for a Lambda; `RawQueue` (`packages/aws/queue`)
-`layerSqsConfig` and `layerSqsBinding`, and `poll` and `subscribe`, the event source's
+`layerSqsFromConfig` and `layerSqsFromBinding`, and `poll` and `subscribe`, the event source's
 implementation left to the host (`Lambda.QueueEventSource`). The resources stay declared
 in `runtime/` (`Database`, `AppMessageQueues`) and reach the class as arguments, so a process's
 entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a

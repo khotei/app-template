@@ -1,20 +1,49 @@
 import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
-import { ChatAssistant, ReplyChatService, TitleChatService } from '@app-template/application/chat'
+import {
+  ChatAssistant,
+  ChatService,
+  ContextChatService,
+  MessageService,
+  ReplyChatService,
+  RunService,
+  TitleChatService,
+} from '@app-template/application/chat'
 import { AppQueueHandlers } from '@app-template/application/queue-handlers'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
-import { DatabaseClient } from '@app-template/kernel/data'
+import {
+  ChatRepository,
+  DatabaseClient,
+  MessageRepository,
+  RunRepository,
+} from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { MessageQueue, RawQueue } from '@app-template/packages/aws/queue'
+import { Transaction } from '@app-template/packages/db'
 
 /**
- * The services the worker's handlers read, over Postgres's repositories and the transaction,
- * leaving open the database's client and the assistant.
+ * The services the worker's handlers read, each by its `layerNoDeps`, leaving open the leaves
+ * they reach outside through: the repositories, the transaction and the assistant.
  */
 export const WorkerServicesLayer = Layer.mergeAll(
-  ReplyChatService.layer,
-  TitleChatService.layer,
+  ReplyChatService.layerNoDeps,
+  TitleChatService.layerNoDeps,
+).pipe(
+  Layer.provide(ContextChatService.layerNoDeps),
+  Layer.provide([ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps]),
+)
+
+/**
+ * The leaves in Postgres the worker's services reach: the repositories and the transaction,
+ * leaving open the database's client, which differs by host. The assistant, which the e2e
+ * doubles, is `WorkerApp.layer`'s.
+ */
+export const WorkerLeavesLayer = Layer.mergeAll(
+  ChatRepository.layer,
+  MessageRepository.layer,
+  RunRepository.layer,
+  Transaction.layer,
 ).pipe(Layer.provide(DatabaseClient.layer))
 
 /**
@@ -23,13 +52,15 @@ export const WorkerServicesLayer = Layer.mergeAll(
  */
 export class WorkerApp {
   /**
-   * The worker's services over their assistant, with the log level `LOG_LEVEL` names, which the
-   * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
+   * The worker's services over their leaves and their assistant, with the log level `LOG_LEVEL`
+   * names, which the handlers' runs read, as each runs in its consumer's fiber; each reads its
+   * settings from the
    * environment as it is built. It leaves open the database's client, whose pool a Lambda opens
    * per invocation.
    */
   static readonly layer = Layer.mergeAll(
     WorkerServicesLayer.pipe(
+      Layer.provide(WorkerLeavesLayer),
       Layer.provide(
         // The assistant the worker's jobs ask, over Anthropic's client with the key of
         // `ANTHROPIC_API_KEY`, read as it is built. The title's model must accept
@@ -68,8 +99,8 @@ export class WorkerApp {
 
   /**
    * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its
-   * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its leaves provided, built
-   * once per environment. Here, not in the Lambda's entry, which may not import the handlers.
+   * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its database client provided,
+   * built once per environment. Here, not in the Lambda's entry, which may not import the handlers.
    */
   static readonly subscribe = MessageQueue.subscriber(AppQueueHandlers)
 }
