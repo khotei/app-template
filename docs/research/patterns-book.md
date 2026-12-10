@@ -29,7 +29,7 @@ something, the chapter also ends with **Questions**.
 describes, and the book shows the lines. Where the code does part of it, the book says "partly" and
 names the missing part. Claims we could not check are marked "unverified".
 
-**Sources.** Five catalogs, each linked at its first use and listed in [Appendix
+**Sources.** Six sources, each linked at its first use and listed in [Appendix
 C](#appendix-c-sources):
 
 | Short name | Source |
@@ -39,6 +39,7 @@ C](#appendix-c-sources):
 | PoEAA | Fowler, *Patterns of Enterprise Application Architecture* (2002), [catalog](https://martinfowler.com/eaaCatalog/) |
 | microservices.io | Richardson, [microservices.io/patterns](https://microservices.io/patterns/) |
 | The talk | Harry Solovay, "Advanced Effect Design Patterns", Effect Miami #3, [video](https://youtu.be/_tSGby_q890) |
+| The guide | Software Architecture Guild, [architecture guide](https://software-architecture-guild.com/guide/architecture/) (Part II) |
 
 Plus Alistair Cockburn's [Hexagonal
 Architecture](https://alistair.cockburn.us/hexagonal-architecture/) (Ports and Adapters) and Mark
@@ -81,48 +82,59 @@ book uses most. Appendix A has the full list, with what each word is not.
 ```mermaid
 graph LR
   I["I. How the system is cut<br/>rings, ports and adapters,<br/>composition roots"]
-  II["II. Messaging<br/>one chat message,<br/>api to worker, EIP"]
-  III["III. Effect-native patterns<br/>the Effect Miami talk"]
-  IV["IV. GoF and PoEAA<br/>in our code"]
-  V["V. Not applied<br/>should, could, don't"]
-  I --> II --> III --> IV --> V
+  II["II. Design and architecture<br/>the guide's style, modules,<br/>data, decisions"]
+  III["III. Messaging<br/>one chat message,<br/>api to worker, EIP"]
+  IV["IV. Effect-native patterns<br/>the Effect Miami talk"]
+  V["V. GoF and PoEAA<br/>in our code"]
+  VI["VI. Not applied<br/>should, could, don't"]
+  I --> II --> III --> IV --> V --> VI
 ```
 
 - **[Part I. How the system is cut](#part-i-how-the-system-is-cut)**
   - [Chapter 1. Rings, ports and adapters](#chapter-1-rings-ports-and-adapters)
   - [Chapter 2. Composition roots: one app, two
     hosts](#chapter-2-composition-roots-one-app-two-hosts)
-- **[Part II. Messaging](#part-ii-messaging)**
-  - [Chapter 3. One chat message, end to end](#chapter-3-one-chat-message-end-to-end)
-  - [Chapter 4. The message and its channel](#chapter-4-the-message-and-its-channel)
-  - [Chapter 5. Sending: gateway, translator,
-    adapter](#chapter-5-sending-gateway-translator-adapter)
-  - [Chapter 6. Receiving: consumers and activators](#chapter-6-receiving-consumers-and-activators)
-  - [Chapter 7. When delivery goes wrong](#chapter-7-when-delivery-goes-wrong)
-- **[Part III. Effect-native patterns](#part-iii-effect-native-patterns)**
-  - [Chapter 8. Services and layers](#chapter-8-services-and-layers)
-  - [Chapter 9. Effects that run elsewhere](#chapter-9-effects-that-run-elsewhere)
-  - [Chapter 10. Errors, files and schemas](#chapter-10-errors-files-and-schemas)
-  - [Chapter 11. Shared configuration](#chapter-11-shared-configuration)
-  - [Chapter 12. Models and agents](#chapter-12-models-and-agents)
-- **[Part IV. GoF and PoEAA in our code](#part-iv-gof-and-poeaa-in-our-code)**
-  - [Chapter 13. Behaviour patterns: Strategy, Command,
-    State](#chapter-13-behaviour-patterns-strategy-command-state)
-  - [Chapter 14. Structure patterns: Adapter, Decorator,
-    factories](#chapter-14-structure-patterns-adapter-decorator-factories)
-  - [Chapter 15. Enterprise patterns: Service Layer, Repository, Gateway,
-    Registry](#chapter-15-enterprise-patterns-service-layer-repository-gateway-registry)
-- **[Part V. Patterns not applied](#part-v-patterns-not-applied)**
-  - [Chapter 16. Should, could, don't: how we decide](#chapter-16-should-could-dont-how-we-decide)
-  - [Chapter 17. Should apply, when the trigger
-    appears](#chapter-17-should-apply-when-the-trigger-appears)
-  - [Chapter 18. Could apply](#chapter-18-could-apply)
-  - [Chapter 19. Don't apply](#chapter-19-dont-apply)
+- **[Part II. Design and architecture](#part-ii-design-and-architecture)**
+  - [Chapter 3. The architecture style: a modular
+    monolith](#chapter-3-the-architecture-style-a-modular-monolith)
+  - [Chapter 4. Modules, coupling and contracts](#chapter-4-modules-coupling-and-contracts)
+  - [Chapter 5. Data and workflows](#chapter-5-data-and-workflows)
+  - [Chapter 6. Domain design](#chapter-6-domain-design)
+  - [Chapter 7. Characteristics and trade-offs](#chapter-7-characteristics-and-trade-offs)
+  - [Chapter 8. Decisions and governance](#chapter-8-decisions-and-governance)
+- **[Part III. Messaging](#part-iii-messaging)**
+  - [Chapter 9. One chat message, end to end](#chapter-9-one-chat-message-end-to-end)
+  - [Chapter 10. The message and its channel](#chapter-10-the-message-and-its-channel)
+  - [Chapter 11. Sending: gateway, translator,
+    adapter](#chapter-11-sending-gateway-translator-adapter)
+  - [Chapter 12. Receiving: consumers and
+    activators](#chapter-12-receiving-consumers-and-activators)
+  - [Chapter 13. When delivery goes wrong](#chapter-13-when-delivery-goes-wrong)
+- **[Part IV. Effect-native patterns](#part-iv-effect-native-patterns)**
+  - [Chapter 14. Services and layers](#chapter-14-services-and-layers)
+  - [Chapter 15. Effects that run elsewhere](#chapter-15-effects-that-run-elsewhere)
+  - [Chapter 16. Errors, files and schemas](#chapter-16-errors-files-and-schemas)
+  - [Chapter 17. Shared configuration](#chapter-17-shared-configuration)
+  - [Chapter 18. Models and agents](#chapter-18-models-and-agents)
+- **[Part V. GoF and PoEAA in our code](#part-v-gof-and-poeaa-in-our-code)**
+  - [Chapter 19. Behaviour patterns: Strategy, Command,
+    State](#chapter-19-behaviour-patterns-strategy-command-state)
+  - [Chapter 20. Structure patterns: Adapter, Decorator,
+    factories](#chapter-20-structure-patterns-adapter-decorator-factories)
+  - [Chapter 21. Enterprise patterns: Service Layer, Repository, Gateway,
+    Registry](#chapter-21-enterprise-patterns-service-layer-repository-gateway-registry)
+- **[Part VI. Patterns not applied](#part-vi-patterns-not-applied)**
+  - [Chapter 22. Should, could, don't: how we decide](#chapter-22-should-could-dont-how-we-decide)
+  - [Chapter 23. Should apply, when the trigger
+    appears](#chapter-23-should-apply-when-the-trigger-appears)
+  - [Chapter 24. Could apply](#chapter-24-could-apply)
+  - [Chapter 25. Don't apply](#chapter-25-dont-apply)
 - **Appendices**: [A. Glossary](#appendix-a-glossary), [B. Pattern
   index](#appendix-b-pattern-index), [C. Sources](#appendix-c-sources)
 
-**How to read it.** Part II is the heart of the book: read Chapter 3 first if you only have half an
-hour. Parts III and IV can be read in any order. Part V is for when you plan a change.
+**How to read it.** Part III is the heart of the book: read Chapter 9 first if you only have half an
+hour. Part II gives the vocabulary above the patterns; Parts IV and V can be read in any order. Part
+VI is for when you plan a change.
 
 **Which code.** The book describes the code of the branch `refactor/pattern-audit`. Its excerpts
 quote that code and its links name lines of it; a later change moves the lines, not the patterns.
@@ -260,7 +272,7 @@ The repo adds a port only with a second implementation. The assistant shows the 
 `ChatAssistantPort` and `AnthropicChatAssistant`; one `ChatAssistant` class whose layer takes the
 model names
 ([chat-assistant.llm.ts#L187](../../application/chat/infrastructure/chat-assistant.llm.ts#L187)).
-The day a second provider arrives, Chapter 18 shows the change.
+The day a second provider arrives, Chapter 24 shows the change.
 
 **Why it works.** A port with one adapter doubles the files a reader opens and the names they must
 learn, and buys nothing a test layer of the same class does not already give ([decisions.md › A
@@ -351,7 +363,7 @@ receive (`pollProcess` for the process, `subscribe` for a Lambda)
 
 **There is a third root: the stack.** [runtime/app.stack.ts](../../runtime/app.stack.ts) is the
 composition root of the infrastructure. It declares the resources once, then picks how to run the
-apps by the stage's shape (`appsByShape`, Chapter 13). The `runtime/` workspace is the only one that
+apps by the stage's shape (`appsByShape`, Chapter 19). The `runtime/` workspace is the only one that
 imports both the apps' layers and Alchemy's resources; the apps never import `runtime`
 ([decisions.md › Independent apps](../knowledge/decisions.md#independent-apps)).
 
@@ -382,14 +394,910 @@ ApiServices").
 
 ---
 
-# Part II. Messaging
+# Part II. Design and architecture
+
+This part sets our code beside the Software Architecture Guild's [architecture
+guide](https://software-architecture-guild.com/guide/architecture/), the source the repo's own
+decisions already cite (`decisions.md` names it "the guide" in its opening paragraph). It gives the
+reader the vocabulary above the patterns of Parts III to VI: which architecture style this is, how
+modules, coupling and data ownership are judged, how domain design maps onto the code, and how
+decisions are recorded and guarded.
+
+Each topic has the same pieces as Part IV:
+
+1. **From the guide**: a short passage copied as it is from the guide's page (its Markdown source,
+   which renders as the page shows it), with the page and section linked, and one or two sentences
+   on what it shows. The guide's examples are written in prose; its diagrams are images, which the
+   book links rather than copies.
+2. **In our code**: where the code or the repo's docs do the same, names mapped one to one; or
+   **where we depart**, when the repo records a decision against the guide; or **If we applied it**,
+   a before → after with a should/could/don't label by the rule of Chapter 22.
+
+The guide's site is built from a public repository under the MIT license ([Appendix
+C](#appendix-c-sources)). Topics of the guide that do not bear on this codebase are listed at the
+end of Chapter 8 with the reason.
+
+```mermaid
+graph LR
+  style["Ch 3. Style:<br/>modular monolith"] --> mod["Ch 4. Modules,<br/>coupling, contracts"]
+  mod --> data["Ch 5. Data<br/>and workflows"]
+  mod --> dom["Ch 6. Domain design"]
+  data --> qa["Ch 7. Characteristics<br/>and trade-offs"]
+  dom --> qa
+  qa --> gov["Ch 8. Decisions<br/>and governance"]
+```
+
+## Chapter 3. The architecture style: a modular monolith
+
+This chapter names the style this codebase follows, shows where it keeps the guide's rules and where
+it departs from them on purpose, and links the two neighbouring styles the guide describes that our
+code also borrows from.
+
+### Modular monolith
+
+**From the guide.** One deployable, split into modules aligned to the domain, each owning its
+behaviour and data behind a contract:
+
+> A modular monolith is one deployable application split into real modules aligned to the domain.
+> Each module owns its behavior and data, backed by a clear contract. You get the speed and
+> simplicity of a monolith with the order and evolvability of services—without the tax of
+> distributed systems.
+
+*From the guide:* [Modular Monolith › Definition](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/#definition)
+
+The guide's example is an e-commerce system:
+
+> In an e-commerce system, *Ordering* processes orders and determines state transitions; *Catalog*
+> handles product queries; *Billing* authorizes and settles payments. Ordering does not write to
+> Billing’s tables, and Catalog does not reach into Ordering’s entities. Ordering exposes
+> `placeOrder()` and emits `OrderPlaced`; Billing listens to `OrderPlaced` to charge, then emits
+> `PaymentAuthorized`; Ordering reacts to update order status. Internals remain hidden;
+> collaboration occurs through contracts and events.
+
+*From the guide:* [Modular Monolith › Example](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/#example)
+
+**In our code.** Three processes (`api`, `worker`, `web`) share one codebase and one database, and
+the behaviour is cut into modules by capability:
+
+```md
+<!-- docs/knowledge/architecture.md:15-29 -->
+Every dependency points inward, from the boundary to the behaviour to the data:
+
+- **The data**, `kernel/data`, the one source of truth over every store: `DatabaseClient` over every
+  table and relation, the migrations, and a repository per store in the data layer's own types, the
+  bucket's objects among them. It takes its clients from the context.
+- **The behaviour**, `application/`: the modules and above them every use case in
+  `application/use-cases/<module>/`. A module's `domain/` holds its models, pure rules and the utils
+  they share, errors and the ports that reach outside; its `services/` the domain services, each
+  model's `<Model>Service` over the data layer's repositories and the services composed over it; its
+  `infrastructure/` everything of it that connects to the environment, the adapters of its ports,
+  the services a use case or the chat's worker services call over a client (the chat's
+  assistant) and its queues' definitions ([A module's layers](decisions.md#a-modules-layers)); its
+  `contract/`, once another module needs one, an entry of its own that re-exports what other
+  modules may take of its `domain/`. Beside the modules, `application/http-api` holds the API
+  contract, the HTTP groups over the modules' models, ids and errors.
+```
+([architecture.md#L15-L29](../../docs/knowledge/architecture.md#L15-L29))
+
+The names map as: the guide's *Ordering*, *Catalog*, *Billing* ↔ our `chat`, `identity`, `user`
+([decisions.md › Modules by capability](../knowledge/decisions.md#modules-by-capability));
+`placeOrder()` ↔ `AskChatUseCase.ask`; `OrderPlaced` ↔ `UserMessageCreated`; the module's contract ↔
+`application/<module>/contract/` (Chapter 4). One difference of shape: the guide's monolith is one
+deployable, ours is three processes over one database, each deployed alone (Chapter 2), which the
+guide would call a step toward
+[service-based](https://software-architecture-guild.com/guide/architecture/styles/service-based/).
+
+**Where we depart.** The repo lists its departures from this page in one place:
+
+```md
+<!-- docs/knowledge/decisions.md:21-25 -->
+**Where the app departs from the guide, on purpose:** one data layer for every module
+([The data at the centre](#the-data-at-the-centre)), every module writing any record
+([Records open, rules called](#records-open-rules-called)), the HTTP layer outside the modules
+([HTTP outside the modules](#http-outside-the-modules)) and a transaction across modules
+([Use cases above the modules](#use-cases-above-the-modules)).
+```
+([decisions.md#L21-L25](../../docs/knowledge/decisions.md#L21-L25))
+
+Each is a recorded decision with its cost: one data layer (Chapter 5), every module writing any
+record (Chapter 4), a transaction across modules (Chapter 5), and HTTP outside the modules.
+
+**Why it works here.** One team, one database and three small modules: the guide's own "Where It
+Fits" is "teams that want fast development, clear ownership, and lower operational overhead compared
+to microservices". The departures buy simpler flows at the cost of a harder extraction, which the
+decisions name as their "Revisit when".
+
+### Layered monolith
+
+**From the guide.** Horizontal layers with a strict direction of calls:
+
+> The rule set is simple: Presentation → Application → Domain → Persistence. Lower layers never call
+> up. If inversion is required—for example, Domain needs to notify Application—use events or
+> interfaces owned by the caller. Keep layers closed to avoid shortcut couplings. When a narrow
+> exception makes sense (for instance, a read-only projection that bypasses Application to reduce
+> latency), record it with an ADR, cover it with tests, and observe it in production. Exceptions
+> should stay exceptional.
+
+*From the guide:* [Layered Monolith › Dependency Rules](https://software-architecture-guild.com/guide/architecture/styles/layered-monolith/#dependency-rules)
+
+**In our code.** Each module is layered inside (`domain/`, `services/`, `infrastructure/`), and the
+three rings are layers at the scale of the repo; both are refused by Biome and `tsc` when a call
+goes up (Chapter 1, [architecture.md › Dependency
+rules](../knowledge/architecture.md#dependency-rules)). The names map as: Presentation ↔ `apps/api`
+handlers and `application/http-api`; Application ↔ use cases and `<Verb><Model>Service`; Domain ↔ a
+module's `domain/`; Persistence ↔ `kernel/data`. The guide's "record it with an ADR" for an
+exception ↔ a decision in `decisions.md` naming the admitted import (the ask service's admission of
+its `*.messages` file,
+[decisions.md › Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Cost").
+
+### Event-driven
+
+**From the guide.** Events announce facts; commands direct a receiver. The guide's warning list:
+
+> * **“Events are just messages.”** Messages direct a receiver (“do X”); events announce a fact (“X
+>   happened”). Be explicit about which one you use.
+> * **Shared database coupling.** Let events carry state; do not read each other’s tables as a
+>   shortcut.
+> * **Over-generic events.** Events that mean everything mean nothing. Prefer clear, domain-named
+>   facts with stable, versioned schemas.
+> * **Chatty chains.** Cascades of tiny synchronous calls between consumers recreate tight coupling
+>   and latency problems.
+> * **No dead-letter path.** Poison events will appear; handle them deliberately.
+
+*From the guide:* [Event-Driven › Misconceptions & Anti-Patterns](https://software-architecture-guild.com/guide/architecture/styles/event-driven/#misconceptions--anti-patterns)
+
+**In our code.** Part III is this style at the scale of one feature: events named as facts
+(`UserMessageCreated`), idempotent consumers, a dead-letter queue per queue (Chapter 13). Two of the
+guide's rules we keep only in part: "emit events via an outbox" (we send after the commit, the
+Transactional Outbox of Chapter 23), and "Messages direct a receiver … events announce a fact. Be
+explicit about which one you use" (the reply's two events behave as commands, Chapter 10).
+
+### Remember
+
+- The style is a modular monolith: modules by capability, contracts between them, one database.
+- The repo departs from the guide on purpose in four places, each a decision with its cost.
+- Inside a module the layers are the guide's layered monolith; between processes, its event-driven
+  style.
+
+## Chapter 4. Modules, coupling and contracts
+
+This chapter gives the guide's tools for judging a boundary (data ownership, deep modules,
+coupling's dimensions, contracts, sharing) and shows each one at work on our modules.
+
+### Data ownership: one writer, many readers
+
+**From the guide.**
+
+> Data boundaries are component boundaries:
+>
+> * Each important dataset should have a single owning component that writes it.
+> * Other components consume via APIs, events, or read models—not by writing to the same tables.
+> * Local caches and replicated read models are fine as long as there is one authoritative writer.
+>
+> Shared write models are a direct attack on modularity. They force tightly coupled deployments,
+> complicated migrations, and “who owns this?” confusion.
+
+*From the guide:* [What is Component? › Data Ownership: One Writer, Many Readers](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/#data-ownership-one-writer-many-readers)
+
+**Where we depart.** Any module may write any record through the data layer's repositories; what
+stays single is the *rule*, which is called, never copied:
+
+```md
+<!-- docs/knowledge/decisions.md:533-537 -->
+### Records open, rules called
+
+A module reads and writes any record through the data layer's repositories; a rule another
+module owns is called through a use case, never copied, unless it is a rule of its own that only
+looks alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
+```
+([decisions.md#L533-L537](../../docs/knowledge/decisions.md#L533-L537))
+
+The names map as: the guide's owning component ↔ the module whose rule guards the write (called
+through a use case); the guide's "APIs, events, or read models" ↔ our repositories, open to every
+module. The decision cites the guide's page and lists its cost: "a module may write another module's
+records past that module's rules … and no tool stops it" ([decisions.md › Records open, rules
+called](../knowledge/decisions.md#records-open-rules-called)). Inside a module, the guide's rule
+holds: each model's `<Model>Service` owns its records for every caller above it
+([.claude/rules/design/layering.md](../../.claude/rules/design/layering.md)).
+
+### Deep and shallow modules
+
+**From the guide.**
+
+> * **Deep modules** provide a small interface that stands in for a lot of internal work. They
+>   reduce the number of concepts callers must juggle.
+> * **Shallow modules** wrap implementation details one-for-one. They add names, not abstraction.
+>
+> A shallow “UserUtils” module that just forwards calls to lower-level libraries is not modularity;
+> it is clutter. A deep “PricingEngine” that hides a maze of rules behind a few clear operations is
+> modularity paying off.
+
+*From the guide:* [What is Modularity? › Deep vs Shallow Modules](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-modularity/#deep-vs-shallow-modules)
+
+**In our code.** Two rules apply it. A repository is deep: one method per verb over a typed `where`,
+not a method per question:
+
+```ts
+// .claude/rules/drizzle/repositories.md:25-32
+// shallow: one method per question, answers the caller must decode
+selectActiveByOwner(ownerId): Effect<Option<ActiveOrder>>
+existsByOwner(ownerId): Effect<boolean>
+update(set, id): Effect<boolean>
+// deep: the question is data typed from the entity, a write that misses is a defect
+selectOne(where: OrderEntityWhere): Effect<Option<OrderEntity>>
+selectMany(where: OrderEntityWhere): Effect<ReadonlyArray<OrderEntity>>
+update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
+```
+([repositories.md#L25-L32](../../.claude/rules/drizzle/repositories.md#L25-L32))
+
+And a unit that only forwards is deleted:
+
+```md
+<!-- .claude/rules/design/minimal.md:18-24 -->
+### deletion-test
+- **Subject:** whether a unit earns its place.
+- **Requirement:** delete the unit in thought. Its purpose reappears in a caller, however few its
+  callers and however short its body → it earns its place. Nothing reappears, and it owns nothing
+  its callers go through (a model's records, a seam) → a pass-through: delete it, its callers
+  taking the unit below.
+- **Purpose:** the test weighs the purpose, which a caller count or a body's length cannot.
+```
+([minimal.md#L18-L24](../../.claude/rules/design/minimal.md#L18-L24))
+
+The names map as: the guide's shallow "UserUtils" ↔ our pass-through; its deep "PricingEngine" ↔ a
+`<Verb><Model>Service` such as `ReplyChatService`, one method over a whole flow.
+
+### Coupling: strength, distance, volatility
+
+**From the guide.** Three rules of thumb from the binary lens:
+
+> `STABILITY = NOT (VOLATILITY AND STRENGTH)`
+
+*From the guide:* [Balancing Coupling › Stability: Volatility vs Strength](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/#stability-volatility-vs-strength)
+
+> `CHANGES COST = VOLATILITY AND DISTANCE`
+
+*From the guide:* [Balancing Coupling › Change Cost: Volatility vs Distance](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/#change-cost-volatility-vs-distance)
+
+> *Contrast between strength and distance tends toward modularity; sameness tends toward
+> complexity.*
+
+*From the guide:* [Balancing Coupling › Modularity vs Complexity: Strength vs Distance](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/#modularity-vs-complexity-strength-vs-distance)
+
+**In our code.** The queue messages are the case of high distance (two processes) kept at low
+strength: a message carries ids only, so a change to a model's fields does not reach the worker
+(Chapter 10). The use cases are the opposite: high strength (one transaction over modules) at low
+distance (one process). The decision on use cases cites the guide's dimensions page for exactly this
+("Async messaging does not magically reduce coupling strength", [decisions.md › Use cases above the
+modules](../knowledge/decisions.md#use-cases-above-the-modules)).
+
+### Contracts and stamp coupling
+
+**From the guide.**
+
+> Stamp coupling occurs when a consumer receives a whole structure and relies on its internal layout
+> rather than the specific data it actually needs.
+>
+> **Typical examples**:
+>
+> * Returning an entire “Customer” object when the consumer only needs an ID and display name.
+> * Emitting a full database row as an event payload.
+> * Passing on DTOs that mirror internal classes instead of purpose-built messages.
+
+*From the guide:* [Contracts › What is Stamp Coupling?](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/#what-is-stamp-coupling)
+
+**In our code.** A module's contract exports by name only what another module takes, never the whole
+domain:
+
+```ts
+// application/chat/contract/index.ts:1-7
+export { Chat, ChatBusyError, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
+export { ChatId } from '#chat/domain/chat.util'
+export { ChatState } from '#chat/domain/chat-state'
+export { Message, MessageNotFoundError } from '#chat/domain/message.model'
+export { MessageId } from '#chat/domain/message.util'
+export { Run, RunNotFoundError, RunNotRetryableError } from '#chat/domain/run.model'
+export { RunId } from '#chat/domain/run.util'
+```
+([index.ts#L1-L7](../../application/chat/contract/index.ts#L1-L7))
+
+And the wire never carries a model whole: the API contract serves `<Model>.json`, which drops
+`Model.Sensitive` fields, with `.mapFields(…)` where the wire adds a field
+([application/CLAUDE.md](../../application/CLAUDE.md)); a queue message carries ids, not a row
+(Chapter 10). The names map as: the guide's "Emitting a full database row as an event payload" ↔
+what `UserMessageCreated` avoids; "DTOs that mirror internal classes" ↔ what `ApiChat`
+(`Chat.json.mapFields(…)`) avoids. The decision on module contracts cites the guide's "design
+contracts around use cases, not around internal entity models" ([decisions.md › Module
+contracts](../knowledge/decisions.md#module-contracts)).
+
+### Sharing and the shared kernel
+
+**From the guide.**
+
+> A Shared Kernel means two contexts share a small, identical slice of the model:
+>
+> * The shared part might be an authorization model, core identifiers, or a tiny set of value
+>   objects.
+> * It’s implemented as a shared library, a mono-repo module, or another “single source” artifact.
+>
+> Rules of survival:
+>
+> * Keep the kernel tiny. The more you share, the more fragile everything becomes.
+> * Run integration tests for every kernel change against all dependent contexts.
+> * Use it when the coordination cost is lower than duplication, and usually only between teams that
+>   already behave like a partnership.
+
+*From the guide:* [Integration of Bounded Contexts › Shared Kernel](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#shared-kernel)
+
+**In our code.** `packages/*` are shared libraries that know no app, and `kernel/` holds the app's
+shared tools and data; the decision on it cites the guide's "Keep the kernel tiny" ([decisions.md ›
+One kernel](../knowledge/decisions.md#one-kernel)). The names map as: the guide's "core identifiers"
+in a shared kernel ↔ `user`'s contract (`UserId`), which `chat` imports; the guide's "integration
+tests for every kernel change" ↔ `make check`, which runs every workspace's tests on each change, as
+all live in one repository. One departure: `kernel/data` shares the whole data layer, not a tiny
+slice (Chapter 5).
+
+### Remember
+
+- One rule, one owner; records are open to every module (a recorded departure).
+- Deep units over typed questions; a pass-through is deleted.
+- Low strength across distance (ids-only messages), high strength only close by (use cases).
+- Contracts export by name; the wire never carries a model or a row whole.
+
+## Chapter 5. Data and workflows
+
+This chapter gives the guide's view of where a transaction ends and how a flow crosses modules, and
+maps it onto our use cases, events and the two patterns Part VI weighs (outbox, publish-subscribe).
+
+### Transactions local to a module
+
+**From the guide.**
+
+> A module is the authority for its data and owns its write model. Multiple modules may share a
+> physical database, but not each other’s tables or write models; schema segments map to modules.
+> Transactions are local to a module; cross-module workflows coordinate with events or explicit
+> orchestration through public APIs. Reading models and local caches within a module helps avoid
+> cross-module “N+1” calls.
+
+*From the guide:* [Modular Monolith › Data & Transactions](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/#data--transactions)
+
+**Where we depart.** One data layer holds every table, and a use case holds one transaction over the
+modules it orders:
+
+```md
+<!-- docs/knowledge/decisions.md:68-72 -->
+Every use case lives in `application/use-cases/<module>/`, above the modules: synchronous, one
+transaction whatever modules it touches; no facades between modules. A module may send an event, a
+fact its commit made true, as a queue message, and any module's handler in the worker may listen to
+it ([Jobs as queue messages](#jobs-as-queue-messages)); a flow that needs an order or one
+transaction over modules is still a use case. A use case is an order over modules, holding the
+```
+([decisions.md#L68-L72](../../docs/knowledge/decisions.md#L68-L72))
+
+The names map as: the guide's "explicit orchestration through public APIs" ↔ a use case calling
+modules' services; "cross-module workflows coordinate with events" ↔ our events, kept for reactions
+only. The decisions give the cost: "a shared transaction makes a module harder to extract", and "a
+module can be extracted only with its stores carved out of the data layer" ([decisions.md › Use
+cases above the modules](../knowledge/decisions.md#use-cases-above-the-modules), [› The data at the
+centre](../knowledge/decisions.md#the-data-at-the-centre)).
+
+### Orchestration and choreography
+
+**From the guide.**
+
+> In an orchestrated workflow:
+>
+> * A client calls the orchestrator with a business request.
+> * The orchestrator invokes domain services in the correct order.
+> * It tracks which steps were completed and which failed.
+> * It decides how to recover: retry, compensate, or mark the workflow failed.
+>
+> For example, an order-orchestration service might:
+>
+> * Create an order record.
+> * Call payment to charge the card.
+> * Call fulfillment to reserve stock and schedule shipping.
+> * Trigger email notifications.
+>
+> The orchestrator owns the workflow state: it knows where each order is in the process and why.
+
+*From the guide:* [Managing Distributed Workflows › How Orchestration Works](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/#how-orchestration-works)
+
+> In a choreographed workflow:
+>
+> * One service handles the initial request and emits an event.
+> * Other services subscribe to that event and react, doing their part and emitting further events.
+> * The chain continues until the business process is complete.
+>
+> For example:
+>
+> * Ticket service creates a ticket and emits `TicketCreated`.
+> * Assignment service consumes `TicketCreated`, finds an expert, and emits `TicketAssigned`.
+> * Notification service consumes `TicketAssigned`, sends a message to the customer, and emits
+>   `NotificationSent`.
+>
+> There is no single place that “knows the whole story.” Each service only knows its part.
+
+*From the guide:* [Managing Distributed Workflows › How Choreography Works](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/#how-choreography-works)
+
+**In our code.** Both, at two scales:
+
+```mermaid
+graph LR
+  subgraph orch["orchestration, in one process"]
+    U["AskChatUseCase.ask"] -->|1| C["ChatService.getOne"]
+    U -->|2| A["AskChatService.ask"]
+    U -->|3 new chat| Q["send ChatInitialized"]
+  end
+  subgraph chor["choreography, across processes"]
+    A -->|send| E1["UserMessageCreated"] --> R["reply handler"]
+    Q --> T["title handler"]
+  end
+```
+
+The names map as: the guide's orchestrator ↔ `AskChatUseCase` (its steps in order, one transaction,
+[ask-chat.use-case.ts#L31-L43](../../application/use-cases/chat/ask-chat.use-case.ts#L31-L43)); the
+guide's `TicketCreated` → `TicketAssigned` chain ↔ `UserMessageCreated` heard by the reply,
+`ChatInitialized` by the title. Our chains are one step long: no handler emits a further event. The
+guide's "who owns the workflow state" ↔ the Run, whose status is the reply's state (Chapter 13). The
+guide's sagas, local transactions with compensations, are not needed with one database (Chapter 25).
+
+### The outbox
+
+**From the guide.**
+
+> As soon as you integrate via events, you hit the **dual-write problem**:
+>
+> > How do I update my database and publish an event without losing one or the other?
+>
+> The Outbox pattern solves this:
+>
+> * When you change an aggregate, you also store the new domain events in an outbox table or field
+>   in the same transaction.
+> * A relay process reads unpublished events from the outbox, publishes them to the message bus, and
+>   marks them as sent.
+> * Consumers are designed to handle duplicate events (at-least-once delivery).
+>
+> Result:
+>
+> * Either both state and events are committed, or neither is.
+> * If publishing fails, you retry from the outbox instead of losing events.
+>
+> Without an outbox, every event-driven integration is sitting on a subtle race condition.
+
+*From the guide:* [Integration of Bounded Contexts › Making messaging reliable: Outbox](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#making-messaging-reliable-outbox)
+
+**If we applied it.** Our send follows the commit, and the race the guide names is the recorded gap
+of Chapter 13: a process that dies between the two leaves a Run `queued`. The before → after and the
+label (should, when the trigger appears) are in Chapter 23, "Transactional Outbox".
+
+### Publish-subscribe or point-to-point: the guide's trade-off
+
+**From the guide.** A worked example that is our decision almost word for word:
+
+> With a single topic:
+>
+> * The producer publishes once; all consumers subscribe.
+> * Adding a new consumer is easy—just add a subscription.
+> * All consumers share the same payload and retention settings.
+>
+> Trade-offs:
+>
+> * Extensibility: ✓ – cheap to add new consumers.
+> * Contract governance: ✗ – one schema to keep all consumers happy.
+> * Security/PII: ✗ – every consumer sees all fields unless you add extra mechanisms.
+> * Operational tuning: ✗ – retention, partitioning, and throughput are shared.
+>
+> This style is great when you expect many similar consumers and relatively uniform data needs.
+>
+> ### Point-to-Point Queues
+>
+> With separate queues per consumer:
+>
+> * The producer sends messages to each consumer’s queue.
+> * Each queue can have its own schema, retention, and throughput settings.
+> * You can restrict payload fields per consumer.
+>
+> Trade-offs:
+>
+> * Extensibility: ✗ – adding a consumer requires explicit wiring and maybe new payload shaping.
+> * Contract governance: ✓ – schemas can be tailored per consumer.
+> * Security/PII: ✓ – least-privilege becomes much easier.
+> * Operational tuning: ✓ – you can scale and monitor consumers independently.
+>
+> This style shines when security, compliance, and per-consumer SLAs matter more than plug-and-play
+> onboarding.
+
+*From the guide:* [Trade off analysis › Worked Example: Messaging Style for Fan-Out](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/#worked-example-messaging-style-for-fan-out)
+
+**In our code.** We chose point-to-point: one queue per message class, each with its own visibility,
+retry count and dead-letter queue (Chapter 10, "Datatype Channel"). The guide's "Operational tuning:
+✓" ↔ replies at 15 minutes, titles at 2; its "Extensibility: ✗" ↔ the cost our decision records,
+that a second listener runs inside the one handler. Chapter 23 shows the fan-out (a topic with a
+queue per listener) for the day a second listener comes: it keeps each listener's own queue, so it
+keeps the "✓" of both columns at the price of a topic.
+
+### Remember
+
+- Our transactions span modules inside a use case, a recorded departure from "local to a module".
+- Orchestration in one process (use cases), choreography across processes (events), one step each.
+- The guide's outbox closes the gap Chapter 13 names; Chapter 23 weighs it.
+- Point-to-point was chosen for per-queue tuning; fan-out comes with a second listener.
+
+## Chapter 6. Domain design
+
+This chapter maps the guide's Domain-Driven Design pages onto the chat module: the language, the
+kinds of subdomain, the building blocks, and the translation at the edge of the model.
+
+### Ubiquitous language
+
+**From the guide.**
+
+> Simple rule: one meaning per term, one term per meaning. If you cannot say which one you mean,
+> your model is already in trouble.
+
+*From the guide:* [Modeling Business Domain › One meaning per term, one term per meaning](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/#one-meaning-per-term-one-term-per-meaning)
+
+**In our code.** The glossary is the language, and a naming rule holds code to it:
+
+```md
+<!-- .claude/rules/design/name-and-body.md:27-30 -->
+2. **One word per concept, one concept per word.** Before a new name, grep the unit for its
+   synonyms and for the word's other uses. One verb for two acts in one flow is a pun; one act
+   under two words, across a method, its model's function, its errors and its tests, a synonym. A
+   word of the [glossary](../../../docs/knowledge/glossary.md) means only what its entry says.
+```
+([name-and-body.md#L27-L30](../../.claude/rules/design/name-and-body.md#L27-L30))
+
+The names map as: the guide's "ambiguous terms" ↔ the glossary's "Not …" lines (a *Run* is not the
+verb *run*); its "synonymous terms" ↔ the glossary's *Avoid* lists (an *Event* avoids "notification,
+signal, message", [glossary.md › Queues](../knowledge/glossary.md#queues)).
+
+### Core, supporting and generic subdomains
+
+**From the guide.**
+
+> Generic subdomains are complicated problems that many companies share: identity, logging, payment
+> gateways, basic accounting, and email delivery.
+>
+> They usually:
+>
+> * Have mature commercial products or open-source solutions.
+> * Change slowly relative to your core.
+> * Don’t differentiate yourself, as long as they are “good enough” and reliable.
+>
+> Here, your goal is to buy, integrate, and configure, not to innovate. You focus on stability,
+> security, and cost.
+
+*From the guide:* [What is the business domain? › Generic subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#generic-subdomains)
+
+**If we applied it.** The repo does not classify its modules this way. By the guide's definitions,
+`chat` (the conversation, its Runs and context) is core; `identity`, the recognising of a user by a
+secret cookie, is generic, "identity" being the guide's first example. The guide's advice for a
+generic subdomain is to "buy, integrate, and configure". Labelling the modules would add one line
+per module to architecture.md; replacing `identity` with a product would remove a module and its
+decisions. **Label: could**, with the trigger that `identity` must grow (OAuth, which [decisions.md
+› Modules by capability](../knowledge/decisions.md#modules-by-capability) already names as its next
+change).
+
+### Aggregates, domain events and repositories
+
+**From the guide.**
+
+> * An `Order` aggregate might contain an `Order` root entity and a collection of `OrderLine`
+>   entities.
+> * Invariant: total must equal the sum of lines, and you cannot add lines after the order is
+>   shipped.
+> * All changes go through methods on `Order` (like `addLine`, `ship`, `applyDiscount`), not by
+>   poking at lines from outside.
+
+*From the guide:* [Domain Model Building Blocks › Aggregates: enforcing invariants and consistency](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/#aggregates-enforcing-invariants-and-consistency)
+
+> * They work with aggregates, not random rows: `add(order)`, `findById(orderId)`, `remove(order)`.
+> * Methods should be named in the ubiquitous language (`findOverdueInvoicesFor(customerId)`), not
+>   generic query builders.
+
+*From the guide:* [Domain Model Building Blocks › Repositories: accessing aggregates with intent](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/#repositories-accessing-aggregates-with-intent)
+
+**In our code.** The Run is the clearest aggregate-like unit: its status moves through one table of
+allowed moves, and every move goes through a `RunMove` static, never by setting the field from
+outside:
+
+```ts
+// application/chat/domain/run-move.ts:39-53
+/** A Run's status moves, each returning the Run it makes, named for the move, not the status. */
+export class RunMove {
+  static readonly start = Effect.fn('RunMove.start')((run: RunFields) => move(run, 'generating'))
+
+  /** Ends a Run with the reply `replyId` names, at its `usage`. */
+  static readonly complete = Effect.fn('RunMove.complete')(
+    (run: RunFields, replyId: MessageId, usage: RunUsage) =>
+      move(run, 'done', { assistantMessageId: Option.some(replyId), usage: Option.some(usage) }),
+  )
+
+  /** Fails a Run with the full text of `cause`, its nested causes included. */
+  static readonly fail = Effect.fn('RunMove.fail')((run: RunFields, cause: Cause.Cause<unknown>) =>
+    move(run, 'failed', { failure: Option.some({ cause: Cause.pretty(cause) }) }),
+  )
+}
+```
+([run-move.ts#L39-L53](../../application/chat/domain/run-move.ts#L39-L53))
+
+The names map as: the guide's `Order.ship` ↔ `RunMove.complete`; "you cannot add lines after the
+order is shipped" ↔ `done` and `failed` allowing no move; "Reference other aggregates by ID" ↔ a Run
+naming its chat and message by id. The guide's domain events ("past-tense messages … the minimal
+data needed") ↔ our queue messages. **Where we depart**, twice: our models hold no members (rules
+are statics of a class beside the model,
+[.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)), and our repositories take
+a typed `where`, which is the guide's "generic query builder" in a typed form, rather than a method
+named per question (Chapter 4, "Deep and shallow modules").
+
+### Anti-corruption layer
+
+**From the guide.**
+
+> An Anti-corruption Layer is how a downstream context says “no” politely:
+>
+> * You wrap the upstream API in a translation layer.
+> * The ACL converts the upstream model into your own concepts and language.
+> * Your domain model stays clean; only the translator knows about upstream weirdness.
+
+*From the guide:* [Integration of Bounded Contexts › Anti-corruption Layer](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#anti-corruption-layer)
+
+**In our code.** `ChatAssistant` translates Anthropic's response into the chat's own shape, and no
+other code sees the provider's types:
+
+```ts
+// application/chat/infrastructure/chat-assistant.llm.ts:70-85
+/**
+ * What a reply's call returns. Decoding drops the U+0000 a message's `text` refuses, as a reply
+ * is not refused for it.
+ */
+export class AssistantReply extends Schema.Class<AssistantReply>('AssistantReply')({
+  text: Schema.String.pipe(
+    Schema.decodeTo(
+      Message.fields.text,
+      SchemaTransformation.transform({
+        decode: (text) => Str.replaceAll(text, '\u0000', ''),
+        encode: (text) => text,
+      }),
+    ),
+  ),
+  usage: RunUsage,
+}) {}
+```
+([chat-assistant.llm.ts#L70-L85](../../application/chat/infrastructure/chat-assistant.llm.ts#L70-L85))
+
+The names map as: the upstream model ↔ the provider's `generateText` result (its usage counts, its
+`response-metadata` part); the translator ↔ `ChatAssistant.reply`'s mapping and `AssistantReply`'s
+decode; "your own concepts" ↔ `RunUsage` and a message's text. This is also Part V's Gateway
+(Chapter 21) seen from the domain's side.
+
+### Remember
+
+- The glossary is the ubiquitous language; `name-and-body.md` holds code to one word per concept.
+- By the guide's kinds, `chat` is core and `identity` generic; the repo does not label them (could).
+- A Run behaves as an aggregate through `RunMove`; models hold no members (a departure).
+- `ChatAssistant` is the anti-corruption layer in front of the language model.
+
+## Chapter 7. Characteristics and trade-offs
+
+This chapter gives the guide's way of stating what the system must do well, and shows where the repo
+records its trade-offs and where it does not state its qualities yet.
+
+### Quality attribute scenarios
+
+**From the guide.**
+
+> Use **quality attribute scenarios**—concrete, testable statements that remove ambiguity. A
+> scenario names the trigger (stimulus) and its context (environment) and states the required
+> response in measurable terms. For example: “Under peak traffic (environment), when a node fails
+> (stimulus), the system restores service within five seconds with no data loss (response).”
+> Scenarios can describe runtime behavior, anticipated growth and change, or exploratory “what-if”
+> situations that surface hidden risks.
+
+*From the guide:* [What is an Architecture Characteristic? › How to Specify Them](https://software-architecture-guild.com/guide/architecture/characteristics/what-is-an-architecture-characteristic/#how-to-specify-them)
+
+**If we applied it.** The repo states its qualities inside decisions, as prose. Before, from the
+decision on a Run's job:
+
+```md
+<!-- docs/knowledge/decisions.md:2078-2081 -->
+- **Why:** the start runs whole and the handler sits on all that follows it, so no failure or
+  interrupt of the reply leaves the Run started for the next delivery, and the reply reads as if
+  nothing failed. A race of two deliveries is decided by the guard in the write, with no lock in
+  the process ([Guards in the write, no lock](#guards-in-the-write-no-lock)).
+```
+([decisions.md#L2078-L2081](../../docs/knowledge/decisions.md#L2078-L2081))
+
+After, the same intent as a scenario (sketch; 15 minutes is the reply queue's visibility):
+
+```md
+- **Scenario (reliability):** when a worker dies while it replies (stimulus), under normal load
+  (environment), the Run is failed and its chat accepts a retry within the queue's visibility,
+  15 minutes (response), and no reply is lost or written twice.
+```
+
+**Label: could.** The decisions already hold the facts; scenarios would give each a measurable
+response and a place to test it. Trigger: a quality the team must report on (an SLA, an on-call
+target).
+
+### Trade-off analysis
+
+**From the guide.**
+
+> Every interesting architecture decision is a trade-off. You never get scalability, simplicity,
+> flexibility, and cost all maximized at once—you pick what to sacrifice. Trade-off analysis is the
+> discipline of making those sacrifices *explicit*: naming the options, rating them on the
+> dimensions that matter, and recording why you chose one path over another.
+
+*From the guide:* [Trade off analysis › introduction](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/)
+
+**In our code.** Every decision has a **Rejected** field (the options not chosen and why) and a
+**Cost** field (what the chosen option sacrifices):
+
+```md
+<!-- docs/knowledge/decisions.md:10-11 -->
+Each decision has seven fields: **Why**, **Sources**, **Rejected**, **Cost**, **Guarded by**, **If
+reversed** and **Revisit when**. The guide is the Software Architecture Guild's
+```
+([decisions.md#L10-L11](../../docs/knowledge/decisions.md#L10-L11))
+
+The names map as: the guide's "naming the options" ↔ **Rejected**; "rating them on the dimensions
+that matter" ↔ **Cost** in prose (no matrix); "recording why" ↔ **Why**. The guide's matrix form
+(options as columns, dimensions as rows, ✓ and ✗) is not used; Chapter 5 shows one of its matrices
+next to our choice.
+
+### Remember
+
+- Qualities live in decisions as prose; scenarios with measurable responses would make them testable
+  (could).
+- Every decision records its rejected options and its cost: the guide's trade-off analysis, without
+  the matrix.
+
+## Chapter 8. Decisions and governance
+
+This chapter maps the guide's decision records and fitness functions onto `decisions.md` and the
+repo's guards, and lists the guide's topics that do not bear on this codebase.
+
+### Architecture decision records
+
+**From the guide.**
+
+> * **Title** – A short, descriptive name (for example, “ADR-007: Event-Driven Integration Between
+>   Billing and Orders”).
+> * **Status** – Current state of the decision (proposed, accepted, deprecated, superseded).
+> * **Context** – The background: problem, constraints, risks, and any relevant technical or
+>   business drivers.
+> * **Decision** – The choice you made, clearly and concretely stated.
+> * **Consequences** – The expected impact, both positive and negative, including trade-offs and
+>   follow-up work.
+> * **Governance** – How the decision will be enforced and verified (reviews, tests, checks).
+> * **Notes / Alternatives** – Options considered and why they were rejected, plus any
+>   implementation notes.
+>
+> This structure forces you to think through not just “what” but “why”, “so what”, and “how we keep
+> it true”.
+
+*From the guide:* [Architectural Decisions Records › Typical structure of an ADR](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/#typical-structure-of-an-adr)
+
+**In our code.** `decisions.md` is the log: one decision per `###` entry, seven fields each.
+
+| The guide's field | Our field |
+|---|---|
+| Title | the entry's `###` heading (`### Records open, rules called`) |
+| Status | none; an entry not yet merged opens with "**On `<branch>`, not merged.**" |
+| Context | the entry's first paragraph and **Why** |
+| Decision | the entry's first paragraph |
+| Consequences | **Cost**, **If reversed** |
+| Governance | **Guarded by** |
+| Notes / Alternatives | **Rejected**, **Sources** |
+| (none) | **Revisit when** |
+
+**Where we depart.** The guide's "A `/adrs` directory … incremental numbers" ↔ one page, by the
+repo's rule: an ADR folder under `docs/` is banned, and a decision changed is rewritten in place,
+its history in `git log` and its ticket ([decisions.md › Decisions recorded in one
+page](../knowledge/decisions.md#decisions-recorded-in-one-page)). So there is no "superseded"
+status: the page holds only what binds today.
+
+### Fitness functions and conformance checks
+
+**From the guide.**
+
+> Fitness functions are executable checks that evaluate a specific characteristic against
+> thresholds. They operationalize architecture by encoding expectations directly in pipelines or
+> runtime checks (for example, page load time under simulated peak, or scaling behavior as users
+> increase). Static fitness functions assess properties at rest (like code structure), while dynamic
+> ones observe runtime or under load (like latency SLO conformance).
+
+*From the guide:* [Measuring and Governing › Fitness Functions](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/#fitness-functions)
+
+> Once you have models, you can encode architectural rules as machine-checkable constraints. For
+> example:
+>
+> * “Classes in the UI package must not depend on repository classes.”
+> * “Service A must not access database B.”
+> * “All outbound HTTP calls from this component must go through a specific gateway library.”
+>
+> Static conformance tools can run these checks on every build, turning architecture rules into
+> living tests rather than static documents.
+
+*From the guide:* [Architecture Reconstruction and Conformance › Rule-Based Conformance Checking](https://software-architecture-guild.com/guide/architecture/validation/architecture-reconstruction-and-conformance/#rule-based-conformance-checking)
+
+**In our code.** The static fitness functions are tool configuration, run by `make check`: Biome's
+GritQL plugin, the isolated linker, `tsc -b`, and types such as `MessageQueue.handlers`' `missing`.
+One rule of the plugin:
+
+```grit
+// .misc/lint/biome-imports.grit:45-59
+  specifier($source) where {
+    $filename <: ring($ring),
+    $ring <: or {
+      "apps/api",
+      "apps/worker",
+      "apps/web"
+    },
+    $source <: r"['\"`]@app-template/([a-z0-9-]+).*['\"`]"($workspace),
+    not $workspace <: or {
+      "application",
+      "kernel",
+      "packages"
+    },
+    register_diagnostic(span=$source, message="an app imports no other app and no runtime, whatever its manifest declares: only @app-template/{application,kernel,packages}/… (decisions.md › Independent apps)")
+  },
+```
+([biome-imports.grit#L45-L59](../../.misc/lint/biome-imports.grit#L45-L59))
+
+The names map as: the guide's "Classes in the UI package must not depend on repository classes" ↔
+`apps/web` importing nothing but `packages/ui`; "Service A must not access database B" ↔
+`kernel/data`'s client refused in a module's `services/`; "living tests" ↔ a Biome diagnostic that
+names its decision. **Where we depart:** the guide's modular-monolith page says "Enforce rules with
+architectural tests … in the CI"; the repo writes no architecture test code, only configuration, and
+leaves to review what no tool sees ([decisions.md › Guards are
+configuration](../knowledge/decisions.md#guards-are-configuration)).
+
+**If we applied dynamic fitness functions.** None runs today: no check observes latency or error
+rates. One would land where the e2e run already measures a reply (sketch):
+
+```ts
+// apps/e2e/api/chat.e2e.ts (sketch): a reply within its budget, measured, not just awaited
+expect(Duration.toMillis(elapsed)).toBeLessThan(30_000)
+```
+
+**Label: could**, with a quality scenario to measure against (Chapter 7).
+
+### What does not bear on us
+
+| Guide topic | Why not here |
+|---|---|
+| [Microservices](https://software-architecture-guild.com/guide/architecture/styles/microservices-based/), [space-based](https://software-architecture-guild.com/guide/architecture/styles/space-based/), [orchestration-driven](https://software-architecture-guild.com/guide/architecture/styles/orchestration-driven/) styles | One team, one database; no service fleet or in-memory grid |
+| [Microkernel](https://software-architecture-guild.com/guide/architecture/styles/microkernel-monolith/), [pipeline](https://software-architecture-guild.com/guide/architecture/styles/pipeline-monolith/) monoliths | No plugins and no staged data flow |
+| [Managing analytical data](https://software-architecture-guild.com/guide/architecture/boundaries/managing-analytical-data/), data mesh | No analytics store; the Run's usage is the only measure kept |
+| Sidecars and service mesh ([sharing](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)) | No service-to-service network |
+| CQRS and event sourcing ([bounded contexts](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/), [building blocks](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/)) | Reads and writes share one model per record; state is current rows |
+| [Integration patterns](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) between teams (partnership, conformist, open-host) | One team owns every module |
+| [Discovering domains](https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/), EventStorming, [domains evolution](https://software-architecture-guild.com/guide/architecture/domains/domains-evolution/) | Practices for workshops, not code; the owner settles the domain |
+| [Availability](https://software-architecture-guild.com/guide/architecture/characteristics/availability/), [usability](https://software-architecture-guild.com/guide/architecture/characteristics/usability/), [interoperability](https://software-architecture-guild.com/guide/architecture/characteristics/interoperability/) | No stated target yet; see "Quality attribute scenarios" (Chapter 7) |
+| [Economic analysis](https://software-architecture-guild.com/guide/architecture/validation/economic-analysis/), [risk analysis](https://software-architecture-guild.com/guide/architecture/validation/risk-analysis/), [evaluation](https://software-architecture-guild.com/guide/architecture/validation/architecture-evaluation/), [metrics](https://software-architecture-guild.com/guide/architecture/validation/architecture-metrics/) | Organisation-level practices; the decisions' Cost and Revisit when carry what the repo needs |
+| [Documentation](https://software-architecture-guild.com/guide/architecture/documentation/overview-documenting-architecture/) views, [diagramming](https://software-architecture-guild.com/guide/architecture/documentation/diagraming-and-presenting/), [architectural description](https://software-architecture-guild.com/guide/architecture/documentation/architectural-description/) | The repo's docs are `docs/knowledge/`, one owner per fact, with Mermaid diagrams |
+| [Architecture process](https://software-architecture-guild.com/guide/architecture/fundamentals/architecture-process/), [sample architecture](https://software-architecture-guild.com/guide/architecture/fundamentals/sample-architecture/) (katas) | The repo's process is its lab ([sdd.md](../knowledge/sdd.md)) |
+
+### Remember
+
+- `decisions.md` is the ADR log: one entry per decision, seven fields, rewritten in place.
+- The fitness functions are configuration (Biome, the linker, `tsc`), not architecture tests.
+- No dynamic fitness function runs yet; one waits for a stated quality target (could).
+
+---
+
+# Part III. Messaging
 
 This part follows one chat message from the browser to the assistant's reply, and names every
 [Enterprise Integration Pattern](https://www.enterpriseintegrationpatterns.com/) (EIP) it passes
 through. It is the part of the code where patterns are densest, and the part where a wrong change
 loses a user's reply.
 
-## Chapter 3. One chat message, end to end
+## Chapter 9. One chat message, end to end
 
 This chapter gives you the whole journey in one picture, so the next four chapters have a map.
 
@@ -442,7 +1350,7 @@ The patterns on the way, in the order a message meets them:
 
 And the patterns it does **not** meet: no Publish-Subscribe Channel (one listener per message), no
 Request-Reply (the browser reads the Run, no reply message), no Transactional Outbox (the send
-follows the commit directly). Part V says which of these we should add.
+follows the commit directly). Part VI says which of these we should add.
 
 ### Remember
 
@@ -450,7 +1358,7 @@ follows the commit directly). Part V says which of these we should add.
 - One message class, one SQS queue, one handler.
 - The browser learns the outcome by reading the Run, not from a reply message.
 
-## Chapter 4. The message and its channel
+## Chapter 10. The message and its channel
 
 This chapter explains what travels on the queue and why each kind of message gets its own queue.
 
@@ -516,7 +1424,7 @@ pure event: unheard, the chat stays untitled, and its refused send is ignored
 
 **Why it works here.** An event name keeps the sender ignorant of who listens. The api says "a
 message was created"; the worker decides that this means "reply". When a second listener comes
-(Chapter 17), the sender does not change.
+(Chapter 23), the sender does not change.
 
 **Cost.** The name promises more freedom than the sender has: the api still depends on someone
 replying. A reader who trusts the name ("just an event, safe to drop") would be wrong.
@@ -558,7 +1466,7 @@ export const SQSQueue = <const Id extends string>(id: Id, delivery: QueueDeliver
 we want.
 
 **Cost.** SQS standard queues deliver *at least* once, not exactly once. "Exactly one receiver"
-holds per delivery, but a message can be delivered twice. Chapter 7 shows how the handlers survive
+holds per delivery, but a message can be delivered twice. Chapter 13 shows how the handlers survive
 that.
 
 ### Datatype Channel
@@ -606,7 +1514,7 @@ what the old one held.
 - Every queue is point-to-point (one receiver per delivery) and carries one type (one class).
 - `tsc` refuses two classes on one queue.
 
-## Chapter 5. Sending: gateway, translator, adapter
+## Chapter 11. Sending: gateway, translator, adapter
 
 This chapter shows the three layers a send passes through, and why a domain service never sees SQS.
 
@@ -725,7 +1633,7 @@ Adapter](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Channe
 connects an application to a messaging system, so the application can send and receive without
 knowing the system's API.
 
-**In our code.** `RawQueue`'s layers are channel adapters (they are also GoF adapters, Chapter 14).
+**In our code.** `RawQueue`'s layers are channel adapters (they are also GoF adapters, Chapter 20).
 The Lambda's binds each queue by its resource:
 
 ```ts
@@ -770,7 +1678,7 @@ says so, [#L143-L149](../../packages/aws/queue/raw-queue.ts#L143-L149)).
   hosts.
 - `RawQueue`'s layers are the channel adapters; names are strings below the gateway.
 
-## Chapter 6. Receiving: consumers and activators
+## Chapter 12. Receiving: consumers and activators
 
 This chapter shows how a message gets from SQS into a handler on each host, and why the handler
 never sees SQS either.
@@ -836,7 +1744,7 @@ makes local work fast (a save restarts in about 360 ms, measured in [alchemy-nat
 apps' classes](alchemy-native-apps.md#the-apps-classes)); the Lambda host is what production runs.
 
 **Cost.** We own about 80 lines of polling code that Lambda users never need, and its behaviour
-(delete after success, hand back failures) must match the event source mapping's by hand. Chapter 18
+(delete after success, hand back failures) must match the event source mapping's by hand. Chapter 24
 discusses replacing it with Alchemy's own process-side event source.
 
 ### Competing Consumers
@@ -857,7 +1765,7 @@ small pool of competing fibers: up to `batchesInFlight = 10` batches at once
 **Why it works here.** The work of each message is independent: one Run per user message.
 
 **Cost.** Competing consumers can race on one record. Two deliveries of the same message can run at
-the same instant on two Lambdas. The write guard on the Run's status decides the race (Chapter 7).
+the same instant on two Lambdas. The write guard on the Run's status decides the race (Chapter 13).
 
 ### Service Activator
 
@@ -947,7 +1855,7 @@ queue with its own consumer
 loop, batches go to up to 10 fibers. But the choice is by *channel*, never by message content: each
 channel carries one type, so there is nothing to dispatch on. That is why EIP's [Content-Based
 Router](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html)
-has no place here (Chapter 19).
+has no place here (Chapter 25).
 
 The Lambda side binds the handlers first, then the queue and the layer.
 `MessageQueue.subscriber(consumers)` takes the consumers and returns the subscribe function, its
@@ -975,7 +1883,7 @@ Each worker Lambda then calls `WorkerApp.subscribe(message, { queue, layer: Work
 - `WorkerApp.subscribe` is `MessageQueue.subscriber(AppQueueHandlers)`: the handlers are bound
   first, so the Lambda's `layer` is checked against what they read.
 
-## Chapter 7. When delivery goes wrong
+## Chapter 13. When delivery goes wrong
 
 This chapter shows what happens when a message is delivered twice, never handled, or cannot be read,
 and which patterns keep the user's reply safe.
@@ -1070,7 +1978,7 @@ Channel](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Invali
 for messages that arrive but make no sense to the receiver.
 
 **In our code.** Every queue gets a dead-letter queue and a redrive policy from the template (the
-excerpt in Chapter 4,
+excerpt in Chapter 10,
 [sqs-queue.template.ts#L26-L32](../../runtime/templates/sqs-queue.template.ts#L26-L32)): after
 `maxReceiveCount` deliveries (3 for every chat queue), SQS moves the message. We have no separate
 invalid-message channel: a body that does not decode is reported as failed like any other, so it
@@ -1110,7 +2018,7 @@ nothing.
 **The gap.** If the api process dies between the commit and the send, no message is sent and the Run
 stays `queued` for good. The repo records this cost and its ways out (a ledger of jobs, an outbox
 row sent by a poller, a sweep of active Runs) ([roadmap.md › Later](../knowledge/roadmap.md#later),
-"From `reply-run`"). This is exactly the problem the Transactional Outbox solves; Chapter 17 weighs
+"From `reply-run`"). This is exactly the problem the Transactional Outbox solves; Chapter 23 weighs
 it.
 
 ### Remember
@@ -1133,51 +2041,52 @@ it.
 
 ---
 
-# Part III. Effect-native patterns
+# Part IV. Effect-native patterns
 
-This part takes each of the 15 chapters of Harry Solovay's talk
-["Advanced Effect Design Patterns"](https://youtu.be/_tSGby_q890) (Effect Miami #3) and puts the
-talk's own example next to our code. Each pattern has the same three pieces:
+This part takes each of the 15 chapters of Harry Solovay's talk ["Advanced Effect Design
+Patterns"](https://youtu.be/_tSGby_q890) (Effect Miami #3) and puts the talk's own example next to
+our code. Each pattern has the same three pieces:
 
 1. **From the talk**: the talk's example, copied as it is from the talk's repository
-   ([harrysolovay/effect-miami](https://github.com/harrysolovay/effect-miami), branch `main`),
-   with the file, the lines and the minute of the video where it is shown.
-2. **In our code**: where our code already does the same thing, with the names mapped; or
-   **If we applied it**: our current code, the same code with the pattern, what it would cost and
-   whether the book files it as should, could or don't (Chapter 16 defines the three).
+   ([harrysolovay/effect-miami](https://github.com/harrysolovay/effect-miami), pinned to commit
+   `936e06a`, the head of `main`), with the file, the lines and the minute of the video where it is
+   shown.
+2. **In our code**: where our code already does the same thing, with the names mapped; or **If we
+   applied it**: our current code, the same code with the pattern, what it would cost and whether
+   the book files it as should, could or don't (Chapter 22 defines the three).
 3. **Why it works here** or **why not**, in a few lines.
 
-These patterns are newer than the catalogs in Parts II and IV and are tied to Effect: they use
-`Context.Service`, `Layer`, `Schema` and Effect's context as building blocks. The talk's
-repository has no license file, so each quoted block is kept short and attributed
-([Appendix C](#appendix-c-sources)).
+These patterns are newer than the catalogs in Parts III and V and are tied to Effect: they use
+`Context.Service`, `Layer`, `Schema` and Effect's context as building blocks. The talk's repository
+has no license file, so each quoted block is kept short and attributed ([Appendix
+C](#appendix-c-sources)).
 
 The chapter names below are the video's chapter titles on YouTube. Where the slide deck titles a
 chapter differently, the slide title is in the second column:
 
 | Chapter on YouTube | Slide title, where it differs | Starts | Here | Form |
 |---|---|---|---|---|
-| Service factories | | [0:00](https://youtu.be/_tSGby_q890?t=0) | Chapter 8 | in our code |
-| The Layer is the plugin | | [3:57](https://youtu.be/_tSGby_q890?t=237) | Chapter 8 | in our code; if applied |
-| Capabilities in metadata | | [8:20](https://youtu.be/_tSGby_q890?t=500) | Chapter 8 | if applied (don't) |
-| Registering layers | Layers that register | [50:24](https://youtu.be/_tSGby_q890?t=3024) | Chapter 8 | if applied (don't) |
-| Carrying context | | [15:50](https://youtu.be/_tSGby_q890?t=950) | Chapter 9 | in our code |
-| Branching conversations | | [11:43](https://youtu.be/_tSGby_q890?t=703) | Chapter 9 | if applied (don't) |
-| Iframe RPC servers | An iframe as an RPC server | [43:30](https://youtu.be/_tSGby_q890?t=2610) | Chapter 9 | if applied (don't) |
-| Errors that render themselves | | [20:10](https://youtu.be/_tSGby_q890?t=1210) | Chapter 10 | in our code; if applied |
-| Atomic file writes | Atomic writes | [22:47](https://youtu.be/_tSGby_q890?t=1367) | Chapter 10 | in our code |
-| Variant schemas | | [26:00](https://youtu.be/_tSGby_q890?t=1560) | Chapter 10 | in our code |
-| Dynamic meta-schemas | Schemas from the model | [40:58](https://youtu.be/_tSGby_q890?t=2458) | Chapter 10 | if applied (don't) |
-| Shared configuration | | [29:32](https://youtu.be/_tSGby_q890?t=1772) | Chapter 11 | in our code; if applied |
-| Comparing AI models | Comparing models | [34:22](https://youtu.be/_tSGby_q890?t=2062) | Chapter 12 | if applied (could) |
-| Decision models | Decision models overview | [37:50](https://youtu.be/_tSGby_q890?t=2270) | Chapter 12 | if applied (could) |
-| Agent traits | Traits | [51:20](https://youtu.be/_tSGby_q890?t=3080) | Chapter 12 | in our code; if applied |
+| Service factories | | [0:00](https://youtu.be/_tSGby_q890?t=0) | Chapter 14 | in our code |
+| The Layer is the plugin | | [3:57](https://youtu.be/_tSGby_q890?t=237) | Chapter 14 | in our code; if applied |
+| Capabilities in metadata | | [8:20](https://youtu.be/_tSGby_q890?t=500) | Chapter 14 | if applied (don't) |
+| Registering layers | Layers that register | [50:24](https://youtu.be/_tSGby_q890?t=3024) | Chapter 14 | if applied (don't) |
+| Carrying context | | [15:50](https://youtu.be/_tSGby_q890?t=950) | Chapter 15 | in our code |
+| Branching conversations | | [11:43](https://youtu.be/_tSGby_q890?t=703) | Chapter 15 | if applied (don't) |
+| Iframe RPC servers | An iframe as an RPC server | [43:30](https://youtu.be/_tSGby_q890?t=2610) | Chapter 15 | if applied (don't) |
+| Errors that render themselves | | [20:10](https://youtu.be/_tSGby_q890?t=1210) | Chapter 16 | in our code; if applied |
+| Atomic file writes | Atomic writes | [22:47](https://youtu.be/_tSGby_q890?t=1367) | Chapter 16 | in our code |
+| Variant schemas | | [26:00](https://youtu.be/_tSGby_q890?t=1560) | Chapter 16 | in our code |
+| Dynamic meta-schemas | Schemas from the model | [40:58](https://youtu.be/_tSGby_q890?t=2458) | Chapter 16 | if applied (don't) |
+| Shared configuration | | [29:32](https://youtu.be/_tSGby_q890?t=1772) | Chapter 17 | in our code; if applied |
+| Comparing AI models | Comparing models | [34:22](https://youtu.be/_tSGby_q890?t=2062) | Chapter 18 | if applied (could) |
+| Decision models | Decision models overview | [37:50](https://youtu.be/_tSGby_q890?t=2270) | Chapter 18 | if applied (could) |
+| Agent traits | Traits | [51:20](https://youtu.be/_tSGby_q890?t=3080) | Chapter 18 | in our code; if applied |
 
-## Chapter 8. Services and layers
+## Chapter 14. Services and layers
 
-This chapter covers the four talk patterns about how a service is declared and how a layer plugs
-it in: two we use (service factories, the layer as the plugin point for host leaves) and two we do
-not (capabilities in metadata, layers that register).
+This chapter covers the four talk patterns about how a service is declared and how a layer plugs it
+in: two we use (service factories, the layer as the plugin point for host leaves) and two we do not
+(capabilities in metadata, layers that register).
 
 ### Service factories
 
@@ -1210,9 +2119,8 @@ export class PaymentFailed
 *From the talk:* [slides.md, lines 134-141](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L134-L141)
 at [0:00](https://youtu.be/_tSGby_q890?t=0).
 
-**In our code.** Two factories have exactly this shape. `MessageQueue.of` is the closest: a
-service key built in a function, with the layer and the list of messages attached by
-`Object.assign`:
+**In our code.** Two factories have exactly this shape. `MessageQueue.of` is the closest: a service
+key built in a function, with the layer and the list of messages attached by `Object.assign`:
 
 ```ts
 // packages/aws/queue/message-queue.ts:177-180
@@ -1250,18 +2158,19 @@ export const QueueMessage =
 
 A member is one line, as in the talk: `class UserMessageCreated extends
 QueueMessage<UserMessageCreated>()('UserMessageCreated', ids, { name: 'user-message-created', … })
-{}` ([chat-queue.messages.ts#L19-L23](../../application/chat/infrastructure/chat-queue.messages.ts#L19-L23)).
-The names map as: `Topic.Service` ↔ `QueueMessage` and `MessageQueue.of`; the talk's `schema`
-↔ our class's fields (the class *is* the schema); the talk's `layer` ↔ `ChatMessageQueue.layer`;
+{}`
+([chat-queue.messages.ts#L19-L23](../../application/chat/infrastructure/chat-queue.messages.ts#L19-L23)).
+The names map as: `Topic.Service` ↔ `QueueMessage` and `MessageQueue.of`; the talk's `schema` ↔ our
+class's fields (the class *is* the schema); the talk's `layer` ↔ `ChatMessageQueue.layer`;
 `OrderPlaced` ↔ `UserMessageCreated`. The stack's templates (`EffectClass`, `SQSQueue`,
 `AuroraDatabase`) are a third factory of the same kind
 ([effect-class.ts#L9-L18](../../runtime/common/effect-class.ts#L9-L18)).
 
-**Why it works here.** The repo wants one class to hold everything about one thing; the owner
-asked for it in these words: "each UserMessageCreated is as single holder of it"
-([decisions.md › Jobs as queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Why").
-A factory makes that cheap, and consumers never learn a factory was involved: `yield*
-ChatMessageQueue` is an ordinary service.
+**Why it works here.** The repo wants one class to hold everything about one thing; the owner asked
+for it in these words: "each UserMessageCreated is as single holder of it" ([decisions.md › Jobs as
+queue messages](../knowledge/decisions.md#jobs-as-queue-messages), "Why"). A factory makes that
+cheap, and consumers never learn a factory was involved: `yield* ChatMessageQueue` is an ordinary
+service.
 
 **Cost.** Type tricks to learn once: the `<Self>()` curry; a cast inside `QueueMessage`, as
 TypeScript refuses to extend a class whose instance type is generic (TS2509, the `WORKAROUND`
@@ -1272,8 +2181,8 @@ hovers) is not done yet.
 ### The Layer is the plugin
 
 **From the talk.** A library asks its user for a `Layer` that provides Effect's generic
-`LanguageModel`, and never names a provider. The user's config hands one over; the library
-validates it with `S.declare` and unwraps it:
+`LanguageModel`, and never names a provider. The user's config hands one over; the library validates
+it with `S.declare` and unwraps it:
 
 ```ts
 import { XConfig } from "x-your-package"
@@ -1327,10 +2236,10 @@ const ApiAppLambda = ApiApp.layer.pipe(
 ([api.app.ts#L29-L36](../../runtime/apps/api.app.ts#L29-L36))
 
 The names map as: the talk's library ↔ `ApiApp.layer`; `layerLanguageModel` ↔
-`RawQueue.layerSqsBinding(…)` and `DatabaseClient.layerClientFromAurora(…)`; the user's config
-file ↔ the host's entry (`runtime/apps/api.app.ts` here, `ApiApp.layerProcess` for a process,
-Chapter 2). We do not validate the layer with `S.declare`: `tsc` checks it at the root, as both
-sides are our code.
+`RawQueue.layerSqsBinding(…)` and `DatabaseClient.layerClientFromAurora(…)`; the user's config file
+↔ the host's entry (`runtime/apps/api.app.ts` here, `ApiApp.layerProcess` for a process, Chapter 2).
+We do not validate the layer with `S.declare`: `tsc` checks it at the root, as both sides are our
+code.
 
 **If we applied it to the language model.** Today `ChatAssistant` builds Anthropic's models from
 names:
@@ -1379,15 +2288,14 @@ ChatAssistant.layer({
 **Cost and label: could.** The provider's settings (`system`, `max_tokens`, `cache_control`,
 `thinking`) are Anthropic's, so they move to the root, and the prompts with them, which today stay
 inside the assistant on purpose. It buys nothing with one provider. Trigger: a second provider, an
-internal gateway, or a comparison of models
-([roadmap.md, line 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk);
-Chapter 18).
+internal gateway, or a comparison of models ([roadmap.md, line
+1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk); Chapter 24).
 
 ### Capabilities in metadata
 
 **From the talk.** Payment schemes are tags listed in plain data. The code walks the tags and asks
-the context, with `Effect.serviceOption`, which ones were provided; providing a layer is the act
-of turning a scheme on:
+the context, with `Effect.serviceOption`, which ones were provided; providing a layer is the act of
+turning a scheme on:
 
 ```ts
 type Adapter = (deployment: Deployment) => Effect.Effect<Payload>
@@ -1415,9 +2323,9 @@ const pay = Effect.fn(function* (deployments: Record<string, Deployment>) {
 *From the talk:* [slides.md, lines 493-503](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L493-L503)
 at [8:20](https://youtu.be/_tSGby_q890?t=500).
 
-**If we applied it.** There is no optional capability in the product: every service an app reads
-is required, and `tsc` checks the root provides it. The nearest thing is a `Context.Reference`
-with a default, which a root may override but need not provide:
+**If we applied it.** There is no optional capability in the product: every service an app reads is
+required, and `tsc` checks the root provides it. The nearest thing is a `Context.Reference` with a
+default, which a root may override but need not provide:
 
 ```ts
 // apps/api/identity/identity.handler.ts:13-16
@@ -1428,22 +2336,22 @@ export const SecureCookie = Context.Reference<boolean>(
 ```
 ([identity.handler.ts#L13-L16](../../apps/api/identity/identity.handler.ts#L13-L16))
 
-A capability in metadata would land where a feature is present in some deployments only, for
-example a moderation step some stages provide (sketch):
+A capability in metadata would land where a feature is present in some deployments only, for example
+a moderation step some stages provide (sketch):
 
 ```ts
 // a module's service (sketch): moderate only where a Moderation layer was provided
 const moderation = yield* Effect.serviceOption(Moderation)
 ```
 
-**Label: don't.** An optional service hides a missing layer until run time, which is the check
-the repo gets from `tsc` today. Revisit if a feature must be switched on per deployment by the
-layers provided.
+**Label: don't.** An optional service hides a missing layer until run time, which is the check the
+repo gets from `tsc` today. Revisit if a feature must be switched on per deployment by the layers
+provided.
 
 ### Registering layers
 
-**From the talk.** A `Context.Reference` holds a `Map`; a layer that provides nothing adds a
-handler to it, its context captured; a dispatcher looks handlers up by name:
+**From the talk.** A `Context.Reference` holds a `Map`; a layer that provides nothing adds a handler
+to it, its context captured; a dispatcher looks handlers up by name:
 
 ```ts
 type Handler = (input: string) => Effect.Effect<string>
@@ -1480,8 +2388,7 @@ dispatch("upper", "hi").pipe(Effect.provide(upper)) // "HI"
 *From the talk:* [slides.md, lines 2432-2439](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2432-L2439)
 at [50:24](https://youtu.be/_tSGby_q890?t=3024).
 
-**If we applied it.** Our handlers are a static list, checked by `tsc`
-(Chapter 6):
+**If we applied it.** Our handlers are a static list, checked by `tsc` (Chapter 12):
 
 ```ts
 // application/queue-handlers.ts:11
@@ -1498,34 +2405,34 @@ const layerUserMessageCreated = layerQueueHandler(UserMessageCreated, UserMessag
 WorkerApp.layer.pipe(Layer.provide([layerUserMessageCreated, layerChatInitialized /* … */]))
 ```
 
-The names map as: `HandlerRegistry` ↔ `AppQueueHandlers`; `layerHandler` ↔
-`MessageQueue.on`; `dispatch` ↔ the consumer `MessageQueue.handlers` builds.
+The names map as: `HandlerRegistry` ↔ `AppQueueHandlers`; `layerHandler` ↔ `MessageQueue.on`;
+`dispatch` ↔ the consumer `MessageQueue.handlers` builds.
 
-**Label: don't.** Three reasons, in Chapter 19: a missing handler would be found at run time,
-where `MessageQueue.handlers` refuses it at compile time; the stack needs the list of messages at
-plan time, before any layer builds; and a `Context.Reference`'s default is one shared `Map` per
-process, which the talk itself warns about.
+**Label: don't.** Three reasons, in Chapter 25: a missing handler would be found at run time, where
+`MessageQueue.handlers` refuses it at compile time; the stack needs the list of messages at plan
+time, before any layer builds; and a `Context.Reference`'s default is one shared `Map` per process,
+which the talk itself warns about.
 
 ### Remember
 
-- A service factory is `<Self>() => (args) => Object.assign(baseClass, statics)`;
-  `QueueMessage`, `MessageQueue.of` and `EffectClass` are ours.
-- A host plugs its leaves in by handing a `Layer` to `<App>App.layer`; the language model is not
-  a plugin yet (could).
+- A service factory is `<Self>() => (args) => Object.assign(baseClass, statics)`; `QueueMessage`,
+  `MessageQueue.of` and `EffectClass` are ours.
+- A host plugs its leaves in by handing a `Layer` to `<App>App.layer`; the language model is not a
+  plugin yet (could).
 - No optional capabilities: every service is required and checked by `tsc` (don't).
 - Handlers are a static list, not layers that register (don't).
 
-## Chapter 9. Effects that run elsewhere
+## Chapter 15. Effects that run elsewhere
 
-This chapter covers the talk patterns about an effect that runs in another fiber, another copy of
-a conversation, or another browser frame: one we use (carrying context) and two that have no place
-in our product (branching conversations, an iframe as an RPC server).
+This chapter covers the talk patterns about an effect that runs in another fiber, another copy of a
+conversation, or another browser frame: one we use (carrying context) and two that have no place in
+our product (branching conversations, an iframe as an RPC server).
 
 ### Carrying context
 
 **From the talk.** A hook stored in a `Map` and run later by other code runs with that code's
-context, not its own. The fix captures the context where the hook is registered and re-provides
-it where it runs:
+context, not its own. The fix captures the context where the hook is registered and re-provides it
+where it runs:
 
 ```ts
 class Hooks extends Context.Reference<
@@ -1555,8 +2462,8 @@ hooks.set(name, fWithContext)
 at [15:50](https://youtu.be/_tSGby_q890?t=950).
 
 **In our code.** A worker Lambda builds its services once, at init, and the consumer runs once per
-invocation, in a fiber Alchemy's event source starts. The function `MessageQueue.subscriber`
-returns builds the layer into a context and hands the event source a function that carries it:
+invocation, in a fiber Alchemy's event source starts. The function `MessageQueue.subscriber` returns
+builds the layer into a context and hands the event source a function that carries it:
 
 ```ts
 // packages/aws/queue/message-queue.ts:257-267
@@ -1574,19 +2481,19 @@ returns builds the layer into a context and hands the event source a function th
 ```
 ([message-queue.ts#L257-L267](../../packages/aws/queue/message-queue.ts#L257-L267))
 
-The names map as: `Effect.context<R>()` ↔ `Layer.build(layer)` (both give a context);
-`flow(f, Effect.provideContext(context))` ↔ `(event) => consume(event).pipe(Effect.provideContext(
+The names map as: `Effect.context<R>()` ↔ `Layer.build(layer)` (both give a context); `flow(f,
+Effect.provideContext(context))` ↔ `(event) => consume(event).pipe(Effect.provideContext(
 services))`; the `Hooks` map ↔ Alchemy's event source, which stores the function and calls it per
 invocation.
 
-**Why it works here.** `Layer.build` returns a context of the layer's *outputs* only, so the
-talk's scope trap does not apply: no `Scope` is captured, and each invocation's own scope (the
-database pool per invocation) stays its own.
+**Why it works here.** `Layer.build` returns a context of the layer's *outputs* only, so the talk's
+scope trap does not apply: no `Scope` is captured, and each invocation's own scope (the database
+pool per invocation) stays its own.
 
-**Cost.** The handler's requirements are erased at the call. If `layer` did not provide something
-a handler reads, `tsc` catches it at `WorkerApp.subscribe(message, { queue, layer })` in the
-Lambda's entry ([worker.app.ts#L51](../../runtime/apps/worker.app.ts#L51)), as the `layer`
-parameter is typed by the consumers `MessageQueue.subscriber` was bound to (Chapter 6).
+**Cost.** The handler's requirements are erased at the call. If `layer` did not provide something a
+handler reads, `tsc` catches it at `WorkerApp.subscribe(message, { queue, layer })` in the Lambda's
+entry ([worker.app.ts#L51](../../runtime/apps/worker.app.ts#L51)), as the `layer` parameter is typed
+by the consumers `MessageQueue.subscriber` was bound to (Chapter 12).
 
 ### Branching conversations
 
@@ -1608,8 +2515,8 @@ branch satisfies <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E
 *From the talk:* [slides.md, lines 667-676](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L667-L676)
 at [11:43](https://youtu.be/_tSGby_q890?t=703).
 
-**If we applied it.** Our conversation is not held in memory: its history is read from Postgres
-and passed to the assistant as an argument, so the assistant holds no history to share:
+**If we applied it.** Our conversation is not held in memory: its history is read from Postgres and
+passed to the assistant as an argument, so the assistant holds no history to share:
 
 ```ts
 // application/chat/services/reply-chat.service.ts:74-77
@@ -1627,8 +2534,8 @@ A branch would be a second call with the same `context` value, no service to rep
 const [first, second] = yield* Effect.all([assistant.reply(context), assistant.reply(context)])
 ```
 
-**Label: don't.** There is no need for parallel answers to one message, and the history as a
-value already gives the isolation `branch` exists to provide.
+**Label: don't.** There is no need for parallel answers to one message, and the history as a value
+already gives the isolation `branch` exists to provide.
 
 ### Iframe RPC servers
 
@@ -1658,8 +2565,8 @@ RpcClient.layerProtocolWorker({ size: 1 }) // over a worker or a MessagePort
 *From the talk:* [slides.md, lines 2366-2368](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L2366-L2368)
 at [43:30](https://youtu.be/_tSGby_q890?t=2610).
 
-**If we applied it.** Nothing in our product would use it: the browser holds no secret, and the
-web calls the api on its own origin. The nearest place is the web's typed client, over HTTP:
+**If we applied it.** Nothing in our product would use it: the browser holds no secret, and the web
+calls the api on its own origin. The nearest place is the web's typed client, over HTTP:
 
 ```ts
 // apps/web/shared/api.client.ts:17-20
@@ -1670,8 +2577,8 @@ web calls the api on its own origin. The nearest place is the web's typed client
 ```
 ([api.client.ts#L17-L20](../../apps/web/shared/api.client.ts#L17-L20))
 
-If a secret ever had to live in the browser on another origin, the client would keep its shape
-and swap its transport (sketch):
+If a secret ever had to live in the browser on another origin, the client would keep its shape and
+swap its transport (sketch):
 
 ```ts
 // apps/web (sketch): an RpcClient over a MessagePort in place of HttpApiClient over fetch
@@ -1686,7 +2593,7 @@ RpcClient.layerProtocolWorker({ size: 1 }).pipe(Layer.provide(EnclaveIframe.laye
 - Our chat history is a value read from Postgres, so there is nothing to branch (don't).
 - The web holds no secret; its client is HTTP to the api on the same origin (don't).
 
-## Chapter 10. Errors, files and schemas
+## Chapter 16. Errors, files and schemas
 
 This chapter covers four talk patterns about the shape of values: errors that carry their HTTP
 response, a file written atomically, one record with several schemas, and a schema built at run
@@ -1695,8 +2602,8 @@ time.
 ### Errors that render themselves
 
 **From the talk.** With `HttpApi`, an error's status is part of its schema, so handlers just fail
-and the status reaches the OpenAPI document too. For expected failures the talk also marks the
-error with `ErrorReporter.ignore`:
+and the status reaches the OpenAPI document too. For expected failures the talk also marks the error
+with `ErrorReporter.ignore`:
 
 ```ts
 export class UserNotFound extends S.TaggedError<UserNotFound>()("UserNotFound", {
@@ -1746,10 +2653,10 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
 ```
 ([run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46))
 
-The names map as: `UserNotFound` ↔ `RunNotFoundError`; `{ httpApiStatus: 404 }` ↔ the same.
-Seven errors carry a status this way: `git grep -n httpApiStatus -- application` lists them,
-beside one line of `application/CLAUDE.md`, with 400, 401, 404 and 409. We do not use the
-`Respondable` form (the second block); `HttpApi` makes it unneeded.
+The names map as: `UserNotFound` ↔ `RunNotFoundError`; `{ httpApiStatus: 404 }` ↔ the same. Seven
+errors carry a status this way: `git grep -n httpApiStatus -- application` lists them, beside one
+line of `application/CLAUDE.md`, with 400, 401, 404 and 409. We do not use the `Respondable` form
+(the second block); `HttpApi` makes it unneeded.
 
 **If we applied the second half.** No `ErrorReporter` is installed (`git grep -l ErrorReporter --
 application apps kernel packages runtime` finds nothing). With one, each expected error would gain
@@ -1768,14 +2675,13 @@ vendored `repos/effect/packages/effect/src/ErrorReporter.ts:414`):
 ```
 
 **Label: could.** No reporter exists, so nothing goes wrong today; once one is installed (Sentry,
-OTel's errors), the line must come with it, or normal 404s drown the reporter's signal
-([roadmap.md, line 1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+OTel's errors), the line must come with it, or normal 404s drown the reporter's signal ([roadmap.md,
+line 1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Atomic file writes
 
-**From the talk.** Write the new contents to a private staging directory beside the target, copy
-the old file's mode, then `rename` over it, so readers see the old contents or the new, never a
-mix:
+**From the talk.** Write the new contents to a private staging directory beside the target, copy the
+old file's mode, then `rename` over it, so readers see the old contents or the new, never a mix:
 
 ```ts
 export const replace = Effect.fn(function* (directory: string, name: string, contents: string) {
@@ -1874,17 +2780,18 @@ export class Run extends Model.Class<Run>('Run')({
 ([run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90))
 
 The names map as: `User` ↔ `Run`; `Model.GeneratedByDb(S.Number)` ↔ `Model.UuidV7Insert(RunId)`
-(ours generates the id in the insert variant, not in the database); `Model.Sensitive(S.String)`
-for `passwordHash` ↔ `Model.Sensitive` on `failure` and `usage`. Services code rows only through
-`RowCodec`, which uses the variants ([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)).
+(ours generates the id in the insert variant, not in the database); `Model.Sensitive(S.String)` for
+`passwordHash` ↔ `Model.Sensitive` on `failure` and `usage`. Services code rows only through
+`RowCodec`, which uses the variants
+([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)).
 
 **Cost.** `Model` and `VariantSchema` are marked `@stability unstable` in Effect; every name we use
 is checked at an Effect upgrade.
 
 ### Dynamic meta-schemas
 
-**From the talk.** The model first describes a schema in a small closed vocabulary; `hydrate`
-turns that description into a real `Schema`, which the next call's structured output must match:
+**From the talk.** The model first describes a schema in a small closed vocabulary; `hydrate` turns
+that description into a real `Schema`, which the next call's structured output must match:
 
 ```ts
 const types = {
@@ -1947,11 +2854,11 @@ const { value } = yield* replyModel.generateObject({ prompt, schema: hydrate(sha
   `Sensitive`.
 - Every schema sent to a model is fixed at compile time (meta-schemas: don't).
 
-## Chapter 11. Shared configuration
+## Chapter 17. Shared configuration
 
-This chapter compares the talk's environment as a service with our config read where it is used,
-and shows the two parts of the talk's idea we have or could add: the deploy and the runtime
-agree, and CI's secrets come from the same `Config`.
+This chapter compares the talk's environment as a service with our config read where it is used, and
+shows the two parts of the talk's idea we have or could add: the deploy and the runtime agree, and
+CI's secrets come from the same `Config`.
 
 **From the talk.** A shared base of settings, each service extending it with `Struct.assign` into
 its own `Env` service; and a small stack that copies the same `Config.Redacted` reads into GitHub
@@ -2031,10 +2938,10 @@ export class AppEnv {
 ([app-env.ts#L12-L30](../../kernel/config/app-env.ts#L12-L30))
 
 The stack writes a record that must have every key (`satisfies Record<AppEnvKey, …>`,
-[runtime/common/app-env.ts#L114-L133](../../runtime/common/app-env.ts#L114-L133)): add a key and
-the stack stops compiling until it writes it. `AlchemyStageKey` does the same between the scripts
-and the stack ([config-stage.ts#L20](../../kernel/config/config-stage.ts#L20)). The names map
-as: the talk's `SharedEnv` keys ↔ `AppEnvKey`; `Config.Redacted("…")` ↔ `AppEnv.DATABASE_URL =
+[runtime/common/app-env.ts#L114-L133](../../runtime/common/app-env.ts#L114-L133)): add a key and the
+stack stops compiling until it writes it. `AlchemyStageKey` does the same between the scripts and
+the stack ([config-stage.ts#L20](../../kernel/config/config-stage.ts#L20)). The names map as: the
+talk's `SharedEnv` keys ↔ `AppEnvKey`; `Config.Redacted("…")` ↔ `AppEnv.DATABASE_URL =
 Config.Redacted('DATABASE_URL' satisfies AppEnvKey)`.
 
 **"Deploy and runtime agree" is applied, through Alchemy.** The worker Lambda's init reads
@@ -2043,8 +2950,7 @@ at deploy ([aws.md › The local stand-in](../knowledge/aws.md#the-local-stand-i
 [alchemy-native-apps.md › The config hook](alchemy-native-apps.md#the-config-hook)). The api's
 Lambda does not read it, so it does not get it.
 
-**If we applied the environment as a service.** It would read every setting in one `make`
-(sketch):
+**If we applied the environment as a service.** It would read every setting in one `make` (sketch):
 
 ```ts
 // kernel/config (sketch, rejected)
@@ -2053,14 +2959,14 @@ export class AppEnvService extends Context.Service<AppEnvService>()('…/AppEnvS
 }) {}
 ```
 
-**Label: don't.** Alchemy runs each Lambda's init at plan time and binds every `Config` it reads;
-an `Env` service read there would bind the deployer's `DATABASE_URL` onto the Lambda. A Lambda
-gets stack values through bindings, with no variable at all, so one `Env` shape fits only the
-process. Chapter 19 has the full reasons.
+**Label: don't.** Alchemy runs each Lambda's init at plan time and binds every `Config` it reads; an
+`Env` service read there would bind the deployer's `DATABASE_URL` onto the Lambda. A Lambda gets
+stack values through bindings, with no variable at all, so one `Env` shape fits only the process.
+Chapter 25 has the full reasons.
 
-**If we applied `GitHub.Secrets`.** CI runs no deploy today (`.github/workflows/` holds `ci.yml`
-and two Claude workflows). With one, a small stack would copy the secrets from `.env` (sketch;
-Alchemy's resource is in the vendored `repos/alchemy/packages/github/src/Secrets.ts`):
+**If we applied `GitHub.Secrets`.** CI runs no deploy today (`.github/workflows/` holds `ci.yml` and
+two Claude workflows). With one, a small stack would copy the secrets from `.env` (sketch; Alchemy's
+resource is in the vendored `repos/alchemy/packages/github/src/Secrets.ts`):
 
 ```ts
 // runtime/ci-secrets.stack.ts (sketch)
@@ -2075,9 +2981,9 @@ export default Alchemy.Stack(
 )
 ```
 
-**Label: could.** Trigger: deploys move to CI
-([roadmap.md, line 1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)). The
-provider package's exact name for our pinned Alchemy is unverified.
+**Label: could.** Trigger: deploys move to CI ([roadmap.md, line
+1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)). The provider package's
+exact name for our pinned Alchemy is unverified.
 
 **Cost of what we have.** The key names are checked, not their meaning: the stack could write a
 wrong URL under the right key. And the config hook stores a bound secret in the stage's state as
@@ -2092,16 +2998,16 @@ plain text ([alchemy-native-apps.md › The config hook](alchemy-native-apps.md#
   applied.
 - `GitHub.Secrets` waits for a deploy from CI (could).
 
-## Chapter 12. Models and agents
+## Chapter 18. Models and agents
 
-This chapter covers the three talk patterns about language models judging and being judged: run
-one effect over several models, ask a model a typed question, and hold a coding agent to the
-repo's rules.
+This chapter covers the three talk patterns about language models judging and being judged: run one
+effect over several models, ask a model a typed question, and hold a coding agent to the repo's
+rules.
 
 ### Comparing AI models
 
-**From the talk.** One effect, built once, run over four providers' models at once, each copy
-given its own `LanguageModel` layer:
+**From the talk.** One effect, built once, run over four providers' models at once, each copy given
+its own `LanguageModel` layer:
 
 ```ts
 const idea = LanguageModel.generateText({
@@ -2118,7 +3024,7 @@ const ideas = yield* Effect.all({
 *From the talk:* [slides.md, lines 1687-1696](https://github.com/harrysolovay/effect-miami/blob/936e06aaf74e68118bde554c1b9dc1069cc8129b/slides.md?plain=1#L1687-L1696)
 at [34:22](https://youtu.be/_tSGby_q890?t=2062).
 
-**If we applied it.** It needs the language model as a layer first (Chapter 8, "The Layer is the
+**If we applied it.** It needs the language model as a layer first (Chapter 14, "The Layer is the
 plugin"). Today the worker names its models:
 
 ```ts
@@ -2140,8 +3046,8 @@ const replies = yield* Effect.all(
 )
 ```
 
-**Label: could.** Trigger: a choice between models that needs measuring
-([roadmap.md, line 1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+**Label: could.** Trigger: a choice between models that needs measuring ([roadmap.md, line
+1077](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Decision models
 
@@ -2171,7 +3077,7 @@ answers.team.probabilities  // e.g. { billing: 0.94, technical: 0.04, sales: 0.0
 at [37:50](https://youtu.be/_tSGby_q890?t=2270).
 
 **If we applied it.** No feature asks a model for a judgement. The nearest typed answer is the
-title, structured output against a fixed schema (Chapter 10, "Dynamic meta-schemas"). A decision
+title, structured output against a fixed schema (Chapter 16, "Dynamic meta-schemas"). A decision
 model would land in two places this book names: the judge of a model comparison (above), and the
 per-edit traits check (below). One more cost there: `@effect/ai-anthropic` has no `DecisionModel`;
 the vendored Effect has one for OpenAI, OpenRouter, Cloudflare and Typesafe only
@@ -2224,23 +3130,24 @@ block in the trait's shape:
 ```
 ([handlers.md#L20-L28](../../.claude/rules/design/handlers.md#L20-L28))
 
-The rule that sets this shape names traits.sh as its source, and leaves Applicability out when
-there is none, as the block above does
+The rule that sets this shape names traits.sh as its source, and leaves Applicability out when there
+is none, as the block above does
 ([.claude/rules/workflow/claude-md.md#L52-L62](../../.claude/rules/workflow/claude-md.md#L52-L62)).
-Claude Code loads a rule file by its `paths:` front matter. The names map as: `name` ↔ the
-`### message-handled-once` heading; `requirement` ↔ **Requirement**; the talk's subject,
-applicability and purpose ↔ ours.
+Claude Code loads a rule file by its `paths:` front matter. The names map as: `name` ↔ the `###
+message-handled-once` heading; `requirement` ↔ **Requirement**; the talk's subject, applicability
+and purpose ↔ ours.
 
 The talk's verdicts are given by hand, once per review. The lab's reviewer has a Rules pass that
 names every rule file in its report "with its findings, `none`, or `inconclusive` and why", so a
-silent file is a checked one ([.claude/agents/reviewer.md#L29-L31](../../.claude/agents/reviewer.md#L29-L31)).
-Findings are the talk's violation, `none` its compliant or not-applicable, `inconclusive` its
-inconclusive. In the talk both violation and inconclusive go back to the agent. Here a review's
-fixes go back to the same `implementer` as one fix pass
-([lab/SKILL.md](../../.claude/skills/lab/SKILL.md), `run`); no line says what happens to an
-`inconclusive`, which the lead reads in the report. The replays that would measure the
-`inconclusive` label were deferred by the owner, to run with the next toolkit change that touches
-the reviewer ([roadmap.md, line 1090](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+silent file is a checked one
+([.claude/agents/reviewer.md#L29-L31](../../.claude/agents/reviewer.md#L29-L31)). Findings are the
+talk's violation, `none` its compliant or not-applicable, `inconclusive` its inconclusive. In the
+talk both violation and inconclusive go back to the agent. Here a review's fixes go back to the same
+`implementer` as one fix pass ([lab/SKILL.md](../../.claude/skills/lab/SKILL.md), `run`); no line
+says what happens to an `inconclusive`, which the lead reads in the report. The replays that would
+measure the `inconclusive` label were deferred by the owner, to run with the next toolkit change
+that touches the reviewer ([roadmap.md, line
+1090](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 **If we applied the per-edit check.** A hook would batch the rules whose `paths:` match the edited
 file into one `Decision.make`, one `classify` per rule, as the talk's `question` does (sketch):
@@ -2252,20 +3159,20 @@ const { answers } = yield* DecisionModel.decide(Decision.make({ input: Source, d
 ```
 
 **Label: could.** Cost: a model call per edit (or per batch of up to 16 rules, the talk's batch
-size), its latency and tokens, false positives the agent must argue with, and a second provider,
-as Anthropic's has no `DecisionModel`. Trigger: a rule finding keeps coming back, review after
-review ([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+size), its latency and tokens, false positives the agent must argue with, and a second provider, as
+Anthropic's has no `DecisionModel`. Trigger: a rule finding keeps coming back, review after review
+([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Remember
 
 - Comparing models and decision models both need the language model as a layer first (could).
 - `@effect/ai-anthropic` has no `DecisionModel`; a judge needs a second provider.
-- Our rules are written as traits and judged once per review by the reviewer's Rules pass
-  (findings, `none`, `inconclusive`); no decision model checks each edit (could).
+- Our rules are written as traits and judged once per review by the reviewer's Rules pass (findings,
+  `none`, `inconclusive`); no decision model checks each edit (could).
 
 ---
 
-# Part IV. GoF and PoEAA in our code
+# Part V. GoF and PoEAA in our code
 
 This part maps the classic object-oriented catalogs, the Gang of Four's [Design
 Patterns](https://refactoring.guru/design-patterns) and Fowler's
@@ -2273,7 +3180,7 @@ Patterns](https://refactoring.guru/design-patterns) and Fowler's
 Effect code, most of these patterns survive, but change form: a class hierarchy becomes a table of
 functions, a wrapper object becomes a combinator, an interface becomes a service's shape.
 
-## Chapter 13. Behaviour patterns: Strategy, Command, State
+## Chapter 19. Behaviour patterns: Strategy, Command, State
 
 This chapter shows how we pick behaviour by a key, how scripts turn work into data, and how a Run's
 life is a state machine without state classes.
@@ -2395,7 +3302,7 @@ receiver that turns one command into a child process
 on the lists, with no process
 ([scripts/__tests__/stage/stage-command.test.ts](../../scripts/__tests__/stage/stage-command.test.ts)).
 
-The queue messages are commands in EIP's sense too (Chapter 4), a related idea: a request as data,
+The queue messages are commands in EIP's sense too (Chapter 10), a related idea: a request as data,
 sent to another process.
 
 **Why it works here.** The interesting part of a script is *which* commands and in *what order*;
@@ -2429,7 +3336,7 @@ A refused move dies (`RunStatusInvalidError`), because every caller moves a Run 
 This is a table-driven state machine. It is not GoF State: there is no object per state, and a Run's
 behaviour does not change by state; only which moves are allowed does. The repo's models "hold no
 member" ([.claude/rules/drizzle/models.md](../../.claude/rules/drizzle/models.md)), so an object per
-state would go against the grain (Chapter 19).
+state would go against the grain (Chapter 25).
 
 ### Remember
 
@@ -2438,7 +3345,7 @@ state would go against the grain (Chapter 19).
 - `StageCommand` is Command: scripts as lists of data, run by an invoker, tested without processes.
 - A Run's status is a transition table, not GoF State.
 
-## Chapter 14. Structure patterns: Adapter, Decorator, factories
+## Chapter 20. Structure patterns: Adapter, Decorator, factories
 
 This chapter shows the three structural patterns we use, and corrects a common reading of our
 factories.
@@ -2453,7 +3360,7 @@ incompatible interface so it can be used through the interface the client expect
 
 **In our code.** The host layers. `RawQueue.layerSqs` adapts the SDK
 ([raw-queue.ts#L122-L136](../../packages/aws/queue/raw-queue.ts#L122-L136)),
-`RawQueue.layerSqsBinding` adapts Alchemy's binding (Chapter 5). `DatabaseClient` has two adapters
+`RawQueue.layerSqsBinding` adapts Alchemy's binding (Chapter 11). `DatabaseClient` has two adapters
 from very different sources to the same `PgClient`: a URL, or an Aurora binding resolved per
 invocation:
 
@@ -2531,7 +3438,7 @@ A reader must read a pipeline from the inside out.
 
 **Problem.** Many similar classes (one per message, one per queue, one per database) built by hand.
 
-**What we have.** Chapter 8's service factories: `QueueMessage`, `MessageQueue.of`, `EffectClass`
+**What we have.** Chapter 14's service factories: `QueueMessage`, `MessageQueue.of`, `EffectClass`
 and its templates `SQSQueue` and `AuroraDatabase`. Each is a function that returns a class.
 
 **What it is not: GoF Factory Method.** GoF's [Factory
@@ -2556,7 +3463,7 @@ giving `RawQueue`, `PgClient` and the HTTP platform together, was considered and
 - A service-level wrap (`layer<Variant>`) is the written form for a decorator; none is used yet.
 - Our factories return classes; they are not GoF Factory Method (no override) nor Abstract Factory.
 
-## Chapter 15. Enterprise patterns: Service Layer, Repository, Gateway, Registry
+## Chapter 21. Enterprise patterns: Service Layer, Repository, Gateway, Registry
 
 This chapter maps Fowler's patterns of enterprise application architecture onto `application/` and
 `kernel/data`.
@@ -2634,7 +3541,7 @@ export class ChatRepository extends Context.Service<
 ([chat.repository.ts#L19-L34](../../kernel/data/chat/chat.repository.ts#L19-L34))
 
 The mapping to the model happens in the service, through `RowCodec` and the model's variants
-(Chapter 10):
+(Chapter 16):
 
 ```ts
 // application/chat/services/chat.service.ts:58-68
@@ -2691,7 +3598,7 @@ encapsulates access to an external system, with an interface in the application'
 **Why it works here.** The prompts are part of how the assistant works, not of who calls it; they
 stay inside, as the application's rules ask ([application/CLAUDE.md](../../application/CLAUDE.md)).
 
-**Cost.** One provider is baked in (Chapter 8, Chapter 18).
+**Cost.** One provider is baked in (Chapter 14, Chapter 24).
 
 ### Registry (partly)
 
@@ -2720,7 +3627,7 @@ From it, the stack derives a queue and dead-letter queue per message
 a worker Lambda per message ([worker.app.ts#L56-L58](../../runtime/apps/worker.app.ts#L56-L58)), and
 the api's bindings; `AppQueueHandlers` must cover it. It is "partly" a Registry because it is a
 compile-time constant, not a lookup service; nothing registers into it at run time. That is the
-point (Chapter 19, "Registering layers").
+point (Chapter 25, "Registering layers").
 
 Effect's `Context` is, in a sense, a typed registry of services. But code never looks services up by
 name: it declares them with `yield*`, and `tsc` checks the root provides them. That is dependency
@@ -2737,12 +3644,12 @@ injection, not a Service Locator.
 
 ---
 
-# Part V. Patterns not applied
+# Part VI. Patterns not applied
 
 This part is for when you plan a change. It lists the patterns we do not use, sorts them into
 **should**, **could** and **don't**, and for each one says what would make us change our mind.
 
-## Chapter 16. Should, could, don't: how we decide
+## Chapter 22. Should, could, don't: how we decide
 
 This chapter gives the test behind the three labels, so you can sort a pattern this book does not
 list.
@@ -2798,9 +3705,9 @@ of 2026-12-09](../knowledge/roadmap.md#from-the-pattern-audit-of-2026-12-09).
   reason recorded against the pattern.
 - Each "should" and "could" waits for a trigger you can observe: a log line, a second listener, a
   reporter, a second provider.
-- "Don't" lasts only while its reason holds; Chapter 19 names each reason.
+- "Don't" lasts only while its reason holds; Chapter 25 names each reason.
 
-## Chapter 17. Should apply, when the trigger appears
+## Chapter 23. Should apply, when the trigger appears
 
 This chapter shows the two patterns that fix a cost the repo has already written down, with the
 change each would make.
@@ -2871,7 +3778,7 @@ consumer by listener queue instead of by message, so "one handler per message" b
 per listener queue".
 
 **Why it works.** Each listener fails, retries and dead-letters alone, and the sender still names no
-listener, which keeps the event an event (Chapter 4). This is the standard fan-out on AWS (the
+listener, which keeps the event an event (Chapter 10). This is the standard fan-out on AWS (the
 vendored Subscription's own example, "Fan Out a Topic to an SQS Queue").
 
 **Cost.** A topic, a queue, a dead-letter queue and a Lambda per listener. Unverified: whether
@@ -2887,7 +3794,7 @@ before: with one listener, a topic is a resource with nothing to fan out to.
 
 **The cost today.** The api commits the message and the Run, then sends. If the process dies in
 between, the Run stays `queued` and the chat refuses every ask ([roadmap.md ›
-Later](../knowledge/roadmap.md#later), "From `reply-run`"; Chapter 7).
+Later](../knowledge/roadmap.md#later), "From `reply-run`"; Chapter 13).
 
 **Pattern.** The [Transactional
 Outbox](https://microservices.io/patterns/data/transactional-outbox.html) writes the message to an
@@ -2936,7 +3843,7 @@ sequenceDiagram
 
 **Why it works.** The database's atomicity covers the send's intent. A crash after the commit loses
 nothing; the relay sends later. The relay sends at least once, and our handlers are already
-idempotent (Chapter 7), so a duplicate send is safe.
+idempotent (Chapter 13), so a duplicate send is safe.
 
 **Cost.** A table, a relay (a schedule or a loop in the worker), and a delay of up to one relay
 period before a reply starts. A refused send can no longer fail the Run at once in the request; the
@@ -2957,16 +3864,16 @@ appears, the relay's cost buys nothing that happened.
 - Transactional Outbox: when logs show a Run stuck after a crash; it rewrites "Jobs as queue
   messages".
 
-## Chapter 18. Could apply
+## Chapter 24. Could apply
 
 This chapter lists patterns that would give us an option we do not need today. Each one says what
 need would make it worth its cost.
 
 ### `ChatAssistant` over a `LanguageModel` layer
 
-**Talk chapters.** The Layer is the plugin and Comparing AI models. The talk's examples, our
-current `ChatAssistant` and the sketch with a layer per output are in Chapter 8 ("The Layer is the
-plugin") and Chapter 12 ("Comparing AI models").
+**Talk chapters.** The Layer is the plugin and Comparing AI models. The talk's examples, our current
+`ChatAssistant` and the sketch with a layer per output are in Chapter 14 ("The Layer is the plugin")
+and Chapter 18 ("Comparing AI models").
 
 **Cost.** The provider's settings (`system`, `max_tokens`, `cache_control`, `thinking`) are
 Anthropic's and must move to the root, and with them the prompts, which today stay inside the
@@ -2980,18 +3887,19 @@ provider.
 ### `ErrorReporter.ignore`
 
 **Talk chapter.** Errors that render themselves. The talk's example and the one-line sketch on
-`RunNotFoundError` are in Chapter 10.
+`RunNotFoundError` are in Chapter 16.
 
 **Why "could" and not "should".** No cost is recorded today, because no reporter exists; by the rule
-of Chapter 16 it is a "could". Once a reporter is installed it must come with it, or the reporter's
-signal drowns in normal 404s ([roadmap.md, line 1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+of Chapter 22 it is a "could". Once a reporter is installed it must come with it, or the reporter's
+signal drowns in normal 404s ([roadmap.md, line
+1073](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 **Trigger.** An `ErrorReporter` is installed (Sentry, OTel's errors).
 
 ### Traits checked by a decision model
 
 **Talk chapter.** Agent traits. The talk's example, our rule blocks, the reviewer's Rules pass and
-the sketch of a per-edit check are in Chapter 12.
+the sketch of a per-edit check are in Chapter 18.
 
 **Cost.** A model call per edit (or per batch of up to 16 rules, the talk's batch size), its latency
 and its tokens, and false positives that the agent must argue with. The repo already weighs every
@@ -3006,17 +3914,18 @@ review ([roadmap.md, line 1086](../knowledge/roadmap.md#from-effect-miami-3s-des
 ### `GitHub.Secrets`
 
 **Talk chapter.** Shared configuration. The talk's bootstrap stack and our sketch of it are in
-Chapter 11.
+Chapter 17.
 
 **Cost.** One more stack and a provider package (its exact package name for our pinned Alchemy is
 unverified).
 
-**Trigger.** Deploys move to CI ([roadmap.md, line 1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
+**Trigger.** Deploys move to CI ([roadmap.md, line
+1083](../knowledge/roadmap.md#from-effect-miami-3s-design-patterns-talk)).
 
 ### Alchemy's queue event source in the process
 
 **Today.** The process host polls with our own `RawQueue.poll`, about 80 lines whose behaviour must
-match Lambda's event source by hand (Chapter 6).
+match Lambda's event source by hand (Chapter 12).
 
 **After.** Alchemy has a process-side SQS event source (`SQSQueueEventSource`, in the vendored
 `repos/alchemy/packages/aws/src/Server/SQSQueueEventSource.ts`). If the worker's process ran through
@@ -3077,7 +3986,7 @@ WebSocket keyed by the Run).
 - Alchemy's process event source would delete our poll loop, once it can host the process and
   survive a failed receive.
 
-## Chapter 19. Don't apply
+## Chapter 25. Don't apply
 
 This chapter lists patterns that were considered and rejected, with the reason, so nobody re-adds
 them by accident.
@@ -3088,11 +3997,11 @@ them by accident.
 provides nothing but adds an entry to a `Context.Reference`-backed `Map`; providing the layer is the
 act of plugging a handler in.
 
-**What it would look like.** The talk's example and the sketch on our handlers are in Chapter 8
+**What it would look like.** The talk's example and the sketch on our handlers are in Chapter 14
 ("Registering layers").
 
 **What we have instead.** A static list checked by `tsc` (`MessageQueue.handlers(AppQueueMessages,
-[...])`, Chapter 6).
+[...])`, Chapter 12).
 
 **Why not.**
 
@@ -3116,7 +4025,7 @@ are plain values (`true`, `{ rejectUnauthorized: false }`). A table puts each va
 the code that uses it, and `satisfies Record<StageKind, …>` already makes every table complete. A
 service would add a tag and a layer per host to carry values that need no implementation, and would
 gather unrelated settings into one unit. The selector `CurrentStage.pick` keeps the table form and
-only reads the kind once per table (Chapter 13).
+only reads the kind once per table (Chapter 19).
 
 ### The environment as a service
 
@@ -3157,7 +4066,7 @@ hosts cannot implement.
   or compose](../knowledge/decisions.md#composition-wrap-or-compose)). Our class factories (Chapter
   14) are not Factory Method.
 - **State**: an object per state. Models hold no members; the Run's moves are a transition table
-  (Chapter 13).
+  (Chapter 19).
 - **Visitor**: double dispatch over a class hierarchy. We have closed unions and tables or `Match`
   over them, which `tsc` checks for exhaustiveness.
 - **Mediator**: an object that coordinates many objects that would otherwise talk to each other. Our
@@ -3171,7 +4080,7 @@ hosts cannot implement.
 ### Unit of Work
 
 Each write is sent when it runs, and a service pipes `transaction.run` on the writes that commit
-together (Chapter 15). Tracking changed objects would hide which writes commit together, which the
+together (Chapter 21). Tracking changed objects would hide which writes commit together, which the
 repo wants visible in the flow.
 
 ### Saga
@@ -3190,17 +4099,17 @@ payment, an email that must not repeat).
 ### Content-Based Router
 
 One type per channel leaves nothing to route on. The repo had a tag-based form (one queue per
-module, handlers keyed by `_tag`) and rejected it (Chapter 4).
+module, handlers keyed by `_tag`) and rejected it (Chapter 10).
 
 ### The talk's other chapters
 
 | Talk chapter | Why not here | The example and the sketch |
 |---|---|---|
-| Capabilities in metadata ([8:20](https://youtu.be/_tSGby_q890?t=500)) | No optional capability to discover: every service an app needs is required, and `tsc` checks it | Chapter 8 |
-| Branching conversations ([11:43](https://youtu.be/_tSGby_q890?t=703)) | A chat's history lives in Postgres and is passed as a value; nothing forks it in memory | Chapter 9 |
-| Iframe RPC servers ([43:30](https://youtu.be/_tSGby_q890?t=2610)) | No secret lives in the browser; the web holds no keys and calls the api on its own origin | Chapter 9 |
-| Dynamic meta-schemas ([40:58](https://youtu.be/_tSGby_q890?t=2458)) | Every schema is known at compile time; the title's is fixed | Chapter 10 |
-| Decision models ([37:50](https://youtu.be/_tSGby_q890?t=2270)) | No typed judgement is asked of a model today; it comes with a model comparison or a traits check (could) | Chapter 12 |
+| Capabilities in metadata ([8:20](https://youtu.be/_tSGby_q890?t=500)) | No optional capability to discover: every service an app needs is required, and `tsc` checks it | Chapter 14 |
+| Branching conversations ([11:43](https://youtu.be/_tSGby_q890?t=703)) | A chat's history lives in Postgres and is passed as a value; nothing forks it in memory | Chapter 15 |
+| Iframe RPC servers ([43:30](https://youtu.be/_tSGby_q890?t=2610)) | No secret lives in the browser; the web holds no keys and calls the api on its own origin | Chapter 15 |
+| Dynamic meta-schemas ([40:58](https://youtu.be/_tSGby_q890?t=2458)) | Every schema is known at compile time; the title's is fixed | Chapter 16 |
+| Decision models ([37:50](https://youtu.be/_tSGby_q890?t=2270)) | No typed judgement is asked of a model today; it comes with a model comparison or a traits check (could) | Chapter 18 |
 | A memoMap shared across runtimes (talk's PATTERNS.md, 7) | One runtime per process; a Lambda builds its layer once per environment already | — |
 
 ### Remember
@@ -3234,11 +4143,19 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Term | Field | Meaning here | Not to confuse with | Source |
 |---|---|---|---|---|
 | Adapter (GoF) | design patterns | an object or `Layer` that makes one interface usable through another | the glossary's *adapter*, an implementation of a domain port (none exists today) | [refactoring.guru](https://refactoring.guru/design-patterns/adapter) |
+| Aggregate | DDD | a cluster with one consistency boundary, changed only through its root; our Run with `RunMove` comes close | a database transaction; an aggregate root's class (our models hold no members) | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) |
+| Anti-corruption layer | DDD | a translator that keeps an upstream model out of ours: `ChatAssistant` before Anthropic's types | an Adapter in general (an ACL is one, at a model's edge) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
+| Architecture decision record (ADR) | architecture | one recorded decision with its context, consequences and alternatives: an entry of `decisions.md` | a ticket's lab notes; an ADR folder (banned here) | [guide](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/) |
+| Architecture style | architecture | a named macro-structure (modular monolith, layered, event-driven) that constrains how parts are organised | a pattern (smaller, local); a framework | [guide](https://software-architecture-guild.com/guide/architecture/styles/foundations/) |
 | Channel Adapter | messaging | code that connects the app to a messaging system: `RawQueue`'s layers | a GoF adapter in general (it is one, specialised to a channel) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) |
+| Choreography | architecture | a workflow driven by events, each listener doing its part: our reply and title | orchestration; Effect's fibers | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
 | Composition root | architecture | the one place an app's object graph is assembled: `<App>App.layer*`, `runtime/apps/*.app.ts`, `runtime/app.stack.ts` | a module's `index.ts` entry | [Seemann](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) |
 | Consumer | messaging, this repo | `QueueMessageConsumer`: decodes each record, runs the handler, reports failures | a *handler* (the domain code it runs) | [message-queue.ts](../../packages/aws/queue/message-queue.ts) |
+| Coupling strength, distance, volatility | architecture | how much knowledge crosses a boundary, how far it travels, how often it changes | cohesion; a dependency count | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/) |
+| Data ownership | architecture | one writer per dataset; here a rule has one owner while records are open | a database schema per module (we have one data layer) | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/) |
 | Dead-letter queue | AWS, messaging | the queue SQS moves a message to after `maxReceiveCount` failed deliveries | an invalid-message channel (we have none separate) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) |
 | Event | this repo, messaging | a queue message stating a fact, `<Object><PastVerb>`; every chat message today | SQS's event (`SqsEvent`, the batch a Lambda receives); a DOM event | [glossary.md](../knowledge/glossary.md) |
+| Fitness function | architecture | an executable check of an architecture characteristic; here Biome, the linker and `tsc` | a unit test of behaviour; an architecture test written as code (none here) | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/) |
 | Gateway | PoEAA | an object that hides an external system behind the app's words: `ChatAssistant` | Messaging Gateway (a gateway to a messaging system) | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) |
 | Handler | this repo | code that ends one request or one queue message: `<Message>Handler.handle` | a *consumer* (the plumbing that calls it) | [glossary.md](../knowledge/glossary.md) |
 | Host | this repo | where an app runs: a process (Bun) or a Lambda | a network host name | [architecture.md](../knowledge/architecture.md) |
@@ -3248,18 +4165,25 @@ repo's own glossary, [glossary.md](../knowledge/glossary.md), wins where they di
 | Leaf | this repo | a service of ours with none of ours below it, reaching outside the process | a tree's leaf node | [glossary.md](../knowledge/glossary.md) |
 | Messaging Gateway | messaging | `MessageQueue.of(list)`: a typed `send` that hides the queue | PoEAA Gateway (general) | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html) |
 | Mode | this repo | how a worktree's stage runs the apps: `dev`, `local`, `stack` | a stage's *kind*; Alchemy's provider mode (`local`, `live`) | [config-stage.ts](../../kernel/config/config-stage.ts) |
+| Modular monolith | architecture | one codebase cut into modules by capability, each behind a contract | a monolith without boundaries; microservices | [guide](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/) |
+| Orchestration | architecture | a workflow one coordinator runs step by step: our use cases | choreography; the orchestration-driven style | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) |
 | Port (Cockburn) | architecture | a contract at the app's boundary that adapters implement; here, the leaves an app's layer leaves open | the glossary's *port* (a `.port.ts` in `domain/`, none today); a TCP port | [Cockburn](https://alistair.cockburn.us/hexagonal-architecture/) |
+| Quality attribute scenario | architecture | a stimulus, an environment and a measurable response for one quality | a decision's Why line (prose, no measure) | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/what-is-an-architecture-characteristic/) |
 | Queue message | this repo | a class on `QueueMessage`, a schema plus its one queue | a chat *message* (the user's or the assistant's text) | [glossary.md](../knowledge/glossary.md) |
 | Registry | PoEAA | a well-known object to find shared things: `AppQueueMessages` (static) | the talk's registering layers (filled at run time) | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) |
 | Repository | PoEAA, this repo | one store's access, one verb each over a typed `where`: `ChatRepository` | a domain service (`ChatService`, which owns the model) | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) |
 | Run | this repo | the record of the work of answering one user message | the verb *run*; a *job* | [glossary.md](../knowledge/glossary.md) |
-| Service | Effect | a `Context.Service`: a typed key and the shape it provides | a *domain service* (one kind of service); a microservice | [effect services rule](../../.claude/rules/effect/services.md) |
 | Service factory | the talk | a function that returns a service or schema class with statics attached | GoF Factory Method (needs a subclass override) | [talk, 0:00](https://youtu.be/_tSGby_q890?t=0) |
+| Service | Effect | a `Context.Service`: a typed key and the shape it provides | a *domain service* (one kind of service); a microservice | [effect services rule](../../.claude/rules/effect/services.md) |
+| Shared kernel | DDD | a small slice of model two contexts share: `user`'s contract, `packages/*` | the repo's `kernel/` folder as a whole (wider than a DDD shared kernel) | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) |
 | Stage | Alchemy | one copy of the stack: a worktree's (`dev` kind) or `prod`/`pr-<n>` (`deploy` kind) | a pipeline stage in CI | [config-stage.ts](../../kernel/config/config-stage.ts) |
+| Stamp coupling | architecture | a consumer handed a whole structure where it needs a few fields | a contract (a stamp is a bad one) | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/) |
 | Strategy | GoF | one of interchangeable behaviours picked at run time; here a row of a `*ByKind` table | a configuration value (a row that is a plain value) | [refactoring.guru](https://refactoring.guru/design-patterns/strategy) |
+| Subdomain (core, supporting, generic) | DDD | a part of the business by its value: `chat` core, `identity` generic by the guide's kinds | a module (code); a bounded context (a model) | [guide](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/) |
 | Template | this repo | a class factory for a kind of resource in `runtime/templates/` (`SQSQueue`) | the e2e's template database; the whole repo ("the template") | [glossary.md](../knowledge/glossary.md) |
 | Trait | the talk, traits.sh | a natural-language requirement about code, with subject, applicability and purpose | a TypeScript or Rust trait | [traits.sh](https://traits.sh/) |
 | Transaction | this repo | `Transaction.run`: one database transaction around explicit writes | a Unit of Work (tracks changed objects) | [db-transaction.ts](../../packages/db/db-transaction.ts) |
+| Ubiquitous language | DDD | one meaning per term, one term per meaning: `glossary.md` | a naming style guide alone | [guide](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/) |
 | Visibility timeout | AWS | how long a received message stays hidden from other receivers | a Lambda timeout (ours is a minute below it) | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) |
 
 # Appendix B. Pattern index
@@ -3269,61 +4193,82 @@ applied, partly, should, could, don't.
 
 | Pattern | Catalog | Status | Our code, or why not | Chapter |
 |---|---|---|---|---|
+| Modular monolith | [guide](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/) | applied, with four recorded departures | [architecture.md](../knowledge/architecture.md#the-three-rings), [decisions.md](../knowledge/decisions.md) | 3 |
+| Layered monolith | [guide](https://software-architecture-guild.com/guide/architecture/styles/layered-monolith/) | applied (inside each module, and as the rings) | a module's `domain/`, `services/`, `infrastructure/` | 3 |
+| Event-driven style | [guide](https://software-architecture-guild.com/guide/architecture/styles/event-driven/) | partly (events and idempotent consumers; no outbox) | Part III | 3 |
+| Data ownership, one writer | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/) | departed: records open, rules called | [decisions.md](../knowledge/decisions.md#records-open-rules-called) | 4 |
+| Deep modules | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-modularity/) | applied | [repositories.md](../../.claude/rules/drizzle/repositories.md), [minimal.md](../../.claude/rules/design/minimal.md) | 4 |
+| Balancing coupling | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/) | applied (ids-only messages; use cases in one process) | Chapter 4 | 4 |
+| Contracts, no stamp coupling | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/) | applied | [chat/contract/index.ts](../../application/chat/contract/index.ts) | 4 |
+| Shared kernel | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) | applied (`user`'s contract, `packages/*`); `kernel/data` wider | `packages/`, `kernel/` | 4 |
+| Transactions local to a module | [guide](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/) | departed: one transaction per use case | [decisions.md](../knowledge/decisions.md#use-cases-above-the-modules) | 5 |
+| Orchestration and choreography | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/) | applied (use cases; events) | [ask-chat.use-case.ts](../../application/use-cases/chat/ask-chat.use-case.ts) | 5 |
+| Outbox | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) | **should** (as Transactional Outbox) | — | 5, 23 |
+| Trade-off: publish-subscribe vs point-to-point | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/) | point-to-point chosen; fan-out **should** with a second listener | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) | 5, 23 |
+| Ubiquitous language | [guide](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/) | applied | [glossary.md](../knowledge/glossary.md) | 6 |
+| Core, supporting, generic subdomains | [guide](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/) | could (label the modules) | — | 6 |
+| Aggregates, domain events, repositories | [guide](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/) | partly (Run and `RunMove`; models hold no members; typed `where`) | [run-move.ts](../../application/chat/domain/run-move.ts) | 6 |
+| Anti-corruption layer | [guide](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/) | applied | [chat-assistant.llm.ts](../../application/chat/infrastructure/chat-assistant.llm.ts) | 6 |
+| Quality attribute scenarios | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/what-is-an-architecture-characteristic/) | could | — | 7 |
+| Trade-off analysis | [guide](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/) | applied (Rejected and Cost fields, no matrix) | [decisions.md](../knowledge/decisions.md) | 7 |
+| Architecture decision records | [guide](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/) | applied (one page, seven fields) | [decisions.md](../knowledge/decisions.md) | 8 |
+| Fitness functions, static (conformance checks) | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/) | applied as configuration | [biome-imports.grit](../../.misc/lint/biome-imports.grit) | 8 |
+| Fitness functions, dynamic | [guide](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/) | could | — | 8 |
 | Ports and Adapters | [Cockburn](https://alistair.cockburn.us/hexagonal-architecture/) | applied (at the boundary) | leaves left open in [api.layer.ts](../../apps/api/api.layer.ts#L53-L62); `RawQueue` and its layers | 1 |
 | Composition Root | [Seemann](https://blog.ploeh.dk/2011/07/28/CompositionRoot/) | applied | [api.layer.ts](../../apps/api/api.layer.ts), [worker.layer.ts](../../apps/worker/worker.layer.ts), [runtime/apps/](../../runtime/apps/), [app.stack.ts](../../runtime/app.stack.ts) | 2 |
-| Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Message.html) | applied | [queue-message.ts](../../packages/aws/queue/queue-message.ts) | 4 |
-| Event Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html) | applied (the reply's two with command semantics) | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) | 4 |
-| Command Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html) | partly (by behaviour, not by name) | `UserMessageCreated`, `MessageRetried` | 4 |
-| Claim Check | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html) | applied (ids only) | [chat-queue.messages.ts#L10](../../application/chat/infrastructure/chat-queue.messages.ts#L10) | 4 |
-| Point-to-Point Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PointToPointChannel.html) | applied | [sqs-queue.template.ts](../../runtime/templates/sqs-queue.template.ts) | 4 |
-| Datatype Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DatatypeChannel.html) | applied | `OneQueueEach` in [message-queue.ts#L58-L62](../../packages/aws/queue/message-queue.ts#L69-L73) | 4 |
-| Messaging Gateway | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html) | applied | `MessageQueue.of`, [message-queue.ts#L134-L170](../../packages/aws/queue/message-queue.ts#L145-L181) | 5 |
-| Message Translator | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html) | applied | `buildCodec`, [message-queue.ts#L91-L93](../../packages/aws/queue/message-queue.ts#L102-L104); poll's receive → `SqsEvent` | 5 |
-| Channel Adapter | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) | applied | `RawQueue.layerSqs*`, [raw-queue.ts#L116-L167](../../packages/aws/queue/raw-queue.ts#L116-L167) | 5 |
-| Polling Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PollingConsumer.html) | applied | `RawQueue.poll`, [raw-queue.ts#L192-L272](../../packages/aws/queue/raw-queue.ts#L192-L272) | 6 |
-| Event-Driven Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html) | applied | `RawQueue.subscribe`, `MessageQueue.subscriber` | 6 |
-| Competing Consumers | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) | applied (by Lambda's scaling; 10 fibers in a process) | [raw-queue.ts#L72-L78](../../packages/aws/queue/raw-queue.ts#L72-L78) | 6 |
-| Service Activator | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingAdapter.html) | applied | `buildConsumer`, `MessageQueue.on`, [message-queue.ts#L95-L121](../../packages/aws/queue/message-queue.ts#L106-L132) | 6 |
-| Message Dispatcher | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageDispatcher.html) | partly (by channel, not content) | `AppQueueHandlers` map; `WORKER_QUEUE` | 6 |
-| Idempotent Receiver / Idempotent Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html), [microservices.io](https://microservices.io/patterns/communication-style/idempotent-consumer.html) | applied (by status, no processed-ids table) | [reply-chat.service.ts#L60-L69](../../application/chat/services/reply-chat.service.ts#L60-L69), [title-chat.service.ts#L33-L37](../../application/chat/services/title-chat.service.ts#L33-L37) | 7 |
-| Dead Letter Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) | applied (nothing reads it) | [sqs-queue.template.ts#L26-L32](../../runtime/templates/sqs-queue.template.ts#L26-L32) | 7 |
-| Invalid Message Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/InvalidMessageChannel.html) | merged into the dead-letter queue | undecodable bodies reported failed | 7 |
-| Publish-Subscribe Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) | **should** (second listener) | — | 17 |
-| Transactional Outbox | [microservices.io](https://microservices.io/patterns/data/transactional-outbox.html) | **should** (stuck Run logged) | send after commit today | 17 |
-| Request-Reply, Correlation Identifier | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html), [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html) | could (streaming) | the browser reads the Run | 18 |
-| Content-Based Router | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html) | don't | one type per channel | 19 |
-| Saga | [microservices.io](https://microservices.io/patterns/data/saga.html) | don't (revisit with an undoable external effect) | one database, one local transaction | 19 |
-| Service factories | [talk 0:00](https://youtu.be/_tSGby_q890?t=0) | applied | `QueueMessage`, `MessageQueue.of`, `EffectClass` | 8 |
-| The Layer is the plugin | [talk 3:57](https://youtu.be/_tSGby_q890?t=237) | partly (host leaves; not the model) | `<App>App.layer` + host layers | 8, 18 |
-| Capabilities in metadata | [talk 8:20](https://youtu.be/_tSGby_q890?t=500) | don't | no optional capabilities | 8, 19 |
-| Branching conversations | [talk 11:43](https://youtu.be/_tSGby_q890?t=703) | don't | history in Postgres | 9, 19 |
-| Carrying context | [talk 15:50](https://youtu.be/_tSGby_q890?t=950) | applied | [message-queue.ts#L249-L254](../../packages/aws/queue/message-queue.ts#L262-L267) | 9 |
-| Errors that render themselves | [talk 20:10](https://youtu.be/_tSGby_q890?t=1210) | applied (`httpApiStatus`); `ErrorReporter.ignore` could, with a reporter | [run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46) | 10, 18 |
-| Atomic file writes | [talk 22:47](https://youtu.be/_tSGby_q890?t=1367) | applied (Alchemy's `writeFileAtomic`) | [runtime/common/app-env.ts#L70](../../runtime/common/app-env.ts#L70) | 10 |
-| Variant schemas | [talk 26:00](https://youtu.be/_tSGby_q890?t=1560) | applied | `Model.Class`, [run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90) | 10 |
-| Shared configuration | [talk 29:32](https://youtu.be/_tSGby_q890?t=1772) | partly (typed keys, config hook); env service don't; `GitHub.Secrets` could | [kernel/config/app-env.ts](../../kernel/config/app-env.ts) | 11, 18, 19 |
-| Comparing AI models | [talk 34:22](https://youtu.be/_tSGby_q890?t=2062) | could | with `ChatAssistant` over layers | 12, 18 |
-| Decision models | [talk 37:50](https://youtu.be/_tSGby_q890?t=2270) | could (judge, traits check) | — | 12, 18 |
-| Dynamic meta-schemas | [talk 40:58](https://youtu.be/_tSGby_q890?t=2458) | don't | — | 10, 19 |
-| Iframe RPC servers | [talk 43:30](https://youtu.be/_tSGby_q890?t=2610) | don't | — | 9, 19 |
-| Registering layers | [talk 50:24](https://youtu.be/_tSGby_q890?t=3024) | don't | static `AppQueueHandlers` | 8, 19 |
-| Agent traits | [talk 51:20](https://youtu.be/_tSGby_q890?t=3080) | partly (shape); per-edit check could | [.claude/rules/](../../.claude/rules/) | 12, 18 |
-| Strategy | [GoF](https://refactoring.guru/design-patterns/strategy) | applied | `*ByKind` tables, `appsByShape` | 13 |
-| Command | [GoF](https://refactoring.guru/design-patterns/command) | applied | [stage-command.ts](../../scripts/stage/stage-command.ts) | 13 |
-| State | [GoF](https://refactoring.guru/design-patterns/state) | don't (a transition table instead) | [run-move.ts](../../application/chat/domain/run-move.ts) | 13, 19 |
-| Adapter | [GoF](https://refactoring.guru/design-patterns/adapter) | applied | host layers of `RawQueue`, `DatabaseClient` | 14 |
-| Decorator | [GoF](https://refactoring.guru/design-patterns/decorator) | applied (effect wrappers); service wrap is a rule, unused | `Transaction.run`, `LlmCall.ask`, `runAsRequestRoot` | 14 |
-| Factory Method | [GoF](https://refactoring.guru/design-patterns/factory-method) | don't (our factories are class factories) | — | 14, 19 |
-| Abstract Factory | [GoF](https://refactoring.guru/design-patterns/abstract-factory) | don't | — | 19 |
-| Facade | [GoF](https://refactoring.guru/design-patterns/facade) | applied as Gateway | `ChatAssistant` | 15 |
-| Mediator, Observer, Visitor, Template Method | [GoF](https://refactoring.guru/design-patterns/catalog) | don't | — | 19 |
-| Service Layer | [PoEAA](https://martinfowler.com/eaaCatalog/serviceLayer.html) | applied | `application/*/services/`, `application/use-cases/` | 15 |
-| Repository | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) | applied | `kernel/data/*/*.repository.ts` | 15 |
-| Data Mapper | [PoEAA](https://martinfowler.com/eaaCatalog/dataMapper.html) | applied | `RowCodec` + `Model.Class` | 15 |
-| Query Object | [PoEAA](https://martinfowler.com/eaaCatalog/queryObject.html) | partly (typed `where` objects) | `Where.encode`, `DbFilter` | 15 |
-| Unit of Work | [PoEAA](https://martinfowler.com/eaaCatalog/unitOfWork.html) | don't | `Transaction.run` is not one | 15, 19 |
-| Gateway | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) | applied | `ChatAssistant`, `RawQueue` | 15 |
-| Registry | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) | partly (static) | [queue-messages.ts](../../application/queue-messages.ts) | 15 |
+| Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Message.html) | applied | [queue-message.ts](../../packages/aws/queue/queue-message.ts) | 10 |
+| Event Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html) | applied (the reply's two with command semantics) | [chat-queue.messages.ts](../../application/chat/infrastructure/chat-queue.messages.ts) | 10 |
+| Command Message | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html) | partly (by behaviour, not by name) | `UserMessageCreated`, `MessageRetried` | 10 |
+| Claim Check | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html) | applied (ids only) | [chat-queue.messages.ts#L10](../../application/chat/infrastructure/chat-queue.messages.ts#L10) | 10 |
+| Point-to-Point Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PointToPointChannel.html) | applied | [sqs-queue.template.ts](../../runtime/templates/sqs-queue.template.ts) | 10 |
+| Datatype Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DatatypeChannel.html) | applied | `OneQueueEach` in [message-queue.ts#L58-L62](../../packages/aws/queue/message-queue.ts#L69-L73) | 10 |
+| Messaging Gateway | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingGateway.html) | applied | `MessageQueue.of`, [message-queue.ts#L134-L170](../../packages/aws/queue/message-queue.ts#L145-L181) | 11 |
+| Message Translator | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html) | applied | `buildCodec`, [message-queue.ts#L91-L93](../../packages/aws/queue/message-queue.ts#L102-L104); poll's receive → `SqsEvent` | 11 |
+| Channel Adapter | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ChannelAdapter.html) | applied | `RawQueue.layerSqs*`, [raw-queue.ts#L116-L167](../../packages/aws/queue/raw-queue.ts#L116-L167) | 11 |
+| Polling Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PollingConsumer.html) | applied | `RawQueue.poll`, [raw-queue.ts#L192-L272](../../packages/aws/queue/raw-queue.ts#L192-L272) | 12 |
+| Event-Driven Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html) | applied | `RawQueue.subscribe`, `MessageQueue.subscriber` | 12 |
+| Competing Consumers | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) | applied (by Lambda's scaling; 10 fibers in a process) | [raw-queue.ts#L72-L78](../../packages/aws/queue/raw-queue.ts#L72-L78) | 12 |
+| Service Activator | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessagingAdapter.html) | applied | `buildConsumer`, `MessageQueue.on`, [message-queue.ts#L95-L121](../../packages/aws/queue/message-queue.ts#L106-L132) | 12 |
+| Message Dispatcher | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageDispatcher.html) | partly (by channel, not content) | `AppQueueHandlers` map; `WORKER_QUEUE` | 12 |
+| Idempotent Receiver / Idempotent Consumer | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html), [microservices.io](https://microservices.io/patterns/communication-style/idempotent-consumer.html) | applied (by status, no processed-ids table) | [reply-chat.service.ts#L60-L69](../../application/chat/services/reply-chat.service.ts#L60-L69), [title-chat.service.ts#L33-L37](../../application/chat/services/title-chat.service.ts#L33-L37) | 13 |
+| Dead Letter Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html) | applied (nothing reads it) | [sqs-queue.template.ts#L26-L32](../../runtime/templates/sqs-queue.template.ts#L26-L32) | 13 |
+| Invalid Message Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/InvalidMessageChannel.html) | merged into the dead-letter queue | undecodable bodies reported failed | 13 |
+| Publish-Subscribe Channel | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) | **should** (second listener) | — | 23 |
+| Transactional Outbox | [microservices.io](https://microservices.io/patterns/data/transactional-outbox.html) | **should** (stuck Run logged) | send after commit today | 23 |
+| Request-Reply, Correlation Identifier | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html), [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html) | could (streaming) | the browser reads the Run | 24 |
+| Content-Based Router | [EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html) | don't | one type per channel | 25 |
+| Saga | [microservices.io](https://microservices.io/patterns/data/saga.html) | don't (revisit with an undoable external effect) | one database, one local transaction | 25 |
+| Service factories | [talk 0:00](https://youtu.be/_tSGby_q890?t=0) | applied | `QueueMessage`, `MessageQueue.of`, `EffectClass` | 14 |
+| The Layer is the plugin | [talk 3:57](https://youtu.be/_tSGby_q890?t=237) | partly (host leaves; not the model) | `<App>App.layer` + host layers | 14, 24 |
+| Capabilities in metadata | [talk 8:20](https://youtu.be/_tSGby_q890?t=500) | don't | no optional capabilities | 14, 25 |
+| Branching conversations | [talk 11:43](https://youtu.be/_tSGby_q890?t=703) | don't | history in Postgres | 15, 25 |
+| Carrying context | [talk 15:50](https://youtu.be/_tSGby_q890?t=950) | applied | [message-queue.ts#L249-L254](../../packages/aws/queue/message-queue.ts#L262-L267) | 15 |
+| Errors that render themselves | [talk 20:10](https://youtu.be/_tSGby_q890?t=1210) | applied (`httpApiStatus`); `ErrorReporter.ignore` could, with a reporter | [run.model.ts#L37-L46](../../application/chat/domain/run.model.ts#L37-L46) | 16, 24 |
+| Atomic file writes | [talk 22:47](https://youtu.be/_tSGby_q890?t=1367) | applied (Alchemy's `writeFileAtomic`) | [runtime/common/app-env.ts#L70](../../runtime/common/app-env.ts#L70) | 16 |
+| Variant schemas | [talk 26:00](https://youtu.be/_tSGby_q890?t=1560) | applied | `Model.Class`, [run.model.ts#L68-L90](../../application/chat/domain/run.model.ts#L68-L90) | 16 |
+| Shared configuration | [talk 29:32](https://youtu.be/_tSGby_q890?t=1772) | partly (typed keys, config hook); env service don't; `GitHub.Secrets` could | [kernel/config/app-env.ts](../../kernel/config/app-env.ts) | 17, 24, 25 |
+| Comparing AI models | [talk 34:22](https://youtu.be/_tSGby_q890?t=2062) | could | with `ChatAssistant` over layers | 18, 24 |
+| Decision models | [talk 37:50](https://youtu.be/_tSGby_q890?t=2270) | could (judge, traits check) | — | 18, 24 |
+| Dynamic meta-schemas | [talk 40:58](https://youtu.be/_tSGby_q890?t=2458) | don't | — | 16, 25 |
+| Iframe RPC servers | [talk 43:30](https://youtu.be/_tSGby_q890?t=2610) | don't | — | 15, 25 |
+| Registering layers | [talk 50:24](https://youtu.be/_tSGby_q890?t=3024) | don't | static `AppQueueHandlers` | 14, 25 |
+| Agent traits | [talk 51:20](https://youtu.be/_tSGby_q890?t=3080) | partly (shape); per-edit check could | [.claude/rules/](../../.claude/rules/) | 18, 24 |
+| Strategy | [GoF](https://refactoring.guru/design-patterns/strategy) | applied | `*ByKind` tables, `appsByShape` | 19 |
+| Command | [GoF](https://refactoring.guru/design-patterns/command) | applied | [stage-command.ts](../../scripts/stage/stage-command.ts) | 19 |
+| State | [GoF](https://refactoring.guru/design-patterns/state) | don't (a transition table instead) | [run-move.ts](../../application/chat/domain/run-move.ts) | 19, 25 |
+| Adapter | [GoF](https://refactoring.guru/design-patterns/adapter) | applied | host layers of `RawQueue`, `DatabaseClient` | 20 |
+| Decorator | [GoF](https://refactoring.guru/design-patterns/decorator) | applied (effect wrappers); service wrap is a rule, unused | `Transaction.run`, `LlmCall.ask`, `runAsRequestRoot` | 20 |
+| Factory Method | [GoF](https://refactoring.guru/design-patterns/factory-method) | don't (our factories are class factories) | — | 20, 25 |
+| Abstract Factory | [GoF](https://refactoring.guru/design-patterns/abstract-factory) | don't | — | 25 |
+| Facade | [GoF](https://refactoring.guru/design-patterns/facade) | applied as Gateway | `ChatAssistant` | 21 |
+| Mediator, Observer, Visitor, Template Method | [GoF](https://refactoring.guru/design-patterns/catalog) | don't | — | 25 |
+| Service Layer | [PoEAA](https://martinfowler.com/eaaCatalog/serviceLayer.html) | applied | `application/*/services/`, `application/use-cases/` | 21 |
+| Repository | [PoEAA](https://martinfowler.com/eaaCatalog/repository.html) | applied | `kernel/data/*/*.repository.ts` | 21 |
+| Data Mapper | [PoEAA](https://martinfowler.com/eaaCatalog/dataMapper.html) | applied | `RowCodec` + `Model.Class` | 21 |
+| Query Object | [PoEAA](https://martinfowler.com/eaaCatalog/queryObject.html) | partly (typed `where` objects) | `Where.encode`, `DbFilter` | 21 |
+| Unit of Work | [PoEAA](https://martinfowler.com/eaaCatalog/unitOfWork.html) | don't | `Transaction.run` is not one | 21, 25 |
+| Gateway | [PoEAA](https://martinfowler.com/eaaCatalog/gateway.html) | applied | `ChatAssistant`, `RawQueue` | 21 |
+| Registry | [PoEAA](https://martinfowler.com/eaaCatalog/registry.html) | partly (static) | [queue-messages.ts](../../application/queue-messages.ts) | 21 |
 
 # Appendix C. Sources
 
@@ -3341,6 +4286,53 @@ applied, partly, should, could, don't.
 - Alistair Cockburn, [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/).
 - Mark Seemann, [Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/).
 
+**The guide** (Part II)
+
+- Software Architecture Guild, [architecture
+  guide](https://software-architecture-guild.com/guide/architecture/), read on 2026-12-10 from the
+  site and from its source, the public repository
+  [software-architecture-guild/software-architecture-guild.github.io](https://github.com/software-architecture-guild/software-architecture-guild.github.io)
+  (branch `main`, commit `605a9c6`, `content/guide/architecture/`). The repository's license is MIT
+  ("Copyright (c) 2024 Software Architecture Guild"); the site's footer reads "© 2026 Software
+  Architecture Guild" and names no other terms. Part II quotes short passages, each copied unchanged
+  from the page's Markdown source, attributed with a link to the page's section; the guide's
+  diagrams are images and are linked, not copied.
+- All 76 pages of the section were fetched (the index, seven section pages and 68 articles); of
+  each, the headings, the definition and the examples were read, and of the pages below, the quoted
+  sections in full. The articles quoted or mapped in Part II: [modular
+  monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/),
+  [layered
+  monolith](https://software-architecture-guild.com/guide/architecture/styles/layered-monolith/),
+  [event-driven](https://software-architecture-guild.com/guide/architecture/styles/event-driven/),
+  [what is a
+  component](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-component/),
+  [what is
+  modularity](https://software-architecture-guild.com/guide/architecture/boundaries/what-is-modularity/),
+  [balancing
+  coupling](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/),
+  [contracts](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/),
+  [managing distributed
+  workflows](https://software-architecture-guild.com/guide/architecture/boundaries/managing-distributed-workflows/),
+  [trade-off
+  analysis](https://software-architecture-guild.com/guide/architecture/boundaries/trade-off-analysis/),
+  [integration of bounded
+  contexts](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/),
+  [modeling the business
+  domain](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/),
+  [what is the business
+  domain](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/),
+  [domain model building
+  blocks](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/),
+  [what is an architecture
+  characteristic](https://software-architecture-guild.com/guide/architecture/characteristics/what-is-an-architecture-characteristic/),
+  [measuring and
+  governing](https://software-architecture-guild.com/guide/architecture/characteristics/measuring-and-governing/),
+  [architecture decision
+  records](https://software-architecture-guild.com/guide/architecture/documentation/architectural-decision-records/),
+  [reconstruction and
+  conformance](https://software-architecture-guild.com/guide/architecture/validation/architecture-reconstruction-and-conformance/);
+  the others are listed in Chapter 8's table or bear on nothing in the repo.
+
 **The talk**
 
 - Harry Solovay, "Advanced Effect Design Patterns", Effect Miami #3,
@@ -3348,8 +4340,8 @@ applied, partly, should, could, don't.
   [harrysolovay/effect-miami](https://github.com/harrysolovay/effect-miami) (default branch `main`,
   read at commit `936e06a`, its head when this was written), holds the slides (`slides.md`) and the
   speaker's `PATTERNS.md`. The video's auto-generated captions were used to check chapter times.
-- **On quoting the talk.** The talk's repository has no license file, and its GitHub page names
-  no license, so the book assumes no right of reuse beyond quotation: Part III quotes only short blocks,
+- **On quoting the talk.** The talk's repository has no license file, and its GitHub page names no
+  license, so the book assumes no right of reuse beyond quotation: Part IV quotes only short blocks,
   each copied unchanged from the cited lines of `slides.md`, attributed with a link to those lines
   and to the minute of the video. Links to `slides.md` add `?plain=1`, so GitHub shows the lines
   rather than the rendered page.
