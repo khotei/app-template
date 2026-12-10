@@ -168,7 +168,7 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   `MessageQueue` consumer returns its record in `batchItemFailures` and SQS delivers it again until
   the queue dead-letters it.
 - **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
-  `MessageQueue.handlers`; review, by `.claude/rules/design/handlers.md` and
+  `MessageQueue.consumers`; review, by `.claude/rules/design/handlers.md` and
   `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
   and one call, and a reason a flow raises that its handler or its endpoint leaves out.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
@@ -1830,7 +1830,7 @@ handlers live in their module (`<module>/queue-handlers/`, listed as `<Module>Qu
 `MessageQueue.on(<Message>, <handler>)` each); `AppQueueMessages` (`application/queue-messages.ts`)
 joins every module's messages, which the stack derives the queues, their URLs and the worker Lambdas
 from, and `AppQueueHandlers` (`application/queue-handlers.ts`,
-`MessageQueue.handlers(AppQueueMessages, [...])`) their handlers, a consumer per queue by name,
+`MessageQueue.consumers(AppQueueMessages, [...])`) their handlers, a consumer per queue by name,
 which the worker alone plugs into a poll or a Lambda's event source. A consumer runs its message's
 handler: one that fails or dies is logged once (`queue message failed`, under the `queue`), and its
 record is reported in `batchItemFailures`, as is a body that does not decode; every other record is
@@ -1959,7 +1959,7 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   store error, so while the store is unavailable through three deliveries a reply's handler can
   neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
   chat refusing every ask, until the Run is repaired by hand.
-- **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.handlers`' `missing`,
+- **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.consumers`' `missing`,
   `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `Queue`'s unit
   tests and `AppQueueHandlers`' dispatch test; the unit tests of `AskChatService` and of the create
   flow; the stand's e2e journey over real queues; the ask service's Biome override, which admits of

@@ -10,7 +10,7 @@ type Key = Context.Key<unknown, MessageQueueShape<never>>
 type MessageOf<K extends Key> = Parameters<Context.Service.Shape<K>['send']>[0]
 
 /** The key's service, sending every message through `send`. */
-export const layerQueueTest = <K extends Key>(
+export const layerMessageQueueTest = <K extends Key>(
   key: K,
   send: (message: MessageOf<K>) => Effect.Effect<void, QueueError>,
 ): Layer.Layer<Context.Service.Identifier<K>> => Layer.succeed(key, { send })
@@ -18,6 +18,6 @@ export const layerQueueTest = <K extends Key>(
 /** The key's service, keeping each message it sends in `sent`, in order. */
 export function recordMessages<K extends Key>(key: K) {
   const sent = Ref.makeUnsafe<ReadonlyArray<MessageOf<K>>>([])
-  const layer = layerQueueTest(key, (message) => Ref.update(sent, Arr.append(message)))
+  const layer = layerMessageQueueTest(key, (message) => Ref.update(sent, Arr.append(message)))
   return { sent: Ref.get(sent), layer }
 }

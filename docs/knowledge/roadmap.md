@@ -723,7 +723,7 @@ moves it into its own `Later` and deletes it here.
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
-- (2026-11-27) `MessageQueue.handlers` (`packages/aws/queue/message-queue.ts`): no test that an
+- (2026-11-27) `MessageQueue.consumers` (`packages/aws/queue/message-queue.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
   interrupts itself has its record reported failed, as a probe showed, with no test either.
 - (2026-11-27) The worker's handler test (`application/chat/__tests__/queue-handlers/chat.handler.test.ts`)

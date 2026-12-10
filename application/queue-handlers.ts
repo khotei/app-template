@@ -8,4 +8,4 @@ import { AppQueueMessages } from '#queue-messages'
  * handler: a message of `AppQueueMessages` with no handler, an unlisted one or one handled twice
  * fails typecheck. The worker alone plugs it into a receive, a poll or a Lambda's event source.
  */
-export const AppQueueHandlers = MessageQueue.handlers(AppQueueMessages, [...ChatQueueHandlers])
+export const AppQueueHandlers = MessageQueue.consumers(AppQueueMessages, [...ChatQueueHandlers])

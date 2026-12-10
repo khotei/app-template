@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect'
 
 import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
-import { layerQueueTest } from '@app-template/packages/aws/queue/testing'
+import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
@@ -47,7 +47,7 @@ export interface ChatLeaves {
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
   {
-    queue = layerQueueTest(ChatMessageQueue, () =>
+    queue = layerMessageQueueTest(ChatMessageQueue, () =>
       Effect.die(new Error('the case sends no event')),
     ),
     assistant = Layer.mock(ChatAssistant, {}),

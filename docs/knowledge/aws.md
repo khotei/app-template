@@ -268,7 +268,7 @@ One message, one queue. `packages/aws/queue` holds three units:
 - **`MessageQueue`**, typed messages over `Queue`: `MessageQueue.of(<list>)` gives a module the
   service whose `send` takes only its listed messages, encodes one by its class and sends it to its
   class's queue, logging a refusal as `message not queued` under the queue's name and the
-  message's fields; `MessageQueue.handlers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
+  message's fields; `MessageQueue.consumers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
   gives a `Map` from each queue's name to its consumer, which decodes each record by the message's
   class and runs its one handler; `MessageQueue.poll(consumers, { queueUrls, layer })` polls every
   queue of that map at once over `layer` built once, and `MessageQueue.subscriber(consumers)`
@@ -288,7 +288,7 @@ A module's `infrastructure/<module>-queue.messages.ts`
 `application/chat/queue-handlers/chat-queue.handlers.ts`). `AppQueueMessages`
 (`application/queue-messages.ts`) joins every module's messages, the list the stack derives the
 queues, their URLs and the worker Lambdas from; `AppQueueHandlers`
-(`application/queue-handlers.ts`, `MessageQueue.handlers(AppQueueMessages, [...ChatQueueHandlers])`)
+(`application/queue-handlers.ts`, `MessageQueue.consumers(AppQueueMessages, [...ChatQueueHandlers])`)
 joins their handlers, which the worker alone plugs into a receive (`WorkerApp.pollProcess`,
 `WorkerApp.subscribe`): Biome refuses the file in the api and `runtime`, so the stack's graph
 loads no handler. tsc refuses a send of an unlisted message, two listed messages on one queue

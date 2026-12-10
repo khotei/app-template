@@ -1,8 +1,8 @@
 export {
   MessageQueue,
+  type MessageQueueConsumer,
+  type MessageQueueHandler,
   type MessageQueueShape,
-  type QueueMessageConsumer,
-  type QueueMessageHandler,
 } from '#aws/queue/message-queue'
 export { Queue } from '#aws/queue/queue'
 export { QueueError } from '#aws/queue/queue-error'
