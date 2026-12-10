@@ -9,8 +9,8 @@ request; a *span* is one timed operation in it.
 The api's `POST` is the trace's root. Under it come the services' `Effect.fn('<Service>.<method>')`
 spans, `sql.transaction` and each statement with `db.query.text`, then `MessageQueue.send`. The
 worker's handling is a trace of its own: Alchemy's `process <queue>` span over the queue's handler
-(`<Message>Handler.handle`) on a Lambda, the handler's own span in a process. A reply's handler holds
-`ChatHandler.replyToMessage`, which both reply events' handlers call. Under a handler come its SQL
+(`<Message>Handler.handle`, a reply's `ReplyToMessageHandler.handle`, of both reply events) on a
+Lambda, the handler's own span in a process. Under a handler come its SQL
 and `LanguageModel.generateText` (a reply) or `LanguageModel.generateObject` (a title) with
 `gen_ai.*` attributes (model, response id, tokens). A failure is a span event `exception` with its
 type, message and stack. The api logs one line per response, `Sent HTTP response`; the apps send no
