@@ -1772,11 +1772,11 @@ each on its own queue (`user-message-created`, `message-retried`, `chat-initiali
 retry, heard by their handlers, which both call `ChatHandler.replyToMessage`; and `ChatInitialized`,
 sent from `AskChatUseCase` when a chat gets its first user message and heard by
 `ChatInitializedHandler.handle`. A worker Lambda per queue runs its message's one handler; the
-reply's queues hold a message 15 minutes, Lambda's ceiling, the title's 2 minutes, each three
-deliveries before its dead-letter queue. The reply reads the user's message with its chat and user
-and starts its active Run, read by all three, so an event naming another chat's or user's ids finds
-none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
-costs: [A Run's job on interrupt and on two
+reply's queues hold a message 15 minutes, the cap Alchemy beta.88 puts on a Lambda, the title's 2
+minutes, each three deliveries before its dead-letter queue. The reply reads the user's message with
+its chat and user and starts its active Run, read by all three, so an event naming another chat's or
+user's ids finds none; the unique index on a chat's active Run keeps it to one; what an event that
+names no one Run costs: [A Run's job on interrupt and on two
 deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
 `ChatInitialized` names. The reply's two sends return their `QueueError`, and `AskChatService`, the
 api's half, sends `UserMessageCreated` from `ask` and `MessageRetried` from `retry` after their

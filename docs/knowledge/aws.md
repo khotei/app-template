@@ -329,10 +329,10 @@ and a handler that takes another message (at `MessageQueue.on`).
   logged once (`queue message failed`), and its record is reported in `batchItemFailures`; every
   other record is acknowledged. A reported record, or one whose Lambda died or timed out (a minute
   below its queue's visibility, its tail given 10 s more), is not acknowledged; SQS delivers it
-  again once its queue's visibility timeout has passed (900 s for a reply, Lambda's ceiling; 120 s
-  for a title), and its handler runs again, so each is safe to run twice; after
-  `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips
-  it.
+  again once its queue's visibility timeout has passed (900 s for a reply, the cap Alchemy beta.88
+  puts on a Lambda, below AWS's 1,800 s; 120 s for a title), and its handler runs again, so each is
+  safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after
+  the work settled skips it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).
