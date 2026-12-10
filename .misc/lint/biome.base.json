@@ -128,7 +128,7 @@
         "application/*/domain/**",
         "application/*/infrastructure/*.llm.ts",
         "apps/*/*.layer.ts",
-        "application/*/queue-handlers/*.handler.ts",
+        "application/queues/*/*.handler.ts",
         "packages/**",
         "kernel/**",
         "runtime/**",

@@ -1,7 +1,7 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import { Array as Arr, Config, Duration, Effect, Layer, pipe, Record } from 'effect'
 
-import { AppQueueMessages } from '@app-template/application/queue-messages'
+import { AppQueueMessages } from '@app-template/application/queues/messages'
 import { DatabaseClient } from '@app-template/kernel/data'
 import type { QueueMessageClass } from '@app-template/packages/aws/queue'
 import { WorkerApp } from '@app-template/worker'

@@ -1,4 +1,4 @@
-import { ChatQueueMessages } from '#chat/infrastructure/chat-queue.messages'
+import { ChatQueueMessages } from '@app-template/application/chat/queue-messages'
 
 /**
  * Every module's queue messages, each on its own queue: the one list the stack derives the queues,

@@ -726,8 +726,8 @@ stays module-level beside it, test support stays functions, and a `Layer` consta
 - **Cost:** a class per kind, which Biome's `complexity/noStaticOnlyClass` refuses, so one
   override turns it off for the domain, `packages/`, `kernel/`, `runtime/`, `scripts/`, a
   module's `.llm` files, whose prompts are a class of statics, the worker's event handlers, an
-  `<Event>Handler` of one `handle` each, and an app's `<app>.layer.ts`, its `<App>App` class of
-  layers, and a static-only class anywhere else
+  `<Event>Handler` or `<Work>Handler` of one `handle` each, and an app's `<app>.layer.ts`, its
+  `<App>App` class of layers, and a static-only class anywhere else
   stays refused; a static declared after one that reads it at load is `undefined`, so a group
   orders its statics.
   Each rule's signature names the fields it reads, a check that returns its record a type
@@ -1813,7 +1813,7 @@ it a job, save the reply's two events below, which the owner made events. The ch
 are three events, each `{ chatId, userId, messageId }`, ids alone, sent through `ChatQueue`,
 each on its own queue (`user-message-created`, `message-retried`, `chat-initialized`):
 `UserMessageCreated`, sent for each user message an ask stores, and `MessageRetried`, sent for a
-retry, heard by their handlers, which both call `ChatHandler.replyToMessage`; and `ChatInitialized`,
+retry, both heard by one handler, `ReplyToMessageHandler.handle`; and `ChatInitialized`,
 sent from `AskChatUseCase` when a chat gets its first user message and heard by
 `ChatInitializedHandler.handle`. A worker Lambda per queue runs its message's one handler; the
 reply's queues hold a message 15 minutes, the cap Alchemy beta.88 puts on a Lambda, the title's 2
@@ -1832,10 +1832,12 @@ deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `AskChatUseCase` ig
 has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-handlers live in their module (`<module>/queue-handlers/`, listed as `<Module>QueueHandlers`, one
-`MessageQueue.on(<Message>, <handler>)` each); `AppQueueMessages` (`application/queue-messages.ts`)
-joins every module's messages, which the stack derives the queues, their URLs and the worker Lambdas
-from, and `AppQueueConsumers` (`application/queue-handlers.ts`,
+handlers live in `application/queues/<module>/`, above the modules as the use cases are, beside the
+app's lists, listed as `<Module>QueueHandlers`, one `MessageQueue.on(<Message>, <handler>)` each,
+and reach the module through its entry; `AppQueueMessages` (`application/queues/queue-messages.ts`)
+joins every module's messages, each through the module's light `/queue-messages` entry, which loads
+none of its services, and the stack derives the queues, their URLs and the worker Lambdas from it,
+and `AppQueueConsumers` (`application/queues/queue-consumers.ts`,
 `MessageQueue.consumers(AppQueueMessages, [...])`) their handlers, a consumer per queue by name,
 which the worker alone plugs into a poll or a Lambda's event source. A consumer runs its message's
 handler: one that fails or dies is logged once (`queue message failed`, under the `queue`), and its
@@ -1964,13 +1966,19 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
   store error, so while the store is unavailable through three deliveries a reply's handler can
   neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
-  chat refusing every ask, until the Run is repaired by hand.
+  chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out of
+  their module's `queue-handlers/` beside the app's lists (2026-12-10), so a module's handlers no
+  longer sit in its folder: a new module adds them under `application/queues/<module>/` and its
+  messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
+  `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
+  module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.consumers`' `missing`,
   `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `Queue`'s unit
   tests and `AppQueueConsumers`' dispatch test; the unit tests of `AskChatService` and of the create
   flow; the stand's e2e journey over real queues; the ask service's Biome override, which admits of
   its infrastructure only its `*.messages` file, and nothing of `@app-template/packages/aws/queue`;
-  `biome-imports.grit`, which refuses `application/queue-handlers.ts` in the api and `runtime`; the
+  `biome-imports.grit`, which refuses `application/queues/queue-consumers.ts` in the api and
+  `runtime`, and a module's files in `application/queues/`; the
   `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
@@ -2020,16 +2028,18 @@ sends its events after the commit ([Jobs as queue messages](#jobs-as-queue-messa
 in a service of its own. Each is the last grouping of the module's logic before the worker's handler
 of the event: its class is named for its verb and its main method repeats that verb, any other
 method named for its own act in the model's words. The two sides meet by one grammar: an event's
-handler is named for the event, `<Event>Handler.handle`, and the work it does for that work
-(`ChatHandler.replyToMessage`, which both reply events' handlers call, over
-`ReplyChatService.reply`; `ChatInitializedHandler.handle` over `TitleChatService.title`); a job,
+handler is named for the event, `<Event>Handler.handle`, or, when several events ask the same
+work, for that work, one handler entered once per event (`ReplyToMessageHandler.handle`, of both
+reply events, over `ReplyChatService.reply`; `ChatInitializedHandler.handle` over
+`TitleChatService.title`): a handler per event that only forwarded to the shared work was a file
+each and named nothing the work's name did not; a job,
 where one exists, is `<Verb><Object>`, and the worker's `<Verb><Model>Service.<verb>` does that
 work.
 
 ```text
-api:    AskChatUseCase.ask ─new chat────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ────▶ TitleChatService.title
-          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ UserMessageCreatedHandler.handle ─▶ ChatHandler.replyToMessage ─▶ ReplyChatService.reply
-        AskChatService.retry ───────────▶ MessageRetried ─────▶ MessageRetriedHandler.handle ─────▶ (the same)
+api:    AskChatUseCase.ask ─new chat────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ─▶ TitleChatService.title
+          └─ AskChatService.ask ────────▶ UserMessageCreated ─▶ ReplyToMessageHandler.handle ──▶ ReplyChatService.reply
+        AskChatService.retry ───────────▶ MessageRetried ─────▶ (the same)
 ```
 
 `ReplyChatService.reply` does the reply's work, given the user's message, its chat and its user the
@@ -2043,19 +2053,19 @@ and the start fails it with it; a message with no active Run fails `RunNotFoundE
 names: that one message, read by its id, chat and user (`MessageService.getOne`), the assistant's
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
-`ChatService.update` reads it `ChatNotFoundError`. Each queue handler, `<Message>Handler.handle` in
-the module's `queue-handlers/`, ends its work in one tail: the reply's, in the `replyToMessage` both
-reply messages' handlers call, skips a Run settled or gone, ends on a started Run and on the
-assistant's error, which the Run already holds, logging each end once with its cause, an interrupt
-included; the title's skips a message not found and a chat gone or titled, each under its own log
-line, and logs the assistant's error; a defect, a refused move's included, is the queue's
-`MessageQueue` consumer's to log. `ReplyChatService` takes `Transaction`, the chat's assistant and
-the services of the module's other models, for the records the reply writes, and reads from the
-config the tokens limit of a chat's context, as `ContextChatService` does, each where it uses it, so
-no instance carries a setting; `TitleChatService` the chat's assistant and those services, as its
-one write needs no transaction; `AskChatService` takes `Transaction`, the queue's sender, its queue
-file and those services, `ChatService` reading the user's chat each retry names, for the request and
-its sends ([Composition: wrap or compose](#composition-wrap-or-compose)).
+`ChatService.update` reads it `ChatNotFoundError`. Each queue handler, `<Message>Handler.handle` or
+`<Work>Handler.handle` in `application/queues/<module>/`, ends its work in one tail: the reply's,
+`ReplyToMessageHandler.handle`, of both reply messages, skips a Run settled or gone, ends on a
+started Run and on the assistant's error, which the Run already holds, logging each end once with
+its cause, an interrupt included; the title's skips a message not found and a chat gone or titled,
+each under its own log line, and logs the assistant's error; a defect, a refused move's included, is
+the queue's `MessageQueue` consumer's to log. `ReplyChatService` takes `Transaction`, the chat's
+assistant and the services of the module's other models, for the records the reply writes, and reads
+from the config the tokens limit of a chat's context, as `ContextChatService` does, each where it
+uses it, so no instance carries a setting; `TitleChatService` the chat's assistant and those
+services, as its one write needs no transaction; `AskChatService` takes `Transaction`, the queue's
+sender, its queue file and those services, `ChatService` reading the user's chat each retry names,
+for the request and its sends ([Composition: wrap or compose](#composition-wrap-or-compose)).
 
 - **Why:** each job's run sits in one service: the rule a job keeps (an unstarted Run only), the
   moves it makes and the handler that fails the Run on what ends the answer, the rule's refusal

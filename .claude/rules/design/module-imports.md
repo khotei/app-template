@@ -41,5 +41,5 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
 - **Requirement:** refuse, in the data's tests, more than the kernel's configuration; in
   `runtime`, more than the configuration, the data's stores and migrations, the api's, the
   worker's and a module's entries, and the app's queue messages
-  (`@app-template/application/queue-messages`), never its queue handlers.
+  (`@app-template/application/queues/messages`), never its queue consumers.
 - **Purpose:** each takes only what it runs on, so neither is tied to the parts it leaves out.

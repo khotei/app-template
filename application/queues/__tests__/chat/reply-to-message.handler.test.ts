@@ -19,9 +19,9 @@ import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { replyToMessage } from '#chat/queue-handlers/chat.handler'
+import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 
-const reply = replyToMessage(
+const reply = ReplyToMessageHandler.handle(
   new UserMessageCreated({
     messageId: queuedRun.userMessageId,
     chatId: queuedRun.chatId,
@@ -39,7 +39,7 @@ const generating = new Run({ ...queuedRun, status: 'generating' })
 const levels = (logs: ReadonlyArray<ReadonlyArray<unknown>>) =>
   Arr.map(logs, (line) => Arr.take(line, 2))
 
-describe('replyToMessage', () => {
+describe('ReplyToMessageHandler.handle', () => {
   it.effect(
     'reply ends on LlmError after one call with a warning, the Run failed with its text and no reply written',
     () => {
