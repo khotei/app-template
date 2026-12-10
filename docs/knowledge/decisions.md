@@ -1372,17 +1372,17 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
 clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in `apps/`
 (`ApiApp`, `WorkerApp`) holds its `layer`, which closes the leaves that are the same on every host:
-the chat's message queue over the `RawQueue` tag, the assistant on `ANTHROPIC_API_KEY` over the
+the chat's message queue over the `Queue` tag, the assistant on `ANTHROPIC_API_KEY` over the
 runtime's `fetch` (undici's client fails every call under Bun, where a process and a Lambda's init
 at the plan run), the log level on `LOG_LEVEL`. It leaves open what only the host knows: the
-`RawQueue`, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose
+`Queue`, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose
 default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
-through `Config` (`RawQueue.layerSqsFromConfig`, `DatabaseClient.layerClientFromUrl`); the api's process
+through `Config` (`Queue.layerFromConfig`, `DatabaseClient.layerClientFromUrl`); the api's process
 entry (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls every
 queue over it, built once, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each
 Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
-`<App>AppLambda` over `<App>App.layer`, the `RawQueue` over `SQS.SendMessage`
-(`RawQueue.layerSqsFromBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
+`<App>AppLambda` over `<App>App.layer`, the `Queue` over `SQS.SendMessage`
+(`Queue.layerFromBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
 which open a pool per invocation, each a static of the client's class ([One class per client, every
 host's layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
@@ -1391,7 +1391,7 @@ environment by hand. `<App>App.layer` is therefore safe to build at a plan: it r
 a value the stack owns, as Alchemy's config hook would bind the deployer's, and it opens nothing
 (the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
-test `Layer.succeed(RawQueue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `RawQueue.layerSqs`
+test `Layer.succeed(Queue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `Queue.layerFromUrls`
 over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the api's
 leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesLayer`,
 `WorkerLeavesLayer`).
@@ -1400,7 +1400,7 @@ leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesL
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
   leaves the Lambdas' environment. `make app-start MODE=stack` runs the same Lambdas a deploy runs.
 - **Sources:** the owner (2026-12-08): option A, the queue's sender a generic tag (now
-  `RawQueue`), the handlers' layer built once (now `MessageQueue.poll` and `subscriber`), one stack;
+  `Queue`), the handlers' layer built once (now `MessageQueue.poll` and `subscriber`), one stack;
   the plan of `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine
   (2026-12-06).
 - **Rejected:** the stack binding each Lambda's environment
@@ -1412,7 +1412,7 @@ leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesL
   secret from Secrets Manager before its pool opens, and a warm `GET /chats` took 110 ms at the
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the queues
-  an app sends to to the names `RawQueue.layerSqsFromBinding` binds but the derivation of both from
+  an app sends to to the names `Queue.layerFromBinding` binds but the derivation of both from
   `AppQueueMessages`, so a queue left out of it fails the send at run time; no test builds
   `<App>AppLambda`, which `make app-start MODE=stack` alone runs; `layerProcess` and
   `WorkerApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
@@ -1420,7 +1420,7 @@ leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesL
   `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError` where
   an init admits `ConfigError` alone) or one that yields `WorkerApp.pollProcess` (TS2379, a probe:
   its error is `unknown`), refusals that last only while those errors do; `runtime/CLAUDE.md` and
-  review, naming `.layer`; `MessageQueue`'s unit tests; the e2e over `RawQueue.layerSqs`; `make
+  review, naming `.layer`; `MessageQueue`'s unit tests; the e2e over `Queue.layerFromUrls`; `make
   app-start`'s chat flow in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
@@ -1433,7 +1433,7 @@ An api handler group provides the services and use case its handlers read, each 
 and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's root,
 `apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction, the chat's message queue and Bun's crypto, over the database's client and the
-`RawQueue` its host gives. The same layer value builds once in one graph, so a service two groups
+`Queue` its host gives. The same layer value builds once in one graph, so a service two groups
 read is one instance. The worker's handlers are functions run per message, not layers, so its
 root does the same in two constants: `WorkerServicesLayer`, the services by their `layerNoDeps`,
 over `WorkerLeavesLayer`, the repositories and the transaction; its assistant, which the e2e
@@ -1466,8 +1466,8 @@ doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
 **On `refactor/app-run-modes`, not merged.** A client's class holds the layer of each
 host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
-a process and `layerClientFromAurora` for a Lambda; `RawQueue` (`packages/aws/queue`)
-`layerSqsFromConfig` and `layerSqsFromBinding`, and `poll` and `subscribe`, the event source's
+a process and `layerClientFromAurora` for a Lambda; `Queue` (`packages/aws/queue`)
+`layerFromConfig` and `layerFromBinding`, and `poll` and `subscribe`, the event source's
 implementation left to the host (`Lambda.QueueEventSource`). The resources stay declared
 in `runtime/` (`Database`, `AppMessageQueues`) and reach the class as arguments, so a process's
 entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
@@ -1940,7 +1940,7 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its queue messages' file, so the ask service's guard admits that file of infrastructure, whose
   `ChatMessageQueue` it takes in its `make`, a service whose layer `ApiLeavesLayer` provides
-  (`ChatMessageQueue.layer`) over a `RawQueue` the api's roots provide (the SQS client in a process
+  (`ChatMessageQueue.layer`) over a `Queue` the api's roots provide (the SQS client in a process
   and the e2e, the queues' bindings in the api's Lambda); a send inside its transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md`
   and review hold it. A queue's name changes only as a new queue, as SQS renames none: each stack's
@@ -1960,7 +1960,7 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
   chat refusing every ask, until the Run is repaired by hand.
 - **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.handlers`' `missing`,
-  `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `RawQueue`'s unit
+  `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `Queue`'s unit
   tests and `AppQueueHandlers`' dispatch test; the unit tests of `AskChatService` and of the create
   flow; the stand's e2e journey over real queues; the ask service's Biome override, which admits of
   its infrastructure only its `*.messages` file, and nothing of `@app-template/packages/aws/queue`;

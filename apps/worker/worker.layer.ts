@@ -19,7 +19,7 @@ import {
   RunRepository,
 } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import { MessageQueue, RawQueue } from '@app-template/packages/aws/queue'
+import { MessageQueue, Queue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
 /**
@@ -95,7 +95,7 @@ export class WorkerApp {
   static readonly pollProcess = Effect.gen(function* () {
     const queueUrls = yield* AppEnv.QUEUE_URLS
     return yield* MessageQueue.poll(AppQueueHandlers, { queueUrls, layer: WorkerApp.layerProcess })
-  }).pipe(Effect.provide(RawQueue.layerSqsClient))
+  }).pipe(Effect.provide(Queue.layerClient))
 
   /**
    * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its
