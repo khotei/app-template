@@ -15,8 +15,8 @@ server renders and the browser hydrates).
   hand start that file
   ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)); a Lambda's entry in
   `runtime/` builds on `layer`, over Alchemy's bindings. The file also exports what the e2e
-  builds on (`<App>ServicesLayer`, `<App>LeavesLayer`). An app imports no Alchemy: its manifest
-  declares none, so TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+  builds on (`<App>RoutesLayer` or `<App>ServicesLayer`, `<App>LeavesLayer`). An app imports no
+  Alchemy: its manifest declares none, so TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
   The web is Vite's, served from its own folder. What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:

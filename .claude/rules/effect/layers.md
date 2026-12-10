@@ -14,7 +14,7 @@ The services they build: [services.md](services.md).
 - **Requirement:** statics on the class. `static readonly layer` provides the services the
   service is composed over, its repositories and the transaction, each by its own `layer`.
   `static readonly layerNoDeps` is the same build with every dependency open, which a test, a
-  handler group, or a process giving a wrap, a double or another implementation, provides. A
+  handler group, a per-message root, or a process giving a wrap or a double provides. A
   service that yields nothing has `layer = Layer.effect(this, this.make)` alone, never a
   `layerNoDeps` equal to it.
 - **Applicability:** a port's implementation, a platform service and a client stay open through

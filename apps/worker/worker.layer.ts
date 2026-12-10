@@ -52,8 +52,9 @@ export const WorkerLeavesLayer = Layer.mergeAll(
  */
 export class WorkerApp {
   /**
-   * The worker's services over their leaves and their assistant, with the log level `LOG_LEVEL` names, which the
-   * handlers' runs read, as each runs in its consumer's fiber; each reads its settings from the
+   * The worker's services over their leaves and their assistant, with the log level `LOG_LEVEL`
+   * names, which the handlers' runs read, as each runs in its consumer's fiber; each reads its
+   * settings from the
    * environment as it is built. It leaves open the database's client, whose pool a Lambda opens
    * per invocation.
    */
@@ -98,8 +99,8 @@ export class WorkerApp {
 
   /**
    * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its
-   * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its leaves provided, built
-   * once per environment. Here, not in the Lambda's entry, which may not import the handlers.
+   * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its database client provided,
+   * built once per environment. Here, not in the Lambda's entry, which may not import the handlers.
    */
   static readonly subscribe = MessageQueue.subscriber(AppQueueHandlers)
 }
