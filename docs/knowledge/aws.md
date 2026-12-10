@@ -228,12 +228,12 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
 ## Files
 
 `FileRepository`, in the data layer, stores a file's bytes in the `attachments` bucket under
-`attachments/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity file
+`files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity file
 declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, taken from the
 context. No app provides either today, nor builds an S3 client or binds the bucket to a Lambda:
 no module stores bytes since attachments were removed
 ([decisions.md › Attachments removed](decisions.md#attachments-removed)), and the bucket keeps
-the name and the key prefix they had. The store joins no transaction, so a flow that writes a row
+the name they had. The store joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
 gone.
 
@@ -246,7 +246,7 @@ gone.
 - **The signed URL.** A read returns a `GetObject` URL presigned for 300 seconds.
 - **The signed host.** The host is part of the signature, so the browser must reach the host the
   process signs with. With an endpoint set, S3 uses path-style addressing and the URL is
-  `http://localhost:<port>/<bucket>/attachments/<id>?X-Amz-…`, which the browser reaches because
+  `http://localhost:<port>/<bucket>/files/<id>?X-Amz-…`, which the browser reaches because
   the emulator is published on the host. A process running inside Docker would sign with a host the
   browser cannot reach; that needs a presign-only client on the public endpoint.
 

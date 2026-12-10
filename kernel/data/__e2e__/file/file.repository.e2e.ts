@@ -27,7 +27,7 @@ describe('FileRepository on layerS3BucketTest', () => {
     timeout: '60 seconds',
   })((it) => {
     it.effect(
-      'insert writes the bytes under attachments/<id> with the media type and an inline disposition that carries the UTF-8 file name',
+      'insert writes the bytes under files/<id> with the media type and an inline disposition that carries the UTF-8 file name',
       () =>
         Effect.gen(function* () {
           const files = yield* FileRepository
@@ -37,7 +37,7 @@ describe('FileRepository on layerS3BucketTest', () => {
           const size = yield* files.insert(file(id))
           const head = yield* s3.headObject({
             Bucket: bucket,
-            Key: `attachments/${id}`,
+            Key: `files/${id}`,
           })
 
           assert.strictEqual(size, png.length)
@@ -49,7 +49,7 @@ describe('FileRepository on layerS3BucketTest', () => {
         }),
     )
 
-    it.effect("selectOne signs a URL that serves attachments/<id> from the endpoint's host", () =>
+    it.effect("selectOne signs a URL that serves files/<id> from the endpoint's host", () =>
       Effect.gen(function* () {
         const files = yield* FileRepository
         const id = fileId(4)
@@ -60,7 +60,7 @@ describe('FileRepository on layerS3BucketTest', () => {
           .pipe(Effect.flatMap((found) => Effect.fromOption(found)))
 
         assert.strictEqual(url.host, new URL(inject('awsEndpoint')).host)
-        assert.isTrue(url.pathname.endsWith(`/attachments/${id}`))
+        assert.isTrue(url.pathname.endsWith(`/files/${id}`))
       }),
     )
 

@@ -1763,9 +1763,9 @@ the data layer's `attachments` table with its entity, repository and relations, 
 `init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
 and `FileObject` in `kernel/data/file`; the bucket in
 `kernel/aws/resources`, its declaration in `runtime/resources/attachments-bucket.resource.ts`; `packages/aws`
-with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
-redesign starts from a store that works without renaming provisioned resources. No app wires the
-files today.
+with its `s3`. The bucket keeps its name `attachments`, so a redesign starts from a store that
+works without renaming provisioned resources; the key prefix is `files/`, as the generic core
+keeps no attachment's word. No app wires the files today.
 
 - **Why:** the owner's call on the design audit of 2026-11-19: the attachments' design (a library,
   copies per ask, bytes by source) is to be rethought, and code kept for a design that changes
@@ -1776,14 +1776,13 @@ files today.
   paused.
 - **Rejected:** keeping the attachments behind a flag: dead code with live tests. Removing the
   file core too: a redesign would rebuild the S3 streaming, signing and provisioning that already
-  work. Renaming the bucket and the prefix now: a provisioned resource renamed for a feature not
-  yet designed.
+  work. Renaming the bucket now: a provisioned resource renamed for a feature not yet designed.
 - **Cost:** a local database rebuilds by `make reset && make app-start` for the regenerated
-  `init`; the bucket's name and key prefix still say "attachments" with no attachment behind them.
+  `init`; the bucket's name still says "attachments" with no attachment behind it.
 - **Guarded by:** review; `make migration-check` holds the schema to the tables.
 - **If reversed:** the commits that removed them revert in order, and the `init` migration is
   regenerated with the table again.
-- **Revisit when:** the attachments' redesign starts; it names the bucket and the prefix anew.
+- **Revisit when:** the attachments' redesign starts; it names the bucket anew.
 
 ### Jobs as queue messages
 

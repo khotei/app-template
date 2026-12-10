@@ -280,7 +280,7 @@ left.
   built on them. The redesign starts from the generic core that stayed: `FileRepository` and
   `FileObject` in `kernel/data/file`, the kernel's S3 clients and the `attachments` bucket. Its
   first questions: the words for a file and its link, the module that owns them, and the bucket's
-  name and key prefix, which still say `attachments`.
+  name, which still says `attachments`.
 - **Inherits from `architecture-audit` (2026-10-27).** A file lives as long as its owner needs it:
   no expiry of unlinked files, so no unbound lifetime or `unbound` S3 tag.
 - **Inherits from `modular-monolith` (2026-10-31, done 2026-11-02).** A module of its own for the
