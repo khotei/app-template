@@ -25,7 +25,7 @@ import { SchemaErrorsLayer } from '#api/shared/request.layer'
  * The api's routes, each handler group over the services it reads, leaving open the leaves those
  * services reach outside through.
  */
-export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
+export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
 )
@@ -35,7 +35,7 @@ export const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
  * transaction, Bun's crypto and the chat's message queue, leaving open the database's client and
  * the `RawQueue`, which differ by host.
  */
-export const ApiLeaves = Layer.mergeAll(
+export const ApiLeavesLayer = Layer.mergeAll(
   ChatRepository.layer,
   MessageRepository.layer,
   RunRepository.layer,
@@ -53,8 +53,8 @@ export class ApiApp {
    * database's client, the HTTP platform, and `SecureCookie` where the page is served
    * over http.
    */
-  static readonly layer = ApiRoutes.pipe(
-    Layer.provide(ApiLeaves),
+  static readonly layer = ApiRoutesLayer.pipe(
+    Layer.provide(ApiLeavesLayer),
     Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
   )
 

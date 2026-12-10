@@ -12,25 +12,10 @@ import { MessageQueue, RawQueue } from '@app-template/packages/aws/queue'
  * The services the worker's handlers read, over Postgres's repositories and the transaction,
  * leaving open the database's client and the assistant.
  */
-export const WorkerServices = Layer.mergeAll(ReplyChatService.layer, TitleChatService.layer).pipe(
-  Layer.provide(DatabaseClient.layer),
-)
-
-/**
- * The assistant the worker's jobs ask, over Anthropic's client with the key of
- * `ANTHROPIC_API_KEY`, read as it is built. The title's model must accept
- * `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
- *
- * WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on Bun.
- * Node's `fetch` cuts an answer at 300 s, which a reply fits for now; undici's client waits
- * longer, but fails every call under Bun ("dispatcher.request is not a function"), where a process
- * and a Lambda's init at the plan run. It goes, for undici's client on the Lambda, when that
- * client runs under Bun.
- */
-const WorkerAssistant = ChatAssistant.layer({
-  replyModel: 'claude-sonnet-5-5',
-  titleModel: 'claude-haiku-5-5',
-}).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
+export const WorkerServicesLayer = Layer.mergeAll(
+  ReplyChatService.layer,
+  TitleChatService.layer,
+).pipe(Layer.provide(DatabaseClient.layer))
 
 /**
  * The worker's layers, the one every host builds on and the process's, and the process's run. A
@@ -44,7 +29,23 @@ export class WorkerApp {
    * per invocation.
    */
   static readonly layer = Layer.mergeAll(
-    WorkerServices.pipe(Layer.provide(WorkerAssistant)),
+    WorkerServicesLayer.pipe(
+      Layer.provide(
+        // The assistant the worker's jobs ask, over Anthropic's client with the key of
+        // `ANTHROPIC_API_KEY`, read as it is built. The title's model must accept
+        // `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
+        //
+        // WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on
+        // Bun. Node's `fetch` cuts an answer at 300 s, which a reply fits for now; undici's client
+        // waits longer, but fails every call under Bun ("dispatcher.request is not a function"),
+        // where a process and a Lambda's init at the plan run. It goes, for undici's client on the
+        // Lambda, when that client runs under Bun.
+        ChatAssistant.layer({
+          replyModel: 'claude-sonnet-5-5',
+          titleModel: 'claude-haiku-5-5',
+        }).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer)),
+      ),
+    ),
     Layer.effect(References.MinimumLogLevel, logLevel),
   )
 

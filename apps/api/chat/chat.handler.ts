@@ -26,17 +26,6 @@ const failChatNotFound = <A, E, R>(self: Effect.Effect<A, E | ChatError, R>) =>
     (reason) => Effect.die(reason),
   )
 
-/**
- * The chat's services and use case its handlers read, each by its `layerNoDeps`, leaving open the
- * leaves the api's root provides: the repositories, the transaction and the message queue.
- */
-const ChatHandlerServices = AskChatUseCase.layerNoDeps.pipe(
-  Layer.provideMerge(AskChatService.layerNoDeps),
-  Layer.provideMerge(
-    Layer.mergeAll(ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps),
-  ),
-)
-
 export const ChatHandler = HttpApiBuilder.group(
   Api,
   'chats',
@@ -152,4 +141,8 @@ export const ChatHandler = HttpApiBuilder.group(
       ),
     })
   }),
-).pipe(Layer.provide(ChatHandlerServices))
+).pipe(
+  Layer.provide(AskChatUseCase.layerNoDeps),
+  Layer.provide(AskChatService.layerNoDeps),
+  Layer.provide([ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps]),
+)

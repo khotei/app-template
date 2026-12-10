@@ -16,7 +16,7 @@ import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
-import { ApiLeaves, ApiRoutes } from '#api/api.layer'
+import { ApiLeavesLayer, ApiRoutesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
@@ -28,7 +28,10 @@ const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
  * the database's client and the `RawQueue` to the e2e stand that runs it beside the worker.
  */
 export const ApiServerTest = serveTest(
-  ApiRoutes.pipe(Layer.provide(ApiLeaves), Layer.provide(Layer.succeed(SecureCookie, false))),
+  ApiRoutesLayer.pipe(
+    Layer.provide(ApiLeavesLayer),
+    Layer.provide(Layer.succeed(SecureCookie, false)),
+  ),
 )
 
 /** The api's own client, decoding into the domain's models and errors, for its tests and the e2e. */
@@ -99,7 +102,7 @@ export const layerApiServerTest = (
   { users = {}, chats = {}, messages = {}, runs = {} }: ApiRepositoryMocks = {},
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
-  serveTest(ApiRoutes.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
+  serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
     Layer.provide([
       Layer.mock(UserRepository, users),
       Layer.mock(ChatRepository, chats),

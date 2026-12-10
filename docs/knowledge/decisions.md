@@ -1393,7 +1393,7 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(RawQueue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `RawQueue.layerSqs`
 over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the api's
-leaves (`ApiLeaves`) and the worker's services (`WorkerServices`).
+leaves (`ApiLeavesLayer`) and the worker's services (`WorkerServicesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1428,12 +1428,12 @@ leaves (`ApiLeaves`) and the worker's services (`WorkerServices`).
 ### Handler groups provide their services
 
 An api handler group provides the services and use case its handlers read, each by its
-`layerNoDeps`, beside the handlers (`ChatHandler` over `ChatHandlerServices`, `IdentityHandler`
+`layerNoDeps`, beside the handlers (`ChatHandler` over its five services chained in place, `IdentityHandler`
 and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's root,
-`apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeaves`: the repositories,
+`apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction, the chat's message queue and Bun's crypto, over the database's client and the
 `RawQueue` its host gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. The worker keeps `WorkerServices`, the services by their `layer`, as its
+read is one instance. The worker keeps `WorkerServicesLayer`, the services by their `layer`, as its
 handlers are functions run per message, not layers
 ([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
@@ -1448,10 +1448,10 @@ handlers are functions run per message, not layers
   (`make typecheck` refused `chat.handler.test.ts` for a missing `DatabaseClient`); one
   `ApiServices` list in the root, the previous form, which hid from a handler where its services
   come from.
-- **Cost:** a group whose services read each other chains them with `Layer.provideMerge`, which
-  the layers rule admits for this case alone, and repeats that part of the services' graph. A
-  handler test doubles leaves only: a service double given from outside is ignored without an
-  error, as the group's own service wins.
+- **Cost:** a group whose services read each other lists them in a chain of `Layer.provide`,
+  nearest first, repeating that part of the services' graph. A handler test doubles leaves only:
+  a service double given from outside is ignored without an error, as the group's own service
+  wins.
 - **Guarded by:** the layers' requirements in `tsc -b`: a group that leaves a service open fails
   the api's root; review, by the layers rule.
 - **If reversed:** the groups drop their `.pipe(Layer.provide(…))` and the root provides the
@@ -1936,7 +1936,7 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   either hears every user message or retry, beside the reply. A refused send responds with `202`, so
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its queue messages' file, so the ask service's guard admits that file of infrastructure, whose
-  `ChatMessageQueue` it takes in its `make`, a service whose layer `ApiLeaves` provides
+  `ChatMessageQueue` it takes in its `make`, a service whose layer `ApiLeavesLayer` provides
   (`ChatMessageQueue.layer`) over a `RawQueue` the api's roots provide (the SQS client in a process
   and the e2e, the queues' bindings in the api's Lambda); a send inside its transaction would send
   before the commit, which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md`

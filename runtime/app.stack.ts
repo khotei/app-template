@@ -20,17 +20,6 @@ const stateByKind = {
   dev: () => Alchemy.localState(),
 } as const satisfies Record<StageKind, () => Layer.Any>
 
-/**
- * The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run a
- * floci stage in live mode.
- */
-const StateByStage = Layer.unwrap(
-  Effect.gen(function* () {
-    const buildState = yield* CurrentStage.pick(stateByKind)
-    return buildState()
-  }),
-)
-
 /** How the stack runs the apps: a tree's stage by its `APP_MODE`, a deploy's as a deploy. */
 type AppShape = AppMode | 'deploy'
 
@@ -166,7 +155,17 @@ const appsByShape = {
  */
 export default Alchemy.Stack(
   ResourceName.project,
-  { providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()), state: StateByStage },
+  {
+    providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()),
+    // The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run
+    // a floci stage in live mode.
+    state: Layer.unwrap(
+      Effect.gen(function* () {
+        const buildState = yield* CurrentStage.pick(stateByKind)
+        return buildState()
+      }),
+    ),
+  },
   Effect.gen(function* () {
     const shapeConfig = yield* CurrentStage.pick(shapeByKind)
     const shape = yield* shapeConfig
