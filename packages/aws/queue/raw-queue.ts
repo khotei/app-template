@@ -136,7 +136,7 @@ export class RawQueue extends Context.Service<
     )
 
   /** `layerSqs` over the record of queues' URLs that `queueUrls` reads, by queue name. */
-  static readonly layerSqsConfig = (
+  static readonly layerSqsFromConfig = (
     queueUrls: Config.Config<Record.ReadonlyRecord<string, string>>,
   ) => queueUrls.pipe(Effect.map(RawQueue.layerSqs), Layer.unwrap)
 
@@ -147,7 +147,7 @@ export class RawQueue extends Context.Service<
    * name `queues` lacks fails with a `QueueError`: nothing ties the names an app sends to the
    * record at compile time.
    */
-  static readonly layerSqsBinding = <R>(
+  static readonly layerSqsFromBinding = <R>(
     queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
   ) =>
     Layer.effect(

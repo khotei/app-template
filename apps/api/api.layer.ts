@@ -67,7 +67,7 @@ export class ApiApp {
    */
   static readonly layerProcess = ApiApp.layer.pipe(
     Layer.provide([
-      RawQueue.layerSqsConfig(AppEnv.QUEUE_URLS),
+      RawQueue.layerSqsFromConfig(AppEnv.QUEUE_URLS),
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),

@@ -1377,12 +1377,12 @@ runtime's `fetch` (undici's client fails every call under Bun, where a process a
 at the plan run), the log level on `LOG_LEVEL`. It leaves open what only the host knows: the
 `RawQueue`, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose
 default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
-through `Config` (`RawQueue.layerSqsConfig`, `DatabaseClient.layerClientFromUrl`); the api's process
+through `Config` (`RawQueue.layerSqsFromConfig`, `DatabaseClient.layerClientFromUrl`); the api's process
 entry (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls every
 queue over it, built once, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each
 Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
 `<App>AppLambda` over `<App>App.layer`, the `RawQueue` over `SQS.SendMessage`
-(`RawQueue.layerSqsBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
+(`RawQueue.layerSqsFromBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
 which open a pool per invocation, each a static of the client's class ([One class per client, every
 host's layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
@@ -1412,7 +1412,7 @@ leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesL
   secret from Secrets Manager before its pool opens, and a warm `GET /chats` took 110 ms at the
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); nothing ties the queues
-  an app sends to to the names `RawQueue.layerSqsBinding` binds but the derivation of both from
+  an app sends to to the names `RawQueue.layerSqsFromBinding` binds but the derivation of both from
   `AppQueueMessages`, so a queue left out of it fails the send at run time; no test builds
   `<App>AppLambda`, which `make app-start MODE=stack` alone runs; `layerProcess` and
   `WorkerApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
@@ -1467,7 +1467,7 @@ doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
 **On `refactor/app-run-modes`, not merged.** A client's class holds the layer of each
 host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
 a process and `layerClientFromAurora` for a Lambda; `RawQueue` (`packages/aws/queue`)
-`layerSqsConfig` and `layerSqsBinding`, and `poll` and `subscribe`, the event source's
+`layerSqsFromConfig` and `layerSqsFromBinding`, and `poll` and `subscribe`, the event source's
 implementation left to the host (`Lambda.QueueEventSource`). The resources stay declared
 in `runtime/` (`Database`, `AppMessageQueues`) and reach the class as arguments, so a process's
 entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
