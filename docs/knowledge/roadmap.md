@@ -1045,6 +1045,54 @@ moves it into its own `Later` and deletes it here.
   decision: AWS's ratio, at the cost of a long retry or a short reply, or the margin of a minute,
   at the cost of a second delivery while a throttled invocation's retry waits.
 
+### From the pattern audit of 2026-12-09
+
+- A process consumes the queues through a loop of ours (`RawQueue.poll` in
+  `packages/aws/queue/raw-queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
+  `apps/worker/worker.layer.ts`), beside the Lambda's consume through Alchemy's event source
+  (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
+  process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
+  the upstream inventory dropped as by design, no fix tracked (A13 in
+  [the upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
+  Way out: consume in a process through Alchemy's queue event source when Alchemy can host a plain
+  process, deleting the three and sharing one consume path; a fix of A13 would have to be filed
+  first if wanted.
+- The attachments bucket's settings are declared three ways: in the kernel's inventory
+  (`resources.buckets.attachments` in `kernel/aws/resources/resources.ts`), read by
+  `runtime/resources/attachments-bucket.resource.ts`, where the database is a template's instance
+  with statics (`Database`) and each queue its message class's (`QueueMessage`). Left: the
+  attachments' redesign will reshape the bucket. Way out: when it starts, declare the bucket as a
+  template's instance with statics, as the database is.
+
+### From Effect Miami 3's design patterns talk
+
+Patterns of Harry Solovay's
+[Advanced Effect Design Patterns](https://youtu.be/_tSGby_q890) that fit only once a trigger
+comes; each waits for its own.
+
+- An expected failure (a chat not found, a 404) would reach an error reporter beside the real
+  ones, as no error class says it is expected. Left: no reporter is installed. Way out: when one
+  is (Sentry, OTel's errors), mark each expected error class with `ErrorReporter.ignore`
+  ([the talk at 20:10](https://youtu.be/_tSGby_q890?t=1210)).
+- `ChatAssistant.layer` takes its models' names and binds Anthropic itself
+  (`application/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
+  `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
+  of models comes, pass a `LanguageModel` layer per output
+  ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
+  [34:22](https://youtu.be/_tSGby_q890?t=2062)).
+- CI's secrets are set by hand. Left: CI runs no deploy. Way out: when it does, set them from a
+  small stack with Alchemy's `GitHub.Secrets` (`repos/alchemy/packages/github/src/Secrets.ts`;
+  [the talk at 29:32](https://youtu.be/_tSGby_q890?t=1772)).
+- A rule's traits are checked once per review, by the lab's Rules pass. Left: no rule finding
+  keeps coming back. Way out: if one does, check each trait on every edit with a decision model,
+  which needs a provider other than Anthropic, as `@effect/ai-anthropic` has no `DecisionModel`
+  ([the talk at 51:20](https://youtu.be/_tSGby_q890?t=3080)).
+- The reviewer's Rules pass names a rule file it cannot judge `inconclusive`
+  (`.claude/agents/reviewer.md`), unchecked by the replays of
+  [sdd.md › Evaluating the toolkit](sdd.md#evaluating-the-toolkit). Left: the owner deferred them
+  for a one-line change of the report's format. Way out: run them with the next toolkit change
+  that touches the reviewer, both changes in one run.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature

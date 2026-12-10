@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-labelledby="t-31-quality-scenarios-a-generic" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t-31-quality-scenarios-a-generic">A quality attribute scenario has six parts, source, stimulus, environment, artifact, response and response measure, shown with the guide&#x27;s security example; below, the part of the general scenario each section of the chapter quotes, attribute by attribute.</title>
+<defs><marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ah-ink-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#14110f"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker><marker id="ah-blue-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1d2bd8"/></marker><marker id="ah-mag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker><marker id="ah-mag-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e0115f"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9da8"/></marker><marker id="ah-grey-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9a9da8"/></marker><marker id="ah-greyd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d606b"/></marker><marker id="ah-greyd-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5d606b"/></marker></defs>
+<rect width="960" height="470" fill="#ffffff"/>
+<text x="20" y="30" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">The six parts, with the guide&#x27;s security scenario</tspan></text>
+<rect x="20" y="46" width="146" height="96" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="93" y="72" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">source</tspan></text>
+<text x="93" y="91.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">malicious actors</tspan></text>
+<text x="93" y="109.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">or accidental</tspan></text>
+<text x="93" y="127.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">misuse</tspan></text>
+<path d="M166,94 L174.8,94" fill="none" stroke="#5d606b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-greyd)"/>
+<rect x="174.8" y="46" width="146" height="96" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="247.8" y="81" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">stimulus</tspan></text>
+<text x="247.8" y="100.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">an attack or</tspan></text>
+<text x="247.8" y="118.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">misuse attempt</tspan></text>
+<path d="M320.8,94 L329.6,94" fill="none" stroke="#5d606b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-greyd)"/>
+<rect x="329.6" y="46" width="146" height="96" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="402.6" y="81" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">environment</tspan></text>
+<text x="402.6" y="100.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">a distributed</tspan></text>
+<text x="402.6" y="118.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">deployment</tspan></text>
+<path d="M475.6,94 L484.4,94" fill="none" stroke="#5d606b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-greyd)"/>
+<rect x="484.4" y="46" width="146" height="96" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="557.4" y="81" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">artifact</tspan></text>
+<text x="557.4" y="100.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">data, services,</tspan></text>
+<text x="557.4" y="118.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">processes</tspan></text>
+<path d="M630.4,94 L639.2,94" fill="none" stroke="#5d606b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-greyd)"/>
+<rect x="639.2" y="46" width="146" height="96" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="712.2" y="81" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">response</tspan></text>
+<text x="712.2" y="100.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">deny, log,</tspan></text>
+<text x="712.2" y="118.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">alert, isolate</tspan></text>
+<path d="M785.2,94 L794,94" fill="none" stroke="#5d606b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-greyd)"/>
+<rect x="794" y="46" width="146" height="96" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="867" y="72" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">measure</tspan></text>
+<text x="867" y="91.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">a number:</tspan></text>
+<text x="867" y="109.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">how much</tspan></text>
+<text x="867" y="127.35" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">is enough</tspan></text>
+<text x="20" y="170" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">Stimulus, response and its measure make a scenario testable: they say what happens and how much is enough.</tspan></text>
+<text x="20" y="196" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">What each section quotes of its general scenario</tspan></text>
+<text x="289" y="226" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">source</tspan></text>
+<text x="407" y="226" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">stimulus</tspan></text>
+<text x="525" y="226" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">environment</tspan></text>
+<text x="643" y="226" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">artifact</tspan></text>
+<text x="761" y="226" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">response</tspan></text>
+<text x="879" y="226" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">measure</tspan></text>
+<rect x="20" y="240" width="920" height="38" rx="6" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="34" y="265" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">Availability</tspan></text>
+<rect x="379.1" y="247.5" width="409.8" height="23" rx="10" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<text x="584" y="262.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">tactics: prevention → detection → recovery → repair</tspan></text>
+<rect x="20" y="284" width="920" height="38" rx="6" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="34" y="309" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">Scalability</tspan></text>
+<circle cx="289" cy="303" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="407" cy="303" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="525" cy="303" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="643" cy="303" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="761" cy="303" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="879" cy="303" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<rect x="20" y="328" width="920" height="38" rx="6" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="34" y="353" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">Security</tspan></text>
+<circle cx="289" cy="347" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="407" cy="347" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="525" cy="347" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="643" cy="347" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="761" cy="347" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<circle cx="879" cy="347" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<rect x="20" y="372" width="920" height="38" rx="6" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="34" y="397" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">Testability</tspan></text>
+<circle cx="289" cy="391" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="407" cy="391" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="525" cy="391" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="643" cy="391" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="761" cy="391" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="879" cy="391" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<rect x="20" y="416" width="920" height="38" rx="6" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="34" y="441" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">Usability</tspan></text>
+<circle cx="289" cy="435" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="407" cy="435" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="525" cy="435" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="643" cy="435" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="761" cy="435" r="3" fill="#d5d7de" stroke="#d5d7de" stroke-width="0"/>
+<circle cx="879" cy="435" r="7" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+</svg>

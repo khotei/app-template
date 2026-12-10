@@ -1,14 +1,14 @@
 # runtime
 
-The Alchemy stacks (`.stack`), composition roots: `app.stack.ts`, its resources declared once,
-then the apps by the stage's shape, a tree's by `APP_MODE` (`make app-start MODE=dev|local|stack`,
+The Alchemy stacks (`.stack`), composition roots: `app.stack.ts`, its resources declared once, then
+the apps by the stage's shape, a tree's by `APP_MODE` (`make app-start MODE=dev|local|stack`,
 [tooling.md](../docs/knowledge/tooling.md#run-and-debug)), `prod`'s and `pr-<n>`'s Lambdas on AWS;
-`app.e2e.stack.ts`, the e2e run's database ([naming.md](../.claude/rules/design/naming.md)).
-`apps/` holds an app as the stack declares it (`<app>.app.ts`: a Lambda, its class the `export
-default` or, for Lambdas sharing the file, a pick by a variable, its init over `<App>AppLambda`;
-the web's site); `templates/`, a kind of resource each (`<Tech><Kind>`, knowing no app);
-`resources/`, their instances, named for their role (`class <Name> extends <Template>(id, props)
-{}`, or Alchemy's own); `common/`: `EffectClass`, the templates' base, and `AppEnvResource`.
+`app.e2e.stack.ts`, the e2e run's database ([naming.md](../.claude/rules/design/naming.md)). `apps/`
+holds an app as the stack declares it (`<app>.app.ts`: a Lambda, its class the `export default` or,
+for Lambdas sharing a file, a pick by a variable, its init over `<App>AppLambda`; the web's site);
+`templates/`, a kind of resource each (`<Tech><Kind>`, knowing no app); `resources/`, their
+instances, named for their role (`class <Name> extends <Template>(id, props) {}`, or Alchemy's);
+`common/`: `EffectClass`, `AppEnvResource`, `CurrentStage.pick` (a table's row by the stage's kind).
 
 - **The stack loads an app's code in the Lambda shapes alone,** by a dynamic `import()` of its
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import

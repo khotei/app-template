@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="t-04-coupling-balance" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t-04-coupling-balance">Сила связи против расстояния: use cases сильные, но в одном процессе; сообщения очереди далеко, но несут только id; угол «сильно и далеко» мы обходим.</title>
+<defs><marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ah-ink-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#14110f"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker><marker id="ah-blue-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1d2bd8"/></marker><marker id="ah-mag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker><marker id="ah-mag-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e0115f"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9da8"/></marker><marker id="ah-grey-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9a9da8"/></marker><marker id="ah-greyd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d606b"/></marker><marker id="ah-greyd-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5d606b"/></marker></defs>
+<rect width="960" height="520" fill="#ffffff"/>
+<rect x="170" y="70" width="225" height="185" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="395" y="255" width="225" height="185" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="395" y="70" width="225" height="185" rx="0" fill="#fde7ef" stroke="#fde7ef" stroke-width="0"/>
+<rect x="170" y="255" width="225" height="185" rx="0" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<path d="M170,440 L636,440" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<path d="M170,440 L170,54" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<text x="636" y="480" fill="#14110f" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">расстояние →</tspan></text>
+<text x="158" y="66" fill="#14110f" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">сила ↑</tspan></text>
+<line x1="240" y1="440" x2="240" y2="446" stroke="#14110f" stroke-width="1.2"/>
+<text x="240" y="462" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">один модуль</tspan></text>
+<line x1="395" y1="440" x2="395" y2="446" stroke="#14110f" stroke-width="1.2"/>
+<text x="395" y="462" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">между модулями</tspan></text>
+<line x1="560" y1="440" x2="560" y2="446" stroke="#14110f" stroke-width="1.2"/>
+<text x="560" y="462" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">между процессами</tspan></text>
+<line x1="164" y1="390" x2="170" y2="390" stroke="#14110f" stroke-width="1.2"/>
+<text x="158" y="394" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">только id</tspan></text>
+<line x1="164" y1="255" x2="170" y2="255" stroke="#14110f" stroke-width="1.2"/>
+<text x="158" y="259" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">поля модели</tspan></text>
+<line x1="164" y1="120" x2="170" y2="120" stroke="#14110f" stroke-width="1.2"/>
+<text x="158" y="124" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">одна транзакция</tspan></text>
+<text x="184" y="92" fill="#1d2bd8" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">модульность</tspan></text>
+<text x="606" y="426" fill="#1d2bd8" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">модульность</tspan></text>
+<text x="606" y="92" fill="#e0115f" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">дорогая правка</tspan></text>
+<text x="184" y="426" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">одинаковость: сложность</tspan></text>
+<circle cx="240" cy="120" r="8" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="1.5"/>
+<rect x="200" y="140" width="160" height="66" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="280" y="160.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">use cases:</tspan></text>
+<text x="280" y="178.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">одна транзакция,</tspan></text>
+<text x="280" y="196.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">один процесс</tspan></text>
+<circle cx="560" cy="390" r="8" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="1.5"/>
+<rect x="407" y="290" width="196" height="48" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="505" y="310.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">сообщения очереди:</tspan></text>
+<text x="505" y="328.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">id, два процесса</tspan></text>
+<line x1="560" y1="382" x2="560" y2="338" stroke="#1d2bd8" stroke-width="1.2"/>
+<circle cx="560" cy="120" r="8" fill="#ffffff" stroke="#e0115f" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="544" y="125" fill="#e0115f" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">вся строка в очереди</tspan></text>
+<rect x="660" y="70" width="280" height="104" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="672" y="109" fill="#1d2bd8" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">устойчивость</tspan></text>
+<text x="672" y="128.35" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">STABILITY =</tspan></text>
+<text x="672" y="146.35" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">NOT (VOLATILITY AND STRENGTH)</tspan></text>
+<rect x="660" y="198" width="280" height="104" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="672" y="237" fill="#1d2bd8" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">цена изменения</tspan></text>
+<text x="672" y="256.35" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">CHANGES COST =</tspan></text>
+<text x="672" y="274.35" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">VOLATILITY AND DISTANCE</tspan></text>
+<rect x="660" y="326" width="280" height="104" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="672" y="365" fill="#1d2bd8" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">баланс</tspan></text>
+<text x="672" y="384.35" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">контраст силы и</tspan></text>
+<text x="672" y="402.35" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">расстояния → модульность</tspan></text>
+</svg>

@@ -1398,7 +1398,7 @@ services (`ApiServices`, `WorkerServices`).
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
   leaves the Lambdas' environment. `make app-start MODE=stack` runs the same Lambdas a deploy runs.
 - **Sources:** the owner (2026-12-08): option A, the queue's sender a generic tag (now
-  `RawQueue`), the handlers' layer built once (now `MessageQueue.poll` and `subscribe`), one stack;
+  `RawQueue`), the handlers' layer built once (now `MessageQueue.poll` and `subscriber`), one stack;
   the plan of `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine
   (2026-12-06).
 - **Rejected:** the stack binding each Lambda's environment
@@ -1772,11 +1772,11 @@ each on its own queue (`user-message-created`, `message-retried`, `chat-initiali
 retry, heard by their handlers, which both call `ChatHandler.replyToMessage`; and `ChatInitialized`,
 sent from `AskChatUseCase` when a chat gets its first user message and heard by
 `ChatInitializedHandler.handle`. A worker Lambda per queue runs its message's one handler; the
-reply's queues hold a message 15 minutes, Lambda's ceiling, the title's 2 minutes, each three
-deliveries before its dead-letter queue. The reply reads the user's message with its chat and user
-and starts its active Run, read by all three, so an event naming another chat's or user's ids finds
-none; the unique index on a chat's active Run keeps it to one; what an event that names no one Run
-costs: [A Run's job on interrupt and on two
+reply's queues hold a message 15 minutes, the cap Alchemy beta.88 puts on a Lambda, the title's 2
+minutes, each three deliveries before its dead-letter queue. The reply reads the user's message with
+its chat and user and starts its active Run, read by all three, so an event naming another chat's or
+user's ids finds none; the unique index on a chat's active Run keeps it to one; what an event that
+names no one Run costs: [A Run's job on interrupt and on two
 deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). The title reads the first message
 `ChatInitialized` names. The reply's two sends return their `QueueError`, and `AskChatService`, the
 api's half, sends `UserMessageCreated` from `ask` and `MessageRetried` from `retry` after their
@@ -1901,26 +1901,26 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   either hears every user message or retry, beside the reply. A refused send responds with `202`, so
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
   its queue messages' file, so the ask service's guard admits that file of infrastructure, whose
-  `ChatMessageQueue` it takes in its `make`, a service whose layer the api's roots provide
-  (`ChatMessageQueue.layer` over a `RawQueue`: the SQS client in a process and the e2e, the queues'
-  bindings in the api's Lambda); a send inside its transaction would send before the commit, which
-  no check refuses: the rule in `.claude/rules/design/writes-and-sends.md` and review hold it. A
-  queue's name changes only as a new queue, as SQS renames none: each stack's next deploy replaces
-  it, and what the old one held is lost. The class's tag rides on the wire, so renaming an event
-  strands the messages in flight under the old tag: they no longer decode and are dead-lettered
-  after three deliveries. Each message costs a queue, a dead-letter queue, a Lambda with its event
-  source mapping, its IAM statements and its own cold starts, three of each for the chat (the
-  stack's apply went from one worker Lambda to three; on floci a reply's and a title's Lambda each
-  start cold), and the stack's static graph now loads the messages' files: 21 to 39 project files
-  that a save re-plans on (a trace of `runtime/app.stack.ts`, dynamic imports left out), none a
-  service or a handler. Every worker Lambda's bundle holds every handler, as they share one file. A
-  second listener of a message runs inside its one handler, which composes both and ends each alone,
-  and a failure of either delivers the message to both again, until it becomes a queue of its own. A
-  handler's failure runs it again on the next delivery, so it is safe to run twice, and a bug's
-  record waits in the dead-letter queue, which nothing reads. Every repository dies on a store
-  error, so while the store is unavailable through three deliveries a reply's handler can neither
-  run nor write the Run's failure: its record is dead-lettered and the Run stays active, its chat
-  refusing every ask, until the Run is repaired by hand.
+  `ChatMessageQueue` it takes in its `make`, a service whose layer `ApiServices` provides
+  (`ChatMessageQueue.layer`) over a `RawQueue` the api's roots provide (the SQS client in a process
+  and the e2e, the queues' bindings in the api's Lambda); a send inside its transaction would send
+  before the commit, which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md`
+  and review hold it. A queue's name changes only as a new queue, as SQS renames none: each stack's
+  next deploy replaces it, and what the old one held is lost. The class's tag rides on the wire, so
+  renaming an event strands the messages in flight under the old tag: they no longer decode and are
+  dead-lettered after three deliveries. Each message costs a queue, a dead-letter queue, a Lambda
+  with its event source mapping, its IAM statements and its own cold starts, three of each for the
+  chat (the stack's apply went from one worker Lambda to three; on floci a reply's and a title's
+  Lambda each start cold), and the stack's static graph now loads the messages' files: 21 to 39
+  project files that a save re-plans on (a trace of `runtime/app.stack.ts`, dynamic imports left
+  out), none a service or a handler. Every worker Lambda's bundle holds every handler, as they share
+  one file. A second listener of a message runs inside its one handler, which composes both and ends
+  each alone, and a failure of either delivers the message to both again, until it becomes a queue
+  of its own. A handler's failure runs it again on the next delivery, so it is safe to run twice,
+  and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
+  store error, so while the store is unavailable through three deliveries a reply's handler can
+  neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
+  chat refusing every ask, until the Run is repaired by hand.
 - **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.handlers`' `missing`,
   `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `RawQueue`'s unit
   tests and `AppQueueHandlers`' dispatch test; the unit tests of `AskChatService` and of the create

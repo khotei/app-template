@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" role="img" aria-labelledby="t-09-journey" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t-09-journey">One chat message end to end, steps 1 to 13: the browser posts, the api stores the message and its Run in one transaction, sends UserMessageCreated to SQS and answers 202; later the worker takes the message, starts the Run with a guarded write, asks the assistant, stores the reply and the browser reads the Run.</title>
+<defs><marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ah-ink-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#14110f"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker><marker id="ah-blue-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1d2bd8"/></marker><marker id="ah-mag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker><marker id="ah-mag-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e0115f"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9da8"/></marker><marker id="ah-grey-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9a9da8"/></marker><marker id="ah-greyd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d606b"/></marker><marker id="ah-greyd-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5d606b"/></marker></defs>
+<rect width="960" height="720" fill="#ffffff"/>
+<rect x="170" y="14" width="156" height="692" rx="14" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="184" y="36" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">api process</tspan></text>
+<rect x="656" y="14" width="156" height="692" rx="14" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="670" y="36" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">worker process</tspan></text>
+<rect x="16" y="44" width="140" height="74" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="86" y="86.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">Browser</tspan></text>
+<line x1="86" y1="120" x2="86" y2="700" stroke="#d5d7de" stroke-width="1.2" stroke-dasharray="3 4"/>
+<rect x="178" y="44" width="140" height="74" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="248" y="68.85" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">ChatHandler</tspan></text>
+<text x="248" y="86.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">use case</tspan></text>
+<text x="248" y="104.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">and service</tspan></text>
+<line x1="248" y1="120" x2="248" y2="700" stroke="#d5d7de" stroke-width="1.2" stroke-dasharray="3 4"/>
+<rect x="340" y="44" width="140" height="74" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="410" y="86.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">Postgres</tspan></text>
+<line x1="410" y1="120" x2="410" y2="700" stroke="#d5d7de" stroke-width="1.2" stroke-dasharray="3 4"/>
+<rect x="502" y="44" width="140" height="74" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="572" y="77.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">SQS</tspan></text>
+<text x="572" y="95.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">a reply queue</tspan></text>
+<line x1="572" y1="120" x2="572" y2="700" stroke="#d5d7de" stroke-width="1.2" stroke-dasharray="3 4"/>
+<rect x="664" y="44" width="140" height="74" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="734" y="77.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">consumer,</tspan></text>
+<text x="734" y="95.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">reply service</tspan></text>
+<line x1="734" y1="120" x2="734" y2="700" stroke="#d5d7de" stroke-width="1.2" stroke-dasharray="3 4"/>
+<rect x="810" y="44" width="140" height="74" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="880" y="86.85" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">ChatAssistant</tspan></text>
+<line x1="880" y1="120" x2="880" y2="700" stroke="#d5d7de" stroke-width="1.2" stroke-dasharray="3 4"/>
+<path d="M99,160 L246,160" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<circle cx="86" cy="160" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="86" y="164.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">1</tspan></text>
+<rect x="102" y="133.5" width="191.4" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="197.7" y="148.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">POST …/messages &quot;Hello&quot;</tspan></text>
+<circle cx="232" cy="196" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="232" y="200.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">2</tspan></text>
+<path d="M248,189 L272,189 L272,203 L252,203" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<text x="282" y="201" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AskChatUseCase.ask</tspan></text>
+<circle cx="232" cy="232" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="232" y="236.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">3</tspan></text>
+<path d="M248,225 L272,225 L272,239 L252,239" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<text x="282" y="237" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AskChatService.ask</tspan></text>
+<path d="M261,274 L408,274" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<circle cx="248" cy="274" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="248" y="278.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">4</tspan></text>
+<rect x="264" y="247.5" width="192.96" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="360.48" y="262.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">tx: message, Run </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">queued</tspan></text>
+<circle cx="232" cy="310" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="232" y="314.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">5</tspan></text>
+<path d="M248,303 L272,303 L272,317 L252,317" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<text x="282" y="315" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">send(UserMessageCreated)</tspan></text>
+<path d="M261,352 L570,352" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<circle cx="248" cy="352" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="248" y="356.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">6</tspan></text>
+<rect x="264" y="325.5" width="202.06" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="365.03" y="340.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">SendMessage</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">, JSON of ids</tspan></text>
+<path d="M235,388 L88,388" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah-ink)"/>
+<circle cx="248" cy="388" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="248" y="392.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">7</tspan></text>
+<rect x="101.44" y="361.5" width="130.56" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="166.72" y="376.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">202, Run </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">queued</tspan></text>
+<line x1="24" y1="416" x2="936" y2="416" stroke="#9a9da8" stroke-width="1.2" stroke-dasharray="2 5"/>
+<rect x="232.2" y="404.5" width="495.6" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="480" y="419.85" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">later: the request is over, the worker answers through the Run</tspan></text>
+<path d="M585,452 L732,452" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<circle cx="572" cy="452" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="572" y="456.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">8</tspan></text>
+<rect x="588" y="425.5" width="183.6" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="679.8" y="440.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">deliver: event or poll</tspan></text>
+<circle cx="718" cy="488" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="718" y="492.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">9</tspan></text>
+<path d="M734,481 L758,481 L758,495 L738,495" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<text x="768" y="493" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">decode, then handle</tspan></text>
+<path d="M721,530 L412,530" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<circle cx="734" cy="530" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="734" y="534.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">10</tspan></text>
+<rect x="521.66" y="503.5" width="196.34" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="619.83" y="518.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">Run </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">queued → generating</tspan></text>
+<path d="M747,572 L878,572" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<circle cx="734" cy="572" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="734" y="576.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">11</tspan></text>
+<rect x="750" y="545.5" width="124.84" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="812.42" y="560.85" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">reply(context)</tspan></text>
+<path d="M878,602 L736,602" fill="none" stroke="#5d606b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah-greyd)"/>
+<rect x="779" y="575.5" width="90" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="824" y="590.85" fill="#5d606b" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">reply text</tspan></text>
+<path d="M721,644 L412,644" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<circle cx="734" cy="644" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="734" y="648.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">12</tspan></text>
+<rect x="556.76" y="617.5" width="161.24" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="637.38" y="632.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">tx: reply, Run </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">done</tspan></text>
+<path d="M99,686 L246,686" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<circle cx="86" cy="686" r="11" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<text x="86" y="690.5" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">13</tspan></text>
+<rect x="102" y="659.5" width="175.8" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="189.9" y="674.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">GET the chat: its Run</tspan></text>
+</svg>

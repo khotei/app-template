@@ -25,10 +25,11 @@ provider over floci, the AWS emulator Alchemy starts once per machine as the con
 v2 cluster with its network, Postgres 18 in a container of floci's own, and, in `stack` mode,
 each Lambda in a runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
-places, each a lookup by `AlchemyStage.buildKind(stage)` next to what it affects: the state
-store (`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
+places, each a table by kind next to what it affects, its row picked by `CurrentStage.pick`
+(`runtime/common/current-stage.ts`, `AlchemyStage.buildKind` of the stage): the state store
+(`app.stack.ts`), the web (`runtime/apps/web.app.ts`), the cookie's `Secure`
 (`runtime/apps/api.app.ts`) and the database's certificate check
-(`runtime/templates/aurora-database.template.ts`).
+(`runtime/resources/database.resource.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
 with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
@@ -268,8 +269,9 @@ One message, one queue. `packages/aws/queue` holds three units:
   message's fields; `MessageQueue.handlers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
   gives a `Map` from each queue's name to its consumer, which decodes each record by the message's
   class and runs its one handler; `MessageQueue.poll(consumers, { queueUrls, layer })` polls every
-  queue of that map at once over `layer` built once, and `MessageQueue.subscribe(consumers,
-  message, { queue, layer })` hands one queue's consumer to a Lambda's event source.
+  queue of that map at once over `layer` built once, and `MessageQueue.subscriber(consumers)`
+  gives the subscribe that hands one queue's consumer to a Lambda's event source,
+  `(message, { queue, layer })`, its `layer` checked against the consumers' services.
 
 ```
 <Module>MessageQueue.send(message) ──encode by class──▶ RawQueue.send(class.queue.name, body)
@@ -327,10 +329,10 @@ and a handler that takes another message (at `MessageQueue.on`).
   logged once (`queue message failed`), and its record is reported in `batchItemFailures`; every
   other record is acknowledged. A reported record, or one whose Lambda died or timed out (a minute
   below its queue's visibility, its tail given 10 s more), is not acknowledged; SQS delivers it
-  again once its queue's visibility timeout has passed (900 s for a reply, Lambda's ceiling; 120 s
-  for a title), and its handler runs again, so each is safe to run twice; after
-  `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips
-  it.
+  again once its queue's visibility timeout has passed (900 s for a reply, the cap Alchemy beta.88
+  puts on a Lambda, below AWS's 1,800 s; 120 s for a title), and its handler runs again, so each is
+  safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after
+  the work settled skips it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).

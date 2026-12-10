@@ -7,6 +7,7 @@ import { AlchemyStage, type AppEnvKey, type StageKind } from '@app-template/kern
 import { apiRoute } from '@app-template/packages/ui'
 
 import { AppEnvResource } from '#runtime/common/app-env'
+import { CurrentStage } from '#runtime/common/current-stage'
 
 /**
  * What `AWS.Website.EffectUI` takes of the web: its folder, where Vite reads its config, and the
@@ -108,6 +109,6 @@ const webByKind = { deploy: WebDeploy, dev: WebDev } as const satisfies Record<S
 
 /** The one origin the browser reaches the web and the api on, by the stage's kind. */
 export const WebSite = Effect.fn('WebSite')(function* (props: WebProps) {
-  const stage = yield* Stage
-  return yield* webByKind[AlchemyStage.buildKind(stage)](props)
+  const web = yield* CurrentStage.pick(webByKind)
+  return yield* web(props)
 })

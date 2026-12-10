@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="t-07-trade-off" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t-07-trade-off">The guide&#x27;s trade-off matrix beside our decision fields: Rejected names the options, Cost rates the chosen one in prose, Why records the choice; there is no matrix.</title>
+<defs><marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ah-ink-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#14110f"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker><marker id="ah-blue-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1d2bd8"/></marker><marker id="ah-mag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker><marker id="ah-mag-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e0115f"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9da8"/></marker><marker id="ah-grey-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9a9da8"/></marker><marker id="ah-greyd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d606b"/></marker><marker id="ah-greyd-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5d606b"/></marker></defs>
+<rect width="960" height="400" fill="#ffffff"/>
+<text x="40" y="36" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">The guide</tspan></text>
+<text x="40" y="60" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">A trade-off matrix</tspan></text>
+<text x="560" y="36" fill="#1d2bd8" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">Our code</tspan></text>
+<text x="560" y="60" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">A decision’s fields</tspan></text>
+<rect x="202" y="84" width="56" height="34" rx="8" fill="#e9eaef" stroke="#e9eaef" stroke-width="1.5"/>
+<text x="230" y="107.3" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">A</tspan></text>
+<rect x="272" y="84" width="56" height="34" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="300" y="107.3" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">B</tspan></text>
+<rect x="342" y="84" width="56" height="34" rx="8" fill="#e9eaef" stroke="#e9eaef" stroke-width="1.5"/>
+<text x="370" y="107.3" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">C</tspan></text>
+<rect x="40" y="140" width="370" height="38" rx="6" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="56" y="164" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">scalability</tspan></text>
+<path d="M223,159 L227.667,163.9 L237,154.1" fill="none" stroke="#1d2bd8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M293,159 L297.667,163.9 L307,154.1" fill="none" stroke="#1d2bd8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M363,152 L377,166 M377,152 L363,166" stroke="#e0115f" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="40" y="186" width="370" height="38" rx="6" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="56" y="210" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">simplicity</tspan></text>
+<path d="M223,198 L237,212 M237,198 L223,212" stroke="#e0115f" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M293,205 L297.667,209.9 L307,200.1" fill="none" stroke="#1d2bd8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M363,205 L367.667,209.9 L377,200.1" fill="none" stroke="#1d2bd8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="232" width="370" height="38" rx="6" fill="#f3f4f7" stroke="#f3f4f7" stroke-width="0"/>
+<text x="56" y="256" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">cost</tspan></text>
+<path d="M223,244 L237,258 M237,244 L223,258" stroke="#e0115f" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M293,251 L297.667,255.9 L307,246.1" fill="none" stroke="#1d2bd8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M363,244 L377,258 M377,244 L363,258" stroke="#e0115f" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="230" y="312" width="180" height="40" rx="8" fill="#e9eaef" stroke="#e9eaef" stroke-width="1.5"/>
+<text x="320" y="338.3" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">B chosen, and why</tspan></text>
+<rect x="560" y="84" width="360" height="64" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="572" y="112.8" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Rejected</tspan></text>
+<text x="572" y="131.8" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">the options not chosen, each with why</tspan></text>
+<rect x="560" y="184" width="360" height="64" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="572" y="212.8" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Cost</tspan></text>
+<text x="572" y="231.8" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">what the chosen one gives up, in prose</tspan></text>
+<rect x="560" y="300" width="360" height="64" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="572" y="328.8" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">Why</tspan></text>
+<text x="572" y="347.8" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">why it holds</tspan></text>
+<path d="M400,101 L558,116" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<rect x="423.3" y="88.5" width="113.4" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="480" y="103.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">names options</tspan></text>
+<path d="M412,210 L558,216" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<rect x="459.5" y="201.5" width="51" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="485" y="216.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">rates</tspan></text>
+<path d="M410,332 L558,332" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<rect x="451.7" y="320.5" width="66.6" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="485" y="335.85" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">records</tspan></text>
+</svg>

@@ -6,12 +6,7 @@ import { AppQueueHandlers } from '@app-template/application/queue-handlers'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
-import {
-  MessageQueue,
-  type QueueMessageClass,
-  type QueueMessageConsumer,
-  RawQueue,
-} from '@app-template/packages/aws/queue'
+import { MessageQueue, RawQueue } from '@app-template/packages/aws/queue'
 
 /**
  * The services the worker's handlers read, over Postgres's repositories and the transaction,
@@ -36,10 +31,6 @@ const WorkerAssistant = ChatAssistant.layer({
   replyModel: 'claude-sonnet-5-5',
   titleModel: 'claude-haiku-5-5',
 }).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer))
-
-/** The services the app's queue handlers read. */
-type WorkerQueueServices =
-  typeof AppQueueHandlers extends ReadonlyMap<string, QueueMessageConsumer<infer R>> ? R : never
 
 /**
  * The worker's layers, the one every host builds on and the process's, and the process's run. A
@@ -77,10 +68,7 @@ export class WorkerApp {
   /**
    * The worker on a Lambda's event source: the handler of `message` (`AppQueueHandlers`) on its
    * queue, `queue`, over `layer`, the host's `WorkerApp.layer` with its leaves provided, built
-   * once per environment.
+   * once per environment. Here, not in the Lambda's entry, which may not import the handlers.
    */
-  static readonly subscribe = <E, RIn, RQueue>(
-    message: QueueMessageClass,
-    options: Parameters<typeof MessageQueue.subscribe<WorkerQueueServices, E, RIn, RQueue>>[2],
-  ) => MessageQueue.subscribe(AppQueueHandlers, message, options)
+  static readonly subscribe = MessageQueue.subscriber(AppQueueHandlers)
 }

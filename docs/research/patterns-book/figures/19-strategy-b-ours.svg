@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="t-19-strategy-b-ours" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t-19-strategy-b-ours">Strategy in our stack: the stage in context gives its kind; CurrentStage.pick returns the row of that kind from each *ByKind table; appsByShape is keyed by the shape and indexed directly.</title>
+<defs><marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ah-ink-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#14110f"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker><marker id="ah-blue-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#1d2bd8"/></marker><marker id="ah-mag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0115f"/></marker><marker id="ah-mag-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e0115f"/></marker><marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9da8"/></marker><marker id="ah-grey-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#9a9da8"/></marker><marker id="ah-greyd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d606b"/></marker><marker id="ah-greyd-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5d606b"/></marker></defs>
+<rect width="960" height="640" fill="#ffffff"/>
+<text x="40" y="32" fill="#1d2bd8" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700">IN OUR CODE · runtime/</tspan></text>
+<rect x="40" y="52" width="190" height="60" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<text x="135" y="78.8" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">Stage</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400"> in context</tspan></text>
+<text x="135" y="97.8" fill="#14110f" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">a worktree&#x27;s stage</tspan></text>
+<path d="M230,82 L428,82" fill="none" stroke="#14110f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-ink)"/>
+<rect x="234.34" y="70.5" width="189.32" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="329" y="85.85" fill="#14110f" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">AlchemyStage.buildKind</tspan></text>
+<rect x="430" y="60" width="100" height="44" rx="8" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="480" y="88.3" fill="#ffffff" text-anchor="middle"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">kind </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="700">dev</tspan></text>
+<text x="560" y="78" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">StageKind</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400"> = </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400"> | </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">dev</tspan></text>
+<text x="560" y="98" fill="#5d606b" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">the stage&#x27;s kind, read once per table</tspan></text>
+<line x1="255" y1="140" x2="705" y2="140" stroke="#1d2bd8" stroke-width="1.5"/>
+<line x1="480" y1="104" x2="480" y2="140" stroke="#1d2bd8" stroke-width="1.5"/>
+<path d="M255,140 L255,160" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<path d="M705,140 L705,160" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<rect x="294.86" y="128.5" width="370.28" height="23" rx="10" fill="#ffffff" stroke="#1d2bd8" stroke-width="1"/>
+<text x="480" y="143.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">CurrentStage.pick(byKind)</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500"> returns the </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">dev</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500"> row</tspan></text>
+<rect x="40" y="164" width="430" height="84" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="40.75" y="164.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="40.75" y="178" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="50" y="183" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">stateByKind</tspan></text>
+<text x="460" y="183" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">app.stack.ts</tspan></text>
+<line x1="40" y1="192" x2="470" y2="192" stroke="#d5d7de" stroke-width="1"/>
+<text x="52" y="210.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="116" y="210.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">() =&gt; AWS.state()</tspan></text>
+<rect x="40.75" y="220" width="428.5" height="27.25" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="40.75" y="220" width="4" height="27.25" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="40" y1="220" x2="470" y2="220" stroke="#d5d7de" stroke-width="1"/>
+<text x="52" y="238.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="116" y="238.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">() =&gt; Alchemy.localState()</tspan></text>
+<line x1="110" y1="192" x2="110" y2="248" stroke="#d5d7de" stroke-width="1"/>
+<rect x="490" y="164" width="430" height="84" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="490.75" y="164.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="490.75" y="178" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="500" y="183" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">secureCookieByKind</tspan></text>
+<text x="910" y="183" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">api.app.ts</tspan></text>
+<line x1="490" y1="192" x2="920" y2="192" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="210.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="566" y="210.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">true</tspan></text>
+<rect x="490.75" y="220" width="428.5" height="27.25" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="490.75" y="220" width="4" height="27.25" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="490" y1="220" x2="920" y2="220" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="238.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="566" y="238.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">false</tspan></text>
+<line x1="560" y1="192" x2="560" y2="248" stroke="#d5d7de" stroke-width="1"/>
+<rect x="40" y="264" width="430" height="84" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="40.75" y="264.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="40.75" y="278" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="50" y="283" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">sslByKind</tspan></text>
+<text x="460" y="283" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">database.resource.ts</tspan></text>
+<line x1="40" y1="292" x2="470" y2="292" stroke="#d5d7de" stroke-width="1"/>
+<text x="52" y="310.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="116" y="310.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">true</tspan></text>
+<rect x="40.75" y="320" width="428.5" height="27.25" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="40.75" y="320" width="4" height="27.25" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="40" y1="320" x2="470" y2="320" stroke="#d5d7de" stroke-width="1"/>
+<text x="52" y="338.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="116" y="338.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">{ rejectUnauthorized: false }</tspan></text>
+<line x1="110" y1="292" x2="110" y2="348" stroke="#d5d7de" stroke-width="1"/>
+<rect x="490" y="264" width="430" height="84" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="490.75" y="264.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="490.75" y="278" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="500" y="283" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">webByKind</tspan></text>
+<text x="910" y="283" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">web.app.ts</tspan></text>
+<line x1="490" y1="292" x2="920" y2="292" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="310.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="566" y="310.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">WebDeploy</tspan></text>
+<rect x="490.75" y="320" width="428.5" height="27.25" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="490.75" y="320" width="4" height="27.25" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="490" y1="320" x2="920" y2="320" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="338.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="566" y="338.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">WebDev</tspan></text>
+<line x1="560" y1="292" x2="560" y2="348" stroke="#d5d7de" stroke-width="1"/>
+<rect x="40" y="364" width="430" height="84" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="40.75" y="364.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="40.75" y="378" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="50" y="383" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">databaseOutputByKind</tspan></text>
+<text x="460" y="383" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">app.stack.ts</tspan></text>
+<line x1="40" y1="392" x2="470" y2="392" stroke="#d5d7de" stroke-width="1"/>
+<text x="52" y="410.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="116" y="410.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">({ endpoint }) =&gt; …</tspan></text>
+<rect x="40.75" y="420" width="428.5" height="27.25" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="40.75" y="420" width="4" height="27.25" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="40" y1="420" x2="470" y2="420" stroke="#d5d7de" stroke-width="1"/>
+<text x="52" y="438.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="116" y="438.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">({ url, endpoint }) =&gt; …</tspan></text>
+<line x1="110" y1="392" x2="110" y2="448" stroke="#d5d7de" stroke-width="1"/>
+<rect x="490" y="364" width="430" height="84" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="490.75" y="364.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="490.75" y="378" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="500" y="383" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">shapeByKind</tspan></text>
+<text x="910" y="383" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">app.stack.ts</tspan></text>
+<line x1="490" y1="392" x2="920" y2="392" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="410.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="566" y="410.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">Config.succeed(&#x27;deploy&#x27;)</tspan></text>
+<rect x="490.75" y="420" width="428.5" height="27.25" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="490.75" y="420" width="4" height="27.25" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="490" y1="420" x2="920" y2="420" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="438.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="566" y="438.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AlchemyStage.APP_MODE</tspan></text>
+<line x1="560" y1="392" x2="560" y2="448" stroke="#d5d7de" stroke-width="1"/>
+<rect x="490" y="490" width="430" height="140" rx="8" fill="#ffffff" stroke="#9a9da8" stroke-width="1.5"/>
+<rect x="490.75" y="490.75" width="428.5" height="27.25" rx="7" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<rect x="490.75" y="504" width="428.5" height="14" rx="0" fill="#e9eaef" stroke="#e9eaef" stroke-width="0"/>
+<text x="500" y="509" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">appsByShape</tspan></text>
+<text x="910" y="509" fill="#5d606b" text-anchor="end"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400">keyed by AppShape</tspan></text>
+<rect x="490.75" y="518" width="428.5" height="28" rx="0" fill="#eceefd" stroke="#eceefd" stroke-width="0"/>
+<rect x="490.75" y="518" width="4" height="28" rx="0" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="0"/>
+<line x1="490" y1="518" x2="920" y2="518" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="536.5" fill="#1d2bd8" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700">dev</tspan></text>
+<text x="566" y="536.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AppsDev</tspan></text>
+<line x1="490" y1="546" x2="920" y2="546" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="564.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">local</tspan></text>
+<text x="566" y="564.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AppsLocal</tspan></text>
+<line x1="490" y1="574" x2="920" y2="574" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="592.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">stack</tspan></text>
+<text x="566" y="592.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AppsLambda</tspan></text>
+<line x1="490" y1="602" x2="920" y2="602" stroke="#d5d7de" stroke-width="1"/>
+<text x="502" y="620.5" fill="#5d606b" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">deploy</tspan></text>
+<text x="566" y="620.5" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="400">AppsLambda</tspan></text>
+<line x1="560" y1="518" x2="560" y2="630" stroke="#d5d7de" stroke-width="1"/>
+<path d="M890,448 L890,488" fill="none" stroke="#1d2bd8" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah-blue)"/>
+<rect x="597.63" y="456.5" width="284.74" height="23" rx="10" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="740" y="471.85" fill="#1d2bd8" text-anchor="middle"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">appsByShape[shape]</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500">, </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">APP_MODE</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="500"> = </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="500">dev</tspan></text>
+<rect x="40" y="490" width="430" height="140" rx="8" fill="#eceefd" stroke="#1d2bd8" stroke-width="1.5"/>
+<text x="56" y="528.3" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">every table ends </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">as const satisfies</tspan></text>
+<text x="56" y="547.3" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">Record&lt;Key, …&gt;</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">: a new key fails </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">tsc</tspan></text>
+<text x="56" y="566.3" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">until its row exists.</tspan></text>
+<text x="56" y="585.3" fill="#14110f" text-anchor="start"><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">rows are functions (true strategies: </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">AppsDev</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">,</tspan></text>
+<text x="56" y="604.3" fill="#14110f" text-anchor="start"><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">WebDeploy</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">) or plain values (</tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">true</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">, </tspan><tspan font-family="'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" font-weight="400">false</tspan><tspan font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="400">).</tspan></text>
+</svg>

@@ -1,12 +1,12 @@
 import type * as RDS from '@alchemy.run/aws/RDS'
 import type { PgClient } from '@effect/sql-pg'
 import { defaultProviderMode, type ProviderMode } from 'alchemy/ProviderMode'
-import { Stage } from 'alchemy/Stage'
 import { Effect } from 'effect'
 
-import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import type { StageKind } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data/migrations'
 
+import { CurrentStage } from '#runtime/common/current-stage'
 import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
 
 /**
@@ -38,8 +38,5 @@ export class Database extends AuroraDatabase('database', {
   databaseName: 'app_template',
   migrations: migrationsFolder,
   capacity: Effect.map(defaultProviderMode, (mode) => capacityByMode[mode]),
-  ssl: Effect.gen(function* () {
-    const stage = yield* Stage
-    return sslByKind[AlchemyStage.buildKind(stage)]
-  }),
+  ssl: CurrentStage.pick(sslByKind),
 }) {}

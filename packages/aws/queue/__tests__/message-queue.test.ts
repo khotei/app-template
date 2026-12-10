@@ -335,3 +335,27 @@ describe('MessageQueue.poll', () => {
     }),
   )
 })
+
+describe('MessageQueue.subscriber', () => {
+  it("refuses at compile time a layer that lacks the services its consumers' handlers read", () => {
+    const subscribe = MessageQueue.subscriber(
+      MessageQueue.handlers(
+        [Pinged],
+        [
+          MessageQueue.on(
+            Pinged,
+            Effect.fnUntraced(function* () {
+              yield* Replies
+            }),
+          ),
+        ],
+      ),
+    )
+    // Never run: the queue's resource is the host's, as the layer's check is tsc's.
+    const queue = Effect.die('the queue is not read')
+
+    void subscribe(Pinged, { queue, layer: Layer.succeed(Replies, { label: 'reply' }) })
+    // @ts-expect-error the layer provides Titles, not the Replies the handler reads
+    void subscribe(Pinged, { queue, layer: Layer.succeed(Titles, { label: 'title' }) })
+  })
+})

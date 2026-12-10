@@ -27,7 +27,7 @@ const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
 
 /**
  * The api on an ephemeral TCP port over Postgres's repositories, its cookie not `Secure`, leaving
- * the database's client and the chat's event queue to the e2e stand that runs it beside the worker.
+ * the database's client and the `RawQueue` to the e2e stand that runs it beside the worker.
  */
 export const ApiServerTest = serveTest(
   ApiRoutes.pipe(Layer.provide(ApiServices), Layer.provide(Layer.succeed(SecureCookie, false))),

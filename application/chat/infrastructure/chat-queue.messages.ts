@@ -10,8 +10,9 @@ import { MessageId } from '#chat/domain/message.util'
 const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
 
 /**
- * How a reply's queue delivers: its visibility is Lambda's ceiling, as a reply may take minutes,
- * and a message the reply failed three times waits in the dead-letter queue.
+ * How a reply's queue delivers: its visibility is the longest a Lambda may run here (Alchemy
+ * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes, and a message the
+ * reply failed three times waits in the dead-letter queue.
  */
 const replyDelivery = { visibilityTimeout: Duration.minutes(15), maxReceiveCount: 3 }
 

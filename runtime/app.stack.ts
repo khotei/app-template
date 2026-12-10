@@ -2,7 +2,6 @@ import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Stage } from 'alchemy/Stage'
 import { Config, Effect, Layer, Path, Record, Redacted } from 'effect'
 
 import { ResourceName } from '@app-template/kernel/aws'
@@ -10,6 +9,7 @@ import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
+import { CurrentStage } from '#runtime/common/current-stage'
 import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
 import { AttachmentsBucket } from '#runtime/resources/attachments-bucket.resource'
 import { Database } from '#runtime/resources/database.resource'
@@ -26,8 +26,8 @@ const stateByKind = {
  */
 const StateByStage = Layer.unwrap(
   Effect.gen(function* () {
-    const stage = yield* Stage
-    return stateByKind[AlchemyStage.buildKind(stage)]()
+    const buildState = yield* CurrentStage.pick(stateByKind)
+    return buildState()
   }),
 )
 
@@ -168,14 +168,14 @@ export default Alchemy.Stack(
   ResourceName.project,
   { providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()), state: StateByStage },
   Effect.gen(function* () {
-    const stage = yield* Stage
-    const kind = AlchemyStage.buildKind(stage)
-    const shape = yield* shapeByKind[kind]
+    const shapeConfig = yield* CurrentStage.pick(shapeByKind)
+    const shape = yield* shapeConfig
+    const buildDatabaseOutput = yield* CurrentStage.pick(databaseOutputByKind)
     const resources = yield* Resources
     const apps = yield* appsByShape[shape](resources)
 
     return {
-      databases: { app: databaseOutputByKind[kind](resources.databases.app) },
+      databases: { app: buildDatabaseOutput(resources.databases.app) },
       queues: resources.queues,
       buckets: resources.buckets,
       ...apps,
