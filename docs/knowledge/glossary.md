@@ -104,7 +104,7 @@ Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `gene
 assistant reads the chat and writes; the text appears whole when it is done), `done`, or
 `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
 the wire). The last two are terminal: a Run in either is settled.
-_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-inventory)), state, completed, in-progress,
+_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, completed, in-progress,
 pending, streaming
 
 **Active Run**:
@@ -364,7 +364,7 @@ folder of what is neither), blueprint
 
 **Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
 Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
-(`Database`, `AttachmentsBucket`), or a record of them derived from a list (`AppQueues`). Not
+(`Database`), or a record of them derived from a list (`AppQueues`). Not
 an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues

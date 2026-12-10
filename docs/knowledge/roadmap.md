@@ -278,9 +278,9 @@ left.
 - **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought
   ([decisions.md › Attachments removed](decisions.md#attachments-removed)); the lab's L1 and L2
   built on them. The redesign starts from the generic core that stayed: `FileRepository` and
-  `FileObject` in `kernel/data/file`, the kernel's S3 clients and the `attachments` bucket. Its
-  first questions: the words for a file and its link, the module that owns them, and the bucket's
-  name and key prefix, which still say `attachments`.
+  `FileObject` in `kernel/data/file` and the S3 client of `packages/aws/s3`, with no bucket
+  deployed. Its first questions: the words for a file and its link, the module that owns them,
+  and the bucket it declares in `runtime/resources/`.
 - **Inherits from `architecture-audit` (2026-10-27).** A file lives as long as its owner needs it:
   no expiry of unlinked files, so no unbound lifetime or `unbound` S3 tag.
 - **Inherits from `modular-monolith` (2026-10-31, done 2026-11-02).** A module of its own for the
@@ -722,7 +722,8 @@ moves it into its own `Later` and deletes it here.
   `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
-  (`kernel/aws/resources/resources.ts`), and nothing reads one: weigh a consumer of them.
+  (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
+  consumer of them.
 - (2026-11-27) `MessageQueue.consumers` (`packages/aws/queue/message-queue.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
   interrupts itself has its record reported failed, as a probe showed, with no test either.
@@ -982,8 +983,9 @@ moves it into its own `Later` and deletes it here.
   at most 20 000 characters by the api's contract alone
   (`application/http-api/chat/chat.http.ts`). Way out: a failed Run's reason on the wire, and the
   chat's message for a context that can grow no more.
-- (2026-11-26) A reply and its summary that together outlast the worker's 600 s
-  (`kernel/aws/resources/resources.ts`) are killed, no reply stored, and the redelivery fails
+- (2026-11-26) A reply and its summary that together outlast the worker's timeout, a minute
+  below the reply's queue visibility (`application/chat/infrastructure/chat-queue.messages.ts`),
+  are killed, no reply stored, and the redelivery fails
   the Run. Reachable only with
   a limit near the model's window. Way out: the summary in a job of its own, with the cut applied
   before the chat's next reply.
@@ -1057,12 +1059,6 @@ moves it into its own `Later` and deletes it here.
   Way out: consume in a process through Alchemy's queue event source when Alchemy can host a plain
   process, deleting the three and sharing one consume path; a fix of A13 would have to be filed
   first if wanted.
-- The attachments bucket's settings are declared three ways: in the kernel's inventory
-  (`resources.buckets.attachments` in `kernel/aws/resources/resources.ts`), read by
-  `runtime/resources/attachments-bucket.resource.ts`, where the database is a template's instance
-  with statics (`Database`) and each queue its message class's (`QueueMessage`). Left: the
-  attachments' redesign will reshape the bucket. Way out: when it starts, declare the bucket as a
-  template's instance with statics, as the database is.
 
 ### From Effect Miami 3's design patterns talk
 

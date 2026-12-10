@@ -30,8 +30,8 @@ What to test: [tests.md](tests.md).
 ### test-owns-its-resources
 - **Subject:** a test's resources.
 - **Requirement:** every test owns its resources (a database from `PgClientTest` or
-  `DatabaseClientTest`, a stage from `AwsTest`), provided in the test, never cleaned up by hand. Tests
-  in a file run concurrently; a suite sharing one resource opts out with
+  `DatabaseClientTest`, a bucket from `layerS3BucketTest`), provided in the test, never cleaned up
+  by hand. Tests in a file run concurrently; a suite sharing one resource opts out with
   `describe(name, { concurrent: false }, …)`.
 - **Purpose:** the layer releases what it built, and no test sees another's rows.
 

@@ -1,12 +1,11 @@
 # kernel
 
-This app's configuration of its tools (the settings two roots read, its resources and the rule
-that names them, the language model's client, the policy of its call and its errors) and its data
-in `data/`; the database's and AWS's clients the apps' layers build on the settings they read, the
-database's pool given by an app's `layerProcess` or a Lambda's init (`apps/<app>/<app>.layer.ts`,
-`runtime/apps/<app>.app.ts`). A package takes what is this app's as a parameter (a bucket's name
-reaches `S3Bucket` as one). A queue's name is not the kernel's: it is part of its queue message's
-queue definition (`QueueMessage`'s static `queue`).
+This app's configuration of its tools (the settings two roots read, the language model's client, the
+policy of its call and its errors) and its data in `data/`; the database's and AWS's clients the
+apps' layers build on the settings they read, the database's pool given by an app's `layerProcess`
+or a Lambda's init (`apps/<app>/<app>.layer.ts`, `runtime/apps/<app>.app.ts`). A package takes what
+is this app's as a parameter (a bucket's name reaches `S3Bucket` as one). A queue's name is not the
+kernel's: it is part of its queue message's queue definition (`QueueMessage`'s static `queue`).
 Where each part sits in the rings and what it may import:
 [architecture.md › Dependency rules](../docs/knowledge/architecture.md#dependency-rules).
 

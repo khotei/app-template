@@ -1,10 +1,10 @@
 import * as SQS from '@alchemy.run/aws/SQS'
 import { Array as Arr, Effect, Record } from 'effect'
 
-import { ResourceName } from '@app-template/kernel/aws'
 import type { QueueDefinition, QueueDelivery } from '@app-template/packages/aws/queue'
 
 import { EffectClass } from '#runtime/common/effect-class'
+import { ResourceName } from '#runtime/common/resource-name'
 
 /**
  * The template of an SQS queue with its dead-letter queue, an instance declared as

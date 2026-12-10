@@ -1,8 +1,8 @@
 import { assert, describe, layer } from '@effect/vitest'
 import { S3Service } from '@effect-aws/client-s3'
-import { Array as Arr, Bytes, Deferred, Effect, Fiber, Layer, Option, Stream } from 'effect'
+import { Array as Arr, Bytes, Deferred, Effect, Fiber, Option, Stream } from 'effect'
 
-import { deleteBucket, generateStage, S3ClientTest } from '@app-template/packages/aws/testing/e2e'
+import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'
 import { breakAfter, StreamBrokenError } from '@app-template/packages/testing'
 
 import { S3Bucket } from '#aws/s3/s3.client'
@@ -13,20 +13,6 @@ const partSize = 5 * mebibyte
 // One bucket for the file's `layer` block, named as a stage is: its objects are its own, and it
 // goes with the block.
 const bucket = generateStage()
-
-const S3BucketTest = S3Bucket.layer({ bucket }).pipe(
-  Layer.provide(
-    Layer.effectDiscard(
-      Effect.gen(function* () {
-        const s3 = yield* S3Service
-        yield* Effect.acquireRelease(s3.createBucket({ Bucket: bucket }), () =>
-          deleteBucket(bucket).pipe(Effect.orDie),
-        )
-      }),
-    ),
-  ),
-  Layer.provide(S3ClientTest),
-)
 
 // Not `Arr.makeBy`: it returns at least one element, and the 0-byte case needs none.
 const buildContent = (size: number): Uint8Array =>
@@ -51,8 +37,8 @@ const readPartCount = Effect.fnUntraced(function* (key: string) {
   return Option.fromNullishOr(ObjectParts?.TotalPartsCount)
 })
 
-describe('S3Bucket over S3ClientTest against floci', () => {
-  layer(Layer.merge(S3BucketTest, S3ClientTest), { timeout: '60 seconds' })((it) => {
+describe('S3Bucket over layerS3BucketTest against floci', () => {
+  layer(layerS3BucketTest(bucket), { timeout: '60 seconds' })((it) => {
     it.effect.each([
       { name: '0 bytes', key: 'empty', size: 0, parts: Option.none() },
       { name: 'exactly 5 MiB', key: 'one-part', size: partSize, parts: Option.none() },

@@ -269,7 +269,7 @@ the data layer's repository directly.
   A leaf package of shared values for the data layer and the domain: the values would leave
   the tables that check them, and the wire takes them through the domain's schemas.
   The domain taking the tables' values: the backend in every importer of a model. The queues'
-  definitions in `services/`: the services' guard would admit `@app-template/kernel/aws` and
+  definitions in `services/`: the services' guard would admit
   `@app-template/packages/aws/queue`.
 - **Cost:** a service depends on the data layer directly, so its unit tests mock the data layer's
   repositories; a value both the domain and a table hold is declared twice, held in step at the
@@ -285,7 +285,7 @@ the data layer's repository directly.
   admitting of another module only its contract's entry and refusing every part of the kernel
   and test support, which its tests' alone admits, the
   services' admitting of `@app-template/packages/db` only `Transaction`, and neither
-  `@app-template/kernel/aws` nor `@app-template/packages/aws/queue` nor test support, nor any of their
+  `@app-template/packages/aws/queue` nor test support, nor any of their
   infrastructure, and their tests' admitting test support and the queue file
   (`#*/infrastructure/*.queue`), whose events the ask service's tests read; the
   chat's ask service (`ask-chat.service.ts`) its own, which adds of the infrastructure the queue
@@ -1003,21 +1003,24 @@ One kernel workspace, `@app-template/kernel`, with one entry per part
 and the boundary's configured clients and no service rule; `packages/*` is configurable and knows
 no app.
 
-- **Why:** the AWS inventory and the clients' wiring are one kind of code: this app's tools and
+- **Why:** the settings and the clients' wiring are one kind of code: this app's tools and
   data. One workspace keeps one manifest and one project.
 - **Sources:** the guide's "Keep the kernel tiny" and "shared 'domain' utilities are treated as a
   smell"
   ([integration-of-bounded-contexts](https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/),
   [styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/)).
 - **Rejected:** a package per kernel part: a manifest per part for one app's tools. The AWS
-  inventory, its naming rule with the dead-letter suffix, and the provisioner in `packages/aws`:
-  a name and its suffix are this app's (`kernel/CLAUDE.md`), so they sit in `kernel/aws`
-  (`ResourceName`), imported by the apps and by `runtime/`; `packages/aws` holds the
-  inventory's types and the SQS and S3 clients as its sub-entries `queue` and `s3`.
+  resources and their naming rule in the kernel (its `aws` part, its inventory of buckets
+  and `ResourceName`, until 2026-12-10): no app reads either at runtime, as the bindings hand a
+  Lambda its physical names, so they live where the stack declares the resources, a bucket's
+  settings on its resource in `runtime/resources/` and `ResourceName` in
+  `runtime/common/resource-name.ts`; the kernel cannot import `runtime/` (a `tsc -b` cycle), and
+  needs nothing of it. `packages/aws` holds the SQS and S3 clients as its sub-entries `queue` and
+  `s3`.
 - **Cost:** one manifest declares every client's dependency, so the linker no longer stops a
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
-  only its inventory or its stores are held by the imported names (`*FromConfig`, `DatabaseClient`).
+  only its stores are held by the imported names (`*FromConfig`, `DatabaseClient`).
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
   `<app>.layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender) and whose event queue's name the stack's queue checks by a type-only
@@ -1393,8 +1396,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(Queue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e
 `Queue.layerFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
-`AwsTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesLayer`,
-`WorkerLeavesLayer`).
+`SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's services and leaves
+(`WorkerServicesLayer`, `WorkerLeavesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1473,7 +1476,7 @@ in `runtime/` (`Database`, `AppQueues`) and reach the class as arguments, so a p
 entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
 template: the template, a kind named `<Tech><Kind>` in `runtime/templates/` (`AuroraDatabase`,
 `SQSQueue`, formerly `PostgresDatabase` and `QueueWithDeadLetter`), the instance named for its
-role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`; `AttachmentsBucket`), so the
+role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`), so the
 kernel's client is `DatabaseClient`, formerly `Database` (the owner, 2026-12-09). An app's class
 holds its own layers the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp`
 (`apps/worker/worker.layer.ts`) each a `layer`, the same on every host, and a `layerProcess` over
@@ -1731,10 +1734,11 @@ where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that sec
 Files are `FileEntity` and `FileRepository` in the data layer, over the `S3Bucket` in the
 context. A file is one entity read from its object's metadata, with its signed URL as a field;
 only `download` reads the bytes, returning `DownloadedFileEntity`, the entity with them. The data
-layer declares the key; `kernel/aws/resources` declares the bucket's name and lifecycle, which
-`runtime` reads. On the stack the bucket's and the queues' names are Alchemy's physical names
-per stage, which the bindings deliver: a name is no longer known from the stage alone, and
-`ResourceName.build(stage, name)` names only the e2e's resources.
+layer declares the key; the bucket is the caller's, its name an argument of `S3Bucket.layer`.
+The stack declares no bucket since attachments were removed
+([Attachments removed](#attachments-removed)); a bucket it declares again gets Alchemy's
+physical name per stage, which a binding delivers, and the e2e creates a bucket of the test's
+own (`layerS3BucketTest`).
 
 - **Why:** a caller reads and writes through one kind of repository, whichever store holds the
   data; the objects stay in their bucket under their keys.
@@ -1760,12 +1764,13 @@ The app holds no attachments: a message is its text alone. Removed in every ring
 `attachments` routes and the ask's `attachmentIds`, chat's `Attachment` model with its rules,
 errors and two services, the reply's file parts, `Chat.attachments` and `Message.attachments`, and
 the data layer's `attachments` table with its entity, repository and relations, gone from the one
-`init` migration. What stays is the generic core they were built on: `FileEntity`, `FileRepository`
-and `FileObject` in `kernel/data/file`; the bucket in
-`kernel/aws/resources`, its declaration in `runtime/resources/attachments-bucket.resource.ts`; `packages/aws`
-with its `s3`. The bucket keeps its name `attachments` and the key prefix `attachments/`, so a
-redesign starts from a store that works without renaming provisioned resources. No app wires the
-files today.
+`init` migration. The `attachments` bucket went after them (2026-12-10), with the kernel's
+inventory that declared it: no app wired it, and a bucket deployed for a feature not yet designed
+is a resource every stage holds for nothing. What stays is the generic core they were built on:
+`FileEntity`, `FileRepository` and `FileObject` in `kernel/data/file`, the key prefix `files/`, as
+the core keeps no attachment's word; `packages/aws` with its `s3`, whose `S3Bucket` takes a
+bucket's name as an argument. No app wires the files today, and their e2e runs on a bucket of
+the test's own.
 
 - **Why:** the owner's call on the design audit of 2026-11-19: the attachments' design (a library,
   copies per ask, bytes by source) is to be rethought, and code kept for a design that changes
@@ -1775,15 +1780,16 @@ files today.
   (<https://claude.ai/artifact/WJkD7rXKsH7caQ71p1qUS2>); the roadmap's `shared-files` entry,
   paused.
 - **Rejected:** keeping the attachments behind a flag: dead code with live tests. Removing the
-  file core too: a redesign would rebuild the S3 streaming, signing and provisioning that already
-  work. Renaming the bucket and the prefix now: a provisioned resource renamed for a feature not
+  file core too: a redesign would rebuild the S3 streaming and signing that already work. Keeping
+  the bucket, or renaming it `files`: a deployed resource named and configured for a feature not
   yet designed.
 - **Cost:** a local database rebuilds by `make reset && make app-start` for the regenerated
-  `init`; the bucket's name and key prefix still say "attachments" with no attachment behind them.
+  `init`; a stage's next `make app-start` drops its bucket with the objects it held; a redesign
+  that stores files declares a bucket again, with its rule that aborts incomplete uploads.
 - **Guarded by:** review; `make migration-check` holds the schema to the tables.
 - **If reversed:** the commits that removed them revert in order, and the `init` migration is
   regenerated with the table again.
-- **Revisit when:** the attachments' redesign starts; it names the bucket and the prefix anew.
+- **Revisit when:** the attachments' redesign starts; it declares and names its bucket.
 
 ### Jobs as queue messages
 
@@ -2286,9 +2292,9 @@ their package names. The forms, with examples:
   `references` would repeat the Biome overrides, one rule in two places.
 - **Cost:** every workspace declares its `imports`; one manifest declares every part's
   dependencies, so the linker tells the folders apart but not one part from another; a part's
-  one entry opens it whole, so a layer that may take only some of it (the inventory of `/aws`,
-  the stores of `/data`) is held by the names it imports, and only a module's contract by a path; `application/`
-  and `packages/` are one `tsconfig.json` project each, as the kernel is, so `tsc -b` no longer
+  one entry opens it whole, so a layer that may take only some of it (the stores of `/data`) is
+  held by the names it imports, and only a module's contract by a path; `application/` and
+  `packages/` are one `tsconfig.json` project each, as the kernel is, so `tsc -b` no longer
   refuses an import between their parts ([Guards are configuration](#guards-are-configuration)
   says what does). `biome-imports.grit` names a part by the folder after the last `packages/`,
   so a package's sub-entries are one part to it: a file of `aws/queue` reaches `aws/s3`'s files
