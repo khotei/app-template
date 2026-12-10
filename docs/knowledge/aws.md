@@ -342,13 +342,12 @@ and a handler that takes another message (at `MessageQueue.on`).
 ## Tests on Docker
 
 The e2e run's floci, and where its harnesses live: [tooling.md › Tests](tooling.md#tests).
-`AwsTest` gives each test a stage of its own (`e2e` and eight hex digits), provisions the
-inventory's bucket under it (as the e2e stack owns none) and provides a `ConfigProvider` naming
-the region, the endpoint and that stage under the settings' names (`kernel/config`); it
-publishes the SDK clients too, and the stage's `S3Bucket`. The `s3` suite creates one bucket,
-named as a stage is, for its `S3Bucket`. floci, which every tree shares, outlives the run, so
-each stage goes with its test: `AwsTest` deletes its emptied bucket, and `createQueue` its
-queue, when the test's scope closes, and the `s3` suite its bucket when its block ends.
+The e2e stack owns no bucket and no queue: a test creates its own, named by `generateStage()`
+(`e2e` and eight hex digits), from `@app-template/packages/aws/testing/e2e`.
+`layerS3BucketTest(bucket)` creates a bucket for its `S3Bucket` and publishes the S3 client
+beside it; `createQueue` a plain queue over `SqsClientTest`. floci, which every tree shares,
+outlives the run, so each goes with its test: the layer deletes its emptied bucket when its scope
+closes, and `createQueue` its queue.
 
 The e2e never sees a lifecycle rule run, and whether floci enforces the 5 MiB minimum part size
 is unchecked. What depends on those is checked on real AWS in the deploy ticket; on floci, the

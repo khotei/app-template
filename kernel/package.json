@@ -9,13 +9,11 @@
     "./data": "./data/index.ts",
     "./data/migrations": "./data/data-migrations.ts",
     "./llm": "./llm/index.ts",
-    "./llm/model": "./llm/llm.model.ts",
-    "./aws/testing/e2e": "./aws/__tests__/testing/e2e/index.ts"
+    "./llm/model": "./llm/llm.model.ts"
   },
   "imports": {
     "#kernel/*": "./*.ts",
-    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts",
-    "#testing/aws/e2e/*": "./aws/__tests__/testing/e2e/*.ts"
+    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",

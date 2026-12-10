@@ -133,9 +133,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   packages below it.
 - **The kernel's parts are ordered.** `/config` and `/data` are at the bottom, and `/data`
   imports no other part. `/aws` and `/llm` sit above them: each imports `/config` through its
-  entry, and neither imports the other. Only the
-  data's e2e reaches up, to the part whose stage it runs on (`/aws`'s inventory and
-  `AwsTest`, through its entry and `/testing/e2e`). Biome refuses a part reaching another part's
+  entry, and neither imports the other. Biome refuses a part reaching another part's
   files (`biome-imports.grit`) and `kernel/data`'s source importing any part (its override); a
   part importing one beside it, `/aws` the `/llm` entry say, passes Biome unless the two form a
   cycle, and review alone refuses it ([module-imports.md](../../.claude/rules/design/module-imports.md)).
@@ -219,7 +217,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the page, an `effect/ui` component the server renders and the browser hydrates, and the browser's entry; a browser feature, a component whose query runs in the browser only | `apps/web/app/web-page.ts`, `apps/web/app/web-route.ts`, `apps/web/app/main.ts`; `apps/web/features/health/health-panel.ts` | `WebPage`; `WebRoute`, its one route, which the server resolves and the browser hydrates with (`Router.props`); `HealthPanel`, provided `{ server: false }`, over the `GetHealth` query |
 | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
 | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
-| test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `kernel/aws/__tests__/testing/e2e/provision.test-util.ts` | `holdCall`; `provision` |
+| test util: a function tests and test layers call (an assertion, a predicate, a builder of a value, a stream or an error, an effect on the e2e run's floci), building no layer and doubling no service | `application/chat/__tests__/testing/chat.test-util.ts`; `packages/aws/__tests__/testing/e2e/bucket.test-util.ts` | `holdCall`; `deleteBucket` |
 | test fake: one service's stateful fake, returning its handle with its layer; a plain double is the `layerTest` static of its class | `application/chat/__tests__/testing/chat-assistant.test-fake.ts`; `packages/aws/queue/__tests__/testing/queue.test-fake.ts` | `recordChatAssistant()`; `recordMessages(…)` |
 | test layer: a unit's real services over mocks and fakes, or a client on the e2e run's floci | `application/chat/__tests__/testing/chat.test-layer.ts`; `kernel/data/__tests__/testing/e2e/database.test-layer.ts` | `layerChatTest(…)`; `DatabaseClientTest` |
 | test setup: an e2e run's vitest `globalSetup`, standing up what the run shares and providing its address | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` | its default export |
@@ -432,8 +430,8 @@ static readonly layerProcess = <App>App.layer.pipe(Layer.provide(<Client>.layerC
    (`@alchemy.run/aws/RDS/Connect`); an app imports none
    ([decision](decisions.md#one-class-per-client-every-hosts-layer)).
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
-   provides a client of the test's own (a database, a stage) the same way `DatabaseClientTest` and `AwsTest`
-   do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
+   provides a client of the test's own (a database, a bucket) the same way `DatabaseClientTest` and
+   `layerS3BucketTest` do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
 
 ## Add a module
 

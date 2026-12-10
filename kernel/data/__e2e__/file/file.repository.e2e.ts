@@ -1,10 +1,9 @@
 import { assert, describe, layer } from '@effect/vitest'
 import { S3Service } from '@effect-aws/client-s3'
 import { Array as Arr, Effect, Layer, Option, Stream, Struct } from 'effect'
+import { inject } from 'vitest'
 
-import { ResourceName, resources } from '@app-template/kernel/aws'
-import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
-import { awsConfig } from '@app-template/kernel/config'
+import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'
 import { png } from '@app-template/packages/testing'
 
 import { FileRepository } from '#kernel/data/file/file.repository'
@@ -20,21 +19,24 @@ const file = (id: string) => ({
   fileName: 'отчёт (1).png',
 })
 
-describe('FileRepository on AwsTest', () => {
-  // One stage for the file's `layer` block: each test writes an id of its own.
-  layer(FileRepository.layer.pipe(Layer.provideMerge(AwsTest)), { timeout: '60 seconds' })((it) => {
+// One bucket for the file's `layer` block: each test writes an id of its own.
+const bucket = generateStage()
+
+describe('FileRepository on layerS3BucketTest', () => {
+  layer(FileRepository.layer.pipe(Layer.provideMerge(layerS3BucketTest(bucket))), {
+    timeout: '60 seconds',
+  })((it) => {
     it.effect(
       'insert writes the bytes under attachments/<id> with the media type and an inline disposition that carries the UTF-8 file name',
       () =>
         Effect.gen(function* () {
           const files = yield* FileRepository
           const s3 = yield* S3Service
-          const { stage } = yield* awsConfig
           const id = fileId(1)
 
           const size = yield* files.insert(file(id))
           const head = yield* s3.headObject({
-            Bucket: ResourceName.build(stage, resources.buckets.attachments.name),
+            Bucket: bucket,
             Key: `attachments/${id}`,
           })
 
@@ -50,7 +52,6 @@ describe('FileRepository on AwsTest', () => {
     it.effect("selectOne signs a URL that serves attachments/<id> from the endpoint's host", () =>
       Effect.gen(function* () {
         const files = yield* FileRepository
-        const { endpoint } = yield* awsConfig
         const id = fileId(4)
         yield* files.insert(file(id))
 
@@ -58,7 +59,7 @@ describe('FileRepository on AwsTest', () => {
           .selectOne({ id })
           .pipe(Effect.flatMap((found) => Effect.fromOption(found)))
 
-        assert.strictEqual(url.host, Option.getOrThrow(endpoint).host)
+        assert.strictEqual(url.host, new URL(inject('awsEndpoint')).host)
         assert.isTrue(url.pathname.endsWith(`/attachments/${id}`))
       }),
     )

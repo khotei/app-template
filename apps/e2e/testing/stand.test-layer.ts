@@ -3,9 +3,8 @@ import { Array as Arr, Effect, Layer, Record, References } from 'effect'
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
 import { AppQueueMessages } from '@app-template/application/queue-messages'
-import { AwsTest } from '@app-template/kernel/aws/testing/e2e'
 import { RawQueue } from '@app-template/packages/aws/queue'
-import { createQueue } from '@app-template/packages/aws/testing/e2e'
+import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
 
@@ -52,11 +51,11 @@ const Apps = Layer.unwrap(
 const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
 
 /**
- * The api and the worker in one runtime over the test's database and stage, the assistant scripted,
- * with an `ApiClient` and a stranger's on the api; `SqlClient` stays in context for what the test
- * reads behind the apps.
+ * The api and the worker in one runtime over the test's database and queues, the assistant
+ * scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in context for what
+ * the test reads behind the apps.
  */
 export const StandTest = Browsers.pipe(
   Layer.provideMerge(Apps),
-  Layer.provideMerge([PgClientTest, AwsTest]),
+  Layer.provideMerge([PgClientTest, SqsClientTest]),
 )

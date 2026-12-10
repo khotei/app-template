@@ -84,7 +84,7 @@ Which suite runs where:
 | Ring | Suite | Runs on |
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
-| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or floci's S3 and SQS (`AwsTest`), in entities |
+| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (`AppQueueHandlers`, in `application/__tests__/` and `application/<module>/__tests__/queue-handlers/`), each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
@@ -112,13 +112,14 @@ Which suite runs where:
   stack stays up between runs, and `make test-e2e` first repairs it as `make app-start` repairs its
   own. Each test provides
   `PgClientTest` from `@app-template/packages/db/testing/e2e`, a fresh database copied from the
-  template, and a test on S3 or SQS `AwsTest` from the kernel's `aws` e2e support, a stage of its own
+  template, and a test on S3 or SQS its own bucket (`layerS3BucketTest`) or queue (`createQueue`)
+  from `@app-template/packages/aws/testing/e2e`
   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests
   need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them side by side.
 - **The journey, in the `apps/e2e` test app.** `StandTest`, in the test app's support, runs the
-  api's and the worker's layers in the test's runtime over a `PgClientTest` database, an
-  `AwsTest` stage and the chat module's scripted assistant ([ai.md](ai.md)). The races share
-  its stand, and each rollback takes a stand of its own, since it alters the schema
+  api's and the worker's layers in the test's runtime over a `PgClientTest` database, queues of
+  its own over `SqsClientTest` and the chat module's scripted assistant ([ai.md](ai.md)). The
+  races share its stand, and each rollback takes a stand of its own, since it alters the schema
   to make Postgres refuse a write. The journey proves the wiring; every rule keeps its lower
   seam.
 - **Concurrent within a file.** Both projects set `sequence: { concurrent: true }`; since every

@@ -1392,7 +1392,7 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 (the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(RawQueue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e `RawQueue.layerSqs`
-over the SQS client and queues of the test's own, `PgClientTest` and `AwsTest`, over the api's
+over the SQS client and queues of the test's own, `PgClientTest` and `SqsClientTest`, over the api's
 leaves (`ApiLeavesLayer`) and the worker's services and leaves (`WorkerServicesLayer`,
 `WorkerLeavesLayer`).
 
