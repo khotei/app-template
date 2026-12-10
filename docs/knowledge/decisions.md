@@ -1972,6 +1972,40 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   store error under a reply's handling; the open way out of the second is a retry of the failure's
   write inside the process.
 
+### One queue class per level
+
+`packages/aws/queue` has one class per level of what travels: `Queue`, raw bodies by a queue's
+name, and `MessageQueue`, typed messages over it, one class each a queue message declares. Each
+holds both directions in the same order: its send side (`Queue`'s service and the host layers
+that provide it, `MessageQueue.of`), then its receive side with the same verbs (`Queue.poll` and
+`Queue.subscribe`; `MessageQueue.on`, `consumers`, `poll` and `subscriber` over them). The app's
+names follow the level: a module's send is `<Module>Queue`, the worker's map of consumers
+`AppQueueConsumers`, the stack's record of SQS queues `AppQueues`; a message's queue is its
+`QueueDefinition`, whose `QueueDelivery` the stack's template reads.
+
+- **Why:** a reader picks the class by what travels, bodies or messages, and finds the send and
+  the receive of each in one place, under the same verbs. Each class's cohesion is logical (one
+  kind of queue, both directions), named here as `.claude/rules/design/name-and-body.md` (5)
+  asks: a send and a receive share the queue's name and its codec, and change together when a
+  level changes.
+- **Sources:** the owner (2026-12-10): "When I read aws/queue I don't understand difference
+  between and what use what", then "naming reflect logic inside"; the design with `Queue` rather
+  than `QueueClient`, one class per level, and `ChatQueue`, answered "yes".
+- **Rejected:** a split by direction (a sender and a receiver per level): four names bring back
+  "what to use", and each pair shares the queue's name and codec. `QueueClient` for the lower
+  class: it loses the `Queue`/`MessageQueue` pair that says one sits over the other. `SqsQueue`:
+  it collides with the alias Alchemy's `SQS.Queue` takes in this package and with the stack's
+  `SQSQueue` template.
+- **Cost:** `Queue` shares its name with Effect's `Queue` module, which has its own `Queue.poll`;
+  a file that imports both aliases Effect's (`Queue as EffectQueue`). A class holds both
+  directions, so the api imports the receive's code it never runs.
+- **Guarded by:** review, by `.claude/rules/design/name-and-body.md`; `tsc` names every caller of a
+  member renamed or moved between the classes.
+- **If reversed:** a split renames each member to its sender or receiver and every caller with
+  it; the app's names (`<Module>Queue`, `AppQueueConsumers`, `AppQueues`) follow the new classes.
+- **Revisit when:** a third level appears, or one direction gains members the other never
+  reads.
+
 ### The chat's jobs in their services
 
 A chat's queue messages are split at the queue: `AskChatService`, in the api, stores a request and
