@@ -323,8 +323,8 @@ def how_it_works():
 # ==========================================================================================
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
-            "make app-start deploys the tree's stage of the Alchemy stack into floci, the queue, the "
-            "bucket and the database, writes .alchemy/app.env, and runs apps/api and apps/worker "
+            "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
+            "and the database, writes .alchemy/app.env, and runs apps/api and apps/worker "
             "as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
@@ -357,7 +357,6 @@ def infrastructure():
     f.text(44, mt + 24, "floci :4566, one per machine", "b")
     ra = mt + 40
     hA = 101
-    f.box(44, ra, 150, "dat", "S3 bucket", ["`attachments`", ("m", "no app wires it")], h=hA, dashed=True)
     f.box(210, ra, 210, "dat", "SQS queues", ["a queue per message", ("m", "each with its dead-letter queue")], h=hA)
     f.box(440, ra, 200, "dat", "RDS `database`", ["a Postgres container", ("m", "host port 5432")], h=hA)
     # host → floci
@@ -374,7 +373,7 @@ def infrastructure():
     # Alchemy
     py = 596
     f.box(28, py, 904, "neu", "Alchemy: `make app-start` runs `alchemy dev` on `runtime/app.stack.ts`",
-          ["declares the queue, the bucket and the database in floci, writes their addresses to `.alchemy/app.env`,",
+          ["declares the queues and the database in floci, writes their addresses to `.alchemy/app.env`,",
            "starts the api, the worker and the web; `MODE=stack` makes the api and the worker Lambdas in floci"])
     f.arrow([(480, py), (480, mb)], dashed=True)
     f.label(488, py - 9, "declares", anchor="start")
@@ -397,7 +396,7 @@ def architecture():
     x = 46
     for chip in ("`apps/api`", "`apps/worker`", "`apps/web`"):
         x = f.text(x, 120, chip)[1] + 28
-    f.text(46, 144, "the kernel's parts: `config` `aws` `llm`")
+    f.text(46, 144, "the kernel's parts: `config` `llm`")
     f.text(46, 168, "a module's `infrastructure/`: queues, assistants")
 
     f.rect(64, 194, 488, 334, "box k-beh")

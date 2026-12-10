@@ -4,14 +4,13 @@ import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
 import { Config, Effect, Layer, Path, Record, Redacted } from 'effect'
 
-import { ResourceName } from '@app-template/kernel/aws'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
+import { ResourceName } from '#runtime/common/resource-name'
 import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
-import { AttachmentsBucket } from '#runtime/resources/attachments-bucket.resource'
 import { Database } from '#runtime/resources/database.resource'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
@@ -37,14 +36,12 @@ const shapeByKind = {
  * as the stack's outputs are.
  */
 const Resources = Effect.gen(function* () {
-  const attachments = yield* AttachmentsBucket
   const database = yield* Database
   const queues = yield* Effect.all(AppMessageQueues)
 
   return {
     databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },
     queues: Record.map(queues, (queue) => ({ url: queue.queueUrl })),
-    buckets: { attachments: { name: attachments.bucketName } },
   }
 })
 
@@ -176,7 +173,6 @@ export default Alchemy.Stack(
     return {
       databases: { app: buildDatabaseOutput(resources.databases.app) },
       queues: resources.queues,
-      buckets: resources.buckets,
       ...apps,
     }
   }),

@@ -308,8 +308,8 @@ no other tree's `.env` holds, so two trees run `make app-start` at once.
 What two trees share and what each owns, as a run of two showed it, one in `dev` and the other
 in `dev` or `stack` ([research › Two
 trees](../research/alchemy-native-apps.md#two-trees)): they share the `alchemy-floci` container
-and Docker, and nothing else. Each owns its stage, so its own queue, database cluster and
-bucket under names Alchemy derives from it; its ports, `PORT_BASE` to `PORT_BASE + 3` (3030 to
+and Docker, and nothing else. Each owns its stage, so its own queues and database cluster
+under names Alchemy derives from it; its ports, `PORT_BASE` to `PORT_BASE + 3` (3030 to
 3033 and 3040 to 3043 in that run); its `.env`, `.alchemy/` with the stage's state and
 `app.env`, and `node_modules`. A cookie of one tree is unknown to the other (401
 `IdentityUnknownError`), a message sent in one is handled by that tree's worker alone, a save

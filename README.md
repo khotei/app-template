@@ -11,9 +11,8 @@ the worked example; what a new project inherits is around it:
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
-  uses it. An S3
-  bucket and the data layer's `FileRepository` over it are provisioned and tested, but no app
-  wires them since attachments were removed
+  uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
+  but no app wires it, and the stack declares no bucket, since attachments were removed
   ([Attachments removed](docs/knowledge/decisions.md#attachments-removed)).
 - 🤖 **A development process run with AI agents.** Every change of substance runs through one
   skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
@@ -51,7 +50,7 @@ The development process also needs
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make app-start  # the stack into floci (Postgres migrated, the bucket, the queue), the api and
+make app-start  # the stack into floci (Postgres migrated, the queues), the api and
                 # the worker as processes, the web on the host; prints `apps.web.url`
 ```
 
@@ -62,7 +61,7 @@ chat's context may hold in `application/chat/services/chat-context-tokens-limit.
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/web, apps/api and apps/worker as processes on
   the host, the browser reaching the api through the web's /api and a debugger attached to the
-  api's and the worker's inspectors; floci with the SQS queue, the S3 bucket and the RDS database; the
+  api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
   floci"
   width="830">
@@ -132,9 +131,9 @@ changes it.
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
 | `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `AskChatUseCase`, in `application/use-cases/<module>/` |
-| `kernel/` | the settings, the inventory and the language model's client (`config`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
-| `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`; `SQSQueue`, a queue with its dead-letter queue); in `resources/`, their instances, this app's resources named for their role: the database, the chat's queue and the bucket; in `common/`, the templates' base class and the processes' env file |
+| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table, migration and repository |
+| `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
+| `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`; `SQSQueue`, a queue with its dead-letter queue); in `resources/`, their instances, this app's resources named for their role: the database and the chat's queue; in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |

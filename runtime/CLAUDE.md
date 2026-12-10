@@ -8,12 +8,12 @@ holds an app as the stack declares it (`<app>.app.ts`: a Lambda, its class the `
 for Lambdas sharing a file, a pick by a variable, its init over `<App>AppLambda`; the web's site);
 `templates/`, a kind of resource each (`<Tech><Kind>`, knowing no app); `resources/`, their
 instances, named for their role (`class <Name> extends <Template>(id, props) {}`, or Alchemy's);
-`common/`: `EffectClass`, `AppEnvResource`, `CurrentStage.pick` (a table's row by the stage's kind).
+`common/`: `EffectClass`, `AppEnvResource`, `CurrentStage.pick` (a row by kind), `ResourceName`.
 
 - **The stack loads an app's code in the Lambda shapes alone,** by a dynamic `import()` of its
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import
   re-plans every save in `dev` and `local`. Its static graph (all but a Lambda's file) imports the
-  kernel's `/config`, `/aws`, `/data/migrations`, `packages/ui`, a module's entry as a type and
+  kernel's `/config`, `/data/migrations`, `packages/ui`, a module's entry as a type and
   `@app-template/application/queue-messages`, never `/queue-handlers`; a Lambda's file adds an
   app's entry, `kernel/data`, `packages/*` ([architecture.md](../docs/knowledge/architecture.md#dependency-rules)).
 - **The resources are declared here, a client's layers live on its class:** a Lambda's file
@@ -35,6 +35,6 @@ instances, named for their role (`class <Name> extends <Template>(id, props) {}`
   of a value the stack owns, which the config hook would bind from the deployer's shell;
   `layerProcess` reads `DATABASE_URL`, and `pollProcess` polls the queues over it until a poll fails
   ([decision](../docs/knowledge/decisions.md#clients-from-the-context)).
-- Never give a resource a physical name: its logical id is a bucket's inventory `name` or its
-  message class's queue name ([aws.md › The inventory](../docs/knowledge/aws.md#the-inventory)),
-  and Alchemy names it after the stack and the stage, so the trees' stages never share one.
+- Never give a resource a physical name: its logical id is its declaration's, a queue's its
+  message class's ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
+  names it after the stack and the stage, so the trees' stages never share one.

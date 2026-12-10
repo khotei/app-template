@@ -1,11 +1,11 @@
 # AWS
 
 How the app reaches S3 and SQS, locally and on AWS, and how the resources it needs are described,
-created and tested. The code: the kernel's `aws` part (the inventory of buckets, the naming rule
-with the dead-letter suffix, the e2e's S3 and SQS clients and, in its e2e support, the provisioner),
-`packages/aws` (the inventory's types and two sub-entries, `queue` and `s3`, the queue's tags with
-their layers, over the SQS client and over Alchemy's bindings, and the client over S3) and
-`runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
+created and tested. The code: `packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
+with their layers, over the SQS client and over Alchemy's bindings, and the client over S3, and
+in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue) and
+`runtime/` (the Alchemy stack, its resources, the naming rule with the dead-letter suffix, the
+apps' Lambdas); the e2e support,
 [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in
@@ -21,7 +21,7 @@ showed against Alchemy's docs, with the costs:
 `make app-start` refuses a deploy's stage and `make app-deploy` a tree's (`AlchemyStage.buildKind`
 of `@app-template/kernel/config`). Under `alchemy dev` every AWS resource of the stack has a local
 provider over floci, the AWS emulator Alchemy starts once per machine as the container
-`alchemy-floci` on port 4566, shared by every tree: the queue, the bucket, the Aurora Serverless
+`alchemy-floci` on port 4566, shared by every tree: the queues, the Aurora Serverless
 v2 cluster with its network, Postgres 18 in a container of floci's own, and, in `stack` mode,
 each Lambda in a runtime container of floci's behind a working Function URL
 (`http://<id>.lambda-url.us-east-1.localhost:4566/`). The stage differs from a deploy in four
@@ -106,7 +106,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 | Mode | The resources | The apps' rows |
 |---|---|---|
-| `dev` | the bucket, the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `worker-dev` (`Command.Dev`), the web's site, `app-env-file` |
+| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `worker-dev` (`Command.Dev`), the web's site, `app-env-file` |
 | `local` | the same | `app-env-file` alone |
 | `stack`, a deploy | the same | the `api` Lambda and a `worker-<queue>` Lambda per queue, with their bindings, each worker's event source on its queue, the web's site; on a deploy the Router too |
 
@@ -173,21 +173,17 @@ key, unless the store is given `stateEncryption`, off by default.
 | an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
 | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
 | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
-| you want a clean slate | `make reset`, then `make app-start`: a new database, queue and bucket |
+| you want a clean slate | `make reset`, then `make app-start`: a new database and queues |
 
-## The inventory
+## The resources
 
-`kernel/aws/resources/resources.ts` lists every bucket as plain data, keyed by an identifier
-and carrying its logical `name`. On the stack a resource's logical id is its `name` and Alchemy
-builds the physical name, which the bindings hand the Lambdas. In the e2e, physical names are
-`ResourceName.build(stage, name)`: `app-template-<stage>-<name>`, so every e2e test holds its own
-set.
+`runtime/resources/` declares each resource the stack holds, named for its role
+([runtime/CLAUDE.md](../../runtime/CLAUDE.md)): the database and the queues; no bucket since the
+attachments were removed ([Files](#files)). On the stack a resource's logical id is the name its
+declaration gives, and Alchemy builds the physical name after the stack and the stage, which the
+bindings hand the Lambdas.
 
-| Resource | Carries | Provisioned as |
-|---|---|---|
-| a bucket | its `lifecycle` days | the bucket and its lifecycle rule, which aborts incomplete multipart uploads. |
-
-A queue is no entry of the inventory: each queue message's class names its queue once, in its
+Each queue message's class names its queue once, in its
 static `queue` (`QueueMessage`, [Queues](#queues)), and the stack derives every queue from the
 app's list of them, `AppQueueMessages` (`application/queue-messages.ts`):
 `AppMessageQueues = SQSQueue.fromMessages(AppQueueMessages)`
@@ -195,27 +191,24 @@ app's list of them, `AppQueueMessages` (`application/queue-messages.ts`):
 send binds whole, a worker Lambda each reads one of, and the processes' `QUEUE_URLS` lists.
 `SQSQueue(id, delivery)` (`runtime/templates/sqs-queue.template.ts`) is a class that is itself the
 queue's Effect, as Alchemy's `Lambda.Function` class is: yielding it declares the dead-letter
-queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`), and the queue with a redrive policy
+queue, named by `ResourceName.buildDeadLetter` (`<name>-dlq`, `runtime/common/resource-name.ts`),
+and the queue with a redrive policy
 to it, under flat logical ids. Its static keeps `delivery`, the class's visibility and
 `maxReceiveCount`; each worker Lambda sets its timeout a minute below its queue's visibility
 (`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical id, as SQS renames
 none: the next `make app-start` creates the new queue and its dead-letter queue and deletes the old
 two with the messages they held.
 
-`make app-start` declares the bucket and the queues on the stack (`runtime/resources/attachments-bucket.resource.ts`,
-`runtime/resources/app-message-queues.resource.ts`); the e2e tests create each test's stage with
-`provision(resources, stage)` from the e2e support of `kernel/aws`, in milliseconds and on floci:
-the provisioner names each bucket by `ResourceName.build` and creates it without its lifecycle
-rule (none would run in a test's life), idempotent, as `CreateBucket` on a bucket the account
-holds succeeds. A test that needs a queue creates its own, a plain queue with no dead-letter
-queue (`createQueue`); an e2e stage is new on every e2e run.
+`make app-start` declares the queues on the stack
+(`runtime/resources/app-message-queues.resource.ts`). A test that needs a queue or a bucket
+creates its own on floci, in milliseconds ([Tests on Docker](#tests-on-docker)): a plain queue
+with no dead-letter queue, a bucket with no lifecycle rule, as none would run in a test's life.
 
 ### Adding a resource
 
-1. A bucket: add its entry to `resources.ts`, which alone reaches no code: a module that stores
-   files adds its client
-   ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)). Code that
-   names a missing entry fails typecheck.
+1. A bucket: declare it in `runtime/resources/`, named for its role, with a rule that aborts
+   incomplete multipart uploads, and yield it in the stack's resources; a module that stores files
+   adds its client ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
 2. A queue message: add its class on `QueueMessage` to its module's
    `infrastructure/<module>-queue.messages.ts`, with its queue's name and delivery, and to the
    module's list there (`<Module>QueueMessages`); typecheck then asks for its handler in the
@@ -227,20 +220,20 @@ queue (`createQueue`); an e2e stage is new on every e2e run.
 
 ## Files
 
-`FileRepository`, in the data layer, stores a file's bytes in the `attachments` bucket under
-`files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity file
-declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, taken from the
-context. No app provides either today, nor builds an S3 client or binds the bucket to a Lambda:
+`FileRepository`, in the data layer, stores a file's bytes in the bucket of the `S3Bucket` in
+the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
+file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
+the bucket's name as an argument. No app provides either today and the stack declares no bucket:
 no module stores bytes since attachments were removed
-([decisions.md › Attachments removed](decisions.md#attachments-removed)), and the bucket keeps
-the name they had. The store joins no transaction, so a flow that writes a row
+([decisions.md › Attachments removed](decisions.md#attachments-removed)); the e2e proves both on a
+bucket of the test's own. The store joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
 gone.
 
 - **Upload.** The file streams in and is never buffered whole: up to 5 MiB it is one `PutObject`,
   above that a multipart upload in 5 MiB parts. The latest part is held back until the stream
   ends, so a failing or interrupted upload is aborted and leaves neither an object nor a stray
-  upload; the bucket's rule that aborts incomplete uploads is the backstop for a crashed process.
+  upload; a bucket's rule that aborts incomplete uploads is the backstop for a crashed process.
 - **The object says how it is served.** Its media type and an `inline` disposition with the file
   name are written at upload, so the URL a read signs needs no overrides.
 - **The signed URL.** A read returns a `GetObject` URL presigned for 300 seconds.

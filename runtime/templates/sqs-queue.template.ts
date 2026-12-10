@@ -1,9 +1,8 @@
 import * as SQS from '@alchemy.run/aws/SQS'
 import { Array as Arr, type Duration, Effect, Record } from 'effect'
 
-import { ResourceName } from '@app-template/kernel/aws'
-
 import { EffectClass } from '#runtime/common/effect-class'
+import { ResourceName } from '#runtime/common/resource-name'
 
 /** How a queue delivers a message it holds, as a message's class declares it beside its name. */
 export interface QueueDelivery {

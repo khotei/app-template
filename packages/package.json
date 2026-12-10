@@ -4,7 +4,6 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./aws": "./aws/index.ts",
     "./aws/queue": "./aws/queue/index.ts",
     "./aws/s3": "./aws/s3/index.ts",
     "./db": "./db/index.ts",
