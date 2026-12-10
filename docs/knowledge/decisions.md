@@ -1832,10 +1832,12 @@ deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `AskChatUseCase` ig
 has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-handlers live in their module (`<module>/queue-handlers/`, listed as `<Module>QueueHandlers`, one
-`MessageQueue.on(<Message>, <handler>)` each); `AppQueueMessages` (`application/queue-messages.ts`)
-joins every module's messages, which the stack derives the queues, their URLs and the worker Lambdas
-from, and `AppQueueConsumers` (`application/queue-handlers.ts`,
+handlers live in `application/queues/<module>/`, above the modules as the use cases are, beside the
+app's lists, listed as `<Module>QueueHandlers`, one `MessageQueue.on(<Message>, <handler>)` each,
+and reach the module through its entry; `AppQueueMessages` (`application/queues/queue-messages.ts`)
+joins every module's messages, each through the module's light `/queue-messages` entry, which loads
+none of its services, and the stack derives the queues, their URLs and the worker Lambdas from it,
+and `AppQueueConsumers` (`application/queues/queue-consumers.ts`,
 `MessageQueue.consumers(AppQueueMessages, [...])`) their handlers, a consumer per queue by name,
 which the worker alone plugs into a poll or a Lambda's event source. A consumer runs its message's
 handler: one that fails or dies is logged once (`queue message failed`, under the `queue`), and its
@@ -1964,13 +1966,19 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
   store error, so while the store is unavailable through three deliveries a reply's handler can
   neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
-  chat refusing every ask, until the Run is repaired by hand.
+  chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out of
+  their module's `queue-handlers/` beside the app's lists (2026-12-10), so a module's handlers no
+  longer sit in its folder: a new module adds them under `application/queues/<module>/` and its
+  messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
+  `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
+  module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.consumers`' `missing`,
   `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `Queue`'s unit
   tests and `AppQueueConsumers`' dispatch test; the unit tests of `AskChatService` and of the create
   flow; the stand's e2e journey over real queues; the ask service's Biome override, which admits of
   its infrastructure only its `*.messages` file, and nothing of `@app-template/packages/aws/queue`;
-  `biome-imports.grit`, which refuses `application/queue-handlers.ts` in the api and `runtime`; the
+  `biome-imports.grit`, which refuses `application/queues/queue-consumers.ts` in the api and
+  `runtime`, and a module's files in `application/queues/`; the
   `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
@@ -2046,7 +2054,7 @@ names: that one message, read by its id, chat and user (`MessageService.getOne`)
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
 `ChatService.update` reads it `ChatNotFoundError`. Each queue handler, `<Message>Handler.handle` or
-`<Work>Handler.handle` in the module's `queue-handlers/`, ends its work in one tail: the reply's,
+`<Work>Handler.handle` in `application/queues/<module>/`, ends its work in one tail: the reply's,
 `ReplyToMessageHandler.handle`, of both reply messages, skips a Run settled or gone, ends on a
 started Run and on the assistant's error, which the Run already holds, logging each end once with
 its cause, an interrupt included; the title's skips a message not found and a chat gone or titled,

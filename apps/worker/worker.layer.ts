@@ -10,7 +10,7 @@ import {
   RunService,
   TitleChatService,
 } from '@app-template/application/chat'
-import { AppQueueConsumers } from '@app-template/application/queue-handlers'
+import { AppQueueConsumers } from '@app-template/application/queues/consumers'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,

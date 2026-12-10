@@ -1,4 +1,4 @@
-import { AppQueueMessages } from '@app-template/application/queue-messages'
+import { AppQueueMessages } from '@app-template/application/queues/messages'
 
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 

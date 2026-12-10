@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Layer, Record, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
-import { AppQueueMessages } from '@app-template/application/queue-messages'
+import { AppQueueMessages } from '@app-template/application/queues/messages'
 import { Queue } from '@app-template/packages/aws/queue'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
