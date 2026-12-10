@@ -262,8 +262,9 @@ One message, one queue. `packages/aws/queue` holds three units:
   event source.
 - **`QueueMessage`**, the base of a message's class:
   `class <Name> extends QueueMessage<<Name>>()(tag, fields, { name, visibilityTimeout,
-  maxReceiveCount })`, a `Schema.TaggedClass` whose static `queue` names its one queue and how it
-  delivers (plain `Duration` and numbers, no Alchemy type).
+  maxReceiveCount })`, a `Schema.TaggedClass` whose static `queue`, its `QueueDefinition`, names
+  its one queue and how it delivers (`QueueDelivery`: plain `Duration` and numbers, no Alchemy
+  type), which `SQSQueue` reads too.
 - **`MessageQueue`**, typed messages over `Queue`: `MessageQueue.of(<list>)` gives a module the
   service whose `send` takes only its listed messages, encodes one by its class and sends it to its
   class's queue, logging a refusal as `message not queued` under the queue's name and the
