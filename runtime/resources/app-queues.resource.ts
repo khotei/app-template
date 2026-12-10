@@ -7,4 +7,4 @@ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
  * api's sends bind them, a worker Lambda each reads one, the processes get their URLs. Derived from
  * `AppQueueMessages`, so a new message or module needs no line here.
  */
-export const AppMessageQueues = SQSQueue.fromMessages(AppQueueMessages)
+export const AppQueues = SQSQueue.fromMessages(AppQueueMessages)

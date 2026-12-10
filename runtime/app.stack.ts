@@ -10,7 +10,7 @@ import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
 import { ResourceName } from '#runtime/common/resource-name'
-import { AppMessageQueues } from '#runtime/resources/app-message-queues.resource'
+import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
@@ -37,7 +37,7 @@ const shapeByKind = {
  */
 const Resources = Effect.gen(function* () {
   const database = yield* Database
-  const queues = yield* Effect.all(AppMessageQueues)
+  const queues = yield* Effect.all(AppQueues)
 
   return {
     databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },

@@ -724,7 +724,7 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
   consumer of them.
-- (2026-11-27) `MessageQueue.handlers` (`packages/aws/queue/message-queue.ts`): no test that an
+- (2026-11-27) `MessageQueue.consumers` (`packages/aws/queue/message-queue.ts`): no test that an
   interrupt of the worker ends the handling with no response, which a probe showed; a handler that
   interrupts itself has its record reported failed, as a probe showed, with no test either.
 - (2026-11-27) The worker's handler test (`application/chat/__tests__/queue-handlers/chat.handler.test.ts`)
@@ -752,7 +752,7 @@ moves it into its own `Later` and deletes it here.
 ### From `reply-run`
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
-  and the reply's send (`ChatQueue.sendUserMessageCreated` or `sendMessageRetried`, called by
+  and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
   `application/chat/services/ask-chat.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-job-on-interrupt-and-on-two-deliveries)), but no handler runs in
@@ -803,7 +803,7 @@ moves it into its own `Later` and deletes it here.
   `otel-lgtm`'s metrics-generator config. Left: the minimal feature reads traces, not metrics.
   Ways out to weigh: those dimensions in the generator's config, or a server span named
   `<method> <route>`.
-- (2026-11-15) The api's first send (then `QueueSender.send`, now `RawQueue.send`) spent 281 ms of its
+- (2026-11-15) The api's first send (then `QueueSender.send`, now `Queue.send`) spent 281 ms of its
   288 in `QueueClient.getUrl`, the second 3 ms (a trace on the local stand). Left: not looked into;
   it looks like a cold request to MiniStack. Ways out to weigh: measure it on AWS before acting, or
   resolve the queue's URL once when the layer is built.
@@ -1049,8 +1049,8 @@ moves it into its own `Later` and deletes it here.
 
 ### From the pattern audit of 2026-12-09
 
-- A process consumes the queues through a loop of ours (`RawQueue.poll` in
-  `packages/aws/queue/raw-queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
+- A process consumes the queues through a loop of ours (`Queue.poll` in
+  `packages/aws/queue/queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
   `apps/worker/worker.layer.ts`), beside the Lambda's consume through Alchemy's event source
   (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
@@ -1135,7 +1135,7 @@ For `aws-deployment` (9), and the decision
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
   the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
-  `RawQueue` over SQS), the jobs' sends beside the queues' definitions, and the SQS
+  `Queue` over SQS), the jobs' sends beside the queues' definitions, and the SQS
   queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**
   - The job commits with its message: `offer` writes through the current `SqlClient`, so inside

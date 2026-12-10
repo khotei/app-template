@@ -35,7 +35,7 @@ Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) bu
 with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `RawQueue.layerSqsFromBinding` (`packages/aws/queue/raw-queue.ts`), Alchemy's
+through `Queue.layerFromBinding` (`packages/aws/queue/queue.ts`), Alchemy's
 `SQS.SendMessage` bound to each queue by name, and both read the database through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
 bound to the cluster and its secret, which `Database` declares:
@@ -112,10 +112,10 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 **The queues and the database are built once and reached two ways.** A process reaches them by the
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a static of the same class, so
-the two hosts read as mirrors: the api's send `RawQueue.layerSqsFromConfig` (`ApiApp.layerProcess`,
-`apps/api/api.layer.ts`) or `RawQueue.layerSqsFromBinding` (`runtime/apps/api.app.ts`); the worker's
-receive `MessageQueue.poll` over `RawQueue.poll` (`WorkerApp.pollProcess`,
-`apps/worker/worker.layer.ts`) or `RawQueue.subscribe` (`runtime/apps/worker.app.ts`); the
+the two hosts read as mirrors: the api's send `Queue.layerFromConfig` (`ApiApp.layerProcess`,
+`apps/api/api.layer.ts`) or `Queue.layerFromBinding` (`runtime/apps/api.app.ts`); the worker's
+receive `MessageQueue.poll` over `Queue.poll` (`WorkerApp.pollProcess`,
+`apps/worker/worker.layer.ts`) or `Queue.subscribe` (`runtime/apps/worker.app.ts`); the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
 ([architecture.md › Where things live](architecture.md#where-things-live)). What differs in
 behaviour:
@@ -124,8 +124,8 @@ behaviour:
 |---|---|---|
 | the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles |
 | the certificate | unchecked | unchecked on floci, checked against the runtime's CA bundle on a deploy |
-| the queues' receive | every queue polled at once over one layer (`MessageQueue.poll`), each by `RawQueue.poll`: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
-| a send | the SQS client to the queue's URL, from `QUEUE_URLS` by its name, sent to floci's endpoint (`RawQueue.layerSqsClient`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
+| the queues' receive | every queue polled at once over one layer (`MessageQueue.poll`), each by `Queue.poll`: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
+| a send | the SQS client to the queue's URL, from `QUEUE_URLS` by its name, sent to floci's endpoint (`Queue.layerClient`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
 | a save of its code | `bun --watch` restarts it, no plan | the stack plans again and swaps the Lambda's code |
 | its logs | the terminal | floci's CloudWatch Logs |
 
@@ -186,8 +186,8 @@ bindings hand the Lambdas.
 Each queue message's class names its queue once, in its
 static `queue` (`QueueMessage`, [Queues](#queues)), and the stack derives every queue from the
 app's list of them, `AppQueueMessages` (`application/queue-messages.ts`):
-`AppMessageQueues = SQSQueue.fromMessages(AppQueueMessages)`
-(`runtime/resources/app-message-queues.resource.ts`), a record by queue name, which the api's
+`AppQueues = SQSQueue.fromMessages(AppQueueMessages)`
+(`runtime/resources/app-queues.resource.ts`), a record by queue name, which the api's
 send binds whole, a worker Lambda each reads one of, and the processes' `QUEUE_URLS` lists.
 `SQSQueue(id, delivery)` (`runtime/templates/sqs-queue.template.ts`) is a class that is itself the
 queue's Effect, as Alchemy's `Lambda.Function` class is: yielding it declares the dead-letter
@@ -200,7 +200,7 @@ none: the next `make app-start` creates the new queue and its dead-letter queue 
 two with the messages they held.
 
 `make app-start` declares the queues on the stack
-(`runtime/resources/app-message-queues.resource.ts`). A test that needs a queue or a bucket
+(`runtime/resources/app-queues.resource.ts`). A test that needs a queue or a bucket
 creates its own on floci, in milliseconds ([Tests on Docker](#tests-on-docker)): a plain queue
 with no dead-letter queue, a bucket with no lifecycle rule, as none would run in a test's life.
 
@@ -212,10 +212,10 @@ with no dead-letter queue, a bucket with no lifecycle rule, as none would run in
 2. A queue message: add its class on `QueueMessage` to its module's
    `infrastructure/<module>-queue.messages.ts`, with its queue's name and delivery, and to the
    module's list there (`<Module>QueueMessages`); typecheck then asks for its handler in the
-   module's `queue-handlers/` (`<Module>QueueHandlers`, joined in `AppQueueHandlers`), and nothing
+   module's `queue-handlers/` (`<Module>QueueHandlers`, joined in `AppQueueConsumers`), and nothing
    else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS` are
    derived. A new module adds its list to `AppQueueMessages` and its handlers to
-   `AppQueueHandlers`.
+   `AppQueueConsumers`.
 3. `make app-start` creates a new resource locally.
 
 ## Files
@@ -247,19 +247,21 @@ gone.
 
 One message, one queue. `packages/aws/queue` holds three units:
 
-- **`RawQueue`**, the raw queue by name: `send(name, body)`, which the host provides
-  (`layerSqs` over URLs, `layerSqsFromConfig` over one `Config` of them (`QUEUE_URLS`,
-  `<name>=<url>` pairs joined by commas, read by `Config.Record`), `layerSqsFromBinding` over
-  Alchemy's `SQS.SendMessage`, a fake), and the receive that hands `consume` each batch:
-  `RawQueue.subscribe`, a Lambda's event source, or `RawQueue.poll`, a process's loop of long polls.
+- **`Queue`**, the queue at the level of raw bodies, by name. Its send side, `send(name, body)`,
+  is what the host provides (`layerFromUrls` over URLs, `layerFromConfig` over one `Config` of
+  them (`QUEUE_URLS`, `<name>=<url>` pairs joined by commas, read by `Config.Record`),
+  `layerFromBinding` over Alchemy's `SQS.SendMessage`, a fake); its receive side hands `consume`
+  each batch: `Queue.poll`, a process's loop of long polls, or `Queue.subscribe`, a Lambda's
+  event source.
 - **`QueueMessage`**, the base of a message's class:
   `class <Name> extends QueueMessage<<Name>>()(tag, fields, { name, visibilityTimeout,
-  maxReceiveCount })`, a `Schema.TaggedClass` whose static `queue` names its one queue and how it
-  delivers (plain `Duration` and numbers, no Alchemy type).
-- **`MessageQueue`**, typed messages over `RawQueue`: `MessageQueue.of(<list>)` gives a module the
+  maxReceiveCount })`, a `Schema.TaggedClass` whose static `queue`, its `QueueDefinition`, names
+  its one queue and how it delivers (`QueueDelivery`: plain `Duration` and numbers, no Alchemy
+  type), which `SQSQueue` reads too.
+- **`MessageQueue`**, typed messages over `Queue`: `MessageQueue.of(<list>)` gives a module the
   service whose `send` takes only its listed messages, encodes one by its class and sends it to its
   class's queue, logging a refusal as `message not queued` under the queue's name and the
-  message's fields; `MessageQueue.handlers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
+  message's fields; `MessageQueue.consumers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
   gives a `Map` from each queue's name to its consumer, which decodes each record by the message's
   class and runs its one handler; `MessageQueue.poll(consumers, { queueUrls, layer })` polls every
   queue of that map at once over `layer` built once, and `MessageQueue.subscriber(consumers)`
@@ -267,25 +269,25 @@ One message, one queue. `packages/aws/queue` holds three units:
   `(message, { queue, layer })`, its `layer` checked against the consumers' services.
 
 ```
-<Module>MessageQueue.send(message) ──encode by class──▶ RawQueue.send(class.queue.name, body)
-AppQueueMessages ──SQSQueue.fromMessages──▶ AppMessageQueues (queue + DLQ per message)
-AppQueueHandlers ──Map name→consumer──▶ worker-<name> Lambda (WorkerApp.subscribe) │ WorkerApp.pollProcess
+<Module>Queue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)
+AppQueueMessages ──SQSQueue.fromMessages──▶ AppQueues (queue + DLQ per message)
+AppQueueConsumers ──Map name→consumer──▶ worker-<name> Lambda (WorkerApp.subscribe) │ WorkerApp.pollProcess
 ```
 
 A module's `infrastructure/<module>-queue.messages.ts`
 (`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their list
-(`ChatQueueMessages`) and its send (`ChatMessageQueue = MessageQueue.of(ChatQueueMessages)`); its
+(`ChatQueueMessages`) and its send (`ChatQueue = MessageQueue.of(ChatQueueMessages)`); its
 `queue-handlers/` holds their handlers and their list (`ChatQueueHandlers`,
 `application/chat/queue-handlers/chat-queue.handlers.ts`). `AppQueueMessages`
 (`application/queue-messages.ts`) joins every module's messages, the list the stack derives the
-queues, their URLs and the worker Lambdas from; `AppQueueHandlers`
-(`application/queue-handlers.ts`, `MessageQueue.handlers(AppQueueMessages, [...ChatQueueHandlers])`)
-joins their handlers, which the worker alone plugs into a receive (`WorkerApp.pollProcess`,
-`WorkerApp.subscribe`): Biome refuses the file in the api and `runtime`, so the stack's graph
-loads no handler. tsc refuses a send of an unlisted message, two listed messages on one queue
-(`{ sharedQueue: … }`), and, in `AppQueueHandlers`, a listed message with no handler
-(`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled twice (`{ repeated: … }`)
-and a handler that takes another message (at `MessageQueue.on`).
+queues, their URLs and the worker Lambdas from; `AppQueueConsumers`
+(`application/queue-handlers.ts`, `MessageQueue.consumers(AppQueueMessages, [...ChatQueueHandlers])`)
+joins their handlers into a consumer per queue, which the worker alone plugs into a receive
+(`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses the file in the api and
+`runtime`, so the stack's graph loads no handler. tsc refuses a send of an unlisted message, two
+listed messages on one queue (`{ sharedQueue: … }`), and, in `AppQueueConsumers`, a listed
+message with no handler (`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled
+twice (`{ repeated: … }`) and a handler that takes another message (at `MessageQueue.on`).
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   message of `AppQueueMessages` (`QueueWorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout
@@ -299,7 +301,7 @@ and a handler that takes another message (at `MessageQueue.on`).
   `WORKER_QUEUE`, which each Lambda's environment sets to its queue. The Lambda opens a database
   pool per invocation, so a frozen environment keeps no socket. Where no event source invokes it,
   the worker's process polls every queue at once over one layer (`WorkerApp.pollProcess`, one pool
-  for them all), each by `RawQueue.poll` at its URL in `QUEUE_URLS`, which receives 1 s at a time, up
+  for them all), each by `Queue.poll` at its URL in `QUEUE_URLS`, which receives 1 s at a time, up
   to 10 batches handled at once, so a long reply holds up no other message, and deletes as the event
   source does, every message of the batch but those `consume` reports failed, which it hands back
   for the queue's visibility. It hides a batch for 30 s at a time while it runs, so a process

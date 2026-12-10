@@ -3,7 +3,7 @@ import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { ChatMessageQueue } from '@app-template/application/chat'
+import { ChatQueue } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import {
@@ -25,7 +25,7 @@ const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
 
 /**
  * The api on an ephemeral TCP port over Postgres's repositories, its cookie not `Secure`, leaving
- * the database's client and the `RawQueue` to the e2e stand that runs it beside the worker.
+ * the database's client and the `Queue` to the e2e stand that runs it beside the worker.
  */
 export const ApiServerTest = serveTest(
   ApiRoutesLayer.pipe(
@@ -109,7 +109,7 @@ export const layerApiServerTest = (
       Layer.mock(MessageRepository, messages),
       Layer.mock(RunRepository, runs),
       Transaction.layerTest,
-      recordMessages(ChatMessageQueue).layer,
+      recordMessages(ChatQueue).layer,
       BunCrypto.layer,
     ]),
   )

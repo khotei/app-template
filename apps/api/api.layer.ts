@@ -2,7 +2,7 @@ import { BunCrypto } from '@effect/platform-bun'
 import { Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { ChatMessageQueue } from '@app-template/application/chat'
+import { ChatQueue } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
@@ -12,7 +12,7 @@ import {
   RunRepository,
   UserRepository,
 } from '@app-template/kernel/data'
-import { RawQueue } from '@app-template/packages/aws/queue'
+import { Queue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatHandler } from '#api/chat/chat.handler'
@@ -33,7 +33,7 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
 /**
  * The leaves the api's services reach outside through: Postgres's repositories and the
  * transaction, Bun's crypto and the chat's message queue, leaving open the database's client and
- * the `RawQueue`, which differ by host.
+ * the `Queue`, which differ by host.
  */
 export const ApiLeavesLayer = Layer.mergeAll(
   ChatRepository.layer,
@@ -41,7 +41,7 @@ export const ApiLeavesLayer = Layer.mergeAll(
   RunRepository.layer,
   UserRepository.layer,
   Transaction.layer,
-  ChatMessageQueue.layer,
+  ChatQueue.layer,
   BunCrypto.layer,
 ).pipe(Layer.provide(DatabaseClient.layer))
 
@@ -49,7 +49,7 @@ export const ApiLeavesLayer = Layer.mergeAll(
 export class ApiApp {
   /**
    * The api's routes over their leaves and the log level `LOG_LEVEL` names, read as it is
-   * built. It leaves open the leaves that differ by host: the `RawQueue`, the
+   * built. It leaves open the leaves that differ by host: the `Queue`, the
    * database's client, the HTTP platform, and `SecureCookie` where the page is served
    * over http.
    */
@@ -59,7 +59,7 @@ export class ApiApp {
   )
 
   /**
-   * `layer` in a process, over the settings the stack writes (`AppEnv`): the `RawQueue`, one
+   * `layer` in a process, over the settings the stack writes (`AppEnv`): the `Queue`, one
    * pool for the process's life, the cookie not `Secure`, as the page is served over http. The SQS
    * client reads floci's address, region and credentials from the environment itself. It leaves
    * open the HTTP server, which the process's entry gives: here it would join every Lambda's
@@ -67,11 +67,11 @@ export class ApiApp {
    */
   static readonly layerProcess = ApiApp.layer.pipe(
     Layer.provide([
-      RawQueue.layerSqsFromConfig(AppEnv.QUEUE_URLS),
+      Queue.layerFromConfig(AppEnv.QUEUE_URLS),
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),
-    Layer.provide(RawQueue.layerSqsClient),
+    Layer.provide(Queue.layerClient),
   )
 }
 

@@ -364,7 +364,7 @@ folder of what is neither), blueprint
 
 **Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
 Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
-(`Database`), or a record of them derived from a list (`AppMessageQueues`). Not
+(`Database`), or a record of them derived from a list (`AppQueues`). Not
 an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues
@@ -402,9 +402,16 @@ event is one; SQS's own names stay
 (`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
+**Queue definition**:
+The queue a queue message's class owns, alone, as its static `queue` declares it
+(`QueueDefinition`): its name, the key its URL and binding go by, and how it delivers
+(`QueueDelivery`: `visibilityTimeout`, `maxReceiveCount`). The stack derives the queue and its
+dead-letter queue from it, a worker Lambda its timeout.
+_Avoid_: Queue options, queue config
+
 **Send**:
 A job or an event put on its queue after the commit of what it reads: through its module's
-`<Module>MessageQueue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
+`<Module>Queue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
 file, which encodes it by its class and sends it to its class's queue.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
@@ -421,8 +428,8 @@ The words of the tests and their support; where each kind lives:
 [tooling.md › Tests](tooling.md#tests).
 
 **Unit test**:
-A test over mocks of the repositories and fakes of the other leaves (the assistant, the raw
-queue (`RawQueue`), the files), needing no process outside the test runner.
+A test over mocks of the repositories and fakes of the other leaves (the assistant, the queue
+(`Queue`), the files), needing no process outside the test runner.
 _Avoid_: Fast test, isolated test, mock test
 
 **E2E test**:

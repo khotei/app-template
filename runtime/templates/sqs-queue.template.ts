@@ -1,16 +1,10 @@
 import * as SQS from '@alchemy.run/aws/SQS'
-import { Array as Arr, type Duration, Effect, Record } from 'effect'
+import { Array as Arr, Effect, Record } from 'effect'
+
+import type { QueueDefinition, QueueDelivery } from '@app-template/packages/aws/queue'
 
 import { EffectClass } from '#runtime/common/effect-class'
 import { ResourceName } from '#runtime/common/resource-name'
-
-/** How a queue delivers a message it holds, as a message's class declares it beside its name. */
-export interface QueueDelivery {
-  /** How many times a message is delivered unacknowledged before its dead-letter queue takes it. */
-  readonly maxReceiveCount: number
-  /** How long a delivered message stays hidden before the queue delivers it again. */
-  readonly visibilityTimeout: Duration.Duration
-}
 
 /**
  * The template of an SQS queue with its dead-letter queue, an instance declared as
@@ -38,8 +32,8 @@ export const SQSQueue = <const Id extends string>(id: Id, delivery: QueueDeliver
 /**
  * The queue of each message class `messages` lists, by the queue's name, each declared with the
  * delivery its class holds: a module's messages' queues, declared once, as
- * `export const <Module>MessageQueues = SQSQueue.fromMessages(<Module>Messages)`.
+ * `export const <Module>Queues = SQSQueue.fromMessages(<Module>Messages)`.
  */
 SQSQueue.fromMessages = <const Name extends string>(
-  messages: ReadonlyArray<{ readonly queue: QueueDelivery & { readonly name: Name } }>,
+  messages: ReadonlyArray<{ readonly queue: QueueDefinition<Name> }>,
 ) => Record.fromEntries(Arr.map(messages, ({ queue }) => [queue.name, SQSQueue(queue.name, queue)]))

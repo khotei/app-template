@@ -93,35 +93,27 @@ const receiveRetry = Schedule.min([
 ])
 
 /**
- * A queue of raw bodies, by its name: its `send`, which the host provides (a Lambda over Alchemy's
- * `SQS.SendMessage`, a process or a test over the SQS client by the queues' URLs, a fake), and its
- * receive, which hands `consume` each batch: a Lambda's by its event source (`subscribe`), a
- * process's, which no event source invokes, by a loop of long polls of 1 s (`poll`). A send the
- * queue refuses fails with its `QueueError`; every `MessageQueue` sends through it.
+ * The queue at the level of raw bodies, by its name, its two sides in order. Its send side is the
+ * service's `send`, which the host provides (`layerFromUrls`, `layerFromConfig`: a process or a
+ * test over the SQS client by the queues' URLs; `layerFromBinding`: a Lambda over Alchemy's
+ * `SQS.SendMessage`; a fake); a send the queue refuses fails with its `QueueError`. Its receive
+ * side hands `consume` each batch: a process's, which no event source invokes, by a loop of long
+ * polls of 1 s (`poll`), a Lambda's by its event source (`subscribe`). `MessageQueue` holds the
+ * same two sides for typed messages, over this one.
  */
-export class RawQueue extends Context.Service<
-  RawQueue,
+export class Queue extends Context.Service<
+  Queue,
   {
     readonly send: (queue: string, body: string) => Effect.Effect<void, QueueError>
   }
->()('@app-template/packages/aws/queue/RawQueue') {
-  /**
-   * The SQS client a process sends and polls over, which reads its address, region and
-   * credentials from the environment. It provides `SQSService`, not a `RawQueue`: it sits here so
-   * floci's workaround lives once, beside the queue's code that reads the client.
-   *
-   * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
-   * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
-   */
-  static readonly layerSqsClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
-
+>()('@app-template/packages/aws/queue/Queue') {
   /**
    * The sender over the `SQSService` in context, each queue's URL by the queue's name; a send to
    * a name `queueUrls` lacks fails with a `QueueError`.
    */
-  static readonly layerSqs = (queueUrls: Record.ReadonlyRecord<string, string>) =>
+  static readonly layerFromUrls = (queueUrls: Record.ReadonlyRecord<string, string>) =>
     Layer.effect(
-      RawQueue,
+      Queue,
       Effect.gen(function* () {
         const sqs = yield* SQSService
         const send = (queue: string, MessageBody: string) =>
@@ -135,10 +127,10 @@ export class RawQueue extends Context.Service<
       }),
     )
 
-  /** `layerSqs` over the record of queues' URLs that `queueUrls` reads, by queue name. */
-  static readonly layerSqsFromConfig = (
+  /** `layerFromUrls` over the record of queues' URLs that `queueUrls` reads, by queue name. */
+  static readonly layerFromConfig = (
     queueUrls: Config.Config<Record.ReadonlyRecord<string, string>>,
-  ) => queueUrls.pipe(Effect.map(RawQueue.layerSqs), Layer.unwrap)
+  ) => queueUrls.pipe(Effect.map(Queue.layerFromUrls), Layer.unwrap)
 
   /**
    * The sender over Alchemy's `SQS.SendMessage`, each queue by its name: `queues` maps a name to
@@ -147,11 +139,11 @@ export class RawQueue extends Context.Service<
    * name `queues` lacks fails with a `QueueError`: nothing ties the names an app sends to the
    * record at compile time.
    */
-  static readonly layerSqsFromBinding = <R>(
+  static readonly layerFromBinding = <R>(
     queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
   ) =>
     Layer.effect(
-      RawQueue,
+      Queue,
       Effect.gen(function* () {
         const sendMessages = yield* Effect.all(Record.map(queues, (queue) => SendMessage(queue)))
 
@@ -167,16 +159,14 @@ export class RawQueue extends Context.Service<
     ).pipe(Layer.provide(SendMessageHttp))
 
   /**
-   * Runs `consume` on each batch of up to `batchSize` messages that the event source of the queue
-   * `queue` declares delivers, which its host provides (a Lambda's `Lambda.QueueEventSource`): the
-   * binding maps the queue to the host and grants its receive, and the queue deletes a batch's
-   * messages but those `consume` reports failed.
+   * The SQS client a process sends and polls over, which reads its address, region and
+   * credentials from the environment. It provides `SQSService`, not a `Queue`: it sits here so
+   * floci's workaround lives once, beside the queue's code that reads the client.
+   *
+   * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
+   * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
-  static readonly subscribe = <R, RQueue>(
-    queue: Effect.Effect<SqsQueue, never, RQueue>,
-    consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-    { batchSize }: { readonly batchSize: number },
-  ) => consumeQueueMessages(queue, { batchSize }, consume)
+  static readonly layerClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
 
   /**
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
@@ -270,4 +260,16 @@ export class RawQueue extends Context.Service<
 
     return yield* Effect.forever(receive).pipe(Effect.raceFirst(FiberSet.join(handling)))
   }, Effect.scoped)
+
+  /**
+   * Runs `consume` on each batch of up to `batchSize` messages that the event source of the queue
+   * `queue` declares delivers, which its host provides (a Lambda's `Lambda.QueueEventSource`): the
+   * binding maps the queue to the host and grants its receive, and the queue deletes a batch's
+   * messages but those `consume` reports failed.
+   */
+  static readonly subscribe = <R, RQueue>(
+    queue: Effect.Effect<SqsQueue, never, RQueue>,
+    consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
+    { batchSize }: { readonly batchSize: number },
+  ) => consumeQueueMessages(queue, { batchSize }, consume)
 }

@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Layer, Record, References } from 'effect'
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
 import { AppQueueMessages } from '@app-template/application/queue-messages'
-import { RawQueue } from '@app-template/packages/aws/queue'
+import { Queue } from '@app-template/packages/aws/queue'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
@@ -38,7 +38,7 @@ const Apps = Layer.unwrap(
     const urls = yield* Effect.forEach(names, createQueue)
     const queueUrls = Record.fromEntries(Arr.zip(names, urls))
     return ApiServerTest.pipe(
-      Layer.provide(RawQueue.layerSqs(queueUrls)),
+      Layer.provide(Queue.layerFromUrls(queueUrls)),
       Layer.merge(layerWorkerTest(queueUrls)),
     )
   }),
