@@ -13,8 +13,8 @@ The services they build: [services.md](services.md).
 - **Subject:** a service's layers.
 - **Requirement:** statics on the class. `static readonly layer` provides the services the
   service is composed over, its repositories and the transaction, each by its own `layer`.
-  `static readonly layerNoDeps` is the same build with every dependency open, which a test, or a
-  process that gives a wrap, a double or another implementation of one, provides instead. A
+  `static readonly layerNoDeps` is the same build with every dependency open, which a test, a
+  handler group, or a process giving a wrap, a double or another implementation, provides. A
   service that yields nothing has `layer = Layer.effect(this, this.make)` alone, never a
   `layerNoDeps` equal to it.
 - **Applicability:** a port's implementation, a platform service and a client stay open through
@@ -23,10 +23,9 @@ The services they build: [services.md](services.md).
   and a client is built by an app's layer on its settings, or by its root where only the host knows
   it, a store's client over Alchemy's binding
   ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A module's
-  `<Module>MessageQueue` and its assistant, each what its `infrastructure/` implements, stay open as
-  a port's implementation does: the process picks the implementation, the real one or a test's
-  double.
-- **Purpose:** the wiring sits with the service, so no root repeats the services' graph: the
+  `<Module>MessageQueue` and its assistant, what `infrastructure/` implements, stay open as a
+  port's implementation does: the process picks the real one or a test's double.
+- **Purpose:** the wiring sits with the service, so no app root repeats the services' graph: the
   Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in
   `repos/effect/ai-docs/src/01_effect/03_services/` and `10_basics.ts` in
   `repos/effect/ai-docs/src/40_sql/` ("Provide the layers locally, so lots of messy wiring
@@ -39,12 +38,13 @@ static readonly layer = this.layerNoDeps.pipe(
 )
 ```
 
-### root-provides-what-it-reads
-- **Subject:** what a root provides.
-- **Requirement:** an api handler group provides the services it reads by their `layerNoDeps`,
-  and its root only the leaves they leave open; a root whose handlers are functions (the worker's)
-  provides the services they read by their `layer`. The same layer value builds once.
-- **Purpose:** the domain is wired beside what reads it, the environment in the app's root.
+### handler-group-provides-its-services
+- **Subject:** where an app's services and their leaves are provided.
+- **Requirement:** an `HttpApiBuilder.group` provides the services it reads by their
+  `layerNoDeps`; the app's root provides only the leaves they leave open.
+- **Applicability:** a root whose handlers are functions run per message provides the services
+  they read by their `layer`: a layer provided inside such a handler builds per message.
+- **Purpose:** domain wiring sits beside its reader, the environment in the root; layers build once.
 
 ### layer-variant-is-a-static
 - **Subject:** a variant of a service's layer, and a layer for a service declared elsewhere.

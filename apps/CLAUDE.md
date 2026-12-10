@@ -4,9 +4,9 @@ The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effe
 server renders and the browser hydrates).
 
 - **An app's layers are one class, `<App>App` in `<app>.layer.ts`:** `layer`, the same on every
-  host, provides the services' leaves, an api handler group its services
-  ([effect/layers.md](../.claude/rules/effect/layers.md)), and closes the leaves on the settings
-  they read from `Config`, leaving open what only the host knows: the queue's sender, the
+  host, provides the leaves of the services, which an api handler group provides itself
+  ([effect/layers.md](../.claude/rules/effect/layers.md)), closing them on the settings they read
+  from `Config`, leaving open what only the host knows: the queue's sender, the
   database's client, the platform ([decision](../docs/knowledge/decisions.md#clients-from-the-context));
   `layerProcess` closes those over the settings the stack writes to `.alchemy/app.env`, read
   through `AppEnv`; the worker's `pollProcess` polls the queue over it. `<app>.main.ts` adds what a
@@ -14,9 +14,9 @@ server renders and the browser hydrates).
   the worker's scope and runtime), and `make app-start` (a `Command.Dev`) and `bun run dev` by
   hand start that file
   ([tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug)); a Lambda's entry in
-  `runtime/` builds on `layer`, over Alchemy's bindings. The file also exports the services
-  (`<App>Services`), the e2e's seam. An app imports no Alchemy: its manifest declares none, so
-  TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+  `runtime/` builds on `layer`, over Alchemy's bindings. The file also exports what the e2e
+  builds on (`<App>Leaves` or `<App>Services`). An app imports no Alchemy: its manifest declares
+  none, so TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
   The web is Vite's, served from its own folder. What each export is:
   [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live); what
   the apps' unit suites and the e2e build and run on:

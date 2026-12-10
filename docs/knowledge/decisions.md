@@ -636,7 +636,8 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   processes (the queue's sender, the assistant) in one unit, which each process provides whole.
   Every dependency of a service left open, the services it is composed over included, each
   process and test layer providing them below it: every root repeats the services' graph in
-  levels of provides.
+  levels of provides. An api handler group alone wires its own services so, by the owner's choice
+  ([Handler groups provide their services](#handler-groups-provide-their-services)).
 - **Cost:** more units, files and layers, and longer provide lists; Gamma et al. name the price,
   "more objects (if fewer classes)". Whether a change extends a unit's purpose or adds another is
   judgement: review decides it, and the owner settles a dispute. For a model with bytes, two
@@ -1437,18 +1438,20 @@ handlers are functions run per message, not layers
 ([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
 - **Why:** the domain is wired beside the code that reads it and the environment in the app's
-  root, which connects the app to its infrastructure; a unit test swaps leaves only, as a layer
-  provided inside a group ignores a double given from outside.
-- **Sources:** the owner (2026-12-10), option B: "we provide core/domain [in the handlers] and
-  anything from edge/boundaries inside api/worker where we connect apps with environment and
-  infrastructure".
+  root, which connects the app to its infrastructure.
+- **Sources:** the owner (2026-12-10): "Maybe we could move service provide into handlers??";
+  option B, "we provide "core"/"domain" and anything from edge/boudaries inside api/worker where
+  we connect apps with environment and infrastructure"; "do it in api/worker too if it has
+  meaning for worker".
 - **Rejected:** a group providing its services by their `layer`, which carries Postgres's
   repositories inside, so a unit test's repository mocks no longer reach the services
   (`make typecheck` refused `chat.handler.test.ts` for a missing `DatabaseClient`); one
   `ApiServices` list in the root, the previous form, which hid from a handler where its services
   come from.
 - **Cost:** a group whose services read each other chains them with `Layer.provideMerge`, which
-  the layers rule admits for this case alone.
+  the layers rule admits for this case alone, and repeats that part of the services' graph. A
+  handler test doubles leaves only: a service double given from outside is ignored without an
+  error, as the group's own service wins.
 - **Guarded by:** the layers' requirements in `tsc -b`: a group that leaves a service open fails
   the api's root; review, by the layers rule.
 - **If reversed:** the groups drop their `.pipe(Layer.provide(…))` and the root provides the

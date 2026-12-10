@@ -13,7 +13,8 @@ paths:
   an api one returns the model (`Effect.map((order) => buildApiOrder(order))` where the wire adds a
   field) and fails with the domain's errors as they are, a module's error by its reasons
   ([error-classes.md](../effect/error-classes.md#module-error-with-reasons)). It composes nothing
-  else, holds no rule and imports no repository or data layer, which a service's `layer` provides
+  else, holds no rule and imports no repository or data layer, which a service's `layer` or the
+  app's root provides
   ([effect/layers.md](../effect/layers.md)).
 - **Purpose:** a handler adds only its transport: a status, a cookie, the shape on the wire.
 
