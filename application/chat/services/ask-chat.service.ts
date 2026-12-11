@@ -3,13 +3,17 @@ import type { SetRequired } from 'type-fest'
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { Chat, ChatBusyError, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 import { Message } from '#chat/domain/message.model'
-import type { Run, RunNotRetryableError } from '#chat/domain/run.model'
+import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import { ChatQueue } from '#chat/infrastructure/chat.queue'
+import {
+  ChatQueue,
+  MessageRetried,
+  UserMessageCreated,
+} from '#chat/infrastructure/chat-queue.messages'
 import { ChatService, type ChatWhere } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
@@ -29,7 +33,7 @@ export class AskChatService extends Context.Service<
      * queued Run, then sends the message's event; returns the message with the Run sent, or failed
      * with the full text of SQS's refusal.
      */
-    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, ChatBusyError>
+    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, RunActiveError>
     /**
      * Retries the failed newest Run of the user's chat `where` names: stores a new queued Run of
      * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
@@ -65,7 +69,7 @@ export class AskChatService extends Context.Service<
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
     const ask = Effect.fn('AskChatService.ask')(function* (chat: Chat, text: string) {
-      yield* ChatPolicy.ensureNotBusy(chat.run)
+      yield* ChatPolicy.ensureNoActiveRun(chat.run)
 
       // The message and its Run commit together, and alone: a Run that loses the race keeps no
       // message, and a send inside the transaction could be delivered before its Run commits.
@@ -83,7 +87,11 @@ export class AskChatService extends Context.Service<
         return { message, run }
       }).pipe(transaction.run)
 
-      const sent = yield* queue.sendUserMessageCreated(message).pipe(failRunOnRefusal(run))
+      const event = new UserMessageCreated({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      const sent = yield* queue.send(event).pipe(failRunOnRefusal(run))
       return new Message({ ...message, run: Option.some(sent) })
     }, Effect.uninterruptible)
 
@@ -92,12 +100,11 @@ export class AskChatService extends Context.Service<
       const failed = yield* RunPolicy.ensureRetryable(chat.run)
 
       const run = yield* runs.create(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
-      return yield* queue
-        .sendMessageRetried({
-          ...Struct.pick(failed, ['chatId', 'userId']),
-          id: failed.userMessageId,
-        })
-        .pipe(failRunOnRefusal(run))
+      const event = new MessageRetried({
+        ...Struct.pick(failed, ['chatId', 'userId']),
+        messageId: failed.userMessageId,
+      })
+      return yield* queue.send(event).pipe(failRunOnRefusal(run))
     }, Effect.uninterruptible)
 
     return { ask, retry }
@@ -105,6 +112,6 @@ export class AskChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer, RunService.layer, ChatQueue.layer]),
+    Layer.provide([ChatService.layer, MessageService.layer, RunService.layer, Transaction.layer]),
   )
 }

@@ -5,6 +5,10 @@ const sequence = { concurrent: true }
 
 export default defineConfig({
   test: {
+    // Native `import` in place of Vite's module runner, so a debugger shows each module as written,
+    // its imports by their names. Neither `vi.mock` nor `import.meta.vitest` is used, which alone
+    // need Vitest's loader; a relative import names its `.ts`, as Node's resolution wants.
+    experimental: { viteModuleRunner: false, nodeLoader: false },
     projects: [
       { test: { name: 'unit', include: ['**/__tests__/**/*.test.ts'], exclude, sequence } },
       {
@@ -12,8 +16,8 @@ export default defineConfig({
           name: 'e2e',
           include: ['**/__e2e__/**/*.e2e.ts', 'apps/e2e/**/*.e2e.ts'],
           exclude,
-          globalSetup: ['kernel/data/__tests__/testing/e2e/e2e.test-setup.ts'],
-          // The apps' SDK clients read credentials from the environment; MiniStack accepts any.
+          globalSetup: ['runtime/__tests__/testing/e2e/e2e.test-setup.ts'],
+          // The apps' SDK clients read credentials from the environment; floci accepts any.
           env: { AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' },
           sequence,
           // Several trees' runs share one Docker VM, where a test's database can take past vitest's 5 s.

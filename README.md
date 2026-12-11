@@ -9,10 +9,10 @@ the worked example; what a new project inherits is around it:
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
   processes (`api`, `worker`, `web`) over one domain, the code cut in three rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
-- 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS (MiniStack locally),
-  Pulumi to provision them, a language model behind a service of the module that uses it. An S3
-  bucket and the data layer's `FileRepository` over it are provisioned and tested, but no app
-  wires them since attachments were removed
+- 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
+  Alchemy and emulated locally by floci, a language model behind a service of the module that
+  uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
+  but no app wires it, and the stack declares no bucket, since attachments were removed
   ([Attachments removed](docs/knowledge/decisions.md#attachments-removed)).
 - 🤖 **A development process run with AI agents.** Every change of substance runs through one
   skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
@@ -44,54 +44,82 @@ How the transaction and the events work:
 
 ## 🚀 Quick start
 
-Requires Bun at the version in `package.json › packageManager`, GNU Make, Docker running and the
-[Pulumi CLI](https://www.pulumi.com/docs/install/). The development process also needs
+Requires Bun at the version in `package.json › packageManager`, GNU Make and Docker running.
+The development process also needs
 [Claude Code](https://code.claude.com/docs/en); the template does not.
 
 ```sh
 make setup   # bun install, git hooks, the Claude Code plugin, .env from .env.example
-make up      # MiniStack with Postgres, the bucket and the queues inside it, and Grafana; migrates
-             # (the first make up downloads several GB: the provider plugins and the Grafana image)
-make dev     # runs make migrate, then api, worker and web together; needs make up's stand
+make app-start  # the stack into floci (Postgres migrated, the queues), the api and
+                # the worker as processes, the web on the host; prints `apps.web.url`
 ```
 
-`.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves it empty and names the language models
-in `LLM_REPLY_MODEL` and `LLM_TITLE_MODEL`, and the tokens a chat's context may hold in
-`LLM_CHAT_CONTEXT_TOKENS_LIMIT`. An empty or missing one stops the worker at start with a
-`ConfigError` naming it; the api and the web read none of them.
+`.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
+The language models are named in `apps/worker/worker.layer.ts`, and the tokens a
+chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand: apps/web, apps/api and apps/worker on the host; MiniStack with the SQS
-  queues, the worker's Lambda mappings, the S3 bucket and the RDS database; the telemetry
-  container with Grafana; the Anthropic API, reached by the worker alone; Pulumi provisions
-  the containers and MiniStack's resources"
+  alt="The local stand under make app-start: apps/web, apps/api and apps/worker as processes on
+  the host, the browser reaching the api through the web's /api and a debugger attached to the
+  api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
+  Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
+  floci"
   width="830">
 
-`make dev` runs the three processes on the host; `make up` has Pulumi start the two containers and
-create the resources inside MiniStack.
+`make app-start` deploys the tree's stage of the Alchemy stack into floci, writes the addresses
+of what it declared to `.alchemy/app.env`, and runs the apps in one of three modes
+([tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug)):
+
+| Mode | Run | The api and the worker | The web |
+|---|---|---|---|
+| dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
+| local | `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
+| stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
+
+In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
+each prints `ws://localhost:3002/api` or `ws://localhost:3003/worker` (the main tree's), the address
+an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
+raw command, which you can run yourself, with any Bun flag:
+
+```sh
+make api-dev
+# = cd apps/api && INSPECT_PORT=3002 bun run dev
+# = bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:3002/api --watch api.main.ts
+```
+
+Your `.env` holds what only you know (`ANTHROPIC_API_KEY`), and the tree's stage and ports, which
+`make setup` writes. `.alchemy/app.env` holds what the stack made: floci's address, the database's
+URL with its password, the queue's URL, the ports; it is mode 0600 and gitignored, and `make reset`
+removes it. A variable your shell exports wins over both files under `make api-dev`: when an app
+reaches the wrong place, start there ([tooling.md ›
+Environment](docs/knowledge/tooling.md#environment)).
+
+Each git worktree gets its own stage, ports and files with `make worktree NAME=<name>`, and two run
+`make app-start` and `make test-e2e` side by side on the one floci container ([tooling.md ›
+Worktrees](docs/knowledge/tooling.md#worktrees)). The ports below are the main tree's; a worktree's
+are past its `PORT_BASE`.
 
 | Process | URL | Try |
 |---|---|---|
-| `apps/api` | <http://localhost:3000> | `/health` |
-| `apps/web` | <http://localhost:3001> | the health panel; `/api/*` is proxied to the api |
-| `apps/worker` | <http://localhost:3002> | `POST /events`, the batches MiniStack's SQS mappings send |
-| Grafana | <http://localhost:3003> | `admin`/`admin`: one trace per message, its logs inside ([observability.md](docs/knowledge/observability.md)) |
+| `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
+| `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
+| `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
 ```sh
-curl -s -c jar -X POST localhost:3000/identity
-curl -s -b jar -X POST localhost:3000/chats
-curl -s -b jar -X POST localhost:3000/chats/<chatId>/messages \
+curl -s -c jar -X POST localhost:3001/api/identity
+curl -s -b jar -X POST localhost:3001/api/chats
+curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
   -H 'content-type: application/json' -d '{"text":"Hello"}'
 # repeat while the Run is queued or generating: once done, its assistantMessageId names the reply
-curl -s -b jar localhost:3000/chats/<chatId>/runs/<runId>
-curl -s -b jar localhost:3000/chats/<chatId>/messages/<assistantMessageId>
+curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
+curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
 # the reload: the chat's messages, each with its Run
-curl -s -b jar localhost:3000/chats/<chatId>/messages
+curl -s -b jar localhost:3001/api/chats/<chatId>/messages
 ```
 
-`make down` stops the stand and keeps its data; `make reset` removes it whole. When `make up`
+Ctrl-C stops the watch and keeps the stage; `make reset` destroys it whole. When `make app-start`
 fails: [aws.md › When the stand fails](docs/knowledge/aws.md#when-the-stand-fails).
 
 ## 🗺️ The repository as a system
@@ -102,10 +130,10 @@ changes it.
 | Folder | What it holds |
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `askChat`, in `application/use-cases/<module>/` |
-| `kernel/` | the configured clients (`config`, `postgres`, `aws`, `llm`) and `kernel/data`: every table, migration and repository |
-| `packages/` | generic tools that know no app: database, S3 and queue clients, the AWS inventory's types, the codecs and the id schema (`schema`), UI, test helpers |
-| `deployment/` | the Pulumi program of the local stand: MiniStack with the database, the bucket, the queues and the worker's Lambda mappings inside it, and the telemetry backend, from resource code an AWS stack can call |
+| `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `AskChatUseCase`, in `application/use-cases/<module>/` |
+| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table, migration and repository |
+| `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
+| `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`; `SQSQueue`, a queue with its dead-letter queue); in `resources/`, their instances, this app's resources named for their role: the database and the chat's queue; in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
@@ -143,13 +171,19 @@ From a model's rules up to a handler, each kind of code is built on the ones bef
 
 Rules and moves are plain functions, `<Model>Service` owns one model's records, and a purpose a
 unit was not made for is a new unit that wraps or composes it, never an edit of it:
-[composition.md](.claude/rules/composition.md), [layering.md](.claude/rules/layering.md).
+[composition.md](.claude/rules/design/composition.md), [layering.md](.claude/rules/design/layering.md).
 
 One name crosses the rings: a model's files read from the data outward, table, entity and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
 [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
 boundary holds, what it costs and what breaks if it is reversed:
 [decisions.md](docs/knowledge/decisions.md), one entry per decision.
+
+The patterns behind this code, each shown without itself first, then in our code, with its
+trade-offs, the alternatives and when to revisit it, are taught in the book
+[«Паттерны на нашем коде»](https://claude.ai/artifact/8hnheFjAiaRXLRR41foSVj): in Russian, a
+catalogue of 103 patterns and 27 chapters with diagrams and exercises, describing the code at
+`b0b1782daf`.
 
 ## 🤖 How work gets done
 
@@ -184,21 +218,21 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run one process, or debug it | `make dev-api`, `make debug-api` (also `-worker`, `-web`) | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | change a table | edit its `.table.ts`, regenerate the one `init` migration, rebuild the local database | [database.md › Migrations](docs/knowledge/database.md#migrations) |
-| start over with an empty database | `make reset && make up` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
-| work on two branches at once | a worktree with its own TCP ports and containers | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
+| start over with an empty database | `make reset && make app-start` | [tooling.md › Environment](docs/knowledge/tooling.md#environment) |
+| work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
 | learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |
 | write a test | the kinds, where each goes, and time in `it.effect` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 
 <img src=".misc/readme/rules-and-style.svg"
-  alt="The fifteen files of .claude/rules grouped by what they bind, the six questions of name-
-  and-body.md, the two forms of a file name, and wire errors as Schema.TaggedError against
-  inner ones as Data.TaggedError"
+  alt="The five folders of .claude/rules by domain, the six questions of name-and-body.md, the
+  two forms of a file name, and wire errors as Schema.TaggedError against inner ones as
+  Data.TaggedError"
   width="830">
 
 A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are the six
@@ -245,7 +279,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How does a change get built, and why that way? | [docs/knowledge/sdd.md](docs/knowledge/sdd.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
-| How are commits and pull requests written? | [.claude/rules/commits.md](.claude/rules/commits.md), [.claude/rules/pull-requests.md](.claude/rules/pull-requests.md) |
+| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md) |
 | Why is it built this way? | [docs/knowledge/decisions.md](docs/knowledge/decisions.md): each binding decision with its reason, its rejected alternatives and what a reversal breaks; its history in the ticket that made it, under `docs/tickets/` |
 
 How a merged ticket's steps and reasoning stay findable in the history:

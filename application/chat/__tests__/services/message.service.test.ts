@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Effect, Option } from 'effect'
+import { Effect } from 'effect'
 
 import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -32,7 +32,7 @@ describe('MessageService', () => {
             selectOne: (read) =>
               Effect.sync(() => {
                 wheres.push(read)
-              }).pipe(Effect.andThen(firstMessageRow), Effect.map(Option.some)),
+              }).pipe(Effect.andThen(firstMessageRow), Effect.asSome),
           },
         }),
       ),

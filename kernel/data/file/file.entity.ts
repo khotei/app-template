@@ -26,5 +26,5 @@ export interface FileEntityDownloadWhere {
 
 /** What `FileRepository` builds its requests from: a file's object key. */
 export class FileObject {
-  static readonly buildKey = (id: string): string => `attachments/${id}`
+  static readonly buildKey = (id: string): string => `files/${id}`
 }

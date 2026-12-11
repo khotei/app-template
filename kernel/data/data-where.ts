@@ -1,4 +1,4 @@
-import { Array as Arr, identity, Match, Option, Predicate, Struct, UndefinedOr } from 'effect'
+import { Array as Arr, Match, Option, Predicate, Struct, UndefinedOr } from 'effect'
 
 /** The values from `from` to `to`, each included; a bound left out bounds nothing. */
 export type WhereRange<A> = { readonly from?: A; readonly to?: A }
@@ -28,16 +28,13 @@ const isWhereRange = (value: unknown): value is WhereRange<unknown> =>
 
 const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
   Match.value(value).pipe(
-    Match.when(
-      Option.isOption,
-      Option.getOrElse(() => ({ isNull: true })),
-    ),
+    Match.when(Option.isOption, (option) => Option.getOrElse(option, () => ({ isNull: true }))),
     Match.when(Arr.isArray, (values) => ({ in: Arr.copy(values) })),
     Match.when(isWhereRange, ({ from, to }) => ({
       ...UndefinedOr.map(from, (gte) => ({ gte })),
       ...UndefinedOr.map(to, (lte) => ({ lte })),
     })),
-    Match.orElse(identity),
+    Match.orElse((other) => other),
   ),
 )
 

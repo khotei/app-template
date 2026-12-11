@@ -4,11 +4,11 @@ import { HttpBody, HttpClient } from 'effect/http'
 
 import {
   Chat,
-  ChatBusyError,
   ChatNotFoundError,
   Message,
   MessageNotFoundError,
   Run,
+  RunActiveError,
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat'
@@ -38,10 +38,9 @@ const asOwner = (mocks: ApiRepositoryMocks = {}) =>
 
 /** Reads that return the value given as their one row. */
 const reads = {
-  chat: (value: Chat) => () => SchemaCodec.encode(Chat)(value).pipe(Effect.map(Option.some)),
-  message: (value: Message) => () =>
-    SchemaCodec.encode(Message)(value).pipe(Effect.map(Option.some)),
-  run: (value: Run) => () => SchemaCodec.encode(Run)(value).pipe(Effect.map(Option.some)),
+  chat: (value: Chat) => () => SchemaCodec.encode(Chat)(value).pipe(Effect.asSome),
+  message: (value: Message) => () => SchemaCodec.encode(Message)(value).pipe(Effect.asSome),
+  run: (value: Run) => () => SchemaCodec.encode(Run)(value).pipe(Effect.asSome),
 }
 
 const hello = { text: 'Hello' }
@@ -88,7 +87,7 @@ describe('chats', () => {
         body: HttpBody.jsonUnsafe({ text }),
       })
       const error = yield* response.json.pipe(
-        Effect.flatMap(Schema.decodeUnknownEffect(RequestInvalidError)),
+        Effect.flatMap((body) => Schema.decodeUnknownEffect(RequestInvalidError)(body)),
       )
 
       assert.strictEqual(response.status, 400)
@@ -158,7 +157,7 @@ describe('chats', () => {
     ),
   )
 
-  it.effect('POST /chats/:chatId/messages on a busy chat is 409 ChatBusyError', () =>
+  it.effect('POST /chats/:chatId/messages on a busy chat is 409 RunActiveError', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -168,9 +167,11 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 409)
       assertSchemaEquals(
-        ChatBusyError,
-        yield* response.json.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ChatBusyError))),
-        new ChatBusyError({ id: chat.id }),
+        RunActiveError,
+        yield* response.json.pipe(
+          Effect.flatMap((body) => Schema.decodeUnknownEffect(RunActiveError)(body)),
+        ),
+        new RunActiveError({ id: queuedRun.id }),
       )
     }).pipe(Effect.provide(asOwner({ chats: { selectOne: reads.chat(busyChat) } }))),
   )
@@ -187,7 +188,7 @@ describe('chats', () => {
         assertSchemaEquals(
           RunNotRetryableError,
           yield* response.json.pipe(
-            Effect.flatMap(Schema.decodeUnknownEffect(RunNotRetryableError)),
+            Effect.flatMap((body) => Schema.decodeUnknownEffect(RunNotRetryableError)(body)),
           ),
           new RunNotRetryableError(),
         )
@@ -214,7 +215,7 @@ describe('chats', () => {
             selectMany: () =>
               SchemaCodec.encode(Message)(
                 new Message({ ...firstMessage, run: Option.some(refusedRun) }),
-              ).pipe(Effect.map(Arr.of)),
+              ).pipe(Effect.map((row) => Arr.of(row))),
           },
         }),
       ),
@@ -278,7 +279,7 @@ describe('chats', () => {
             assertSchemaEquals(
               ChatNotFoundError,
               yield* response.json.pipe(
-                Effect.flatMap(Schema.decodeUnknownEffect(ChatNotFoundError)),
+                Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatNotFoundError)(body)),
               ),
               new ChatNotFoundError({ id: chat.id }),
             )
@@ -305,13 +306,15 @@ describe('chats', () => {
         assertSchemaEquals(
           MessageNotFoundError,
           yield* message.json.pipe(
-            Effect.flatMap(Schema.decodeUnknownEffect(MessageNotFoundError)),
+            Effect.flatMap((body) => Schema.decodeUnknownEffect(MessageNotFoundError)(body)),
           ),
           new MessageNotFoundError({ id: firstMessage.id }),
         )
         assertSchemaEquals(
           RunNotFoundError,
-          yield* run.json.pipe(Effect.flatMap(Schema.decodeUnknownEffect(RunNotFoundError))),
+          yield* run.json.pipe(
+            Effect.flatMap((body) => Schema.decodeUnknownEffect(RunNotFoundError)(body)),
+          ),
           new RunNotFoundError({ where: { id: queuedRun.id } }),
         )
         assert.deepStrictEqual(wheres, [
@@ -330,7 +333,7 @@ describe('chats', () => {
     Effect.gen(function* () {
       const [wire, chatWire] = yield* Effect.forEach(
         [`/chats/${chat.id}/runs/${refusedRun.id}`, `/chats/${chat.id}`],
-        getJson,
+        (path) => getJson(path),
       )
 
       assert.deepInclude(wire, { status: 'failed', assistantMessageId: null })

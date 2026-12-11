@@ -1,20 +1,24 @@
 # apps
 
-Thin processes: `api` (HTTP), `worker` (queue messages) and `web` (browser UI plus its dev server).
+The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
+server renders and the browser hydrates).
 
-- `main.ts` starts the process. `api` and `worker` build it in `layer.ts`, which `main.ts` runs
-  and no package exports, except the app's `./testing` for the e2e through the api. `ApiHttp`
-  provides, after `HttpRouter.serve`, the `application/` services the api's handlers read, so a
-  use case a handler calls, which reads them per request, finds them too: a provide on a handler
-  group reaches only what its builder yields. `ApiLayer` provides
-  the transaction, the queue sender and the stores, which the api's tests replace under
-  `ApiHttp`. The worker's `layer.ts` provides what its handlers read. Where those e2e
-  and the apps' unit suites live and what they run on:
-  [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
-- **Apps never import each other.** Shared code moves down into `application` or `packages/*`.
+- **An app's layers are one class, `<App>App` in `<app>.layer.ts`:** `layer`, the same on every
+  host, leaves open what only the host knows (the queue's sender, the database's client, the
+  platform), which a host variant or a Lambda's init in `runtime/` closes
+  ([decision](../docs/knowledge/decisions.md#clients-from-the-context)); `<app>.main.ts` adds
+  only what a process's root owns alone. An app imports no Alchemy: its manifest declares none,
+  so TS2307 refuses it ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+  What each export is: [architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live);
+  what the unit suites and the e2e build on: [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
+- **A web feature that asks the api is provided with `{ server: false }`:** the server never
+  builds `ApiClient`, which resolves `/api` on the browser's origin.
+- **Apps never import each other.** Shared code moves down into `application` or `packages/*`
+  ([decision](../docs/knowledge/decisions.md#independent-apps)).
 - **The web declares no workspace of the app but `packages`:** its client is generated from the
   API contract's OpenAPI snapshot, which it reads by path, and checked in; `make api-snapshot`
-  rewrites both, never by hand.
+  rewrites both, never by hand. A folder of `packages` it starts to import joins the `memo` of
+  the web's build in `runtime`, or a deploy keeps the old web.
 - **The api implements the API contract, `@app-template/application/http-api`:** its handlers,
   its middlewares' layers (`<name>.layer.ts`, a constant per service) and its OpenAPI snapshot
   live here; a group, a wire shape or a middleware's definition goes into the contract

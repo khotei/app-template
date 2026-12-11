@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Option } from 'effect'
 
 import { DbQuery } from '@app-template/packages/db'
 
-import { Db } from '#kernel/data/db.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 import type { UserEntity, UserEntityWhere } from '#kernel/data/user/user.entity'
 import { type CredentialColumns, credentials, users } from '#kernel/data/user/user.table'
 
@@ -16,7 +16,7 @@ export class UserRepository extends Context.Service<
   }
 >()('@app-template/kernel/data/user/UserRepository', {
   make: Effect.gen(function* () {
-    const db = yield* Db
+    const db = yield* DatabaseClient
     return {
       insert: Effect.fn('UserRepository.insert')(
         (user: UserEntity) => db.insert(users).values(user),
@@ -28,7 +28,7 @@ export class UserRepository extends Context.Service<
       ),
       selectOne: Effect.fn('UserRepository.selectOne')(
         (where: UserEntityWhere) => db.query.users.findFirst({ where }),
-        Effect.map(Option.fromUndefinedOr),
+        Effect.map((row) => Option.fromUndefinedOr(row)),
         DbQuery.orDie,
       ),
     }

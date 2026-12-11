@@ -2,13 +2,13 @@ import { Schema } from 'effect'
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api'
 
 import {
-  ChatBusyError,
   ChatId,
   ChatNotFoundError,
   ChatTitle,
   Message,
   MessageId,
   MessageNotFoundError,
+  RunActiveError,
   RunId,
   RunNotFoundError,
   RunNotRetryableError,
@@ -47,7 +47,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
       text: Message.fields.text.check(Schema.isMaxLength(20_000)),
     }),
     success: ApiMessage.pipe(HttpApiSchema.status(202)),
-    error: [ChatNotFoundError, ChatBusyError],
+    error: [ChatNotFoundError, RunActiveError],
   }),
   HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
     params: chatPath,

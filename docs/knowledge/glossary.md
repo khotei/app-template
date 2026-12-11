@@ -8,7 +8,7 @@ library's or a protocol's sense of a word, the entry's last sentence names that 
 form that tells it apart: a capital (Run), a qualifier (a queue message, a language model), code
 font (`queued`) or the library's own name (`Effect.retry`). The `_Avoid_` lists name the banned
 synonyms, a parenthesis the sense such a word keeps elsewhere. The verbs a name opens with and the
-file suffixes: [naming.md](../../.claude/rules/naming.md); the rings, folders and imports:
+file suffixes: [naming.md](../../.claude/rules/design/naming.md); the rings, folders and imports:
 [architecture.md](architecture.md); why each boundary holds: [decisions.md](decisions.md).
 
 ## Chat
@@ -22,8 +22,8 @@ _Avoid_: Visitor, account, anonymous user, device, session
 
 **User secret**:
 The credential the api issues to a user on first contact and recognises them by afterwards. Only
-the user's browser holds it. Not a secret of the deployment (Pulumi's passphrase, a CI secret,
-AWS's `secretAccessKey`), which keeps its tool's name.
+the user's browser holds it. Not a secret of the deployment (a CI secret, AWS's
+`secretAccessKey`), which keeps its tool's name.
 _Avoid_: Token, session id, api key, cookie (the cookie carries it; it is not the secret)
 
 **Identity**:
@@ -70,8 +70,9 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `askChat`). A chat no ask has
-reached is new and `idle`; asking a `queued` chat is refused as busy. The same verb names a Run
+(`POST /chats/:chatId/messages`, `AskChatUseCase`). A chat no ask has
+reached is new and `idle`; an ask is refused while the chat's newest Run is active
+(`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
 act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
@@ -91,8 +92,7 @@ A new Run of the message a failed Run answered, which the user asks for (`POST
 /chats/:chatId/runs`, `AskChatService.retry`), its event `MessageRetried`; only a chat's newest
 Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
-is written with the call it repeats (*the model call's retries*,
-`PostgresConnection.retryWhileUnreachable`) and never alone.
+is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
 
 **Reply**:
@@ -105,7 +105,7 @@ Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `gene
 assistant reads the chat and writes; the text appears whole when it is done), `done`, or
 `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
 the wire). The last two are terminal: a Run in either is settled.
-_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-inventory)), state, completed, in-progress,
+_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, completed, in-progress,
 pending, streaming
 
 **Active Run**:
@@ -117,8 +117,9 @@ _Avoid_: Pending run, current reply
 **Chat state**:
 What the chat's newest Run makes of it (`ChatState.build`): `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
-stored; the wire's `state` of a chat. Asking a `queued` chat is refused as busy
-(`ChatBusyError`). A value is written in code font, or as a word before chat (a failed chat).
+stored; the wire's `state` of a chat. An ask is refused while its newest Run is active
+(`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
+(a failed chat).
 _Avoid_: Busy as a state, chat status; a Run's status (`generating`)
 
 **Title**:
@@ -150,12 +151,12 @@ _Avoid_: Unit (the code a change composes, below), slice, component
 A part's `index.ts`, published as `@app-template/<folder>` and, for its test support,
 `<folder>/testing` and `<folder>/testing/e2e`; a kernel part may also publish one file straight
 as a sub-path, `@app-template/kernel/<part>/<role>`, which loads none of the part's clients. Not
-a process's `main.ts`, its *main*.
+a process's `<app>.main.ts`, its *main*.
 _Avoid_: Barrel, entry point, public API
 
 **Unit**:
 A piece of code with one purpose that a change edits or composes: a model's function, a domain
-service, a util or a use case ([composition.md](../../.claude/rules/composition.md)). A *unit
+service, a util or a use case ([composition.md](../../.claude/rules/design/composition.md)). A *unit
 test* is its own term.
 _Avoid_: Part (a folder others import), component, building block
 
@@ -173,7 +174,7 @@ _Avoid_: Document, item, row (its table's encoded form)
 
 **Store**:
 Where records live outside the process: Postgres, or the bucket. The data layer holds one
-repository per store's kind of record (`ChatRepository` over `Db`, `FileRepository` over
+repository per store's kind of record (`ChatRepository` over `DatabaseClient`, `FileRepository` over
 `S3Bucket`).
 _Avoid_: Database (for the bucket), storage, persistence
 
@@ -226,7 +227,7 @@ _Avoid_: DTO layer, SDK, wire schemas, shared domain
 **Use case**:
 One scenario that composes domain services and model rules over modules, their writes in one
 transaction; what a handler calls when a flow is more than one service method and
-no one service owns it ([which flow](../../.claude/rules/layering.md#use-cases)). It holds only its
+no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
 flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records,
 jobs and events stay in its models and services, and an order over one module's services is that
 module's `<Verb><Model>Service`.
@@ -250,7 +251,7 @@ class what a read decodes, `insert` and `update` what a write encodes, `json` wh
 serves; a record read with it from another table is a field of the class alone
 (`Chat.run: Option<Run>`). Not
 the language model, which keeps both words in prose and is `LanguageModel` or `llm…` in code
-(`LlmError`, `llmModels`).
+(`LlmError`, `LlmCall`).
 _Avoid_: Entity, DTO, row
 
 **Rule**:
@@ -269,7 +270,7 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNotBusy`); a check that returns its record
+refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its record
 is generic over it (`RunPolicy.ensureUnstarted`). Not the language model's call policy
 (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
@@ -284,7 +285,7 @@ _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
 A typed failure the user can reach, from a check before a write, failing an error of its own
-(`ChatBusyError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
+(`RunActiveError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
 not SQS's (*a refused send*) nor the language model's (*the model's refusal*); a check that
 rejects code *fails*.
 _Avoid_: Rejection, denial
@@ -307,8 +308,8 @@ A contract the domain declares for what it needs from outside the process, in th
 words, with no layer of its own, for a need with several implementations or a domain service
 that reaches out; a store's repository is the data layer's, and a service in `infrastructure/`
 with one implementation (the assistant) is its own contract, so neither is a port. Not a TCP
-port, which the code names for its process (`apiPort`, `API_PORT`) or by its library
-(`Config.Port`, `url.port`) and prose calls *a TCP port*.
+port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a TCP
+port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
@@ -322,8 +323,8 @@ guards goes through it. A model starts with `<Model>Service` over its repository
 is a service composed over it, named for what it adds (`File<Model>Service`). The last grouping
 of a module's logic before a handler or use case is a `<Verb><Model>Service` (`AskChatService`,
 `ReplyChatService`, `TitleChatService`): its role in
-[layering.md](../../.claude/rules/layering.md#ports-and-domain-services), its form in
-[naming.md](../../.claude/rules/naming.md#symbols).
+[layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
+[naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Composition**:
@@ -335,11 +336,15 @@ and use cases alike. Decision:
 _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, decoration
 
 **Handler**:
-The function that serves one request or one queue message in an app: an HTTP group's
-(`<Name>Handler`) or, in the worker, a job's or an event's listener's (`<Name>Handler.<work>`),
-which ends its work in one tail; a queue lists its handlers, and each runs on every message of
-it. Not a Lambda's `handler` setting, AWS's field.
-_Avoid_: Controller, consumer (the function that runs a queue's handlers), processor, endpoint
+The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
+the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
+messages that ask the same work), in `apps/worker/queues/<module>/`, which ends its work in one
+tail. Each queue message has one, entered by its class
+(`handlers.handle`) in its module's `<Module>QueueHandlers`, its queue group's Layer; the worker
+runs them on its queues.
+Not a Lambda's `handler` setting, AWS's field.
+_Avoid_: Controller, consumer (a queue's `MessageQueue` consumer, which decodes a batch and runs
+the handler), processor, endpoint, queue worker ("worker" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
@@ -351,6 +356,20 @@ A folder under `packages/`, imported as `@app-template/packages/<name>`: a tool 
 its caller that knows no app, so it would work in another project unchanged; the kernel
 configures it for this one. Not an npm package, written *a dependency* or *an npm package*.
 _Avoid_: Library (for a workspace), lib, helper, kernel
+
+**Template**:
+A kind of resource the stack can declare, a class factory in `runtime/templates/`
+(`<tech>-<kind>.template.ts`), named for its technology and its kind (`<Tech><Kind>`:
+`AuroraDatabase`, `SQSQueue`): it knows no app, and declares no resource until an *instance*
+extends it ([architecture.md › Where things live](architecture.md#where-things-live)). Not the
+e2e run's Postgres template database (`templateDatabase`), nor *the template*, the whole repo.
+_Avoid_: Factory (as the concept's name; its mechanism is a class factory), base, common (the
+folder of what is neither), blueprint
+
+**Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
+Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
+(`Database`), or a record of them derived from a list (`AppQueues`). Not
+an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues
 
@@ -365,14 +384,14 @@ sends none: the owner made each of its queue messages an event, the reply's two 
 sender settles a refused send all the same. Not a CI job (a workflow's `jobs:`).
 _Avoid_: Task, message (the chat's word)
 
-**Event**:
-A queue message that states a fact a module's commit made true, named `<Object><PastVerb>`
-(`UserMessageCreated` and `MessageRetried`, which name the user's message, its chat and its user,
-and which the reply hears; `ChatInitialized`, below): a list of listeners, any module's handlers
-in the worker, each ending alone, none required but the reply, as the sender of its two events
-fails the Run on a refused send. Not a job, a command with one handler whose sender settles its
-refused send; not SQS's event (`SqsEvent`), the batch the worker is posted.
-_Avoid_: Notification, signal, message (the chat's word)
+**Event**: A queue message that states a fact a module's commit made true, named
+`<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
+chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
+one handler in the worker, each ending alone, none required but the reply, as the sender of its two
+events fails the Run on a refused send. A class on `QueueMessage` whose tag is its name, on a queue
+of its own (`user-message-created`), in its module's `<Module>QueueGroup`. Not a job, a
+command with one handler whose sender settles its refused send; not SQS's event (`SqsEvent`), the
+batch the worker receives. _Avoid_: Notification, signal, message (the chat's word)
 
 **Initialized**:
 Of a chat: it got its first user message (`ChatInitialized`, which names that message, its chat and
@@ -380,20 +399,38 @@ its user, and which the title hears). Not the chat's creation, which stores no m
 _Avoid_: Started, first message created
 
 **Queue message**:
-A message on a queue as `packages/aws/queue` sends and consumes it: a body its definition's schema
-encodes, with the sender's `traceparent`. Every job and event is one; SQS's own names stay
-(`MessageBody`, `messageId`, `messageAttributes`), and a log names its id `queueMessageId`.
+A message on a queue as `packages/aws/queue` sends and consumes it: a class on `QueueMessage`,
+whose static `queue` names its one queue and how it delivers, and whose body is the class's JSON
+with its `_tag`. One message, one queue; a module's form its queue group, and the app's groups
+`AppQueueMessages`. Every job and
+event is one; SQS's own names stay
+(`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
+**Queue group**:
+A module's queue messages under its id, each on its own queue (`MessageQueue.group`), as an
+`HttpApiGroup` is a module's endpoints: its send (`<Module>Queue`) takes its messages alone, its
+handlers are one Layer (`<Module>QueueHandlers`), and the app's groups form one contract,
+`AppQueueMessages`, whose poll requires every group's handlers.
+_Avoid_: queue list, a module's queues (one per message)
+
+**Queue definition**:
+The queue a queue message's class owns, alone, as its static `queue` declares it
+(`QueueDefinition`): its name, the key its URL and binding go by, and how it delivers
+(`QueueDelivery`: `visibilityTimeout`, `maxReceiveCount`). The stack derives the queue and its
+dead-letter queue from it, a worker Lambda its timeout.
+_Avoid_: Queue options, queue config
+
 **Send**:
-A job or an event put on its queue after the commit of what it reads: `<Model>Queue.send<Name>`
-in its module's `<model>.queue` file, over `QueueSender.send`, which encodes it by its definition
-and carries the current trace. A send SQS refuses is logged, and fails the Run whose reply the
+A job or an event put on its queue after the commit of what it reads: through its module's
+`<Module>Queue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
+file, which encodes it by its class and sends it to its class's queue.
+A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)
 
 **Handling**:
-The worker's work on one delivery: the queue's handler under the consumer's span. A Run is the
+The worker's work on one delivery: its queue's handler on its message. A Run is the
 work of answering, whichever handling does it.
 _Avoid_: Run (the domain's), execution, processing
 
@@ -403,12 +440,12 @@ The words of the tests and their support; where each kind lives:
 [tooling.md › Tests](tooling.md#tests).
 
 **Unit test**:
-A test over mocks of the repositories and fakes of the other leaves (the assistant, the queue's
-sender, the files), needing no process outside the test runner.
+A test over mocks of the repositories and fakes of the other leaves (the assistant, the queue
+(`Queue`), the files), needing no process outside the test runner.
 _Avoid_: Fast test, isolated test, mock test
 
 **E2E test**:
-A test over the containers its test run starts (Postgres, MiniStack).
+A test over the e2e stack its run deploys into floci (Postgres) and floci's SQS and S3.
 _Avoid_: Integration test, system test, functional test
 
 **Leaf**:
@@ -418,8 +455,10 @@ _Avoid_: Edge, terminal service
 
 **Fake**:
 The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
-the whole promise of what it stands for (`FileRepositoryTest`); one that also keeps the calls it
-takes is built by `record<Thing>()` and returns `{ <handle>, layer }` (`recordChatAssistant`).
+the whole promise of what it stands for, built by `<verb><Thing>()`, which returns
+`{ <handle>, layer }`; one that also keeps the calls it takes is `record<Thing>()`
+(`recordChatAssistant`). A service's plain double is the `layerTest` static of its class
+(`Transaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 
@@ -439,7 +478,7 @@ _Avoid_: Monitoring data, diagnostics, instrumentation
 
 **Trace**:
 The tree of spans that follows one request in the `api`, or one queue message's handling in the
-`worker`; one trace id joins them.
+`worker`, each a trace of its own.
 _Avoid_: Request log, transaction, flow
 
 **Span**:
@@ -448,6 +487,7 @@ language-model call.
 _Avoid_: Segment, step, event
 
 **Telemetry backend**:
-The service that receives telemetry and shows it; locally a container `make up` starts beside the
-others, elsewhere whatever the environment names.
-_Avoid_: Collector (it is one part), monitoring tool, APM
+The service that receives telemetry and shows it: CloudWatch (X-Ray and CloudWatch Logs) on AWS,
+once the roadmap's `aws-deployment` wires it; locally none, the processes' logs going to the
+terminal of `make app-start`.
+_Avoid_: Monitoring tool, APM

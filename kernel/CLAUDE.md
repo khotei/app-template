@@ -1,16 +1,22 @@
 # kernel
 
-This app's configuration of its tools (its settings, its resources and the rule that names them,
-the clients built from them, the queues' sender named for the stage, the policy of a
-language-model call and its errors) and its data in `data/`. A package takes what is this app's
-as a parameter (a resource's name reaches the queue sender as a function). Where each part sits
-in the rings and what it may import:
+This app's configuration of its tools (the settings two roots read, the language model's client, the
+policy of its call and its errors) and its data in `data/`; the database's and AWS's clients the
+apps' layers build on the settings they read, the database's pool given by an app's `layerProcess`
+or a Lambda's init (`apps/<app>/<app>.layer.ts`, `runtime/apps/<app>.app.ts`). A package takes what
+is this app's as a parameter (a bucket's name reaches `S3Bucket` as one). A queue's name is not the
+kernel's: it is part of its queue message's queue definition (`QueueMessage`'s static `queue`).
+Where each part sits in the rings and what it may import:
 [architecture.md › Dependency rules](../docs/knowledge/architecture.md#dependency-rules).
 
-- A client or tool any app could use goes to `packages/*`; the kernel only configures it.
+- A client or tool any app could use goes to `packages/*`; the kernel only configures it. Except
+  a host's layer of a kernel client (a Lambda's `RDS.Connect`), a static on the client's class.
+- Alchemy only by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of
+  a client's class, a resource as an argument; what may come in and why:
+  [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer).
 - A kernel part groups its functions as a package does
   ([packages/CLAUDE.md](../packages/CLAUDE.md)); the data layer's groups:
-  [repositories.md](../.claude/rules/repositories.md#a-deep-repository).
+  [entities.md](../.claude/rules/drizzle/entities.md).
 - A function that fixes this app's numbers or names this app's error over a library's API (a
   retry policy, an error mapping) stays in the kernel part of that library; it moves to
   `packages/` only when its numbers are options and its error is the library's own.

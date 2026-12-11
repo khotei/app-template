@@ -73,7 +73,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/**", "!apps/web/main.ts"],
+      "includes": ["apps/web/**"],
       "linter": {
         "rules": {
           "style": {
@@ -127,8 +127,13 @@
       "includes": [
         "application/*/domain/**",
         "application/*/infrastructure/*.llm.ts",
+        "apps/*/*.layer.ts",
+        "apps/api/*/*.mapper.ts",
+        "apps/worker/queues/*/*.handler.ts",
         "packages/**",
-        "kernel/**"
+        "kernel/**",
+        "runtime/**",
+        "scripts/**"
       ],
       "linter": {
         "rules": {
@@ -250,7 +255,7 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/aws, @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's infrastructure holds (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's infrastructure holds (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -260,8 +265,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**"],
@@ -296,7 +301,6 @@
                       "!@app-template/packages/{schema,testing}",
                       "!@app-template/packages/aws/queue/testing",
                       "!@app-template/kernel/data",
-                      "!@app-template/kernel/data/testing",
                       "!@app-template/application/*",
                       "!@app-template/application/*/testing",
                       "@app-template/application/use-cases",
@@ -310,11 +314,11 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
+                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
                     "message": "a module's services' tests reach its infrastructure only through a port, save its queue file, whose events the ask service's tests read (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
@@ -360,12 +364,12 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.queue"],
-                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue file, whose ChatQueue it calls after the commit (decisions.md › A module's layers; Jobs as queue messages)"
+                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
+                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue messages' file, whose <Module>Queue it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
                     "group": [
@@ -414,8 +418,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#chat/infrastructure/chat-assistant.llm"],
@@ -464,8 +468,8 @@
                   },
                   {
                     "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Db|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Db, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#chat/infrastructure/chat-assistant.llm"],
@@ -529,14 +533,13 @@
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "!@app-template/kernel/data",
-                      "!@app-template/kernel/data/testing",
                       "!@app-template/kernel/llm/model",
                       "!@app-template/packages/*",
                       "!@app-template/packages/aws/*",
                       "!@app-template/packages/*/testing",
                       "!@app-template/packages/aws/*/testing"
                     ],
-                    "message": "the use cases import no workspace but a module's entry, the data layer (@app-template/kernel/data), the language model's errors (@app-template/kernel/llm/model) and packages/* with their sub-entries (@app-template/packages/aws/queue): no app or deployment above them, no client the processes provide (/config, /postgres, /aws, /llm); their tests add the /testing of those (decisions.md › Use cases above the modules; Clients from the context; The language model in the kernel; Guards are configuration)"
+                    "message": "the use cases import no workspace but a module's entry, the data layer (@app-template/kernel/data), the language model's errors (@app-template/kernel/llm/model) and packages/* with their sub-entries (@app-template/packages/aws/queue): no app or runtime above them, no client the processes provide (/config, /llm); their tests add the /testing of those (decisions.md › Use cases above the modules; Clients from the context; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/kernel/llm/model"],

@@ -44,12 +44,11 @@ export class RunService extends Context.Service<
 
     const getOne = Effect.fn('RunService.getOne')(
       (where: RunWhere) => runs.selectOne(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeOne(Run)),
+      Effect.flatMap((row) => RowCodec.decodeOne(Run)(row)),
       // The error's schema keeps the key of `where` alone, dropping what narrowed it.
       (found, where) =>
-        Effect.flatMap(
-          found,
-          Effect.fromOption(() => new RunNotFoundError({ where })),
+        Effect.flatMap(found, (run) =>
+          Effect.fromOption(run, () => new RunNotFoundError({ where })),
         ),
     )
 
@@ -63,5 +62,6 @@ export class RunService extends Context.Service<
     return { create, getOne, update }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(RunRepository.layer))
 }

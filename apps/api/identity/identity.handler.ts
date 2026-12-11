@@ -1,18 +1,27 @@
-import { Duration, Effect } from 'effect'
+import { Context, Duration, Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api, Identity, IdentityMiddleware } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
-import { nodeEnv } from '@app-template/kernel/config'
 
 const cookieMaxAge = Duration.days(365)
 
+/**
+ * Whether the identity's cookie is `Secure`: it is, but where the page is served over http, a
+ * tree's stage under `make app-start`, whose roots (a process, a Lambda in floci) provide `false`.
+ */
+export const SecureCookie = Context.Reference<boolean>(
+  '@app-template/apps/api/identity/SecureCookie',
+  { defaultValue: () => true },
+)
+
+/** The identity's handlers, its cookie `Secure` as `SecureCookie` says. */
 export const IdentityHandler = HttpApiBuilder.group(
   Api,
   'identity',
   Effect.fnUntraced(function* (handlers) {
     const identityService = yield* IdentityService
-    const env = yield* nodeEnv
+    const secureCookie = yield* SecureCookie
 
     return handlers.handleAll({
       recognise: Effect.fn('IdentityHandler.recognise')(function* () {
@@ -23,7 +32,7 @@ export const IdentityHandler = HttpApiBuilder.group(
           httpOnly: true,
           sameSite: 'lax',
           maxAge: cookieMaxAge,
-          secure: env === 'production',
+          secure: secureCookie,
         })
         return claims
       }),
@@ -32,4 +41,4 @@ export const IdentityHandler = HttpApiBuilder.group(
       }),
     })
   }),
-)
+).pipe(Layer.provide(IdentityService.layerNoDeps))

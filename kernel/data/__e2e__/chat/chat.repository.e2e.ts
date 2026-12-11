@@ -9,15 +9,15 @@ import { MessageEntity } from '#kernel/data/chat/message.entity'
 import { MessageRepository } from '#kernel/data/chat/message.repository'
 import { RunRepository } from '#kernel/data/chat/run.repository'
 import type { RunColumns } from '#kernel/data/chat/run.table'
-import { Db } from '#kernel/data/db.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const RepositoriesTest = Layer.mergeAll(
   ChatRepository.layer,
   MessageRepository.layer,
   RunRepository.layer,
-).pipe(Layer.provideMerge(DbTest))
+).pipe(Layer.provideMerge(DatabaseClientTest))
 
 const createdAt = new Date('2026-10-18T00:00:00.123Z')
 
@@ -64,7 +64,7 @@ const run = (
   }) satisfies RunColumns
 
 const insertUser = Effect.fnUntraced(function* (id: string) {
-  const db = yield* Db
+  const db = yield* DatabaseClient
   return yield* db.insert(users).values({ id, createdAt: new Date(0) })
 })
 
@@ -107,7 +107,7 @@ describe('ChatRepository', () => {
       const ada = '0192d4e0-7b3a-7c00-8000-000000000010'
       const bob = '0192d4e0-7b3a-7c00-8000-000000000011'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003d', ada)
-      yield* Effect.forEach([ada, bob], insertUser)
+      yield* Effect.forEach([ada, bob], (user) => insertUser(user))
       yield* chats.insert(stored)
 
       const owned = yield* chats.selectOne({ id: stored.id, userId: ada })
@@ -150,10 +150,10 @@ describe('ChatRepository', () => {
         createdAt: at(1),
         updatedAt: at(1),
       }
-      yield* Effect.forEach([ada, bob], insertUser)
+      yield* Effect.forEach([ada, bob], (user) => insertUser(user))
       yield* Effect.forEach(
         [renamed, newer, chat('0192d4e0-7b3a-7c00-8000-000000000032', bob)],
-        chats.insert,
+        (inserted) => chats.insert(inserted),
       )
 
       assertSchemaEquals(Schema.Array(ChatEntity), yield* chats.selectMany({ userId: ada }), [
@@ -170,7 +170,7 @@ describe('ChatRepository', () => {
       const lesser = chat('0192d4e0-7b3a-7c00-8000-000000000030', ada)
       const greater = chat('0192d4e0-7b3a-7c00-8000-000000000031', ada)
       yield* insertUser(ada)
-      yield* Effect.forEach([lesser, greater], chats.insert)
+      yield* Effect.forEach([lesser, greater], (chat) => chats.insert(chat))
 
       assertSchemaEquals(Schema.Array(ChatEntity), yield* chats.selectMany({ userId: ada }), [
         greater,
@@ -192,7 +192,7 @@ describe('ChatRepository', () => {
       yield* insertUser(ada)
       yield* chats.insert(asked)
       yield* messages.insert(first)
-      yield* Effect.forEach([newer, older], runs.insert)
+      yield* Effect.forEach([newer, older], (run) => runs.insert(run))
 
       assertSchemaEquals(
         SelectedChat,
@@ -214,7 +214,7 @@ describe('ChatRepository', () => {
       const deletedQuestion = question('0192d4e0-7b3a-7c00-8000-000000000051', deleted)
       const deletedRun = run('0192d4e0-7b3a-7c00-8000-000000000060', deletedQuestion)
       yield* insertUser(cy)
-      yield* Effect.forEach([kept, deleted], chats.insert)
+      yield* Effect.forEach([kept, deleted], (chat) => chats.insert(chat))
       yield* Effect.forEach([keptQuestion, deletedQuestion], (each) =>
         messages.insert(Struct.omit(each, ['run'])),
       )
@@ -236,7 +236,7 @@ describe('ChatRepository', () => {
       const dan = '0192d4e0-7b3a-7c00-8000-000000000015'
       const stranger = '0192d4e0-7b3a-7c00-8000-000000000016'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003e', dan)
-      yield* Effect.forEach([dan, stranger], insertUser)
+      yield* Effect.forEach([dan, stranger], (user) => insertUser(user))
       yield* chats.insert(stored)
 
       const unknown = yield* chats

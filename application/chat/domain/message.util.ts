@@ -8,4 +8,7 @@ export type MessageId = typeof MessageId.Type
 /** A text Postgres can store: no NUL character. */
 export const textPattern = /^[^\0]*$/u
 
-export const isBlank = (text: string) => pipe(text, Str.trim, Str.isEmpty)
+/** A message's text, its pure steps. */
+export class MessageText {
+  static readonly isBlank = (text: string) => pipe(text, Str.trim, Str.isEmpty)
+}

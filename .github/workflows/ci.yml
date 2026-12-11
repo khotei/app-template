@@ -12,9 +12,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: make check
+  # Every gate of make check but the e2e, each a job of its own, so a red gate waits for no other.
+  # The list is the check target's in the Makefile, test split into test-unit and the e2e job. A
+  # fresh checkout makes the migration gate strict: docs/knowledge/database.md › Migrations.
+  gate:
+    name: make ${{ matrix.gate }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gate:
+          - api-client-check
+          - typecheck
+          - link-check
+          - migration-check
+          - sh-lint
+          - doc-lint
+          - lint BIOME=ci
+          - test-unit
     steps:
       - uses: actions/checkout@v7
 
@@ -34,7 +49,46 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
-      # The gates are the Makefile's list; -k runs the rest past a red one. A fresh checkout makes
-      # the migration gate strict: docs/knowledge/database.md › Migrations.
       - name: Check
-        run: make -k check BIOME=ci
+        run: make ${{ matrix.gate }}
+
+  e2e:
+    name: make test-e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # floci's image, the one Alchemy pins (the vendored source is at the catalog's version), and
+      # the Postgres floci runs RDS on, pulled while Bun installs; the runner keeps a step's
+      # background processes until the job ends.
+      - name: Pull the e2e images in the background
+        run: |
+          floci=$(grep -o 'ghcr.io/alchemy-run/floci:[^"]*' repos/alchemy/packages/aws/src/Local/Floci.ts)
+          (
+            start=$(date +%s)
+            docker pull -q "$floci" & docker pull -q postgres:18-alpine & wait
+            echo "pulled in $(( $(date +%s) - start )) s" > "$RUNNER_TEMP/pull.done"
+          ) > "$RUNNER_TEMP/pull.log" 2>&1 &
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Wait for the e2e images
+        run: |
+          until [ -f "$RUNNER_TEMP/pull.done" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/pull.log" "$RUNNER_TEMP/pull.done"
+
+      # The runner has no .env, where a tree's stage lives, so the job names its own.
+      - name: Test
+        run: make test-e2e STAGE=app-template_ci

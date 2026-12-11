@@ -1,5 +1,5 @@
 import { assert, describe, it, layer } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Order, Predicate, Schedule } from 'effect'
+import { Array as Arr, Effect, Option, Order, Schedule } from 'effect'
 import type { HttpClientError } from 'effect/http'
 import { SqlClient } from 'effect/sql'
 
@@ -10,7 +10,7 @@ import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
 
 const poll = <A, E, R>(self: Effect.Effect<A, E, R>, until: (a: A) => boolean) =>
   self.pipe(
-    Effect.repeat({ until, schedule: Schedule.spaced('100 millis') }),
+    Effect.repeat({ until: (value) => until(value), schedule: Schedule.spaced('100 millis') }),
     Effect.timeout('15 seconds'),
   )
 
@@ -19,7 +19,7 @@ const pollSettledRun = Effect.fnUntraced(function* (chatId: ChatId, runId: RunId
   const api = yield* ApiClient
   return yield* poll(
     api.chats.getRun({ params: { chatId, runId } }),
-    Predicate.not(RunState.isActive),
+    (run) => !RunState.isActive(run),
   )
 })
 
@@ -102,7 +102,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           const api = yield* ApiClient
           yield* api.identity.recognise()
           const chat = yield* api.chats.create()
-          // The loser reads the winner's active Run (ChatBusyError) or, having read none, dies on
+          // The loser reads the winner's active Run (RunActiveError) or, having read none, dies on
           // the index on the active Run, which the api responds to with a bare 500: both roll it back whole.
           const ask = api.chats
             .ask({
@@ -111,7 +111,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
             })
             .pipe(
               Effect.as('stored'),
-              Effect.catchTag('ChatBusyError', () => Effect.succeed('refused')),
+              Effect.catchTag('RunActiveError', () => Effect.succeed('refused')),
               Effect.catchTag('HttpClientError', (error) =>
                 isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
               ),

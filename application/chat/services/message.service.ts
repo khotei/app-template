@@ -37,21 +37,21 @@ export class MessageService extends Context.Service<
 
     const getOne = Effect.fn('MessageService.getOne')(
       (where: MessageWhere) => messages.selectOne(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeOne(Message)),
+      Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
       (found, where) =>
-        Effect.flatMap(
-          found,
-          Effect.fromOption(() => new MessageNotFoundError({ id: where.id })),
+        Effect.flatMap(found, (message) =>
+          Effect.fromOption(message, () => new MessageNotFoundError({ id: where.id })),
         ),
     )
 
     const getMany = Effect.fn('MessageService.getMany')(
       (where: MessageManyWhere) => messages.selectMany(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeMany(Message)),
+      Effect.flatMap((rows) => RowCodec.decodeMany(Message)(rows)),
     )
 
     return { create, getOne, getMany }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(MessageRepository.layer))
 }

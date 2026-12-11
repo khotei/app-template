@@ -7,11 +7,14 @@ deleted here: the rule is its author.
 ## The questions
 
 1. What breaks if this is removed?
-2. Is it already in Effect, or in the code?
+2. Is it already in Effect, Alchemy or the code? If it is a new abstraction, which construct is
+   its precedent (`path:line` in `repos/`), and which of that construct's mechanisms does this
+   shape copy (what it brands, what tsc refuses, which context it takes per run, what a missing
+   piece's error says, what it provides)?
 3. Is the rule a pure function in the model?
 4. Is each method named for what it returns, with no pass-through and no probe, and is each new
    purpose a unit that wraps or composes, the units below unedited? What is a pass-through:
-   [composition.md](../../rules/composition.md#minimal-means-inside-each-unit).
+   [minimal.md](../../rules/design/minimal.md#deletion-test).
 5. Does each test helper sit beside its one test?
 6. Who reads this type, field, error or method: a branch in code, an operator? None: not written.
 7. Does each unit know only its own, a service and a model nothing of who calls them (a queue, a

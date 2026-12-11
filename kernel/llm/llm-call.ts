@@ -15,10 +15,9 @@ export class LlmCall {
     finishReason,
   }: {
     readonly finishReason: Response.FinishReason
-  }) => new LlmError({ cause: `the model stopped with finish reason ${finishReason}` })
+  }) => new LlmError({ message: `the model stopped with finish reason ${finishReason}` })
 
-  private static readonly toLlmError = ({ message }: AiError.AiError) =>
-    new LlmError({ cause: message })
+  private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
 
   private static readonly retryAfterOf = ({ retryAfter }: AiError.AiError) =>
     retryAfter ?? Duration.zero
@@ -46,8 +45,15 @@ export class LlmCall {
     request: Effect.Effect<A, AiError.AiError>,
   ): Effect.Effect<A, LlmError> =>
     request.pipe(
-      Effect.retry({ times: 2, while: LlmCall.isWorthRetrying, schedule: LlmCall.retrySchedule }),
-      Effect.mapError(LlmCall.toLlmError),
-      Effect.filterOrFail(LlmCall.isFinished, LlmCall.toUnfinishedError),
+      Effect.retry({
+        times: 2,
+        while: (error) => LlmCall.isWorthRetrying(error),
+        schedule: LlmCall.retrySchedule,
+      }),
+      Effect.mapError((error) => LlmCall.toLlmError(error)),
+      Effect.filterOrFail(
+        (answer) => LlmCall.isFinished(answer),
+        (answer) => LlmCall.toUnfinishedError(answer),
+      ),
     )
 }

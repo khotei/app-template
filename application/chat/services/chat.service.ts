@@ -51,16 +51,15 @@ export class ChatService extends Context.Service<
 
     const list = Effect.fn('ChatService.list')(
       (userId: UserId) => chats.selectMany(Where.encode({ userId })),
-      Effect.flatMap(RowCodec.decodeMany(Chat)),
+      Effect.flatMap((rows) => RowCodec.decodeMany(Chat)(rows)),
     )
 
     const getOne = Effect.fn('ChatService.getOne')(
       (where: ChatWhere) => chats.selectOne(Where.encode(where)),
-      Effect.flatMap(RowCodec.decodeOne(Chat)),
+      Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
       (found, where) =>
-        Effect.flatMap(
-          found,
-          Effect.fromOption(() => new ChatNotFoundError({ id: where.id })),
+        Effect.flatMap(found, (chat) =>
+          Effect.fromOption(chat, () => new ChatNotFoundError({ id: where.id })),
         ),
     )
 
@@ -69,9 +68,9 @@ export class ChatService extends Context.Service<
       where: ChatWhere,
     ) {
       const chat = yield* getOne(where)
-      const { set, row } = yield* RowCodec.makeUpdate(Chat)({ ...chat, ...fields })
+      const { set, row } = yield* RowCodec.makeUpdate(Chat)({ id: chat.id, ...fields })
 
-      // Only the update variant's fields, under the `where` again.
+      // Only `fields` and the time, under the `where` again, so a rival's column keeps its value.
       yield* chats.update(row, Where.encode(where))
       return new Chat({ ...chat, ...set })
     })
@@ -88,5 +87,6 @@ export class ChatService extends Context.Service<
     return { create, list, getOne, update, delete: remove }
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(ChatRepository.layer))
 }

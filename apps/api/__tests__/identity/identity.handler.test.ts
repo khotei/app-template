@@ -1,10 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Duration, Effect, Option } from 'effect'
+import { Duration, Effect, Layer, Option } from 'effect'
 import { Cookies, HttpClient, type HttpClientResponse } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
 
-import { ApiClient, layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+import {
+  ApiClient,
+  layerApiClient,
+  layerApiServerTest,
+  layerApiTest,
+  ownerCookie,
+  signedIn,
+} from '#testing/api.test-layer'
 
 const issuedCookie: Cookies.Cookie['options'] = {
   maxAge: Duration.seconds(31_536_000),
@@ -34,6 +41,23 @@ describe('identity', () => {
       assert.match(cookie.value, /^[\w-]{43}$/)
       assert.deepStrictEqual(cookie.options, issuedCookie)
     }).pipe(Effect.provide(layerApiTest({ users: newcomer }))),
+  )
+
+  it.effect('POST /identity of an api whose cookie is Secure sets the cookie Secure', () =>
+    Effect.gen(function* () {
+      const api = yield* ApiClient
+
+      const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
+
+      const cookie = readUserSecretCookie(response).pipe(Option.getOrThrow)
+      assert.deepStrictEqual(cookie.options, { ...issuedCookie, secure: true })
+    }).pipe(
+      Effect.provide(
+        layerApiClient().pipe(
+          Layer.provideMerge(layerApiServerTest({ users: newcomer }, { secureCookie: true })),
+        ),
+      ),
+    ),
   )
 
   it.effect(

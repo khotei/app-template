@@ -8,12 +8,12 @@ import { MessageRepository } from '#kernel/data/chat/message.repository'
 import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
 import { RunRepository } from '#kernel/data/chat/run.repository'
 import { RunColumns } from '#kernel/data/chat/run.table'
-import { Db } from '#kernel/data/db.client'
+import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const RepositoryTest = Layer.mergeAll(RunRepository.layer, MessageRepository.layer).pipe(
-  Layer.provideMerge(DbTest),
+  Layer.provideMerge(DatabaseClientTest),
 )
 
 const createdAt = new Date('2026-11-09T00:00:00.123Z')
@@ -56,7 +56,7 @@ const run = (
 const SelectedRun = Schema.Option(RunColumns)
 
 const insertUserMessage = Effect.gen(function* () {
-  const db = yield* Db
+  const db = yield* DatabaseClient
 
   yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
   yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })

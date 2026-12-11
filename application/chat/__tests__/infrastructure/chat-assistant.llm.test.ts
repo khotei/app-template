@@ -1,11 +1,11 @@
 import type { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Clock, ConfigProvider, Effect, Fiber, Layer, Ref } from 'effect'
+import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
+import { LlmClient } from '@app-template/kernel/llm'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { ChatTitle } from '#chat/domain/chat.model'
@@ -27,22 +27,18 @@ function recordAnthropic(respond: () => Response) {
   >([])
   const httpClient = HttpClient.make((request) =>
     Clock.currentTimeMillis.pipe(
-      Effect.flatMap((at) => Ref.update(requests, Arr.append({ body: readBody(request), at }))),
+      Effect.flatMap((at) =>
+        Ref.update(requests, (all) => Arr.append(all, { body: readBody(request), at })),
+      ),
       Effect.as(HttpClientResponse.fromWeb(request, respond())),
     ),
   )
-  const layer = ChatAssistant.layer.pipe(
-    Layer.provide(AnthropicClientFromConfig),
-    Layer.provide([
-      Layer.succeed(HttpClient.HttpClient, httpClient),
-      ConfigProvider.layer(
-        ConfigProvider.fromUnknown({
-          ANTHROPIC_API_KEY: 'sk-test-key',
-          LLM_REPLY_MODEL: 'claude-sonnet-5-5',
-          LLM_TITLE_MODEL: 'claude-haiku-5-5',
-        }),
-      ),
-    ]),
+  const layer = ChatAssistant.layer({
+    replyModel: 'claude-sonnet-5-5',
+    titleModel: 'claude-haiku-5-5',
+  }).pipe(
+    Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
+    Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   return {
     bodies: Ref.get(requests).pipe(Effect.map(Arr.map(({ body }) => body))),
@@ -223,77 +219,77 @@ describe('ChatAssistant', () => {
     ask: Effect.Effect<unknown, LlmError, ChatAssistant>
     answer: () => Response
     sentAt: ReadonlyArray<number>
-    cause: string
+    message: string
   }>([
     {
       name: 'reply on a refusal',
       ask: reply(hi),
       answer: () => message('I cannot help with that.', 'refusal'),
       sentAt: [0],
-      cause: 'content-filter',
+      message: 'content-filter',
     },
     {
       name: 'reply on an answer cut at max_tokens',
       ask: reply(hi),
       answer: () => message('Hel', 'max_tokens'),
       sentAt: [0],
-      cause: 'length',
+      message: 'length',
     },
     {
       name: 'reply on an answer stopped for a reason the package does not map',
       ask: reply(hi),
       answer: () => message('Hel', 'compaction'),
       sentAt: [0],
-      cause: 'unknown',
+      message: 'unknown',
     },
     {
       name: 'reply on a blank text',
       ask: reply(hi),
       answer: () => message(' \n'),
       sentAt: [0],
-      cause: 'non-whitespace',
+      message: 'non-whitespace',
     },
     {
       name: 'reply on a 529',
       ask: reply(hi),
       answer: () => apiError(529, { text: 'Overloaded' }),
       sentAt: [0, 1_000, 3_000],
-      cause: 'Overloaded',
+      message: 'Overloaded',
     },
     {
       name: 'reply on a 429 with retry-after 5',
       ask: reply(hi),
       answer: () => apiError(429, { text: 'Rate limited', headers: { 'retry-after': '5' } }),
       sentAt: [0, 5_000, 10_000],
-      cause: 'Rate limit',
+      message: 'Rate limit',
     },
     {
       name: 'reply on a 429 with retry-after 60',
       ask: reply(hi),
       answer: () => apiError(429, { text: 'Rate limited', headers: { 'retry-after': '60' } }),
       sentAt: [0],
-      cause: 'Rate limit',
+      message: 'Rate limit',
     },
     {
       name: 'reply on a 401',
       ask: reply(hi),
       answer: () => apiError(401, { text: 'invalid x-api-key' }),
       sentAt: [0],
-      cause: 'invalid x-api-key',
+      message: 'invalid x-api-key',
     },
     {
       name: 'proposeTitle on a title of 121 characters',
       ask: proposeTitle(lisbon),
       answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
       sentAt: [0, 1_000, 3_000],
-      cause: '120',
+      message: '120',
     },
     {
       name: 'proposeTitle on a refusal',
       ask: proposeTitle(lisbon),
       answer: () => message('{"title":"Lisbon weekend"}', 'refusal'),
       sentAt: [0],
-      cause: 'content-filter',
+      message: 'content-filter',
     },
   ])(
     '$name fails with LlmError, its requests sent at $sentAt ms',
@@ -306,7 +302,7 @@ describe('ChatAssistant', () => {
 
         const failure = yield* Fiber.join(failing)
         assertEquals(yield* sentAt, expected.sentAt)
-        assert.include(failure.cause, expected.cause)
+        assert.include(failure.message, expected.message)
       }).pipe(Effect.provide(layer))
     },
   )

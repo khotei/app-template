@@ -1,0 +1,54 @@
+---
+paths:
+  - "**/*.ts"
+  - "**/package.json"
+---
+
+# Naming: files
+
+Symbols: [naming-symbols.md](naming-symbols.md), [naming-messages.md](naming-messages.md). Whether a
+name passes: [name-and-body.md](name-and-body.md).
+
+## Files
+
+### file-name-carries-its-role
+- **Subject:** a file's name.
+- **Requirement:** `kebab-case`, `<name>.<role>.ts` with one suffix of the table, `<name>`
+  singular like its folder; a new suffix is a row added here first.
+- **Applicability:** entries (`index.ts`, `main.ts`, an app's `<app>.layer.ts` and
+  `<app>.main.ts`), `<tool>.config.ts` and `*.generated.ts` keep theirs.
+- **Purpose:** the suffix says what a file holds and may import, with this app's files of each:
+  [architecture.md › Where things live](../../../docs/knowledge/architecture.md#where-things-live).
+
+### file-without-a-role-names-its-owner
+- **Subject:** a file whose role no row names.
+- **Requirement:** `<owner>-<what>.ts`, the owner being its package's, kernel part's or app's
+  name, or its sub-entry's (a folder with its own `index.ts`; a model's, in a module; never a
+  layer folder).
+- **Applicability:** not where its name as it stands already is its owner's name or the kebab
+  form of the one name it exports, or a name its tool writes or reads.
+- **Purpose:** a reader finds a file by what owns it, and no suffix is made for one file.
+
+| Suffix | Holds | Where |
+|---|---|---|
+| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([model-rules.md](../drizzle/model-rules.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
+| `.util` | `<model>.util.ts`: the model's branded id and the utils its module shares, importing only `effect`, `packages/schema` and other utils | `domain/` |
+| `.port` | a service the domain declares to reach outside, with the values it takes and returns | `domain/` |
+| `.service` | `<model>.service.ts`, `<aspect>-<model>.service.ts` composed over it, `<operation>.service.ts` for one of no model | `services/`, `scripts/`; a package's or kernel part's takes its role's (`.client`) |
+| `.use-case` | `<verb>-<object>.use-case.ts`: one use case, `<Verb><Object>UseCase` | `application/use-cases/<module>/` |
+| `.messages` · `.llm` | `<module>-queue.messages.ts`: the module's queue messages, each a class on `QueueMessage` of ids naming its own queue, their group `<Module>QueueGroup` (`MessageQueue.group`) and their send `<Module>Queue` (`MessageQueue.of`) · `<model>-assistant.llm.ts`: the module's one `<Model>Assistant`, a method per output asked of a language model, its prompts the statics of `<Model>AssistantPrompt` | `infrastructure/` · `infrastructure/` |
+| `.table` · `.entity` · `.repository` | a table with any it alone owns (drizzle-kit reads `*/*.table.ts`) · `<Name>Entity`, its verbs' types and what its repository builds on ([entities.md](../drizzle/entities.md)) · one store's access | `kernel/data/<store>/` |
+| `.client` | a client of one external system, or the layer that builds it | a package or its sub-entry, an app, `kernel/data`, a kernel part, `scripts/<topic>/` |
+| `.handlers` | `<module>-queue.handlers.ts`: `<Module>QueueHandlers`, the Layer of the module's queue messages' handlers, one per message (`MessageQueue.handlers`) | `apps/worker/queues/<module>/` |
+| `.http` | a resource's `HttpApiGroup` | `application/http-api/<resource>/` |
+| `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
+| `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
+| `.handler` | a resource's handlers, of its endpoints · `<message>.handler.ts`: one queue message's handler, `<Message>Handler.handle` · `<work>.handler.ts`: the handler of the messages that ask the same work, `<Work>Handler.handle` | `apps/api/<resource>/` · `apps/worker/queues/<module>/` |
+| `.stack` | `app.stack.ts`, `app.<kind>.stack.ts`: an Alchemy stack's root alone, the composition root of its resources and apps, which the scripts pass the CLI with `-c`; `app.stack.ts` runs `make app-start` and `make app-deploy` alike, `<kind>` names another (`e2e` for the e2e run) | `runtime/` |
+| `.template` | `<tech>-<kind>.template.ts`: a template, a kind of resource named `<Tech><Kind>` for its technology and kind, a class factory an instance extends, `class <Name> extends <Template>(id, props) {}`, knowing no app | `runtime/templates/` |
+| `.app` · `.resource` | `<app>.app.ts`: an app as the stack declares it, a Lambda (its class the `export default`, the file its entry) or the web's site, importing no other app's class · `<name>.resource.ts`: an instance, one of this app's resources as the stack declares it, a class on a template or Alchemy's own, named for its role in the app (`<Role>`, `<Role><Kind>`), the file its kebab form, its id this app's name, importing no app | `runtime/apps/` · `runtime/resources/` |
+| `.layer` | the layers of services another workspace declares (the API contract's middlewares), each `<Service>Layer` · `<app>.layer.ts`: the app's class `<App>App`, its `layer`, `layerProcess` and any `pollProcess`, and its services | an app |
+| `.command` | `<command>.command.ts`: one subcommand of the scripts' CLI, its flags and its handler, named for the command (`<verb>-<object>`, or its verb alone), in the folder of what it acts on; what it reads, checks or calls, its topic's values, rules and services, takes the rows above (`<topic>.model.ts`, `<topic>-<kind>.ts`, `<topic>.service.ts`) beside it, and one several folders use is `scripts-<what>` at the root | `scripts/<topic>/` |
+| `.test` · `.e2e` | a unit test · a test on the e2e run's floci, each named for its source | `__tests__/` · `__e2e__/`, `apps/e2e` |
+| `.test-fixture` · `.test-util` | sample values, plain data · a helper, building no layer and doubling nothing | `__tests__/testing/` |
+| `.test-fake` · `.test-layer` · `.test-setup` | a double a class holds no `layerTest` for: one service's stateful fake, or a stateless double of several services or of one declared elsewhere ([naming-symbols.md](naming-symbols.md#test-layer-is-a-layer-test-static)) · the layer a test provides · the e2e run's `globalSetup` | `__tests__/testing/`, `e2e/` for e2e support |

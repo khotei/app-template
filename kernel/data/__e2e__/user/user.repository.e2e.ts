@@ -6,7 +6,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { UserEntity, type UserEntityCredential } from '#kernel/data/user/user.entity'
 import { UserRepository } from '#kernel/data/user/user.repository'
-import { DbTest } from '#testing/data/e2e/db.test-layer'
+import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const createdAt = new Date('2026-10-18T00:00:00.123Z')
 
@@ -19,7 +19,7 @@ const credential = (hex: string): UserEntityCredential => ({
 
 const SelectedUser = Schema.Option(UserEntity)
 
-const UserRepositoryDbTest = UserRepository.layer.pipe(Layer.provide(DbTest))
+const UserRepositoryDatabaseTest = UserRepository.layer.pipe(Layer.provide(DatabaseClientTest))
 
 describe('UserRepository', () => {
   it.effect('selects an inserted user back by its id and by its credential', () =>
@@ -34,7 +34,7 @@ describe('UserRepository', () => {
 
       assertSchemaEquals(SelectedUser, byId, Option.some(ada))
       assertSchemaEquals(SelectedUser, byCredential, Option.some(ada))
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
   it.effect('selects none for an unknown credential or id', () =>
@@ -51,7 +51,7 @@ describe('UserRepository', () => {
 
       assert.deepStrictEqual(byCredential, Option.none())
       assert.deepStrictEqual(byId, Option.none())
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
   it.effect("selects none for an id with another user's credential", () =>
     Effect.gen(function* () {
@@ -66,7 +66,7 @@ describe('UserRepository', () => {
       const selected = yield* users.selectOne({ id: ada.id, credentials: credential('b') })
 
       assert.deepStrictEqual(selected, Option.none())
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
   it.effect('dies with a UniqueViolation on a credential another user holds', () =>
@@ -81,11 +81,11 @@ describe('UserRepository', () => {
 
       const defect = yield* users
         .insertCredential({ ...credential('a'), userId: bob.id })
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'UniqueViolation')
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
   it.effect('accepts a credentials.hash of every hex digit, through its check', () =>
@@ -99,7 +99,7 @@ describe('UserRepository', () => {
         hash: '0123456789abcdef'.repeat(4),
         userId: ada.id,
       })
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
   it.effect('rejects a credentials.hash that is not lower-case hex, through its check', () =>
@@ -110,12 +110,12 @@ describe('UserRepository', () => {
       yield* users.insert(ada)
       const defect = yield* users
         .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'ConstraintError')
       assert.include(String(defect.reason.cause), 'credentials_hash_check')
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
   it.effect('rejects a credential of a user no row holds, through its key', () =>
@@ -124,11 +124,11 @@ describe('UserRepository', () => {
 
       const defect = yield* users
         .insertCredential({ ...credential('a'), userId: '0192d4e0-7b3a-7c00-8000-000000000017' })
-        .pipe(Effect.catchDefect(Effect.succeed))
+        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'ConstraintError')
       assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
-    }).pipe(Effect.provide(UserRepositoryDbTest)),
+    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 })

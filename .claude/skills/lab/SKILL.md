@@ -19,7 +19,7 @@ owner's explicit word lifts one, for one step.
    When a review finds an edge case in code this branch wrote, first try deleting its cause.
    This rail weighs behaviour, never units: a unit that takes a purpose out of another, or wraps
    or composes one instead of editing it, adds no behaviour, and a fold for fewer lines is no
-   deletion (`.claude/rules/composition.md`).
+   deletion (`.claude/rules/design/composition.md`).
 3. **Stop.** `[!]`, or a phrase such as "too much", "hack?", "do we need this?", stops the whole
    move; then show by a run what goes: delete the candidate, run, show what broke. Stop yourself
    on something not asked for, the same thing fixed twice, or a test weakened; after two failed
@@ -30,9 +30,9 @@ owner's explicit word lifts one, for one step.
    `Effect.die('todo')` while the body is missing). A check is first seen failing on the break it
    is meant to catch.
 5. **Small, honest commits.** A piece is what the owner reads at one sitting, about 100 lines of
-   code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is
-   green, before the owner reads it (`.claude/rules/commits.md`). A commit the owner has seen is
-   never amended or squashed: revert it while it is the branch's last, else fix forward. The
+   code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is green,
+   before the owner reads it (`.claude/rules/workflow/commit-scope.md`). A commit the owner has seen
+   is never amended or squashed: revert it while it is the branch's last, else fix forward. The
    owner's "don't commit" holds until their next "commit", which covers only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
    hand it to a `researcher`; ask the owner only to decide. A claim carries its `path:line` or its
@@ -75,8 +75,12 @@ When no lab holds the change, size it once and say which in one line; the owner'
 
 1. **Pick the lab:** a first word that is a slug picks `docs/tickets/*_<slug>/lab.md`; else the
    lab of the current branch `<type>/<slug>`. When `git worktree list` shows that branch in
-   another tree, `cd` into that path first: the agents you spawn start in your directory, and the
-   `implementer`'s gate runs `make check` there. With no lab, and a change asked rather than a
+   another tree, its work runs in a session started there (`rex session new <name> --cwd <tree>`):
+   `CLAUDE.md`, rules and agents load from the tree a session starts in, and a Bash `cd` moves only
+   the shell, so the main checkout's older rules would load. Else enter it with `EnterWorktree`
+   (`path`: that tree), which switches the path rules but leaves the spawned agents the main
+   checkout's `CLAUDE.md` and unscoped rules. Check once: a Read of one `.ts` there names no rule
+   outside that tree. With no lab, and a change asked rather than a
    move, size it.
 2. **Rail 1.**
 3. **Read** `lab.md` whole at the session's first move and after a compaction; later, the step's
@@ -106,7 +110,8 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   `refactor`, `chore`, `docs`) the kind of change. Cut `<type>/<slug>` from `main` once
   `git status --short` is empty (a micro's branch stays as it is); with `worktree`,
   `git worktree add -b <type>/<slug> .claude/worktrees/<slug> main`, then
-  `make worktree N=<n> NAME=<slug> KEEP=1` inside it, and `cd` into it for the rest of the session.
+  `make worktree NAME=<slug> KEEP=1` inside it, and continue in a session started there, as
+  [Every move](#every-move) step 1 says.
   A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
   status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
   for the Intent. While the Intent leaves the first step's goal open, grill with
@@ -129,7 +134,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
 - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs the owner's
   Shape; without one, ask, or draft it on a `[DO]`. A learn step's draft lives in its own
   worktree (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then
-  `make worktree N=<n> NAME=<name>` inside it) and never reaches the ticket branch; only its
+  `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
   answer and proof come back, a command or a snippet of at most 20 lines. A build step goes one
   piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
   leaves; show the diff and wait for the word.
@@ -139,25 +144,32 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   owner in a few lines what the step will produce: each file or rule it changes, and how. A
   report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
   tree. After any other, `make check` is green, `git log` since its start lists exactly the
-  reported rounds and the tree is clean, else hand it back. Then `review`, its fixes handed to the
-  same `implementer` as one fix pass; then propose the Output and present the step, its rounds,
-  findings and duration. Several settled steps run unattended only on the owner's word, as a
-  workflow that gives each step to an `implementer` this way.
+  reported rounds and the tree is clean, else hand it back. An agent's claim that something cannot
+  fail, is never reached or contradicts an earlier report or commit is the agent's until a run
+  decides it: run it yourself, judging by the command's exit status rather than by one expected
+  message, before it reaches the owner or a commit; else relay it as "<agent> claims, not run".
+  Then `review`, its fixes handed to the same `implementer` as one fix pass; then propose the
+  Output and present the step, its rounds, findings and duration. Several settled steps run
+  unattended only on the owner's word, as a workflow that gives each step to an `implementer`
+  this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
   Propose its Output, and for each stop whose fix the owner accepted, its before → after pair for
   [stops.md](stops.md). On the owner's yes, collapse the step to its heading and Output, set its
   Map row `done`, add its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
   the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
-  `make reset` inside it, `git worktree remove --force`, `git branch -D wt/<name>`. The whole lab,
-  once every step is `done`: run every Map row's visible check and show the output, `review all`,
-  propose what of Knowledge moves to `docs/knowledge/` (terms
-  to the glossary, a binding rule to a decision of `docs/knowledge/decisions.md`), ask each open
-  `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
+  its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
+  `make worktree-remove DIR=<its path> YES=1` from the main tree, and `git branch -D wt/<name>`,
+  which drops the draft. The whole lab, once every step is `done`: run every Map row's visible
+  check and show the output, `review all`, propose what of Knowledge moves to `docs/knowledge/`
+  (terms to the glossary, a binding rule to a decision of `docs/knowledge/decisions.md`), ask each
+  open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
   entry's section, propose the lessons, and commit as the next `L0` round.
 
-Each spawn names its model and effort; choose `fable` instead where a wrong answer would pass
-every later check, and say so.
+The models the moves above name are hints, not the pick. Before each spawn, read the piece (its
+size, its risk, whether a test or `make check` would catch its error) and pick model and effort
+to fit: lower for a move or config piece, `fable` or `xhigh` where a wrong answer passes every
+later check. Name the pick with a one-line reason when you launch it.
 
 ## Review
 
@@ -176,20 +188,23 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      their callers;
    - **Hunt**, on `opus high`: the range's files, their callers and, for a test fake, the adapter
      it stands in for;
-   - **Rules**, on `sonnet medium`: the output of `make review-rules BASE=<base>` pasted as is,
+   - **Rules**, on `opus high`: the output of `make review-rules BASE=<base>` pasted as is,
      and the `CLAUDE.md` of each touched workspace; on an instruction file, also
      `mattpocock-skills:writing-for-agents`;
-   - **Design**, only given `design`, on `opus high`: the range's files and their callers,
-     [stops.md](stops.md), `.claude/rules/repositories.md`, `.claude/rules/composition.md`,
-     `docs/knowledge/architecture.md`
-     and the decisions of `docs/knowledge/decisions.md` that bind those files.
+   - **Design**, on a range that changes behaviour and on any given `design`, on `opus high`,
+     word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
+     `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,
+     `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
+     those files, and `repos/effect` and `repos/alchemy` to search.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;
    - a rule finding marked `hard`: fix it; marked `judgement`: a `Later` line, or rejected;
    - its fix changes the shape (a signature, a module, a type, what a test asserts), and every
-     Design candidate: a `[D:ai]` in Notes with its `path:line`, its scenario, `shown` or
-     `claimed` as the report marks it, and what the system loses without it;
+     `Strong` Design candidate: a `[D:ai]` in Notes with its `path:line`, its scenario, `shown` or
+     `claimed` as the report marks it, and what the system loses without it; a cost the code or
+     docs already record is no reason to drop it; a `Worth exploring` or `Speculative` one: a
+     `Later` line;
    - the feature runs without it: a `Later` line; any other: rejected, with one reason. A
      `claimed` bug is rejected only by a run: its input as a test that stays green, quoted.
 

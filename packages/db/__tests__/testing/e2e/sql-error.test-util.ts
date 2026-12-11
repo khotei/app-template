@@ -5,4 +5,7 @@ import { DbQuery } from '#db/db-query'
 
 /** Succeeds with the `SqlError` a statement fails with, so a test reads its `reason`. */
 export const flipSqlError = <A, R>(self: Effect.Effect<A, EffectDrizzleQueryError, R>) =>
-  self.pipe(Effect.catchTag('EffectDrizzleQueryError', DbQuery.unwrapError), Effect.flip)
+  self.pipe(
+    Effect.catchTag('EffectDrizzleQueryError', (error) => DbQuery.unwrapError(error)),
+    Effect.flip,
+  )

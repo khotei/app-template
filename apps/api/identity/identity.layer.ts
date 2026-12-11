@@ -12,4 +12,4 @@ export const IdentityMiddlewareLayer = Layer.effect(
         Effect.provideServiceEffect(httpEffect, Identity, identityService.authenticate(credential)),
     })
   }),
-)
+).pipe(Layer.provide(IdentityService.layerNoDeps))

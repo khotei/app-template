@@ -19,8 +19,9 @@ function git(...args) {
 
 // The limits are numbers in the maintenance rule's limits line, its one author: the line that reads
 // as LIMITS_LINE once its numbers become <n>. A reworded line stops the run, naming the line.
-const LIMITS_RULE = '.claude/rules/claude-md.md'
-const LIMITS_LINE = '- **Limits, checked by `make doc-lint`:** a `CLAUDE.md` <n> lines, a rule <n>.'
+const LIMITS_RULE = '.claude/rules/workflow/claude-md.md'
+const LIMITS_LINE =
+  '- **Requirement:** a `CLAUDE.md` <n> lines, a rule <n>, checked by `make doc-lint`.'
 const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
   .split('\n')
   .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)

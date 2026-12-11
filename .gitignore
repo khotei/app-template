@@ -6,14 +6,8 @@ out
 dist
 *.tgz
 
-# local data (MiniStack's state, the Pulumi backend)
-.data
-
-# generated when `make stack` creates the stack: the encryption salt of a stack with no secrets
-deployment/local/Pulumi.local.yaml
-
-# the Pulumi CLI's home (provider plugins, backend credentials), kept across `make reset`
-.pulumi
+# Alchemy's local state, logs and caches; a state file holds the config values of each init
+.alchemy/
 
 # logs
 logs
@@ -22,8 +16,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # dotenv environment variable files
 .env
-# written by `make up`: the stack's outputs, as DATABASE_URL
-.env.pulumi
 .env.development.local
 .env.test.local
 .env.production.local
