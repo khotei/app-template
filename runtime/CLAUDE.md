@@ -1,14 +1,9 @@
 # runtime
 
-The Alchemy stacks (`.stack`), composition roots: `app.stack.ts`, its resources declared once, then
-the apps by the stage's shape, a tree's by `APP_MODE` (`make app-start MODE=dev|local|stack`,
-[tooling.md](../docs/knowledge/tooling.md#run-and-debug)), `prod`'s and `pr-<n>`'s Lambdas on AWS;
-`app.e2e.stack.ts`, the e2e run's database ([naming.md](../.claude/rules/design/naming.md)). `apps/`
-holds an app as the stack declares it (`<app>.app.ts`: a Lambda, its class the `export default` or,
-for Lambdas sharing a file, a pick by a variable, its init over `<App>AppLambda`; the web's site);
-`templates/`, a kind of resource each (`<Tech><Kind>`, knowing no app); `resources/`, their
-instances, named for their role (`class <Name> extends <Template>(id, props) {}`, or Alchemy's);
-`common/`: `EffectClass`, `AppEnvResource`, `CurrentStage.pick` (a row by kind), `ResourceName`.
+The Alchemy stacks (`.stack`), the composition roots
+([naming.md](../.claude/rules/design/naming.md)); which apps a stage runs, by its shape:
+[tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug). A template in
+`templates/` (`<Tech><Kind>`) knows no app; a resource in `resources/` is named for its role.
 
 - **The stack loads an app's code in the Lambda shapes alone,** by a dynamic `import()` of its
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import
@@ -30,10 +25,9 @@ instances, named for their role (`class <Name> extends <Template>(id, props) {}`
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its app stack with
   the owner's data and its e2e stack. Stop and ask the owner before a command destroys, recreates
   or wipes what you did not create.
-- **A Lambda's init builds on `<App>App.layer`, never `layerProcess` nor `pollProcess`:** Alchemy
-  runs it at the plan, on Bun, so its layer opens nothing (the pool is lazy) and reads no `Config`
-  of a value the stack owns, which the config hook would bind from the deployer's shell;
-  `layerProcess` reads `DATABASE_URL`, and `pollProcess` polls the queues over it until a poll fails
+- **A Lambda's init builds on `<App>App.layer`, never a host variant (`layerProcess`,
+  `pollProcess`):** Alchemy runs it at the plan, on Bun, so its layer opens nothing and reads no
+  `Config` of a value the stack owns, which the config hook would bind from the deployer's shell
   ([decision](../docs/knowledge/decisions.md#clients-from-the-context)).
 - Never give a resource a physical name: its logical id is its declaration's, a queue's its
   message class's ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
