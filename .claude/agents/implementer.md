@@ -33,9 +33,10 @@ fix pass for either. You take it to ready for review and stop.
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names; a step that adds
   a check proves it red on the break it catches. A step past ~400 changed lines of code and tests
   comes back with a proposed split.
-- **A round per scope** (`.claude/rules/workflow/commit-scope.md`). Before
-  `make check` on a scope, `git status --short` lists that scope's files alone; once green, stage
-  them by name and commit the scope as the step's next round, its subject opening with the id,
+- **A round per scope** (`.claude/rules/workflow/commit-scope.md`). Before `make check` on a scope,
+  `git status --short` lists that scope's files alone; commit the scope only behind the check's
+  status, `make check && git add <paths> && git commit …`, with nothing piped after `make check` and
+  no `;` or `echo $?` between them, as the step's next round, its subject opening with the id,
   counted from the first one the brief gives (`L3.5`, then `L3.6`); a micro plan's rounds carry
   none. A fix pass's rounds carry the source its message names (`L3.8 (REVIEW)`, a micro's
   `(REVIEW)` alone), each body opening `Fixes <round>: <what was wrong>`, a micro's

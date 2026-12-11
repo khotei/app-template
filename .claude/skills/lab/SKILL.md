@@ -144,10 +144,14 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   owner in a few lines what the step will produce: each file or rule it changes, and how. A
   report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
   tree. After any other, `make check` is green, `git log` since its start lists exactly the
-  reported rounds and the tree is clean, else hand it back. Then `review`, its fixes handed to the
-  same `implementer` as one fix pass; then propose the Output and present the step, its rounds,
-  findings and duration. Several settled steps run unattended only on the owner's word, as a
-  workflow that gives each step to an `implementer` this way.
+  reported rounds and the tree is clean, else hand it back. An agent's claim that something cannot
+  fail, is never reached or contradicts an earlier report or commit is the agent's until a run
+  decides it: run it yourself, judging by the command's exit status rather than by one expected
+  message, before it reaches the owner or a commit; else relay it as "<agent> claims, not run".
+  Then `review`, its fixes handed to the same `implementer` as one fix pass; then propose the
+  Output and present the step, its rounds, findings and duration. Several settled steps run
+  unattended only on the owner's word, as a workflow that gives each step to an `implementer`
+  this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
   Propose its Output, and for each stop whose fix the owner accepted, its before → after pair for
