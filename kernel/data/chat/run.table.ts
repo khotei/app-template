@@ -81,6 +81,8 @@ export const runs = snakeCase.table(
     uniqueIndex('runs_chat_id_active_index')
       .on(table.chatId)
       .where(inArray(table.status, activeRunStatuses)),
+    // The chat's newest Run, which every chat read nests (a lateral join ordered newest first).
+    index('runs_chat_id_created_at_id_index').on(table.chatId, table.createdAt, table.id),
     index('runs_user_message_id_created_at_index').on(table.userMessageId, table.createdAt),
   ],
 )

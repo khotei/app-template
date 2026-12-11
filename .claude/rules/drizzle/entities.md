@@ -19,6 +19,17 @@ The repository over an entity: [repositories.md](repositories.md).
 
 ## What is stored
 
+### table-holds-what-two-writers-could-break
+- **Subject:** a new table, column or relation.
+- **Requirement:** each rule two writers could break has its constraint, named as
+  [database.md › Schema](../../../docs/knowledge/database.md#schema-and-entity-files) says: one
+  active record per parent → a partial unique index over the active statuses; an owner copied from
+  the parent → a foreign key over the pair (`(order_id, user_id)` on `orders (id, user_id)`);
+  a checked value → a `check` no stricter than the brand. The model's check still runs first,
+  for a typed refusal.
+- **Purpose:** a check before the write lets two concurrent writers through; the table's refusal
+  is the one no path skips.
+
 ### implied-value-is-a-stored-column
 - **Subject:** a value another table implies.
 - **Requirement:** a column the transactions that change it move, not derived on each read.

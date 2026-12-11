@@ -25,8 +25,13 @@ paths:
 
 ### send-after-commit
 - **Subject:** the send of a job or an event.
-- **Requirement:** after the commit of the writes it reads, through its `<Name>Queue`'s `send`,
-  which logs a refusal and fails with it; a caller that settles no record on it ignores it.
+- **Requirement:** after the commit of the writes it reads, through its `<Module>Queue`'s `send`,
+  which logs a refusal and fails with it; a job's sender fails its record on it, an event's
+  ignores it ([job-or-event](naming-messages.md#job-or-event)). The flow from the commit through
+  the send is uninterruptible whole (`Effect.uninterruptible` as its `Effect.fn`'s last argument),
+  a long outside call inside it `Effect.interruptible` alone. A process that dies between them
+  leaves the record waiting: the decision's accepted cost, closed only by an outbox on the owner's
+  word, never by a retry of the send, a sweep by age or a send inside the transaction.
 - **Purpose:** a delivery finds its record
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 
@@ -34,6 +39,9 @@ paths:
 - **Subject:** a rule two writers could break.
 - **Requirement:** hold no lock in the process: the rule is a guard in the write itself, which
   dies when refused, and a write sets only the fields its writer owns:
-  [database.md › Guards](../../../docs/knowledge/database.md#guards).
+  [database.md › Guards](../../../docs/knowledge/database.md#guards). A guard's death is never
+  caught to answer a refusal or a success: no row changed means a lost race and a gone record
+  alike; a typed answer for the race is a check of its own, on the owner's word. A count per
+  owner fits no guard: it checks first and accepts the overshoot (that section).
 - **Purpose:** the checks stay pure functions over a plain read, and no row is held while other
   work runs.

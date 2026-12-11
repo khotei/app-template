@@ -22,7 +22,13 @@ paths:
 - **Requirement:** once, unretried, each handler safe to run twice
   ([why](../../../docs/knowledge/aws.md#queues)). The worker's `<Verb><Model>Service` ends its
   work on any outcome but success, an interrupt included, and work a dead handling left started.
-  Each handler ends its work in one tail: what it skips and logs.
+  Each handler ends its work in one tail: what it skips and logs. Its service reads the work's
+  record and writes under the status it read, never a table of handled message ids; an outside
+  call whose repeat harms (a charge, a mail) runs after the guarded write that claims the work
+  (`pending → charging`); one whose repeat only costs is named in the change as paid again per
+  delivery. The tail ends each expected error by its tag (`Effect.catchTags`) and lets a defect
+  through, which returns the record; never `Effect.catchCause`, `catchDefect`, a catch of every
+  error or `Effect.ignore`.
 - **Purpose:** no failure or interrupt leaves work started for the next delivery, and a job's end
   is its transport's policy, as a status is the api's
   ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
@@ -35,6 +41,9 @@ paths:
   `<Module>QueueHandlers`, its group's Layer (`MessageQueue.handlers(<Module>QueueGroup, (handlers)
   => handlers.handle(<Message>, <Message>Handler.handle)…)`), which the worker's one list of
   every group's handlers takes for the poll of the app's queue contract in `application`.
+  Another module's listener of an event runs inside that event's one handler, over its own
+  module's service, ended alone in the tail; a failure of either delivers the event to both
+  again, so each is safe to run twice. A queue per listener is a decision change, the owner's.
 - **Purpose:** a new message touches only its module's messages and its handler in the one app
   that runs it, and tsc asks for the handler
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).

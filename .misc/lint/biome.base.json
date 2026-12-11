@@ -270,7 +270,7 @@
                   },
                   {
                     "group": ["#*/infrastructure/**"],
-                    "message": "a module's services reach its infrastructure only through a port; the chat's ask, reply and title services have overrides of their own (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "a module's services reach its infrastructure only through a port; a <Verb><Model>Service that sends its module's queue messages or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
                     "group": [

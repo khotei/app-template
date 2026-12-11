@@ -1409,7 +1409,7 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 
 ### Clients from the context
 
-**On `refactor/app-run-modes`, not merged.** The data layer takes its clients from the context:
+The data layer takes its clients from the context:
 `DatabaseClient` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
 clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in `apps/`
@@ -1507,7 +1507,7 @@ e2e doubles, and the log level; a Lambda builds its own group's services alone
 
 ### One class per client, every host's layer
 
-**On `refactor/app-run-modes`, not merged.** A client's class holds the layer of each
+A client's class holds the layer of each
 host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
 a process and `layerClientFromAurora` for a Lambda; `Queue` (`packages/aws/queue`)
 `layerFromConfig` and `layerFromBinding`, and `poll` and `subscribe`, the event source's
@@ -1593,7 +1593,7 @@ entry imports an app's
 
 ### A tree's stage runs the apps by mode
 
-**On `refactor/app-run-modes`, not merged.** One stack, `runtime/app.stack.ts`, declares the
+One stack, `runtime/app.stack.ts`, declares the
 resources once, then the apps by the stage's shape (`appsByShape`). A deploy's stage (`prod`,
 `pr-<n>`, by `AlchemyStage.buildKind`, not by dev mode, as `drift` plans a floci stage outside
 it) runs the Lambdas on AWS under `make app-deploy`. A tree's runs `APP_MODE`, which
@@ -1639,7 +1639,7 @@ file the stack loaded.
 
 ### The processes' settings in an env file
 
-**On `refactor/app-run-modes`, not merged.** In `dev` and `local` the stack writes what a process
+In `dev` and `local` the stack writes what a process
 reaches into `.alchemy/app.env`, a file of `KEY="value"` lines at mode 0600, and each process
 reads it by `bun --env-file`: the stack declares it as a resource of its own,
 `AppEnvResource.File` (`runtime/common/app-env.ts`), whose provider renders the record with
@@ -1702,7 +1702,7 @@ scripts write `satisfies Partial<Record<AlchemyStageKey, string>>`.
 
 ### The assistant over fetch on every host
 
-**On `refactor/app-run-modes`, not merged.** `WorkerApp` provides the assistant's `HttpClient`
+`WorkerApp` provides the assistant's `HttpClient`
 itself, `FetchHttpClient.layer`, the runtime's `fetch`: Bun's in a process and at a Lambda's
 plan, Node's on a Lambda.
 
@@ -1725,7 +1725,7 @@ plan, Node's on a Lambda.
 
 ### The database's certificate unchecked on floci
 
-**On `refactor/app-run-modes`, not merged.** On a tree's stage nothing checks the database's
+On a tree's stage nothing checks the database's
 certificate: a process's pool, `DatabaseClient.layerClientFromUrl`, passes
 `ssl: { rejectUnauthorized: false }` over the URL's `sslmode=verify-full`, and a Lambda's
 `ssl` is `sslByKind`'s `{ rejectUnauthorized: false }` (`runtime/resources/database.resource.ts`).
@@ -1751,7 +1751,7 @@ A deploy's Lambda checks it against the runtime's CA bundle (`NODE_EXTRA_CA_CERT
 
 The database's master password is an `Alchemy.Random` the stage's state keeps, put with the user
 in a `SecretsManager.Secret` the cluster takes whole (`AuroraDatabase` in
-`runtime/templates/aurora-database.template.ts`). On `refactor/app-run-modes` a Lambda reads it
+`runtime/templates/aurora-database.template.ts`). A Lambda reads it
 where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that secret
 (`DatabaseClient.layerClientFromAurora`); the e2e stack still returns the master user's `url`.
 
@@ -1844,9 +1844,10 @@ messages, encodes one by its class, puts it on its class's queue and logs a send
 `<Verb><Model>Service` that writes its record sends it after its commit, so every delivery finds its
 record. A job hands its worker one piece of work, as a command message does in messaging, and is
 named as one: `<Verb><Object>` in the glossary's words for the work it hands over, never after a
-method, its queue or one step of the work; its queue, its `<Job>Queue` and the worker's handler that
-ends it take its name. An event states a fact its sender's commit made true, as an event message
-does in messaging, for a list of listeners, none required, which its one handler in the worker runs:
+method, its queue or one step of the work; its class's tag, its queue and its handler
+(`<Job>Handler.handle`) take its name, sent through `<Module>Queue`. An event states a fact its
+sender's commit made true, as an event message does in messaging, for a list of listeners, none
+required, which its one handler in the worker runs:
 named `<Object><PastVerb>`, its class's tag takes its name, and each listener is named for its own
 work. Unheard, does the system break, and does the sender settle a refused send? Yes to either makes
 it a job, save the reply's two events below, which the owner made events. The chat's queue messages

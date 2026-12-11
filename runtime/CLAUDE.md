@@ -28,4 +28,5 @@ The Alchemy stacks (`.stack`), the composition roots
 - A Lambda's init builds on `<App>App.layer`: [layer-variant-is-a-static](../.claude/rules/effect/layers.md#layer-variant-is-a-static).
 - Never give a resource a physical name: its logical id is its declaration's, a queue's its
   message class's ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
-  names it after the stack and the stage, so the trees' stages never share one.
+  names it after the stack and the stage, so the trees' stages never share one; a changed logical
+  id replaces the resource with its data (a queue's messages, a database's rows).

@@ -12,7 +12,7 @@ paths:
 # Tooling
 
 ### service-reads-its-settings
-- **Subject:** how code reads a setting.
+- **Subject:** how code reads a setting neither code nor stack knows (a secret, a log level).
 - **Requirement:** a service reads the setting it owns from `Config` in its own layer, as it is
   built, and an app's layer closes its leaves on them; a root gives only what the host alone
   knows (a store's client over Alchemy's binding, a platform), never a `Config` of a value the

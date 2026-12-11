@@ -21,9 +21,10 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   another's id without its model and its rules.
 
 ### port-speaks-the-domain
-- **Subject:** a port's values and errors.
-- **Requirement:** it speaks the domain's words, never a client's type or error
-  ([failures](../effect/failures.md)).
+- **Subject:** the values and errors of a port, or of a service over a client that has none.
+- **Requirement:** the domain's words, never a client's type or error
+  ([failures](../effect/failures.md)); the client's answer decoded through the module's own
+  schema, so a field it leaves out fails as the service's typed error.
 - **Purpose:** the domain names no client, so another implementation fits the same port.
 
 ### domain-service-owns-its-records
@@ -49,8 +50,11 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.
 - **Requirement:** a `<Verb><Model>Service` ([its form](naming-symbols.md#type-names)): it composes
   the module's services, rules, `Transaction` and what one process provides, the api's its message
-  queue, `<Module>Queue`, the worker's its `.llm` file, each admitted by its file's own Biome
-  override, and calls no use case.
-- **Purpose:** each such service holds what one process provides, and no flow above it holds a
-  rule, a transaction or a send
+  queue, `<Module>Queue`, the worker's its `.llm` file, each admitted by an override of its own
+  file, its path excluded from the services' override
+  ([architecture.md › Add a module](../../../docs/knowledge/architecture.md#add-a-module)), and
+  calls no use case.
+- **Purpose:** each such service holds what one process provides for its module, and no flow
+  above it holds the module's rules, transaction or sends; a use case adds only what spans
+  modules: their one transaction, and the event a fact raises for another module after the call
   ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).

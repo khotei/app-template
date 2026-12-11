@@ -44,10 +44,14 @@ them: [errors-and-logs.md](errors-and-logs.md).
   `Option` its own flow then branches on.
 - **Purpose:** the main path reads one way, with no branch that converts a failure back.
 
-### client-failure-is-a-defect
+### client-failure-no-caller-settles-is-a-defect
 - **Subject:** a client's failure, or a stored value that no longer decodes.
-- **Requirement:** a defect where it is read.
-- **Purpose:** no caller can settle it, so it stays out of every error type.
+- **Requirement:** a defect where it is read when no caller settles it (a store's error, a row
+  that no longer decodes); one some caller settles (fails a record, answers a status) is the
+  client's typed error, a class per settlement
+  ([error-classes.md](error-classes.md#class-per-failure-a-caller-settles)).
+- **Purpose:** only a failure some branch reads is typed, and a settled one is never a defect the
+  queue delivers again.
 
 ### cause-by-its-predicates
 - **Subject:** a `Cause`.
