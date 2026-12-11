@@ -66,21 +66,17 @@ export class WorkerApp {
    * The worker as a process: every queue of `AppQueueMessages` at once, each at its URL in
    * `QUEUE_URLS`, by long polls, as an event source hands a Lambda its batch, each by its group's
    * handlers (`AppQueueHandlers`) over `layerProcess` built once, so the queues share one pool. The
-   * SQS client reads floci's address, region and credentials from the environment itself. A
-   * program, not a layer: run in the main fiber, a failed poll ends the process, where a layer's
-   * forked fiber would fail unseen.
+   * handlers' layer is built inside the poll's context, where `layerProcess` gives both their
+   * services and the poll's log level. The SQS client reads floci's address, region and
+   * credentials from the environment itself. A program, not a layer: run in the main fiber, a
+   * failed poll ends the process, where a layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
     const queueUrls = yield* AppEnv.QUEUE_URLS
-    return yield* MessageQueue.poll(AppQueueMessages, queueUrls)
-  }).pipe(
-    // `layerProcess` twice, built once: under the handlers, and to the poll for its log level.
-    Effect.provide([
-      Layer.mergeAll(...AppQueueHandlers).pipe(Layer.provide(WorkerApp.layerProcess)),
-      WorkerApp.layerProcess,
-      Queue.layerClient,
-    ]),
-  )
+    return yield* MessageQueue.poll(AppQueueMessages, queueUrls).pipe(
+      Effect.provide(Layer.mergeAll(...AppQueueHandlers)),
+    )
+  }).pipe(Effect.provide([WorkerApp.layerProcess, Queue.layerClient]))
 
   /**
    * The worker on a Lambda's event source: the consumer of `message`'s queue, from its group's
