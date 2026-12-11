@@ -33,7 +33,10 @@ How a failure is raised and crossed: [failures.md](failures.md).
   caller handles as one, as Effect's `AiError` and `SqlError`, settled by `Effect.catchReason(s)`.
 - **Purpose:** a signature names what its caller must settle, so a new error is a `tsc` error
   at each endpoint and queue handler that leaves it out
-  ([decision](../../../docs/knowledge/decisions.md#errors-flat-and-declared)).
+  ([decision](../../../docs/knowledge/decisions.md#errors-flat-and-declared)). `tsc` refuses a
+  body that raises more than its `Shape`, but passes a `Shape` that declares an error its body
+  cannot raise, up to the first caller typed narrower: review refuses that `Shape`, which sends
+  each caller to settle a failure that never comes.
 
 ```ts
 readonly ship: (where: OrderWhere) => Effect.Effect<Order, OrderNotFoundError | OrderShippedError>

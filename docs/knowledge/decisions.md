@@ -208,7 +208,8 @@ as one, as Effect's `AiError` and `SqlError`:
   caller that settles every error of one module lists each by tag.
 - **Guarded by:** `tsc`: an endpoint's and a middleware's error list, `handlers.handle`'s `never`,
   the keys of `Effect.catchTags`, and each `Shape`, which refuses a body that raises more; review,
-  by `.claude/rules/effect/error-classes.md`: a wrapper over kinds no caller handles as one.
+  by `.claude/rules/effect/error-classes.md`: a wrapper over kinds no caller handles as one, and a
+  `Shape` that declares an error its body cannot raise.
 - **If reversed:** a module's error over a `reason` union returns, each raise wraps its reason, and
   each handler's tail unwraps the reasons it serves and dies on the rest.
 - **Revisit when:** a caller handles several errors of one source as one, which a wrapper of that
