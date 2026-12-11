@@ -60,6 +60,7 @@ it.effect.each(Arr.filter(cases, (move) => !move.allowed))(
         from: status,
         to,
       })
+      assert.strictEqual(defect.message, `Run ${queuedRun.id} cannot move from ${status} to ${to}`)
     }),
 )
 

@@ -736,7 +736,7 @@ moves it into its own `Later` and deletes it here.
   delivered again or late: `TitleChatService.title` reads the message and asks
   `assistant.proposeTitle` (`application/chat/services/title-chat.service.ts:34`) before the
   update guarded by `title: Option.none()` refuses the titled chat, which the worker logs as
-  `title skipped: chat deleted or titled`. Left: found while grouping the data layer, out of its
+  `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
 
 ### From `lambda-processes`

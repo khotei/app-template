@@ -39,10 +39,18 @@ How a failure is raised and crossed: [failures.md](failures.md).
 readonly ship: (where: OrderWhere) => Effect.Effect<Order, OrderNotFoundError | OrderShippedError>
 // a worker handler's tail, after its body:
 Effect.catchTags({
-  OrderNotFoundError: () => Effect.logInfo('shipment skipped'),
+  OrderNotFoundError: (error) => Effect.logInfo('shipment skipped', Cause.fail(error)),
   OrderShippedError: (error) => Effect.logWarning('shipment failed', Cause.fail(error)),
 })
 ```
+
+### error-an-operator-reads-has-a-message
+- **Subject:** an error an operator reads: in a log, a defect or a failed record's text.
+- **Requirement:** its class overrides `message` with a getter, a sentence naming its key
+  (`` override get message() { return `no order ${this.id}` } ``), which the wire never encodes; a
+  `Data.TaggedError` that carries only text takes it as its `message` field.
+- **Purpose:** every log and record of the error says what failed and for which key, so the line
+  that logs it needs no text of its own.
 
 ### one-name-per-failure
 - **Subject:** the names of a failure and of a value.

@@ -15,10 +15,9 @@ export class LlmCall {
     finishReason,
   }: {
     readonly finishReason: Response.FinishReason
-  }) => new LlmError({ cause: `the model stopped with finish reason ${finishReason}` })
+  }) => new LlmError({ message: `the model stopped with finish reason ${finishReason}` })
 
-  private static readonly toLlmError = ({ message }: AiError.AiError) =>
-    new LlmError({ cause: message })
+  private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
 
   private static readonly retryAfterOf = ({ retryAfter }: AiError.AiError) =>
     retryAfter ?? Duration.zero

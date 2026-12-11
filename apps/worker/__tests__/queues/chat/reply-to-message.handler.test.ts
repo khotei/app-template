@@ -43,7 +43,7 @@ describe('ReplyToMessageHandler.handle', () => {
   it.effect(
     'reply ends on LlmError after one call with a warning, the Run failed with its text and no reply written',
     () => {
-      const error = new LlmError({ cause: '401 invalid x-api-key' })
+      const error = new LlmError({ message: '401 invalid x-api-key' })
       const assistant = recordChatAssistant({ reply: Effect.fail(error) })
       const { logs, layer: logger } = recordLogs()
       const updates: Array<RunEntitySet> = []
@@ -54,7 +54,7 @@ describe('ReplyToMessageHandler.handle', () => {
           Arr.map(updates, ({ status }) => status),
           ['generating', 'failed'],
         )
-        assert.include(updates.at(-1)?.failure?.cause, error.cause)
+        assert.include(updates.at(-1)?.failure?.cause, error.message)
         assert.strictEqual((yield* assistant.contexts).length, 1)
         assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
         assert.strictEqual(logs[0]?.[2], error)
@@ -86,7 +86,7 @@ describe('ReplyToMessageHandler.handle', () => {
   it.effect(
     "reply on the assistant's error dies, logging nothing, when its Run goes meanwhile",
     () => {
-      const refused = new LlmError({ cause: 'stop_reason refusal' })
+      const refused = new LlmError({ message: 'stop_reason refusal' })
       const { logs, layer: logger } = recordLogs()
       return Effect.gen(function* () {
         const exit = yield* reply.pipe(Effect.exit)
@@ -123,15 +123,14 @@ describe('ReplyToMessageHandler.handle', () => {
       yield* reply
 
       assertEquals(yield* assistant.contexts, [])
-      assert.deepStrictEqual(logs, [
-        [
-          'Info',
-          "reply skipped: no active Run for the event's message, chat and user",
-          queuedRun.userMessageId,
-          chatId,
-          owner,
-        ],
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
+        ['Info', 'reply skipped', queuedRun.userMessageId, chatId, owner],
       ])
+      assert.propertyVal(
+        logs[0]?.[5],
+        'message',
+        `no active Run for message ${queuedRun.userMessageId}`,
+      )
     }).pipe(
       Effect.provide([
         layerChatTest(

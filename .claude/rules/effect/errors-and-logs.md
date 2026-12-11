@@ -17,6 +17,14 @@ What a failure is: [failures.md](failures.md).
 - **Purpose:** a reader finds where a failure is logged and where it is settled, each in one
   place.
 
+### log-names-the-work-and-its-outcome
+- **Subject:** the text of a log line about a failure.
+- **Requirement:** the work and its outcome alone (`'shipment skipped'`, `'shipment failed'`),
+  the error passed as the line's `Cause` (`Effect.logInfo('shipment skipped', Cause.fail(error))`);
+  what went wrong is the error's message, and why the outcome is right a comment beside the case.
+- **Purpose:** the level and the text tell the outcome, and the error is described once, on its
+  class ([error-classes.md](error-classes.md#error-an-operator-reads-has-a-message)).
+
 ### failures-in-one-tail
 - **Subject:** where a flow handles its failures.
 - **Requirement:** each failure is handled once, in a tail (`onError`, `catch*`) at the end of

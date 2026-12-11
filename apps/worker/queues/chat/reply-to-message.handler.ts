@@ -21,8 +21,7 @@ export class ReplyToMessageHandler {
       })
     },
     Effect.catchTags({
-      RunNotFoundError: () =>
-        Effect.logInfo("reply skipped: no active Run for the event's message, chat and user"),
+      RunNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       // The Run holds this failure and the assistant's now, so the handling ends.
       RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),

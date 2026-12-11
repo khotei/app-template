@@ -32,7 +32,11 @@ export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
   'ChatNotFoundError',
   { id: ChatId },
   { httpApiStatus: 404 },
-) {}
+) {
+  override get message() {
+    return `no chat ${this.id} of the user`
+  }
+}
 
 /**
  * A chat as `chats` holds it, read with its newest Run: an update writes its title or context,

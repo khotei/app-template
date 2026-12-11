@@ -2145,8 +2145,8 @@ message not found fails `MessageNotFoundError`, and a chat found titled or gone 
 `<Work>Handler.handle` in `apps/worker/queues/<module>/`, ends its work in one tail: the reply's,
 `ReplyToMessageHandler.handle`, of both reply messages, skips a Run settled or gone, ends on a
 started Run and on the assistant's error, which the Run already holds, logging each end once with
-its cause, an interrupt included; the title's skips a message not found and a chat gone or titled,
-each under its own log line, and logs the assistant's error; a defect, a refused move's included, is
+its cause, an interrupt included; the title's skips a message not found, a chat gone or titled and
+the assistant's error, each logged with its cause; a defect, a refused move's included, is
 the queue's `MessageQueue` consumer's to log. `ReplyChatService` takes `Transaction`, the chat's
 assistant and the services of the module's other models, for the records the reply writes, and reads
 from the config the tokens limit of a chat's context, as `ContextChatService` does, each where it

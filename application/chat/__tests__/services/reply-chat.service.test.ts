@@ -392,7 +392,10 @@ describe('ReplyChatService', () => {
 
         assert.isTrue(Exit.hasDies(exit))
         assert.deepStrictEqual(moves(writes), ['queued → generating', 'generating → failed'])
-        assert.match(lastWrite(writes).cause ?? '', /^ChatNotFoundError: (\n|$)/)
+        assert.match(
+          lastWrite(writes).cause ?? '',
+          new RegExp(`^ChatNotFoundError: no chat ${chatId} of the user(\\n|$)`),
+        )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
         Effect.provide(
@@ -559,7 +562,7 @@ describe('ReplyChatService', () => {
         assert.deepStrictEqual(writes.chats, [])
         assert.deepStrictEqual(writes.messages, [])
         assert.strictEqual(lastWrite(writes).move, 'generating → failed')
-        assert.include(lastWrite(writes).cause, assistantOverloaded.cause)
+        assert.include(lastWrite(writes).cause, assistantOverloaded.message)
       }).pipe(
         Effect.provide(
           layerChatTest(

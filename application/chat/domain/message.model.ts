@@ -14,7 +14,11 @@ export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundErro
   'MessageNotFoundError',
   { id: MessageId },
   { httpApiStatus: 404 },
-) {}
+) {
+  override get message() {
+    return `no message ${this.id} in the chat`
+  }
+}
 
 /** A message as `messages` holds it, read with its Run; a message is never changed. */
 export class Message extends Model.Class<Message>('Message')({

@@ -32,7 +32,11 @@ export class RunStatusInvalidError extends Data.TaggedError('RunStatusInvalidErr
   readonly id: RunId
   readonly from: RunStatus
   readonly to: RunStatus
-}> {}
+}> {
+  override get message() {
+    return `Run ${this.id} cannot move from ${this.from} to ${this.to}`
+  }
+}
 
 export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   'RunNotFoundError',
@@ -43,7 +47,13 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
     ]),
   },
   { httpApiStatus: 404 },
-) {}
+) {
+  override get message() {
+    return 'id' in this.where
+      ? `no Run ${this.where.id}`
+      : `no active Run for message ${this.where.userMessageId}`
+  }
+}
 
 export class RunStartedError extends Data.TaggedError('RunStartedError')<{ readonly id: RunId }> {
   override get message() {
