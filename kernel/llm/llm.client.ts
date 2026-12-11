@@ -9,27 +9,30 @@ import { anthropicApiKey } from '@app-template/kernel/config'
 // Anthropic SDK's own; it goes when the answer streams.
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
-/** Anthropic's client with `apiKey`, over the `HttpClient` in context. */
-export const layerAnthropicClient = (
-  apiKey: Redacted.Redacted,
-): Layer.Layer<AnthropicClient.AnthropicClient, never, HttpClient.HttpClient> =>
-  AnthropicClient.layer({
-    apiKey,
-    transformClient: (client) =>
-      HttpClient.transformResponse(client, (response) =>
-        Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
-      ),
-  })
+/** Anthropic's client, a layer per source of its key. */
+export class LlmClient {
+  /** Anthropic's client with `apiKey`, over the `HttpClient` in context. */
+  static readonly layerClientFromKey = (
+    apiKey: Redacted.Redacted,
+  ): Layer.Layer<AnthropicClient.AnthropicClient, never, HttpClient.HttpClient> =>
+    AnthropicClient.layer({
+      apiKey,
+      transformClient: (client) =>
+        HttpClient.transformResponse(client, (response) =>
+          Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
+        ),
+    })
 
-/**
- * Anthropic's client with the key of `ANTHROPIC_API_KEY`, read as it is built, over the
- * `HttpClient` in context.
- */
-export const AnthropicClientFromConfig: Layer.Layer<
-  AnthropicClient.AnthropicClient,
-  Config.ConfigError,
-  HttpClient.HttpClient
-> = anthropicApiKey.pipe(
-  Effect.map((apiKey) => layerAnthropicClient(apiKey)),
-  Layer.unwrap,
-)
+  /**
+   * Anthropic's client with the key of `ANTHROPIC_API_KEY`, read as it is built, over the
+   * `HttpClient` in context.
+   */
+  static readonly layerClientFromConfig: Layer.Layer<
+    AnthropicClient.AnthropicClient,
+    Config.ConfigError,
+    HttpClient.HttpClient
+  > = anthropicApiKey.pipe(
+    Effect.map((apiKey) => LlmClient.layerClientFromKey(apiKey)),
+    Layer.unwrap,
+  )
+}

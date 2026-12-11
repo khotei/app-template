@@ -9,7 +9,7 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `AnthropicLanguageModel` with its settings, and its prompts, the statics of
 `ChatAssistantPrompt`; in `@app-template/kernel/llm` the one function every method pipes,
 `LlmCall.ask` (the retries, the finish-reason check and the failure mapping), and
-`layerAnthropicClient` (Anthropic's client with the key given) and `AnthropicClientFromConfig`
+`LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and `layerClientFromConfig`
 (the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its assistant on, in the process and
 the Lambda alike); in
 `@app-template/kernel/llm/model` its one error, `LlmError`.
@@ -28,7 +28,7 @@ graph LR
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
-  A --> K["layerAnthropicClient<br/>AnthropicClient · HttpClient"]
+  A --> K["LlmClient.layerClientFromKey<br/>AnthropicClient · HttpClient"]
 ```
 
 1. Each language model sends its fixed prompt, a static of `ChatAssistantPrompt`, as the
@@ -111,7 +111,7 @@ covers these steps.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
 - Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on
-  `AnthropicClient.layer` in `layerAnthropicClient`): Bun's `fetch` cuts a silent request at
+  `AnthropicClient.layer` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
   360 s, and a non-streamed answer of 16 000 tokens arrives only at the end.
 
 ## Failures and retries

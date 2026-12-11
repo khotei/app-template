@@ -5,7 +5,7 @@ import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { layerAnthropicClient } from '@app-template/kernel/llm'
+import { LlmClient } from '@app-template/kernel/llm'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { ChatTitle } from '#chat/domain/chat.model'
@@ -37,7 +37,7 @@ function recordAnthropic(respond: () => Response) {
     replyModel: 'claude-sonnet-5-5',
     titleModel: 'claude-haiku-5-5',
   }).pipe(
-    Layer.provide(layerAnthropicClient(Redacted.make('sk-test-key'))),
+    Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   return {

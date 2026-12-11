@@ -4,7 +4,7 @@ import { Model } from 'effect/schema'
 import { UserId } from '@app-template/application/user/contract'
 
 import { ChatId } from '#chat/domain/chat.util'
-import { isBlank, MessageId, textPattern } from '#chat/domain/message.util'
+import { MessageId, MessageText, textPattern } from '#chat/domain/message.util'
 import { Run } from '#chat/domain/run.model'
 
 export const MessageAuthor = Schema.Literals(['user', 'assistant'])
@@ -30,7 +30,7 @@ export class Message extends Model.Class<Message>('Message')({
   /** Finished text: a user's as asked, an assistant's as the Run that wrote it settled it. */
   text: Schema.String.check(
     Schema.isPattern(textPattern),
-    Schema.makeFilter((text) => !isBlank(text), {
+    Schema.makeFilter((text) => !MessageText.isBlank(text), {
       expected: 'a string with a non-whitespace character',
     }),
   ),

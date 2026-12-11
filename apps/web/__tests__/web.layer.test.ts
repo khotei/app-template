@@ -3,7 +3,7 @@ import { Effect, type Layer } from 'effect'
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
 import { HtmlServer } from 'effect/ui/html'
 
-import { layerWebPages } from '#web/server/web-pages'
+import { WebApp } from '#web/web.layer'
 
 /** `routes`' handler: one app for every request it answers. */
 const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
@@ -21,13 +21,13 @@ const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
     ),
   )
 
-describe('layerWebPages', () => {
+describe('WebApp.layer', () => {
   it.effect('fills the page into the document it is given', () =>
     Effect.gen(function* () {
       const template =
         '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
       const answer = yield* serveRoutes(
-        layerWebPages({ document: (rendered) => HtmlServer.document(template, rendered) }),
+        WebApp.layer({ document: (rendered) => HtmlServer.document(template, rendered) }),
       )
 
       const response = yield* answer(new Request('http://web.test/'))

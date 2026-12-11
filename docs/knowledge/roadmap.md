@@ -116,7 +116,7 @@ left.
 - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
   fallback. The web already renders on it, since `alchemy-move` (36): its Lambda renders the
   page (`apps/web/app/web-page.ts`) with `HtmlServerHttp.layerHttp`
-  (`apps/web/server/web-pages.ts`), the browser hydrates it with `HtmlHydrate`
+  (`apps/web/web.layer.ts`), the browser hydrates it with `HtmlHydrate`
   (`apps/web/app/main.ts`) and asks the api itself.
 - **Facts (2026-12-02), `effect/ui` in `effect` 4.2.0**, read in its source; only the health
   panel was run.

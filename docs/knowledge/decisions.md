@@ -250,7 +250,7 @@ module.
   folders by who may see them, and each of the module's own imports of them renamed. A Biome
   list of the contract's names (`allowImportNames`) or a ban by name (`importNamePattern`): the
   contract's index lists its names instead, and `tsc` refuses a name it does not export. Each
-  file re-exported whole (`export *`): every helper and constant beside a model (`isBlank`,
+  file re-exported whole (`export *`): every helper and constant beside a model (`MessageText`,
   `maxTitleLength`) becomes a name others may take, and nothing tells the contract from the
   domain (the owner's word, 2026-11-25: "we don't want to export everything").
 - **Cost:** two ways in for one module's contract, its entry and the module's. The module's entry
@@ -393,8 +393,8 @@ error's status is on its class, the annotation `{ httpApiStatus: <code> }` of `S
 and an endpoint or a middleware lists the bare class; a wire shape is its model's json variant
 (`<Model>.json`), which leaves out what the model keeps off the wire, with `.mapFields(…)` where the
 wire adds or swaps a field, named by an `identifier` so the snapshot holds it once; a field the wire
-adds is set by the api's mapper (`buildApiChat` sets `state` through `ChatState.build`), which a
-handler pipes on the model it returns, in a lambda (`Effect.map((chat) => buildApiChat(chat))`,
+adds is set by the api's mapper (`ChatMapper.build` sets `state` through `ChatState.build`), which a
+handler pipes on the model it returns, in a lambda (`Effect.map((chat) => ChatMapper.build(chat))`,
 an argument of its `Effect.fn` after the body). A field no
 client may see is declared so once, in its model ([Models with variants](#models-with-variants)): a
 failed Run's `failure` is `Model.Sensitive`, so it stays in its row, off the wire of `ApiRun` and
@@ -789,7 +789,7 @@ of the glossary, a refusal or a lifecycle move, sit in the groups beside it
 ([Rules as pure functions](#rules-as-pure-functions)). Beside it too, one `<model>.util.ts` per
 model that needs one holds the model's branded id and the pure steps with no domain meaning,
 generic over their types, that the module's code shares, in the file of the model that calls
-them (`isBlank` in `message.util.ts`); the module's one id schema is built by `packages/schema`'s
+them (`MessageText.isBlank` in `message.util.ts`); the module's one id schema is built by `packages/schema`'s
 `SchemaId.build`, which every module's ids share. A util file imports only `effect`,
 `packages/schema` and other util files, never a model, so a model takes another model's id from
 its util file and no import cycle forms. A util that would only rename one
@@ -1084,8 +1084,8 @@ no app.
 
 ### The language model in the kernel
 
-`kernel/llm` configures Anthropic's client (`layerAnthropicClient`: the key given, a 10-minute
-wait for a byte; `AnthropicClientFromConfig` over it, the key of `ANTHROPIC_API_KEY`) and holds the
+`kernel/llm` configures Anthropic's client (`LlmClient.layerClientFromKey`: the key given, a 10-minute
+wait for a byte; `layerClientFromConfig` over it, the key of `ANTHROPIC_API_KEY`) and holds the
 app's one call policy, `LlmCall.ask`
 (the retries, the failure mapping and the finish-reason check), with its one final error,
 `LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no client. Over
@@ -1764,8 +1764,8 @@ where it runs, through Alchemy's `RDS.Connect` bound to the cluster and that sec
 - **Cost:** the password lives in the stage's state (as plain text, as Alchemy writes a
   `Redacted` value) and is read from Secrets Manager on each invocation; it is rotated by us, a
   new `Alchemy.Random` and a deploy, not by RDS.
-- **Guarded by:** `buildMasterUserSecretString`'s test; the e2e's setup, which connects with the
-  `url` the e2e stack returns; `make app-start MODE=stack`'s first statement, by hand.
+- **Guarded by:** `AuroraMasterUser.buildSecretString`'s test; the e2e's setup, which connects
+  with the `url` the e2e stack returns; `make app-start MODE=stack`'s first statement, by hand.
 - **If reversed:** the stack binds the master URL into each Lambda again.
 - **Revisit when:** a stage on AWS needs the password rotated on a schedule.
 

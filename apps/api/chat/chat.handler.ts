@@ -10,7 +10,7 @@ import {
 import { Api, Identity } from '@app-template/application/http-api'
 import { AskChatUseCase } from '@app-template/application/use-cases'
 
-import { buildApiChat } from '#api/chat/chat.mapper'
+import { ChatMapper } from '#api/chat/chat.mapper'
 
 export const ChatHandler = HttpApiBuilder.group(
   Api,
@@ -28,21 +28,21 @@ export const ChatHandler = HttpApiBuilder.group(
           const identity = yield* Identity
           return yield* chatService.create(identity.userId)
         },
-        Effect.map((chat) => buildApiChat(chat)),
+        Effect.map((chat) => ChatMapper.build(chat)),
       ),
       list: Effect.fn('ChatHandler.list')(
         function* () {
           const identity = yield* Identity
           return yield* chatService.list(identity.userId)
         },
-        Effect.map((chats) => Arr.map(chats, (chat) => buildApiChat(chat))),
+        Effect.map((chats) => Arr.map(chats, (chat) => ChatMapper.build(chat))),
       ),
       get: Effect.fn('ChatHandler.get')(
         function* ({ params }) {
           const identity = yield* Identity
           return yield* chatService.getOne({ id: params.chatId, userId: identity.userId })
         },
-        Effect.map((chat) => buildApiChat(chat)),
+        Effect.map((chat) => ChatMapper.build(chat)),
       ),
       rename: Effect.fn('ChatHandler.rename')(
         function* ({ params, payload }) {
@@ -52,7 +52,7 @@ export const ChatHandler = HttpApiBuilder.group(
             { id: params.chatId, userId: identity.userId },
           )
         },
-        Effect.map((chat) => buildApiChat(chat)),
+        Effect.map((chat) => ChatMapper.build(chat)),
       ),
       delete: Effect.fn('ChatHandler.delete')(function* ({ params }) {
         const identity = yield* Identity

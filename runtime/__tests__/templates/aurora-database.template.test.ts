@@ -1,14 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Redacted } from 'effect'
 
-import {
-  buildMasterUserSecretString,
-  buildUserDatabaseUrl,
-} from '#runtime/templates/aurora-database.template'
+import { AuroraMasterUser } from '#runtime/templates/aurora-database.template'
 
-describe('buildMasterUserSecretString', () => {
+describe('AuroraMasterUser.buildSecretString', () => {
   it('holds the master user as the JSON RDS.Connect reads', () => {
-    const secretString = buildMasterUserSecretString({
+    const secretString = AuroraMasterUser.buildSecretString({
       username: 'app',
       password: Redacted.make('fixture-password'),
     })
@@ -20,9 +17,9 @@ describe('buildMasterUserSecretString', () => {
   })
 })
 
-describe('buildUserDatabaseUrl', () => {
+describe('AuroraMasterUser.buildDatabaseUrl', () => {
   it("names the user, escaped, on the cluster's address, asking for the certificate verified", () => {
-    const url = buildUserDatabaseUrl({
+    const url = AuroraMasterUser.buildDatabaseUrl({
       host: 'db.example',
       port: 5432,
       databaseName: 'app_template',

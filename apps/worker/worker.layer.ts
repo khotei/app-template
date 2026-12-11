@@ -10,7 +10,7 @@ import {
   MessageRepository,
   RunRepository,
 } from '@app-template/kernel/data'
-import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
+import { LlmClient } from '@app-template/kernel/llm'
 import { MessageQueue, Queue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
@@ -53,7 +53,7 @@ export class WorkerApp {
     ChatAssistant.layer({
       replyModel: 'claude-sonnet-5-5',
       titleModel: 'claude-haiku-5-5',
-    }).pipe(Layer.provide(AnthropicClientFromConfig), Layer.provide(FetchHttpClient.layer)),
+    }).pipe(Layer.provide(LlmClient.layerClientFromConfig), Layer.provide(FetchHttpClient.layer)),
     Layer.effect(References.MinimumLogLevel, logLevel),
   )
 

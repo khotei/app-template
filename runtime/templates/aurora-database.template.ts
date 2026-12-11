@@ -22,32 +22,35 @@ const MasterUser = Schema.fromJsonString(
   Schema.Struct({ username: Schema.String, password: Schema.String }),
 )
 
-/** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
-export const buildMasterUserSecretString = (user: MasterUser) =>
-  Redacted.make(
-    Schema.encodeSync(MasterUser)({
-      username: user.username,
-      password: Redacted.value(user.password),
-    }),
-  )
+/** What a cluster's master user is written as: its secret's JSON and its URL. */
+export class AuroraMasterUser {
+  /** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
+  static readonly buildSecretString = (user: MasterUser) =>
+    Redacted.make(
+      Schema.encodeSync(MasterUser)({
+        username: user.username,
+        password: Redacted.value(user.password),
+      }),
+    )
 
-/** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
-export const buildUserDatabaseUrl = ({
-  host,
-  port,
-  databaseName,
-  user,
-}: {
-  readonly host: string
-  readonly port: number
-  readonly databaseName: string
-  readonly user: MasterUser
-}) => {
-  const url = new URL(`postgresql://${host}:${port}/${databaseName}`)
-  url.username = user.username
-  url.password = Redacted.value(user.password)
-  url.searchParams.set('sslmode', 'verify-full')
-  return Redacted.make(url.href)
+  /** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
+  static readonly buildDatabaseUrl = ({
+    host,
+    port,
+    databaseName,
+    user,
+  }: {
+    readonly host: string
+    readonly port: number
+    readonly databaseName: string
+    readonly user: MasterUser
+  }) => {
+    const url = new URL(`postgresql://${host}:${port}/${databaseName}`)
+    url.username = user.username
+    url.password = Redacted.value(user.password)
+    url.searchParams.set('sslmode', 'verify-full')
+    return Redacted.make(url.href)
+  }
 }
 
 /** What an Aurora database is made of; an effect among them runs where its value is read. */
@@ -101,7 +104,7 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
     const secret = yield* SecretsManager.Secret(`${id}-secret`, {
       secretString: password.text.pipe(
         Output.map((password) =>
-          buildMasterUserSecretString({ username: masterUsername, password }),
+          AuroraMasterUser.buildSecretString({ username: masterUsername, password }),
         ),
       ),
     })
@@ -131,7 +134,7 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
       aurora.writer.migrationsHashes,
     ).pipe(
       Output.map(([host, port, password]) =>
-        buildUserDatabaseUrl({
+        AuroraMasterUser.buildDatabaseUrl({
           host,
           port,
           databaseName,

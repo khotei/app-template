@@ -128,6 +128,7 @@
         "application/*/domain/**",
         "application/*/infrastructure/*.llm.ts",
         "apps/*/*.layer.ts",
+        "apps/api/*/*.mapper.ts",
         "apps/worker/queues/*/*.handler.ts",
         "packages/**",
         "kernel/**",
