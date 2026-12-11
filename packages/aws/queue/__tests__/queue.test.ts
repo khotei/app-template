@@ -182,8 +182,9 @@ describe('Queue.poll', () => {
       }),
   )
 
-  it.effect('receives again after a receive fails', () =>
-    Effect.gen(function* () {
+  it.effect('receives again after a receive fails, logging its failure', () => {
+    const { logs, layer: logger } = recordLogs()
+    return Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
@@ -197,11 +198,14 @@ describe('Queue.poll', () => {
       yield* Fiber.interrupt(polling)
 
       assert.strictEqual(ping, 'p1')
-    }),
-  )
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Warn', 'Receiving again']])
+      assert.instanceOf(logs[0]?.[2], Cause.TimeoutError)
+    }).pipe(Effect.provide(logger))
+  })
 
-  it.effect('handles the next batch after a delete fails', () =>
-    Effect.gen(function* () {
+  it.effect('handles the next batch after a delete fails, logging its failure', () => {
+    const { logs, layer: logger } = recordLogs()
+    return Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) =>
@@ -216,8 +220,12 @@ describe('Queue.poll', () => {
       yield* Fiber.interrupt(polling)
 
       assert.strictEqual(ping, 'p1')
-    }),
-  )
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [
+        ['Warn', 'The queue delivers the batch again'],
+      ])
+      assert.instanceOf(logs[0]?.[2], Cause.TimeoutError)
+    }).pipe(Effect.provide(logger))
+  })
 
   it.effect("names a batch call's entries by their messages' indexes in the call", () =>
     Effect.gen(function* () {

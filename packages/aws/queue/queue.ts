@@ -5,6 +5,7 @@ import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 import { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
+  Cause,
   type Config,
   Context,
   Effect,
@@ -242,17 +243,14 @@ export class Queue extends Context.Service<
           VisibilityTimeout: visibilitySeconds,
         })
         .pipe(
-          Effect.tapError((error) => Effect.logWarning('Receiving again', error)),
+          Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
           Effect.retry(receiveRetry),
         )
       if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
       yield* FiberSet.run(
         handling,
         handleBatch(Messages).pipe(
-          Effect.tapError((error) =>
-            Effect.logWarning('The queue delivers the batch again', error),
-          ),
-          Effect.ignore,
+          Effect.ignore({ log: 'Warn', message: 'The queue delivers the batch again' }),
           Effect.ensuring(inFlight.release(1)),
         ),
       )

@@ -42,7 +42,7 @@ export class AskChatUseCase extends Context.Service<
         messageId: message.id,
       })
       // Its send logs a refusal, which settles nothing here: the ask goes on.
-      yield* queue.send(event).pipe(Effect.ignore)
+      yield* queue.send(event).pipe(Effect.catchTag('QueueError', () => Effect.void))
       return message
     }, Effect.uninterruptible)
 
