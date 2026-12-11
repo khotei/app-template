@@ -448,8 +448,10 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    contract's, which re-exports domain files the domain's barrel already gives; in
    `application/package.json`, an `exports` entry `./<module>` and the alias `#<module>/*`, and
    once it has test support that support's entry and alias
-   ([tooling.md › Tests](tooling.md#tests)), as chat's. The folder's one `tsconfig.json` project
-   already includes it, and `bun install` links nothing new.
+   ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
+   `./<module>/queue-messages` and its group in the app's lists
+   ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
+   project already includes it, and `bun install` links nothing new.
 2. **No Biome override.** The overrides and the plugin already match a new module; a layer of a
    new name passes every ban but the plugin's
    ([Guards are configuration](decisions.md#guards-are-configuration)). One exception: a
