@@ -1844,9 +1844,10 @@ messages, encodes one by its class, puts it on its class's queue and logs a send
 `<Verb><Model>Service` that writes its record sends it after its commit, so every delivery finds its
 record. A job hands its worker one piece of work, as a command message does in messaging, and is
 named as one: `<Verb><Object>` in the glossary's words for the work it hands over, never after a
-method, its queue or one step of the work; its queue, its `<Job>Queue` and the worker's handler that
-ends it take its name. An event states a fact its sender's commit made true, as an event message
-does in messaging, for a list of listeners, none required, which its one handler in the worker runs:
+method, its queue or one step of the work; its class's tag, its queue and its handler
+(`<Job>Handler.handle`) take its name, sent through `<Module>Queue`. An event states a fact its
+sender's commit made true, as an event message does in messaging, for a list of listeners, none
+required, which its one handler in the worker runs:
 named `<Object><PastVerb>`, its class's tag takes its name, and each listener is named for its own
 work. Unheard, does the system break, and does the sender settle a refused send? Yes to either makes
 it a job, save the reply's two events below, which the owner made events. The chat's queue messages

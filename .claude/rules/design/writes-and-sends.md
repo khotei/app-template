@@ -25,8 +25,9 @@ paths:
 
 ### send-after-commit
 - **Subject:** the send of a job or an event.
-- **Requirement:** after the commit of the writes it reads, through its `<Name>Queue`'s `send`,
-  which logs a refusal and fails with it; a caller that settles no record on it ignores it.
+- **Requirement:** after the commit of the writes it reads, through its `<Module>Queue`'s `send`,
+  which logs a refusal and fails with it; a job's sender fails its record on it, an event's
+  ignores it ([job-or-event](naming-messages.md#job-or-event)).
 - **Purpose:** a delivery finds its record
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 
