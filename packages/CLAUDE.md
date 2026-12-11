@@ -11,16 +11,6 @@ and a package takes it as a parameter.
   [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer).
 - A file holds one role: a service or a group, with the types they take; a non-exported group
   that one service alone reads sits in that service's file, above it.
-- Every exported function that is not a service is a static of a group, a class named for its
-  meaning in `<package>-<what>.ts`, called `<Group>.<verb>`, a group of one member included; a
-  static calls another by the class's name, never `this`
-  ([model-rules.md](../.claude/rules/drizzle/model-rules.md)), and a type stays a type beside its class.
-  Except: a private helper one flow uses stays module-level beside it; test support
-  (`packages/testing`, a `__tests__/testing/` folder) stays functions; a `Layer` constant keeps its
-  `<Service><Variant>` name; a function returning the class a caller extends
-  (`class <Name> extends <Base><<Name>>()(key, …)`), as `Context.Service` does, stays a function.
-  ```diff
-  - export const encodeOrderFilter = …; export const isOrderFilterEmpty = …  // one meaning, two names
-  + export class OrderFilter { static readonly encode = …; static readonly isEmpty = … }
-  ```
+- A group sits in `<package>-<what>.ts`, a type beside its class:
+  [naming-groups.md](../.claude/rules/design/naming-groups.md).
 - Add a package: [tooling.md › Add a package](../docs/knowledge/tooling.md#add-a-package).

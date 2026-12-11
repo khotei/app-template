@@ -21,12 +21,6 @@ Decision: [Rules as pure functions](../../../docs/knowledge/decisions.md#rules-a
 - **Purpose:** the model stays its fields, variants and codecs, and a group names the kind of a
   rule at its call, so a reader tells a check from a move by the class alone.
 
-### static-called-by-class-name
-- **Subject:** a static that calls another.
-- **Requirement:** by its class's name, never `this`.
-- **Purpose:** `this` in a static is the class only when called on it, so one held as a value (a
-  table's row, `{ move: <Group>.<rule> }`) runs only when it names the class.
-
 ### rule-typed-over-its-fields
 - **Subject:** the type a rule takes.
 - **Requirement:** the fields it reads, never the class: a check or a value takes a `Pick` of its

@@ -730,10 +730,10 @@ of `Run.fields`) and returns `new Run(…)`. A static calls another by its class
 functions of one meaning are statics of one class named for it the same way (`RowCodec`); the
 data layer's, each a group named for what it serves: an entity's statements (`<Name>Statement`),
 an object store's keys (`<Name>Object`), the orders every table shares and a service's `where`.
-Every exported function of a package or kernel part that is not a service is such a static, a
-group of one member included, so each call reads `<Group>.<verb>`; a private helper of one flow
-stays module-level beside it, test support stays functions, and a `Layer` constant keeps its
-`<Service><Variant>` name.
+Every exported function that is not a service, in any folder, is such a static, a group of one
+member included, so each call reads `<Group>.<verb>`; a private helper of one flow stays
+module-level beside it, test support stays functions, and a layer for a service declared
+elsewhere stays a constant ([naming-groups.md](../../.claude/rules/design/naming-groups.md)).
 
 - **Why:** a pure piece is tested with plain values and no layer, and a new rule combines pieces
   that are already tested instead of repeating their logic; a service reads as reads and writes.
