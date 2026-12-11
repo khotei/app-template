@@ -238,6 +238,10 @@ describe('MessageQueue.consumers', () => {
     // @ts-expect-error a handler that fails: it settles every error or dies
     // @effect-diagnostics-next-line missingEffectError:off
     MessageQueue.on(Ponged, () => Effect.fail('boom'))
+    const failing = { message: Pinged, handle: () => Effect.fail('x') }
+    // @ts-expect-error a hand-built handler that fails, past `MessageQueue.on`
+    // @effect-diagnostics-next-line missingEffectError:off
+    MessageQueue.consumers([Pinged], [failing])
     const onRepinged = MessageQueue.on(Repinged, () => Effect.void)
     // @ts-expect-error two messages on one queue: its consumer would decode one by the other
     MessageQueue.consumers([Pinged, Repinged], [onPinged, onRepinged])

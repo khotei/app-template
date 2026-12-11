@@ -322,7 +322,7 @@ export class PlaceOrderUseCase extends Context.Service<
 
 - **It is a service, its method's type its `Shape`'s.** A handler yields it and calls its method
   as it calls a domain service's, and what the handler hands the result to checks what it fails
-  with: an endpoint's error list, or a `MessageQueue` consumer, whose `never` makes a
+  with: an endpoint's error list, or `MessageQueue.on`, whose handler's `never` makes a
   queue's handler end every failure; its layers are statics on the class
   ([effect/layers.md](../../.claude/rules/effect/layers.md)), and the process provides them.
   Decision: [Use cases as services](decisions.md#use-cases-as-services).

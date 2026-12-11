@@ -47,7 +47,7 @@ export interface MessageQueueConsumer<R> {
 /** Any message's handler, whatever message and services it has. */
 interface AnyHandler {
   readonly message: QueueMessageClass
-  readonly handle: (message: never) => Effect.Effect<unknown, unknown, unknown>
+  readonly handle: (message: never) => Effect.Effect<unknown, never, unknown>
 }
 
 /** The classes `H` handles. */
@@ -107,7 +107,7 @@ const buildCodec = (message: QueueMessageClass) =>
 const buildConsumer = <R>({ message, handle }: MessageQueueHandler<QueueMessageClass, R>) => {
   const decode = Schema.decodeEffect(buildCodec(message))
 
-  // A defect becomes a failure, so its record is reported as a failed handler's is.
+  // A defect becomes a failure, so its record is reported as an undecoded body's is.
   const run = (record: SqsEvent['Records'][number]) =>
     decode(record.body).pipe(
       Effect.tapError((error) =>

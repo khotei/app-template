@@ -1970,7 +1970,8 @@ is a body that does not decode; every other record is acknowledged; what a redel
   store error, so while the store is unavailable through three deliveries a reply's handler can
   neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
   chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out of
-  their module's `queue-handlers/` into the worker (2026-12-11), so a module's handlers no
+  their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
+  (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
   messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
   `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
