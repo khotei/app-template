@@ -452,7 +452,10 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    already includes it, and `bun install` links nothing new.
 2. **No Biome override.** The overrides and the plugin already match a new module; a layer of a
    new name passes every ban but the plugin's
-   ([Guards are configuration](decisions.md#guards-are-configuration)).
+   ([Guards are configuration](decisions.md#guards-are-configuration)). One exception: a
+   `<Verb><Model>Service` that sends its module's queue messages or asks its `.llm` file gets an
+   override of its own, its path excluded from the services' override
+   (`.misc/lint/biome.base.json`), as the chat's ask, reply and title services have.
 3. **A contract** is a folder `contract/` with an `index.ts` that exports by name, from the
    module's `domain/` files, each id, model, error or group a wire shape reads that a reader
    outside the module takes, never `export *` nor `domain/index.ts`, exported as its own,
