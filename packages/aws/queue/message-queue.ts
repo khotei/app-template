@@ -59,15 +59,20 @@ export interface QueueHandler<C extends QueueMessageClass, R> {
   handle(message: C['Type']): Effect.Effect<unknown, never, R>
 }
 
+/** The brand of the handlers `MessageQueue.handlers` hands its callback, as Effect's `Handlers`. */
+const QueueHandlersTypeId = '~@app-template/packages/aws/queue/QueueHandlers'
+
 /**
  * The handlers of a group's messages, one per message, that `MessageQueue.handlers` hands its
  * callback; `Handled` grows by one class per `handle`, `R` by the services its handler reads.
+ * Branded, so a list built by hand, past `handle`'s checks, fails typecheck.
  */
 export interface QueueHandlers<
   L extends ReadonlyArray<QueueMessageClass>,
   Handled extends L[number] = never,
   R = never,
 > {
+  readonly [QueueHandlersTypeId]: typeof QueueHandlersTypeId
   readonly handlers: ReadonlyArray<QueueHandler<Handled, R>>
   /**
    * Adds `handle` as the handler of `message`, entered by its class: a message of another group,
@@ -162,10 +167,25 @@ const buildGroupKey = <Id extends string>(id: Id) =>
     `@app-template/packages/aws/queue/QueueGroup/${id}`,
   )
 
+/**
+ * The consumers of `group`'s queues in `services`, or a defect that names the group whose
+ * handlers' Layer is missing, as `HttpApiBuilder.layer` names a group not provided.
+ */
+const getGroupConsumers = (services: Context.Context<never>, group: QueueGroup) =>
+  pipe(
+    Context.getOption(services, buildGroupKey(group.id)),
+    Effect.fromOption(
+      () =>
+        `QueueGroup "${group.id}" has no handlers. Did you forget to provide MessageQueue.handlers(<${group.id} group>, …)?`,
+    ),
+    Effect.orDie,
+  )
+
 /** The handlers `handlers` holds, with `handle` adding one. */
 const makeHandlers = <L extends ReadonlyArray<QueueMessageClass>, Handled extends L[number], R>(
   handlers: ReadonlyArray<QueueHandler<Handled, R>>,
 ): QueueHandlers<L, Handled, R> => ({
+  [QueueHandlersTypeId]: QueueHandlersTypeId,
   handlers,
   handle<C extends Exclude<L[number], Handled>, R1>(
     message: C,
@@ -326,9 +346,10 @@ export class MessageQueue {
     queueUrls: Record.ReadonlyRecord<string, string>,
   ) {
     const services = yield* Effect.context<GroupServices<G>>()
-    const consumers = Arr.flatMap(contract.groups, (group) =>
-      Arr.fromIterable(Context.getUnsafe(services, MessageQueue.consumers(group))),
+    const groups = yield* Effect.forEach(contract.groups, (group) =>
+      getGroupConsumers(services, group),
     )
+    const consumers = Arr.flatMap(groups, Arr.fromIterable)
     const polls = yield* Effect.forEach(consumers, ([name, consume]) =>
       Record.get(queueUrls, name).pipe(
         Effect.fromOption(() => new QueueError({ cause: `no URL for the queue ${name}` })),
@@ -365,7 +386,7 @@ export class MessageQueue {
         Effect.orDie,
       )
       const groupServices = yield* groupLayer.pipe(Layer.provide(layer), Layer.build)
-      const consumers = Context.getUnsafe(groupServices, MessageQueue.consumers(groupLayer.group))
+      const consumers = yield* getGroupConsumers(groupServices, groupLayer.group)
       const consume = yield* pipe(
         consumers.get(message.queue.name),
         Effect.fromNullishOr,

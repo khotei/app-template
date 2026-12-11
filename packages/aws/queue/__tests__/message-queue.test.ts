@@ -325,7 +325,12 @@ describe('MessageQueue.handlers', () => {
       // @ts-expect-error a handler that fails: it settles every error or dies
       handlers.handle(Punged, () => Effect.fail('boom')),
     )
+    const failing = [{ message: Punged, handle: () => Effect.fail('boom') }]
+    // @ts-expect-error a hand-built handler that fails, past `handlers.handle`
+    MessageQueue.handlers(PungGroup, (handlers) => ({ handle: handlers.handle, handlers: failing }))
     // @effect-diagnostics missingEffectError:on
+    // @ts-expect-error a hand-built empty list: the group's queues would have no consumer
+    MessageQueue.handlers(PungGroup, (handlers) => ({ handle: handlers.handle, handlers: [] }))
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
