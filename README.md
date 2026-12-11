@@ -179,6 +179,12 @@ repository, then model and service, then the api's HTTP group and handler. Every
 boundary holds, what it costs and what breaks if it is reversed:
 [decisions.md](docs/knowledge/decisions.md), one entry per decision.
 
+The patterns behind this code, each shown without itself first, then in our code, with its
+trade-offs, the alternatives and when to revisit it, are taught in the book
+[«Паттерны на нашем коде»](https://claude.ai/artifact/8hnheFjAiaRXLRR41foSVj): in Russian, a
+catalogue of 103 patterns and 27 chapters with diagrams and exercises, describing the code at
+`b0b1782daf`.
+
 ## 🤖 How work gets done
 
 You work in this repository with Claude Code. Every change of substance goes through `/lab`,
