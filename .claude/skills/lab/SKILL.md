@@ -75,10 +75,12 @@ When no lab holds the change, size it once and say which in one line; the owner'
 
 1. **Pick the lab:** a first word that is a slug picks `docs/tickets/*_<slug>/lab.md`; else the
    lab of the current branch `<type>/<slug>`. When `git worktree list` shows that branch in
-   another tree, enter it with `EnterWorktree` (`path`: that tree) first, never a Bash `cd`: rules,
-   `CLAUDE.md`, agents and skills load from the session's tree, and a `cd` moves only the shell,
-   so the main checkout's older rules would load. Check once: a Read of one `.ts` there names no
-   rule outside that tree. With no lab, and a change asked rather than a
+   another tree, its work runs in a session started there (`rex session new <name> --cwd <tree>`):
+   `CLAUDE.md`, rules and agents load from the tree a session starts in, and a Bash `cd` moves only
+   the shell, so the main checkout's older rules would load. Else enter it with `EnterWorktree`
+   (`path`: that tree), which switches the path rules but leaves the spawned agents the main
+   checkout's `CLAUDE.md` and unscoped rules. Check once: a Read of one `.ts` there names no rule
+   outside that tree. With no lab, and a change asked rather than a
    move, size it.
 2. **Rail 1.**
 3. **Read** `lab.md` whole at the session's first move and after a compaction; later, the step's
@@ -108,8 +110,8 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   `refactor`, `chore`, `docs`) the kind of change. Cut `<type>/<slug>` from `main` once
   `git status --short` is empty (a micro's branch stays as it is); with `worktree`,
   `git worktree add -b <type>/<slug> .claude/worktrees/<slug> main`, then
-  `make worktree NAME=<slug> KEEP=1` inside it, and enter it with `EnterWorktree` (`path`: it)
-  for the rest of the session.
+  `make worktree NAME=<slug> KEEP=1` inside it, and continue in a session started there, as
+  [Every move](#every-move) step 1 says.
   A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
   status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
   for the Intent. While the Intent leaves the first step's goal open, grill with
