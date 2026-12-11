@@ -61,8 +61,8 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 - **Requirement:** a module-level function another module composes states
   `Effect.fn.Return<A, E, R>` on the generator.
 - **Applicability:** a helper used once, a composed function whose every caller dies on its errors
-  (`Effect.orDie`), or a queue message's handler, whose errors its consumer
-  (`MessageQueue.consumers`) ends, stays inferred.
+  (`Effect.orDie`), or a queue message's handler, whose `never` error
+  `MessageQueue.on` checks, stays inferred.
 - **Purpose:** a change of the body that changes its errors or requirements fails at the
   function, not at a caller in another module.
 

@@ -132,7 +132,7 @@ describe('MessageQueue.of', () => {
 })
 
 describe('MessageQueue.consumers', () => {
-  it.effect('reports a record whose handler fails, and acknowledges the others', () =>
+  it.effect('reports a record whose handler dies, and acknowledges the others', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
       const consumers = MessageQueue.consumers(
@@ -140,7 +140,7 @@ describe('MessageQueue.consumers', () => {
         [
           MessageQueue.on(Pinged, ({ messageId }) =>
             Ref.update(seen, Arr.append(messageId)).pipe(
-              Effect.andThen(messageId === 'boom' ? Effect.fail('boom') : Effect.void),
+              Effect.andThen(messageId === 'boom' ? Effect.die('boom') : Effect.void),
             ),
           ),
         ],
@@ -235,6 +235,9 @@ describe('MessageQueue.consumers', () => {
     MessageQueue.consumers([Pinged, Ponged], [])
     // @ts-expect-error a handler of another message
     MessageQueue.on(Ponged, (message: Pinged) => Effect.succeed(message))
+    // @ts-expect-error a handler that fails: it settles every error or dies
+    // @effect-diagnostics-next-line missingEffectError:off
+    MessageQueue.on(Ponged, () => Effect.fail('boom'))
     const onRepinged = MessageQueue.on(Repinged, () => Effect.void)
     // @ts-expect-error two messages on one queue: its consumer would decode one by the other
     MessageQueue.consumers([Pinged, Repinged], [onPinged, onRepinged])

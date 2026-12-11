@@ -164,11 +164,13 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   owner, and the service reads it again. Its method fails with its module's one error, so a handler
   settles the reasons its endpoint lists or its job ends on and dies on the rest, where `tsc`
   refused an error the endpoint did not list: a reason a flow starts to raise is a `500` in the api
-  until the handler and the endpoint list it, and in the worker a defect, so its queue's
+  until the handler and the endpoint list it. In the worker a handler settles every error or dies,
+  as `MessageQueue.on` takes a handler that fails with nothing: a new error outside the module's
+  one is a `tsc` error there, and a new reason of it a defect, so its queue's
   `MessageQueue` consumer returns its record in `batchItemFailures` and SQS delivers it again until
   the queue dead-letters it.
 - **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
-  `MessageQueue.consumers`; review, by `.claude/rules/design/handlers.md` and
+  `MessageQueue.on`; review, by `.claude/rules/design/handlers.md` and
   `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
   and one call, and a reason a flow raises that its handler or its endpoint leaves out.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
@@ -1840,9 +1842,10 @@ none of its services, and the stack derives the queues, their URLs and the worke
 and the worker's `AppQueueConsumers` (`apps/worker/queues/queue-consumers.ts`,
 `MessageQueue.consumers(AppQueueMessages, [...])`) their handlers, a consumer per queue by name,
 which it plugs into a poll or a Lambda's event source. A consumer runs its message's
-handler: one that fails or dies is logged once (`queue message failed`, under the `queue`), and its
-record is reported in `batchItemFailures`, as is a body that does not decode; every other record is
-acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
+handler, which fails with nothing (`MessageQueue.on` takes `never`): one that dies is logged once
+(`queue message failed`, under the `queue`), and its record is reported in `batchItemFailures`, as
+is a body that does not decode; every other record is acknowledged; what a redelivery then runs:
+[aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
   second status for one piece of work. The send after the commit needs no relay and no sweep, and

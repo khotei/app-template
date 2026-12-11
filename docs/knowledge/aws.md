@@ -129,7 +129,7 @@ behaviour:
 | a save of its code | `bun --watch` restarts it, no plan | the stack plans again and swaps the Lambda's code |
 | its logs | the terminal | floci's CloudWatch Logs |
 
-A failure in either is the same to the queue: a handler that fails reports its record in
+A failure in either is the same to the queue: a handler that dies reports its record in
 `batchItemFailures`, which comes back after the queue's visibility, and a third delivery leaves
 it in the dead-letter queue ([Queues](#queues)). The e2e run reaches neither stack's queue: each
 test creates its own queue (`createQueue`) and copies its own database from the template the
@@ -323,14 +323,15 @@ a handler that takes another message (at `MessageQueue.on`).
   case accepted; of two delivered at the same instant, the one that loses its start's write dies
   and fails nothing.
 - **A failed record returns to the queue.** A record's handler runs on it, its logs annotated
-  `queue=<name>`. A handler settles the failures of its work it can; one that fails or dies is
-  logged once (`queue message failed`), and its record is reported in `batchItemFailures`; every
-  other record is acknowledged. A reported record, or one whose Lambda died or timed out (a minute
-  below its queue's visibility, its tail given 10 s more), is not acknowledged; SQS delivers it
-  again once its queue's visibility timeout has passed (900 s for a reply, the cap Alchemy beta.88
-  puts on a Lambda, below AWS's 1,800 s; 120 s for a title), and its handler runs again, so each is
-  safe to run twice; after `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after
-  the work settled skips it.
+  `queue=<name>`. A handler settles the failures of its work it can and dies on the rest, as
+  `MessageQueue.on` takes no handler that fails; one that dies is logged once (`queue message
+  failed`), and its record is reported in `batchItemFailures`; every other record is acknowledged. A
+  reported record, or one whose Lambda died or timed out (a minute below its queue's visibility, its
+  tail given 10 s more), is not acknowledged; SQS delivers it again once its queue's visibility
+  timeout has passed (900 s for a reply, the cap Alchemy beta.88 puts on a Lambda, below AWS's 1,800
+  s; 120 s for a title), and its handler runs again, so each is safe to run twice; after
+  `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips
+  it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A
   Run's worker writes `failed` on any outcome but success; one that no worker settles stays active
   ([database.md › Stuck Runs](database.md#stuck-runs)).

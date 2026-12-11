@@ -31,7 +31,7 @@ export interface MessageQueueShape<M> {
 /** One message's handler, as `MessageQueue.on` builds it. */
 export interface MessageQueueHandler<C extends QueueMessageClass, R> {
   readonly message: C
-  readonly handle: (message: C['Type']) => Effect.Effect<unknown, unknown, R>
+  readonly handle: (message: C['Type']) => Effect.Effect<unknown, never, R>
 }
 
 /** A queue's run of its message's handler on each batch an event source or a poll delivers. */
@@ -39,7 +39,7 @@ export interface MessageQueueConsumer<R> {
   readonly message: QueueMessageClass
   /**
    * Runs the handler on each record's message and reports each record whose body does not decode
-   * or whose handler failed or died.
+   * or whose handler died.
    */
   readonly consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>
 }
@@ -182,10 +182,13 @@ export class MessageQueue {
     })
   }
 
-  /** `handle` as the handler of the message `message` declares, entered by its class. */
+  /**
+   * `handle` as the handler of the message `message` declares, entered by its class: it settles
+   * every error of its work or dies, so a handler that fails fails typecheck.
+   */
   static on<C extends QueueMessageClass, R>(
     message: C,
-    handle: (message: C['Type']) => Effect.Effect<unknown, unknown, R>,
+    handle: (message: C['Type']) => Effect.Effect<unknown, never, R>,
   ): MessageQueueHandler<C, R> {
     return { message, handle }
   }
