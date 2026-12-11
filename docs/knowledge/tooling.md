@@ -605,9 +605,21 @@ version.
 
 ### Claude Code's Postgres MCP
 
-- **Off for now.** `.mcp.json` declares no server: the stand's database now lives in floci, and
-  its address and managed password are the stack's, not a file of the tree's. It comes back with
-  the URL the stack's output prints on a tree's stage, `databases.app.url`.
+- **The tree's own database, read-only.** `.mcp.json`'s `postgres` entry runs
+  `.misc/claude/postgres-mcp.sh`: it reads the `DATABASE_URL` that `make app-start` wrote to the
+  tree's `.alchemy/app.env`, and starts Postgres MCP Pro (`crystaldba/postgres-mcp`, pinned by
+  digest) in Docker with `--access-mode=restricted`. A worktree's session therefore reaches its
+  own stage's database; schema changes stay with `make migration`. The tools list schemas and
+  objects, run a read-only query, explain it, and advise on indexes and the database's health.
+- **TLS stays on.** floci tells a tree's database by the TLS server name on its one port 5432 and
+  refuses a plain connection; the script asks for `sslmode=require`, as the container trusts no
+  floci CA, resolves the database's name to the Docker host, and runs the server past the image's
+  entrypoint, which would rewrite the `localhost` inside that name.
+- **Start the app first, in `MODE=dev` or `local`.** `MODE=stack` removes `.alchemy/app.env`. The
+  server connects when the session starts; after a late `make app-start`, reconnect it in `/mcp`.
+  The first session asks once to approve the project's servers.
+- **Its container goes with the session** (`--rm --init`); one a killed session left carries the
+  label `app-template.mcp-tree=<the tree's path>`.
 
 ### The libraries' agent files
 
