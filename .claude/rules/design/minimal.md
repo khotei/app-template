@@ -49,3 +49,18 @@ Where a change goes, and what a wrap and a composed unit are: [composition.md](c
 - **Requirement:** it is the owner's call: its proposal names the purpose each unit holds and
   where it lives after.
 - **Purpose:** whether two units hold one purpose is judgement, which the owner settles.
+
+### one-definition-per-fact
+- **Subject:** a value, a formula or a wiring that another file already holds: a name, a URL's
+  form or a route, a stage's kind, a layer's provide.
+- **Requirement:** one definition that every other place reads or derives (a route's pattern and
+  rewrite built from its prefix). Before writing a literal or a formula, search the tree for it.
+  A layer is provided once per graph. When readers sit at two depths, the outer site provides it,
+  and the inner reader's provide nests inside that site. When an import guard keeps a reader from
+  the one source, list the copies and the guard in a `Decision:` and ask.
+- **Applicability:** a client's own layer per host (`layerFrom<Source>`,
+  [layers.md](../effect/layers.md#layer-variant-is-a-static)) is no copy. Stages of one resource
+  differ only in the values passed. A copy per variant goes as
+  [what-still-goes](#what-still-goes) says.
+- **Purpose:** each copy is one more place to keep in step, and copies drift. A layer listed twice
+  still builds once per graph, but the reader cannot tell which site serves whom.
