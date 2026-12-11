@@ -69,7 +69,7 @@ export class AskChatService extends Context.Service<
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
     const ask = Effect.fn('AskChatService.ask')(function* (chat: Chat, text: string) {
-      yield* ChatPolicy.ensureNotBusy(chat.run)
+      yield* ChatPolicy.ensureNoActiveRun(chat.run)
 
       // The message and its Run commit together, and alone: a Run that loses the race keeps no
       // message, and a send inside the transaction could be delivered before its Run commits.

@@ -61,10 +61,10 @@ export class RunStartedError extends Data.TaggedError('RunStartedError')<{ reado
   }
 }
 
-/** An ask refused: the chat `id` names has a Run queued or generating. */
+/** An ask refused: the chat's newest Run, `id`, is queued or generating. */
 export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
   'RunActiveError',
-  { id: ChatId },
+  { id: RunId },
   { httpApiStatus: 409 },
 ) {}
 

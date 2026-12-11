@@ -71,7 +71,8 @@ _Avoid_: Prompt, completion, turn
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
 (`POST /chats/:chatId/messages`, `AskChatUseCase`). A chat no ask has
-reached is new and `idle`; asking a `queued` chat is refused as busy. The same verb names a Run
+reached is new and `idle`; an ask is refused while the chat's newest Run is active
+(`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
 act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
@@ -116,8 +117,9 @@ _Avoid_: Pending run, current reply
 **Chat state**:
 What the chat's newest Run makes of it (`ChatState.build`): `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
-stored; the wire's `state` of a chat. Asking a `queued` chat is refused as busy
-(`RunActiveError`). A value is written in code font, or as a word before chat (a failed chat).
+stored; the wire's `state` of a chat. An ask is refused while its newest Run is active
+(`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
+(a failed chat).
 _Avoid_: Busy as a state, chat status; a Run's status (`generating`)
 
 **Title**:
@@ -268,7 +270,7 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNotBusy`); a check that returns its record
+refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its record
 is generic over it (`RunPolicy.ensureUnstarted`). Not the language model's call policy
 (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator

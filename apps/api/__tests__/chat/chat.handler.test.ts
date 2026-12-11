@@ -171,7 +171,7 @@ describe('chats', () => {
         yield* response.json.pipe(
           Effect.flatMap((body) => Schema.decodeUnknownEffect(RunActiveError)(body)),
         ),
-        new RunActiveError({ id: chat.id }),
+        new RunActiveError({ id: queuedRun.id }),
       )
     }).pipe(Effect.provide(asOwner({ chats: { selectOne: reads.chat(busyChat) } }))),
   )

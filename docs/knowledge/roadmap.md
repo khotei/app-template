@@ -762,7 +762,7 @@ moves it into its own `Later` and deletes it here.
   jobs. The owner refused a rule by a Run's age.
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
-  (`ChatPolicy.ensureNotBusy`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
+  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
   (`RunRepository.insert`, `RunService.create`). Left: a lost race dies by [database.md ›
@@ -789,8 +789,8 @@ moves it into its own `Later` and deletes it here.
   (`application/chat/services/reply-chat.service.ts`, `ReplyChatService.reply`); an e2e holds the
   case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
-- (2026-11-13) Errors without context: `RunNotRetryableError` not why,
-  `RunActiveError` not the Run in work, the assistant's errors only `error.message`
+- (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
+  only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and

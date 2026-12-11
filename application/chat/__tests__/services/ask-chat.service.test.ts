@@ -326,7 +326,7 @@ describe('AskChatService', () => {
     return Effect.gen(function* () {
       const refused = yield* ask('And in Porto?', withNewest(queuedRun)).pipe(Effect.flip)
 
-      assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: chat.id }))
+      assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: queuedRun.id }))
       assertEquals(yield* events.sent, [])
     }).pipe(Effect.provide(layerChatTest({}, { queue: events.layer })))
   })

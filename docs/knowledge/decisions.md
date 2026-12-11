@@ -1386,7 +1386,7 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 - **Why:** the Run's status holds the state already; a column would be its second copy, written by each
   of the Run's moves (its creation, a retry, `generating`, `done`, `failed`) in that
   move's transaction, and one forgotten write lets the two drift. The derived one costs no query,
-  since the read nests the Run: the rules (`ChatPolicy.ensureNotBusy`) take that Run alone, not
+  since the read nests the Run: the rules (`ChatPolicy.ensureNoActiveRun`) take that Run alone, not
   the chat, the api's mapper sets the chat's `state` on the wire from it, and a client derives it
   the same way from the Run it reads. A derived value is a state and a stored one a status
   ([glossary.md › State](glossary.md#architecture-language)), so the chat's wire field says
