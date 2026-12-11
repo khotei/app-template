@@ -97,6 +97,16 @@ or {
   } as $check where {
     register_diagnostic(span=$check, message="a check against undefined is spelled by effect's UndefinedOr or Option (effect/core.md)")
   },
+  // A lookup that dies on a miss: a name the code defines keys a total table. A regex over the
+  // whole call, as a $... before the lookup matches no step.
+  `pipe($...)` as $call where {
+    $call <: r"(?s)pipe\(.*,\s*Effect\.(?:fromNullishOr|fromOption)(?:\(.*\))?\s*,\s*Effect\.orDie\s*(?:,.*)?\)",
+    register_diagnostic(span=$call, message="a lookup that dies on a miss: key the table by the names' literal union so the read is total, or fail with a *NotFoundError (effect/style.md)")
+  },
+  `$_.pipe($...)` as $call where {
+    $call <: r"(?s).*\.pipe\((?:.*,)?\s*Effect\.(?:fromNullishOr|fromOption)(?:\(.*\))?\s*,\s*Effect\.orDie\s*(?:,.*)?\)",
+    register_diagnostic(span=$call, message="a lookup that dies on a miss: key the table by the names' literal union so the read is total, or fail with a *NotFoundError (effect/style.md)")
+  },
   `$values.sort($compare)` as $call where {
     $compare <: JsArrowFunctionExpression(),
     register_diagnostic(span=$call, message="a sort by a comparator lambda is spelled by effect's Order (effect/core.md)")

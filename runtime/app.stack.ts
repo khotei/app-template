@@ -120,6 +120,7 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const { QueueWorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/worker.app'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
+  // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- Alchemy's Platform types a Lambda's requirements as any
   const workers = yield* Effect.all(QueueWorkerFunctions)
   const api = yield* ApiFunction
   // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
@@ -163,6 +164,7 @@ export default Alchemy.Stack(
       }),
     ),
   },
+  // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- Alchemy's Platform types a Lambda's requirements as any
   Effect.gen(function* () {
     const shapeConfig = yield* CurrentStage.pick(shapeByKind)
     const shape = yield* shapeConfig

@@ -232,7 +232,7 @@ export class Queue extends Context.Service<
         .pipe(Effect.tap(logRefused('message not deleted', done)))
     })
 
-    const handling = yield* FiberSet.make<void>()
+    const handling = yield* FiberSet.make<void, never>()
     const receive = Effect.gen(function* () {
       yield* inFlight.take(1)
       const { Messages = [] } = yield* sqs

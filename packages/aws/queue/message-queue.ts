@@ -193,6 +193,7 @@ const buildGroupKey = <Id extends string>(id: Id) =>
  * handlers' Layer is missing, as `HttpApiBuilder.layer` names a group not provided.
  */
 const getGroupConsumers = (services: Context.Context<never>, group: QueueGroup) =>
+  // biome-ignore lint/plugin: names the group whose handlers are missing, as HttpApiBuilder.layer does
   pipe(
     Context.getOption(services, buildGroupKey(group.id)),
     Effect.fromOption(
@@ -313,6 +314,7 @@ export class MessageQueue {
 
       const send = Effect.fn('MessageQueue.send')(
         function* (message: Message) {
+          // biome-ignore lint/plugin: `Message` is a message of the group, each of which has its encoder
           const encoder = yield* pipe(encoderOf(message), Effect.fromNullishOr, Effect.orDie)
           const body = yield* encoder.encode(message)
           yield* queue.send(encoder.name, body)
@@ -422,12 +424,14 @@ export class MessageQueue {
         readonly layer: Layer.Layer<R, E, RIn>
       },
     ): Effect.fn.Return<void, E | EH, QueueEventSource | RQueue | RIn | Scope.Scope> {
+      // biome-ignore lint/plugin: the message's type is a message of the contract's groups
       const group = yield* pipe(
         contract.groups,
         Arr.findFirst((group) => Arr.contains(group.messages, message)),
         Effect.fromOption(() => `The queue message ${message.queue.name} is in no QueueGroup.`),
         Effect.orDie,
       )
+      // biome-ignore lint/plugin: EveryGroupHandled refuses a group with no handlers at compile time
       const groupLayer = yield* pipe(
         handlers,
         Arr.findFirst((handler) => handler.group.id === group.id),
@@ -439,6 +443,7 @@ export class MessageQueue {
       )
       const groupServices = yield* groupLayer.pipe(Layer.provide(layer), Layer.build)
       const consumers = yield* getGroupConsumers(groupServices, group)
+      // biome-ignore lint/plugin: a consumer of each queue of the group, which the type does not tie to the queue's name
       const consume = yield* pipe(
         consumers.get(message.queue.name),
         Effect.fromNullishOr,

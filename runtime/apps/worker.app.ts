@@ -43,6 +43,7 @@ const buildWorkerFunction = (message: (typeof AppQueueMessages)[number]) =>
       }
     }),
     Effect.gen(function* () {
+      // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- MessageQueue.subscriber's R is not inferred yet
       yield* WorkerApp.subscribe(message, {
         queue: AppQueues[message.queue.name],
         layer: WorkerAppLambda,
@@ -58,6 +59,7 @@ export const QueueWorkerFunctions = MessageQueue.byQueue(AppQueueMessages, build
  * export alone, so the Lambdas share this file, each picking its own by the queue its variable
  * names.
  */
+// @effect-diagnostics-next-line anyUnknownInErrorContext:off -- Alchemy's Platform types a Lambda's requirements as any
 export default Effect.gen(function* () {
   const name = yield* Config.Literals(AppQueueMessages.names, workerQueueKey)
   return yield* QueueWorkerFunctions[name]
