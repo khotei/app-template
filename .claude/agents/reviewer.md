@@ -35,7 +35,10 @@ more only when the diff touches a contract they do not quote, and say so.
   `.claude/rules/design/name-and-body.md` refuses, report that line (`judgement`). A finding where two
   rule lines pull apart names both and the trade-off, as `.claude/rules/design/rule-conflicts.md`
   asks.
-- **Design:** at most five changes to the shape, most valuable first: a narrower interface; a
+- **Design:** first, each with `path:line`: a mistake in wiring that still compiles (a case left
+  out of a lookup, an error a caller never settles), and the change that makes tsc refuse it; a
+  construct of the library the shape builds by hand, with its path under `repos/`. Then at most
+  five changes to the shape, most valuable first: a narrower interface; a
   purpose edited into a unit not made for it, moved to a unit that wraps or composes it
   (`.claude/rules/design/composition.md`); one function over the varying value in place of a copy per
   case; a pure function taken out of an effect; a plainer implementation inside one unit. A fold

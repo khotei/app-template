@@ -2676,8 +2676,8 @@ before the PR.
 Every change of substance runs through `/lab`: micro on a branch alone, macro with a `lab.md` in
 its ticket folder. Both build the same way: the owner's intent and shape first, a failing test,
 pieces committed green as rounds, one review per range by fresh `reviewer`s (Intent, Hunt,
-Rules; Design on request), a check the owner can repeat. A macro step is built with the owner in
-the session, or by an `implementer` once its Shape is settled.
+Rules; Design on a range that changes behaviour), a check the owner can repeat. A macro step is
+built with the owner in the session, or by an `implementer` once its Shape is settled.
 
 - **Why:** the five-phase cycle stopped being used: none of its skills ran on a feature after the
   owner found that a full hand-off cost days of rework, about half of it thrown away, and every
@@ -2693,17 +2693,19 @@ the session, or by an `implementer` once its Shape is settled.
   (an HTTP response changed with no requirement asking, a guard a re-export bypassed) are the branch
   review's Intent and Hunt duties now. Replay R3 holds the first in 2 of 3 runs; the second rests on
   the `guard-change-seen-red` block of `.claude/rules/workflow/tooling.md` and the Hunt on a guard's
-  range, with no replay (R3's Hunt named the manifest gap in 0 of 3). A Design pass on every new
-  interface: 12 of its 22 findings were taken, the rate of Standards, but the owner writes the
-  Shape, so it runs on the owner's request. A `simplify` round: 2 of 4 findings taken, its time
+  range, with no replay (R3's Hunt named the manifest gap in 0 of 3). A Design pass on request
+  alone: reviews ran without it while a lookup that dies on a miss stood in the queue code, a
+  weakness a pattern audit had filed as an accepted cost; it now runs on every range that changes
+  behaviour, first asking which wiring mistake still compiles, its `Strong` candidates the owner's
+  questions and the rest `Later` lines. A `simplify` round: 2 of 4 findings taken, its time
   never measured. A researcher per claimed finding: a `claimed` bug is rejected only by its input
   run as a test that stays green.
 - **Cost:** no EARS requirements, no `architecture.md` and no `verification.md`: a large feature
   is planned only as far as its Map and the Shape of the step at hand, and no fresh agent checks
   behaviour against a requirement list apart from the branch review. The review per range is one
   round, so a finding its fix introduces waits for the branch review; a micro's one review is its
-  branch's, so the owner alone reads its fixes. A code range gets three reviewers, one more than
-  the lab's review before: replay R2 cost $3.72 a replay run against $2.21.
+  branch's, so the owner alone reads its fixes. A code range gets four reviewers, two more than
+  the lab's review before: replay R2 cost $3.72 a replay run with three against $2.21.
 - **Guarded by:** review against the skill; the replays of
   `docs/knowledge/sdd.md › Evaluating the toolkit`, run on the owner's word
   ([Toolkit changes gated by `make check`](#toolkit-changes-gated-by-make-check)).
