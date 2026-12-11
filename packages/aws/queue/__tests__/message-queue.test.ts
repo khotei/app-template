@@ -530,6 +530,17 @@ describe('MessageQueue.subscriber', () => {
     void subscribe(Pinged, { queue, layer: Layer.succeed(Titles, { label: 'title' }) })
   })
 
+  it('refuses at compile time a message of no group of its contract', () => {
+    const subscribe = MessageQueue.subscriber(MessageQueue.contract([PingGroup]), [
+      layerPingHandlersTest(() => Effect.void),
+    ])
+    const queue = Effect.die('the queue is not read')
+
+    void subscribe(Pinged, { queue, layer: Layer.empty })
+    // @ts-expect-error `Punged` is in no group of the contract: no handlers Layer would read it
+    void subscribe(Punged, { queue, layer: Layer.empty })
+  })
+
   it("refuses at compile time a contract's group with no handlers Layer", () => {
     const contract = MessageQueue.contract([PingGroup, PungGroup])
     const pings = layerPingHandlersTest(() => Effect.void)

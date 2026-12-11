@@ -405,15 +405,15 @@ export class MessageQueue {
    * invocation, as a Lambda's timeout retries its whole batch, over the handlers Layer of
    * `message`'s group alone and the services `layer` builds, once per environment, on the scope of
    * the host's init (`Queue.subscribe`). A group of `contract` with no Layer in `handlers` fails
-   * typecheck (`{ missing: … }`), and `layer` is checked against the services the handlers read; a
-   * message of no group of `contract` dies.
+   * typecheck (`{ missing: … }`), as does a message of no group of `contract`, and `layer` is
+   * checked against the services the handlers read.
    */
   static subscriber<const G extends ReadonlyArray<QueueGroup>, R, Ids extends string, EH>(
     contract: QueueContract<G>,
     handlers: ReadonlyArray<AnyGroupLayer<R, Ids, EH>> & EveryGroupHandled<G, Ids>,
   ) {
     return Effect.fnUntraced(function* <E, RIn, RQueue>(
-      message: QueueMessageClass,
+      message: G[number]['messages'][number],
       {
         queue,
         layer,
