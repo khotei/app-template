@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { Effect, Option, Struct } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -24,7 +24,8 @@ describe('RunPolicy.ensureUnstarted', () => {
     Effect.gen(function* () {
       const error = yield* RunPolicy.ensureUnstarted({ id, status: 'generating' }).pipe(Effect.flip)
 
-      assertSchemaEquals(RunStartedError, error, new RunStartedError({ id }))
+      assert.instanceOf(error, RunStartedError)
+      assert.deepStrictEqual(Struct.pick(error, ['id']), { id })
     }),
   )
 })

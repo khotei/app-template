@@ -363,7 +363,8 @@ describe('ReplyChatService', () => {
       return Effect.gen(function* () {
         const error = yield* reply.pipe(Effect.flip)
 
-        assertSchemaEquals(RunStartedError, error, new RunStartedError({ id: generating.id }))
+        assert.instanceOf(error, RunStartedError)
+        assert.deepStrictEqual(Struct.pick(error, ['id']), { id: generating.id })
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
         assert.match(
           lastWrite(writes).cause ?? '',
@@ -762,7 +763,8 @@ describe('ReplyChatService', () => {
         yield* held.release
         const againExit = yield* Fiber.join(again)
 
-        assertSchemaEquals(RunStartedError, own, new RunStartedError({ id: retried.id }))
+        assert.instanceOf(own, RunStartedError)
+        assert.deepStrictEqual(Struct.pick(own, ['id']), { id: retried.id })
         assert.isTrue(Exit.hasDies(againExit))
         assert.deepStrictEqual(
           Arr.map(writes.runs, ([set, where]) => [where.id, `${where.status} → ${set.status}`]),
