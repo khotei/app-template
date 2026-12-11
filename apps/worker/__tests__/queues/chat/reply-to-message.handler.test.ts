@@ -155,7 +155,7 @@ describe('ReplyToMessageHandler.handle', () => {
       )
       assert.include(
         updates.at(-1)?.failure?.cause,
-        'the worker that started the Run stopped before it ended',
+        `Run ${generating.id} was started by a worker that stopped before it ended`,
       )
       assertEquals(yield* assistant.contexts, [])
       assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])

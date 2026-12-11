@@ -368,7 +368,9 @@ describe('ReplyChatService', () => {
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
         assert.match(
           lastWrite(writes).cause ?? '',
-          /^RunStartedError: the worker that started the Run stopped before it ended(\n|$)/,
+          new RegExp(
+            `^RunStartedError: Run ${generating.id} was started by a worker that stopped before it ended(\n|$)`,
+          ),
         )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
@@ -778,7 +780,9 @@ describe('ReplyChatService', () => {
         )
         assert.match(
           lastWrite(writes).cause ?? '',
-          /^RunStartedError: the worker that started the Run stopped before it ended(\n|$)/,
+          new RegExp(
+            `^RunStartedError: Run ${retried.id} was started by a worker that stopped before it ended(\n|$)`,
+          ),
         )
       }).pipe(
         Effect.provide(
