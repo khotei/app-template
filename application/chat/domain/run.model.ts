@@ -53,6 +53,13 @@ export class RunStartedError extends Schema.TaggedError<RunStartedError>()('RunS
   }
 }
 
+/** An ask refused: the chat `id` names has a Run queued or generating. */
+export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
+  'RunActiveError',
+  { id: ChatId },
+  { httpApiStatus: 409 },
+) {}
+
 export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableError>()(
   'RunNotRetryableError',
   {},

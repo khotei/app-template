@@ -72,7 +72,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="392" y="356" class="b a-bnd" xml:space="preserve">on the wire:</text>
 <text x="392" y="377" class="b a-bnd" xml:space="preserve"><tspan class="code">effect/error-classes.md</tspan></text>
 <text x="392" y="397" xml:space="preserve"><tspan class="code">Schema.TaggedError</tspan></text>
-<text x="392" y="417" xml:space="preserve"><tspan class="code">ChatBusyError</tspan> → <tspan class="code">409</tspan></text>
+<text x="392" y="417" xml:space="preserve"><tspan class="code">RunActiveError</tspan> → <tspan class="code">409</tspan></text>
 <text x="392" y="437" xml:space="preserve"><tspan class="code">RunNotFoundError</tspan> → <tspan class="code">404</tspan></text>
 <text x="392" y="456" class="m" xml:space="preserve">the api serves it as it is</text>
 <rect x="664" y="332" width="268" height="120" rx="8" class="box k-beh"/>

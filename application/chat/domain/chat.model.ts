@@ -34,12 +34,6 @@ export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
   { httpApiStatus: 404 },
 ) {}
 
-export class ChatBusyError extends Schema.TaggedError<ChatBusyError>()(
-  'ChatBusyError',
-  { id: ChatId },
-  { httpApiStatus: 409 },
-) {}
-
 /**
  * A chat as `chats` holds it, read with its newest Run: an update writes its title or context,
  * and `updatedAt`; no json variant holds `context`.

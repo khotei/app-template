@@ -226,7 +226,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskChatUseCase` reads the chat with its
   newest Run and `AskChatService.ask` refuses a chat whose Run is active (`ChatPolicy.ensureNotBusy`,
-  `ChatBusyError`, 409);
+  `RunActiveError`, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message and binds: a lost race of that narrow window responds with
   500.
@@ -314,7 +314,7 @@ stateDiagram-v2
 ## Stuck Runs
 
 A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
-fails `ChatBusyError`. A worker that dies (a killed process) is settled
+fails `RunActiveError`. A worker that dies (a killed process) is settled
 by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
 and fails it. A store unavailable under three deliveries of a handling leaves it so: every
 repository dies on a store error, so the handler can neither start the Run nor write its

@@ -102,7 +102,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           const api = yield* ApiClient
           yield* api.identity.recognise()
           const chat = yield* api.chats.create()
-          // The loser reads the winner's active Run (ChatBusyError) or, having read none, dies on
+          // The loser reads the winner's active Run (RunActiveError) or, having read none, dies on
           // the index on the active Run, which the api responds to with a bare 500: both roll it back whole.
           const ask = api.chats
             .ask({
@@ -111,7 +111,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
             })
             .pipe(
               Effect.as('stored'),
-              Effect.catchTag('ChatBusyError', () => Effect.succeed('refused')),
+              Effect.catchTag('RunActiveError', () => Effect.succeed('refused')),
               Effect.catchTag('HttpClientError', (error) =>
                 isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
               ),

@@ -187,7 +187,6 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | What | File | Named |
 |---|---|---|
 | model with its errors, the codec of its own row | `application/chat/domain/chat.model.ts`, `message.model.ts` | `Chat`, `Message` (`Model.Class`, [Models with variants](decisions.md#models-with-variants)) |
-| a module's one error, its `reason` the union of the models' errors, which its services fail with | `application/chat/domain/chat-error.ts` | `ChatError` |
 | a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/chat/domain/chat-policy.ts`, `run-move.ts`, `chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
 | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over the data layer's `ChatRepository` |
@@ -366,9 +365,8 @@ imports need.
    so the model is its row's codec and needs no mapper, [database.md › Entities and
    models](database.md#entities-and-models); its errors in the same file, `ChatNotFoundError`
    (`Schema.TaggedError`), one that reaches the wire carrying its status,
-   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md), each added to
-   the `reason` union of the module's error, `ChatError` in `chat-error.ts`), each with its unit
-   test.
+   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with
+   its unit test.
 3. **The service.** `application/<module>/services/<entity>.service.ts`: `<Model>Service` over the
    repository, coding its rows through `RowCodec` over the model (`RowCodec.decodeOne(<Model>)`,
    `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of the

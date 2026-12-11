@@ -117,7 +117,7 @@ _Avoid_: Pending run, current reply
 What the chat's newest Run makes of it (`ChatState.build`): `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
 stored; the wire's `state` of a chat. Asking a `queued` chat is refused as busy
-(`ChatBusyError`). A value is written in code font, or as a word before chat (a failed chat).
+(`RunActiveError`). A value is written in code font, or as a word before chat (a failed chat).
 _Avoid_: Busy as a state, chat status; a Run's status (`generating`)
 
 **Title**:
@@ -283,7 +283,7 @@ _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
 A typed failure the user can reach, from a check before a write, failing an error of its own
-(`ChatBusyError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
+(`RunActiveError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
 not SQS's (*a refused send*) nor the language model's (*the model's refusal*); a check that
 rejects code *fails*.
 _Avoid_: Rejection, denial

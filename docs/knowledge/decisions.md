@@ -177,11 +177,14 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
 
 Each failure a caller settles is a tagged error of its own, beside its model, raised bare, and a
 method of a service, a use case or a port declares the union of exactly the errors its body
-raises: `IdentityService.authenticate` fails `IdentityUnknownError`, which the identity
-middleware lists as it is. A caller settles them by tag (`Effect.catchTag`, `Effect.catchTags`);
-an api handler passes those its endpoint lists as they are, and a queue handler settles each in
-its tail. A wrapper whose `reason` is a union holds only kinds of one source that share fields or
-behaviour and that some caller handles as one, as Effect's `AiError` and `SqlError`:
+raises: `ChatService.getOne` fails `ChatNotFoundError`; `AskChatUseCase.ask`, `ChatNotFoundError`
+or `RunActiveError`; `ReplyChatService.reply`, `RunNotFoundError`, `RunStartedError` or
+`LlmError`, its chat not found dying inside. An error is named for the model whose state refuses:
+`RunActiveError`, an ask while the chat's newest Run is queued or generating. A caller settles
+them by tag (`Effect.catchTag`, `Effect.catchTags`); an api handler passes those its endpoint
+lists as they are, and a queue handler settles each in its tail. A wrapper whose `reason` is a
+union holds only kinds of one source that share fields or behaviour and that some caller handles
+as one, as Effect's `AiError` and `SqlError`:
 [error-classes.md](../../.claude/rules/effect/error-classes.md#errors-flat-and-declared).
 
 - **Why:** a signature tells its caller what it must settle, and `tsc` checks it: a handler that

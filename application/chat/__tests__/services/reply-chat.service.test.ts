@@ -29,7 +29,6 @@ import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
-import { ChatError } from '#chat/domain/chat-error'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunNotFoundError, RunStartedError, RunStatus } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
@@ -364,11 +363,7 @@ describe('ReplyChatService', () => {
       return Effect.gen(function* () {
         const error = yield* reply.pipe(Effect.flip)
 
-        assertSchemaEquals(
-          ChatError,
-          error,
-          new ChatError({ reason: new RunStartedError({ id: generating.id }) }),
-        )
+        assertSchemaEquals(RunStartedError, error, new RunStartedError({ id: generating.id }))
         assert.deepStrictEqual(moves(writes), ['generating → failed'])
         assert.match(
           lastWrite(writes).cause ?? '',
@@ -767,11 +762,7 @@ describe('ReplyChatService', () => {
         yield* held.release
         const againExit = yield* Fiber.join(again)
 
-        assertSchemaEquals(
-          ChatError,
-          own,
-          new ChatError({ reason: new RunStartedError({ id: retried.id }) }),
-        )
+        assertSchemaEquals(RunStartedError, own, new RunStartedError({ id: retried.id }))
         assert.isTrue(Exit.hasDies(againExit))
         assert.deepStrictEqual(
           Arr.map(writes.runs, ([set, where]) => [where.id, `${where.status} → ${set.status}`]),
@@ -832,11 +823,9 @@ describe('ReplyChatService', () => {
         const error = yield* reply.pipe(Effect.flip)
 
         assertSchemaEquals(
-          ChatError,
+          RunNotFoundError,
           error,
-          new ChatError({
-            reason: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
-          }),
+          new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
         )
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
@@ -859,11 +848,9 @@ describe('ReplyChatService', () => {
         const error = yield* replies.reply(event).pipe(Effect.flip)
 
         assertSchemaEquals(
-          ChatError,
+          RunNotFoundError,
           error,
-          new ChatError({
-            reason: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
-          }),
+          new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
         )
         assert.deepStrictEqual(writes, noWrites())
         assertEquals(yield* assistant.contexts, [])

@@ -535,7 +535,7 @@ def rules_and_style():
         "`<owner>-<what>.ts`: `llm-call.ts` `schema-codec.ts`",
     ], title_accent=False) + 12
     cw = (rw - 16) / 2
-    wire = ["`Schema.TaggedError`", "`ChatBusyError` → `409`", "`RunNotFoundError` → `404`", ("m", "the api serves it as it is")]
+    wire = ["`Schema.TaggedError`", "`RunActiveError` → `409`", "`RunNotFoundError` → `404`", ("m", "the api serves it as it is")]
     inner = ["`Data.TaggedError`", "`RunStatusInvalidError`", "`RunStartedError`", ("m", "never reaches a response")]
     f.box(rx, y, cw, "bnd", "on the wire: `effect/error-classes.md`", wire)
     f.box(rx + cw + 16, y, cw, "beh", "inside the process", inner)

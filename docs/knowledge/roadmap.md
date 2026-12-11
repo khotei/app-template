@@ -742,7 +742,7 @@ moves it into its own `Later` and deletes it here.
 ### From `lambda-processes`
 
 - (2026-11-09) A reply that never settles leaves its chat `queued` for good, so every next ask
-  fails `ChatBusyError`: a job whose body no longer decodes is failed unrun, so the reply's use
+  fails `RunActiveError`: a job whose body no longer decodes is failed unrun, so the reply's use
   case never runs; every delivery of a job fails its handler or kills its process, 3 receives,
   and nothing reads the dead-letter queue; or the queue
   drops its messages (a purge, a replaced queue, SQS's retention, 4 days by default and unset in
@@ -767,7 +767,7 @@ moves it into its own `Later` and deletes it here.
   second request arriving after the first Run is stored, already gets the `409`
   (`RunRepository.insert`, `RunService.create`). Left: a lost race dies by [database.md ›
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
-  insert fails a typed `RunActiveError` that `RunService.create` maps to `ChatBusyError` (an
+  insert fails a typed error that `RunService.create` maps to `RunActiveError` (an
   exception to `repositories.md`'s "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
   the chat before the check.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
@@ -790,7 +790,7 @@ moves it into its own `Later` and deletes it here.
   case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why,
-  `ChatBusyError` not the Run in work, the assistant's errors only `error.message`
+  `RunActiveError` not the Run in work, the assistant's errors only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and

@@ -10,7 +10,6 @@ import {
 import { RowCodec, SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { ChatError } from '#chat/domain/chat-error'
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunService, type RunWhere } from '#chat/services/run.service'
@@ -188,11 +187,7 @@ describe('RunService', () => {
 
         const error = yield* service.getOne(where).pipe(Effect.flip)
 
-        assertSchemaEquals(
-          ChatError,
-          error,
-          new ChatError({ reason: new RunNotFoundError({ where: key }) }),
-        )
+        assertSchemaEquals(RunNotFoundError, error, new RunNotFoundError({ where: key }))
       }).pipe(Effect.provide(layer))
     },
   )
