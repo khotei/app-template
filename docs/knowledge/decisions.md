@@ -161,22 +161,55 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   `Shape` as well as in its body, and the process provides one more layer for each. One endpoint,
   the list of a chat's messages, whose handler makes two calls, the chat's read and the list.
   `retry` cannot be called with a `Chat` already read: a caller that holds one passes its key and
-  owner, and the service reads it again. Its method fails with its module's one error, so a handler
-  settles the reasons its endpoint lists or its job ends on and dies on the rest, where `tsc`
-  refused an error the endpoint did not list: a reason a flow starts to raise is a `500` in the api
-  until the handler and the endpoint list it. In the worker a handler settles every error or dies,
-  as `handlers.handle` takes a handler that fails with nothing: a new error outside the module's
-  one is a `tsc` error there, and a new reason of it a defect, so its queue's
-  `MessageQueue` consumer returns its record in `batchItemFailures` and SQS delivers it again until
-  the queue dead-letters it.
-- **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
-  `handlers.handle`; review, by `.claude/rules/design/handlers.md` and
-  `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
-  and one call, and a reason a flow raises that its handler or its endpoint leaves out.
+  owner, and the service reads it again. Its method's type lists each error its flow raises
+  ([Errors flat and declared](#errors-flat-and-declared)), so a new error is a `tsc` error at each
+  endpoint that does not list it and at each queue handler that leaves it unsettled.
+- **Guarded by:** `tsc`: a use case's layer the process does not provide, an error an endpoint
+  does not list, a job's failure at `handlers.handle`; review, by
+  `.claude/rules/design/handlers.md`: a handler composing more than the user's record's read and
+  one call.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
   inferred, and the process provides the services each one reads.
 - **Revisit when:** every use case's `Shape` and layer repeat what its body says, while no test,
   wrap or second implementation ever stands in for one.
+
+### Errors flat and declared
+
+Each failure a caller settles is a tagged error of its own, beside its model, raised bare, and a
+method of a service, a use case or a port declares the union of exactly the errors its body
+raises: `IdentityService.authenticate` fails `IdentityUnknownError`, which the identity
+middleware lists as it is. A caller settles them by tag (`Effect.catchTag`, `Effect.catchTags`);
+an api handler passes those its endpoint lists as they are, and a queue handler settles each in
+its tail. A wrapper whose `reason` is a union holds only kinds of one source that share fields or
+behaviour and that some caller handles as one, as Effect's `AiError` and `SqlError`:
+[error-classes.md](../../.claude/rules/effect/error-classes.md#errors-flat-and-declared).
+
+- **Why:** a signature tells its caller what it must settle, and `tsc` checks it: a handler that
+  raises an error its endpoint does not list, and a queue handler that leaves one unsettled
+  (`handlers.handle` takes a handler that fails with nothing), fail typecheck, where a module's one
+  error let a new reason through as a `500` in the api, or a defect in the worker, until review saw
+  it. With no wrapper, an api handler needs no tail that unwraps, and a worker's tail lists only
+  the errors its flow raises, as `Effect.catchTags` refuses a case for an error that cannot occur.
+- **Sources:** the owner's decision of 2026-12-11 between three typechecked sketches of the chat's
+  errors; `repos/effect/packages/effect/src/ai/AiError.ts` and `sql/SqlError.ts`, Effect's
+  wrappers over the kinds of one source.
+- **Rejected:** the module's one error over a `reason` union, the form before: every method named
+  that one class whatever it raised, so `tsc` passed a reason an endpoint did not list, and each
+  handler's tail unwrapped the reasons it served and died on the rest, some of which its flow
+  never raised. That error narrowed per method to the reasons it raises (`ChatErrorOf<R>`): a cast
+  at each raise site, and every handler still unwraps. An error per aggregate, each over its
+  reasons (`ChatError`, `MessageError`, `RunError`): a wrapper over one class where an aggregate
+  has one failure, which one name per failure refuses, and the same unwraps.
+- **Cost:** a method that composes several flows declares a longer union, written in its `Shape`
+  as its body raises it, and a new error edits the `Shape` of each method its flow reaches. A
+  caller that settles every error of one module lists each by tag.
+- **Guarded by:** `tsc`: an endpoint's and a middleware's error list, `handlers.handle`'s `never`,
+  the keys of `Effect.catchTags`, and each `Shape`, which refuses a body that raises more; review,
+  by `.claude/rules/effect/error-classes.md`: a wrapper over kinds no caller handles as one.
+- **If reversed:** a module's error over a `reason` union returns, each raise wraps its reason, and
+  each handler's tail unwraps the reasons it serves and dies on the rest.
+- **Revisit when:** a caller handles several errors of one source as one, which a wrapper of that
+  source then holds.
 
 ### Module contracts
 

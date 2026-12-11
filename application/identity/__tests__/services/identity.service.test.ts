@@ -8,7 +8,6 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import {
   IdentityClaims,
-  IdentityError,
   IdentityUnknownError,
   type UserSecret,
 } from '#identity/domain/identity.model'
@@ -107,12 +106,7 @@ describe('IdentityService', () => {
 
       const error = yield* service.authenticate(unknownSecret).pipe(Effect.flip)
 
-      assertSchemaEquals(
-        IdentityError,
-        error,
-        new IdentityError({ reason: new IdentityUnknownError() }),
-      )
-      assert.strictEqual(error.message, 'IdentityUnknownError: ')
+      assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
     }).pipe(Effect.provide(layerIdentityTest({ selectOne: () => Effect.succeed(Option.none()) }))),
   )
 })

@@ -187,7 +187,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | What | File | Named |
 |---|---|---|
 | model with its errors, the codec of its own row | `application/chat/domain/chat.model.ts`, `message.model.ts` | `Chat`, `Message` (`Model.Class`, [Models with variants](decisions.md#models-with-variants)) |
-| a module's one error, its `reason` the union of the models' errors, which its services fail with | `application/chat/domain/chat-error.ts`; `application/identity/domain/identity.model.ts` | `ChatError`; `IdentityError` ([error-classes.md](../../.claude/rules/effect/error-classes.md#module-error-with-reasons)) |
+| a module's one error, its `reason` the union of the models' errors, which its services fail with | `application/chat/domain/chat-error.ts` | `ChatError` |
 | a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/chat/domain/chat-policy.ts`, `run-move.ts`, `chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
 | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over the data layer's `ChatRepository` |
@@ -289,12 +289,12 @@ export class PlaceOrderUseCase extends Context.Service<
   {
     /**
      * Places an active customer's order, its total reserved on the customer's credit; an inactive
-     * customer fails the customer module's error with the reason `CustomerInactiveError`.
+     * customer fails `CustomerInactiveError`.
      */
     readonly place: (
       customerId: CustomerId,
       lines: OrderLines,
-    ) => Effect.Effect<Order, CustomerError>
+    ) => Effect.Effect<Order, CustomerInactiveError>
   }
 >()('@app-template/application/use-cases/order/PlaceOrderUseCase', {
   make: Effect.gen(function* () {
