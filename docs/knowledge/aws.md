@@ -264,18 +264,20 @@ One message, one queue. `packages/aws/queue` holds three units:
   with the groups beside it (`groups`). `MessageQueue.of(<group>)` gives a module the service whose
   `send` takes only its group's messages, encodes one by its class and sends it to its class's
   queue, logging a refusal as `message not queued` under the queue's name and the message's
-  fields. `MessageQueue.handlers(<group>, (handlers) => handlers.handle(<Message>, <handle>)…)` is
-  the group's handlers Layer: it provides the group's service, a consumer per queue that decodes
-  each record by the message's class and runs its one handler, and requires the services the
-  handlers read; `MessageQueue.consumers(<group>)` reads that service.
+  fields. `MessageQueue.handlers(<group>, (handlers) => handlers.handle(<Message>, <handle>)…,
+  { services })` is the group's handlers Layer over `services`, the services its handlers read by
+  their `layerNoDeps`: it provides the group's service, a consumer per queue that decodes each
+  record by the message's class and runs its one handler, and requires the leaves `services`
+  leaves open; `MessageQueue.consumers(<group>)` reads that service. A consumer runs its batch in
+  the run's own context (its scope, log annotations and span) over the services the Layer built.
   `MessageQueue.poll(<contract>, queueUrls)` polls every queue of the contract at once and
   requires every group's handlers Layer, so a group left out fails typecheck, as an `HttpApi` group
   not provided does; `MessageQueue.subscriber(<contract>, [<handlers Layer>, …])` gives the
   subscribe that hands one queue's consumer to a Lambda's event source,
   `(message, { queue, layer })`, building the Layer of that message's group alone over `layer`,
-  checked against its handlers' services; a group of the contract with no Layer in the list fails
-  typecheck (`{ missing: … }`). A group's Layer missing at run time dies naming the group, as
-  `HttpApiBuilder.layer` does.
+  checked against the leaves its groups leave open; a group of the contract with no Layer in the
+  list fails typecheck (`{ missing: … }`). A group's Layer missing at run time dies naming the
+  group, as `HttpApiBuilder.layer` does.
 
 ```
 <Module>Queue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)

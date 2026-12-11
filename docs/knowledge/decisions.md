@@ -1398,8 +1398,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(Queue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e
 `Queue.layerFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
-`SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's services and leaves
-(`WorkerServicesLayer`, `WorkerLeavesLayer`).
+`SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's
+(`WorkerLeavesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1439,10 +1439,12 @@ and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's roo
 `apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction, the chat's message queue and Bun's crypto, over the database's client and the
 `Queue` its host gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. The worker's handlers are functions run per message, not layers, so its
-root does the same in two constants: `WorkerServicesLayer`, the services by their `layerNoDeps`,
-over `WorkerLeavesLayer`, the repositories and the transaction; its assistant, which the e2e
-doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
+read is one instance. A worker's handler group does the same: `<Module>QueueHandlers` takes the
+services its handlers read, each by its `layerNoDeps`, as its `services`
+(`MessageQueue.handlers(group, build, { services })`), and the worker's root, `WorkerApp.layer`,
+provides only `WorkerLeavesLayer`, the repositories and the transaction, the assistant, which the
+e2e doubles, and the log level; a Lambda builds its own group's services alone
+([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
 - **Why:** the domain is wired beside the code that reads it and the environment in the app's
   root, which connects the app to its infrastructure.
@@ -1464,8 +1466,7 @@ doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
   the api's root; review, by the layers rule.
 - **If reversed:** the groups drop their `.pipe(Layer.provide(…))` and the root provides the
   services again by their `layer`.
-- **Revisit when:** the worker's handlers become layers, or a group's chain of services grows past
-  what one reads at a glance.
+- **Revisit when:** a group's chain of services grows past what one reads at a glance.
 
 ### One class per client, every host's layer
 
@@ -1867,9 +1868,9 @@ is a body that does not decode; every other record is acknowledged; what a redel
   and `QUEUE_URLS` are derived from `AppQueueMessages`, so a new message touches its module alone
   (its class, its group, its handler), tsc asking for the handler. Each queue
   takes its own visibility and `maxReceiveCount` and its own throughput, and a module's messages
-  share no dead-letter queue. The handlers sit in their module, above its services, as a use case
-  does, not in `infrastructure/`, which imports no service, nor in the worker, which only plugs
-  `AppQueueHandlers` into a receive. A command's name
+  share no dead-letter queue. The handlers sit in the worker, the one app that runs them, above
+  the module's services, as a use case does, and not in `infrastructure/`, which imports no
+  service; the api, which imports no other app, and the stack's graph load none. A command's name
   belongs to its receiver's vocabulary of the work (NServiceBus: "verb-noun sequence,
   following the tell style"), here the glossary's, so a job and the service method
   that runs it share a verb because both take the glossary's word, not because one copies the
@@ -2033,9 +2034,12 @@ A module's queue messages are one group, `<Module>QueueGroup = MessageQueue.grou
 stack reads as before, with its `groups` beside it. A module's send takes its group
 (`MessageQueue.of(<Module>QueueGroup)`); its handlers are its group's Layer,
 `<Module>QueueHandlers = MessageQueue.handlers(<Module>QueueGroup, (handlers) =>
-handlers.handle(<Message>, <handle>)…)`, as `HttpApiBuilder.group` builds an endpoint group's: it
-provides the group's service, a consumer per queue keyed by the group's id, and requires the
-services its handlers read. The process's poll (`MessageQueue.poll(AppQueueMessages, queueUrls)`)
+handlers.handle(<Message>, <handle>)…, { services })`, as `HttpApiBuilder.group` builds an
+endpoint group's: it provides the group's service, a consumer per queue keyed by the group's id,
+over `services`, the services its handlers read by their `layerNoDeps`
+([Handler groups provide their services](#handler-groups-provide-their-services)), and requires
+the leaves they leave open. A builder's handlers carry a brand, so a list built by hand, past
+`handlers.handle`, fails typecheck. The process's poll (`MessageQueue.poll(AppQueueMessages, queueUrls)`)
 requires every group's service, as `HttpApiBuilder.layer` requires every group's, and a worker
 Lambda builds its message's group's Layer alone (`MessageQueue.subscriber(AppQueueMessages,
 AppQueueHandlers)`), which requires a Layer per group of the contract too.
@@ -2049,7 +2053,9 @@ AppQueueHandlers)`), which requires a Layer per group of the contract too.
 - **Sources:** the owner (2026-12-11): "Apply it, because we want to use this architecture for
   future extension" (queue groups after `HttpApiBuilder.group`, instead of flat lists), and "YES"
   to the group replacing the module's list, each worker Lambda building its own group's handlers
-  Layer, the subscribe side taking the groups rather than the common list.
+  Layer, the subscribe side taking the groups rather than the common list. The review of the
+  branch (2026-12-11): the brand, the subscriber's check against the contract, and each group
+  providing its own services, so a Lambda builds its group's alone.
 - **Rejected:** the flat lists (`<Module>QueueMessages`, `MessageQueue.on` per handler, one
   `MessageQueue.consumers(AppQueueMessages, [...])` map), which check the same today but give no
   Layer per module. A service per queue name (`QueueConsumer<name>`): a group's Layer would provide

@@ -89,8 +89,9 @@ export interface QueueHandlers<
 export type QueueGroupLayer<
   Id extends string,
   L extends ReadonlyArray<QueueMessageClass>,
+  E,
   R,
-> = Layer.Layer<QueueGroupService<Id>, never, R> & { readonly group: QueueGroup<Id, L> }
+> = Layer.Layer<QueueGroupService<Id>, E, R> & { readonly group: QueueGroup<Id, L> }
 
 /**
  * The app's queue messages, every group's, flat, with the groups they came in:
@@ -161,8 +162,8 @@ type EveryGroupHandled<G extends ReadonlyArray<QueueGroup>, Ids extends string> 
   ? unknown
   : { readonly missing: Exclude<G[number]['id'], Ids> }
 
-/** A group's handlers Layer, of the group `Id`, requiring the services `R` its handlers read. */
-type AnyGroupLayer<R, Id extends string = string> = Layer.Layer<never, never, R> & {
+/** A group's handlers Layer, of the group `Id`, failing with `E`, requiring `R`. */
+type AnyGroupLayer<R, Id extends string = string, E = never> = Layer.Layer<never, E, R> & {
   readonly group: QueueGroup<Id>
 }
 
@@ -302,22 +303,27 @@ export class MessageQueue {
   }
 
   /**
-   * The Layer of `group`'s handlers, the ones `build` adds, as `HttpApiBuilder.group`: it provides
-   * the group's service, each queue's consumer over the services its handler reads, which it
-   * requires. A message of the group with no handler fails typecheck, as `QueueHandlers.handle`
-   * refuses one handled twice, of another group, or that fails.
+   * The Layer of `group`'s handlers, the ones `build` adds, over `services`, the services they
+   * read, as `HttpApiBuilder.group` with its services provided: it provides the group's service,
+   * each queue's consumer over those services, and requires what `services` leaves open. A
+   * message of the group with no handler fails typecheck, as `QueueHandlers.handle` refuses one
+   * handled twice, of another group, or that fails.
    */
   static handlers<
     const Id extends string,
     const L extends ReadonlyArray<QueueMessageClass>,
     Handled extends L[number],
     R,
+    RS,
+    ES,
+    RSIn,
   >(
     group: QueueGroup<Id, L>,
     build: (
       handlers: QueueHandlers<L>,
     ) => QueueHandlers<L, Handled, R> & EveryMessageHandled<L, Handled>,
-  ): QueueGroupLayer<Id, L, R> {
+    { services }: { readonly services: Layer.Layer<RS, ES, RSIn> },
+  ): QueueGroupLayer<Id, L, ES, Exclude<R, RS> | RSIn> {
     const layer = Layer.effect(
       buildGroupKey(group.id),
       Effect.gen(function* () {
@@ -335,7 +341,7 @@ export class MessageQueue {
           }),
         )
       }),
-    )
+    ).pipe(Layer.provide(services))
     return Object.assign(layer, { group })
   }
 
@@ -377,9 +383,9 @@ export class MessageQueue {
    * typecheck (`{ missing: … }`), and `layer` is checked against the services the handlers read; a
    * message of no group of `contract` dies.
    */
-  static subscriber<const G extends ReadonlyArray<QueueGroup>, R, Ids extends string>(
+  static subscriber<const G extends ReadonlyArray<QueueGroup>, R, Ids extends string, EH>(
     contract: QueueContract<G>,
-    handlers: ReadonlyArray<AnyGroupLayer<R, Ids>> & EveryGroupHandled<G, Ids>,
+    handlers: ReadonlyArray<AnyGroupLayer<R, Ids, EH>> & EveryGroupHandled<G, Ids>,
   ) {
     return Effect.fnUntraced(function* <E, RIn, RQueue>(
       message: QueueMessageClass,
@@ -390,7 +396,7 @@ export class MessageQueue {
         readonly queue: Effect.Effect<SqsQueue, never, RQueue>
         readonly layer: Layer.Layer<R, E, RIn>
       },
-    ): Effect.fn.Return<void, E, QueueEventSource | RQueue | RIn | Scope.Scope> {
+    ): Effect.fn.Return<void, E | EH, QueueEventSource | RQueue | RIn | Scope.Scope> {
       const group = yield* pipe(
         contract.groups,
         Arr.findFirst((group) => Arr.contains(group.messages, message)),
