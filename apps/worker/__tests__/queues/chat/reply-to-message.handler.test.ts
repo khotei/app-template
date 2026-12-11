@@ -1,8 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Effect, Exit, Fiber } from 'effect'
+import { Array as Arr, Effect, Exit, Fiber, Struct } from 'effect'
 
-import { Chat, Message, Run, UserMessageCreated } from '@app-template/application/chat'
+import {
+  Chat,
+  Message,
+  Run,
+  RunNotFoundError,
+  RunStartedError,
+  UserMessageCreated,
+} from '@app-template/application/chat'
 import {
   chat,
   chatId,
@@ -17,7 +24,7 @@ import {
 import type { RunEntitySet } from '@app-template/kernel/data'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
 
@@ -126,10 +133,10 @@ describe('ReplyToMessageHandler.handle', () => {
       assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
         ['Info', 'reply skipped', queuedRun.userMessageId, chatId, owner],
       ])
-      assert.propertyVal(
+      assertSchemaEquals(
+        RunNotFoundError,
         logs[0]?.[5],
-        'message',
-        `no active Run for message ${queuedRun.userMessageId}`,
+        new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
       )
     }).pipe(
       Effect.provide([
@@ -159,7 +166,9 @@ describe('ReplyToMessageHandler.handle', () => {
       )
       assertEquals(yield* assistant.contexts, [])
       assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
-      assert.propertyVal(logs[0]?.[2], '_tag', 'RunStartedError')
+      const logged = logs[0]?.[2]
+      assert.instanceOf(logged, RunStartedError)
+      assert.deepStrictEqual(Struct.pick(logged, ['id']), { id: generating.id })
     }).pipe(
       Effect.provide([
         layerChatTest(
