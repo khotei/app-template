@@ -1,9 +1,9 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
-import { Array as Arr, Config, Duration, Effect, Layer, pipe, Record } from 'effect'
+import { Config, Duration, Effect, Layer } from 'effect'
 
 import { AppQueueMessages } from '@app-template/application/queues/messages'
 import { DatabaseClient } from '@app-template/kernel/data'
-import type { QueueMessageClass } from '@app-template/packages/aws/queue'
+import { MessageQueue } from '@app-template/packages/aws/queue'
 import { WorkerApp } from '@app-template/worker'
 
 import { AppQueues } from '#runtime/resources/app-queues.resource'
@@ -28,7 +28,7 @@ const workerQueueKey = 'WORKER_QUEUE'
  * visibility, and a failed reply's tail runs in the margin, inside that minute, so the queue
  * delivers no message again while its handling runs.
  */
-const buildWorkerFunction = (message: QueueMessageClass) =>
+const buildWorkerFunction = (message: (typeof AppQueueMessages)[number]) =>
   Lambda.Function(
     `worker-${message.queue.name}`,
     Effect.gen(function* () {
@@ -43,15 +43,15 @@ const buildWorkerFunction = (message: QueueMessageClass) =>
       }
     }),
     Effect.gen(function* () {
-      const queue = yield* pipe(AppQueues[message.queue.name], Effect.fromNullishOr, Effect.orDie)
-      yield* WorkerApp.subscribe(message, { queue, layer: WorkerAppLambda })
+      yield* WorkerApp.subscribe(message, {
+        queue: AppQueues[message.queue.name],
+        layer: WorkerAppLambda,
+      })
     }).pipe(Effect.provide(Lambda.QueueEventSource)),
   )
 
 /** A worker Lambda per queue message of `AppQueueMessages`, by its queue's name. */
-export const QueueWorkerFunctions = Record.fromEntries(
-  Arr.map(AppQueueMessages, (message) => [message.queue.name, buildWorkerFunction(message)]),
-)
+export const QueueWorkerFunctions = MessageQueue.byQueue(AppQueueMessages, buildWorkerFunction)
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
@@ -59,7 +59,6 @@ export const QueueWorkerFunctions = Record.fromEntries(
  * names.
  */
 export default Effect.gen(function* () {
-  const name = yield* Config.String(workerQueueKey)
-  const workerFunction = yield* pipe(QueueWorkerFunctions[name], Effect.fromNullishOr, Effect.orDie)
-  return yield* workerFunction
+  const name = yield* Config.Literals(AppQueueMessages.names, workerQueueKey)
+  return yield* QueueWorkerFunctions[name]
 })

@@ -186,8 +186,9 @@ bindings hand the Lambdas.
 Each queue message's class names its queue once, in its
 static `queue` (`QueueMessage`, [Queues](#queues)), and the stack derives every queue from the
 app's list of them, `AppQueueMessages` (`application/queues/queue-messages.ts`):
-`AppQueues = SQSQueue.fromMessages(AppQueueMessages)`
-(`runtime/resources/app-queues.resource.ts`), a record by queue name, which the api's
+`AppQueues = MessageQueue.byQueue(AppQueueMessages, ({ queue }) => SQSQueue(queue.name, queue))`
+(`runtime/resources/app-queues.resource.ts`), a record by queue name, each name of the contract a
+key (`byQueue`), so a reader indexes it without a miss, which the api's
 send binds whole, a worker Lambda each reads one of, and the processes' `QUEUE_URLS` lists.
 `SQSQueue(id, delivery)` (`runtime/templates/sqs-queue.template.ts`) is a class that is itself the
 queue's Effect, as Alchemy's `Lambda.Function` class is: yielding it declares the dead-letter
@@ -281,7 +282,7 @@ One message, one queue. `packages/aws/queue` holds three units:
 
 ```
 <Module>Queue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)
-AppQueueMessages ──SQSQueue.fromMessages──▶ AppQueues (queue + DLQ per message)
+AppQueueMessages ──MessageQueue.byQueue──▶ AppQueues (queue + DLQ per message)
 AppQueueHandlers ──every group's Layer──▶ WorkerApp.pollProcess (MessageQueue.poll)
 AppQueueHandlers ──the message's group's Layer──▶ worker-<name> Lambda (WorkerApp.subscribe)
 ```
@@ -313,8 +314,10 @@ poll whose group's handlers Layer is not provided.
   the message once the invocation succeeds and does not list it in `batchItemFailures`. The Lambdas
   share one file, as Alchemy's bootstrap imports a `main`'s `default` export alone
   (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts`): its default picks the Lambda by
-  `WORKER_QUEUE`, which each Lambda's environment sets to its queue. The Lambda opens a database
-  pool per invocation, so a frozen environment keeps no socket. Where no event source invokes it,
+  `WORKER_QUEUE`, which each Lambda's environment sets to its queue, read as one of the contract's
+  names (`Config.Literals(AppQueueMessages.names, …)`), so another value fails as a
+  `ConfigError`. The Lambda opens a database pool per invocation, so a frozen environment keeps no
+  socket. Where no event source invokes it,
   the worker's process polls every queue at once over one layer (`WorkerApp.pollProcess`, one pool
   for them all), each by `Queue.poll` at its URL in `QUEUE_URLS`, which receives 1 s at a time, up
   to 10 batches handled at once, so a long reply holds up no other message, and deletes as the event

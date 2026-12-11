@@ -93,13 +93,24 @@ export type QueueGroupLayer<
   R,
 > = Layer.Layer<QueueGroupService<Id>, E, R> & { readonly group: QueueGroup<Id, L> }
 
+/** The name of each queue of the classes `L` lists. */
+type QueueName<L extends ReadonlyArray<QueueMessageClass>> = L[number]['queue']['name']
+
+/** An `A` by the queue name of each class `L` lists: every name a key, none other. */
+type ByQueue<L extends ReadonlyArray<QueueMessageClass>, A> = {
+  readonly [Name in QueueName<L>]: A
+}
+
 /**
- * The app's queue messages, every group's, flat, with the groups they came in:
- * `MessageQueue.contract` builds it.
+ * The app's queue messages, every group's, flat, with the groups they came in and their queues'
+ * names: `MessageQueue.contract` builds it.
  */
 export type QueueContract<G extends ReadonlyArray<QueueGroup>> = ReadonlyArray<
   G[number]['messages'][number]
-> & { readonly groups: G }
+> & {
+  readonly groups: G
+  readonly names: ReadonlyArray<QueueName<G[number]['messages']>>
+}
 
 /** The members of `L` listed more than once. */
 type Repeated<L extends ReadonlyArray<unknown>> = L extends readonly [
@@ -251,14 +262,28 @@ export class MessageQueue {
 
   /**
    * The app's contract: every group's messages, flat, the list the stack derives the queues
-   * from, with `groups`, the list a poll requires the handlers of; two groups of one id or on
-   * one queue fail typecheck.
+   * from, with `groups`, the list a poll requires the handlers of, and `names`, their queues'
+   * names, the values a Lambda's variable may pick; two groups of one id or on one queue fail
+   * typecheck.
    */
   static contract<const G extends ReadonlyArray<QueueGroup>>(
     groups: OneGroupEach<G>,
   ): QueueContract<G> {
     const messages = Arr.flatMap(groups, (group): G[number]['messages'] => group.messages)
-    return Object.assign(messages, { groups })
+    const names = Arr.map(messages, (message) => message.queue.name)
+    return Object.assign(messages, { groups, names })
+  }
+
+  /**
+   * `build` of each message `messages` lists, by its queue's name, each name a key, so a reader
+   * indexes it without a miss. Cast once: `Record.fromEntries` widens its keys to `string`.
+   */
+  static byQueue<const L extends ReadonlyArray<QueueMessageClass>, A>(
+    messages: L,
+    build: (message: L[number]) => A,
+  ): ByQueue<L, A> {
+    const entries = Arr.map(messages, (message) => [message.queue.name, build(message)] as const)
+    return Record.fromEntries(entries) as ByQueue<L, A>
   }
 
   /**

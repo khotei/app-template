@@ -163,6 +163,33 @@ describe('MessageQueue.contract', () => {
     // @ts-expect-error two groups of one id: their handlers would share one service
     void MessageQueue.contract([PingGroup, MessageQueue.group('ping', [Punged])])
   })
+
+  it('names its queues, as literals', () => {
+    const { names } = MessageQueue.contract([PingGroup, PungGroup])
+
+    assert.deepStrictEqual(names, ['pinged', 'ponged', 'punged'])
+    const every: ReadonlyArray<'pinged' | 'ponged' | 'punged'> = names
+    // @ts-expect-error `ponged` and `punged` are queues of the contract too
+    const pingedOnly: ReadonlyArray<'pinged'> = names
+    void [every, pingedOnly]
+  })
+})
+
+describe('MessageQueue.byQueue', () => {
+  it("builds a value per message, by its queue's name", () => {
+    assert.deepStrictEqual(
+      MessageQueue.byQueue(MessageQueue.contract([PingGroup, PungGroup]), (message) => message),
+      { pinged: Pinged, ponged: Ponged, punged: Punged },
+    )
+  })
+
+  it('refuses at compile time a name of no message it lists', () => {
+    const byQueue = MessageQueue.byQueue(PingGroup.messages, ({ queue }) => queue.visibilityTimeout)
+
+    void byQueue.pinged
+    // @ts-expect-error `punged` is not a queue of the messages it lists
+    void byQueue.punged
+  })
 })
 
 describe('MessageQueue.handlers', () => {
