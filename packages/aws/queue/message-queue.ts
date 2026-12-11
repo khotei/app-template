@@ -154,8 +154,17 @@ type GroupServices<G extends ReadonlyArray<QueueGroup>> = {
   readonly [K in keyof G]: QueueGroupService<G[K]['id']>
 }[number]
 
-/** A group's handlers Layer, whatever its group, requiring the services `R` its handlers read. */
-type AnyGroupLayer<R> = Layer.Layer<never, never, R> & { readonly group: QueueGroup }
+/** `handlers` as given when each group of `G` is among the `Ids` they handle, else with the missing. */
+type EveryGroupHandled<G extends ReadonlyArray<QueueGroup>, Ids extends string> = [
+  Exclude<G[number]['id'], Ids>,
+] extends [never]
+  ? unknown
+  : { readonly missing: Exclude<G[number]['id'], Ids> }
+
+/** A group's handlers Layer, of the group `Id`, requiring the services `R` its handlers read. */
+type AnyGroupLayer<R, Id extends string = string> = Layer.Layer<never, never, R> & {
+  readonly group: QueueGroup<Id>
+}
 
 /** The codec of a message's body: its class's JSON form, as a string. */
 const buildCodec = (message: QueueMessageClass) =>
@@ -360,15 +369,18 @@ export class MessageQueue {
   })
 
   /**
-   * The subscribe of `handlers`, the groups' handlers Layers, which subscribes the consumer of
-   * `message`'s queue to `queue`, the resource that queue is, one message per invocation, as a
-   * Lambda's timeout retries its whole batch, over the handlers Layer of `message`'s group alone
-   * and the services `layer` builds, once per environment, on the scope of the host's init
-   * (`Queue.subscribe`). Bound to `handlers` first, so its `layer` is checked against the services
-   * their handlers read. A message no group of `handlers` lists dies: the poll's contract requires
-   * every group's.
+   * The subscribe of `contract`'s queues to their groups' `handlers` Layers, which subscribes the
+   * consumer of `message`'s queue to `queue`, the resource that queue is, one message per
+   * invocation, as a Lambda's timeout retries its whole batch, over the handlers Layer of
+   * `message`'s group alone and the services `layer` builds, once per environment, on the scope of
+   * the host's init (`Queue.subscribe`). A group of `contract` with no Layer in `handlers` fails
+   * typecheck (`{ missing: … }`), and `layer` is checked against the services the handlers read; a
+   * message of no group of `contract` dies.
    */
-  static subscriber<R>(handlers: ReadonlyArray<AnyGroupLayer<R>>) {
+  static subscriber<const G extends ReadonlyArray<QueueGroup>, R, Ids extends string>(
+    contract: QueueContract<G>,
+    handlers: ReadonlyArray<AnyGroupLayer<R, Ids>> & EveryGroupHandled<G, Ids>,
+  ) {
     return Effect.fnUntraced(function* <E, RIn, RQueue>(
       message: QueueMessageClass,
       {
@@ -379,14 +391,23 @@ export class MessageQueue {
         readonly layer: Layer.Layer<R, E, RIn>
       },
     ): Effect.fn.Return<void, E, QueueEventSource | RQueue | RIn | Scope.Scope> {
+      const group = yield* pipe(
+        contract.groups,
+        Arr.findFirst((group) => Arr.contains(group.messages, message)),
+        Effect.fromOption(() => `The queue message ${message.queue.name} is in no QueueGroup.`),
+        Effect.orDie,
+      )
       const groupLayer = yield* pipe(
         handlers,
-        Arr.findFirst(({ group }) => Arr.contains(group.messages, message)),
-        Effect.fromOption,
+        Arr.findFirst((handler) => handler.group.id === group.id),
+        Effect.fromOption(
+          () =>
+            `QueueGroup "${group.id}" has no handlers. Did you forget to provide MessageQueue.handlers(<${group.id} group>, …)?`,
+        ),
         Effect.orDie,
       )
       const groupServices = yield* groupLayer.pipe(Layer.provide(layer), Layer.build)
-      const consumers = yield* getGroupConsumers(groupServices, groupLayer.group)
+      const consumers = yield* getGroupConsumers(groupServices, group)
       const consume = yield* pipe(
         consumers.get(message.queue.name),
         Effect.fromNullishOr,

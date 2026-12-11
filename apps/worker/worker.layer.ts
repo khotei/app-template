@@ -113,5 +113,5 @@ export class WorkerApp {
    * `WorkerApp.layer` with its database client provided, built once per environment. Here, not in
    * the Lambda's entry, which may not import the handlers.
    */
-  static readonly subscribe = MessageQueue.subscriber(AppQueueHandlers)
+  static readonly subscribe = MessageQueue.subscriber(AppQueueMessages, AppQueueHandlers)
 }

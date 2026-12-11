@@ -270,9 +270,12 @@ One message, one queue. `packages/aws/queue` holds three units:
   handlers read; `MessageQueue.consumers(<group>)` reads that service.
   `MessageQueue.poll(<contract>, queueUrls)` polls every queue of the contract at once and
   requires every group's handlers Layer, so a group left out fails typecheck, as an `HttpApi` group
-  not provided does; `MessageQueue.subscriber([<handlers Layer>, …])` gives the subscribe that hands
-  one queue's consumer to a Lambda's event source, `(message, { queue, layer })`, building the
-  Layer of that message's group alone over `layer`, checked against its handlers' services.
+  not provided does; `MessageQueue.subscriber(<contract>, [<handlers Layer>, …])` gives the
+  subscribe that hands one queue's consumer to a Lambda's event source,
+  `(message, { queue, layer })`, building the Layer of that message's group alone over `layer`,
+  checked against its handlers' services; a group of the contract with no Layer in the list fails
+  typecheck (`{ missing: … }`). A group's Layer missing at run time dies naming the group, as
+  `HttpApiBuilder.layer` does.
 
 ```
 <Module>Queue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)

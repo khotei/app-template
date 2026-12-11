@@ -445,7 +445,7 @@ describe('MessageQueue.poll', () => {
 
 describe('MessageQueue.subscriber', () => {
   it("refuses at compile time a layer that lacks the services its groups' handlers read", () => {
-    const subscribe = MessageQueue.subscriber([
+    const subscribe = MessageQueue.subscriber(MessageQueue.contract([PingGroup]), [
       layerPingHandlersTest(
         Effect.fnUntraced(function* () {
           yield* Replies
@@ -458,5 +458,17 @@ describe('MessageQueue.subscriber', () => {
     void subscribe(Pinged, { queue, layer: Layer.succeed(Replies, { label: 'reply' }) })
     // @ts-expect-error the layer provides Titles, not the Replies the handler reads
     void subscribe(Pinged, { queue, layer: Layer.succeed(Titles, { label: 'title' }) })
+  })
+
+  it("refuses at compile time a contract's group with no handlers Layer", () => {
+    const contract = MessageQueue.contract([PingGroup, PungGroup])
+    const pings = layerPingHandlersTest(() => Effect.void)
+    const pungs = MessageQueue.handlers(PungGroup, (handlers) =>
+      handlers.handle(Punged, () => Effect.void),
+    )
+
+    void MessageQueue.subscriber(contract, [pings, pungs])
+    // @ts-expect-error `PungGroup` has no handlers Layer: its Lambda would have no consumer
+    void MessageQueue.subscriber(contract, [pings])
   })
 })

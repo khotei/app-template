@@ -2037,7 +2037,8 @@ handlers.handle(<Message>, <handle>)…)`, as `HttpApiBuilder.group` builds an e
 provides the group's service, a consumer per queue keyed by the group's id, and requires the
 services its handlers read. The process's poll (`MessageQueue.poll(AppQueueMessages, queueUrls)`)
 requires every group's service, as `HttpApiBuilder.layer` requires every group's, and a worker
-Lambda builds its message's group's Layer alone (`MessageQueue.subscriber(AppQueueHandlers)`).
+Lambda builds its message's group's Layer alone (`MessageQueue.subscriber(AppQueueMessages,
+AppQueueHandlers)`), which requires a Layer per group of the contract too.
 
 - **Why:** each module to come brings its group and its handlers' Layer, a unit it owns whole,
   where a flat list of handlers had no unit per module; the shape is Effect's own for HTTP, which
