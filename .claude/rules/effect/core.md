@@ -53,3 +53,26 @@ Schemas: [schemas.md](schemas.md). Failures: [failures.md](failures.md),
   others (`Pick`, `Omit`, `Partial`, an intersection) is wrapped in `Types.Simplify`.
 - **Applicability:** an `interface … extends` and a generic helper's own mapped type need none.
 - **Purpose:** a hover shows the built type's fields.
+
+## Shapes
+
+### shape-copies-its-precedents-mechanisms
+- **Subject:** a new abstraction that other code plugs into, in a plan or in code: a group or
+  registry of handlers, a builder, a family of errors, a client.
+- **Requirement:** before drafting it, find the construct in `repos/effect` or `repos/alchemy`
+  that solves the nearest problem and quote it as `path:line`; read its source for five
+  mechanisms:
+  - what it brands;
+  - what it refuses at compile time;
+  - which context it captures at build time, and which it takes per run;
+  - what the error says when a piece is missing;
+  - what it provides itself.
+
+  The plan or the commit body lists each, and the shape copies it or says why it departs. When
+  no precedent is found, the plan names what was searched.
+- **Applicability:** none for a function over one value
+  ([module-named-for-the-value-or-the-purpose](#module-named-for-the-value-or-the-purpose)), nor
+  for a decision another rule already states ([layers.md](layers.md), [schemas.md](schemas.md),
+  [error-classes.md](error-classes.md)).
+- **Purpose:** a precedent copied by name only reopens the holes its mechanisms close, which the
+  library has already paid for.

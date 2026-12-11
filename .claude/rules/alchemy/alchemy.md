@@ -46,6 +46,19 @@ paths:
   folder named above.
 - **Purpose:** the emulator is not vendored, so `repos/alchemy` holds only its pin.
 
+### lambda-init-acquires-nothing-disposable
+- **Subject:** a Lambda's init and every layer built in it, including when a process host becomes
+  a Lambda.
+- **Requirement:** the init resolves services, settings and bindings, and acquires nothing with a
+  finalizer (no pool, connection or stream); what needs one is acquired per invocation, in the
+  invocation's own `Scope`. A departure is the owner's question, quoting Alchemy's rule,
+  `repos/alchemy/AGENTS.md › Isolate scope vs request scope`, cited by its heading, as its line
+  moves between versions.
+- **Applicability:** a server process (a container, an ECS task, a host process) keeps its root
+  scope for its life and may open one pool at start.
+- **Purpose:** a Lambda builds its init once per instance and its finalizers may never run, so a
+  pool opened there outlives the invocation and holds a socket while the function is frozen.
+
 ### bump-in-three-moves
 - **Subject:** a bump of Alchemy's version.
 - **Requirement:** three moves: the catalog's version, `make vendor-alchemy`, then
