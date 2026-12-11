@@ -166,8 +166,10 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
   entry's section, propose the lessons, and commit as the next `L0` round.
 
-Each spawn names its model and effort; choose `fable` instead where a wrong answer would pass
-every later check, and say so.
+The models the moves above name are hints, not the pick. Before each spawn, read the piece (its
+size, its risk, whether a test or `make check` would catch its error) and pick model and effort
+to fit: lower for a move or config piece, `fable` or `xhigh` where a wrong answer passes every
+later check. Name the pick with a one-line reason when you launch it.
 
 ## Review
 
