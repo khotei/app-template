@@ -5,6 +5,10 @@ const sequence = { concurrent: true }
 
 export default defineConfig({
   test: {
+    // Native `import` in place of Vite's module runner, so a debugger shows each module as written,
+    // its imports by their names. Neither `vi.mock` nor `import.meta.vitest` is used, which alone
+    // need Vitest's loader; a relative import names its `.ts`, as Node's resolution wants.
+    experimental: { viteModuleRunner: false, nodeLoader: false },
     projects: [
       { test: { name: 'unit', include: ['**/__tests__/**/*.test.ts'], exclude, sequence } },
       {
