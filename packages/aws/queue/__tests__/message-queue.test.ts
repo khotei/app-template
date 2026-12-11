@@ -541,6 +541,36 @@ describe('MessageQueue.subscriber', () => {
     void subscribe(Punged, { queue, layer: Layer.empty })
   })
 
+  it("requires of the layer the services of every group's handlers", () => {
+    const contract = MessageQueue.contract([PingGroup, PungGroup])
+    const pings = layerPingHandlersTest(
+      Effect.fnUntraced(function* () {
+        yield* Replies
+      }),
+    )
+    const pungs = MessageQueue.handlers(
+      PungGroup,
+      (handlers) =>
+        handlers.handle(
+          Punged,
+          Effect.fnUntraced(function* () {
+            yield* Titles
+          }),
+        ),
+      noServices,
+    )
+    const subscribe = MessageQueue.subscriber(contract, [pings, pungs])
+    const queue = Effect.die('the queue is not read')
+    const layer = Layer.mergeAll(
+      Layer.succeed(Replies, { label: 'reply' }),
+      Layer.succeed(Titles, { label: 'title' }),
+    )
+
+    void subscribe(Punged, { queue, layer })
+    // @ts-expect-error the layer lacks Titles, which `PungGroup`'s handler reads
+    void subscribe(Punged, { queue, layer: Layer.succeed(Replies, { label: 'reply' }) })
+  })
+
   it("refuses at compile time a contract's group with no handlers Layer", () => {
     const contract = MessageQueue.contract([PingGroup, PungGroup])
     const pings = layerPingHandlersTest(() => Effect.void)

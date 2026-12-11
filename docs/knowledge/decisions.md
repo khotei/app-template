@@ -2103,8 +2103,10 @@ AppQueueHandlers)`), which requires a Layer per group of the contract too.
   by searching `AppQueueHandlers` for its message, dying when none lists it, which the poll's
   typecheck rules out.
 - **Guarded by:** `tsc`, by the type tests of `packages/aws/queue/__tests__/message-queue.test.ts`,
-  each seen red against a probe that removes its check; `ChatQueueHandlers`' dispatch test; the
-  stand's e2e journey.
+  each seen red against a probe that removes its check, and the subscriber's layer of two groups
+  of different leaves, accepted whole and refused without one group's, seen red on the signature
+  that inferred one group's services alone; `ChatQueueHandlers`' dispatch test; the stand's e2e
+  journey.
 - **If reversed:** `<Module>QueueMessages` lists again, `MessageQueue.on` per handler and one map
   of consumers for the app, the worker's poll and Lambdas over it.
 - **Revisit when:** a group needs handlers in two apps, or Effect ships a queue group of its own.

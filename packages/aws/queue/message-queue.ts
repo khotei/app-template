@@ -173,7 +173,11 @@ type EveryGroupHandled<G extends ReadonlyArray<QueueGroup>, Ids extends string> 
   ? unknown
   : { readonly missing: Exclude<G[number]['id'], Ids> }
 
-/** A group's handlers Layer, of the group `Id`, failing with `E`, requiring `R`. */
+/**
+ * A group's handlers Layer, of the group `Id`, failing with `E`, requiring `R`: `subscriber` reads
+ * each of its list as one over the union of the list's services and errors, so groups that read
+ * different leaves pass together.
+ */
 type AnyGroupLayer<R, Id extends string = string, E = never> = Layer.Layer<never, E, R> & {
   readonly group: QueueGroup<Id>
 }
@@ -408,12 +412,20 @@ export class MessageQueue {
    * `message`'s group alone and the services `layer` builds, once per environment, on the scope of
    * the host's init (`Queue.subscribe`). A group of `contract` with no Layer in `handlers` fails
    * typecheck (`{ missing: … }`), as does a message of no group of `contract`, and `layer` is
-   * checked against the services the handlers read.
+   * checked against the services every group's handlers read, collected across `handlers` as
+   * `Layer.mergeAll` collects its layers'.
    */
-  static subscriber<const G extends ReadonlyArray<QueueGroup>, R, Ids extends string, EH>(
+  static subscriber<
+    const G extends ReadonlyArray<QueueGroup>,
+    const H extends ReadonlyArray<AnyGroupLayer<unknown, string, unknown>>,
+  >(
     contract: QueueContract<G>,
-    handlers: ReadonlyArray<AnyGroupLayer<R, Ids, EH>> & EveryGroupHandled<G, Ids>,
+    handlers: H &
+      ReadonlyArray<AnyGroupLayer<Layer.Services<H[number]>, string, Layer.Error<H[number]>>> &
+      EveryGroupHandled<G, H[number]['group']['id']>,
   ) {
+    type R = Layer.Services<H[number]>
+    type EH = Layer.Error<H[number]>
     return Effect.fnUntraced(function* <E, RIn, RQueue>(
       message: G[number]['messages'][number],
       {

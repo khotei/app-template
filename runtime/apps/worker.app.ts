@@ -43,7 +43,7 @@ const buildWorkerFunction = (message: (typeof AppQueueMessages)[number]) =>
       }
     }),
     Effect.gen(function* () {
-      // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- MessageQueue.subscriber's R is not inferred yet
+      // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- Alchemy's `Queue` and `QueueEventSource` in `WorkerApp.subscribe`'s type reach here as any
       yield* WorkerApp.subscribe(message, {
         queue: AppQueues[message.queue.name],
         layer: WorkerAppLambda,
