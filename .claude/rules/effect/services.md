@@ -25,6 +25,14 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 - a value with a default that a test provides lower or higher, a `Context.Reference` (a chat's
   context's limit of tokens).
 
+### setting-by-who-knows-it
+- **Subject:** a value code reads that is not its argument: a limit, a timeout, an address, a key.
+- **Requirement:** the first that fits: ours (a limit, a model's name) → an argument, or a
+  `Context.Reference` with its default; the stack's (an address, a queue's URL) → a binding in a
+  Lambda, `AppEnv` in a process; neither's (a secret, a log level) → a `Config`
+  ([tooling.md](../workflow/tooling.md#service-reads-its-settings)).
+- **Purpose:** a `Config` of a value the stack knows binds the deployer's value into the Lambda.
+
 ### no-port-before-one-implementation
 - **Subject:** a service over a client (a language model, a store).
 - **Requirement:** no port in front of one implementation: it is its own class with its layer,
