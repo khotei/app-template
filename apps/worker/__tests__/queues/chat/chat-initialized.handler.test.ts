@@ -1,8 +1,14 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Effect } from 'effect'
+import { Array as Arr, Effect } from 'effect'
 
-import { ChatInitialized, ChatTitle, Message } from '@app-template/application/chat'
+import {
+  ChatInitialized,
+  ChatNotFoundError,
+  ChatTitle,
+  Message,
+  MessageNotFoundError,
+} from '@app-template/application/chat'
 import {
   chatId,
   firstMessage,
@@ -12,9 +18,9 @@ import {
 } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
-import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
+import { ChatInitializedHandler } from '#worker/queues/chat/chat-initialized.handler'
 
 /** A message read that finds `firstMessage`. */
 const selectsFirstMessage = () => SchemaCodec.encode(Message)(firstMessage).pipe(Effect.asSome)
@@ -32,7 +38,8 @@ describe('ChatInitializedHandler.handle', () => {
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(logs, [['Info', 'title skipped: chat deleted or titled']])
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Info', 'title skipped']])
+      assertSchemaEquals(ChatNotFoundError, logs[0]?.[2], new ChatNotFoundError({ id: chatId }))
     }).pipe(
       Effect.provide([
         layerChatTest(
@@ -54,7 +61,12 @@ describe('ChatInitializedHandler.handle', () => {
       yield* title
 
       assertEquals(yield* assistant.texts, [])
-      assert.deepStrictEqual(logs, [['Info', 'title skipped: message not found']])
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Info', 'title skipped']])
+      assertSchemaEquals(
+        MessageNotFoundError,
+        logs[0]?.[2],
+        new MessageNotFoundError({ id: firstMessage.id }),
+      )
     }).pipe(
       Effect.provide([
         layerChatTest(
@@ -67,15 +79,19 @@ describe('ChatInitializedHandler.handle', () => {
   })
 
   it.effect("leaves the chat untitled and logs the LlmError with the event's ids", () => {
-    const error = new LlmError({ cause: '529 overloaded' })
+    const error = new LlmError({ message: '529 overloaded' })
     const assistant = recordChatAssistant({ title: Effect.fail(error) })
     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(logs, [
-        ['Warn', 'title skipped: the assistant failed', firstMessage.id, chatId, owner, error],
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
+        ['Warn', 'title skipped', firstMessage.id, chatId, owner],
       ])
+      const logged = logs[0]?.[5]
+      assert.instanceOf(logged, LlmError)
+      // `Struct.pick` finds no `message` on the error, its one field.
+      assert.strictEqual(logged.message, '529 overloaded')
     }).pipe(
       Effect.provide([
         layerChatTest(

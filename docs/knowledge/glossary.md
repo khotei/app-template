@@ -71,7 +71,8 @@ _Avoid_: Prompt, completion, turn
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
 (`POST /chats/:chatId/messages`, `AskChatUseCase`). A chat no ask has
-reached is new and `idle`; asking a `queued` chat is refused as busy. The same verb names a Run
+reached is new and `idle`; an ask is refused while the chat's newest Run is active
+(`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
 act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
@@ -116,8 +117,9 @@ _Avoid_: Pending run, current reply
 **Chat state**:
 What the chat's newest Run makes of it (`ChatState.build`): `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
-stored; the wire's `state` of a chat. Asking a `queued` chat is refused as busy
-(`ChatBusyError`). A value is written in code font, or as a word before chat (a failed chat).
+stored; the wire's `state` of a chat. An ask is refused while its newest Run is active
+(`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
+(a failed chat).
 _Avoid_: Busy as a state, chat status; a Run's status (`generating`)
 
 **Title**:
@@ -268,7 +270,7 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNotBusy`); a check that returns its record
+refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its record
 is generic over it (`RunPolicy.ensureUnstarted`). Not the language model's call policy
 (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
@@ -283,7 +285,7 @@ _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
 A typed failure the user can reach, from a check before a write, failing an error of its own
-(`ChatBusyError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
+(`RunActiveError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
 not SQS's (*a refused send*) nor the language model's (*the model's refusal*); a check that
 rejects code *fails*.
 _Avoid_: Rejection, denial
@@ -336,9 +338,10 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 **Handler**:
 The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
-messages that ask the same work), in `application/queues/<module>/`, which ends its work in one
+messages that ask the same work), in `apps/worker/queues/<module>/`, which ends its work in one
 tail. Each queue message has one, entered by its class
-(`MessageQueue.on`) in its module's `<Module>QueueHandlers`; the worker runs them on its queues.
+(`handlers.handle`) in its module's `<Module>QueueHandlers`, its queue group's Layer; the worker
+runs them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
 _Avoid_: Controller, consumer (a queue's `MessageQueue` consumer, which decodes a batch and runs
 the handler), processor, endpoint, queue worker ("worker" names the app alone)
@@ -386,7 +389,7 @@ _Avoid_: Task, message (the chat's word)
 chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
 one handler in the worker, each ending alone, none required but the reply, as the sender of its two
 events fails the Run on a refused send. A class on `QueueMessage` whose tag is its name, on a queue
-of its own (`user-message-created`), listed in its module's `<Module>QueueMessages`. Not a job, a
+of its own (`user-message-created`), in its module's `<Module>QueueGroup`. Not a job, a
 command with one handler whose sender settles its refused send; not SQS's event (`SqsEvent`), the
 batch the worker receives. _Avoid_: Notification, signal, message (the chat's word)
 
@@ -398,10 +401,18 @@ _Avoid_: Started, first message created
 **Queue message**:
 A message on a queue as `packages/aws/queue` sends and consumes it: a class on `QueueMessage`,
 whose static `queue` names its one queue and how it delivers, and whose body is the class's JSON
-with its `_tag`. One message, one queue; the app's are listed in `AppQueueMessages`. Every job and
+with its `_tag`. One message, one queue; a module's form its queue group, and the app's groups
+`AppQueueMessages`. Every job and
 event is one; SQS's own names stay
 (`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
+
+**Queue group**:
+A module's queue messages under its id, each on its own queue (`MessageQueue.group`), as an
+`HttpApiGroup` is a module's endpoints: its send (`<Module>Queue`) takes its messages alone, its
+handlers are one Layer (`<Module>QueueHandlers`), and the app's groups form one contract,
+`AppQueueMessages`, whose poll requires every group's handlers.
+_Avoid_: queue list, a module's queues (one per message)
 
 **Queue definition**:
 The queue a queue message's class owns, alone, as its static `queue` declares it

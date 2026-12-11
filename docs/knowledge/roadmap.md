@@ -724,10 +724,11 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
   consumer of them.
-- (2026-11-27) `MessageQueue.consumers` (`packages/aws/queue/message-queue.ts`): no test that an
-  interrupt of the worker ends the handling with no response, which a probe showed; a handler that
-  interrupts itself has its record reported failed, as a probe showed, with no test either.
-- (2026-11-27) The worker's handler test (`application/queues/__tests__/chat/reply-to-message.handler.test.ts`)
+- (2026-11-27) A `MessageQueue.handlers` consumer (`packages/aws/queue/message-queue.ts`): no test
+  that an interrupt of the worker ends the handling with no response, which a probe showed; a
+  handler that interrupts itself has its record reported failed, as a probe showed, with no test
+  either.
+- (2026-11-27) The worker's handler test (`apps/worker/__tests__/queues/chat/reply-to-message.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
 - (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Jobs as queue
   messages states.
@@ -735,13 +736,13 @@ moves it into its own `Later` and deletes it here.
   delivered again or late: `TitleChatService.title` reads the message and asks
   `assistant.proposeTitle` (`application/chat/services/title-chat.service.ts:34`) before the
   update guarded by `title: Option.none()` refuses the titled chat, which the worker logs as
-  `title skipped: chat deleted or titled`. Left: found while grouping the data layer, out of its
+  `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
 
 ### From `lambda-processes`
 
 - (2026-11-09) A reply that never settles leaves its chat `queued` for good, so every next ask
-  fails `ChatBusyError`: a job whose body no longer decodes is failed unrun, so the reply's use
+  fails `RunActiveError`: a job whose body no longer decodes is failed unrun, so the reply's use
   case never runs; every delivery of a job fails its handler or kills its process, 3 receives,
   and nothing reads the dead-letter queue; or the queue
   drops its messages (a purge, a replaced queue, SQS's retention, 4 days by default and unset in
@@ -761,12 +762,12 @@ moves it into its own `Later` and deletes it here.
   jobs. The owner refused a rule by a Run's age.
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
-  (`ChatPolicy.ensureNotBusy`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
+  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
   (`RunRepository.insert`, `RunService.create`). Left: a lost race dies by [database.md ›
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
-  insert fails a typed `RunActiveError` that `RunService.create` maps to `ChatBusyError` (an
+  insert fails a typed error that `RunService.create` maps to `RunActiveError` (an
   exception to `repositories.md`'s "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
   the chat before the check.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
@@ -788,8 +789,8 @@ moves it into its own `Later` and deletes it here.
   (`application/chat/services/reply-chat.service.ts`, `ReplyChatService.reply`); an e2e holds the
   case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
-- (2026-11-13) Errors without context: `RunNotRetryableError` not why,
-  `ChatBusyError` not the Run in work, the assistant's errors only `error.message`
+- (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
+  only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and

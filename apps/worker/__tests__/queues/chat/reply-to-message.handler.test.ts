@@ -1,8 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Effect, Exit, Fiber } from 'effect'
+import { Array as Arr, Effect, Exit, Fiber, Struct } from 'effect'
 
-import { Chat, Message, Run, UserMessageCreated } from '@app-template/application/chat'
+import {
+  Chat,
+  Message,
+  Run,
+  RunNotFoundError,
+  RunStartedError,
+  UserMessageCreated,
+} from '@app-template/application/chat'
 import {
   chat,
   chatId,
@@ -17,9 +24,9 @@ import {
 import type { RunEntitySet } from '@app-template/kernel/data'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
-import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
+import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
 
 const reply = ReplyToMessageHandler.handle(
   new UserMessageCreated({
@@ -43,7 +50,7 @@ describe('ReplyToMessageHandler.handle', () => {
   it.effect(
     'reply ends on LlmError after one call with a warning, the Run failed with its text and no reply written',
     () => {
-      const error = new LlmError({ cause: '401 invalid x-api-key' })
+      const error = new LlmError({ message: '401 invalid x-api-key' })
       const assistant = recordChatAssistant({ reply: Effect.fail(error) })
       const { logs, layer: logger } = recordLogs()
       const updates: Array<RunEntitySet> = []
@@ -54,7 +61,7 @@ describe('ReplyToMessageHandler.handle', () => {
           Arr.map(updates, ({ status }) => status),
           ['generating', 'failed'],
         )
-        assert.include(updates.at(-1)?.failure?.cause, error.cause)
+        assert.include(updates.at(-1)?.failure?.cause, error.message)
         assert.strictEqual((yield* assistant.contexts).length, 1)
         assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
         assert.strictEqual(logs[0]?.[2], error)
@@ -86,7 +93,7 @@ describe('ReplyToMessageHandler.handle', () => {
   it.effect(
     "reply on the assistant's error dies, logging nothing, when its Run goes meanwhile",
     () => {
-      const refused = new LlmError({ cause: 'stop_reason refusal' })
+      const refused = new LlmError({ message: 'stop_reason refusal' })
       const { logs, layer: logger } = recordLogs()
       return Effect.gen(function* () {
         const exit = yield* reply.pipe(Effect.exit)
@@ -123,15 +130,14 @@ describe('ReplyToMessageHandler.handle', () => {
       yield* reply
 
       assertEquals(yield* assistant.contexts, [])
-      assert.deepStrictEqual(logs, [
-        [
-          'Info',
-          "reply skipped: no active Run for the event's message, chat and user",
-          queuedRun.userMessageId,
-          chatId,
-          owner,
-        ],
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
+        ['Info', 'reply skipped', queuedRun.userMessageId, chatId, owner],
       ])
+      assertSchemaEquals(
+        RunNotFoundError,
+        logs[0]?.[5],
+        new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+      )
     }).pipe(
       Effect.provide([
         layerChatTest(
@@ -156,11 +162,13 @@ describe('ReplyToMessageHandler.handle', () => {
       )
       assert.include(
         updates.at(-1)?.failure?.cause,
-        'the worker that started the Run stopped before it ended',
+        `Run ${generating.id} was started by a worker that stopped before it ended`,
       )
       assertEquals(yield* assistant.contexts, [])
       assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
-      assert.propertyVal(logs[0]?.[2], '_tag', 'RunStartedError')
+      const logged = logs[0]?.[2]
+      assert.instanceOf(logged, RunStartedError)
+      assert.deepStrictEqual(Struct.pick(logged, ['id']), { id: generating.id })
     }).pipe(
       Effect.provide([
         layerChatTest(

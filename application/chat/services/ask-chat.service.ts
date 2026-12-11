@@ -3,11 +3,10 @@ import type { SetRequired } from 'type-fest'
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { Chat } from '#chat/domain/chat.model'
-import type { ChatError } from '#chat/domain/chat-error'
+import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 import { Message } from '#chat/domain/message.model'
-import type { Run } from '#chat/domain/run.model'
+import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import {
@@ -34,12 +33,14 @@ export class AskChatService extends Context.Service<
      * queued Run, then sends the message's event; returns the message with the Run sent, or failed
      * with the full text of SQS's refusal.
      */
-    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, ChatError>
+    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, RunActiveError>
     /**
      * Retries the failed newest Run of the user's chat `where` names: stores a new queued Run of
      * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
      */
-    readonly retry: (where: AskChatWhere) => Effect.Effect<Run, ChatError>
+    readonly retry: (
+      where: AskChatWhere,
+    ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
   }
 >()('@app-template/application/chat/services/AskChatService', {
   make: Effect.gen(function* () {
@@ -68,7 +69,7 @@ export class AskChatService extends Context.Service<
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
     const ask = Effect.fn('AskChatService.ask')(function* (chat: Chat, text: string) {
-      yield* ChatPolicy.ensureNotBusy(chat.run)
+      yield* ChatPolicy.ensureNoActiveRun(chat.run)
 
       // The message and its Run commit together, and alone: a Run that loses the race keeps no
       // message, and a send inside the transaction could be delivered before its Run commits.

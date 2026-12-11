@@ -1,19 +1,22 @@
 import { Effect, Layer } from 'effect'
 
-import { AppQueueConsumers } from '@app-template/application/queues/consumers'
+import { AppQueueMessages } from '@app-template/application/queues/messages'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
-import { WorkerLeavesLayer, WorkerServicesLayer } from '#worker/worker.layer'
+import { AppQueueHandlers } from '#worker/queues/queue-handlers'
+import { WorkerLeavesLayer } from '#worker/worker.layer'
 
 /**
- * The app's queue consumers fed by a receive loop on each of their queues, its URL in `queueUrls`
- * by the queue's name, as the event sources feed their Lambdas, over the worker's services and
- * leaves, leaving to the e2e stand the database's client, the assistant and the SQS client.
+ * The app's queues, each at its URL in `queueUrls` by the queue's name, fed by a receive loop to
+ * their groups' handlers (`AppQueueHandlers`), as the event sources feed their Lambdas, over the
+ * worker's leaves in Postgres, leaving to the e2e stand the database's client, the assistant and
+ * the SQS client.
  */
 export const layerWorkerTest = (queueUrls: Record<string, string>) =>
   Layer.effectDiscard(
-    MessageQueue.poll(AppQueueConsumers, {
-      queueUrls,
-      layer: WorkerServicesLayer.pipe(Layer.provide(WorkerLeavesLayer)),
-    }).pipe(Effect.orDie, Effect.forkScoped),
+    MessageQueue.poll(AppQueueMessages, queueUrls).pipe(
+      Effect.provide(Layer.mergeAll(...AppQueueHandlers).pipe(Layer.provide(WorkerLeavesLayer))),
+      Effect.orDie,
+      Effect.forkScoped,
+    ),
   )

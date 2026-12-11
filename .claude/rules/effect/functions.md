@@ -31,9 +31,7 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 -   orders.selectOne(Where.encode(where)).pipe(       // the whole result, piped in the body
 -     Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
 -     Effect.flatMap((found) =>
--       Effect.fromOption(found, () =>
--         new OrderError({ reason: new OrderNotFoundError({ id: where.id }) }),
--       ),
+-       Effect.fromOption(found, () => new OrderNotFoundError({ id: where.id })),
 -     ),
 -   ),
 - )
@@ -42,9 +40,7 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 +   Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
 +   (found, where) =>
 +     Effect.flatMap(found, (order) =>
-+       Effect.fromOption(order, () =>
-+         new OrderError({ reason: new OrderNotFoundError({ id: where.id }) }),
-+       ),
++       Effect.fromOption(order, () => new OrderNotFoundError({ id: where.id })),
 +     ),
 + )
 ```
@@ -61,8 +57,8 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 - **Requirement:** a module-level function another module composes states
   `Effect.fn.Return<A, E, R>` on the generator.
 - **Applicability:** a helper used once, a composed function whose every caller dies on its errors
-  (`Effect.orDie`), or a queue message's handler, whose errors its consumer
-  (`MessageQueue.consumers`) ends, stays inferred.
+  (`Effect.orDie`), or a queue message's handler, whose `never` error
+  `MessageQueue.handlers` checks, stays inferred.
 - **Purpose:** a change of the body that changes its errors or requirements fails at the
   function, not at a caller in another module.
 

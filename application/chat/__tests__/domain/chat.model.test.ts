@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Equal, Option, Schema } from 'effect'
 
-import { Chat, ChatTitle } from '#chat/domain/chat.model'
+import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import { Run, type RunStatus } from '#chat/domain/run.model'
 import { chat, queuedRun } from '#testing/chat/chat.test-fixture'
 
@@ -29,5 +29,14 @@ describe('ChatTitle', () => {
     { title: 'a\u0000b' },
   ])('rejects $title', ({ title }) => {
     assert.isFalse(Schema.is(ChatTitle)(title))
+  })
+})
+
+describe('ChatNotFoundError', () => {
+  it('names the chat in its message', () => {
+    assert.strictEqual(
+      new ChatNotFoundError({ id: chat.id }).message,
+      `no chat ${chat.id} of the user`,
+    )
   })
 })

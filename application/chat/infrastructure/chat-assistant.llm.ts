@@ -159,9 +159,7 @@ export class ChatAssistant extends Context.Service<
         },
       })),
       Effect.flatMap((answer) => Schema.decodeUnknownEffect(AssistantReply)(answer)),
-      Effect.catchTag('SchemaError', ({ message }) =>
-        Effect.fail(new LlmError({ cause: message })),
-      ),
+      Effect.catchTag('SchemaError', ({ message }) => Effect.fail(new LlmError({ message }))),
     )
 
     const summarise = Effect.fn('ChatAssistant.summarise')(
@@ -171,7 +169,7 @@ export class ChatAssistant extends Context.Service<
       Effect.map(({ text }) => text),
       Effect.filterOrFail(
         (summary) => pipe(summary, Str.trim, Str.isNonEmpty),
-        () => new LlmError({ cause: 'a blank summary' }),
+        () => new LlmError({ message: 'a blank summary' }),
       ),
     )
 

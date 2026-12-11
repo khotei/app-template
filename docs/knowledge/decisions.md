@@ -161,20 +161,59 @@ job's sends are a service's: [Jobs as queue messages](#jobs-as-queue-messages).
   `Shape` as well as in its body, and the process provides one more layer for each. One endpoint,
   the list of a chat's messages, whose handler makes two calls, the chat's read and the list.
   `retry` cannot be called with a `Chat` already read: a caller that holds one passes its key and
-  owner, and the service reads it again. Its method fails with its module's one error, so a handler
-  settles the reasons its endpoint lists or its job ends on and dies on the rest, where `tsc`
-  refused an error the endpoint did not list: a reason a flow starts to raise is a `500` in the api
-  until the handler and the endpoint list it, and in the worker a defect, so its queue's
-  `MessageQueue` consumer returns its record in `batchItemFailures` and SQS delivers it again until
-  the queue dead-letters it.
-- **Guarded by:** `tsc`: a use case's layer the process does not provide, a job's failure at
-  `MessageQueue.consumers`; review, by `.claude/rules/design/handlers.md` and
-  `.claude/rules/effect/error-classes.md`: a handler composing more than the user's record's read
-  and one call, and a reason a flow raises that its handler or its endpoint leaves out.
+  owner, and the service reads it again. Its method's type lists each error its flow raises
+  ([Errors flat and declared](#errors-flat-and-declared)), so a new error is a `tsc` error at each
+  endpoint that does not list it and at each queue handler that leaves it unsettled.
+- **Guarded by:** `tsc`: a use case's layer the process does not provide, an error an endpoint
+  does not list, a job's failure at `handlers.handle`; review, by
+  `.claude/rules/design/handlers.md`: a handler composing more than the user's record's read and
+  one call.
 - **If reversed:** each use case becomes an `Effect.fn` that yields what it composes, its type
   inferred, and the process provides the services each one reads.
 - **Revisit when:** every use case's `Shape` and layer repeat what its body says, while no test,
   wrap or second implementation ever stands in for one.
+
+### Errors flat and declared
+
+Each failure a caller settles is a tagged error of its own, beside its model, raised bare, and a
+method of a service, a use case or a port declares the union of exactly the errors its body
+raises: `ChatService.getOne` fails `ChatNotFoundError`; `AskChatUseCase.ask`, `ChatNotFoundError`
+or `RunActiveError`; `ReplyChatService.reply`, `RunNotFoundError`, `RunStartedError` or
+`LlmError`, its chat not found dying inside. An error is named for the model whose state refuses:
+`RunActiveError`, an ask while the chat's newest Run is queued or generating. A caller settles
+them by tag (`Effect.catchTag`, `Effect.catchTags`); an api handler passes those its endpoint
+lists as they are, and a queue handler settles each in its tail. A wrapper whose `reason` is a
+union holds only kinds of one source that share fields or behaviour and that some caller handles
+as one, as Effect's `AiError` and `SqlError`:
+[error-classes.md](../../.claude/rules/effect/error-classes.md#errors-flat-and-declared).
+
+- **Why:** a signature tells its caller what it must settle, and `tsc` checks it: a handler that
+  raises an error its endpoint does not list, and a queue handler that leaves one unsettled
+  (`handlers.handle` takes a handler that fails with nothing), fail typecheck, where a module's one
+  error let a new reason through as a `500` in the api, or a defect in the worker, until review saw
+  it. With no wrapper, an api handler needs no tail that unwraps, and a worker's tail lists only
+  the errors its flow raises, as `Effect.catchTags` refuses a case for an error that cannot occur.
+- **Sources:** the owner's decision of 2026-12-11 between three typechecked sketches of the chat's
+  errors; `repos/effect/packages/effect/src/ai/AiError.ts` and `sql/SqlError.ts`, Effect's
+  wrappers over the kinds of one source.
+- **Rejected:** the module's one error over a `reason` union, the form before: every method named
+  that one class whatever it raised, so `tsc` passed a reason an endpoint did not list, and each
+  handler's tail unwrapped the reasons it served and died on the rest, some of which its flow
+  never raised. That error narrowed per method to the reasons it raises (`ChatErrorOf<R>`): a cast
+  at each raise site, and every handler still unwraps. An error per aggregate, each over its
+  reasons (`ChatError`, `MessageError`, `RunError`): a wrapper over one class where an aggregate
+  has one failure, which one name per failure refuses, and the same unwraps.
+- **Cost:** a method that composes several flows declares a longer union, written in its `Shape`
+  as its body raises it, and a new error edits the `Shape` of each method its flow reaches. A
+  caller that settles every error of one module lists each by tag.
+- **Guarded by:** `tsc`: an endpoint's and a middleware's error list, `handlers.handle`'s `never`,
+  the keys of `Effect.catchTags`, and each `Shape`, which refuses a body that raises more; review,
+  by `.claude/rules/effect/error-classes.md`: a wrapper over kinds no caller handles as one, and a
+  `Shape` that declares an error its body cannot raise.
+- **If reversed:** a module's error over a `reason` union returns, each raise wraps its reason, and
+  each handler's tail unwraps the reasons it serves and dies on the rest.
+- **Revisit when:** a caller handles several errors of one source as one, which a wrapper of that
+  source then holds.
 
 ### Module contracts
 
@@ -1348,7 +1387,7 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 - **Why:** the Run's status holds the state already; a column would be its second copy, written by each
   of the Run's moves (its creation, a retry, `generating`, `done`, `failed`) in that
   move's transaction, and one forgotten write lets the two drift. The derived one costs no query,
-  since the read nests the Run: the rules (`ChatPolicy.ensureNotBusy`) take that Run alone, not
+  since the read nests the Run: the rules (`ChatPolicy.ensureNoActiveRun`) take that Run alone, not
   the chat, the api's mapper sets the chat's `state` on the wire from it, and a client derives it
   the same way from the Run it reads. A derived value is a state and a stored one a status
   ([glossary.md › State](glossary.md#architecture-language)), so the chat's wire field says
@@ -1396,8 +1435,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `Layer.succeed(Queue, …)` and `Layer.succeed(SecureCookie, false)`, the e2e
 `Queue.layerFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
-`SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's services and leaves
-(`WorkerServicesLayer`, `WorkerLeavesLayer`).
+`SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's
+(`WorkerLeavesLayer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1437,10 +1476,12 @@ and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's roo
 `apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction, the chat's message queue and Bun's crypto, over the database's client and the
 `Queue` its host gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. The worker's handlers are functions run per message, not layers, so its
-root does the same in two constants: `WorkerServicesLayer`, the services by their `layerNoDeps`,
-over `WorkerLeavesLayer`, the repositories and the transaction; its assistant, which the e2e
-doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
+read is one instance. A worker's handler group does the same: `<Module>QueueHandlers` takes the
+services its handlers read, each by its `layerNoDeps`, as its `services`
+(`MessageQueue.handlers(group, build, { services })`), and the worker's root, `WorkerApp.layer`,
+provides only `WorkerLeavesLayer`, the repositories and the transaction, the assistant, which the
+e2e doubles, and the log level; a Lambda builds its own group's services alone
+([effect/layers.md](../../.claude/rules/effect/layers.md)).
 
 - **Why:** the domain is wired beside the code that reads it and the environment in the app's
   root, which connects the app to its infrastructure.
@@ -1462,8 +1503,7 @@ doubles, beside them ([effect/layers.md](../../.claude/rules/effect/layers.md)).
   the api's root; review, by the layers rule.
 - **If reversed:** the groups drop their `.pipe(Layer.provide(…))` and the root provides the
   services again by their `layer`.
-- **Revisit when:** the worker's handlers become layers, or a group's chain of services grows past
-  what one reads at a glance.
+- **Revisit when:** a group's chain of services grows past what one reads at a glance.
 
 ### One class per client, every host's layer
 
@@ -1797,9 +1837,9 @@ A job is a queue message, and no table holds it: the work it hands over keeps it
 Run, which the worker reads to handle it once, to settle a Run whose worker died and to write a
 failure. An event is a queue message too, and each listener's work keeps its own record (the chat's
 title). One message, one queue: each message is a class on `QueueMessage` (a `Schema.TaggedClass` of
-ids) whose static `queue` names its own queue and how it delivers, listed in its module's
-`<module>-queue.messages.ts` (`<Module>QueueMessages`) beside the module's send,
-`<Module>Queue = MessageQueue.of(<Module>QueueMessages)`, whose `send` takes only those
+ids) whose static `queue` names its own queue and how it delivers, grouped in its module's
+`<module>-queue.messages.ts` (`<Module>QueueGroup`) beside the module's send,
+`<Module>Queue = MessageQueue.of(<Module>QueueGroup)`, whose `send` takes only those
 messages, encodes one by its class, puts it on its class's queue and logs a send SQS refuses; the
 `<Verb><Model>Service` that writes its record sends it after its commit, so every delivery finds its
 record. A job hands its worker one piece of work, as a command message does in messaging, and is
@@ -1832,17 +1872,19 @@ deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `AskChatUseCase` ig
 has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-handlers live in `application/queues/<module>/`, above the modules as the use cases are, beside the
-app's lists, listed as `<Module>QueueHandlers`, one `MessageQueue.on(<Message>, <handler>)` each,
-and reach the module through its entry; `AppQueueMessages` (`application/queues/queue-messages.ts`)
-joins every module's messages, each through the module's light `/queue-messages` entry, which loads
-none of its services, and the stack derives the queues, their URLs and the worker Lambdas from it,
-and `AppQueueConsumers` (`application/queues/queue-consumers.ts`,
-`MessageQueue.consumers(AppQueueMessages, [...])`) their handlers, a consumer per queue by name,
-which the worker alone plugs into a poll or a Lambda's event source. A consumer runs its message's
-handler: one that fails or dies is logged once (`queue message failed`, under the `queue`), and its
-record is reported in `batchItemFailures`, as is a body that does not decode; every other record is
-acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
+handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, as
+`<Module>QueueHandlers`, the group's handlers Layer, one `handlers.handle(<Message>, <handler>)`
+each, and reach the module through its entry; `AppQueueMessages`
+(`application/queues/queue-messages.ts`) joins every module's group, each through the module's
+light `/queue-messages` entry, which loads none of its services, and the stack derives the queues,
+their URLs and the worker Lambdas from it, and the worker's `AppQueueHandlers`
+(`apps/worker/queues/queue-handlers.ts`) lists each group's handlers Layer, a consumer per queue by
+name, which it plugs into a poll or a Lambda's event source ([Queue groups after HttpApi
+groups](#queue-groups-after-httpapi-groups)). A consumer runs its message's
+handler, which fails with nothing (`handlers.handle` takes `never`): one that dies is logged once
+(`queue message failed`, under the `queue`), and its record is reported in `batchItemFailures`, as
+is a body that does not decode; every other record is acknowledged; what a redelivery then runs:
+[aws.md › Queues](aws.md#queues).
 
 - **Why:** every duty a job's row held already sits on the work's record; a row beside it is a
   second status for one piece of work. The send after the commit needs no relay and no sweep, and
@@ -1861,11 +1903,11 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   holder of it"): a search for the class finds its senders, its handler and its queue, and no
   inventory entry sits beside it; every queue, its dead-letter queue, its Lambda, the api's binding
   and `QUEUE_URLS` are derived from `AppQueueMessages`, so a new message touches its module alone
-  (its class, its list, its handler, its handlers' list), tsc asking for the handler. Each queue
+  (its class, its group, its handler), tsc asking for the handler. Each queue
   takes its own visibility and `maxReceiveCount` and its own throughput, and a module's messages
-  share no dead-letter queue. The handlers sit in their module, above its services, as a use case
-  does, not in `infrastructure/`, which imports no service, nor in the worker, which only plugs
-  `AppQueueConsumers` into a receive. A command's name
+  share no dead-letter queue. The handlers sit in the worker, the one app that runs them, above
+  the module's services, as a use case does, and not in `infrastructure/`, which imports no
+  service; the api, which imports no other app, and the stack's graph load none. A command's name
   belongs to its receiver's vocabulary of the work (NServiceBus: "verb-noun sequence,
   following the tell style"), here the glossary's, so a job and the service method
   that runs it share a verb because both take the glossary's word, not because one copies the
@@ -1874,8 +1916,8 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   queue, so a passing error is retried after the visibility timeout and a bug's record is kept in
   the dead-letter queue after three deliveries, instead of lost. One handler per message, entered by
   its class, puts the handlers' list among the class's references, so a search for the class finds
-  its handler too, and the type of `AppQueueConsumers` refuses a message left out, one unlisted and
-  one entered twice; `MessageQueue.of` refuses two messages on one queue.
+  its handler too, and the type of `MessageQueue.handlers` refuses a message left out, one of
+  another group and one entered twice; `MessageQueue.group` refuses two messages on one queue.
 - **Sources:** reply-run's review of what each reader of `jobs` used it for, in [the reply-run
   lab](../tickets/2026-11-09-1206_reply-run/lab.md) (L2); the design audit's research on naming a
   queue's message (EIP's Command, Document and Event Messages, NServiceBus, MassTransit, the job
@@ -1967,19 +2009,20 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   store error, so while the store is unavailable through three deliveries a reply's handler can
   neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
   chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out of
-  their module's `queue-handlers/` beside the app's lists (2026-12-10), so a module's handlers no
-  longer sit in its folder: a new module adds them under `application/queues/<module>/` and its
+  their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
+  (2026-12-11), so a module's handlers no
+  longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
   messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
   `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
-- **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.consumers`' `missing`,
-  `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `Queue`'s unit
-  tests and `AppQueueConsumers`' dispatch test; the unit tests of `AskChatService` and of the create
-  flow; the stand's e2e journey over real queues; the ask service's Biome override, which admits of
-  its infrastructure only its `*.messages` file, and nothing of `@app-template/packages/aws/queue`;
-  `biome-imports.grit`, which refuses `application/queues/queue-consumers.ts` in the api and
-  `runtime`, and a module's files in `application/queues/`; the
-  `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
+- **Guarded by:** `tsc` (`MessageQueue.group`'s and `MessageQueue.contract`'s `sharedQueue`,
+  `MessageQueue.handlers`' `missing`, a send of a message of another group); `MessageQueue`'s
+  and `Queue`'s unit tests and `ChatQueueHandlers`' dispatch test; the unit tests of
+  `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
+  service's Biome override, which admits of its infrastructure only its `*.messages` file, and
+  nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
+  the api and a subpath of the worker in `runtime`, and a module's files in `application/queues/`;
+  the `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
 - **Revisit when:** the logs show replies stuck by a process that died before its send, or by a
@@ -1992,9 +2035,9 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
 name, and `MessageQueue`, typed messages over it, one class each a queue message declares. Each
 holds both directions in the same order: its send side (`Queue`'s service and the host layers
 that provide it, `MessageQueue.of`), then its receive side with the same verbs (`Queue.poll` and
-`Queue.subscribe`; `MessageQueue.on`, `consumers`, `poll` and `subscriber` over them). The app's
-names follow the level: a module's send is `<Module>Queue`, the worker's map of consumers
-`AppQueueConsumers`, the stack's record of SQS queues `AppQueues`; a message's queue is its
+`Queue.subscribe`; `MessageQueue.handlers`, `consumers`, `poll` and `subscriber` over them). The
+app's names follow the level: a module's send is `<Module>Queue`, the worker's list of groups'
+handlers `AppQueueHandlers`, the stack's record of SQS queues `AppQueues`; a message's queue is its
 `QueueDefinition`, whose `QueueDelivery` the stack's template reads.
 
 - **Why:** a reader picks the class by what travels, bodies or messages, and finds the send and
@@ -2016,9 +2059,55 @@ names follow the level: a module's send is `<Module>Queue`, the worker's map of 
 - **Guarded by:** review, by `.claude/rules/design/name-and-body.md`; `tsc` names every caller of a
   member renamed or moved between the classes.
 - **If reversed:** a split renames each member to its sender or receiver and every caller with
-  it; the app's names (`<Module>Queue`, `AppQueueConsumers`, `AppQueues`) follow the new classes.
+  it; the app's names (`<Module>Queue`, `AppQueueHandlers`, `AppQueues`) follow the new classes.
 - **Revisit when:** a third level appears, or one direction gains members the other never
   reads.
+
+### Queue groups after HttpApi groups
+
+A module's queue messages are one group, `<Module>QueueGroup = MessageQueue.group('<module>',
+[...])`, as an `HttpApiGroup` is a module's endpoints, and the app's groups one contract,
+`AppQueueMessages = MessageQueue.contract([...])`, a flat list of every group's messages, which the
+stack reads as before, with its `groups` beside it. A module's send takes its group
+(`MessageQueue.of(<Module>QueueGroup)`); its handlers are its group's Layer,
+`<Module>QueueHandlers = MessageQueue.handlers(<Module>QueueGroup, (handlers) =>
+handlers.handle(<Message>, <handle>)…, { services })`, as `HttpApiBuilder.group` builds an
+endpoint group's: it provides the group's service, a consumer per queue keyed by the group's id,
+over `services`, the services its handlers read by their `layerNoDeps`
+([Handler groups provide their services](#handler-groups-provide-their-services)), and requires
+the leaves they leave open. A builder's handlers carry a brand, so a list built by hand, past
+`handlers.handle`, fails typecheck. The process's poll (`MessageQueue.poll(AppQueueMessages, queueUrls)`)
+requires every group's service, as `HttpApiBuilder.layer` requires every group's, and a worker
+Lambda builds its message's group's Layer alone (`MessageQueue.subscriber(AppQueueMessages,
+AppQueueHandlers)`), which requires a Layer per group of the contract too.
+
+- **Why:** each module to come brings its group and its handlers' Layer, a unit it owns whole,
+  where a flat list of handlers had no unit per module; the shape is Effect's own for HTTP, which
+  a reader already knows. tsc refuses what the flat lists refused, at the group: a message of the
+  group unhandled, handled twice or of another group, a handler that fails, two messages of a
+  group or two groups on one queue, two groups of one id, and adds a group whose handlers the
+  poll lacks.
+- **Sources:** the owner (2026-12-11): "Apply it, because we want to use this architecture for
+  future extension" (queue groups after `HttpApiBuilder.group`, instead of flat lists), and "YES"
+  to the group replacing the module's list, each worker Lambda building its own group's handlers
+  Layer, the subscribe side taking the groups rather than the common list. The review of the
+  branch (2026-12-11): the brand, the subscriber's check against the contract, and each group
+  providing its own services, so a Lambda builds its group's alone.
+- **Rejected:** the flat lists (`<Module>QueueMessages`, `MessageQueue.on` per handler, one
+  `MessageQueue.consumers(AppQueueMessages, [...])` map), which check the same today but give no
+  Layer per module. A service per queue name (`QueueConsumer<name>`): a group's Layer would provide
+  as many services as it has messages, and a Lambda would still need its group's Layer.
+- **Cost:** a group's handlers are a `Layer`, so a test of one handler's dispatch provides it and
+  reads its consumers through `MessageQueue.consumers(<group>)`; the contract is an array with a
+  `groups` property, so `[...AppQueueMessages]` drops the groups; a Lambda finds its group's Layer
+  by searching `AppQueueHandlers` for its message, dying when none lists it, which the poll's
+  typecheck rules out.
+- **Guarded by:** `tsc`, by the type tests of `packages/aws/queue/__tests__/message-queue.test.ts`,
+  each seen red against a probe that removes its check; `ChatQueueHandlers`' dispatch test; the
+  stand's e2e journey.
+- **If reversed:** `<Module>QueueMessages` lists again, `MessageQueue.on` per handler and one map
+  of consumers for the app, the worker's poll and Lambdas over it.
+- **Revisit when:** a group needs handlers in two apps, or Effect ships a queue group of its own.
 
 ### The chat's jobs in their services
 
@@ -2054,11 +2143,11 @@ names: that one message, read by its id, chat and user (`MessageService.getOne`)
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
 `ChatService.update` reads it `ChatNotFoundError`. Each queue handler, `<Message>Handler.handle` or
-`<Work>Handler.handle` in `application/queues/<module>/`, ends its work in one tail: the reply's,
+`<Work>Handler.handle` in `apps/worker/queues/<module>/`, ends its work in one tail: the reply's,
 `ReplyToMessageHandler.handle`, of both reply messages, skips a Run settled or gone, ends on a
 started Run and on the assistant's error, which the Run already holds, logging each end once with
-its cause, an interrupt included; the title's skips a message not found and a chat gone or titled,
-each under its own log line, and logs the assistant's error; a defect, a refused move's included, is
+its cause, an interrupt included; the title's skips a message not found, a chat gone or titled and
+the assistant's error, each logged with its cause; a defect, a refused move's included, is
 the queue's `MessageQueue` consumer's to log. `ReplyChatService` takes `Transaction`, the chat's
 assistant and the services of the module's other models, for the records the reply writes, and reads
 from the config the tokens limit of a chat's context, as `ContextChatService` does, each where it

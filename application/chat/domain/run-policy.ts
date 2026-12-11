@@ -1,6 +1,5 @@
 import { Effect, Option, type Types } from 'effect'
 
-import { ChatError } from '#chat/domain/chat-error'
 import { type Run, RunNotRetryableError, RunStartedError } from '#chat/domain/run.model'
 import { RunState } from '#chat/domain/run-state'
 
@@ -11,7 +10,7 @@ export class RunPolicy {
     R extends Types.Simplify<Pick<Run, 'id' | 'status'>>,
   >(run: R) {
     if (RunState.isStarted(run)) {
-      return yield* new ChatError({ reason: new RunStartedError({ id: run.id }) })
+      return yield* new RunStartedError({ id: run.id })
     }
     return run
   })
@@ -25,7 +24,7 @@ export class RunPolicy {
   >(newestRun: Option.Option<R>) {
     const failed = Option.filter(newestRun, (run) => RunState.isFailed(run))
     if (Option.isNone(failed)) {
-      return yield* new ChatError({ reason: new RunNotRetryableError() })
+      return yield* new RunNotRetryableError()
     }
     return failed.value
   })

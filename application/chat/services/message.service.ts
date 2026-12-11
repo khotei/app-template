@@ -3,7 +3,6 @@ import { Context, Effect, Layer, type Types } from 'effect'
 import { MessageRepository, Where, type WhereValue } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
-import { ChatError } from '#chat/domain/chat-error'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 
 /** A message by id in its chat, of the user `userId` names, so none reads another's. */
@@ -19,7 +18,7 @@ export class MessageService extends Context.Service<
   MessageService,
   {
     readonly create: (fields: typeof Message.jsonCreate.Type) => Effect.Effect<Message>
-    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, ChatError>
+    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
     /** The chat's messages `where` finds, in creation order. */
     readonly getMany: (where: MessageManyWhere) => Effect.Effect<ReadonlyArray<Message>>
   }
@@ -41,10 +40,7 @@ export class MessageService extends Context.Service<
       Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
       (found, where) =>
         Effect.flatMap(found, (message) =>
-          Effect.fromOption(
-            message,
-            () => new ChatError({ reason: new MessageNotFoundError({ id: where.id }) }),
-          ),
+          Effect.fromOption(message, () => new MessageNotFoundError({ id: where.id })),
         ),
     )
 

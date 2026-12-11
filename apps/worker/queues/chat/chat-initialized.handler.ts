@@ -16,18 +16,12 @@ export class ChatInitializedHandler {
         userId: event.userId,
       })
     },
-    Effect.catchReasons(
-      'ChatError',
-      {
-        MessageNotFoundError: () => Effect.logInfo('title skipped: message not found'),
-        ChatNotFoundError: () => Effect.logInfo('title skipped: chat deleted or titled'),
-      },
-      // A title fails with no other reason of the module's error.
-      (reason) => Effect.die(reason),
-    ),
-    Effect.catchTag('LlmError', (error) =>
-      Effect.logWarning('title skipped: the assistant failed', Cause.fail(error)),
-    ),
+    Effect.catchTags({
+      MessageNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),
+      // The chat was deleted, or its user titled it meanwhile.
+      ChatNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),
+      LlmError: (error) => Effect.logWarning('title skipped', Cause.fail(error)),
+    }),
     (title, event) =>
       Effect.annotateLogs(title, {
         messageId: event.messageId,

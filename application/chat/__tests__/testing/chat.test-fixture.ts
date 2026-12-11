@@ -12,7 +12,7 @@ import { Run, type RunUsage } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
 import { AssistantReply } from '#chat/infrastructure/chat-assistant.llm'
 
-export const assistantOverloaded = new LlmError({ cause: '529 overloaded' })
+export const assistantOverloaded = new LlmError({ message: '529 overloaded' })
 
 export const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000020')
 export const messageId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000030')

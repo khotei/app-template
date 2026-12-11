@@ -9,11 +9,7 @@ export const IdentityMiddlewareLayer = Layer.effect(
     const identityService = yield* IdentityService
     return IdentityMiddleware.of({
       cookie: (httpEffect, { credential }) =>
-        Effect.provideServiceEffect(
-          httpEffect,
-          Identity,
-          identityService.authenticate(credential).pipe(Effect.unwrapReason('IdentityError')),
-        ),
+        Effect.provideServiceEffect(httpEffect, Identity, identityService.authenticate(credential)),
     })
   }),
 ).pipe(Layer.provide(IdentityService.layerNoDeps))

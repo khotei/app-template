@@ -1,9 +1,9 @@
-import { Array as Arr, Effect, Layer, Record, References } from 'effect'
+import { Effect, Layer, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
 import { AppQueueMessages } from '@app-template/application/queues/messages'
-import { Queue } from '@app-template/packages/aws/queue'
+import { MessageQueue, Queue } from '@app-template/packages/aws/queue'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
@@ -34,9 +34,9 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
  */
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
-    const names = Arr.map(AppQueueMessages, (message) => message.queue.name)
-    const urls = yield* Effect.forEach(names, createQueue)
-    const queueUrls = Record.fromEntries(Arr.zip(names, urls))
+    const queueUrls = yield* Effect.all(
+      MessageQueue.byQueue(AppQueueMessages, ({ queue }) => createQueue(queue.name)),
+    )
     return ApiServerTest.pipe(
       Layer.provide(Queue.layerFromUrls(queueUrls)),
       Layer.merge(layerWorkerTest(queueUrls)),

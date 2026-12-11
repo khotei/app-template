@@ -1,9 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option } from 'effect'
+import { Effect, Option, Struct } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { ChatError } from '#chat/domain/chat-error'
 import { RunNotRetryableError, RunStartedError, type RunStatus } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
 import { RunPolicy } from '#chat/domain/run-policy'
@@ -25,7 +24,8 @@ describe('RunPolicy.ensureUnstarted', () => {
     Effect.gen(function* () {
       const error = yield* RunPolicy.ensureUnstarted({ id, status: 'generating' }).pipe(Effect.flip)
 
-      assertSchemaEquals(ChatError, error, new ChatError({ reason: new RunStartedError({ id }) }))
+      assert.instanceOf(error, RunStartedError)
+      assert.deepStrictEqual(Struct.pick(error, ['id']), { id })
     }),
   )
 })
@@ -49,7 +49,7 @@ describe('RunPolicy.ensureRetryable', () => {
     Effect.gen(function* () {
       const error = yield* RunPolicy.ensureRetryable(newest).pipe(Effect.flip)
 
-      assertSchemaEquals(ChatError, error, new ChatError({ reason: new RunNotRetryableError() }))
+      assertSchemaEquals(RunNotRetryableError, error, new RunNotRetryableError())
     }),
   )
 })

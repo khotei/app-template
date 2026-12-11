@@ -3,12 +3,13 @@ import { Context, Effect, Layer, Struct } from 'effect'
 import {
   AskChatService,
   type AskChatWhere,
-  type ChatError,
   ChatInitialized,
+  type ChatNotFoundError,
   ChatQueue,
   ChatService,
   ChatState,
   type Message,
+  type RunActiveError,
 } from '@app-template/application/chat'
 
 export class AskChatUseCase extends Context.Service<
@@ -18,7 +19,10 @@ export class AskChatUseCase extends Context.Service<
      * Asks the user's chat `where` names for a reply to `text`, then sends a new chat's
      * initialization; returns the message with its Run. Another user's chat is not found.
      */
-    readonly ask: (where: AskChatWhere, text: string) => Effect.Effect<Message, ChatError>
+    readonly ask: (
+      where: AskChatWhere,
+      text: string,
+    ) => Effect.Effect<Message, ChatNotFoundError | RunActiveError>
   }
 >()('@app-template/application/use-cases/chat/AskChatUseCase', {
   make: Effect.gen(function* () {
@@ -38,7 +42,7 @@ export class AskChatUseCase extends Context.Service<
         messageId: message.id,
       })
       // Its send logs a refusal, which settles nothing here: the ask goes on.
-      yield* queue.send(event).pipe(Effect.ignore)
+      yield* queue.send(event).pipe(Effect.catchTag('QueueError', () => Effect.void))
       return message
     }, Effect.uninterruptible)
 

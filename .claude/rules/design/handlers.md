@@ -11,11 +11,10 @@ paths:
 - **Requirement:** it decodes the input, calls one domain service method or one use case, before it
   at most the read of the record it acts in for the user (`<Model>Service.getOne` with the owner);
   an api one returns the model (`Effect.map((order) => buildApiOrder(order))` where the wire adds a
-  field) and fails with the domain's errors as they are, a module's error by its reasons
-  ([error-classes.md](../effect/error-classes.md#module-error-with-reasons)). It composes nothing
+  field) and fails with the domain's errors as they are
+  ([error-classes.md](../effect/error-classes.md#errors-flat-and-declared)). It composes nothing
   else, holds no rule and imports no repository or data layer, which a service's `layer` or the
-  app's root provides
-  ([effect/layers.md](../effect/layers.md)).
+  app's root provides ([effect/layers.md](../effect/layers.md)).
 - **Purpose:** a handler adds only its transport: a status, a cookie, the shape on the wire.
 
 ### message-handled-once
@@ -28,17 +27,18 @@ paths:
   is its transport's policy, as a status is the api's
   ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
 
-### queue-handlers-beside-the-app-lists
+### queue-handlers-in-the-worker
 - **Subject:** where a queue message's handler lives and who runs it.
-- **Requirement:** in `application/queues/<module>/`, as `<Message>Handler.handle`, or
+- **Requirement:** in `apps/worker/queues/<module>/`, as `<Message>Handler.handle`, or
   `<Work>Handler.handle` for the messages that ask the same work, over the module's services,
   taken through its entry as a use case takes them; entered once per message by its class in
-  `<Module>QueueHandlers` (`MessageQueue.on(<Message>, <Message>Handler.handle)`), which
-  `@app-template/application/queues/consumers` joins to the app's list; only the worker imports
-  that file, to plug it into a receive, Biome refusing it in the api and `runtime`.
-- **Purpose:** the handlers sit beside the app's lists, above the modules, so a new message
-  touches its module's messages and its handler there alone, tsc asks for the handler, and the
-  stack's graph and the api load no handler
+  `<Module>QueueHandlers`, its group's Layer (`MessageQueue.handlers(<Module>QueueGroup, (handlers)
+  => handlers.handle(<Message>, <Message>Handler.handle)…)`), which the worker's
+  `AppQueueHandlers` lists for the poll of the app's contract,
+  `@app-template/application/queues/messages`.
+- **Purpose:** the handlers sit in the one app that runs them, so a new message touches its
+  module's messages and its handler there alone, tsc asks for the handler, and the stack's graph
+  and the api, which import no other app, load no handler
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 
 ### handler-span

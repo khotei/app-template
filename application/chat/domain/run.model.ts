@@ -32,7 +32,11 @@ export class RunStatusInvalidError extends Data.TaggedError('RunStatusInvalidErr
   readonly id: RunId
   readonly from: RunStatus
   readonly to: RunStatus
-}> {}
+}> {
+  override get message() {
+    return `Run ${this.id} cannot move from ${this.from} to ${this.to}`
+  }
+}
 
 export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   'RunNotFoundError',
@@ -43,15 +47,26 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
     ]),
   },
   { httpApiStatus: 404 },
-) {}
-
-export class RunStartedError extends Schema.TaggedError<RunStartedError>()('RunStartedError', {
-  id: RunId,
-}) {
+) {
   override get message() {
-    return 'the worker that started the Run stopped before it ended'
+    return 'id' in this.where
+      ? `no Run ${this.where.id}`
+      : `no active Run for message ${this.where.userMessageId}`
   }
 }
+
+export class RunStartedError extends Data.TaggedError('RunStartedError')<{ readonly id: RunId }> {
+  override get message() {
+    return `Run ${this.id} was started by a worker that stopped before it ended`
+  }
+}
+
+/** An ask refused: the chat's newest Run, `id`, is queued or generating. */
+export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
+  'RunActiveError',
+  { id: RunId },
+  { httpApiStatus: 409 },
+) {}
 
 export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableError>()(
   'RunNotRetryableError',

@@ -440,11 +440,11 @@
             }
           },
           "409": {
-            "description": "ChatBusyError",
+            "description": "RunActiveError",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChatBusyErrorEncoded"
+                  "$ref": "#/components/schemas/RunActiveErrorEncoded"
                 }
               }
             }
@@ -1126,13 +1126,13 @@
         ],
         "additionalProperties": false
       },
-      "ChatBusyErrorEncoded": {
+      "RunActiveErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "ChatBusyError"
+              "RunActiveError"
             ]
           },
           "id": {

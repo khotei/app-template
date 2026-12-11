@@ -14,7 +14,6 @@ import { RowCodec } from '@app-template/packages/schema'
 
 import {
   IdentityClaims,
-  IdentityError,
   IdentityUnknownError,
   randomBytesPerSecret,
   type UserSecret,
@@ -31,7 +30,9 @@ export class IdentityService extends Context.Service<
     readonly recognise: (
       secret: UserSecret,
     ) => Effect.Effect<{ readonly claims: IdentityClaims; readonly secret: UserSecret }>
-    readonly authenticate: (secret: UserSecret) => Effect.Effect<IdentityClaims, IdentityError>
+    readonly authenticate: (
+      secret: UserSecret,
+    ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
   }
 >()('@app-template/application/identity/services/IdentityService', {
   make: Effect.gen(function* () {
@@ -49,9 +50,7 @@ export class IdentityService extends Context.Service<
       (secret: UserSecret) => hashSecret(secret),
       Effect.flatMap((credentials) => users.selectOne(Where.encode({ credentials }))),
       Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
-      Effect.flatMap((found) =>
-        Effect.fromOption(found, () => new IdentityError({ reason: new IdentityUnknownError() })),
-      ),
+      Effect.flatMap((found) => Effect.fromOption(found, () => new IdentityUnknownError())),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
     )
 
@@ -79,7 +78,7 @@ export class IdentityService extends Context.Service<
         const claims = yield* authenticate(secret)
         return { claims, secret }
       },
-      Effect.catchReasons('IdentityError', { IdentityUnknownError: () => register() }),
+      Effect.catchTag('IdentityUnknownError', () => register()),
     )
 
     return { recognise, authenticate }

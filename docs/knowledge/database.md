@@ -225,8 +225,8 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskChatUseCase` reads the chat with its
-  newest Run and `AskChatService.ask` refuses a chat whose Run is active (`ChatPolicy.ensureNotBusy`,
-  `ChatBusyError`, 409);
+  newest Run and `AskChatService.ask` refuses a chat whose Run is active
+  (`ChatPolicy.ensureNoActiveRun`, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message and binds: a lost race of that narrow window responds with
   500.
@@ -314,7 +314,7 @@ stateDiagram-v2
 ## Stuck Runs
 
 A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
-fails `ChatBusyError`. A worker that dies (a killed process) is settled
+fails `RunActiveError`. A worker that dies (a killed process) is settled
 by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
 and fails it. A store unavailable under three deliveries of a handling leaves it so: every
 repository dies on a store error, so the handler can neither start the Run nor write its
@@ -330,7 +330,7 @@ A job or an event is a queue message, and no table holds it: the record of its w
 chat's title) is the one the worker reads
 ([decisions.md › Jobs as queue messages](decisions.md#jobs-as-queue-messages)).
 
-- **`<Module>Queue.send(message)`**, a module's `MessageQueue.of(<Module>QueueMessages)`
+- **`<Module>Queue.send(message)`**, a module's `MessageQueue.of(<Module>QueueGroup)`
   (`packages/aws/queue`), encodes the message by its own class to a JSON string that carries its
   `_tag`, and sends it to the one queue its class names ([aws.md › Queues](aws.md#queues)). A
   `<Verb><Model>Service`, or the use case over it, sends its events after the commit of what they

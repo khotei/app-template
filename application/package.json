@@ -13,7 +13,6 @@
     "./http-api": "./http-api/index.ts",
     "./use-cases": "./use-cases/index.ts",
     "./queues/messages": "./queues/queue-messages.ts",
-    "./queues/consumers": "./queues/queue-consumers.ts",
     "./chat/testing": "./chat/__tests__/testing/index.ts"
   },
   "imports": {
@@ -22,7 +21,6 @@
     "#user/*": "./user/*.ts",
     "#http-api/*": "./http-api/*.ts",
     "#use-cases/*": "./use-cases/*.ts",
-    "#queues/*": "./queues/*.ts",
     "#testing/chat/*": "./chat/__tests__/testing/*.ts",
     "#testing/identity/*": "./identity/__tests__/testing/*.ts"
   },

@@ -4,11 +4,11 @@ import { HttpBody, HttpClient } from 'effect/http'
 
 import {
   Chat,
-  ChatBusyError,
   ChatNotFoundError,
   Message,
   MessageNotFoundError,
   Run,
+  RunActiveError,
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat'
@@ -157,7 +157,7 @@ describe('chats', () => {
     ),
   )
 
-  it.effect('POST /chats/:chatId/messages on a busy chat is 409 ChatBusyError', () =>
+  it.effect('POST /chats/:chatId/messages on a busy chat is 409 RunActiveError', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -167,11 +167,11 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 409)
       assertSchemaEquals(
-        ChatBusyError,
+        RunActiveError,
         yield* response.json.pipe(
-          Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatBusyError)(body)),
+          Effect.flatMap((body) => Schema.decodeUnknownEffect(RunActiveError)(body)),
         ),
-        new ChatBusyError({ id: chat.id }),
+        new RunActiveError({ id: queuedRun.id }),
       )
     }).pipe(Effect.provide(asOwner({ chats: { selectOne: reads.chat(busyChat) } }))),
   )
