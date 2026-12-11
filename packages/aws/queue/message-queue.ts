@@ -297,8 +297,11 @@ export class MessageQueue {
         return new Map(
           Arr.map(handlers, (handler) => {
             const consume = buildConsumer(handler)
+            // The run's own context wins: its scope, log annotations and span, never the build's.
             const consumer: QueueConsumer = (event) =>
-              Effect.provideContext(consume(event), services)
+              Effect.updateContext(consume(event), (run: Context.Context<never>) =>
+                Context.merge(services, run),
+              )
             return [handler.message.queue.name, consumer] as const
           }),
         )

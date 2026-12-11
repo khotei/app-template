@@ -99,8 +99,10 @@ export class WorkerApp {
     const queueUrls = yield* AppEnv.QUEUE_URLS
     return yield* MessageQueue.poll(AppQueueMessages, queueUrls)
   }).pipe(
+    // `layerProcess` twice, built once: under the handlers, and to the poll for its log level.
     Effect.provide([
       Layer.mergeAll(...AppQueueHandlers).pipe(Layer.provide(WorkerApp.layerProcess)),
+      WorkerApp.layerProcess,
       Queue.layerClient,
     ]),
   )

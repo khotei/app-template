@@ -12,6 +12,7 @@ import {
   pipe,
   Ref,
   Schema,
+  Scope,
 } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
@@ -252,6 +253,50 @@ describe('MessageQueue.handlers', () => {
         assert.deepStrictEqual(yield* Ref.get(seen), ['reply p1', 'title p2'])
       }),
   )
+
+  it.effect("runs each batch in its run's own scope and log annotations, over its services", () => {
+    const { logs, layer: logger } = recordLogs('run')
+    return Effect.gen(function* () {
+      const seen = yield* Ref.make<ReadonlyArray<Scope.Scope>>([])
+      const runs = [yield* Scope.make(), yield* Scope.make()]
+      const handlers = layerPingHandlersTest(
+        Effect.fnUntraced(function* () {
+          const { label } = yield* Replies
+          const scope = yield* Effect.scope
+          yield* Ref.update(seen, Arr.append(scope))
+          yield* Effect.logInfo(label)
+        }),
+      )
+
+      yield* Effect.gen(function* () {
+        const consumers = yield* MessageQueue.consumers(PingGroup)
+        const consumer = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
+        yield* Effect.forEach(
+          runs,
+          (scope, run) =>
+            consumer({ Records: [buildRecord('a', buildPinged('m1'))] }).pipe(
+              Effect.provideService(Scope.Scope, scope),
+              Effect.annotateLogs({ run: String(run) }),
+            ),
+          { discard: true },
+        )
+      }).pipe(
+        Effect.provide(handlers),
+        Effect.provideService(Replies, { label: 'reply' }),
+        // The build's own annotation, as a Lambda's init has, which each run's must replace.
+        Effect.annotateLogs({ run: 'build' }),
+      )
+
+      assert.deepStrictEqual(
+        Arr.map(yield* Ref.get(seen), (scope, run) => scope === runs[run]),
+        [true, true],
+      )
+      assert.deepStrictEqual(logs, [
+        ['Info', 'reply', '0'],
+        ['Info', 'reply', '1'],
+      ])
+    }).pipe(Effect.provide(logger))
+  })
 
   it('refuses at compile time handlers that are not one per message of the group', () => {
     // @ts-expect-error a message of the group with no handler: nothing would read its queue
