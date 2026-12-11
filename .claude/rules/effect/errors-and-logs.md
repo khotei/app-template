@@ -31,8 +31,9 @@ What a failure is: [failures.md](failures.md).
 ### failures-in-one-tail
 - **Subject:** where a flow handles its failures.
 - **Requirement:** each failure is handled once, in a tail (`onError`, `catch*`) at the end of
-  the smallest flow that owns it, the step whose failure it is, beside the logic it ends; never
-  mid-flow.
+  the smallest flow that knows what it means for the outcome, beside the logic it ends; never
+  mid-flow. A service fails its own record and passes the error on; what a request or a delivery
+  makes of it (a status, a skip, a log level) is its entry's tail.
 - **Purpose:** a flow's main path reads as if nothing fails, with no branch around a failure.
 
 ### nothing-changed-compares-with-equal
