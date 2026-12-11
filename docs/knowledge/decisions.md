@@ -1972,14 +1972,14 @@ acknowledged; what a redelivery then runs: [aws.md › Queues](aws.md#queues).
   messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
   `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
-- **Guarded by:** `tsc` (`MessageQueue.of`'s `sharedQueue`, `MessageQueue.consumers`' `missing`,
-  `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s and `Queue`'s unit
-  tests and `AppQueueConsumers`' dispatch test; the unit tests of `AskChatService` and of the create
-  flow; the stand's e2e journey over real queues; the ask service's Biome override, which admits of
-  its infrastructure only its `*.messages` file, and nothing of `@app-template/packages/aws/queue`;
-  `biome-imports.grit`, which refuses another app in the api and a subpath of the worker in
-  `runtime`, and a module's files in `application/queues/`; the
-  `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
+- **Guarded by:** `tsc` (`MessageQueue.of`'s and `MessageQueue.consumers`' `sharedQueue`, the
+  latter's `missing`, `unlisted` and `repeated`, a send of an unlisted message); `MessageQueue`'s
+  and `Queue`'s unit tests and `AppQueueConsumers`' dispatch test; the unit tests of
+  `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
+  service's Biome override, which admits of its infrastructure only its `*.messages` file, and
+  nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
+  the api and a subpath of the worker in `runtime`, and a module's files in `application/queues/`;
+  the `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
 - **Revisit when:** the logs show replies stuck by a process that died before its send, or by a

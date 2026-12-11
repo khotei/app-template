@@ -192,14 +192,14 @@ export class MessageQueue {
 
   /**
    * The consumer of each queue `messages` lists, by the queue's name, each running its message's
-   * one handler (`MessageQueue.on`); a listed message with no handler, an unlisted one or one
-   * handled twice fails typecheck.
+   * one handler (`MessageQueue.on`); two listed messages on one queue, a listed message with no
+   * handler, an unlisted one or one handled twice fails typecheck.
    */
   static consumers<
     const L extends ReadonlyArray<QueueMessageClass>,
     const H extends ReadonlyArray<AnyHandler>,
   >(
-    messages: L,
+    messages: OneQueueEach<L>,
     handlers: OnePerMessage<L, H>,
   ): ReadonlyMap<string, MessageQueueConsumer<HandlerServices<H[number]>>>
   static consumers<R>(

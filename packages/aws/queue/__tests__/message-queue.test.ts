@@ -235,6 +235,9 @@ describe('MessageQueue.consumers', () => {
     MessageQueue.consumers([Pinged, Ponged], [])
     // @ts-expect-error a handler of another message
     MessageQueue.on(Ponged, (message: Pinged) => Effect.succeed(message))
+    const onRepinged = MessageQueue.on(Repinged, () => Effect.void)
+    // @ts-expect-error two messages on one queue: its consumer would decode one by the other
+    MessageQueue.consumers([Pinged, Repinged], [onPinged, onRepinged])
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {

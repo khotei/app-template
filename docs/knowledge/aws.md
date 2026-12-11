@@ -287,10 +287,10 @@ Lambdas from; `AppQueueConsumers` (`apps/worker/queues/queue-consumers.ts`,
 joins their handlers into a consumer per queue, which the worker alone plugs into a receive
 (`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses another app's files in the api
 and any but the worker's entry in `runtime`, so the stack's graph loads no handler. tsc refuses a
-send of an unlisted message, two listed messages on one queue (`{ sharedQueue: … }`), and, in
-`AppQueueConsumers`, a listed message with no handler (`{ missing: … }`), an unlisted one
-(`{ unlisted: … }`), one handled twice (`{ repeated: … }`) and a handler that takes another
-message (at `MessageQueue.on`).
+send of an unlisted message, two listed messages on one queue (`{ sharedQueue: … }`, in a send's
+list and in `AppQueueConsumers`), and, in `AppQueueConsumers`, a listed message with no handler
+(`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled twice (`{ repeated: … }`) and
+a handler that takes another message (at `MessageQueue.on`).
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   message of `AppQueueMessages` (`QueueWorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout
