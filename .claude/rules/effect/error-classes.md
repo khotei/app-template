@@ -29,6 +29,11 @@ How a failure is raised and crossed: [failures.md](failures.md).
   are, and a worker's handler settles each in its tail. A wrapper whose `reason` is a
   `Schema.Union` only for kinds of one source that share fields or behaviour and that some
   caller handles as one, as Effect's `AiError` and `SqlError`, settled by `Effect.catchReason(s)`.
+  The error type of a unit no caller answers (a queue message's handler, a process's main) is
+  `never`: each error settled in its tail, or died on there, which reports the record; `unknown`
+  or `any` in a channel fails `make typecheck`. When a probe shows a type can refuse a mistake,
+  the check is made in code; a check given up, or one no type makes, is a question to the owner
+  in the step's report, not only a `Decision:` line.
 - **Purpose:** a signature names what its caller must settle, so a new error is a `tsc` error
   at each endpoint and queue handler that leaves it out
   ([decision](../../../docs/knowledge/decisions.md#errors-flat-and-declared)). `tsc` refuses a

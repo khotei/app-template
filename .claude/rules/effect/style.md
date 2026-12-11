@@ -71,5 +71,10 @@ Code reads top to bottom, grows by a row or a unit, not a branch
 - **Subject:** a rule that varies by a key (a stage, a reason, a kind).
 - **Requirement:** it indexes a table `as const satisfies Record<Key, …>`, never a predicate
   parameter or a chain of `if`s. A table of effects names its rows' `E` and `R`, never `unknown`.
-  A varying value is data (`Effect.logWithLevel(level)`), not a choice of two functions.
-- **Purpose:** a new key fails typecheck until its row exists.
+  A varying value is data (`Effect.logWithLevel(level)`), not a choice of two functions. A read by
+  a name the code defines (a queue's, a mode) is total: keyed by the names' literal union, built
+  from the list that defines them, never by `Record.fromEntries`, whose keys widen to `string`; a
+  name from outside is decoded once at the entry (`Config.Literals` over that union). `make lint`
+  flags a lookup piped into `Effect.orDie`.
+- **Purpose:** a new key fails typecheck until its row exists, a wrong name too; a wrong setting
+  fails at start, naming the allowed names.
