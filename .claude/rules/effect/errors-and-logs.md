@@ -14,6 +14,9 @@ What a failure is: [failures.md](failures.md).
 - **Requirement:** one purpose per combinator: log in `Effect.tapCauseIf` / `Effect.tapError`,
   passing the `Cause` (`Effect.logError('…', cause)`); recover in `catch*`; annotate in
   `Effect.annotateLogs`, the flow's ids once at its end.
+- **Applicability:** a catch that ends the flow logs its outcome there, one case per outcome
+  (`Effect.catchTags({ <Model><Problem>Error: (error) => Effect.logInfo('…', Cause.fail(error)) })`,
+  `Effect.ignore({ log: 'Warn', message })`), so each outcome's level sits beside its case.
 - **Purpose:** a reader finds where a failure is logged and where it is settled, each in one
   place.
 
