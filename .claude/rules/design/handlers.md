@@ -33,12 +33,10 @@ paths:
   `<Work>Handler.handle` for the messages that ask the same work, over the module's services,
   taken through its entry as a use case takes them; entered once per message by its class in
   `<Module>QueueHandlers`, its group's Layer (`MessageQueue.handlers(<Module>QueueGroup, (handlers)
-  => handlers.handle(<Message>, <Message>Handler.handle)…)`), which the worker's
-  `AppQueueHandlers` lists for the poll of the app's contract,
-  `@app-template/application/queues/messages`.
-- **Purpose:** the handlers sit in the one app that runs them, so a new message touches its
-  module's messages and its handler there alone, tsc asks for the handler, and the stack's graph
-  and the api, which import no other app, load no handler
+  => handlers.handle(<Message>, <Message>Handler.handle)…)`), which the worker's one list of
+  every group's handlers takes for the poll of the app's queue contract in `application`.
+- **Purpose:** a new message touches only its module's messages and its handler in the one app
+  that runs it, and tsc asks for the handler
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 
 ### handler-span
