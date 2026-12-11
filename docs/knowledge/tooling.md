@@ -354,7 +354,7 @@ Alchemy installed has no image to compare.
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
   loads the root `.env` itself, the shell's variables winning over the file's; what a Lambda's
   init reads of `Config` at the plan, Alchemy's config hook binds from there into the Lambda's
-  environment ([runtime/CLAUDE.md](../../runtime/CLAUDE.md)).
+  environment ([layer-variant-is-a-static](../../.claude/rules/effect/layers.md#layer-variant-is-a-static)).
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails where
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.

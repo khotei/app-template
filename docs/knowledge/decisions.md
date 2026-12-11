@@ -1461,7 +1461,7 @@ test `Layer.succeed(Queue, …)` and `Layer.succeed(SecureCookie, false)`, the e
 - **Guarded by:** the layers' requirements in `tsc -b`, which today also refuse a Lambda's init over
   `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError` where
   an init admits `ConfigError` alone) or one that yields `WorkerApp.pollProcess` (TS2379, a probe:
-  its error is `unknown`), refusals that last only while those errors do; `runtime/CLAUDE.md` and
+  its error is `unknown`), refusals that last only while those errors do; `effect/layers.md` and
   review, naming `.layer`; `MessageQueue`'s unit tests; the e2e over `Queue.layerFromUrls`; `make
   app-start`'s chat flow in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only

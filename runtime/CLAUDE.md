@@ -25,10 +25,7 @@ The Alchemy stacks (`.stack`), the composition roots
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its app stack with
   the owner's data and its e2e stack. Stop and ask the owner before a command destroys, recreates
   or wipes what you did not create.
-- **A Lambda's init builds on `<App>App.layer`, never a host variant (`layerProcess`,
-  `pollProcess`):** Alchemy runs it at the plan, on Bun, so its layer opens nothing and reads no
-  `Config` of a value the stack owns, which the config hook would bind from the deployer's shell
-  ([decision](../docs/knowledge/decisions.md#clients-from-the-context)).
+- A Lambda's init builds on `<App>App.layer`: [layer-variant-is-a-static](../.claude/rules/effect/layers.md#layer-variant-is-a-static).
 - Never give a resource a physical name: its logical id is its declaration's, a queue's its
   message class's ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
   names it after the stack and the stage, so the trees' stages never share one.

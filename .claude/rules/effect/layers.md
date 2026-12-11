@@ -52,14 +52,14 @@ static readonly layer = this.layerNoDeps.pipe(
   service, is `static layer<Variant>`, a function when it takes options, in the service's file;
   a layer for a service declared elsewhere (a domain port) is a constant in the workspace that
   implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
-- **Applicability:** a client's class holds each host's layer of the client it is built over
-  (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included), as a static; an app's
-  class `<App>App` holds its `layer`, the same on every host, its host variants `layer<Host>`,
-  and `<work><Host>` where a host's run is a program, not a layer, named for its work, never
-  `run`, which names Alchemy's and Effect's runners; a Lambda's layer is a constant
-  `<App>AppLambda` beside its function in the stack, built on `layer`, never on a host variant,
-  as its type names Alchemy's tags, which an app cannot resolve
-  ([decision](../../../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
+- **Applicability:** a client's class holds each host's layer of its client as a static
+  (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included); `<App>App` holds its
+  `layer`, the same on every host, its host variants `layer<Host>`, and `<work><Host>` where a
+  host's run is a program, never `run`, which names Alchemy's and Effect's runners. A Lambda's
+  layer is a constant `<App>AppLambda` beside its function in the stack, as an app cannot resolve
+  Alchemy's tags, built on `layer`, never a host variant: Alchemy runs its init at the plan, on
+  Bun, so it opens nothing and reads no `Config` the stack owns, bound from the deployer's shell
+  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)).
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 
 ### provide-from-the-nearest-dependency
