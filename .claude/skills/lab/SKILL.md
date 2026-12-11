@@ -188,7 +188,7 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      their callers;
    - **Hunt**, on `opus high`: the range's files, their callers and, for a test fake, the adapter
      it stands in for;
-   - **Rules**, on `sonnet medium`: the output of `make review-rules BASE=<base>` pasted as is,
+   - **Rules**, on `opus high`: the output of `make review-rules BASE=<base>` pasted as is,
      and the `CLAUDE.md` of each touched workspace; on an instruction file, also
      `mattpocock-skills:writing-for-agents`;
    - **Design**, on a range that changes behaviour and on any given `design`, on `opus high`,
