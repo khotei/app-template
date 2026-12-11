@@ -211,12 +211,11 @@ with no dead-letter queue, a bucket with no lifecycle rule, as none would run in
    adds its client ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
 2. A queue message: add its class on `QueueMessage` to its module's
    `infrastructure/<module>-queue.messages.ts`, with its queue's name and delivery, and to the
-   module's list there (`<Module>QueueMessages`); typecheck then asks for its handler in
-   `apps/worker/queues/<module>/` (`<Module>QueueHandlers`, joined in `AppQueueConsumers`), and
-   nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
-   are derived. A new module adds its messages' entry (`./<module>/queue-messages` in
-   `application/package.json`), its list to `AppQueueMessages` and its handlers to
-   `AppQueueConsumers`.
+   module's group there (`<Module>QueueGroup`); typecheck then asks for its handler in
+   `apps/worker/queues/<module>/` (`<Module>QueueHandlers`), and nothing else: its queue,
+   dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS` are derived. A new module
+   adds its messages' entry (`./<module>/queue-messages` in `application/package.json`), its group
+   to `AppQueueMessages` and its handlers' Layer to `AppQueueHandlers`, which typecheck asks for.
 3. `make app-start` creates a new resource locally.
 
 ## Files
@@ -259,38 +258,46 @@ One message, one queue. `packages/aws/queue` holds three units:
   maxReceiveCount })`, a `Schema.TaggedClass` whose static `queue`, its `QueueDefinition`, names
   its one queue and how it delivers (`QueueDelivery`: plain `Duration` and numbers, no Alchemy
   type), which `SQSQueue` reads too.
-- **`MessageQueue`**, typed messages over `Queue`: `MessageQueue.of(<list>)` gives a module the
-  service whose `send` takes only its listed messages, encodes one by its class and sends it to its
-  class's queue, logging a refusal as `message not queued` under the queue's name and the
-  message's fields; `MessageQueue.consumers(<list>, [MessageQueue.on(<Message>, <handle>), …])`
-  gives a `Map` from each queue's name to its consumer, which decodes each record by the message's
-  class and runs its one handler; `MessageQueue.poll(consumers, { queueUrls, layer })` polls every
-  queue of that map at once over `layer` built once, and `MessageQueue.subscriber(consumers)`
-  gives the subscribe that hands one queue's consumer to a Lambda's event source,
-  `(message, { queue, layer })`, its `layer` checked against the consumers' services.
+- **`MessageQueue`**, typed messages over `Queue`, in groups modelled on `HttpApiGroup` and
+  `HttpApiBuilder.group`: `MessageQueue.group(id, [<Message>, …])` is a module's messages under its
+  id; `MessageQueue.contract([<group>, …])` the app's, every group's messages in one flat list
+  with the groups beside it (`groups`). `MessageQueue.of(<group>)` gives a module the service whose
+  `send` takes only its group's messages, encodes one by its class and sends it to its class's
+  queue, logging a refusal as `message not queued` under the queue's name and the message's
+  fields. `MessageQueue.handlers(<group>, (handlers) => handlers.handle(<Message>, <handle>)…)` is
+  the group's handlers Layer: it provides the group's service, a consumer per queue that decodes
+  each record by the message's class and runs its one handler, and requires the services the
+  handlers read; `MessageQueue.consumers(<group>)` reads that service.
+  `MessageQueue.poll(<contract>, queueUrls)` polls every queue of the contract at once and
+  requires every group's handlers Layer, so a group left out fails typecheck, as an `HttpApi` group
+  not provided does; `MessageQueue.subscriber([<handlers Layer>, …])` gives the subscribe that hands
+  one queue's consumer to a Lambda's event source, `(message, { queue, layer })`, building the
+  Layer of that message's group alone over `layer`, checked against its handlers' services.
 
 ```
 <Module>Queue.send(message) ──encode by class──▶ Queue.send(class.queue.name, body)
 AppQueueMessages ──SQSQueue.fromMessages──▶ AppQueues (queue + DLQ per message)
-AppQueueConsumers ──Map name→consumer──▶ worker-<name> Lambda (WorkerApp.subscribe) │ WorkerApp.pollProcess
+AppQueueHandlers ──every group's Layer──▶ WorkerApp.pollProcess (MessageQueue.poll)
+AppQueueHandlers ──the message's group's Layer──▶ worker-<name> Lambda (WorkerApp.subscribe)
 ```
 
 A module's `infrastructure/<module>-queue.messages.ts`
-(`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their list
-(`ChatQueueMessages`) and its send (`ChatQueue = MessageQueue.of(ChatQueueMessages)`);
-the worker's `apps/worker/queues/<module>/` holds their handlers and their list
-(`ChatQueueHandlers`, `apps/worker/queues/chat/chat-queue.handlers.ts`). `AppQueueMessages`
-(`application/queues/queue-messages.ts`) joins every module's messages, each read through the
-module's `/queue-messages` entry, the list the stack derives the queues, their URLs and the worker
-Lambdas from; `AppQueueConsumers` (`apps/worker/queues/queue-consumers.ts`,
-`MessageQueue.consumers(AppQueueMessages, [...ChatQueueHandlers])`)
-joins their handlers into a consumer per queue, which the worker alone plugs into a receive
-(`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses another app's files in the api
-and any but the worker's entry in `runtime`, so the stack's graph loads no handler. tsc refuses a
-send of an unlisted message, two listed messages on one queue (`{ sharedQueue: … }`, in a send's
-list and in `AppQueueConsumers`), and, in `AppQueueConsumers`, a listed message with no handler
-(`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled twice (`{ repeated: … }`) and
-a handler that takes another message (at `MessageQueue.on`).
+(`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their group
+(`ChatQueueGroup = MessageQueue.group('chat', [...])`) and its send
+(`ChatQueue = MessageQueue.of(ChatQueueGroup)`); the worker's `apps/worker/queues/<module>/` holds
+their handlers and their group's Layer (`ChatQueueHandlers = MessageQueue.handlers(ChatQueueGroup,
+…)`, `apps/worker/queues/chat/chat-queue.handlers.ts`). `AppQueueMessages`
+(`application/queues/queue-messages.ts`, `MessageQueue.contract([ChatQueueGroup])`) joins every
+module's group, each read through the module's `/queue-messages` entry, the list the stack derives
+the queues, their URLs and the worker Lambdas from; `AppQueueHandlers`
+(`apps/worker/queues/queue-handlers.ts`) lists each group's handlers Layer, which the worker alone
+plugs into a receive (`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses another app's
+files in the api and any but the worker's entry in `runtime`, so the stack's graph loads no
+handler. tsc refuses a send of a message of another group, two messages on one queue in a group
+(`{ sharedQueue: … }`), two groups on one queue or of one id in the contract (`{ sharedQueue: … }`,
+`{ sharedId: … }`), a message of the group with no handler (`{ missing: … }`), one handled twice or
+of another group and a handler that takes another message or fails (at `handlers.handle`), and a
+poll whose group's handlers Layer is not provided.
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   message of `AppQueueMessages` (`QueueWorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout
@@ -324,7 +331,7 @@ a handler that takes another message (at `MessageQueue.on`).
   and fails nothing.
 - **A failed record returns to the queue.** A record's handler runs on it, its logs annotated
   `queue=<name>`. A handler settles the failures of its work it can and dies on the rest, as
-  `MessageQueue.on` takes no handler that fails; one that dies is logged once (`queue message
+  `handlers.handle` takes no handler that fails; one that dies is logged once (`queue message
   failed`), and its record is reported in `batchItemFailures`; every other record is acknowledged. A
   reported record, or one whose Lambda died or timed out (a minute below its queue's visibility, its
   tail given 10 s more), is not acknowledged; SQS delivers it again once its queue's visibility

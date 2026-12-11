@@ -1,15 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option, pipe } from 'effect'
+import { Array as Arr, Effect, Layer, Option, pipe } from 'effect'
 
+import { ChatQueueGroup } from '@app-template/application/chat'
 import { chatId, firstMessage, layerChatTest, owner } from '@app-template/application/chat/testing'
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
+import { MessageQueue } from '@app-template/packages/aws/queue'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { AppQueueConsumers } from '#worker/queues/queue-consumers'
+import { ChatQueueHandlers } from '#worker/queues/chat/chat-queue.handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('AppQueueConsumers', () => {
+describe('ChatQueueHandlers', () => {
   it.effect.each([
     {
       tag: 'ChatInitialized',
@@ -53,9 +55,10 @@ describe('AppQueueConsumers', () => {
       return Effect.gen(function* () {
         const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 
-        const consumer = yield* pipe(AppQueueConsumers.get(queue), Effect.fromNullishOr)
+        const consumers = yield* MessageQueue.consumers(ChatQueueGroup)
+        const consumer = yield* pipe(consumers.get(queue), Effect.fromNullishOr)
 
-        yield* consumer.consume({ Records: [record] })
+        yield* consumer({ Records: [record] })
 
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),
@@ -63,7 +66,7 @@ describe('AppQueueConsumers', () => {
         )
         assert.deepInclude(reads[0]?.[1], where)
         assert.isFalse(Arr.some(logs, ([, message]) => message === 'queue message failed'))
-      }).pipe(Effect.provide([services, logger]))
+      }).pipe(Effect.provide([ChatQueueHandlers.pipe(Layer.provide(services)), logger]))
     },
   )
 })

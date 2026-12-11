@@ -56,7 +56,13 @@ class Repinged extends QueueMessage<Repinged>()(
   { name: 'pinged', ...delivery },
 ) {}
 
-const PingQueue = MessageQueue.of([Pinged, Ponged])
+/** A group of two messages, each on its own queue. */
+const PingGroup = MessageQueue.group('ping', [Pinged, Ponged])
+
+/** A group of one message, beside `PingGroup`. */
+const PungGroup = MessageQueue.group('pung', [Punged])
+
+const PingQueue = MessageQueue.of(PingGroup)
 
 /** `PingQueue` over a `Queue` that puts each body through `send`. */
 const layerPingQueueTest = (send: Context.Service.Shape<typeof Queue>['send']) =>
@@ -69,6 +75,12 @@ const buildRecord = (messageId: string, body: string) => ({ messageId, body })
 /** The body of a `Pinged` of `messageId`. */
 const buildPinged = (messageId: string) =>
   JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
+
+/** `PingGroup`'s handlers: `Pinged` by `handle`, `Ponged` by nothing. */
+const layerPingHandlersTest = <R>(handle: (message: Pinged) => Effect.Effect<unknown, never, R>) =>
+  MessageQueue.handlers(PingGroup, (handlers) =>
+    handlers.handle(Pinged, handle).handle(Ponged, () => Effect.void),
+  )
 
 describe('MessageQueue.of', () => {
   it.effect("sends each message, encoded by its class, to its class's queue by its name", () =>
@@ -120,36 +132,53 @@ describe('MessageQueue.of', () => {
     },
   )
 
-  it('refuses at compile time a message of another list and two messages on one queue', () => {
+  it('refuses at compile time a message of another group and two messages on one queue', () => {
     void Effect.gen(function* () {
       const queue = yield* PingQueue
-      // @ts-expect-error a message the list lacks has no queue to go to
+      // @ts-expect-error a message the group lacks has no queue to go to
       yield* queue.send(new Punged({ ping: 'p1' }))
     })
     // @ts-expect-error two messages on one queue: a consumer would decode one by the other
-    void MessageQueue.of([Pinged, Repinged])
+    void MessageQueue.group('repinged', [Pinged, Repinged])
   })
 })
 
-describe('MessageQueue.consumers', () => {
+describe('MessageQueue.contract', () => {
+  it("lists every group's messages, flat, in order", () => {
+    assert.deepStrictEqual(
+      [...MessageQueue.contract([PingGroup, PungGroup])],
+      [Pinged, Ponged, Punged],
+    )
+  })
+
+  it('refuses at compile time two groups on one queue and two groups of one id', () => {
+    // @ts-expect-error two groups on one queue: two consumers would read it
+    void MessageQueue.contract([PingGroup, MessageQueue.group('repinged', [Repinged])])
+    // @ts-expect-error two groups of one id: their handlers would share one service
+    void MessageQueue.contract([PingGroup, MessageQueue.group('ping', [Punged])])
+  })
+})
+
+describe('MessageQueue.handlers', () => {
   it.effect('reports a record whose handler dies, and acknowledges the others', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
-      const consumers = MessageQueue.consumers(
-        [Pinged],
-        [
-          MessageQueue.on(Pinged, ({ messageId }) =>
+
+      const response = yield* Effect.gen(function* () {
+        const consumers = yield* MessageQueue.consumers(PingGroup)
+        const consumer = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
+        return yield* consumer({
+          Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
+        })
+      }).pipe(
+        Effect.provide(
+          layerPingHandlersTest(({ messageId }) =>
             Ref.update(seen, Arr.append(messageId)).pipe(
               Effect.andThen(messageId === 'boom' ? Effect.die('boom') : Effect.void),
             ),
           ),
-        ],
+        ),
       )
-      const consumer = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
-
-      const response = yield* consumer.consume({
-        Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
-      })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
@@ -161,23 +190,23 @@ describe('MessageQueue.consumers', () => {
     () => {
       const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
       return Effect.gen(function* () {
-        const consumers = MessageQueue.consumers(
-          [Pinged],
-          [
-            MessageQueue.on(Pinged, ({ messageId }) =>
-              messageId === 'boom' ? Effect.die('boom') : Effect.void,
-            ),
-          ],
-        )
+        const consumers = yield* MessageQueue.consumers(PingGroup)
         const consumer = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
 
-        const response = yield* consumer.consume({
+        const response = yield* consumer({
           Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
         })
 
         assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
         assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'pinged', 'a']])
-      }).pipe(Effect.provide(logger))
+      }).pipe(
+        Effect.provide([
+          layerPingHandlersTest(({ messageId }) =>
+            messageId === 'boom' ? Effect.die('boom') : Effect.void,
+          ),
+          logger,
+        ]),
+      )
     },
   )
 
@@ -186,77 +215,81 @@ describe('MessageQueue.consumers', () => {
     () =>
       Effect.gen(function* () {
         const seen = yield* Ref.make<ReadonlyArray<string>>([])
-        const consumers = MessageQueue.consumers(
-          [Pinged, Ponged],
-          [
-            MessageQueue.on(
+        const handlers = MessageQueue.handlers(PingGroup, (group) =>
+          group
+            .handle(
               Pinged,
               Effect.fnUntraced(function* ({ messageId }: Pinged) {
                 const { label } = yield* Replies
                 yield* Ref.update(seen, Arr.append(`${label} ${messageId}`))
               }),
-            ),
-            MessageQueue.on(
+            )
+            .handle(
               Ponged,
               Effect.fnUntraced(function* ({ ping }: Ponged) {
                 const { label } = yield* Titles
                 yield* Ref.update(seen, Arr.append(`${label} ${ping}`))
               }),
             ),
-          ],
         )
-        const pings = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
-        const pongs = yield* pipe(consumers.get('ponged'), Effect.fromNullishOr)
 
-        yield* pings.consume({ Records: [buildRecord('a', buildPinged('p1'))] })
-        yield* pongs.consume({
-          Records: [buildRecord('b', JSON.stringify({ _tag: 'Ponged', ping: 'p2' }))],
-        })
+        const consumers = yield* Effect.gen(function* () {
+          const consumers = yield* MessageQueue.consumers(PingGroup)
+          const pings = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
+          const pongs = yield* pipe(consumers.get('ponged'), Effect.fromNullishOr)
+          yield* pings({ Records: [buildRecord('a', buildPinged('p1'))] })
+          yield* pongs({
+            Records: [buildRecord('b', JSON.stringify({ _tag: 'Ponged', ping: 'p2' }))],
+          })
+          return consumers
+        }).pipe(
+          Effect.provide(handlers),
+          Effect.provideService(Replies, { label: 'reply' }),
+          Effect.provideService(Titles, { label: 'title' }),
+        )
 
         assert.deepStrictEqual(Arr.sort([...consumers.keys()], Order.String), ['pinged', 'ponged'])
         assert.deepStrictEqual(yield* Ref.get(seen), ['reply p1', 'title p2'])
-      }).pipe(
-        Effect.provideService(Replies, { label: 'reply' }),
-        Effect.provideService(Titles, { label: 'title' }),
-      ),
+      }),
   )
 
-  it('refuses at compile time a list of handlers that is not one per listed message', () => {
-    const onPinged = MessageQueue.on(Pinged, () => Effect.void)
-    const onPonged = MessageQueue.on(Ponged, () => Effect.void)
-    const withUnlisted = [onPinged, onPonged, MessageQueue.on(Punged, () => Effect.void)] as const
-    // @ts-expect-error a listed message with no handler: nothing would read its queue
-    MessageQueue.consumers([Pinged, Ponged], [onPinged])
-    // @ts-expect-error a message the list lacks
-    MessageQueue.consumers([Pinged, Ponged], withUnlisted)
-    // @ts-expect-error the same message twice
-    MessageQueue.consumers([Pinged, Ponged], [onPinged, onPonged, onPinged])
-    // @ts-expect-error no handler at all
-    MessageQueue.consumers([Pinged, Ponged], [])
-    // @ts-expect-error a handler of another message
-    MessageQueue.on(Ponged, (message: Pinged) => Effect.succeed(message))
-    // @ts-expect-error a handler that fails: it settles every error or dies
-    // @effect-diagnostics-next-line missingEffectError:off
-    MessageQueue.on(Ponged, () => Effect.fail('boom'))
-    const failing = { message: Pinged, handle: () => Effect.fail('x') }
-    // @ts-expect-error a hand-built handler that fails, past `MessageQueue.on`
-    // @effect-diagnostics-next-line missingEffectError:off
-    MessageQueue.consumers([Pinged], [failing])
-    const onRepinged = MessageQueue.on(Repinged, () => Effect.void)
-    // @ts-expect-error two messages on one queue: its consumer would decode one by the other
-    MessageQueue.consumers([Pinged, Repinged], [onPinged, onRepinged])
+  it('refuses at compile time handlers that are not one per message of the group', () => {
+    // @ts-expect-error a message of the group with no handler: nothing would read its queue
+    MessageQueue.handlers(PingGroup, (handlers) => handlers.handle(Pinged, () => Effect.void))
+    MessageQueue.handlers(PingGroup, (handlers) =>
+      handlers
+        .handle(Pinged, () => Effect.void)
+        .handle(Ponged, () => Effect.void)
+        // @ts-expect-error the same message twice
+        .handle(Pinged, () => Effect.void),
+    )
+    MessageQueue.handlers(PingGroup, (handlers) =>
+      handlers
+        .handle(Pinged, () => Effect.void)
+        .handle(Ponged, () => Effect.void)
+        // @ts-expect-error a message of another group
+        .handle(Punged, () => Effect.void),
+    )
+    MessageQueue.handlers(PungGroup, (handlers) =>
+      // @ts-expect-error a handler of another message
+      handlers.handle(Punged, (message: Pinged) => Effect.succeed(message)),
+    )
+    // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
+    // @effect-diagnostics missingEffectError:off
+    MessageQueue.handlers(PungGroup, (handlers) =>
+      // @ts-expect-error a handler that fails: it settles every error or dies
+      handlers.handle(Punged, () => Effect.fail('boom')),
+    )
+    // @effect-diagnostics missingEffectError:on
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
-      const consumers = MessageQueue.consumers(
-        [Pinged],
-        [MessageQueue.on(Pinged, () => Effect.die('handler ran'))],
-      )
+      const consumers = yield* MessageQueue.consumers(PingGroup)
       const consumer = yield* pipe(consumers.get('pinged'), Effect.fromNullishOr)
 
-      const response = yield* consumer.consume({
+      const response = yield* consumer({
         Records: [buildRecord('a', '{"_tag":"Pinged","chatId":1}')],
       })
 
@@ -271,96 +304,104 @@ describe('MessageQueue.consumers', () => {
         ]),
         [['Error', 'queue message does not decode', 'pinged', 'a', true]],
       )
-    }).pipe(Effect.provide(logger))
+    }).pipe(Effect.provide([layerPingHandlersTest(() => Effect.die('handler ran')), logger]))
   })
 })
 
 describe('MessageQueue.poll', () => {
-  it.effect('polls each queue at its URL over one build of its layer', () =>
-    Effect.gen(function* () {
-      const builds = yield* Ref.make(0)
-      const seen = yield* Ref.make<ReadonlyArray<string>>([])
-      const handled = yield* Deferred.make<void>()
-      const consumers = MessageQueue.consumers(
-        [Pinged, Ponged],
-        [
-          MessageQueue.on(
-            Pinged,
-            Effect.fnUntraced(function* ({ messageId }: Pinged) {
-              const { label } = yield* Replies
-              yield* Ref.update(seen, Arr.append(`${label} ${messageId}`))
-            }),
+  it.effect(
+    "polls each queue of the contract at its URL over one build of its handlers' services",
+    () =>
+      Effect.gen(function* () {
+        const builds = yield* Ref.make(0)
+        const seen = yield* Ref.make<ReadonlyArray<string>>([])
+        const handled = yield* Deferred.make<void>()
+        const record = Effect.fnUntraced(function* (value: string) {
+          const { label } = yield* Replies
+          const all = yield* Ref.updateAndGet(seen, Arr.append(`${label} ${value}`))
+          if (all.length === 2) yield* Deferred.succeed(handled, undefined)
+        })
+        const handlers = Layer.mergeAll(
+          layerPingHandlersTest(({ messageId }) => record(messageId)),
+          MessageQueue.handlers(PungGroup, (group) =>
+            group.handle(Punged, ({ ping }) => record(ping)),
           ),
-          MessageQueue.on(
-            Ponged,
-            Effect.fnUntraced(function* ({ ping }: Ponged) {
-              const { label } = yield* Replies
-              const all = yield* Ref.updateAndGet(seen, Arr.append(`${label} ${ping}`))
-              if (all.length === 2) yield* Deferred.succeed(handled, undefined)
-            }),
-          ),
-        ],
-      )
-      const RepliesBuilt = Layer.effect(
-        Replies,
-        Ref.updateAndGet(builds, (n) => n + 1).pipe(Effect.map((n) => ({ label: `build ${n}` }))),
-      )
-      // Each queue's URL hands out its one message once, then nothing.
-      const bodies = new Map([
-        ['http://sqs.test/0/pinged', buildPinged('m1')],
-        ['http://sqs.test/0/ponged', JSON.stringify({ _tag: 'Ponged', ping: 'p1' })],
-      ])
-      const sqs = Layer.mock(SQSService, {
-        getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
-        receiveMessage: ({ QueueUrl = '' }) => {
-          const Body = bodies.get(QueueUrl)
-          bodies.delete(QueueUrl)
-          return pipe(
-            Body,
-            Effect.fromNullishOr,
-            Effect.map((found) => ({
-              Messages: [{ MessageId: QueueUrl, Body: found }],
-              $metadata: {},
-            })),
-            Effect.catch(() => Effect.never),
-          )
-        },
-        changeMessageVisibilityBatch: () =>
-          Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-        deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-      })
+        )
+        const RepliesBuilt = Layer.effect(
+          Replies,
+          Ref.updateAndGet(builds, (n) => n + 1).pipe(Effect.map((n) => ({ label: `build ${n}` }))),
+        )
+        // Each queue's URL hands out its one message once, then nothing.
+        const bodies = new Map([
+          ['http://sqs.test/0/pinged', buildPinged('m1')],
+          ['http://sqs.test/0/punged', JSON.stringify({ _tag: 'Punged', ping: 'p1' })],
+        ])
+        const sqs = Layer.mock(SQSService, {
+          getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+          receiveMessage: ({ QueueUrl = '' }) => {
+            const Body = bodies.get(QueueUrl)
+            bodies.delete(QueueUrl)
+            return pipe(
+              Body,
+              Effect.fromNullishOr,
+              Effect.map((found) => ({
+                Messages: [{ MessageId: QueueUrl, Body: found }],
+                $metadata: {},
+              })),
+              Effect.catch(() => Effect.never),
+            )
+          },
+          changeMessageVisibilityBatch: () =>
+            Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
+          deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
+        })
 
-      const polling = yield* MessageQueue.poll(consumers, {
-        queueUrls: { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' },
-        layer: RepliesBuilt,
-      }).pipe(Effect.provide(sqs), Effect.forkChild)
-      yield* Deferred.await(handled)
-      yield* Fiber.interrupt(polling)
+        const polling = yield* MessageQueue.poll(MessageQueue.contract([PingGroup, PungGroup]), {
+          pinged: 'http://sqs.test/0/pinged',
+          ponged: 'http://sqs.test/0/ponged',
+          punged: 'http://sqs.test/0/punged',
+        }).pipe(Effect.provide([handlers.pipe(Layer.provide(RepliesBuilt)), sqs]), Effect.forkChild)
+        yield* Deferred.await(handled)
+        yield* Fiber.interrupt(polling)
 
-      assert.strictEqual(yield* Ref.get(builds), 1)
-      assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), [
-        'build 1 m1',
-        'build 1 p1',
-      ])
-    }),
+        assert.strictEqual(yield* Ref.get(builds), 1)
+        assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), [
+          'build 1 m1',
+          'build 1 p1',
+        ])
+      }),
   )
+
+  it('refuses at compile time a contract whose group has no handlers provided', () => {
+    const poll = MessageQueue.poll(MessageQueue.contract([PingGroup, PungGroup]), {})
+    const handlers = layerPingHandlersTest(() => Effect.void)
+
+    const every: Effect.Effect<void, unknown, SQSService> = poll.pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          handlers,
+          MessageQueue.handlers(PungGroup, (group) => group.handle(Punged, () => Effect.void)),
+        ),
+      ),
+    )
+    // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
+    // @effect-diagnostics missingEffectContext:off
+    // @ts-expect-error `PungGroup`'s handlers are not provided: nothing would read its queue
+    const lacking: Effect.Effect<void, unknown, SQSService> = poll.pipe(Effect.provide(handlers))
+    // @effect-diagnostics missingEffectContext:on
+    void [every, lacking]
+  })
 })
 
 describe('MessageQueue.subscriber', () => {
-  it("refuses at compile time a layer that lacks the services its consumers' handlers read", () => {
-    const subscribe = MessageQueue.subscriber(
-      MessageQueue.consumers(
-        [Pinged],
-        [
-          MessageQueue.on(
-            Pinged,
-            Effect.fnUntraced(function* () {
-              yield* Replies
-            }),
-          ),
-        ],
+  it("refuses at compile time a layer that lacks the services its groups' handlers read", () => {
+    const subscribe = MessageQueue.subscriber([
+      layerPingHandlersTest(
+        Effect.fnUntraced(function* () {
+          yield* Replies
+        }),
       ),
-    )
+    ])
     // Never run: the queue's resource is the host's, as the layer's check is tsc's.
     const queue = Effect.die('the queue is not read')
 

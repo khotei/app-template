@@ -338,7 +338,8 @@ The function that serves one request or one queue message: an HTTP group's (`<Na
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
 messages that ask the same work), in `apps/worker/queues/<module>/`, which ends its work in one
 tail. Each queue message has one, entered by its class
-(`MessageQueue.on`) in its module's `<Module>QueueHandlers`; the worker runs them on its queues.
+(`handlers.handle`) in its module's `<Module>QueueHandlers`, its queue group's Layer; the worker
+runs them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
 _Avoid_: Controller, consumer (a queue's `MessageQueue` consumer, which decodes a batch and runs
 the handler), processor, endpoint, queue worker ("worker" names the app alone)
@@ -386,7 +387,7 @@ _Avoid_: Task, message (the chat's word)
 chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
 one handler in the worker, each ending alone, none required but the reply, as the sender of its two
 events fails the Run on a refused send. A class on `QueueMessage` whose tag is its name, on a queue
-of its own (`user-message-created`), listed in its module's `<Module>QueueMessages`. Not a job, a
+of its own (`user-message-created`), in its module's `<Module>QueueGroup`. Not a job, a
 command with one handler whose sender settles its refused send; not SQS's event (`SqsEvent`), the
 batch the worker receives. _Avoid_: Notification, signal, message (the chat's word)
 
@@ -398,10 +399,18 @@ _Avoid_: Started, first message created
 **Queue message**:
 A message on a queue as `packages/aws/queue` sends and consumes it: a class on `QueueMessage`,
 whose static `queue` names its one queue and how it delivers, and whose body is the class's JSON
-with its `_tag`. One message, one queue; the app's are listed in `AppQueueMessages`. Every job and
+with its `_tag`. One message, one queue; a module's form its queue group, and the app's groups
+`AppQueueMessages`. Every job and
 event is one; SQS's own names stay
 (`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
+
+**Queue group**:
+A module's queue messages under its id, each on its own queue (`MessageQueue.group`), as an
+`HttpApiGroup` is a module's endpoints: its send (`<Module>Queue`) takes its messages alone, its
+handlers are one Layer (`<Module>QueueHandlers`), and the app's groups form one contract,
+`AppQueueMessages`, whose poll requires every group's handlers.
+_Avoid_: queue list, a module's queues (one per message)
 
 **Queue definition**:
 The queue a queue message's class owns, alone, as its static `queue` declares it

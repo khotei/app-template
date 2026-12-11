@@ -39,10 +39,17 @@ export class ChatInitialized extends QueueMessage<ChatInitialized>()('ChatInitia
   maxReceiveCount: 3,
 }) {}
 
-/** The chat's messages, each on its own queue: the one list the stack and the worker derive from. */
-export const ChatQueueMessages = [UserMessageCreated, MessageRetried, ChatInitialized] as const
+/**
+ * The chat's messages, each on its own queue: the group the stack derives its queues from, the api
+ * sends and the worker handles.
+ */
+export const ChatQueueGroup = MessageQueue.group('chat', [
+  UserMessageCreated,
+  MessageRetried,
+  ChatInitialized,
+])
 
 /** The service that sends the chat's messages, each to its own queue. */
-export const ChatQueue = MessageQueue.of(ChatQueueMessages)
+export const ChatQueue = MessageQueue.of(ChatQueueGroup)
 
 export type ChatQueue = Context.Service.Identifier<typeof ChatQueue>
