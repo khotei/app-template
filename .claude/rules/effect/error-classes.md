@@ -11,8 +11,6 @@ How a failure is raised and crossed: [failures.md](failures.md).
 - **Subject:** the class of an error.
 - **Requirement:** one that reaches the wire is a `Schema.TaggedError` tagged with its class
   name; one that never reaches the wire is a `Data.TaggedError`.
-- **Applicability:** a wrapper and each of its reasons is a `Schema.TaggedError` whether or not
-  it reaches the wire, as `Schema.Union` takes schemas.
 - **Purpose:** the api serves a wire error as it is, with the status its class carries
   (`application/CLAUDE.md`).
 

@@ -43,7 +43,8 @@ static readonly layer = this.layerNoDeps.pipe(
 - **Requirement:** an `HttpApiBuilder.group` provides the services it reads by their
   `layerNoDeps`, and a `MessageQueue.handlers` group takes them as its `services`; the app's root
   provides only the leaves they leave open.
-- **Purpose:** domain wiring sits beside its reader, the environment in the root; layers build once.
+- **Purpose:** domain wiring sits beside its reader, the environment in the root, each provided
+  at one site, so a reader sees which site serves whom.
 
 ### layer-variant-is-a-static
 - **Subject:** a variant of a service's layer, and a layer for a service declared elsewhere.
@@ -53,11 +54,11 @@ static readonly layer = this.layerNoDeps.pipe(
   implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
 - **Applicability:** a client's class holds each host's layer of the client it is built over
   (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included), as a static; an app's
-  class `<App>App` its `layer`, the same on every host, `layerProcess`, and `<work>Process` where a
-  process's run is a program, not a layer, named for its work as a `Layer` that runs work is
-  (the worker's `pollProcess`), never `run`, which names Alchemy's and Effect's runners; a
-  Lambda's layer is the constant `<App>AppLambda` beside its function in `runtime/apps/`, as its
-  type names Alchemy's tags, which an app cannot resolve
+  class `<App>App` holds its `layer`, the same on every host, its host variants `layer<Host>`,
+  and `<work><Host>` where a host's run is a program, not a layer, named for its work, never
+  `run`, which names Alchemy's and Effect's runners; a Lambda's layer is a constant
+  `<App>AppLambda` beside its function in the stack, built on `layer`, never on a host variant,
+  as its type names Alchemy's tags, which an app cannot resolve
   ([decision](../../../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)).
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 
