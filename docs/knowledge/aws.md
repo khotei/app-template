@@ -212,7 +212,7 @@ with no dead-letter queue, a bucket with no lifecycle rule, as none would run in
 2. A queue message: add its class on `QueueMessage` to its module's
    `infrastructure/<module>-queue.messages.ts`, with its queue's name and delivery, and to the
    module's list there (`<Module>QueueMessages`); typecheck then asks for its handler in
-   `application/queues/<module>/` (`<Module>QueueHandlers`, joined in `AppQueueConsumers`), and
+   `apps/worker/queues/<module>/` (`<Module>QueueHandlers`, joined in `AppQueueConsumers`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its messages' entry (`./<module>/queue-messages` in
    `application/package.json`), its list to `AppQueueMessages` and its handlers to
@@ -278,18 +278,19 @@ AppQueueConsumers ──Map name→consumer──▶ worker-<name> Lambda (Worke
 A module's `infrastructure/<module>-queue.messages.ts`
 (`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their list
 (`ChatQueueMessages`) and its send (`ChatQueue = MessageQueue.of(ChatQueueMessages)`);
-`application/queues/<module>/` holds their handlers and their list (`ChatQueueHandlers`,
-`application/queues/chat/chat-queue.handlers.ts`). `AppQueueMessages`
+the worker's `apps/worker/queues/<module>/` holds their handlers and their list
+(`ChatQueueHandlers`, `apps/worker/queues/chat/chat-queue.handlers.ts`). `AppQueueMessages`
 (`application/queues/queue-messages.ts`) joins every module's messages, each read through the
 module's `/queue-messages` entry, the list the stack derives the queues, their URLs and the worker
-Lambdas from; `AppQueueConsumers` (`application/queues/queue-consumers.ts`,
+Lambdas from; `AppQueueConsumers` (`apps/worker/queues/queue-consumers.ts`,
 `MessageQueue.consumers(AppQueueMessages, [...ChatQueueHandlers])`)
 joins their handlers into a consumer per queue, which the worker alone plugs into a receive
-(`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses the file in the api and
-`runtime`, so the stack's graph loads no handler. tsc refuses a send of an unlisted message, two
-listed messages on one queue (`{ sharedQueue: … }`), and, in `AppQueueConsumers`, a listed
-message with no handler (`{ missing: … }`), an unlisted one (`{ unlisted: … }`), one handled
-twice (`{ repeated: … }`) and a handler that takes another message (at `MessageQueue.on`).
+(`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses another app's files in the api
+and any but the worker's entry in `runtime`, so the stack's graph loads no handler. tsc refuses a
+send of an unlisted message, two listed messages on one queue (`{ sharedQueue: … }`), and, in
+`AppQueueConsumers`, a listed message with no handler (`{ missing: … }`), an unlisted one
+(`{ unlisted: … }`), one handled twice (`{ repeated: … }`) and a handler that takes another
+message (at `MessageQueue.on`).
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   message of `AppQueueMessages` (`QueueWorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout

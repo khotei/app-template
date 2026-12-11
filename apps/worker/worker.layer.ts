@@ -10,7 +10,6 @@ import {
   RunService,
   TitleChatService,
 } from '@app-template/application/chat'
-import { AppQueueConsumers } from '@app-template/application/queues/consumers'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -21,6 +20,8 @@ import {
 import { AnthropicClientFromConfig } from '@app-template/kernel/llm'
 import { MessageQueue, Queue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
+
+import { AppQueueConsumers } from '#worker/queues/queue-consumers'
 
 /**
  * The services the worker's handlers read, each by its `layerNoDeps`, leaving open the leaves

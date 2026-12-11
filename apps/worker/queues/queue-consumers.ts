@@ -1,7 +1,7 @@
+import { AppQueueMessages } from '@app-template/application/queues/messages'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
-import { ChatQueueHandlers } from '#queues/chat/chat-queue.handlers'
-import { AppQueueMessages } from '#queues/queue-messages'
+import { ChatQueueHandlers } from '#worker/queues/chat/chat-queue.handlers'
 
 /**
  * The consumer of each of the app's queues, by the queue's name, each running its message's one

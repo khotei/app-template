@@ -1,8 +1,8 @@
 import { Effect, Layer } from 'effect'
 
-import { AppQueueConsumers } from '@app-template/application/queues/consumers'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
+import { AppQueueConsumers } from '#worker/queues/queue-consumers'
 import { WorkerLeavesLayer, WorkerServicesLayer } from '#worker/worker.layer'
 
 /**

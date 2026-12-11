@@ -95,13 +95,7 @@ or {
         $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]"
       }
     },
-    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, or the app's queue messages, @app-template/application/queues/messages, never its queue consumers, and the entries of the api and the worker, @app-template/api and @app-template/worker, never a subpath, whatever its manifest declares (decisions.md › One kernel)")
-  },
-  specifier($source) where {
-    $filename <: ring($ring),
-    $ring <: "apps/api",
-    $source <: r"['\"`]@app-template/application/queues/consumers['\"`]",
-    register_diagnostic(span=$source, message="the api sends queue messages and runs none: only the worker plugs @app-template/application/queues/consumers into a receive (decisions.md › Jobs as queue messages)")
+    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, or the app's queue messages, @app-template/application/queues/messages, and the entries of the api and the worker, @app-template/api and @app-template/worker, never a subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",

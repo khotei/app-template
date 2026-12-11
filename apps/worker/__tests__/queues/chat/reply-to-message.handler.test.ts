@@ -19,7 +19,7 @@ import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
+import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
 
 const reply = ReplyToMessageHandler.handle(
   new UserMessageCreated({

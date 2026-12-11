@@ -28,17 +28,17 @@ paths:
   is its transport's policy, as a status is the api's
   ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
 
-### queue-handlers-beside-the-app-lists
+### queue-handlers-in-the-worker
 - **Subject:** where a queue message's handler lives and who runs it.
-- **Requirement:** in `application/queues/<module>/`, as `<Message>Handler.handle`, or
+- **Requirement:** in `apps/worker/queues/<module>/`, as `<Message>Handler.handle`, or
   `<Work>Handler.handle` for the messages that ask the same work, over the module's services,
   taken through its entry as a use case takes them; entered once per message by its class in
-  `<Module>QueueHandlers` (`MessageQueue.on(<Message>, <Message>Handler.handle)`), which
-  `@app-template/application/queues/consumers` joins to the app's list; only the worker imports
-  that file, to plug it into a receive, Biome refusing it in the api and `runtime`.
-- **Purpose:** the handlers sit beside the app's lists, above the modules, so a new message
-  touches its module's messages and its handler there alone, tsc asks for the handler, and the
-  stack's graph and the api load no handler
+  `<Module>QueueHandlers` (`MessageQueue.on(<Message>, <Message>Handler.handle)`), which the
+  worker's `AppQueueConsumers` joins over the app's list of messages,
+  `@app-template/application/queues/messages`.
+- **Purpose:** the handlers sit in the one app that runs them, so a new message touches its
+  module's messages and its handler there alone, tsc asks for the handler, and the stack's graph
+  and the api, which import no other app, load no handler
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 
 ### handler-span
