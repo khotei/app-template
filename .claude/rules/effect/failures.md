@@ -18,7 +18,7 @@ them: [errors-and-logs.md](errors-and-logs.md).
 
 ```diff
 - readonly find: (id: OrderId) => Effect.Effect<Order | null>  // absent as null, no reason
-+ readonly getOne: (where: OrderWhere) => Effect.Effect<Order, OrderError>
++ readonly getOne: (where: OrderWhere) => Effect.Effect<Order, OrderNotFoundError>
 ```
 
 ### failure-raised-with-return
