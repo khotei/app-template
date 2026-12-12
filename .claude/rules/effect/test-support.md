@@ -3,6 +3,7 @@ paths:
   - "**/__tests__/**"
   - "**/__e2e__/**"
   - "apps/e2e/**"
+  - "packages/testing/**"
 ---
 
 # Effect: test support, resources and time

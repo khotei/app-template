@@ -3,6 +3,7 @@ paths:
   - "**/__tests__/**"
   - "**/__e2e__/**"
   - "apps/e2e/**"
+  - "packages/testing/**"
 ---
 
 # Effect: writing a test
@@ -29,8 +30,7 @@ What to test: [tests.md](tests.md). Fixtures: [test-fixtures.md](test-fixtures.m
 
 ### effect-vitest
 - **Subject:** the test runner's API.
-- **Requirement:** use `@effect/vitest`: `it.effect`, `Effect.flip` to inspect a failure, its
-  `assert`.
+- **Requirement:** `@effect/vitest`: `it.effect`, `Effect.flip` to inspect a failure, its `assert`.
 - **Purpose:** an effect runs under the test services, and a failure is read as a value.
 
 ### test-returns-its-effect
