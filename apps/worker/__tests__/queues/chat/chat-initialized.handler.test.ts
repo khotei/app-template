@@ -15,15 +15,12 @@ import {
   layerChatTest,
   owner,
   recordChatAssistant,
+  rowOf,
 } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { ChatInitializedHandler } from '#worker/queues/chat/chat-initialized.handler'
-
-/** A message read that finds `firstMessage`. */
-const selectsFirstMessage = () => SchemaCodec.encode(Message)(firstMessage).pipe(Effect.asSome)
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
@@ -44,7 +41,7 @@ describe('ChatInitializedHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            messages: { selectOne: selectsFirstMessage },
+            messages: { selectOne: rowOf(Message)(firstMessage) },
             chats: { selectOne: () => Effect.succeedNone },
           },
           { assistant: assistant.layer },
@@ -95,7 +92,7 @@ describe('ChatInitializedHandler.handle', () => {
     }).pipe(
       Effect.provide([
         layerChatTest(
-          { messages: { selectOne: selectsFirstMessage } },
+          { messages: { selectOne: rowOf(Message)(firstMessage) } },
           { assistant: assistant.layer },
         ),
         logger,

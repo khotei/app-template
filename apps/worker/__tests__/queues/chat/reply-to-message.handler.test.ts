@@ -19,9 +19,10 @@ import {
   owner,
   queuedRun,
   recordChatAssistant,
+  recordRunWrites,
+  rowOf,
   sureReply,
 } from '@app-template/application/chat/testing'
-import type { RunEntitySet } from '@app-template/kernel/data'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
@@ -36,10 +37,6 @@ const reply = ReplyToMessageHandler.handle(
   }),
 )
 
-const readRun = (run: Run) => () => SchemaCodec.encode(Run)(run).pipe(Effect.asSome)
-
-const readChat = () => SchemaCodec.encode(Chat)(chat).pipe(Effect.asSome)
-
 const generating = new Run({ ...queuedRun, status: 'generating' })
 
 /** Each log line as its level and message. */
@@ -53,15 +50,16 @@ describe('ReplyToMessageHandler.handle', () => {
       const error = new LlmError({ message: '401 invalid x-api-key' })
       const assistant = recordChatAssistant({ reply: Effect.fail(error) })
       const { logs, layer: logger } = recordLogs()
-      const updates: Array<RunEntitySet> = []
+      const runs = recordRunWrites({ selectOne: rowOf(Run)(queuedRun) })
       return Effect.gen(function* () {
         yield* reply
 
+        const updates = yield* runs.updates
         assert.deepStrictEqual(
-          Arr.map(updates, ({ status }) => status),
+          Arr.map(updates, ({ set }) => set.status),
           ['generating', 'failed'],
         )
-        assert.include(updates.at(-1)?.failure?.cause, error.message)
+        assert.include(updates.at(-1)?.set.failure?.cause, error.message)
         assert.strictEqual((yield* assistant.contexts).length, 1)
         assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
         assert.strictEqual(logs[0]?.[2], error)
@@ -69,15 +67,9 @@ describe('ReplyToMessageHandler.handle', () => {
         Effect.provide([
           layerChatTest(
             {
-              runs: {
-                selectOne: readRun(queuedRun),
-                update: (set) =>
-                  Effect.sync(() => {
-                    updates.push(set)
-                  }),
-              },
+              runs: runs.mock,
               // No `insert`: a reply written would die on it.
-              chats: { selectOne: readChat },
+              chats: { selectOne: rowOf(Chat)(chat) },
               messages: {
                 selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
               },
@@ -105,12 +97,12 @@ describe('ReplyToMessageHandler.handle', () => {
           layerChatTest(
             {
               runs: {
-                selectOne: readRun(queuedRun),
+                selectOne: rowOf(Run)(queuedRun),
                 // The Run is gone once started, so the guarded failed write touches no row.
                 update: (set) =>
                   set.status === 'failed' ? Effect.die('no run was updated') : Effect.void,
               },
-              chats: { selectOne: readChat },
+              chats: { selectOne: rowOf(Chat)(chat) },
               messages: {
                 selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
               },
@@ -152,16 +144,17 @@ describe('ReplyToMessageHandler.handle', () => {
   it.effect('reply fails a Run a dead worker left started, with a warning, unasked', () => {
     const assistant = recordChatAssistant({ reply: Effect.never })
     const { logs, layer: logger } = recordLogs()
-    const updates: Array<RunEntitySet> = []
+    const runs = recordRunWrites({ selectOne: rowOf(Run)(generating) })
     return Effect.gen(function* () {
       yield* reply
 
+      const updates = yield* runs.updates
       assert.deepStrictEqual(
-        Arr.map(updates, ({ status }) => status),
+        Arr.map(updates, ({ set }) => set.status),
         ['failed'],
       )
       assert.include(
-        updates.at(-1)?.failure?.cause,
+        updates.at(-1)?.set.failure?.cause,
         `Run ${generating.id} was started by a worker that stopped before it ended`,
       )
       assertEquals(yield* assistant.contexts, [])
@@ -170,21 +163,7 @@ describe('ReplyToMessageHandler.handle', () => {
       assert.instanceOf(logged, RunStartedError)
       assert.deepStrictEqual(Struct.pick(logged, ['id']), { id: generating.id })
     }).pipe(
-      Effect.provide([
-        layerChatTest(
-          {
-            runs: {
-              selectOne: readRun(generating),
-              update: (set) =>
-                Effect.sync(() => {
-                  updates.push(set)
-                }),
-            },
-          },
-          { assistant: assistant.layer },
-        ),
-        logger,
-      ]),
+      Effect.provide([layerChatTest({ runs: runs.mock }, { assistant: assistant.layer }), logger]),
     )
   })
 
@@ -200,7 +179,7 @@ describe('ReplyToMessageHandler.handle', () => {
         layerChatTest(
           {
             runs: {
-              selectOne: readRun(generating),
+              selectOne: rowOf(Run)(generating),
               update: () => Effect.die('no run was updated'),
             },
           },
@@ -225,8 +204,8 @@ describe('ReplyToMessageHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            runs: { selectOne: readRun(queuedRun), update: () => Effect.void },
-            chats: { selectOne: readChat },
+            runs: { selectOne: rowOf(Run)(queuedRun), update: () => Effect.void },
+            chats: { selectOne: rowOf(Chat)(chat) },
             messages: { selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]) },
           },
           { assistant: assistant.layer },
@@ -239,7 +218,7 @@ describe('ReplyToMessageHandler.handle', () => {
   it.effect('reply interrupted while its end is written warns it interrupted, its Run done', () => {
     const held = holdCall()
     const { logs, layer: logger } = recordLogs()
-    const updates: Array<RunEntitySet> = []
+    const runs = recordRunWrites({ selectOne: rowOf(Run)(queuedRun) })
     return Effect.gen(function* () {
       const running = yield* Effect.forkChild(reply)
       yield* held.reached
@@ -250,7 +229,7 @@ describe('ReplyToMessageHandler.handle', () => {
       yield* Fiber.join(interrupting)
 
       assert.deepStrictEqual(
-        Arr.map(updates, ({ status }) => status),
+        Arr.map(yield* runs.updates, ({ set }) => set.status),
         ['generating', 'done'],
       )
       assert.deepStrictEqual(levels(logs), [['Warn', 'reply interrupted']])
@@ -258,14 +237,8 @@ describe('ReplyToMessageHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            runs: {
-              selectOne: readRun(queuedRun),
-              update: (set) =>
-                Effect.sync(() => {
-                  updates.push(set)
-                }),
-            },
-            chats: { selectOne: readChat },
+            runs: runs.mock,
+            chats: { selectOne: rowOf(Chat)(chat) },
             messages: {
               selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
               // The reply's write waits here, inside the transaction that ends the Run.
