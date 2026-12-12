@@ -443,11 +443,10 @@ _Avoid_: Edge, terminal service
 
 **Fake**:
 The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
-the whole promise of what it stands for, built by `<verb><Thing>()`, which returns
-`{ <handle>, layer }`; one that also keeps the calls it takes is `record<Thing>()`
-(`recordChatAssistant`), a repository's `record<Entity>Writes(…)`, which returns
-`{ <handle>, mock }`, the Mock a model's test layer takes. A service's plain double is the
-`layerTest` static of its class (`Transaction.layerTest`).
+the whole promise of what it stands for, or also keeping the calls it takes; its names and what
+it returns:
+[naming-symbols.md › test-layer-is-a-layer-test-static](../../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static).
+A service's plain double is the `layerTest` static of its class (`Transaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 
