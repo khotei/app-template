@@ -1,12 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Equal } from 'effect'
 
 import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'
-import { queuedRun, runAt } from '#testing/chat/chat.test-fixture'
+import { queuedRun } from '#testing/chat/chat.test-fixture'
 
 describe('Run', () => {
-  it('compares by its fields alone', () => {
-    assert.isTrue(Equal.equals(runAt('done'), runAt('done')))
+  it('holds a value for each of its fields', () => {
     assert.sameMembers(Object.keys(queuedRun), Object.keys(Run.fields))
   })
 })

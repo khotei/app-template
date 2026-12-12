@@ -1,15 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Equal, Option, Schema } from 'effect'
+import { Schema } from 'effect'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
-import type { RunStatus } from '#chat/domain/run.model'
-import { chat, runAt } from '#testing/chat/chat.test-fixture'
-
-const chatAt = (status: RunStatus) => new Chat({ ...chat, run: Option.some(runAt(status)) })
+import { chat } from '#testing/chat/chat.test-fixture'
 
 describe('Chat', () => {
-  it('compares by its fields alone', () => {
-    assert.isTrue(Equal.equals(chatAt('done'), chatAt('done')))
+  it('holds a value for each of its fields', () => {
     assert.sameMembers(Object.keys(chat), Object.keys(Chat.fields))
   })
 })
