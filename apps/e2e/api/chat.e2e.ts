@@ -246,6 +246,41 @@ describe('a write Postgres refuses, through the api', () => {
     60_000,
   )
 
+  it.live('of two concurrent retries of one failed chat, one is queued and the other refused', () =>
+    Effect.gen(function* () {
+      const api = yield* ApiClient
+      const client = yield* SqlClient.SqlClient
+      yield* api.identity.recognise()
+      const chat = yield* api.chats.create()
+      yield* client
+        .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
+        .pipe(Effect.orDie)
+      const asked = yield* api.chats.ask({
+        params: { chatId: chat.id },
+        payload: { text: 'Hello' },
+      })
+      const failed = yield* pollSettledRun(chat.id, Option.getOrThrow(asked.run).id)
+      // The loser reads the winner's queued Run (RunNotRetryableError) or, having read the failed
+      // one, dies on the index on the active Run, which the api responds to with a bare 500.
+      const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
+        Effect.as('queued'),
+        Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
+        Effect.catchTag('HttpClientError', (error) =>
+          isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
+        ),
+      )
+
+      const outcomes = yield* Effect.all([retry, retry], { concurrency: 'unbounded' })
+      const runs = yield* client`select id from runs where chat_id = ${chat.id}`
+
+      assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['queued', 'refused'])
+      // The worker may settle the queued Run before this read, so the Runs are counted, not their
+      // status: the failed one and the one queued.
+      assert.lengthOf(runs, 2)
+      assert.deepInclude(runs, { id: failed.id })
+    }).pipe(Effect.provide(StandTest)),
+  )
+
   it.live('a refused chat delete keeps every row', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
