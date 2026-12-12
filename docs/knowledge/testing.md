@@ -6,18 +6,8 @@ explains the choices; the rules that bind them live in `.claude/rules/effect/` (
 [tooling.md › Tests](tooling.md#tests), and the reasons a reversal would break in
 [decisions.md](decisions.md). Where this page and a rule differ, the rule wins.
 
-The words, from [glossary.md › Tests](glossary.md#tests): a **leaf** is a service of this app
-that reaches outside the process (a repository, the assistant, the queue's sender); a **Mock** is
-a `Layer.mock` that answers only the methods a case gives; a **Fake** is a leaf's test
-implementation over a `Ref`, which keeps its whole promise. Two more, used in their usual
-meaning:
-
-- a **seam**, in "the lowest seam that owns a rule", is a unit's public interface a test calls: a
-  domain function, a service, a use case, a handler. In "the seam a library gives" it is Michael
-  Feathers' sense, a place where behaviour is swapped without editing the code there
-  (`HttpClient.make`, `FetchHttpClient.Fetch`);
-- a **fixture** is sample data a test builds a case from, in a `.test-fixture.ts`; never a setup
-  hook.
+The words leaf, Mock, Fake, seam, library seam and fixture are the glossary's:
+[glossary.md › Tests](glossary.md#tests).
 
 ## Rings: what each kind of test proves
 
@@ -32,7 +22,7 @@ domain function           the rule itself, its edge values                  unit
 domain service            what it reads and writes, whose records it reads  unit
 use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
-a service over a client   what it sends and reads, at the library's seam    unit
+a service over a client   what it sends and reads, at its library seam      unit
 repository, S3 or SQS     what the store does with a call                   e2e
 the api, both apps        the journey, a race, a rollback                   e2e
 ```
@@ -59,7 +49,7 @@ yes](decisions.md#a-double-chosen-by-the-first-yes).
 ```text
 a case needs a leaf to answer
   │
-  ├─ a library's own service?          yes ─▶ the seam the library gives, in its caller's test
+  ├─ a library's own service?          yes ─▶ its library seam, in its caller's test
   ├─ only canned reads?                yes ─▶ a Mock: Layer.mock(<Leaf>, { … })
   ├─ asserts what a leaf was handed?   yes ─▶ the area's record<Thing>() Fake, calls in a Ref
   ├─ reads change across its steps?    yes ─▶ scripted reads in a Ref, set step by step
@@ -69,7 +59,7 @@ a case needs a leaf to answer
 The list keeps a test classical in Martin Fowler's sense: it runs the real services and their
 callers and doubles the leaves alone, so a refactor behind a service's interface leaves its
 callers' tests green. It keeps the GOOS advice "only mock types you own": a library's service is
-met through the library's own seam, in the one test of the unit that calls it. No double
+met through its library seam, in the one test of the unit that calls it. No double
 interprets a query; a Fake that read a `where` would be a second store that drifts from Postgres.
 A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the browser's
 `location`.

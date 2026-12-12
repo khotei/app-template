@@ -452,9 +452,26 @@ Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 
 **Mock**:
-A `Layer.mock` of a repository in a unit test, implementing only the methods the test gives; any
-other call dies with `UnimplementedError`. Fowler would call it a stub; the name is Effect's.
+A `Layer.mock` of a leaf (a repository or a leaf service) in a unit test, implementing only the
+methods the test gives; any other call dies with `UnimplementedError`. Fowler would call it a
+stub; the name is Effect's.
 _Avoid_: Stub, memory repository
+
+**Seam**:
+A unit's public interface a test calls: a domain function, a domain service, a use case, a
+handler. A rule's test sits at the lowest seam that owns it.
+_Avoid_: Layer (for this), boundary, level
+
+**Library seam**:
+The place a library gives to swap its behaviour without editing the code that calls it
+(`HttpClient.make`, `FetchHttpClient.Fetch`, `BunHttpServer.layerTest`): Michael Feathers'
+*seam*, used only in the test of that code.
+_Avoid_: Mock of the library, stub of the client
+
+**Fixture**:
+Sample data a test builds a case from: one default per model in the area's `.test-fixture.ts`,
+which a case varies by a spread. Never a setup hook.
+_Avoid_: Setup, factory, seed data
 
 ## Observability
 

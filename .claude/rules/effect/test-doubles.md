@@ -8,14 +8,14 @@ paths:
 
 # Effect: a unit test's doubles
 
-What to test and the e2e: [tests.md](tests.md). The words Mock, Fake and leaf:
+What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf and library seam:
 [glossary.md › Tests](../../../docs/knowledge/glossary.md#tests).
 
 ## Doubles
 
 ### double-chosen-by-first-yes
 - **Subject:** which double a case takes.
-- **Requirement:** the first yes decides. (1) A library's service: the seam the library gives
+- **Requirement:** the first yes decides. (1) A library's service: its library seam
   (`HttpClient.make`, `FetchHttpClient.Fetch`, `BunHttpServer.layerTest`), only in the test of
   the unit that calls the library: a service over its client (a module's `adapters/`), an app's
   routes or its api client. (2) Canned reads only: a Mock, `Layer.mock(<Leaf>, { … })` in the

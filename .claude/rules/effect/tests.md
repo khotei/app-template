@@ -53,7 +53,7 @@ A unit test runs over doubles of the leaves alone: [test-doubles.md](test-double
 - **Subject:** an e2e test.
 - **Requirement:** it proves the code over a store (a repository, the S3 or SQS layer) on the
   e2e run's floci, or a flow through the api, never a call of the use case; a service over a
-  library's client is a unit test at the library's seam
+  library's client is a unit test at its library seam
   ([test-doubles.md](test-doubles.md#double-chosen-by-first-yes)). Atomicity: the database
   refuses one write (a constraint the test adds) and no row is kept and no event sent. A race
   sends rival requests with `Effect.all(…, { concurrency: 'unbounded' })` and asserts an outcome
