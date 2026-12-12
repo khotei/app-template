@@ -1876,7 +1876,7 @@ services](../../.claude/rules/design/layering.md#ports-and-domain-services); who
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
 handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, as
 `<Module>QueueHandlers`, the module's listeners, one `<Message>Queue.listen(<handler>)` each, and
-reach the module through its entry; `AppQueues` (`application/queues/queue-messages.ts`) joins
+reach the module through its entry; `AppQueues` (`application/queues/app-queues.ts`) joins
 every module's queues, each through the module's light `/queue-messages` entry, which loads none of
 its services, and the stack creates the queues, their URLs and the worker Lambdas from it, and the
 worker's `AppQueueHandlers` (`apps/worker/queues/queue-handlers.ts`) merges every module's

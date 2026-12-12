@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect'
 
-import { AppQueues } from '@app-template/application/queues/messages'
+import { AppQueues } from '@app-template/application/queues'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
 import { AppQueueHandlers } from '#worker/queues/queue-handlers'
@@ -14,7 +14,7 @@ import { WorkerLeavesLayer } from '#worker/worker.layer'
  */
 export const layerWorkerTest = (queueUrls: Record<string, string>) =>
   Layer.effectDiscard(
-    MessageQueue.poll(AppQueues, queueUrls).pipe(
+    MessageQueue.poll(AppQueues.queues, queueUrls).pipe(
       Effect.provide(Layer.provide(AppQueueHandlers, WorkerLeavesLayer)),
       Effect.orDie,
       Effect.forkScoped,

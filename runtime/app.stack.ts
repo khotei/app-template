@@ -4,7 +4,7 @@ import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
 import { Array as Arr, Config, Effect, Layer, Path, Record, Redacted } from 'effect'
 
-import { AppQueues } from '@app-template/application/queues/messages'
+import { AppQueues } from '@app-template/application/queues'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 
 import { WebSite } from '#runtime/apps/web.app'
@@ -37,7 +37,7 @@ const shapeByKind = {
  */
 const Resources = Effect.gen(function* () {
   const database = yield* Database
-  const queues = yield* Effect.forEach(AppQueues, (queue) =>
+  const queues = yield* Effect.forEach(AppQueues.queues, (queue) =>
     queue.resource.pipe(
       Effect.map(({ queueUrl }) => [queue.queueName, { url: queueUrl }] as const),
     ),

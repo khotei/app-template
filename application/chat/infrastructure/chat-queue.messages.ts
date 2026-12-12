@@ -1,7 +1,7 @@
 import { Duration, Schema } from 'effect'
 
 import { UserId } from '@app-template/application/user'
-import { MessageQueue, type QueueServices } from '@app-template/packages/aws/queue'
+import { MessageQueue } from '@app-template/packages/aws/queue'
 
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'
@@ -52,13 +52,3 @@ export class ChatInitializedQueue extends MessageQueue.Class<ChatInitializedQueu
   'chat-initialized',
   { message: ChatInitialized, visibilityTimeout: Duration.minutes(2), maxReceiveCount: 3 },
 ) {}
-
-/** The chat's queues: the stack creates them, the api sends to them, the worker listens on them. */
-export const ChatQueues = [
-  UserMessageCreatedQueue,
-  MessageRetriedQueue,
-  ChatInitializedQueue,
-] as const
-
-/** The services of the chat's queues, their sends, which the api's host provides. */
-export type ChatQueueServices = QueueServices<typeof ChatQueues>

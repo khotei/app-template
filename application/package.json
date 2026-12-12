@@ -12,7 +12,7 @@
     "./user/contract": "./user/contract/index.ts",
     "./http-api": "./http-api/index.ts",
     "./use-cases": "./use-cases/index.ts",
-    "./queues/messages": "./queues/queue-messages.ts",
+    "./queues": "./queues/app-queues.ts",
     "./chat/testing": "./chat/__tests__/testing/index.ts"
   },
   "imports": {

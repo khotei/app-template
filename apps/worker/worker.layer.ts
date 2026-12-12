@@ -2,7 +2,7 @@ import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
-import { type AppQueue, AppQueues } from '@app-template/application/queues/messages'
+import { type AppQueue, AppQueues } from '@app-template/application/queues'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -73,7 +73,9 @@ export class WorkerApp {
    */
   static readonly pollProcess = Effect.gen(function* () {
     const queueUrls = yield* AppEnv.QUEUE_URLS
-    return yield* MessageQueue.poll(AppQueues, queueUrls).pipe(Effect.provide(AppQueueHandlers))
+    return yield* MessageQueue.poll(AppQueues.queues, queueUrls).pipe(
+      Effect.provide(AppQueueHandlers),
+    )
   }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
 
   /**

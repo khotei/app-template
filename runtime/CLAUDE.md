@@ -9,7 +9,7 @@ The Alchemy stacks (`.stack`), the composition roots
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import
   re-plans every save in `dev` and `local`. Its static graph (all but a Lambda's file) imports the
   kernel's `/config`, `/data/migrations`, `packages/ui`, a module's entry as a type,
-  `@app-template/application/queues/messages` and its `packages/aws/queue`, never a handler; a
+  `@app-template/application/queues` and its `packages/aws/queue`, never a handler; a
   Lambda's file adds an app's entry, `kernel/data`, `packages/*` ([architecture.md](../docs/knowledge/architecture.md#dependency-rules)).
 - **The resources are declared here, a client's layers live on its class:** a Lambda's file
   passes a resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`), never builds

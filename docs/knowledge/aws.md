@@ -185,7 +185,7 @@ bindings hand the Lambdas.
 
 Each queue's class declares its own resource (`resource`, [Queues](#queues)): the queue with a
 redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids. The stack yields
-the resource of every queue of the app's list, `AppQueues` (`application/queues/queue-messages.ts`),
+the resource of every queue of the app's list, `AppQueues` (`application/queues/app-queues.ts`),
 and outputs each queue's URL by its name, which the processes' `QUEUE_URLS` lists; the api's
 send binds each queue's resource, and each worker Lambda reads its own, its timeout a minute below
 its queue's visibility (`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical
@@ -283,7 +283,7 @@ environment. A module's `infrastructure/<module>-queue.messages.ts`
 (`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their queues and the
 list of them (`ChatQueues`); the worker's `apps/worker/queues/<module>/` holds their handlers and the
 module's listeners (`ChatQueueHandlers`, `apps/worker/queues/chat/chat-queue.handlers.ts`).
-`AppQueues` (`application/queues/queue-messages.ts`) joins every module's queues, the list the stack
+`AppQueues` (`application/queues/app-queues.ts`) joins every module's queues, the list the stack
 creates the queues and the worker Lambdas from; `AppQueueHandlers`
 (`apps/worker/queues/queue-handlers.ts`) merges every module's listeners, which the worker alone
 plugs into a receive (`WorkerApp.pollProcess`, `WorkerApp.subscribe`): Biome refuses another app's

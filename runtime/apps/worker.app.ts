@@ -1,7 +1,7 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import { Array as Arr, Duration, Effect, Layer } from 'effect'
 
-import { type AppQueue, AppQueues } from '@app-template/application/queues/messages'
+import { type AppQueue, AppQueues } from '@app-template/application/queues'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 import { WorkerApp } from '@app-template/worker'
@@ -45,7 +45,7 @@ const buildWorkerFunction = (queue: AppQueue) =>
   )
 
 /** A worker Lambda per queue of `AppQueues`. */
-export const QueueWorkerFunctions = Arr.map(AppQueues, buildWorkerFunction)
+export const QueueWorkerFunctions = Arr.map(AppQueues.queues, buildWorkerFunction)
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
@@ -53,6 +53,6 @@ export const QueueWorkerFunctions = Arr.map(AppQueues, buildWorkerFunction)
  * names.
  */
 export default Effect.gen(function* () {
-  const queue = yield* MessageQueue.fromConfig(AppQueues, workerQueueKey)
+  const queue = yield* MessageQueue.fromConfig(AppQueues.queues, workerQueueKey)
   return yield* buildWorkerFunction(queue)
 })

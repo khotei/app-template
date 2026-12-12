@@ -3,7 +3,7 @@ import { Effect, Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api } from '@app-template/application/http-api'
-import { AppQueues } from '@app-template/application/queues/messages'
+import { AppQueues } from '@app-template/application/queues'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -69,8 +69,8 @@ export class ApiApp {
     Layer.provide([
       Layer.unwrap(
         Effect.gen(function* () {
-          const urls = yield* AppEnv.QUEUE_URLS
-          return MessageQueue.layerSendFromUrls(AppQueues, urls)
+          const urls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
+          return AppQueues.layerSendFromUrls(urls)
         }),
       ),
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
