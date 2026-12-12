@@ -1,9 +1,22 @@
-import { Layer } from 'effect'
+import {
+  ChatInitializedQueue,
+  MessageRetriedQueue,
+  UserMessageCreatedQueue,
+} from '@app-template/application/chat'
+import { AppQueues } from '@app-template/application/queues'
 
-import { ChatQueueHandlers } from '#worker/queues/chat/chat-queue.handlers'
+import { ChatServicesLayer } from '#worker/queues/chat/chat.layer'
+import { ChatInitializedHandler } from '#worker/queues/chat/chat-initialized.handler'
+import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
 
 /**
- * The listeners of every module's queues: the process's poll requires one per queue of
- * `AppQueues`, so a queue left out fails typecheck, and a Lambda builds them to run its own.
+ * Each queue of `AppQueues` with its one handler, over every module's services, built once for
+ * all: a queue left without a handler, or handled twice, fails typecheck. The leaves the services
+ * reach stay open, for each host to provide.
  */
-export const AppQueueHandlers = Layer.mergeAll(ChatQueueHandlers)
+export const AppQueueHandlers = AppQueues.handle(UserMessageCreatedQueue, (event) =>
+  ReplyToMessageHandler.handle(event),
+)
+  .handle(MessageRetriedQueue, (event) => ReplyToMessageHandler.handle(event))
+  .handle(ChatInitializedQueue, (event) => ChatInitializedHandler.handle(event))
+  .provide(ChatServicesLayer)

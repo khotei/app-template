@@ -282,7 +282,7 @@ The two lookups by name left are a process's URL in `QUEUE_URLS` (`getUrl`, fail
 environment. A module's `infrastructure/<module>-queue.messages.ts`
 (`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages, their queues and the
 list of them (`ChatQueues`); the worker's `apps/worker/queues/<module>/` holds their handlers and the
-module's listeners (`ChatQueueHandlers`, `apps/worker/queues/chat/chat-queue.handlers.ts`).
+services its handlers read (`ChatServicesLayer`, `apps/worker/queues/chat/chat.layer.ts`).
 `AppQueues` (`application/queues/app-queues.ts`) joins every module's queues, the list the stack
 creates the queues and the worker Lambdas from; `AppQueueHandlers`
 (`apps/worker/queues/queue-handlers.ts`) merges every module's listeners, which the worker alone

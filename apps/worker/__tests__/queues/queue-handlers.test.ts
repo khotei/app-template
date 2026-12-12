@@ -11,11 +11,11 @@ import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/ker
 import { readListener } from '@app-template/packages/aws/queue/testing'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { ChatQueueHandlers } from '#worker/queues/chat/chat-queue.handlers'
+import { AppQueueHandlers } from '#worker/queues/queue-handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('ChatQueueHandlers', () => {
+describe('AppQueueHandlers', () => {
   it.effect.each([
     {
       tag: 'ChatInitialized',
@@ -36,7 +36,7 @@ describe('ChatQueueHandlers', () => {
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
   ])(
-    'runs a batch of $tag on the listener of its queue, which reads $store first',
+    'runs a batch of $tag on the handler of its queue, which reads $store first',
     ({ tag, queue, store, where }) => {
       const reads: Array<readonly [string, MessageEntityWhere | RunEntitySelectWhere]> = []
       const { logs, layer: logger } = recordLogs()
@@ -69,7 +69,7 @@ describe('ChatQueueHandlers', () => {
         )
         assert.deepInclude(reads[0]?.[1], where)
         assert.isFalse(Arr.some(logs, ([, message]) => message === 'queue message failed'))
-      }).pipe(Effect.provide([ChatQueueHandlers.pipe(Layer.provide(services)), logger]))
+      }).pipe(Effect.provide([AppQueueHandlers.listeners.pipe(Layer.provide(services)), logger]))
     },
   )
 })

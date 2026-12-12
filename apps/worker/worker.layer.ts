@@ -64,27 +64,19 @@ export class WorkerApp {
 
   /**
    * The worker as a process: every queue of `AppQueues` at once, each at its URL in
-   * `QUEUE_URLS`, by long polls, as an event source hands a Lambda its batch, each by its
-   * listener (`AppQueueHandlers`) over `layerProcess` built once, so the queues share one pool. The
-   * listeners' layer is built inside the poll's context, where `layerProcess` gives both their
-   * services and the poll's log level. The SQS client reads floci's address, region and
-   * credentials from the environment itself. A program, not a layer: run in the main fiber, a
-   * failed poll ends the process, where a layer's forked fiber would fail unseen.
+   * `QUEUE_URLS`, decoded by the list's names, by long polls, as an event source hands a Lambda
+   * its batch, each by its handler (`AppQueueHandlers`) over `layerProcess` built once, so the
+   * queues share one pool. The handlers' services are built inside the poll's context, where
+   * `layerProcess` gives both their leaves and the poll's log level. The SQS client reads floci's
+   * address, region and credentials from the environment itself. A program, not a layer: run in
+   * the main fiber, a failed poll ends the process, where a layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
-    const queueUrls = yield* AppEnv.QUEUE_URLS
-    return yield* MessageQueue.poll(AppQueues.queues, queueUrls).pipe(
-      Effect.provide(AppQueueHandlers),
-    )
+    const queueUrls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
+    return yield* AppQueueHandlers.poll(queueUrls)
   }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
 
-  /**
-   * The worker on a Lambda's event source: `queue`'s listener, of `AppQueueHandlers`, over `layer`,
-   * the host's `WorkerApp.layer` with its database client provided, built once per environment.
-   * Here, not in the Lambda's entry, which may not import the handlers.
-   */
-  static readonly subscribe = <E, RIn>(
-    queue: AppQueue,
-    layer: Layer.Layer<Layer.Services<typeof AppQueueHandlers>, E, RIn>,
-  ) => MessageQueue.subscribe(queue, AppQueueHandlers.pipe(Layer.provide(layer)))
+  /** The worker on a Lambda's event source: `queue`'s handler over `layer`, the host's leaves. */
+  static readonly subscribe = <ROut, E, RIn>(queue: AppQueue, layer: Layer.Layer<ROut, E, RIn>) =>
+    AppQueueHandlers.consume(queue, queue.resource).pipe(Effect.provide(layer))
 }
