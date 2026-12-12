@@ -1,12 +1,12 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
-import { Array as Arr, Duration, Effect, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 
 import { type AppQueue, AppQueues } from '@app-template/application/queues'
 import { DatabaseClient } from '@app-template/kernel/data'
-import { MessageQueue } from '@app-template/packages/aws/queue'
-import { WorkerApp } from '@app-template/worker'
+import { AppQueueHandlers, WorkerApp } from '@app-template/worker'
 
 import { Database } from '#runtime/resources/database.resource'
+import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
 /**
  * The worker on a Lambda, over `WorkerApp.layer`, never `layerProcess`, which reads the settings
@@ -21,11 +21,12 @@ const WorkerAppLambda = WorkerApp.layer.pipe(
 const workerQueueKey = 'WORKER_QUEUE'
 
 /**
- * The Lambda that runs `queue`'s listener on its event source, one message per invocation, over
- * `WorkerAppLambda` built once per environment (`WorkerApp.subscribe`). An invocation is
- * interrupted at `timeout`, a minute below its queue's visibility, and a failed reply's tail runs
- * in the margin, inside that minute, so the queue delivers no message again while its handling
- * runs.
+ * The Lambda that runs `queue`'s handler on its event source, one message per invocation, over
+ * `WorkerAppLambda`, given to the handlers by `provide` so it is built with their services once
+ * per environment, on the scope of the Lambda's init, where an `Effect.provide` would close it as
+ * the init ends. An invocation is interrupted at `timeout`, a minute below its queue's visibility,
+ * and a failed reply's tail runs in the margin, inside that minute, so the queue delivers no
+ * message again while its handling runs.
  */
 const buildWorkerFunction = (queue: AppQueue) =>
   Lambda.Function(
@@ -41,18 +42,20 @@ const buildWorkerFunction = (queue: AppQueue) =>
         env: { ...lambdaEnv, [workerQueueKey]: queue.queueName },
       }
     }),
-    WorkerApp.subscribe(queue, WorkerAppLambda).pipe(Effect.provide(Lambda.QueueEventSource)),
+    AppQueueHandlers.provide(WorkerAppLambda)
+      .consume(queue, SQSQueue(queue))
+      .pipe(Effect.provide(Lambda.QueueEventSource)),
   )
 
-/** A worker Lambda per queue of `AppQueues`. */
-export const QueueWorkerFunctions = Arr.map(AppQueues.queues, buildWorkerFunction)
+/** A worker Lambda per queue of `AppQueues`, by its name. */
+export const WorkerFunctions = AppQueues.map((queue) => buildWorkerFunction(queue))
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
- * export alone, so the Lambdas share this file, each building its own for the queue its variable
- * names.
+ * export alone (`repos/alchemy/packages/aws/src/Bootstrap/Lambda.ts:68-74`), so the Lambdas share
+ * this file, each building its own for the queue its variable names.
  */
 export default Effect.gen(function* () {
-  const queue = yield* MessageQueue.fromConfig(AppQueues.queues, workerQueueKey)
+  const queue = yield* AppQueues.fromConfig(workerQueueKey)
   return yield* buildWorkerFunction(queue)
 })

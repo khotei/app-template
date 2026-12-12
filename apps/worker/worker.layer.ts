@@ -2,7 +2,7 @@ import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
-import { type AppQueue, AppQueues } from '@app-template/application/queues'
+import { AppQueues } from '@app-template/application/queues'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -75,8 +75,6 @@ export class WorkerApp {
     const queueUrls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
     return yield* AppQueueHandlers.poll(queueUrls)
   }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
-
-  /** The worker on a Lambda's event source: `queue`'s handler over `layer`, the host's leaves. */
-  static readonly subscribe = <ROut, E, RIn>(queue: AppQueue, layer: Layer.Layer<ROut, E, RIn>) =>
-    AppQueueHandlers.consume(queue, queue.resource).pipe(Effect.provide(layer))
 }
+
+export { AppQueueHandlers }
