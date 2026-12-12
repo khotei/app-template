@@ -47,6 +47,8 @@ What to test: [tests.md](tests.md). Fixtures: [test-fixtures.md](test-fixtures.m
   from `@app-template/packages/testing` (`Schema.Array(<Class>)` for a list); a
   `Data.TaggedError`, which has no schema, by `assert.instanceOf` and its fields (`Struct.pick`).
   Never `Equal.equals` (`assertEquals`) on errors, nor `assert.deepStrictEqual`.
+- **Applicability:** a failure passed on as a double returned it is that object, compared by
+  reference: `assert.strictEqual(error, <fixture>)`.
 - **Purpose:** `Equal.equals` on errors fails at random under Bun, and `assert.deepStrictEqual`
   judges an `Error` by its message alone.
 
