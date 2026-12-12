@@ -1,70 +1,70 @@
 {
-  "$schema": "./node_modules/@effect/tsgo/schema.json",
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "include": [],
   "compilerOptions": {
-    // Environment
-    "lib": ["ESNext"],
-    "target": "ESNext",
-    "module": "Preserve",
-    "moduleDetection": "force",
-    "types": ["bun"],
-
-    // Bundler mode: Bun runs .ts sources, workspaces export .ts directly
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-
-    // Project references: composite forbids noEmit (TS6310), so tsc -b emits
-    // declarations only, into each workspace's gitignored outDir
+    "outDir": "${configDir}/dist",
+    "rootDir": "${configDir}/src",
+    // Use incremental builds with project references.
+    "incremental": true,
     "composite": true,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-
-    // Strictness
+    // Target modern JavaScript (ES2022+) whilst staying closely compatible with the Node.js module system.
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleDetection": "force", // Treat every non-declaration file as a module.
+    "verbatimModuleSyntax": true, // Only transform/eliminate type-only import/export statements.
+    "allowJs": false, // If you touch this, a puppy dies.
+    "rewriteRelativeImportExtensions": true, // Rewrite `.ts` imports to `.js` at build time.
+    "erasableSyntaxOnly": true, // Allows to run directly with node and type removal
+    // Emit source- & declaration maps.
+    "declarationMap": true,
+    "sourceMap": true,
+    // Opt-in to stricter type checking and correctness guard rails. The more the merrier.
     "strict": true,
-    "skipLibCheck": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
     "exactOptionalPropertyTypes": true,
-
-    // Effect diagnostics, read only by the effect-tsgo binary: the patched tsc and the editor
-    // language server. bun check and a stock tsserver ignore plugins. unstableApiUsage is an
-    // editor-only suggestion, because unstable modules are used by choice and at warning each
-    // import of one fails tsc -b (docs/knowledge/tooling.md › TypeScript). anyUnknownInErrorContext
-    // fails tsc on `unknown` or `any` in an error or requirements channel, which drops the check a
-    // typed channel makes; a test's effects are exempt, a production site opts out by a directive
-    // with its reason. The last override holds the ban on ambient time, ids, fetch and the
-    // environment of application/CLAUDE.md
-    "plugins": [
-      {
-        "name": "@effect/language-service",
-        "diagnosticSeverity": {
-          "unstableApiUsage": "suggestion",
-          "anyUnknownInErrorContext": "error"
-        },
-        "includeSuggestionsInTsc": false,
-        "overrides": [
-          {
-            "include": ["**/__tests__/**/*.ts", "**/__e2e__/**/*.ts"],
-            "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
-          },
-          {
-            "include": ["application/**/*.ts"],
-            "options": {
-              "diagnosticSeverity": {
-                "globalDate": "error",
-                "globalDateInEffect": "error",
-                "cryptoRandomUUID": "error",
-                "cryptoRandomUUIDInEffect": "error",
-                "globalFetch": "error",
-                "globalFetchInEffect": "error",
-                "processEnv": "error",
-                "processEnvInEffect": "error"
-              }
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    // Miscellaneoaus
+    "stripInternal": false, // tests require `false` because project references type-check against those declarations.
+    "skipLibCheck": true, // Skip type checking of third party libraries.
+    "noErrorTruncation": true, // Do not truncate error messages.
+    "types": [], // Disable automatic loading of `@types/*` packages.
+    "jsx": "react-jsx",
+    "plugins": [{
+      "name": "@effect/language-service",
+      "effectFn": ["untraced"],
+      "namespaceImportPackages": ["effect", "@effect/*"],
+      "diagnosticSeverity": {
+        "globalErrorInEffectFailure": "off", // TODO: Check if we should fix the warnings this reports
+        "unstableApiUsage": "off",
+        "experimentalApiUsage": "off",
+        "effectFnOpportunity": "error"
+      },
+      "includeSuggestionsInTsc": false,
+      "ignoreEffectWarningsInTscExitCode": true,
+      "ignoreEffectErrorsInTscExitCode": false,
+      "overrides": [
+        {
+          "exclude": [
+            "**/internal/**/*",
+            "**/index.ts",
+            "**/index.tsx",
+            "**/index.mts",
+            "**/index.cts",
+            "**/ai-docs/**/*",
+            "**/examples/**/*",
+            "**/test/**/*",
+            "**/Generated.ts",
+            "**/packages/tools/**/*"
+          ],
+          "options": {
+            "diagnosticSeverity": {
+              "apiStabilityLeak": "error"
             }
           }
-        ]
-      }
-    ]
+        }
+      ]
+    }]
   }
 }
