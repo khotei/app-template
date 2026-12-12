@@ -343,7 +343,7 @@ the data layer's repository directly.
 ### HTTP outside the modules
 
 The HTTP groups and the errors only HTTP raises (`RequestInvalidError`) live in
-`application/http-api`, the API contract, beside the modules and outside them, and their handlers
+`application/app/http-api`, the API contract, beside the modules and outside them, and their handlers
 in `apps/api`; the id format's schema (`SchemaId.build`) lives in
 `packages/schema`, and a model's insert variant generates an id of it
 ([Models with variants](#models-with-variants)).
@@ -365,7 +365,7 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
   worker's bundle).
 - **Cost:** a module's HTTP shape lives outside the module, but for its errors' statuses
   ([The API contract in the api](#the-api-contract-in-the-api)).
-- **Guarded by:** the `application/http-api` row of
+- **Guarded by:** the `application/app/http-api` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), whose Biome override
   admits there only the modules' contracts; a module's `domain/`, whose override admits of
   `application/` only a contract, never imports it; the overrides of a module's `services/`, its
@@ -378,7 +378,7 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
 
 ### The API contract in the api
 
-The API contract is `application/http-api`, a part of the `application` workspace behind its own
+The API contract is `application/app/http-api`, a part of the `application` workspace behind its own
 entry, `@app-template/application/http-api`: a folder per resource, as the api's handlers have,
 holding its group (`<resource>.http.ts`), its wire shapes apart (`api-<resource>.model.ts`) and any
 middleware of its own, the request's errors with their middleware in `request/`; the groups
@@ -494,7 +494,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   not its json variant, or a new listing of an error with a cause, would carry it, which only review
   of the snapshot diff holds. A wire field the mapper sets is a function per model that has one, and
   a handler that returns the model without it fails `tsc`. A name a group needs of a module is a
-  line in that module's contract first. `bun build application/http-api/index.ts --target bun
+  line in that module's contract first. `bun build application/app/http-api/index.ts --target bun
   --metafile` lists 103 input files in its metafile, none of a service, an infrastructure, the
   kernel, `packages/db` or Drizzle; through the modules' entries it read 664, 123 of them Drizzle's.
   No check repeats that build: a contract that re-exported a service's file would load it again,
@@ -511,7 +511,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `make api-client-check`, which compares the client with what the generator's command writes
   from the snapshot (`make api-snapshot` rewrites both); the web's manifest, which declares
   `packages` alone, so an import of the app fails `TS2307`; the `apps/web/**` override; the
-  `application/http-api/**` override, which admits of the workspaces only
+  `application/app/http-api/**` override, which admits of the workspaces only
   a module's contract (`@app-template/application/*/contract`), and `tsc`, which refuses a name
   the contract does not export (`TS2305`).
 - **If reversed:** a workspace again restates the domain's ids, checks, models and errors with a
@@ -1875,10 +1875,10 @@ has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
 handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, and
-reach the module through its entry; `AppQueues` (`application/queues/app-queues.ts`) lists
+reach the module through its entry; `AppQueues` (`application/app/app-queues.ts`) lists
 every module's queues, each through the module's light `/queue-messages` entry, which loads none of
 its services, and the stack creates the queues, their URLs and the worker Lambdas from it; the
-worker's `AppQueueHandlers` (`apps/worker/queues/queue-handlers.ts`) gives each queue its one
+worker's `AppQueueHandlers` (`apps/worker/queues/app-queues-handlers.ts`) gives each queue its one
 handler and each module's services, and runs them by a poll or on a Lambda's event source
 ([Queues as classes, after Context.Service and
 Rpc](#queues-as-classes-after-contextservice-and-rpc)). A consumer runs its message's
@@ -2013,7 +2013,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
   messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
-  `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
+  `/testing`, as the grit part rule keeps `application/app/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
   missing, a queue unhandled or handled twice); the unit tests of `MessageQueue`, `Queues` and
@@ -2021,7 +2021,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its `*.messages` file, and
   nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
-  the api and a subpath of the worker in `runtime`, and a module's files in `application/queues/`;
+  the api and a subpath of the worker in `runtime`, and a module's files in `application/app/`;
   the `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
@@ -2038,7 +2038,7 @@ schema (`Schema.Class`); `PersistedQueue.make({ name, schema })`
 (`repos/effect/packages/effect/src/persistence/PersistedQueue.ts:204`) is the nearest queue. The
 class is the `Context.Service` of its send: a module's service yields it in its `make` and calls
 `send`. The app lists its queues once, `AppQueues = Queues.make(<Queue>, …)` in
-`application/queues/app-queues.ts`, and every other piece is derived from that list, as a chain
+`application/app/app-queues.ts`, and every other piece is derived from that list, as a chain
 read top to bottom:
 
 ```ts

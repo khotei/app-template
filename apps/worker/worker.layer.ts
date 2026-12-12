@@ -14,7 +14,7 @@ import { LlmClient } from '@app-template/kernel/llm'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
-import { AppQueueHandlers } from '#worker/queues/queue-handlers'
+import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 
 /**
  * The leaves in Postgres the services of the worker's handler groups reach: the repositories and

@@ -5,7 +5,7 @@ import { chatId, firstMessage, layerChatTest, owner } from '@app-template/applic
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { AppQueueHandlers } from '#worker/queues/queue-handlers'
+import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 

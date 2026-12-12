@@ -3,7 +3,7 @@ import { Effect, Layer } from 'effect'
 import type { AppQueues } from '@app-template/application/queues'
 import type { ByQueue } from '@app-template/packages/aws/queue'
 
-import { AppQueueHandlers } from '#worker/queues/queue-handlers'
+import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 import { WorkerLeavesLayer } from '#worker/worker.layer'
 
 /**

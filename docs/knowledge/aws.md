@@ -186,7 +186,7 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`application/queues/app-queues.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
+(`application/app/app-queues.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
@@ -206,7 +206,7 @@ lifecycle rule, as none would run in a test's life.
 2. A queue message: add its class and its queue's class (`MessageQueue.Class`, with the queue's
    name and delivery) to its module's `infrastructure/<module>-queue.messages.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler in `AppQueueHandlers`
-   (`apps/worker/queues/queue-handlers.ts`, the handler in `apps/worker/queues/<module>/`), and
+   (`apps/worker/queues/app-queues-handlers.ts`, the handler in `apps/worker/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its messages' entry (`./<module>/queue-messages` in
    `application/package.json`) and its services' layer, which `AppQueueHandlers` provides.
@@ -251,7 +251,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 
 `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
 `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`application/queues/app-queues.ts`), and derives every other piece from that list, so no code
+(`application/app/app-queues.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
@@ -289,7 +289,7 @@ by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A module's
 `infrastructure/<module>-queue.messages.ts` (`application/chat/infrastructure/chat-queue.messages.ts`)
 holds its messages and their queues; the worker's `apps/worker/queues/<module>/` holds their
 handlers and the services they read (`ChatServicesLayer`, `apps/worker/queues/chat/chat.layer.ts`),
-and `AppQueueHandlers` (`apps/worker/queues/queue-handlers.ts`) hands each queue its handler, which
+and `AppQueueHandlers` (`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which
 the worker alone runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses
 another app's files in the api and any but the worker's entry in `runtime`, so the stack's graph
 loads no handler. tsc refuses a send of a message of another queue, a send with no host's service,

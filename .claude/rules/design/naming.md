@@ -31,7 +31,7 @@ name passes: [name-and-body.md](name-and-body.md).
 
 | Suffix | Holds | Where |
 |---|---|---|
-| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([model-rules.md](../drizzle/model-rules.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/http-api/<resource>/` · a kernel part, behind an entry of its own |
+| `.model` | a concept's schemas and the errors its rules fail with, a file per value they act on; its rules in `<model>-<kind>.ts`, one group each ([model-rules.md](../drizzle/model-rules.md)) · `api-<resource>.model.ts`: a resource's wire shapes · the errors a kernel part fails with | `domain/`, `scripts/<topic>/` · `application/app/http-api/<resource>/` · a kernel part, behind an entry of its own |
 | `.util` | `<model>.util.ts`: the model's branded id and the utils its module shares, importing only `effect`, `packages/schema` and other utils | `domain/` |
 | `.port` | a service the domain declares to reach outside, with the values it takes and returns | `domain/` |
 | `.service` | `<model>.service.ts`, `<aspect>-<model>.service.ts` composed over it, `<operation>.service.ts` for one of no model | `services/`, `scripts/`; a package's or kernel part's takes its role's (`.client`) |
@@ -39,8 +39,8 @@ name passes: [name-and-body.md](name-and-body.md).
 | `.messages` · `.llm` | `<module>-queue.messages.ts`: the module's queue messages, each a `Schema.TaggedClass` of ids, their queues, each a class `<Message>Queue` (`MessageQueue.Class`) · `<model>-assistant.llm.ts`: the module's one `<Model>Assistant`, a method per output asked of a language model, its prompts the statics of `<Model>AssistantPrompt` | `infrastructure/` · `infrastructure/` |
 | `.table` · `.entity` · `.repository` | a table with any it alone owns (drizzle-kit reads `*/*.table.ts`) · `<Name>Entity`, its verbs' types and what its repository builds on ([entities.md](../drizzle/entities.md)) · one store's access | `kernel/data/<store>/` |
 | `.client` | a client of one external system, or the layer that builds it | a package or its sub-entry, an app, `kernel/data`, a kernel part, `scripts/<topic>/` |
-| `.http` | a resource's `HttpApiGroup` | `application/http-api/<resource>/` |
-| `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/http-api/<resource>/` |
+| `.http` | a resource's `HttpApiGroup` | `application/app/http-api/<resource>/` |
+| `.middleware` | `<name>.middleware.ts`: the definitions of the API contract's middlewares and the keys they provide | `application/app/http-api/<resource>/` |
 | `.mapper` | a model's wire shape, where it differs | `apps/api/<resource>/` |
 | `.handler` | a resource's handlers, of its endpoints · `<message>.handler.ts`: one queue message's handler, `<Message>Handler.handle` · `<work>.handler.ts`: the handler of the messages that ask the same work, `<Work>Handler.handle` | `apps/api/<resource>/` · `apps/worker/queues/<module>/` |
 | `.stack` | `app.stack.ts`, `app.<kind>.stack.ts`: an Alchemy stack's root alone, the composition root of its resources and apps, which the scripts pass the CLI with `-c`; `app.stack.ts` runs `make app-start` and `make app-deploy` alike, `<kind>` names another (`e2e` for the e2e run) | `runtime/` |
