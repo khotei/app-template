@@ -1419,13 +1419,13 @@ runtime's `fetch` (undici's client fails every call under Bun, where a process a
 at the plan run), the log level on `LOG_LEVEL`. It leaves open what only the host knows: the
 queues' sends, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference` whose
 default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
-through `Config` (`MessageQueue.layerSendFromUrls` over `QUEUE_URLS`,
+through `Config` (`AppQueues.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
 `DatabaseClient.layerClientFromUrl`); the api's process
 entry (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls every
 queue over it, built once, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each
 Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
 `<App>AppLambda` over `<App>App.layer`, the queues' sends over `SQS.SendMessage`
-(`MessageQueue.layerSendFromBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
+(`AppQueues.layerSendFromBinding`), the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`),
 which open a pool per invocation, each a static of the client's class ([One class per client, every
 host's layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
@@ -1435,7 +1435,7 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 (the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2e
-`MessageQueue.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
+`AppQueues.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
 `SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's
 (`WorkerLeavesLayer`).
 
@@ -1443,7 +1443,7 @@ test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
   leaves the Lambdas' environment. `make app-start MODE=stack` runs the same Lambdas a deploy runs.
 - **Sources:** the owner (2026-12-08): option A, the queue's sender a generic tag (now
-  `Queue`), the handlers' layer built once (now `MessageQueue.poll` and `subscriber`), one stack;
+  `Queue`), the handlers' layer built once (now `QueueHandlers.poll` and `consume`), one stack;
   the plan of `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine
   (2026-12-06).
 - **Rejected:** the stack binding each Lambda's environment
@@ -1461,8 +1461,8 @@ test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2
   `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError` where
   an init admits `ConfigError` alone) or one that yields `WorkerApp.pollProcess` (TS2379, a probe:
   its error is `unknown`), refusals that last only while those errors do; `effect/layers.md` and
-  review, naming `.layer`; `MessageQueue`'s unit tests; the e2e over
-  `MessageQueue.layerSendFromUrls`; `make
+  review, naming `.layer`; `MessageQueue`'s and `Queues`' unit tests; the e2e over
+  `AppQueues.layerSendFromUrls`; `make
   app-start`'s chat flow in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
@@ -1476,9 +1476,9 @@ and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's roo
 `apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the repositories,
 the transaction and Bun's crypto, over the database's client and the queues' sends its host
 gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. A worker's listeners do the same: `<Module>QueueHandlers` provides the
-services its handlers read, each by its `layerNoDeps`, beneath its queues' `listen` Layers, and
-the worker's root, `WorkerApp.layer`,
+read is one instance. The worker's handlers do the same: `AppQueueHandlers` gives the services
+each module's handlers read, `.provide(<Module>ServicesLayer)`, each by its `layerNoDeps`, built
+once for every handler, and the worker's root, `WorkerApp.layer`,
 provides only `WorkerLeavesLayer`, the repositories and the transaction, the assistant, which the
 e2e doubles, and the log level
 ([effect/layers.md](../../.claude/rules/effect/layers.md)).
@@ -1509,16 +1509,15 @@ e2e doubles, and the log level
 
 A client's class holds the layer of each
 host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
-a process and `layerClientFromAurora` for a Lambda; `Queue` (`packages/aws/queue`)
-`layerFromConfig` and `layerFromBinding`, and `poll` and `subscribe`, the event source's
-implementation left to the host (`Lambda.QueueEventSource`). The resources stay declared
-in `runtime/` (`Database`) or by their own class (a queue's `resource`) and reach the client
-as arguments, so a process's
+a process and `layerClientFromAurora` for a Lambda; an app's list of queues, `Queues`
+(`packages/aws/queue`), `layerSendFromUrls` and `layerSendFromBinding`, and its handlers' `poll` and
+`consume`, the event source's implementation left to the host (`Lambda.QueueEventSource`). The
+resources stay declared in `runtime/` (`Database`, `AppQueueResources`) and reach the client as
+arguments, so a process's
 entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
 template: the template, a kind named `<Tech><Kind>` in `runtime/templates/` (`AuroraDatabase`,
-formerly `PostgresDatabase`; a queue's `SQSQueue`, formerly `QueueWithDeadLetter`, became its
-class's `resource`), the instance named for its
-role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`), so the
+formerly `PostgresDatabase`; a queue's `SQSQueue`, formerly `QueueWithDeadLetter`), the instance
+named for its role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`), so the
 kernel's client is `DatabaseClient`, formerly `Database` (the owner, 2026-12-09). An app's class
 holds its own layers the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp`
 (`apps/worker/worker.layer.ts`) each a `layer`, the same on every host, and a `layerProcess` over
@@ -1540,7 +1539,8 @@ Imports point down, and a resource reaches a lower ring only as an argument. Bel
 Alchemy is imported only as a binding's files (its contract, its `*Http` layer, an event source's
 contract, `@alchemy.run/sql/Postgres`) and a resource's type, by a file's subpath
 (`@alchemy.run/aws/RDS/Connect`, `@alchemy.run/aws/SQS/SendMessage`), inside a static of a
-client's class in `kernel/` or `packages/`: never a barrel, a resource's constructor, a provider,
+client's class in `kernel/` or `packages/`, or a method of a queue list's class (`Queues`,
+`QueueHandlers`), a resource as its argument: never a barrel, a resource's constructor, a provider,
 `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name `runtime/` declares, and never in `apps/`
 or `application/`. In `runtime/`, the stack's static graph imports no app, and only a Lambda's
 entry imports an app's
@@ -1874,14 +1874,13 @@ deliveries](#a-runs-job-on-interrupt-and-on-two-deliveries). `AskChatUseCase` ig
 has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
-handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, as
-`<Module>QueueHandlers`, the module's listeners, one `<Message>Queue.listen(<handler>)` each, and
-reach the module through its entry; `AppQueues` (`application/queues/app-queues.ts`) joins
+handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, and
+reach the module through its entry; `AppQueues` (`application/queues/app-queues.ts`) lists
 every module's queues, each through the module's light `/queue-messages` entry, which loads none of
-its services, and the stack creates the queues, their URLs and the worker Lambdas from it, and the
-worker's `AppQueueHandlers` (`apps/worker/queues/queue-handlers.ts`) merges every module's
-listeners, which it plugs into a poll or a Lambda's event source ([Queues as classes, after
-Context.Service and
+its services, and the stack creates the queues, their URLs and the worker Lambdas from it; the
+worker's `AppQueueHandlers` (`apps/worker/queues/queue-handlers.ts`) gives each queue its one
+handler and each module's services, and runs them by a poll or on a Lambda's event source
+([Queues as classes, after Context.Service and
 Rpc](#queues-as-classes-after-contextservice-and-rpc)). A consumer runs its message's
 handler, which fails with nothing (`listen` takes `never`): one that dies is logged once
 (`queue message failed`, under the `queue`), and its record is reported in `batchItemFailures`, as
@@ -2016,9 +2015,9 @@ is a body that does not decode; every other record is acknowledged; what a redel
   messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
   `/testing`, as the grit part rule keeps `application/queues/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
-- **Guarded by:** `tsc` (a send of another queue's message, a send or a poll with a queue's
-  service or listener missing, `sharedName`); the unit tests of `MessageQueue` and `pollQueue` and
-  `ChatQueueHandlers`' dispatch test; the unit tests of
+- **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
+  missing, a queue unhandled or handled twice); the unit tests of `MessageQueue`, `Queues` and
+  `pollQueue` and `AppQueueHandlers`' dispatch test; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its `*.messages` file, and
   nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
@@ -2037,55 +2036,80 @@ A queue is a class that carries its one message's schema and its delivery,
 visibilityTimeout, maxReceiveCount }) {}`, as Effect declares a service (`Context.Service`) and a
 schema (`Schema.Class`); `PersistedQueue.make({ name, schema })`
 (`repos/effect/packages/effect/src/persistence/PersistedQueue.ts:204`) is the nearest queue. The
-class is everything a queue is used for, so no code looks a queue up by its name:
+class is the `Context.Service` of its send: a module's service yields it in its `make` and calls
+`send`. The app lists its queues once, `AppQueues = Queues.make(<Queue>, …)` in
+`application/queues/app-queues.ts`, and every other piece is derived from that list, as a chain
+read top to bottom:
 
-- it is the `Context.Service` of its send: a module's service yields it in its `make` and calls
-  `send`, and the host provides one service per queue (`MessageQueue.layerSendFromUrls`,
-  `layerSendFromBinding`, a test's `recordMessages`);
-- `listen(handle)` is the Layer of its listener, under a key of the queue's own, as `Rpc` keys a
-  handler by its tag (`repos/effect/packages/effect/src/rpc/Rpc.ts:967`) and `RpcGroup.toHandlers`
-  captures the build's context beside it (`repos/effect/packages/effect/src/rpc/RpcGroup.ts:312`);
-- `MessageQueue.poll(queues, urls)` and `MessageQueue.subscribe(queue, listeners)` require each
-  queue's listener, as `RpcServer` requires one handler per rpc;
-- `resource` declares the queue and its dead-letter queue on Alchemy.
+```ts
+// apps/worker: who handles each queue, over which services
+AppQueueHandlers = AppQueues.handle(<Queue>, (message) => <Handler>.handle(message))
+  .handle(…)
+  .provide(<Module>ServicesLayer)
+AppQueueHandlers.poll(urls)                        // a process: every queue by long polls
+AppQueueHandlers.provide(<leaves>).consume(queue, SQSQueue(queue))   // a Lambda per queue
+// runtime: where each queue is, and the api's sends
+AppQueueResources = AppQueues.map((queue) => SQSQueue(queue))
+AppQueues.layerSendFromBinding(AppQueueResources)  // a Lambda; layerSendFromUrls(urls) a process
+```
 
-A module's queues are a plain list (`ChatQueues`), the app's their concatenation (`AppQueues`), and
-its listeners one `Layer.mergeAll` over the services they read. The precedents' mechanisms: what
-it brands, each listener's service by the queue's name (`Listener<name>`) and each send's by its
-class; what it refuses at compile time, a send with no host's service, a message of another queue,
-a handler that fails or takes another message, a poll or a Lambda whose queue has no listener, two
-queues of one name in a poll; what it captures, the listeners' services at build, each run's own
-scope, log annotations and span per batch; what a missing piece says, the type of the requirement
-left open, as Effect's; what it provides itself, each queue's listener, never the services its
-handlers read.
+`handle` keys each handler's listener by its queue's name, as `Rpc` keys a handler by its tag
+(`repos/effect/packages/effect/src/rpc/Rpc.ts:967`), and `provide` builds the services once for
+every handler, as `RpcGroup.toHandlers` captures the build's context
+(`repos/effect/packages/effect/src/rpc/RpcGroup.ts:312`). The precedents' mechanisms: what it
+brands, each listener's service by its queue's name and each send's by its class; what it refuses
+at compile time, each under a readable key, a queue not in the list (`notInTheList`), handled twice
+(`handledTwice`), a poll or a Lambda with a queue unhandled (`noHandlerFor`), two queues of one
+name in the list, a record of URLs or resources missing a queue, a send with no host's service,
+a message of another queue and a handler that fails or takes another message; what it captures,
+the services at build, each run's own scope, log annotations and span per batch; what a missing
+piece says, its key, or the requirement left open as Effect's; what it provides itself, each
+queue's listener, never the services its handlers read nor the leaves they reach, which each
+host provides. SQS's failures in a poll are defects, so a poll's error is its services' alone.
+The URLs a process reads from `QUEUE_URLS` are decoded once at its entry by the list's names
+(`AppQueues.decodeUrls`), and a worker Lambda's queue from `WORKER_QUEUE` by them
+(`AppQueues.fromConfig`), so no code reads a queue by a string. The SQS queue with its dead-letter
+queue is declared by one template, `SQSQueue(queue)` in `runtime/templates/`, which every site
+calls, as Alchemy keeps a logical id's first props and passes over a later one's without a word
+(`repos/alchemy/packages/alchemy/src/Resource.ts:515`).
 
 - **Why:** the owner's request (2026-12-12) for an API in Effect's way, minimal and composable,
-  with no read by key: a lookup by name (`findFirst`, `Map.get`, `[name]`, `Effect.orDie` behind a
-  `biome-ignore`) went with the group, the contract and the record by name, as each piece is now
-  the queue's class or a context entry under its own key. A send's service per queue makes the
-  api's host prove at compile time that it binds every queue its services send to, which the name
-  lookup checked only at run time.
+  with no read by key, and one place to see how the queues are composed and provided to the
+  processes, the Lambdas and the stack. A send's service per queue makes the api's host prove at
+  compile time that it binds every queue its services send to; the list makes the worker prove it
+  handles each queue once, and the stack create each queue in every shape.
 - **Sources:** the owner (2026-12-12): "I dont like to get&look&set by [key] or something like
   this. I want to use Effect way API. Look how Effect change queues, messages/events. Group it,
-  subscribe/listen, etc." and "maybe abuse OOP, chaining, etc."
+  subscribe/listen, etc.", "maybe abuse OOP, chaining, etc.", "AppQueues AppQueuesListeners and
+  put them inside workers ... AppQueues.map(queue => …)", "validate this desing, find week parts,
+  good parts. Regarding how we compose it, and how provide to main and runtime, in order to quick
+  view and qucick search from single soruce of truth", and "yes" to the design.
 - **Rejected:** queue groups after `HttpApiGroup` (`MessageQueue.group`, `contract`, `handlers`,
-  `of`), whose dispatch looked a consumer up by queue name and a group by message; a message class
-  that carries its queue (`QueueMessage`'s static `queue`), as a send then looked its queue up by
-  the message's constructor; a single sender keyed by queue name, as a Lambda's binding was then a
-  lookup and a missing binding failed at run time.
-- **Cost:** two names per message, its class and its queue's class. Two lookups by name remain,
-  both of strings the environment holds: a process's URL in `QUEUE_URLS` (a `QueueError` at the
-  start) and a worker Lambda's queue in `WORKER_QUEUE` (`MessageQueue.fromConfig`, a
-  `ConfigError`). The host's layer of the sends types its context once, through
-  `Context.makeUnsafe`, as `RpcGroup.toHandlers` does, as a list of keys of different services has
-  no one type to check. A listener given twice is not refused: the last Layer wins. Every queue's
-  listener is built in each worker Lambda, though it runs one.
-- **Guarded by:** `tsc`, by the type tests of `packages/aws/queue/__tests__/message-queue.test.ts`
-  (a send with no service and a poll with no listener seen red before the fix that typed them);
-  `ChatQueueHandlers`' dispatch test; the stand's e2e journey.
-- **If reversed:** a group per module again, its handlers' Layer and the contract, the stack's
-  record of queues by name.
-- **Revisit when:** a queue carries two kinds of message, or Effect ships an SQS queue of its own.
+  `of`), whose dispatch looked a consumer up by queue name; a message class that carries its queue;
+  a single sender keyed by queue name, whose binding was a lookup. The previous form of this
+  decision, which this one reverses: each queue's `resource` on its class, declaring the queue on
+  Alchemy inside `packages/` against [One class per client, every host's
+  layer](#one-class-per-client-every-hosts-layer); `MessageQueue.poll`, `subscribe` and the
+  listeners merged by hand per module (`<Module>QueueHandlers`), where a listener given twice was not
+  refused and the last one won; the process's URLs as a record of strings, looked up by name as the
+  process started; the module's own list beside the app's. An `Effect.provide` of the Lambda's
+  leaves around `consume`: it builds them in a scope closed as the init's effect ends
+  (`Effect.provide` is `scopedWith`, `repos/effect/packages/effect/src/internal/layer.ts:15`),
+  where `consume` builds its Layer on the init's scope, which lives as long as the Lambda.
+- **Cost:** two names per message, its class and its queue's class, and the queue's class named
+  again in `AppQueues` and in `AppQueueHandlers`. `Queues` and `QueueHandlers` hold five casts, each
+  commented: the shared-name check, the record `map` builds, a concrete class's `listen` that
+  `QueueClass` erases, the union of listeners as handlers are added, and a complete set of handlers.
+  The host's layer of the sends types its context once through `Context.makeUnsafe`, as
+  `RpcGroup.toHandlers` does. Every worker Lambda builds every handler's services, though it runs
+  one queue.
+- **Guarded by:** `tsc`, by the type tests of `packages/aws/queue/__tests__/queues.test.ts` and
+  `message-queue.test.ts` (each refusal seen red with its check removed); `AppQueueHandlers`'
+  dispatch test; the stand's e2e journey; `make app-start MODE=stack`, by hand, for the Lambdas.
+- **If reversed:** a list per module again, the listeners merged by hand and the queue's
+  resource on its class.
+- **Revisit when:** a queue carries two kinds of message, a worker Lambda's cold start grows with
+  the handlers it builds and does not run, or Effect ships an SQS queue of its own.
 
 ### The chat's jobs in their services
 

@@ -41,8 +41,8 @@ static readonly layer = this.layerNoDeps.pipe(
 ### handler-group-provides-its-services
 - **Subject:** where an app's services and their leaves are provided.
 - **Requirement:** an `HttpApiBuilder.group` provides the services it reads by their
-  `layerNoDeps`, as do a module's queue listeners (`<Module>QueueHandlers`); the app's root
-  provides only the leaves they leave open.
+  `layerNoDeps`, as do the worker's queue handlers (`.provide(<Module>ServicesLayer)`); the app's
+  root provides only the leaves they leave open.
 - **Purpose:** domain wiring sits beside its reader, the environment in the root, each provided
   at one site, so a reader sees which site serves whom.
 

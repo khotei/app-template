@@ -339,8 +339,8 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
 messages that ask the same work), in `apps/worker/queues/<module>/`, which ends its work in one
-tail. Each queue message has one, given to its queue's `listen` in its module's
-`<Module>QueueHandlers`, the module's listeners; the worker runs them on its queues.
+tail. Each queue message has one, given to its queue in `AppQueueHandlers`
+(`AppQueues.handle(<Queue>, <handler>)`); the worker runs them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
 _Avoid_: Controller, consumer, listener (a queue's `listen`, which decodes a batch and runs the
 handler), processor, endpoint, queue worker ("worker" names the app alone)
@@ -407,9 +407,9 @@ _Avoid_: Message (the chat's word), envelope
 A queue message's one queue, declared as a class
 (`class <Message>Queue extends MessageQueue.Class<<Message>Queue>()(name, { message,
 visibilityTimeout, maxReceiveCount })`): its name, the key its resource and its listener go by;
-the service of its send; its listener (`listen`); and its resource on Alchemy with its dead-letter
-queue. A module lists its queues (`<Module>Queues`), and the app joins them in `AppQueues`, whose
-poll requires every queue's listener. Not Effect's `Queue`, an in-memory queue.
+the service of its send; its listener (`listen`). The app lists every queue once in `AppQueues`
+(`Queues.make`), from which its handlers, its sends and its resource on Alchemy with its
+dead-letter queue (`SQSQueue`) are derived. Not Effect's `Queue`, an in-memory queue.
 _Avoid_: Queue group, queue definition, queue config
 
 **Send**:

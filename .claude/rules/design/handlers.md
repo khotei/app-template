@@ -37,10 +37,10 @@ paths:
 - **Subject:** where a queue message's handler lives and who runs it.
 - **Requirement:** in `apps/worker/queues/<module>/`, as `<Message>Handler.handle`, or
   `<Work>Handler.handle` for the messages that ask the same work, over the module's services,
-  taken through its entry as a use case takes them; given once to its queue's listener in
-  `<Module>QueueHandlers`, the module's listeners (`Layer.mergeAll(<Message>Queue.listen(
-  <Message>Handler.handle), …)` over the services they read), which the worker's one Layer of
-  every module's listeners takes for the poll of the app's queues in `application`.
+  taken through its entry as a use case takes them; given once to its queue in the worker's one
+  chain over the app's list of queues (`AppQueues.handle(<Message>Queue, (message) =>
+  <Message>Handler.handle(message))…`), which provides the services they read by
+  `.provide(<Module>ServicesLayer)`, and which tsc refuses with a queue unhandled or handled twice.
   Another module's listener of an event runs inside that event's one handler, over its own
   module's service, ended alone in the tail; a failure of either delivers the event to both
   again, so each is safe to run twice. A queue per listener is a decision change, the owner's.
