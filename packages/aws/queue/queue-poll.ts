@@ -9,6 +9,7 @@ import {
   pipe,
   Schedule,
   Schema,
+  type Scope,
   Semaphore,
 } from 'effect'
 
@@ -84,92 +85,97 @@ const receiveRetry = Schedule.min([
   Schedule.spaced('5 seconds'),
 ])
 
-/**
- * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
- * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
- * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
- * message whose delete SQS refuses. A failed receive is logged and tried again after
- * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
- * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
- * handled is not logged, as the final hide or the batch's redelivery shows it. It receives the
- * next batch while earlier ones are handled, up to `batchesInFlight`; its end interrupts those
- * still running.
- */
-export const pollQueue = Effect.fnUntraced(function* <R>(
-  queueUrl: string,
-  consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-) {
-  const sqs = yield* SQSService
-  const inFlight = yield* Semaphore.make(batchesInFlight)
-  const { Attributes } = yield* sqs.getQueueAttributes({
-    QueueUrl: queueUrl,
-    AttributeNames: ['VisibilityTimeout'],
-  })
-  const queueVisibility = Number(Attributes?.VisibilityTimeout ?? 0)
+/** A queue's long poll in a process, as a Lambda's event source hands it batches. */
+export class QueuePoll {
+  /**
+   * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
+   * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
+   * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
+   * message whose delete SQS refuses. A failed receive is logged and tried again after
+   * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
+   * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
+   * handled is not logged, as the final hide or the batch's redelivery shows it. A refused read of
+   * the queue's visibility is a defect. It receives the next batch while earlier ones are handled,
+   * up to `batchesInFlight`; its end interrupts those still running.
+   */
+  static readonly poll = Effect.fnUntraced(function* <R>(
+    queueUrl: string,
+    consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
+  ): Effect.fn.Return<void, never, SQSService | Scope.Scope | R> {
+    const sqs = yield* SQSService
+    const inFlight = yield* Semaphore.make(batchesInFlight)
+    // SQS's refusal to read the queue is a defect: no caller settles it, and the process ends.
+    const { Attributes } = yield* sqs
+      .getQueueAttributes({ QueueUrl: queueUrl, AttributeNames: ['VisibilityTimeout'] })
+      .pipe(Effect.orDie)
+    const queueVisibility = Number(Attributes?.VisibilityTimeout ?? 0)
 
-  const hide = (Messages: ReadonlyArray<ReceivedMessage>, seconds: number) =>
-    sqs.changeMessageVisibilityBatch({
-      QueueUrl: queueUrl,
-      Entries: pipe(
-        Messages,
-        buildBatchEntries,
-        Arr.map((entry) => ({ ...entry, VisibilityTimeout: seconds })),
-      ),
+    const hide = (Messages: ReadonlyArray<ReceivedMessage>, seconds: number) =>
+      sqs.changeMessageVisibilityBatch({
+        QueueUrl: queueUrl,
+        Entries: pipe(
+          Messages,
+          buildBatchEntries,
+          Arr.map((entry) => ({ ...entry, VisibilityTimeout: seconds })),
+        ),
+      })
+
+    const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
+      const event = yield* decodeEvent({
+        Records: Arr.map(Messages, (message) => ({
+          messageId: message.MessageId,
+          body: message.Body,
+        })),
+      }).pipe(Effect.orDie)
+      const keepHidden = hide(Messages, visibilitySeconds).pipe(
+        Effect.ignore,
+        Effect.delay(rehideEvery),
+        Effect.forever,
+      )
+
+      const { batchItemFailures } = yield* consume(event).pipe(Effect.raceFirst(keepHidden))
+      const failed = Arr.map(batchItemFailures, ({ itemIdentifier }) => itemIdentifier)
+      const isFailed = ({ MessageId }: ReceivedMessage) => Arr.contains(failed, MessageId)
+      const retried = Arr.filter(Messages, isFailed)
+      const done = Arr.filter(Messages, Predicate.not(isFailed))
+      // SQS refuses a batch call of no entries.
+      if (Arr.isReadonlyArrayNonEmpty(retried)) {
+        yield* hide(retried, queueVisibility).pipe(
+          Effect.tap(logRefused('message not hidden', retried)),
+        )
+      }
+      if (Arr.isReadonlyArrayEmpty(done)) return
+      yield* sqs
+        .deleteMessageBatch({ QueueUrl: queueUrl, Entries: buildBatchEntries(done) })
+        .pipe(Effect.tap(logRefused('message not deleted', done)))
     })
 
-  const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
-    const event = yield* decodeEvent({
-      Records: Arr.map(Messages, (message) => ({
-        messageId: message.MessageId,
-        body: message.Body,
-      })),
-    }).pipe(Effect.orDie)
-    const keepHidden = hide(Messages, visibilitySeconds).pipe(
-      Effect.ignore,
-      Effect.delay(rehideEvery),
-      Effect.forever,
-    )
-
-    const { batchItemFailures } = yield* consume(event).pipe(Effect.raceFirst(keepHidden))
-    const failed = Arr.map(batchItemFailures, ({ itemIdentifier }) => itemIdentifier)
-    const isFailed = ({ MessageId }: ReceivedMessage) => Arr.contains(failed, MessageId)
-    const retried = Arr.filter(Messages, isFailed)
-    const done = Arr.filter(Messages, Predicate.not(isFailed))
-    // SQS refuses a batch call of no entries.
-    if (Arr.isReadonlyArrayNonEmpty(retried)) {
-      yield* hide(retried, queueVisibility).pipe(
-        Effect.tap(logRefused('message not hidden', retried)),
+    const handling = yield* FiberSet.make<void, never>()
+    const receive = Effect.gen(function* () {
+      yield* inFlight.take(1)
+      const { Messages = [] } = yield* sqs
+        .receiveMessage({
+          QueueUrl: queueUrl,
+          MaxNumberOfMessages: 10,
+          WaitTimeSeconds: 1,
+          VisibilityTimeout: visibilitySeconds,
+        })
+        .pipe(
+          Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
+          Effect.retry(receiveRetry),
+          // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
+          Effect.orDie,
+        )
+      if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
+      yield* FiberSet.run(
+        handling,
+        handleBatch(Messages).pipe(
+          Effect.ignore({ log: 'Warn', message: 'The queue delivers the batch again' }),
+          Effect.ensuring(inFlight.release(1)),
+        ),
       )
-    }
-    if (Arr.isReadonlyArrayEmpty(done)) return
-    yield* sqs
-      .deleteMessageBatch({ QueueUrl: queueUrl, Entries: buildBatchEntries(done) })
-      .pipe(Effect.tap(logRefused('message not deleted', done)))
-  })
+    })
 
-  const handling = yield* FiberSet.make<void, never>()
-  const receive = Effect.gen(function* () {
-    yield* inFlight.take(1)
-    const { Messages = [] } = yield* sqs
-      .receiveMessage({
-        QueueUrl: queueUrl,
-        MaxNumberOfMessages: 10,
-        WaitTimeSeconds: 1,
-        VisibilityTimeout: visibilitySeconds,
-      })
-      .pipe(
-        Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
-        Effect.retry(receiveRetry),
-      )
-    if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
-    yield* FiberSet.run(
-      handling,
-      handleBatch(Messages).pipe(
-        Effect.ignore({ log: 'Warn', message: 'The queue delivers the batch again' }),
-        Effect.ensuring(inFlight.release(1)),
-      ),
-    )
-  })
-
-  return yield* Effect.forever(receive).pipe(Effect.raceFirst(FiberSet.join(handling)))
-}, Effect.scoped)
+    return yield* Effect.forever(receive).pipe(Effect.raceFirst(FiberSet.join(handling)))
+  }, Effect.scoped)
+}

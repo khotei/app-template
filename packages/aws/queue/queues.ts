@@ -16,7 +16,7 @@ import {
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
-import { pollQueue } from '#aws/queue/queue-poll'
+import { QueuePoll } from '#aws/queue/queue-poll'
 
 /** The names of the queues `Q` lists. */
 type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
@@ -237,7 +237,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
     return Effect.gen(function* () {
       const context = yield* buildContext(services)
       const polls = Arr.map(handled, (each) =>
-        pollQueue(urls[nameOf(each.queue)], each.buildConsume(context)).pipe(Effect.orDie),
+        QueuePoll.poll(urls[nameOf(each.queue)], each.buildConsume(context)),
       )
       return yield* Effect.all(polls, { concurrency: 'unbounded', discard: true })
     }).pipe(Effect.scoped)

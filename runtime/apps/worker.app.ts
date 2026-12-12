@@ -51,7 +51,7 @@ export const WorkerFunctions = AppQueueHandlers.map((handled) => buildWorkerFunc
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
- * export alone (`repos/alchemy/packages/aws/src/Bootstrap/Lambda.ts:68-74`), so the Lambdas share
+ * export alone (`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts:43-49`), so the Lambdas share
  * this file, each building its own for the queue its variable names.
  */
 export default Effect.gen(function* () {

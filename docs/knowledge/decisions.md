@@ -2017,7 +2017,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
   missing, a queue unhandled or handled twice); the unit tests of `MessageQueue`, `Queues` and
-  `pollQueue` and `AppQueueHandlers`' dispatch test; the unit tests of
+  `QueuePoll.poll` and `AppQueueHandlers`' dispatch test; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its `*.messages` file, and
   nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in

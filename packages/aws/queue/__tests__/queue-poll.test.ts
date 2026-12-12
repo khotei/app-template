@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
 
-import { pollQueue } from '#aws/queue/queue-poll'
+import { QueuePoll } from '#aws/queue/queue-poll'
 import type { SqsEvent } from '#aws/queue/sqs-event'
 
 /** A consume that runs `handle` on each record's body, every record acknowledged. */
@@ -104,14 +104,14 @@ const layerSqs = (
   })
 }
 
-describe('pollQueue', () => {
+describe('QueuePoll.poll', () => {
   it.effect('runs consume on each batch of the queue at the URL given', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* pollQueue(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -132,7 +132,7 @@ describe('pollQueue', () => {
         ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
       )
 
-      const polling = yield* pollQueue(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('slow')], [buildMessage('quick')]], asked)),
         Effect.forkChild,
       )
@@ -150,7 +150,7 @@ describe('pollQueue', () => {
         const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
         const consume = buildConsume(() => Effect.never)
 
-        const polling = yield* pollQueue(queueUrl, consume).pipe(
+        const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('slow')]], asked)),
           Effect.forkChild,
         )
@@ -175,7 +175,7 @@ describe('pollQueue', () => {
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* pollQueue(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs(['fail', [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -198,7 +198,7 @@ describe('pollQueue', () => {
         ping === 'undeletable' ? Effect.void : Deferred.succeed(handled, ping),
       )
 
-      const polling = yield* pollQueue(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -225,7 +225,7 @@ describe('pollQueue', () => {
           ),
         })
 
-      const polling = yield* pollQueue(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(
           layerSqs([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
         ),
@@ -267,7 +267,7 @@ describe('pollQueue', () => {
             ),
           })
 
-        const polling = yield* pollQueue(queueUrl, consume).pipe(
+        const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('p1'), buildMessage('refused')]], asked)),
           Effect.forkChild,
         )
