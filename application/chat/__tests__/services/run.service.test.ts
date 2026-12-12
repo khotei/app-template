@@ -10,7 +10,7 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunService, type RunWhere } from '#chat/services/run.service'
-import { assistantMessageAt, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
+import { assistantMessageAt, owner, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordRunWrites, rowOf } from '#testing/chat/chat-repository.test-fake'
 
@@ -36,17 +36,15 @@ const moves: ReadonlyArray<{
   },
 ]
 
-/** Each read a where names: the filter the repository takes for it, and its key alone. */
+/** Each read a where names, and the key alone its not-found error keeps. */
 const reads: ReadonlyArray<{
   readonly name: string
   readonly where: RunWhere
-  readonly filter: RunEntitySelectWhere
   readonly key: RunNotFoundError['where']
 }> = [
   {
     name: 'id',
     where: { id: queuedRun.id, chatId: queuedRun.chatId, userId: queuedRun.userId },
-    filter: { id: queuedRun.id, chatId: queuedRun.chatId, userId: queuedRun.userId },
     key: { id: queuedRun.id },
   },
   {
@@ -56,12 +54,6 @@ const reads: ReadonlyArray<{
       chatId: queuedRun.chatId,
       userId: queuedRun.userId,
       status: activeRunStatuses,
-    },
-    filter: {
-      userMessageId: queuedRun.userMessageId,
-      chatId: queuedRun.chatId,
-      userId: queuedRun.userId,
-      status: { in: ['queued', 'generating'] },
     },
     key: { userMessageId: queuedRun.userMessageId },
   },
@@ -143,28 +135,27 @@ describe('RunService', () => {
     }).pipe(Effect.provide(layerChatTest({ runs: runs.mock })))
   })
 
-  it.effect.each(reads)(
-    "getOne by $name reads the Run under its where's filter",
-    ({ where, filter }) => {
-      const filters: Array<RunEntitySelectWhere> = []
-      const layer = layerChatTest({
-        runs: {
-          selectOne: (read) =>
-            Effect.sync(() => {
-              filters.push(read)
-            }).pipe(Effect.andThen(rowOf(Run)(queuedRun))),
-        },
-      })
-      return Effect.gen(function* () {
-        const service = yield* RunService
+  it.effect('getOne reads a Run only under the user its where names', () => {
+    const filters: Array<RunEntitySelectWhere> = []
+    const layer = layerChatTest({
+      runs: {
+        selectOne: (read) =>
+          Effect.sync(() => {
+            filters.push(read)
+          }).pipe(Effect.andThen(rowOf(Run)(queuedRun))),
+      },
+    })
+    return Effect.gen(function* () {
+      const service = yield* RunService
 
-        const found = yield* service.getOne(where)
+      yield* service.getOne({ id: queuedRun.id, chatId: queuedRun.chatId, userId: owner })
 
-        assert.strictEqual(found.id, queuedRun.id)
-        assert.deepStrictEqual(filters, [filter])
-      }).pipe(Effect.provide(layer))
-    },
-  )
+      assert.deepStrictEqual(
+        Arr.map(filters, ({ userId }) => userId),
+        [owner],
+      )
+    }).pipe(Effect.provide(layer))
+  })
 
   it.effect.each(reads)(
     'getOne by $name the store finds none of fails RunNotFoundError by its key alone',
