@@ -1477,7 +1477,7 @@ and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's roo
 the transaction and Bun's crypto, over the database's client and the queues' sends its host
 gives. The same layer value builds once in one graph, so a service two groups
 read is one instance. The worker's handlers do the same: `AppQueueHandlers` gives the services
-each module's handlers read, `.provide(<Module>ServicesLayer)`, each by its `layerNoDeps`, built
+each module's handlers read, `.provide(…)` in its chain, each by its `layerNoDeps`, built
 once for every handler, and the worker's root, `WorkerApp.layer`,
 provides only `WorkerLeavesLayer`, the repositories and the transaction, the assistant, which the
 e2e doubles, and the log level
@@ -1543,7 +1543,8 @@ client's class in `kernel/` or `packages/`, or a method of a queue list's class 
 `QueueHandlers`), a resource as its argument: never a barrel, a resource's constructor, a provider,
 `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name `runtime/` declares, and never in `apps/`
 or `application/`. In `runtime/`, the stack's static graph imports no app, and only a Lambda's
-entry imports an app's
+entry imports an app's entry, the worker's Lambda also its handlers
+(`@app-template/worker/app-queues-handlers`)
 ([architecture.md › Dependency rules](architecture.md#dependency-rules)).
 
 - **Why:** one concept, one class: a reader finds every way the app gets a database's client or
@@ -2021,7 +2022,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits of its infrastructure only its `*.messages` file, and
   nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
-  the api and a subpath of the worker in `runtime`, and a module's files in `application/app/`;
+  the api and any subpath of the worker in `runtime` but its handlers', and a module's files in `application/app/`;
   the `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
@@ -2045,7 +2046,7 @@ read top to bottom:
 // apps/worker: who handles each queue, over which services
 AppQueueHandlers = AppQueues.handle(<Queue>, (message) => <Handler>.handle(message))
   .handle(…)
-  .provide(<Module>ServicesLayer)
+  .provide(<the modules' services by their layerNoDeps>)
 AppQueueHandlers.poll(urls)                        // a process: every queue by long polls
 AppQueueHandlers.map((handled) => <Lambda of handled.queue, running>  // a Lambda per queue
   handled.consume((queue) => SQSQueue(queue), <leaves>))

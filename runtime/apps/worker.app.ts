@@ -3,7 +3,8 @@ import { Duration, Effect, Layer } from 'effect'
 
 import { DatabaseClient } from '@app-template/kernel/data'
 import type { Handled } from '@app-template/packages/aws/queue'
-import { AppQueueHandlers, WorkerApp } from '@app-template/worker'
+import { WorkerApp } from '@app-template/worker'
+import { AppQueueHandlers } from '@app-template/worker/app-queues-handlers'
 
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'

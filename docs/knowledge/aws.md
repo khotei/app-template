@@ -262,7 +262,7 @@ reads a queue, a sender, a handler or a URL by a string:
   `SQS.SendMessage` on a Lambda, `recordMessages` or `layerMessageQueueTest` in a test. A send to a
   queue its host provides no service of leaves the queue's class required, which fails typecheck.
 - **Handle.** `AppQueues.handle(ShipOrderQueue, (message) => ShipOrderHandler.handle(message))`
-  starts the handlers, each `.handle(…)` adds one, and `.provide(<Module>ServicesLayer)` gives
+  starts the handlers, each `.handle(…)` adds one, and `.provide(…)` gives
   them the module's services, built once for all; the leaves those reach stay for each host. The
   handlers are a list of pairs, a queue with its handler each (`HandledQueue`), never looked up by
   a queue's name: a pair's run decodes each record by the message's schema, runs the handler,
@@ -283,19 +283,19 @@ SQS ──batch──▶ AppQueueHandlers.poll (process) | .consume (Lambda) ─
 app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```
 
-A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueues.decodeUrls`,
-a `ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE`
-by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A module's
-`infrastructure/<module>-queue.messages.ts` (`application/chat/infrastructure/chat-queue.messages.ts`)
-holds its messages and their queues; the worker's `apps/worker/queues/<module>/` holds their
-handlers and the services they read (`ChatServicesLayer`, `apps/worker/queues/chat/chat.layer.ts`),
-and `AppQueueHandlers` (`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which
-the worker alone runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses
-another app's files in the api and any but the worker's entry in `runtime`, so the stack's graph
+A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueues.decodeUrls`, a
+`ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE` by
+them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another value). A module's
+`infrastructure/<module>-queue.messages.ts`
+(`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages and their queues; the
+worker's `apps/worker/queues/<module>/` holds their handlers, and `AppQueueHandlers`
+(`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
+runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses another app's files in
+the api and any but the worker's entry and its handlers' in `runtime`, so the stack's static graph
 loads no handler. tsc refuses a send of a message of another queue, a send with no host's service,
 two queues of one name in the list, a queue not in the list (`notInTheList`), handled twice
-(`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs
-missing a queue, and a handler that takes another message or fails.
+(`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs missing
+a queue, and a handler that takes another message or fails.
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   queue of `AppQueues` (`WorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout
@@ -308,7 +308,7 @@ missing a queue, and a handler that takes another message or fails.
   share one file, as Alchemy's bootstrap imports a `main`'s `default` export alone
   (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts`): its default builds the Lambda of
   the queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of
-  the queues' names (`AppQueues.fromConfig`), so another value fails as a `ConfigError`. The
+  the queues' names (`AppQueueHandlers.fromConfig`), so another value fails as a `ConfigError`. The
   Lambda opens a database pool per invocation, so a frozen environment keeps no
   socket. Where no event source invokes it,
   the worker's process polls every queue at once over one layer (`WorkerApp.pollProcess`, one pool

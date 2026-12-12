@@ -92,7 +92,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/worker` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
 | `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only; `application/app/app-queues.ts` | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; no app | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the rest of the ✗ |
-| `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
+| `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts`, and the worker's queue handlers, `@app-template/worker/app-queues-handlers`, never another Lambda's class | the same; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 
@@ -167,7 +167,7 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   (`@app-template/application/<module>/contract`), a module's queue messages by their file
   (`@app-template/application/<module>/queue-messages` →
   `application/<module>/infrastructure/<module>-queue.messages.ts`, which loads no service, so the
-  app's list of queue messages and the stack read them without the module's entry), each with its
+  app's list of queues and the stack read them without the module's entry), each with its
   test support's entries
   ([tooling.md › Tests](tooling.md#tests)). An entry only re-exports what other parts import,
   never what loads code they do not run (a process's entry, the migration runner,
@@ -192,7 +192,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over the data layer's `ChatRepository` |
 | a module's queue messages, a queue each | `application/chat/infrastructure/chat-queue.messages.ts` | the messages, each a `Schema.TaggedClass` of ids, and their queues, each a class on `MessageQueue.Class` (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
-| a module's queue messages' handlers | `apps/worker/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts`; `chat.layer.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work; `ChatServicesLayer`, the chat's services its handlers read, by their `layerNoDeps` |
+| a module's queue messages' handlers | `apps/worker/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
 | the app's queues and their handlers | `application/app/app-queues.ts`, `apps/worker/queues/app-queues-handlers.ts` | `AppQueues = Queues.make(<Queue>, …)`, every module's queues, each read through its `/queue-messages` entry, which the stack creates the queues, `QUEUE_URLS` and the worker Lambdas from and the api sends to; `AppQueueHandlers`, `AppQueues.handle(<Queue>, <handler>)` per queue and `.provide(<Module>ServicesLayer)`, each queue handled once by tsc, in the worker, which no other app imports (Biome refuses another app's import) |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/infrastructure/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
@@ -384,7 +384,7 @@ imports need.
    ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send
    ([database.md › The sends](database.md#the-sends)) and its handler in
    `apps/worker/queues/<module>/<message>.handler.ts`, given to its queue in `AppQueueHandlers`,
-   the services it reads in the module's `<Module>ServicesLayer` there; tsc asks for the handler,
+   the services it reads provided there by their `layerNoDeps`; tsc asks for the handler,
    and the queue, its Lambda and its URL are derived.
 5. **The boundary.** A group in `application/app/http-api/<entity>/<entity>.http.ts` over the
    domain's ids, models and errors, each error with the status its class carries, a wire shape

@@ -91,10 +91,11 @@ or {
           "api",
           "worker"
         },
-        $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]"
+        $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]",
+        not $source <: r"['\"`]@app-template/worker/app-queues-handlers['\"`]"
       }
     },
-    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry or the app's queues, @app-template/application/<module|queues>, and the entries of the api and the worker, @app-template/api and @app-template/worker, never a subpath, whatever its manifest declares (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry or the app's queues, @app-template/application/<module|queues>, and the entries of the api and the worker, @app-template/api and @app-template/worker, with the worker's queue handlers, @app-template/worker/app-queues-handlers, never another subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",

@@ -76,5 +76,3 @@ export class WorkerApp {
     return yield* AppQueueHandlers.poll(queueUrls)
   }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
 }
-
-export { AppQueueHandlers }
