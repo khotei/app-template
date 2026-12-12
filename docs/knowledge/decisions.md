@@ -2609,13 +2609,12 @@ real layer.
 
 ### A double chosen by the first yes
 
-A case of a unit test takes its double by an ordered list of questions, and the first yes decides:
-from the seam a library gives, through a Mock of canned reads, the area's recording Fake and
-scripted reads in a `Ref`, to an e2e case for what the database decides. The list:
-[test-doubles.md › double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes).
+A case of a unit test takes its double by an ordered list of questions, and the first yes
+decides: [test-doubles.md ›
+double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes).
 
 - **Why:** one job has one double, so a reader and an agent learn one vocabulary per area and
-  find the double a case needs in the area's testing folder. No double grows into a second store
+  find the shared recording Fake in the area's testing folder. No double grows into a second store
   that interprets a `where`: such a store reads Drizzle's filter again, and drifts from what
   Postgres returns.
 - **Sources:** the ticket `docs/tickets/2026-12-12-2007_test-organisation/`, whose research report
@@ -2623,12 +2622,15 @@ scripted reads in a `Ref`, to an e2e case for what the database decides. The lis
   Stubs](https://martinfowler.com/articles/mocksArentStubs.html), the classical and the mockist
   style; Andrew Trenk and Dillon Bly, [Test
   Doubles](https://abseil.io/resources/swe-book/html/ch13.html), chapter 13 of *Software
-  Engineering at Google*: the real implementation first, a fake before a stub, interaction tests
-  only where the call is the behaviour; Vladimir Khorikov, *Unit Testing Principles, Practices,
-  and Patterns* (2020): mocks only for dependencies other systems see.
+  Engineering at Google*: the real implementation first, interaction tests only where the call is
+  the behaviour; it also asks for a fake before a stub, and this list departs from that, as a
+  Mock (Fowler's stub) comes before a recording Fake: a case that only reads records no call, and
+  a Mock's call the case did not give dies, so the case names each read it allows. Vladimir
+  Khorikov, *Unit Testing Principles, Practices, and Patterns* (2020): mocks only for
+  dependencies other systems see.
 - **Rejected:** a double chosen per test: each file doubles a repository its own way, each a
-  vocabulary to learn. A store per repository over a `Ref` (`layerMemory`), and PGlite in place
-  of the mocks: a second store, kept in step with Postgres by hand
+  vocabulary to learn. A store per repository over a `Ref` (`layerMemory`): a second store, kept
+  in step with Postgres by hand
   ([roadmap.md › From `test-organisation`](roadmap.md#from-test-organisation)). vitest's spies
   (`vi.fn`): a `Layer.mock` and a `Ref` already give the calls, under the test's services.
 - **Cost:** a case whose reads change across its steps writes them out in its `Ref`, longer than
@@ -2643,10 +2645,8 @@ scripted reads in a `Ref`, to an e2e case for what the database decides. The lis
 
 ### A rule tested once, at its lowest seam
 
-Each rule has its test once, at the lowest seam that owns it: a pure domain function before a
-domain service, a service before a use case, a use case before a handler; a bug's fix lands with
-a failing test there. A higher test checks only what its unit adds. The lines:
-[tests.md › What to test](../../.claude/rules/effect/tests.md#what-to-test).
+Each rule has its test once, at the lowest seam that owns it:
+[tests.md › rule-once-at-its-lowest-seam](../../.claude/rules/effect/tests.md#rule-once-at-its-lowest-seam).
 
 - **Why:** a change of a rule breaks one test, at the unit that holds it, so the failure names the
   unit to read. A handler's or a use case's test stays short, as it checks its order, its status
