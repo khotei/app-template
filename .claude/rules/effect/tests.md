@@ -10,8 +10,9 @@ paths:
 
 Where each kind of test and its support live, and what a test may import:
 [tooling.md › Tests](../../../docs/knowledge/tooling.md#tests). Test support, resources and
-time: [test-support.md](test-support.md); writing one: [test-writing.md](test-writing.md); a
-unit test's doubles: [test-doubles.md](test-doubles.md).
+time: [test-support.md](test-support.md); writing one: [test-writing.md](test-writing.md); its
+fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
+[test-doubles.md](test-doubles.md).
 
 ## What to test
 

@@ -27,7 +27,8 @@ owner's explicit word lifts one, for one step.
    step's Notes.
 4. **Red, then green.** A behaviour is first a failing test through the interface the Shape
    names, in an existing `__tests__/` or `__e2e__/` folder (`it.effect.fails` over
-   `Effect.die('todo')` while the body is missing). A check is first seen failing on the break it
+   `Effect.die('todo')` while the body is missing), by `.claude/rules/effect/tests.md` and the
+   files it links. A check is first seen failing on the break it
    is meant to catch.
 5. **Small, honest commits.** A piece is what the owner reads at one sitting, about 100 lines of
    code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is green,
