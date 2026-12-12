@@ -75,13 +75,13 @@ callers' tests green. It departs from the GOOS advice "only mock types you own",
 library in an adapter of one's own and tests that adapter against the real service: here the unit
 over a library is tested once, in memory, at its library seam, and what the real service answers
 is proven by no test. No double interprets a query; a Fake that read a `where` would be a second
-store that drifts from Postgres. A global stub (`vi.stubGlobal`) is for a value no Effect seam
-reads, such as the browser's `location`.
+store that drifts from Postgres. When a global stub fits:
+[test-doubles.md › global-stub-only-where-no-seam-reads](../../.claude/rules/effect/test-doubles.md#global-stub-only-where-no-seam-reads).
 
 **Remember**
 
-- Read the area's testing folder, and the leaf's package's, before writing a double: the one it
-  needs is likely there.
+- Where a shared double is found before writing one: question 3 of
+  [double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes).
 - A Mock answers reads; a Fake records what a leaf was handed; neither queries.
 - A call the flow should not make dies with `UnimplementedError`, which is the point of a Mock.
 - A library is doubled only in the test of the unit that calls it, through the seam it gives.
@@ -127,7 +127,8 @@ Time in a test, and when to move the `TestClock`:
 **Remember**
 
 - One default per model, in the area's fixture file; a variant is a spread of it.
-- A case names its values; an assertion compares named values, never a bare tuple.
+- How a case's assertion reads:
+  [test-file-reads-top-down](../../.claude/rules/effect/test-writing.md#test-file-reads-top-down).
 - A property test suits a rule over a range of inputs, such as a split that keeps every item.
 
 ## What not to test
@@ -153,8 +154,9 @@ a wiring mistake         ─▶ the journey through the api
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test
   proves the fix and the bug's return breaks it
   ([tests.md](../../.claude/rules/effect/tests.md#bug-fix-lands-with-its-failing-test)).
-- **A race is proven on Postgres,** and a probe that removes the guard turns it red; an
-  interrupt's case: [tooling.md › Tests](tooling.md#tests).
+- **A race is proven on Postgres:**
+  [tests.md › e2e-proves-a-store-or-a-flow](../../.claude/rules/effect/tests.md#e2e-proves-a-store-or-a-flow);
+  an interrupt's case: [tooling.md › Tests](tooling.md#tests).
 - **No retry of a failing test.** A test that fails at random is a race to find, never retried by
   `flakyTest`:
   [tests.md › no-retry-of-a-failing-test](../../.claude/rules/effect/tests.md#no-retry-of-a-failing-test).
