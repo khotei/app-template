@@ -6,7 +6,7 @@ explains the choices; the rules that bind them live in `.claude/rules/effect/` (
 [tooling.md › Tests](tooling.md#tests), and the reasons a reversal would break in
 [decisions.md](decisions.md). Where this page and a rule differ, the rule wins.
 
-The words leaf, Mock, Fake, seam, library seam and fixture are the glossary's:
+The words leaf, Mock, Fake, area, seam, library seam and fixture are the glossary's:
 [glossary.md › Tests](glossary.md#tests).
 
 ## Seams: what each kind of test proves
@@ -51,7 +51,7 @@ a case needs a leaf to answer
   │
   ├─ a library's own service?          yes ─▶ its library seam, in its caller's test
   ├─ only canned reads?                yes ─▶ a Mock: Layer.mock(<Leaf>, { … })
-  ├─ asserts what a leaf was handed?   yes ─▶ the area's record<Thing>() Fake, calls in a Ref
+  ├─ asserts what a leaf was handed?   yes ─▶ a record<Thing>() Fake, calls in a Ref
   ├─ reads change across its steps?    yes ─▶ scripted reads in a Ref, set step by step
   └─ the database decides the outcome? yes ─▶ an e2e case on the repository or the api
 ```
@@ -66,7 +66,8 @@ A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the
 
 **Remember**
 
-- Read the area's testing folder before writing a double: the one it needs is likely there.
+- Read the area's testing folder, and the leaf's package's, before writing a double: the one it
+  needs is likely there.
 - A Mock answers reads; a Fake records what a leaf was handed; neither queries.
 - A call the flow should not make dies with `UnimplementedError`, which is the point of a Mock.
 - A library is doubled only in the test of the unit that calls it, through the seam it gives.

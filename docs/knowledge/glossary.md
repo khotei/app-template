@@ -457,6 +457,11 @@ methods the test gives; any other call dies with `UnimplementedError`. Fowler wo
 stub; the name is Effect's.
 _Avoid_: Stub, memory repository
 
+**Area**:
+The part a test belongs to (a module, a kernel part, a package) or an app, whose
+`__tests__/testing/` holds the fixtures and doubles its tests share.
+_Avoid_: Scope, domain, feature
+
 **Seam**:
 A unit's public interface a test calls: a domain function, a domain service, a use case, a
 handler. A rule's test sits at the lowest seam that owns it.
