@@ -49,9 +49,9 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
 ### no-retry-of-a-failing-test
 - **Subject:** a test that fails at random.
 - **Requirement:** never retried (`flakyTest` of `@effect/vitest`, a `retry` in vitest's config):
-  its cause, a race or an undefined order asserted, is found and fixed
-  ([why](../../../docs/knowledge/roadmap.md#from-test-organisation)).
-- **Purpose:** a retry lets the race pass unseen.
+  its cause, a race or an undefined order asserted, is found and fixed.
+- **Purpose:** a retry lets the race pass unseen; `flakyTest` reruns a failure up to ten times
+  ([refused](../../../docs/knowledge/roadmap.md#from-test-organisation)).
 
 ## Unit and e2e
 
