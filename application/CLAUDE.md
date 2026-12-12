@@ -23,10 +23,9 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   service built over a leaf runs real over the leaf's double:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
 - **A module's `queues/` and `adapters/` connect it to the environment**
-  ([decision](../docs/knowledge/decisions.md#a-modules-layers)): `queues/<module>.queues.ts`, behind
-  `/<module>/queues`, a queue's class per event of `domain/<module>.events.ts`; an adapter keeps its
-  client and prompts inside, so callers never see them. `app/` lists every queue once, the worker
-  holds their handlers.
+  ([decision](../docs/knowledge/decisions.md#a-modules-layers); their files:
+  [naming.md](../.claude/rules/design/naming.md#files)): an adapter keeps its client and prompts
+  inside, so callers never see them. `app/` lists every queue once, the worker holds their handlers.
 - **`app/http-api/` is the API contract,** which the api implements, a folder per resource as the api
   has, the request's own included (`naming.md`), never a folder named as a module's layer: a
   `domain/` or `services/` there would fall under the modules' Biome overrides. A group takes the
