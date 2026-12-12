@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { DateTime, Effect, Exit, Layer, Option, Schema, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Schema, Struct } from 'effect'
 
 import type { UserId } from '@app-template/application/user'
 import {
@@ -24,6 +24,7 @@ import {
   queuedRun,
   unknownChatId,
 } from '#testing/chat/chat.test-fixture'
+import { recordChatWrites, rowOf } from '#testing/chat/chat-repository.test-fake'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const chatServiceOver = ({
@@ -31,9 +32,6 @@ const chatServiceOver = ({
 }: {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
 }) => ChatService.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
-
-/** A `selectOne` that returns `found` as its row. */
-const selectsOne = (found: Chat) => () => SchemaCodec.encode(Chat)(found).pipe(Effect.asSome)
 
 const trip = ChatTitle.make('Trip')
 
@@ -87,7 +85,7 @@ describe('ChatService', () => {
   it.effect(
     'create inserts an untitled chat with a UUIDv7 id at the clock time, and returns it',
     () => {
-      const inserts: Array<ChatColumns> = []
+      const chats = recordChatWrites()
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -98,7 +96,7 @@ describe('ChatService', () => {
           created,
           new Chat({ id: created.id, userId: owner, createdAt: epoch, updatedAt: epoch }),
         )
-        assert.deepStrictEqual(inserts, [
+        assert.deepStrictEqual(yield* chats.inserts, [
           {
             id: created.id,
             userId: owner,
@@ -108,25 +106,14 @@ describe('ChatService', () => {
             updatedAt: DateTime.toDateUtc(epoch),
           },
         ])
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              insert: (row) =>
-                Effect.sync(() => {
-                  inserts.push(row)
-                }),
-            },
-          }),
-        ),
-      )
+      }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
     },
   )
 
   it.live.each(updateFields)(
     "update writes only the $name and a moved updatedAt under the owner's where, and returns the chat",
     ({ fields, row }) => {
-      const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
+      const chats = recordChatWrites({ selectOne: rowOf(Chat)(chat) })
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -134,32 +121,26 @@ describe('ChatService', () => {
 
         assert.isTrue(DateTime.isGreaterThan(updated.updatedAt, epoch))
         assertEquals(updated, new Chat({ ...chat, ...fields, updatedAt: updated.updatedAt }))
-        assert.deepStrictEqual(updates, [
-          [
-            { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
-            { id: chat.id, userId: owner },
-          ],
+        assert.deepStrictEqual(yield* chats.updates, [
+          {
+            set: { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
+            where: { id: chat.id, userId: owner },
+          },
         ])
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              selectOne: selectsOne(chat),
-              update: (...update) =>
-                Effect.sync(() => {
-                  updates.push(update)
-                }),
-            },
-          }),
-        ),
-      )
+      }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
     },
   )
 
   it.effect.each(titleWheres)(
     'update where the title is $name reads and writes only while the chat holds it',
     ({ title, stored }) => {
-      const wheres: Array<ChatEntitySelectWhere> = []
+      const reads: Array<ChatEntitySelectWhere> = []
+      const chats = recordChatWrites({
+        selectOne: (where) =>
+          Effect.sync(() => {
+            reads.push(where)
+          }).pipe(Effect.andThen(rowOf(Chat)(chat))),
+      })
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -169,26 +150,12 @@ describe('ChatService', () => {
         )
 
         assertEquals(updated.title, Option.some(lisbonWeekend))
-        assert.deepStrictEqual(wheres, [
-          { id: chat.id, title: stored },
-          { id: chat.id, title: stored },
-        ])
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              selectOne: (where) =>
-                Effect.sync(() => {
-                  wheres.push(where)
-                }).pipe(Effect.andThen(selectsOne(chat))),
-              update: (_, where) =>
-                Effect.sync(() => {
-                  wheres.push(where)
-                }),
-            },
-          }),
-        ),
-      )
+        assert.deepStrictEqual(reads, [{ id: chat.id, title: stored }])
+        assert.deepStrictEqual(
+          Arr.map(yield* chats.updates, ({ where }) => where),
+          [{ id: chat.id, title: stored }],
+        )
+      }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
     },
   )
 
@@ -218,30 +185,20 @@ describe('ChatService', () => {
 
   it.effect('delete reads the chat, then removes it, both under its owner', () => {
     const reads: Array<ChatEntitySelectWhere> = []
-    const deleted: Array<ChatEntityWhere> = []
+    const chats = recordChatWrites({
+      selectOne: (where) =>
+        Effect.sync(() => {
+          reads.push(where)
+        }).pipe(Effect.andThen(rowOf(Chat)(chat))),
+    })
     return Effect.gen(function* () {
       const service = yield* ChatService
 
       yield* service.delete({ id: chat.id, userId: owner })
 
       assert.deepStrictEqual(reads, [{ id: chat.id, userId: owner }])
-      assert.deepStrictEqual(deleted, [{ id: chat.id, userId: owner }])
-    }).pipe(
-      Effect.provide(
-        chatServiceOver({
-          chats: {
-            selectOne: (where) =>
-              Effect.sync(() => {
-                reads.push(where)
-              }).pipe(Effect.andThen(selectsOne(chat))),
-            delete: (where) =>
-              Effect.sync(() => {
-                deleted.push(where)
-              }),
-          },
-        }),
-      ),
-    )
+      assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
+    }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
   })
 
   it.effect.each(chatCalls)(
