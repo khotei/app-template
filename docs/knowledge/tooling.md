@@ -50,7 +50,8 @@ and `make fmt` call Biome themselves); each process app (`api`, `worker`, `web`)
 
 Tests run on vitest, on the Bun runtime (`bun --bun`), so `Bun.serve` and the other Bun APIs work
 inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`, `it.layer`,
-`TestClock`) needs vitest.
+`TestClock`) needs vitest. Which seam a test checks, which double it takes, and why:
+[testing.md](testing.md).
 
 - **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
   and use cases, and needs no process outside vitest. An e2e test proves an
