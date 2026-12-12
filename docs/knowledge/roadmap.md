@@ -62,7 +62,7 @@ graph LR
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
 | 34 | [`spend-limits`](#34-spend-limits) | `feat` | 33 | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
-| 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | in progress: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md) |
+| 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | done: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md), PR #97 |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
 
 The ticket `2026-10-16-1607_effect-setup` is **superseded at S12**; later tickets built what it
@@ -255,7 +255,7 @@ left.
   decides whether the worker is a Lambda on SQS or a long-running poller;
   [Telemetry readable by an agent and on AWS](#telemetry-readable-by-an-agent-and-on-aws) the
   CloudWatch and X-Ray path; [Alchemy in place of Pulumi](#alchemy-in-place-of-pulumi) the
-  move of `deployment/` to Alchemy, which the lab `alchemy-move` (36) builds first.
+  move of `deployment/` to Alchemy, which the lab `alchemy-move` (36) built first.
 
 ### 12. `template-handoff`
 
