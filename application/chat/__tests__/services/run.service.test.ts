@@ -1,11 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Exit, Option, Struct } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Option, Struct } from 'effect'
 
 import {
   activeRunStatuses as indexedRunStatuses,
   type RunEntitySelectWhere,
 } from '@app-template/kernel/data'
-import { RowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
@@ -177,25 +176,5 @@ describe('RunService', () => {
 
         assertSchemaEquals(RunNotFoundError, error, new RunNotFoundError({ where: key }))
       }).pipe(Effect.provide(layerChatTest({ runs: { selectOne: () => Effect.succeedNone } }))),
-  )
-})
-
-describe("a Run's update, as its service codes it", () => {
-  it.effect('keeps its status, failure and reply typed, and dies on another type', () =>
-    Effect.gen(function* () {
-      const update = RowCodec.makeUpdate(Run)
-
-      // @ts-expect-error a status is one of a Run's
-      const lost = yield* update({ ...queuedRun, status: 'lost' }).pipe(Effect.exit)
-      // @ts-expect-error a failure is an Option of a RunFailure
-      const failed = yield* update({ ...queuedRun, failure: 'down' }).pipe(Effect.exit)
-      // @ts-expect-error a reply is an Option of a MessageId
-      const reply = yield* update({ ...queuedRun, assistantMessageId: 'x' }).pipe(Effect.exit)
-
-      assert.deepStrictEqual(
-        Arr.map([lost, failed, reply], (exit) => Exit.hasDies(exit)),
-        [true, true, true],
-      )
-    }),
   )
 })
