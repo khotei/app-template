@@ -13,10 +13,10 @@ import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
-import { MessageRetried, UserMessageCreated } from '#chat/domain/chat.events'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
+import { MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import {
   assistantMessageAt,

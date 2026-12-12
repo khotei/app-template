@@ -21,10 +21,11 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   `application/use-cases/<module>/`, and the app's list of queues and the API contract in
   `application/app/`,
   whose handlers the worker holds. A module's `domain/` holds its models, pure rules and
-  the utils they share, errors, its events and the ports that reach outside; its `services/` the
+  the utils they share, errors and the ports that reach outside; its `services/` the
   domain services, each model's `<Model>Service` over the data layer's repositories and the
-  services composed over it; once it reaches the environment, its `queues/` its ports to the
-  queues, a queue's class per event, and its `adapters/` the services a use case or the chat's
+  services composed over it; once it reaches the environment, its `queues/` its events and its ports
+  to the queues, a queue's class per event, and its `adapters/` the services a use case or the
+  chat's
   worker services call over a client (the chat's assistant) and the adapters of its ports ([A
   module's layers](decisions.md#a-modules-layers)); its `contract/`, once another module needs
   one, an entry
@@ -198,7 +199,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/chat/domain/chat-policy.ts`, `run-move.ts`, `chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
 | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over the data layer's `ChatRepository` |
-| a module's events | `application/chat/domain/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+| a module's events | `application/chat/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/chat/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
 | a module's queue messages' handlers | `apps/worker/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
 | the app's queues and their handlers | `application/app/app-queues.ts`, `apps/worker/queues/app-queues-handlers.ts` | `AppQueues = Queues.make(<Queue>, …)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the worker Lambdas from and the api sends to; `AppQueueHandlers`, `AppQueues.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the modules' services by their `layerNoDeps`, each queue handled once by tsc, in the worker, which no other app imports (Biome refuses another app's import) |
@@ -393,7 +394,7 @@ imports need.
 4. **The flows.** An order over the module's services, their transaction or their sends is its
    `<Verb><Model>Service`; an order over modules is a [use case](#a-use-case); a queue
    message's handling is ended by its handler, which the worker runs.
-   An event joins its module's `domain/<module>.events.ts`, its queue `queues/<module>.queues.ts`
+   An event joins its module's `queues/<module>.events.ts`, its queue `queues/<module>.queues.ts`
    and `AppQueues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send
    ([database.md › The sends](database.md#the-sends)) and its handler in

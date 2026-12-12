@@ -277,9 +277,9 @@ module.
 
 A module holds `domain/`, `services/` and, once it reaches the environment, `queues/` and
 `adapters/`, behind one entry, its `index.ts`, which re-exports every layer; its files reach each
-other through aliases that name the module (`#<module>/domain/*`). Its events, each a
-`Schema.TaggedClass` of ids, are domain (`domain/<module>.events.ts`). Its `queues/`
-(`<module>.queues.ts`) holds its ports to the queues, a `MessageQueue.Class` per event: the module
+other through aliases that name the module (`#<module>/domain/*`). Its `queues/` holds its events,
+each a `Schema.TaggedClass` of ids (`<module>.events.ts`), and beside them its ports to the queues,
+a `MessageQueue.Class` per event (`<module>.queues.ts`): the module
 declares what it sends where, which the chat's ask service (`AskChatService`) sends on
 ([Events as queue messages](#events-as-queue-messages)), and the SQS layer of `packages/aws/queue`,
 which the entries provide, is the adapter. Its `adapters/` holds the services over a client, the
@@ -1872,7 +1872,7 @@ the worker reads to handle it once, to settle a Run whose worker died and to wri
 listener's work keeps its own record (the chat's title). What would be a command is named as its
 fact: `OrderPlaced`, not `ShipOrder`. One message, one queue: each message is a `Schema.TaggedClass`
 of ids, in its module's
-`domain/<module>.events.ts`, and its queue a class (`<Message>Queue`, `MessageQueue.Class`) that
+`queues/<module>.events.ts`, and its queue a class (`<Message>Queue`, `MessageQueue.Class`) that
 names it and how it delivers, in its module's `queues/<module>.queues.ts`; the queue's class is
 the service of its send, whose `send` takes only
 its message, encodes it by its schema and logs a send SQS refuses; the

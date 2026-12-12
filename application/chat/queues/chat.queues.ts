@@ -2,7 +2,7 @@ import { Duration } from 'effect'
 
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
-import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/domain/chat.events'
+import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 
 /**
  * How a reply's queue delivers: its visibility is the longest a Lambda may run here (Alchemy
