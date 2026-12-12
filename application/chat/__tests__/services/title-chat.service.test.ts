@@ -4,7 +4,7 @@ import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
 import { UserId } from '@app-template/application/user'
 import type { MessageEntityWhere } from '@app-template/kernel/data'
-import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatTitle } from '#chat/domain/chat.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
@@ -12,7 +12,7 @@ import { TitleChatService } from '#chat/services/title-chat.service'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { recordChatWrites, rowOf } from '#testing/chat/chat-repository.test-fake'
+import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
@@ -22,7 +22,7 @@ describe('TitleChatService', () => {
     const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
     const { logs, layer: logger } = recordLogs()
     const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
-    const chats = recordChatWrites({ selectOne: rowOf(Chat)(chat) })
+    const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
     return Effect.gen(function* () {
       const titleChat = yield* TitleChatService
       yield* titleChat.title({ id: firstMessage.id, chatId, userId: owner })
@@ -45,7 +45,7 @@ describe('TitleChatService', () => {
             messages: {
               selectOne: (where) =>
                 Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                  Effect.andThen(rowOf(Message)(firstMessage)),
+                  Effect.andThen(encodeRow(Message)(firstMessage)),
                 ),
             },
             chats: chats.mock,

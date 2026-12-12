@@ -59,12 +59,12 @@ the rule's question   the double
 ```
 
 Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
-between its steps; the read never looks at its `where` (`rowOf`, in the chat's testing folder,
-encodes a model as its row):
+between its steps; the read never looks at its `where` (`encodeRow` of `packages/testing` encodes
+a model as its row):
 
 ```ts
 const found = Ref.makeUnsafe(order) // what the next read finds
-const orders = { selectOne: () => Ref.get(found).pipe(Effect.flatMap((o) => rowOf(Order)(o)())) }
+const orders = { selectOne: () => Ref.get(found).pipe(Effect.flatMap((o) => encodeRow(Order)(o)())) }
 // … the first step runs over `orders`, then:
 yield* Ref.set(found, new Order({ ...order, status: 'shipped' }))
 ```

@@ -2,13 +2,12 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Ref } from 'effect'
 
 import type { MessageEntityWhere } from '@app-template/kernel/data'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageService } from '#chat/services/message.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 const where = { id: firstMessage.id, chatId: chat.id, userId: owner }
 
@@ -30,7 +29,7 @@ describe('MessageService', () => {
           messages: {
             selectOne: (read) =>
               Ref.update(filters, (all) => Arr.append(all, read)).pipe(
-                Effect.andThen(rowOf(Message)(firstMessage)),
+                Effect.andThen(encodeRow(Message)(firstMessage)),
               ),
           },
         }),

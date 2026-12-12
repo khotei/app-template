@@ -1,5 +1,7 @@
 import { assert } from '@effect/vitest'
-import { Schema } from 'effect'
+import { Effect, Schema } from 'effect'
+
+import { SchemaCodec } from '@app-template/packages/schema'
 
 /**
  * Asserts that two values encode to the same form through `schema`; compare errors with it.
@@ -19,3 +21,10 @@ export const assertSchemaEquals = <S extends Schema.Encoder<unknown>>(
     Schema.encodeUnknownSync(schema)(actual),
     Schema.encodeSync(schema)(expected),
   )
+
+/** A read that finds `value`, as the row of `model` a repository's `selectOne` returns. */
+export const encodeRow =
+  <Model extends Schema.Constraint>(model: Model) =>
+  (value: Model['Type']) =>
+  () =>
+    SchemaCodec.encode(model)(value).pipe(Effect.asSome)

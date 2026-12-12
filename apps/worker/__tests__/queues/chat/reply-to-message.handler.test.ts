@@ -19,12 +19,11 @@ import {
   owner,
   queuedRun,
   recordChatAssistant,
-  rowOf,
   sureReply,
 } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'
 
 import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
 
@@ -57,9 +56,9 @@ describe('ReplyToMessageHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            runs: { selectOne: rowOf(Run)(queuedRun), update: () => Effect.void },
+            runs: { selectOne: encodeRow(Run)(queuedRun), update: () => Effect.void },
             // No `insert`: a reply written would die on it.
-            chats: { selectOne: rowOf(Chat)(chat) },
+            chats: { selectOne: encodeRow(Chat)(chat) },
             messages: {
               selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
             },
@@ -86,12 +85,12 @@ describe('ReplyToMessageHandler.handle', () => {
           layerChatTest(
             {
               runs: {
-                selectOne: rowOf(Run)(queuedRun),
+                selectOne: encodeRow(Run)(queuedRun),
                 // The Run is gone once started, so the guarded failed write touches no row.
                 update: (set) =>
                   set.status === 'failed' ? Effect.die('no run was updated') : Effect.void,
               },
-              chats: { selectOne: rowOf(Chat)(chat) },
+              chats: { selectOne: encodeRow(Chat)(chat) },
               messages: {
                 selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
               },
@@ -133,7 +132,9 @@ describe('ReplyToMessageHandler.handle', () => {
       assert.deepStrictEqual(Struct.pick(logged, ['id']), { id: generating.id })
     }).pipe(
       Effect.provide([
-        layerChatTest({ runs: { selectOne: rowOf(Run)(generating), update: () => Effect.void } }),
+        layerChatTest({
+          runs: { selectOne: encodeRow(Run)(generating), update: () => Effect.void },
+        }),
         logger,
       ]),
     )
@@ -151,7 +152,7 @@ describe('ReplyToMessageHandler.handle', () => {
         layerChatTest(
           {
             runs: {
-              selectOne: rowOf(Run)(generating),
+              selectOne: encodeRow(Run)(generating),
               update: () => Effect.die('no run was updated'),
             },
           },
@@ -176,8 +177,8 @@ describe('ReplyToMessageHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            runs: { selectOne: rowOf(Run)(queuedRun), update: () => Effect.void },
-            chats: { selectOne: rowOf(Chat)(chat) },
+            runs: { selectOne: encodeRow(Run)(queuedRun), update: () => Effect.void },
+            chats: { selectOne: encodeRow(Chat)(chat) },
             messages: { selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]) },
           },
           { assistant: assistant.layer },
@@ -198,8 +199,8 @@ describe('ReplyToMessageHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            runs: { selectOne: rowOf(Run)(queuedRun), update: () => Effect.void },
-            chats: { selectOne: rowOf(Chat)(chat) },
+            runs: { selectOne: encodeRow(Run)(queuedRun), update: () => Effect.void },
+            chats: { selectOne: encodeRow(Chat)(chat) },
             messages: {
               selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
               // The reply's write waits here, inside the transaction that ends the Run.

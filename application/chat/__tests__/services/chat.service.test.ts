@@ -10,13 +10,13 @@ import {
   ChatRepository,
 } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
 import { ChatService } from '#chat/services/chat.service'
 import { chat, firstMessage, owner, unknownChatId } from '#testing/chat/chat.test-fixture'
-import { recordChatWrites, rowOf } from '#testing/chat/chat-repository.test-fake'
+import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const chatServiceOver = ({
@@ -105,7 +105,7 @@ describe('ChatService', () => {
   it.live.each(updateFields)(
     "update writes only the $name and a moved updatedAt under the owner's where, and returns the chat",
     ({ fields, row }) => {
-      const chats = recordChatWrites({ selectOne: rowOf(Chat)(chat) })
+      const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -130,7 +130,7 @@ describe('ChatService', () => {
       const chats = recordChatWrites({
         selectOne: (where) =>
           Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-            Effect.andThen(rowOf(Chat)(chat)),
+            Effect.andThen(encodeRow(Chat)(chat)),
           ),
       })
       return Effect.gen(function* () {
@@ -177,7 +177,9 @@ describe('ChatService', () => {
     const reads = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
     const chats = recordChatWrites({
       selectOne: (where) =>
-        Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.andThen(rowOf(Chat)(chat))),
+        Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+          Effect.andThen(encodeRow(Chat)(chat)),
+        ),
     })
     return Effect.gen(function* () {
       const service = yield* ChatService

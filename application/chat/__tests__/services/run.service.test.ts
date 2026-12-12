@@ -5,14 +5,14 @@ import {
   activeRunStatuses as indexedRunStatuses,
   type RunEntitySelectWhere,
 } from '@app-template/kernel/data'
-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
 
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunService, type RunWhere } from '#chat/services/run.service'
 import { assistantMessageAt, owner, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { recordRunWrites, rowOf } from '#testing/chat/chat-repository.test-fake'
+import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 /** Each move, the status it leaves from and the status it writes. */
 const moves: ReadonlyArray<{
@@ -141,7 +141,7 @@ describe('RunService', () => {
       runs: {
         selectOne: (read) =>
           Ref.update(filters, (all) => Arr.append(all, read)).pipe(
-            Effect.andThen(rowOf(Run)(queuedRun)),
+            Effect.andThen(encodeRow(Run)(queuedRun)),
           ),
       },
     })

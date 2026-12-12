@@ -12,7 +12,7 @@ import {
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat'
-import { chat, firstMessage, owner, queuedRun, rowOf } from '@app-template/application/chat/testing'
+import { chat, firstMessage, owner, queuedRun } from '@app-template/application/chat/testing'
 import { RequestInvalidError } from '@app-template/application/http-api'
 import { IdentityUnknownError } from '@app-template/application/identity'
 import type {
@@ -21,7 +21,7 @@ import type {
   RunEntitySelectWhere,
 } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import {
   ApiClient,
@@ -110,7 +110,7 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: rowOf(Chat)(chat) },
+          chats: { selectOne: encodeRow(Chat)(chat) },
           messages: { insert: () => Effect.void },
           runs: { insert: () => Effect.void },
         }),
@@ -132,7 +132,7 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: rowOf(Chat)(failedChat) },
+          chats: { selectOne: encodeRow(Chat)(failedChat) },
           runs: { insert: () => Effect.void },
         }),
       ),
@@ -155,7 +155,7 @@ describe('chats', () => {
         ),
         new RunActiveError({ id: queuedRun.id }),
       )
-    }).pipe(Effect.provide(asOwner({ chats: { selectOne: rowOf(Chat)(busyChat) } }))),
+    }).pipe(Effect.provide(asOwner({ chats: { selectOne: encodeRow(Chat)(busyChat) } }))),
   )
 
   it.effect(
@@ -174,7 +174,7 @@ describe('chats', () => {
           ),
           new RunNotRetryableError(),
         )
-      }).pipe(Effect.provide(asOwner({ chats: { selectOne: rowOf(Chat)(busyChat) } }))),
+      }).pipe(Effect.provide(asOwner({ chats: { selectOne: encodeRow(Chat)(busyChat) } }))),
   )
 
   it.effect('GET /chats/:chatId/messages lists a message with its failed Run', () =>
@@ -192,7 +192,7 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: rowOf(Chat)(chat) },
+          chats: { selectOne: encodeRow(Chat)(chat) },
           messages: {
             selectMany: () =>
               SchemaCodec.encode(Message)(
@@ -221,7 +221,9 @@ describe('chats', () => {
       }).pipe(
         Effect.provide(
           asOwner({
-            chats: { selectOne: (where) => record(where).pipe(Effect.andThen(rowOf(Chat)(chat))) },
+            chats: {
+              selectOne: (where) => record(where).pipe(Effect.andThen(encodeRow(Chat)(chat))),
+            },
             messages: { selectMany: (where) => record(where).pipe(Effect.as([])) },
           }),
         ),
@@ -326,8 +328,8 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: rowOf(Chat)(failedChat) },
-          runs: { selectOne: rowOf(Run)(refusedRun) },
+          chats: { selectOne: encodeRow(Chat)(failedChat) },
+          runs: { selectOne: encodeRow(Run)(refusedRun) },
         }),
       ),
     ),

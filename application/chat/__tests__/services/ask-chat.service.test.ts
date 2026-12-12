@@ -5,7 +5,7 @@ import { Array as Arr, DateTime, Effect, Exit, Option, Struct } from 'effect'
 import type { ChatEntitySelectWhere } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
@@ -23,11 +23,7 @@ import {
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
-import {
-  recordMessageWrites,
-  recordRunWrites,
-  rowOf,
-} from '#testing/chat/chat-repository.test-fake'
+import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
 
@@ -163,7 +159,7 @@ describe('AskChatService', () => {
     }).pipe(
       Effect.provide(
         layerChatTest(
-          { chats: { selectOne: rowOf(Chat)(withNewest(failedRun)) }, runs: runs.mock },
+          { chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) }, runs: runs.mock },
           { queue: layerRefusingQueueTest() },
         ),
       ),
@@ -186,7 +182,7 @@ describe('AskChatService', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: { selectOne: rowOf(Chat)(withNewest(failedRun)) },
+              chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) },
               runs: {
                 ...runs.mock,
                 // The Run stored is no longer queued, so the guarded write touches no row.
@@ -247,7 +243,7 @@ describe('AskChatService', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: { selectOne: rowOf(Chat)(read) },
+              chats: { selectOne: encodeRow(Chat)(read) },
               messages: { insert: () => Effect.void },
               runs: { insert: () => held.hold },
             },
@@ -280,7 +276,7 @@ describe('AskChatService', () => {
       assertEquals(yield* events.sent, [])
     }).pipe(
       Effect.provide(
-        layerChatTest({ chats: { selectOne: rowOf(Chat)(read) } }, { queue: events.layer }),
+        layerChatTest({ chats: { selectOne: encodeRow(Chat)(read) } }, { queue: events.layer }),
       ),
     )
   })
@@ -313,7 +309,7 @@ describe('AskChatService', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: { selectOne: rowOf(Chat)(withNewest(failedRun)) },
+              chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) },
               messages: messages.mock,
               runs: runs.mock,
             },
@@ -392,7 +388,8 @@ describe('AskChatService', () => {
           layerChatTest(
             {
               chats: {
-                selectOne: () => held.hold.pipe(Effect.andThen(rowOf(Chat)(withNewest(failedRun)))),
+                selectOne: () =>
+                  held.hold.pipe(Effect.andThen(encodeRow(Chat)(withNewest(failedRun)))),
               },
               runs: runs.mock,
             },

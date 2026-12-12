@@ -20,11 +20,10 @@ import {
   layerRefusingQueueTest,
   owner,
   queuedRun,
-  rowOf,
 } from '@app-template/application/chat/testing'
 import type { ChatEntitySelectWhere } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import { AskChatUseCase } from '#use-cases/chat/ask-chat.use-case'
 
@@ -35,7 +34,7 @@ const layerAskChatTest = (...chat: Parameters<typeof layerChatTest>) =>
 /** The chat read of `read`, whatever the where, after `before`, and inserts that keep nothing. */
 const asking = (read: Chat, before: Effect.Effect<void> = Effect.void): ChatRepositoryMocks => ({
   chats: {
-    selectOne: () => before.pipe(Effect.andThen(rowOf(Chat)(read))),
+    selectOne: () => before.pipe(Effect.andThen(encodeRow(Chat)(read))),
   },
   messages: { insert: () => Effect.void },
   runs: { insert: () => Effect.void },

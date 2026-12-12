@@ -2,11 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Arbitrary, Effect, Option, Schema } from 'effect'
 
 import { RowCodec } from '@app-template/packages/schema'
+import { encodeRow } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { Run } from '#chat/domain/run.model'
 import { chat, owner } from '#testing/chat/chat.test-fixture'
-import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 describe('Chat', () => {
   it('holds a value for each of its fields', () => {
@@ -18,7 +18,7 @@ describe('Chat', () => {
     { value: Arbitrary.schema(Chat) },
     ({ value }) =>
       Effect.gen(function* () {
-        const decoded = yield* rowOf(Chat)(value)().pipe(
+        const decoded = yield* encodeRow(Chat)(value)().pipe(
           Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
         )
 

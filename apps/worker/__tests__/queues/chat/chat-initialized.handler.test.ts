@@ -15,10 +15,9 @@ import {
   layerChatTest,
   owner,
   recordChatAssistant,
-  rowOf,
 } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'
 
 import { ChatInitializedHandler } from '#worker/queues/chat/chat-initialized.handler'
 
@@ -41,7 +40,7 @@ describe('ChatInitializedHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           {
-            messages: { selectOne: rowOf(Message)(firstMessage) },
+            messages: { selectOne: encodeRow(Message)(firstMessage) },
             chats: { selectOne: () => Effect.succeedNone },
           },
           { assistant: assistant.layer },
@@ -92,7 +91,7 @@ describe('ChatInitializedHandler.handle', () => {
     }).pipe(
       Effect.provide([
         layerChatTest(
-          { messages: { selectOne: rowOf(Message)(firstMessage) } },
+          { messages: { selectOne: encodeRow(Message)(firstMessage) } },
           { assistant: assistant.layer },
         ),
         logger,

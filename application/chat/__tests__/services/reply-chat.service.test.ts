@@ -23,7 +23,7 @@ import type {
   RunEntityWhere,
 } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
@@ -50,7 +50,6 @@ import {
   recordChatWrites,
   recordMessageWrites,
   recordRunWrites,
-  rowOf,
 } from '#testing/chat/chat-repository.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
@@ -81,7 +80,7 @@ const retried = new Run({ ...queuedRun, id: RunId.make('0192d4e0-7b3a-7c00-8000-
  * `history`.
  */
 function replyRepositories({
-  runs = { selectOne: rowOf(Run)(queuedRun) },
+  runs = { selectOne: encodeRow(Run)(queuedRun) },
   history = [firstMessage],
   asked = chat,
 }: {
@@ -90,7 +89,7 @@ function replyRepositories({
   readonly asked?: Chat
 } = {}) {
   const runWrites = recordRunWrites(runs)
-  const chatWrites = recordChatWrites({ selectOne: rowOf(Chat)(asked) })
+  const chatWrites = recordChatWrites({ selectOne: encodeRow(Chat)(asked) })
   const messageWrites = recordMessageWrites({
     selectMany: () => Effect.forEach(history, (message) => SchemaCodec.encode(Message)(message)),
   })
@@ -239,7 +238,7 @@ describe('ReplyChatService', () => {
   it.effect('reply interrupted while it reads its Run still starts it, then fails it', () => {
     const held = holdCall()
     const repositories = replyRepositories({
-      runs: { selectOne: () => held.hold.pipe(Effect.andThen(rowOf(Run)(queuedRun)())) },
+      runs: { selectOne: () => held.hold.pipe(Effect.andThen(encodeRow(Run)(queuedRun)())) },
     })
     return Effect.gen(function* () {
       yield* interruptWhileHeld(held, reply)
@@ -283,7 +282,7 @@ describe('ReplyChatService', () => {
     'reply of a generating Run fails RunStartedError, failing the Run as its worker stopped, unasked',
     () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-      const repositories = replyRepositories({ runs: { selectOne: rowOf(Run)(generating) } })
+      const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(generating) } })
       return Effect.gen(function* () {
         const error = yield* reply.pipe(Effect.flip)
 
@@ -553,7 +552,7 @@ describe('ReplyChatService', () => {
       // The store's chat and messages: a chat write is kept, and a read bounded by an id holds to it.
       let written: Partial<ChatEntitySet> = {}
       const store: ChatRepositoryMocks = {
-        runs: recordRunWrites({ selectOne: rowOf(Run)(queuedRun) }).mock,
+        runs: recordRunWrites({ selectOne: encodeRow(Run)(queuedRun) }).mock,
         chats: {
           selectOne: () =>
             SchemaCodec.encode(Chat)(chat).pipe(
@@ -603,7 +602,7 @@ describe('ReplyChatService', () => {
   it.effect("reply prompts with the chat's messages in order", () => {
     const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
     const repositories = replyRepositories({
-      runs: { selectOne: rowOf(Run)(lastRun) },
+      runs: { selectOne: encodeRow(Run)(lastRun) },
       history: [whatIsThis, aPhoto, andAgain, andNow],
     })
     return Effect.gen(function* () {
@@ -680,7 +679,9 @@ describe('ReplyChatService', () => {
       // The Run the message's event finds: the retry's, queued until the first delivery starts it.
       const found = Ref.makeUnsafe(retried)
       const repositories = replyRepositories({
-        runs: { selectOne: () => Ref.get(found).pipe(Effect.flatMap((run) => rowOf(Run)(run)())) },
+        runs: {
+          selectOne: () => Ref.get(found).pipe(Effect.flatMap((run) => encodeRow(Run)(run)())),
+        },
       })
       // The retry's own delivery, which fails the Run the first one started.
       const own = rivalWriter(repositories.runs)

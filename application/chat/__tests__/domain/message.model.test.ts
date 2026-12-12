@@ -2,10 +2,10 @@ import { assert, describe, it } from '@effect/vitest'
 import { Arbitrary, Effect, Option, Schema } from 'effect'
 
 import { RowCodec } from '@app-template/packages/schema'
+import { encodeRow } from '@app-template/packages/testing'
 
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageId } from '#chat/domain/message.util'
-import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 const isText = Schema.is(Message.fields.text)
 
@@ -27,7 +27,7 @@ describe('Message', () => {
     { value: Arbitrary.schema(Message) },
     ({ value }) =>
       Effect.gen(function* () {
-        const decoded = yield* rowOf(Message)(value)().pipe(
+        const decoded = yield* encodeRow(Message)(value)().pipe(
           Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
         )
 

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, type Layer, Ref, type Schema } from 'effect'
+import { Array as Arr, type Layer, Ref } from 'effect'
 
 import type {
   ChatColumns,
@@ -12,14 +12,6 @@ import type {
   RunEntityWhere,
   RunRepository,
 } from '@app-template/kernel/data'
-import { SchemaCodec } from '@app-template/packages/schema'
-
-/** A read that finds `value`, as the row of `model` a repository's `selectOne` returns. */
-export const rowOf =
-  <Model extends Schema.Constraint>(model: Model) =>
-  (value: Model['Type']) =>
-  () =>
-    SchemaCodec.encode(model)(value).pipe(Effect.asSome)
 
 /**
  * A `ChatRepository` mock whose reads are `reads`, keeping the row of each insert, the set and
