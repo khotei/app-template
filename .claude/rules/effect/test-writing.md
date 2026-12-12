@@ -11,6 +11,22 @@ What to test: [tests.md](tests.md). Fixtures: [test-fixtures.md](test-fixtures.m
 
 ## Writing a test
 
+### test-file-reads-top-down
+- **Subject:** the order of a test file and of a test's body.
+- **Requirement:** the file reads imports, this file's constants and fixture variants, one
+  `<flow>` effect that runs the unit under test over a case's doubles, then a `describe` per
+  method. A body is given, when (one call), then, a blank line between them; an assertion
+  compares named values, never a bare tuple a comment explains. No `beforeEach` or `afterEach`.
+- **Applicability:** an `afterEach` that undoes a global stub alone
+  ([test-doubles.md](test-doubles.md#global-stub-only-where-no-seam-reads)).
+- **Purpose:** a reader meets each name before its use, and sees in a case's body alone what it
+  sets, does and checks.
+
+```diff
+- assert.deepStrictEqual(counts, [[1, 0], [1, 1]])  // what each number counts, only a comment says
++ assert.deepStrictEqual(counts, [{ orders: 1, lines: 0 }, { orders: 1, lines: 1 }])
+```
+
 ### effect-vitest
 - **Subject:** the test runner's API.
 - **Requirement:** use `@effect/vitest`: `it.effect`, `Effect.flip` to inspect a failure, its
