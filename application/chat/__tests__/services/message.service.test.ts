@@ -10,6 +10,7 @@ import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageService } from '#chat/services/message.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 const firstMessageRow = SchemaCodec.encode(Message)(firstMessage)
 
@@ -32,7 +33,7 @@ describe('MessageService', () => {
             selectOne: (read) =>
               Effect.sync(() => {
                 wheres.push(read)
-              }).pipe(Effect.andThen(firstMessageRow), Effect.asSome),
+              }).pipe(Effect.andThen(rowOf(Message)(firstMessage))),
           },
         }),
       ),

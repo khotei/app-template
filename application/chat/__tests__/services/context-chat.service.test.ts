@@ -19,6 +19,7 @@ import {
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 const where = { chatId: chat.id, userId: owner }
 
@@ -32,7 +33,7 @@ const cut = new Chat({
 /** A store that holds `asked` and `stored`; it has no chat `update`, so a write dies on it. */
 const holding = (asked: Chat, stored: ReadonlyArray<Message>) => ({
   chats: {
-    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.asSome),
+    selectOne: rowOf(Chat)(asked),
   },
   messages: {
     selectMany: () => Effect.forEach(stored, (message) => SchemaCodec.encode(Message)(message)),
@@ -76,7 +77,7 @@ describe('ContextChatService', () => {
             selectOne: (read) =>
               Effect.sync(() => {
                 chatWheres.push(read)
-              }).pipe(Effect.andThen(SchemaCodec.encode(Chat)(asked)), Effect.asSome),
+              }).pipe(Effect.andThen(rowOf(Chat)(asked))),
           },
           messages: {
             selectMany: (read) =>
