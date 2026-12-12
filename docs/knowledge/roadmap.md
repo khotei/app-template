@@ -51,7 +51,6 @@ graph LR
 | 17 | `docs-diet` | `docs` | 15 | done, as `lean-instructions`: [docs/tickets/2026-11-02-1820_lean-instructions/](../tickets/2026-11-02-1820_lean-instructions/feature.md) |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | 6, 23 | paused: attachments removed, to be rethought |
 | 20 | `context-window` | `feat` | 6 | done: [docs/tickets/2026-11-26-1022_context-window/](../tickets/2026-11-26-1022_context-window/lab.md) |
-| 21 | [`bedrock-provider`](#21-bedrock-provider) | `feat` | 6, 9 | planned |
 | 23 | `modular-monolith` | `refactor` | 15 | done: [docs/tickets/2026-10-31-0926_modular-monolith/](../tickets/2026-10-31-0926_modular-monolith/feature.md) |
 | 24 | `attachment-storage-failures` | `fix` | 23 | done: [docs/tickets/2026-11-06-0947_attachment-storage-failures/](../tickets/2026-11-06-0947_attachment-storage-failures/plan.md) |
 | 25 | `toolkit-quality` | `chore` | 17 | done: [docs/tickets/2026-11-04-1009_toolkit-quality/](../tickets/2026-11-04-1009_toolkit-quality/feature.md) |
@@ -348,36 +347,6 @@ left.
   Code Interpreter.
 - **To weigh.** [Ideas to weigh › Smaller fits](#smaller-fits): `Zip`, `Xml` and `workers` to
   turn Office files into text on our side.
-- **Status.** Planned.
-
-### 21. `bedrock-provider`
-
-- **Goal.** Claude on Amazon Bedrock as a third value of the provider setting, so a deployed
-  project pays through its AWS bill and the worker authenticates with its IAM role instead of an
-  API key.
-- **Scope.** `@effect/ai-anthropic` against Bedrock's Anthropic Messages endpoint
-  (`bedrock-mantle.<region>.api.aws/anthropic`) with a SigV4-signing `HttpClient` over the default
-  credential chain; explicit cache points instead of the automatic top-level cache; a request
-  timeout of at least two minutes for the first compile of a new schema; the IAM permission
-  `bedrock-mantle:CreateInference` and model access in `aws-deployment` (9); the error mapping
-  of Bedrock's gateway errors and its rate limits.
-- **Out of scope.** Converse and `InvokeModel`; Bedrock-only services (Knowledge Bases, Data
-  Automation, AgentCore), which belong to `assistant-files` (18) or `shared-files` (16).
-- **Open questions for its feature phase.** Whether the endpoint accepts the provider's
-  `?beta=true` query; how throttling surfaces and whether a wait is given; effort and thinking
-  support; the global route or a regional profile (+10%).
-- **Facts (2026-10-29).** `@effect/ai-amazon-bedrock` is Effect v3 only (0.17.0);
-  `@effect-aws/client-bedrock-runtime@2.0.0` fits Effect 4 but is a client, not a
-  `LanguageModel`. The endpoint takes the first-party request body; model ids
-  `anthropic.claude-sonnet-5-5`, `anthropic.claude-haiku-5-5`. Structured output works through
-  `output_config.format` (at most 12 optional and 16 union-typed properties, no length or range
-  bounds, about 90 s to compile a new schema). The same model specs as Anthropic's (1M context,
-  128K output); not supported: code execution, web tools, Files API, Skills, Message Batches,
-  automatic prompt caching. Default quota 2M input tokens a minute, up to 5M on request.
-  Billed through AWS Marketplace; the global route has no premium, regional profiles +10%;
-  per-token prices were not readable from aws.amazon.com/bedrock/pricing and need the AWS
-  calculator. MiniStack 1.5.31 emulates Bedrock Runtime with canned replies that fail a schema
-  and does not emulate the Messages endpoint, so local runs call Anthropic.
 - **Status.** Planned.
 
 ### 33. `security-hardening`
@@ -1245,8 +1214,8 @@ For `observability` (8) and `aws-deployment` (9).
 - **Options to weigh.** A local backend with an HTTP query API (Grafana's `otel-lgtm` image, or
   Jaeger for traces only) behind `make` targets that print a trace or a trace's logs as compact
   text, against an MCP server; JSON logs on stdout carrying trace ids, so `make dev`'s output and
-  CloudWatch read alike; X-Ray signed in-process by a SigV4 `HttpClient` (the one
-  `bedrock-provider` (21) needs) against an ADOT collector sidecar.
+  CloudWatch read alike; X-Ray signed in-process by a SigV4 `HttpClient` against an ADOT
+  collector sidecar.
 - **Not a fit.** `effect/devtools`: its tracer streams only to the VS Code extension "Effect Dev
   Tools", and its debugger panels need VS Code too.
 

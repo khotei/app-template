@@ -1142,7 +1142,7 @@ its layer over a recording client.
   client stays a leaf the worker provides once.
 - **Sources:** `docs/knowledge/ai.md`; `.claude/rules/effect/layers.md` (a service's layers
   are statics, the client a leaf left open); `.claude/rules/design/name-and-body.md` (5: a unit
-  below functional cohesion names its kind); the roadmap's `bedrock-provider`.
+  below functional cohesion names its kind).
 - **Rejected:** an assistant per output (a reply's and a title's service, each with its fake):
   each caller then saw only its method, but how the chat speaks to the model was spread over two
   files that had to agree. One `Assistant` port with one adapter (`AssistantLlmFromConfig`): an
