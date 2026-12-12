@@ -9,6 +9,7 @@ import {
   Option,
   Predicate,
   pipe,
+  Ref,
   Schema,
   Struct,
   UndefinedOr,
@@ -50,7 +51,12 @@ import {
 import { type ChatRepositoryMocks, layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
 import { holdCall } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { rowOf } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatWrites,
+  recordMessageWrites,
+  recordRunWrites,
+  rowOf,
+} from '#testing/chat/chat-repository.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
 
@@ -218,6 +224,69 @@ const lastWrite = (writes: Writes) =>
     Option.getOrThrow,
   )
 
+/**
+ * The repositories a reply reads, each write kept: its Run read through `runs`, finding
+ * `queuedRun` unless a case gives the read, and `asked`, `chat` unless a case gives one, holding
+ * `history`.
+ */
+function replyRepositories({
+  runs = { selectOne: rowOf(Run)(queuedRun) },
+  history = [firstMessage],
+  asked = chat,
+}: {
+  readonly runs?: Parameters<typeof recordRunWrites>[0]
+  readonly history?: ReadonlyArray<Message>
+  readonly asked?: Chat
+} = {}) {
+  const runWrites = recordRunWrites(runs)
+  const chatWrites = recordChatWrites({ selectOne: rowOf(Chat)(asked) })
+  const messageWrites = recordMessageWrites({
+    selectMany: () => Effect.forEach(history, (message) => SchemaCodec.encode(Message)(message)),
+  })
+  return {
+    runs: runWrites,
+    chats: chatWrites,
+    messages: messageWrites,
+    mocks: { runs: runWrites.mock, chats: chatWrites.mock, messages: messageWrites.mock },
+  }
+}
+
+/**
+ * `runs`' Run writes as their guard meets a rival writer: each passes until the rival `settles`
+ * the Run, then dies, as a write under a status the Run has left does.
+ */
+function rivalWriter(runs: ReturnType<typeof recordRunWrites>) {
+  const settled = Ref.makeUnsafe(false)
+  return {
+    settles: Ref.set(settled, true),
+    runs: {
+      ...runs.mock,
+      update: (set: RunEntitySet, where: RunEntityWhere) =>
+        Ref.get(settled).pipe(
+          Effect.flatMap((isSettled) =>
+            isSettled ? Effect.die('a rival settled the Run') : runs.mock.update(set, where),
+          ),
+        ),
+    },
+  }
+}
+
+/** Each Run write of `updates` as the status its guard read, then the status it writes. */
+const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
+
+/** The last Run write of `updates`: its move, and its failure when it fails the Run. */
+const lastRunWrite = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+  pipe(
+    updates,
+    Arr.last,
+    Option.map(({ set, where }) => ({
+      move: `${String(where.status)} → ${set.status}`,
+      cause: set.failure?.cause,
+    })),
+    Option.getOrThrow,
+  )
+
 /** What the event of `run` names: its user message, chat and user. */
 const eventOf = (run: Run) => Struct.pick(run, ['userMessageId', 'chatId', 'userId'])
 
@@ -296,20 +365,15 @@ describe('ReplyChatService', () => {
 
   it.effect('reply dies with the assistant and fails the Run it started', () => {
     const assistant = recordChatAssistant({ reply: Effect.die('provider exploded') })
-    const writes = noWrites()
+    const repositories = replyRepositories()
     return Effect.gen(function* () {
       const exit = yield* reply.pipe(Effect.exit)
 
+      const updates = yield* repositories.runs.updates
       assert.isTrue(Exit.hasDies(exit))
-      assert.deepStrictEqual(moves(writes), ['queued → generating', 'generating → failed'])
-      assert.include(lastWrite(writes).cause, 'provider exploded')
-    }).pipe(
-      Effect.provide(
-        layerChatTest(replyingTo(writes, { runs: storeRuns(writes, queuedRun) }), {
-          assistant: assistant.layer,
-        }),
-      ),
-    )
+      assert.deepStrictEqual(runMoves(updates), ['queued → generating', 'generating → failed'])
+      assert.include(lastRunWrite(updates).cause, 'provider exploded')
+    }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
   })
 
   it.effect('reply interrupted while the assistant answers fails the Run it started', () => {
@@ -708,21 +772,24 @@ describe('ReplyChatService', () => {
       const held = holdCall()
       const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
       const { logs, layer: logger } = recordLogs()
-      const writes = noWrites()
-      const runs = storeRuns(writes, queuedRun)
+      const repositories = replyRepositories()
+      const rival = rivalWriter(repositories.runs)
       return Effect.gen(function* () {
         const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
         yield* held.reached
-        yield* runs.settle(doneElsewhere)
+        yield* rival.settles
         yield* held.release
         const exit = yield* Fiber.join(running)
 
         assert.isTrue(Exit.hasDies(exit))
-        assert.deepStrictEqual(moves(writes), ['queued → generating'])
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → generating'])
         assert.deepStrictEqual(logs, [])
       }).pipe(
         Effect.provide([
-          layerChatTest(replyingTo(writes, { runs }), { assistant: assistant.layer }),
+          layerChatTest(
+            { ...repositories.mocks, runs: rival.runs },
+            { assistant: assistant.layer },
+          ),
           logger,
         ]),
       )
@@ -733,22 +800,25 @@ describe('ReplyChatService', () => {
     "reply losing its generating write to a rival delivery dies, leaving the rival's Run to it",
     () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-      const writes = noWrites()
-      const runs = storeRuns(writes, queuedRun)
-      // The rival starts the Run right after this reply reads it queued.
-      const rivalStarts = (where: RunEntitySelectWhere) =>
-        runs.selectOne(where).pipe(Effect.tap(() => runs.settle(generating)))
+      const repositories = replyRepositories()
       return Effect.gen(function* () {
         const exit = yield* reply.pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
-        assert.deepStrictEqual(moves(writes), [])
         assertEquals(yield* assistant.contexts, [])
       }).pipe(
         Effect.provide(
-          layerChatTest(replyingTo(writes, { runs: { ...runs, selectOne: rivalStarts } }), {
-            assistant: assistant.layer,
-          }),
+          layerChatTest(
+            {
+              ...repositories.mocks,
+              // The rival started the Run right after this reply read it queued.
+              runs: {
+                ...repositories.runs.mock,
+                update: () => Effect.die('a rival started the Run'),
+              },
+            },
+            { assistant: assistant.layer },
+          ),
         ),
       )
     },
