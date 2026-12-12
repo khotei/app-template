@@ -35,7 +35,7 @@ What `make check` cannot see, so review refuses it. The imports review refuses:
 ### queue-messages-entry-reads-them-alone
 - **Subject:** a module's queue messages' entry, `@app-template/application/<module>/queue-messages`.
 - **Requirement:** it maps the module's `infrastructure/<module>-queue.messages.ts` alone, and only
-  the app's list of queue messages (`@app-template/application/queues/messages`) imports it; every
+  the app's list of queues (`@app-template/application/queues`) imports it; every
   other reader takes the module's entry.
 - **Purpose:** the stack's static graph reads the messages without the services and the data
   layer the module's entry loads.

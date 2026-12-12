@@ -9,8 +9,9 @@ The Alchemy stacks (`.stack`), the composition roots
   class: `alchemy dev` plans again on a save of any file the stack loaded, so a static import
   re-plans every save in `dev` and `local`. Its static graph (all but a Lambda's file) imports the
   kernel's `/config`, `/data/migrations`, `packages/ui`, a module's entry as a type,
-  `@app-template/application/queues/messages` and its `packages/aws/queue`, never a handler; a
-  Lambda's file adds an app's entry, `kernel/data`, `packages/*` ([architecture.md](../docs/knowledge/architecture.md#dependency-rules)).
+  `@app-template/application/queues` and its `packages/aws/queue`, never a handler; a
+  Lambda's file adds an app's entry (the worker's also `/app-queues-handlers`), `kernel/data`,
+  `packages/*` ([architecture.md](../docs/knowledge/architecture.md#dependency-rules)).
 - **The resources are declared here, a client's layers live on its class:** a Lambda's file
   passes a resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`), never builds
   one ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)); it imports
@@ -27,6 +28,6 @@ The Alchemy stacks (`.stack`), the composition roots
   or wipes what you did not create.
 - A Lambda's init builds on `<App>App.layer`: [layer-variant-is-a-static](../.claude/rules/effect/layers.md#layer-variant-is-a-static).
 - Never give a resource a physical name: its logical id is its declaration's, a queue's its
-  message class's ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
+  class's name ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
   names it after the stack and the stage, so the trees' stages never share one; a changed logical
   id replaces the resource with its data (a queue's messages, a database's rows).

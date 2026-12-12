@@ -16,11 +16,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
-import {
-  ChatQueue,
-  MessageRetried,
-  UserMessageCreated,
-} from '#chat/infrastructure/chat-queue.messages'
+import { MessageRetried, UserMessageCreated } from '#chat/infrastructure/chat-queue.messages'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import {
   assistantMessageAt,
@@ -36,7 +32,7 @@ import {
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
 import { holdCall } from '#testing/chat/chat.test-util'
-import { layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 
 /** The rows each repository's `insert` is handed. */
 interface Inserts {
@@ -134,7 +130,7 @@ describe('AskChatService', () => {
     "ask inserts the user message and its queued Run, writing no chat, then sends the message's event, returning the message with its Run",
     () => {
       const inserts = noInserts()
-      const events = recordMessages(ChatQueue)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const asked = yield* ask('Plan a weekend in Lisbon')
 
@@ -292,7 +288,7 @@ describe('AskChatService', () => {
     '$name interrupted while its Run is stored still sends its event',
     ({ interrupted, read, sent }) => {
       const held = holdCall()
-      const events = recordMessages(ChatQueue)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const running = yield* Effect.forkChild(interrupted)
         yield* held.reached
@@ -322,7 +318,7 @@ describe('AskChatService', () => {
   )
 
   it.effect('ask while a Run is in work is RunActiveError before any write or event', () => {
-    const events = recordMessages(ChatQueue)
+    const events = recordMessages(chatQueues)
     return Effect.gen(function* () {
       const refused = yield* ask('And in Porto?', withNewest(queuedRun)).pipe(Effect.flip)
 
@@ -335,7 +331,7 @@ describe('AskChatService', () => {
     { name: 'while a Run is in work', read: withNewest(queuedRun) },
     { name: "when the chat's newest Run is done", read: withNewest(doneRun) },
   ])('retry $name is RunNotRetryableError before any write or event', ({ read }) => {
-    const events = recordMessages(ChatQueue)
+    const events = recordMessages(chatQueues)
     return Effect.gen(function* () {
       const refused = yield* retry().pipe(Effect.flip)
 
@@ -348,7 +344,7 @@ describe('AskChatService', () => {
     "retry after a failed Run inserts a new queued Run of its message, then sends the retry's event",
     () => {
       const inserts = noInserts()
-      const events = recordMessages(ChatQueue)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const retried = yield* retry()
 
@@ -381,7 +377,7 @@ describe('AskChatService', () => {
     'retry in a chat the store finds none of for the user is ChatNotFoundError before any write or event',
     () => {
       const wheres: Array<ChatEntitySelectWhere> = []
-      const events = recordMessages(ChatQueue)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const error = yield* retry().pipe(Effect.flip)
 
@@ -431,7 +427,7 @@ describe('AskChatService', () => {
     () => {
       const held = holdCall()
       const inserts = noInserts()
-      const events = recordMessages(ChatQueue)
+      const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const running = yield* retry().pipe(Effect.forkChild)
         yield* held.reached

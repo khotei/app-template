@@ -75,7 +75,6 @@
     "apps/worker": {
       "name": "@app-template/worker",
       "dependencies": {
-        "@alchemy.run/aws": "catalog:alchemy",
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",

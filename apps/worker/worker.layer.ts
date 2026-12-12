@@ -2,7 +2,7 @@ import { Effect, Layer, References } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
-import { AppQueueMessages } from '@app-template/application/queues/messages'
+import { AppQueues } from '@app-template/application/queues'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -11,10 +11,10 @@ import {
   RunRepository,
 } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
-import { MessageQueue, Queue } from '@app-template/packages/aws/queue'
+import { MessageQueue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
-import { AppQueueHandlers } from '#worker/queues/queue-handlers'
+import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 
 /**
  * The leaves in Postgres the services of the worker's handler groups reach: the repositories and
@@ -34,7 +34,7 @@ export const WorkerLeavesLayer = Layer.mergeAll(
  */
 export class WorkerApp {
   /**
-   * The leaves the worker's handler groups (`AppQueueHandlers`) leave open and their assistant,
+   * The leaves the worker's handlers (`AppQueueHandlers`) leave open and their assistant,
    * with the log level `LOG_LEVEL` names, which the handlers' runs read, as each runs in its
    * consumer's fiber; each reads its settings from the environment as it is built. It leaves open
    * the database's client, whose pool a Lambda opens per invocation.
@@ -63,26 +63,16 @@ export class WorkerApp {
   )
 
   /**
-   * The worker as a process: every queue of `AppQueueMessages` at once, each at its URL in
-   * `QUEUE_URLS`, by long polls, as an event source hands a Lambda its batch, each by its group's
-   * handlers (`AppQueueHandlers`) over `layerProcess` built once, so the queues share one pool. The
-   * handlers' layer is built inside the poll's context, where `layerProcess` gives both their
-   * services and the poll's log level. The SQS client reads floci's address, region and
-   * credentials from the environment itself. A program, not a layer: run in the main fiber, a
-   * failed poll ends the process, where a layer's forked fiber would fail unseen.
+   * The worker as a process: every queue of `AppQueues` at once, each at its URL in
+   * `QUEUE_URLS`, decoded by the list's names, by long polls, as an event source hands a Lambda
+   * its batch, each by its handler (`AppQueueHandlers`) over `layerProcess` built once, so the
+   * queues share one pool. The handlers' services are built inside the poll's context, where
+   * `layerProcess` gives both their leaves and the poll's log level. The SQS client reads floci's
+   * address, region and credentials from the environment itself. A program, not a layer: run in
+   * the main fiber, a failed poll ends the process, where a layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
-    const queueUrls = yield* AppEnv.QUEUE_URLS
-    return yield* MessageQueue.poll(AppQueueMessages, queueUrls).pipe(
-      Effect.provide(Layer.mergeAll(...AppQueueHandlers)),
-    )
-  }).pipe(Effect.provide([WorkerApp.layerProcess, Queue.layerClient]))
-
-  /**
-   * The worker on a Lambda's event source: the consumer of `message`'s queue, from its group's
-   * handlers alone (`AppQueueHandlers`), on its queue, `queue`, over `layer`, the host's
-   * `WorkerApp.layer` with its database client provided, built once per environment. Here, not in
-   * the Lambda's entry, which may not import the handlers.
-   */
-  static readonly subscribe = MessageQueue.subscriber(AppQueueMessages, AppQueueHandlers)
+    const queueUrls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
+    return yield* AppQueueHandlers.poll(queueUrls)
+  }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
 }

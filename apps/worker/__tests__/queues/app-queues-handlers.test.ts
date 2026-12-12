@@ -1,39 +1,34 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Option, pipe } from 'effect'
+import { Array as Arr, Effect, Layer, Option } from 'effect'
 
-import { ChatQueueGroup } from '@app-template/application/chat'
 import { chatId, firstMessage, layerChatTest, owner } from '@app-template/application/chat/testing'
 import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
-import { MessageQueue } from '@app-template/packages/aws/queue'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { ChatQueueHandlers } from '#worker/queues/chat/chat-queue.handlers'
+import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 
-describe('ChatQueueHandlers', () => {
+describe('AppQueueHandlers', () => {
   it.effect.each([
     {
       tag: 'ChatInitialized',
-      queue: 'chat-initialized',
       store: 'messages',
       where: { id: firstMessage.id, chatId, userId: owner },
     },
     {
       tag: 'UserMessageCreated',
-      queue: 'user-message-created',
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
     {
       tag: 'MessageRetried',
-      queue: 'message-retried',
       store: 'runs',
       where: { userMessageId: firstMessage.id, chatId, userId: owner },
     },
   ])(
-    'runs a batch of $tag on the handler of its queue, $queue, which reads $store first',
-    ({ tag, queue, store, where }) => {
+    "runs a batch of $tag by its queue's handler alone, which reads $store first",
+    ({ tag, store, where }) => {
       const reads: Array<readonly [string, MessageEntityWhere | RunEntitySelectWhere]> = []
       const { logs, layer: logger } = recordLogs()
       // Only the first read of each handler returns, empty: any other store call dies, which the
@@ -55,10 +50,17 @@ describe('ChatQueueHandlers', () => {
       return Effect.gen(function* () {
         const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 
-        const consumers = yield* MessageQueue.consumers(ChatQueueGroup)
-        const consumer = yield* pipe(consumers.get(queue), Effect.fromNullishOr)
-
-        yield* consumer({ Records: [record] })
+        // Every queue's handler gets the batch: only its own queue's decodes it and runs.
+        yield* Effect.forEach(
+          AppQueueHandlers.provide(services).map((handled) => handled),
+          (handled) =>
+            Effect.gen(function* () {
+              const context = yield* Layer.build(handled.services)
+              const consume = handled.buildConsume(context)
+              yield* consume({ Records: [record] })
+            }),
+          { discard: true },
+        )
 
         assert.deepStrictEqual(
           Arr.map(reads, ([read]) => read),
@@ -66,7 +68,7 @@ describe('ChatQueueHandlers', () => {
         )
         assert.deepInclude(reads[0]?.[1], where)
         assert.isFalse(Arr.some(logs, ([, message]) => message === 'queue message failed'))
-      }).pipe(Effect.provide([ChatQueueHandlers.pipe(Layer.provide(services)), logger]))
+      }).pipe(Effect.provide(logger))
     },
   )
 })
