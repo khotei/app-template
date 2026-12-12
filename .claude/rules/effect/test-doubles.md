@@ -1,0 +1,47 @@
+---
+paths:
+  - "**/__tests__/**"
+  - "**/__e2e__/**"
+  - "apps/e2e/**"
+---
+
+# Effect: a unit test's doubles
+
+What to test and the e2e: [tests.md](tests.md). The words Mock, Fake and leaf:
+[glossary.md › Tests](../../../docs/knowledge/glossary.md#tests).
+
+## Doubles
+
+### double-chosen-by-first-yes
+- **Subject:** which double a case takes.
+- **Requirement:** the first yes decides. (1) A library's service: the seam the library gives
+  (`HttpClient.make`, `FetchHttpClient.Fetch`, `BunHttpServer.layerTest`), in the test of its
+  adapter only. (2) Canned reads only: a Mock, `Layer.mock(<Leaf>, { … })` in the test. (3) The
+  case asserts what a leaf was handed: the area's shared `record<Thing>()` Fake from its testing
+  folder, its calls in a `Ref`. (4) A repository whose reads change across a case's steps:
+  scripted reads in a `Ref`, never a repository double that interprets a `where`. (5) What the
+  database accepts, refuses, races or rolls back: e2e ([mock-a-leaf-only](#mock-a-leaf-only)).
+- **Purpose:** one job has one double, so a reader and an agent learn one vocabulary per area,
+  and no double grows into a second store that drifts from the real one.
+
+### unit-test-over-mocked-repositories
+- **Subject:** a unit test.
+- **Requirement:** it runs the real services and their callers (a handler, a use case), each by its
+  `layerNoDeps`, over a mock of each repository, `Layer.mock(<Name>Repository, { … })`, giving only
+  the methods its flow may call (any other dies with `UnimplementedError`), and over the leaves a
+  case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its test layer
+  ([naming-symbols.md](../design/naming-symbols.md#test-layer-is-a-layer-test-static)); a case
+  passes another double by [double-chosen-by-first-yes](#double-chosen-by-first-yes). It reaches
+  no store and asserts the row or the `set` and `where` a write was handed, never a read back. A
+  use case's unit test checks the order of its steps and the events it sends, not the rules.
+- **Purpose:** the behaviour runs over mocks of the stores, and a call the flow should not make
+  dies in the test.
+
+### mock-a-leaf-only
+- **Subject:** what a test mocks, and where the database's behaviour is tested.
+- **Requirement:** mock a leaf only, a repository or a leaf service (an assistant, an event's
+  queue). What the database accepts, refuses, races or rolls back has its case on the
+  repository's e2e or through the api, never a unit test
+  ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
+- **Purpose:** a `layer`, which provides its own dependencies, ignores a double given from
+  outside, and the transaction's test layer takes nothing back.

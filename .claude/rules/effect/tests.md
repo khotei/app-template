@@ -9,7 +9,8 @@ paths:
 
 Where each kind of test and its support live, and what a test may import:
 [tooling.md › Tests](../../../docs/knowledge/tooling.md#tests). Test support, resources and
-time: [test-support.md](test-support.md); writing one: [test-writing.md](test-writing.md).
+time: [test-support.md](test-support.md); writing one: [test-writing.md](test-writing.md); a
+unit test's doubles: [test-doubles.md](test-doubles.md).
 
 ## What to test
 
@@ -35,27 +36,7 @@ time: [test-support.md](test-support.md); writing one: [test-writing.md](test-wr
 
 ## Unit and e2e
 
-### unit-test-over-mocked-repositories
-- **Subject:** a unit test.
-- **Requirement:** it runs the real services and their callers (a handler, a use case), each by its
-  `layerNoDeps`, over a mock of each repository, `Layer.mock(<Name>Repository, { … })`, giving only
-  the methods its flow may call (any other dies with `UnimplementedError`), and over the leaves a
-  case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its test layer
-  ([naming-symbols.md](../design/naming-symbols.md#test-layer-is-a-layer-test-static)),
-  until a case passes a fake. It reaches no store and asserts the row or the `set` and `where` a
-  write was handed, never a read back. A use case's unit test checks the order of its steps and the
-  events it sends, not the rules.
-- **Purpose:** the behaviour runs over mocks of the stores, and a call the flow should not make
-  dies in the test.
-
-### mock-a-leaf-only
-- **Subject:** what a test mocks, and where the database's behaviour is tested.
-- **Requirement:** mock a leaf only, a repository or a leaf service (an assistant, an event's
-  queue). What the database accepts, refuses, races or rolls back has its case on the
-  repository's e2e or through the api, never a unit test
-  ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
-- **Purpose:** a `layer`, which provides its own dependencies, ignores a double given from
-  outside, and the transaction's test layer takes nothing back.
+A unit test runs over doubles of the leaves alone: [test-doubles.md](test-doubles.md).
 
 ### e2e-proves-an-adapter-or-a-flow
 - **Subject:** an e2e test.
