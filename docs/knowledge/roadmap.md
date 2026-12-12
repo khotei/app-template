@@ -328,7 +328,7 @@ left.
   had), but the prompt converter in `AnthropicLanguageModel.ts` never emits it and still rejects
   any file media type but images, PDF and text.
 - **Inherits from `modular-monolith` (2026-11-02).** The prompts and the Anthropic calls live in
-  chat's assistant `ChatAssistant` (`application/chat/infrastructure/`),
+  chat's assistant `ChatAssistant`,
   the provider's settings in `kernel/llm`; a produced file is stored through `FileRepository` in
   the data layer, its bytes kept before the row that binds them, since S3 joins no transaction.
   Files outside a chat reopen [Files in the data layer](decisions.md#files-in-the-data-layer).
