@@ -10,7 +10,7 @@ import {
   RunStatusInvalidError,
 } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
-import { queuedRun, runAt, runUsage } from '#testing/chat/chat.test-fixture'
+import { buildRunAt, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
 
 const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000004')
 
@@ -38,7 +38,7 @@ it.effect.each(Arr.filter(cases, (move) => move.allowed))(
   'a move from $status to $to moves the Run',
   ({ to, status, move }) =>
     Effect.gen(function* () {
-      const moved = yield* move(runAt(status))
+      const moved = yield* move(buildRunAt(status))
 
       assert.strictEqual(moved.status, to)
     }),
@@ -48,7 +48,7 @@ it.effect.each(Arr.filter(cases, (move) => !move.allowed))(
   'a move from $status to $to dies with RunStatusInvalidError',
   ({ to, status, move }) =>
     Effect.gen(function* () {
-      const defect = yield* move(runAt(status)).pipe(
+      const defect = yield* move(buildRunAt(status)).pipe(
         Effect.catchDefect((defect) => Effect.succeed(defect)),
       )
 
@@ -67,7 +67,7 @@ describe('RunMove.fail', () => {
     Effect.gen(function* () {
       const refused = new Error('SQS is unavailable', { cause: new Error('the broker is down') })
 
-      const failed = yield* RunMove.fail(runAt('generating'), Cause.die(refused))
+      const failed = yield* RunMove.fail(buildRunAt('generating'), Cause.die(refused))
 
       const { cause } = Option.getOrThrow(failed.failure)
       assert.include(cause, 'Error: SQS is unavailable')
@@ -79,7 +79,7 @@ describe('RunMove.fail', () => {
 describe('RunMove.complete', () => {
   it.effect('names the reply it settled with and holds its usage', () =>
     Effect.gen(function* () {
-      const done = yield* RunMove.complete(runAt('generating'), replyId, runUsage)
+      const done = yield* RunMove.complete(buildRunAt('generating'), replyId, runUsage)
 
       assert.deepStrictEqual(done.assistantMessageId, Option.some(replyId))
       assert.deepStrictEqual(done.usage, Option.some(runUsage))

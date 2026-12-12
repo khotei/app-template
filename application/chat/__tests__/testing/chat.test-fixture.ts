@@ -79,7 +79,7 @@ export const queuedRun = new Run({
 })
 
 /** `queuedRun` moved to `status`. */
-export const runAt = (status: RunStatus) => new Run({ ...queuedRun, status })
+export const buildRunAt = (status: RunStatus) => new Run({ ...queuedRun, status })
 
 /** A reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
