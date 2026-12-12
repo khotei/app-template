@@ -358,22 +358,21 @@ describe('ReplyChatService', () => {
           userMessageAt(3, 'x'.repeat(100)),
         ],
       })
-      // At the transaction's open and close: the assistant's answers, then the chat and message writes.
-      const counted: Array<ReadonlyArray<number>> = []
+      const counted: Array<Record<string, number>> = []
       const count = Effect.gen(function* () {
         const answers = (yield* assistant.contexts).length
         const summaries = (yield* assistant.summarised).length
         const chatWrites = (yield* repositories.chats.updates).length
         const messageWrites = (yield* repositories.messages.inserts).length
-        counted.push([answers, summaries, chatWrites, messageWrites])
+        counted.push({ answers, summaries, chatWrites, messageWrites })
       })
       return Effect.gen(function* () {
         const replies = yield* ReplyChatService
         yield* replies.reply(eventOf(queuedRun))
 
         assert.deepStrictEqual(counted, [
-          [1, 1, 0, 0],
-          [1, 1, 1, 1],
+          { answers: 1, summaries: 1, chatWrites: 0, messageWrites: 0 }, // at the transaction's open
+          { answers: 1, summaries: 1, chatWrites: 1, messageWrites: 1 }, // at its close
         ])
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
           'queued → generating',
@@ -406,25 +405,20 @@ describe('ReplyChatService', () => {
         reply: Effect.succeed(sure),
         summary: rival.settles.pipe(Effect.as('A summary.')),
       })
-      // At the transaction's open, and at its close once its writes all succeed.
-      const counted: Array<ReadonlyArray<number>> = []
+      // Counted at the transaction's open, and at its close once its writes all succeed.
+      const counted: Array<Record<string, number>> = []
       const count = Effect.gen(function* () {
         const chatWrites = (yield* repositories.chats.updates).length
         const messageWrites = (yield* repositories.messages.inserts).length
-        counted.push([chatWrites, messageWrites])
+        counted.push({ chatWrites, messageWrites })
       })
       return Effect.gen(function* () {
         const exit = yield* reply.pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
-        assert.deepStrictEqual(counted, [[0, 0]])
-        assert.deepStrictEqual(
-          [
-            (yield* repositories.chats.updates).length,
-            (yield* repositories.messages.inserts).length,
-          ],
-          [1, 1],
-        )
+        assert.deepStrictEqual(counted, [{ chatWrites: 0, messageWrites: 0 }])
+        assert.lengthOf(yield* repositories.chats.updates, 1)
+        assert.lengthOf(yield* repositories.messages.inserts, 1)
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → generating'])
       }).pipe(
         Effect.provide(
