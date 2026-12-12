@@ -1,4 +1,4 @@
-import { Effect, Layer, References } from 'effect'
+import { Config, Effect, Layer, Record, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
@@ -33,7 +33,13 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
  */
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
-    const queueUrls = yield* Effect.all(AppQueues.map((queue) => createQueue(queue.queueName)))
+    const created = yield* Effect.all(
+      AppQueues.map((queue) =>
+        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+      ),
+    )
+    // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
+    const queueUrls = yield* AppQueues.decodeUrls(Config.succeed(Record.fromEntries(created)))
     return ApiServerTest.pipe(
       Layer.provide(AppQueues.layerSendFromUrls(queueUrls)),
       Layer.merge(layerWorkerTest(queueUrls)),

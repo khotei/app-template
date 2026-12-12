@@ -85,10 +85,10 @@ describe('Queues.make', () => {
 })
 
 describe('Queues.map', () => {
-  it('gives one value per queue, by its name', () => {
+  it("gives one value per queue, in the list's order", () => {
     assert.deepStrictEqual(
-      TestQueues.map((queue) => queue.visibilityTimeout),
-      { pinged: delivery.visibilityTimeout, ponged: delivery.visibilityTimeout },
+      TestQueues.map((queue) => queue.queueName),
+      ['pinged', 'ponged'],
     )
   })
 })

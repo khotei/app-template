@@ -36,7 +36,7 @@ with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, whi
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
 through `AppQueues.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
-`SQS.SendMessage` bound to each queue's resource (`AppQueueResources`), and both read the database through
+`SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
 bound to the cluster and its secret, which `Database` declares:
 the Lambda reads the master user's secret and the cluster's address on an invocation's first
@@ -184,14 +184,15 @@ declaration gives, and Alchemy builds the physical name after the stack and the 
 bindings hand the Lambdas.
 
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
-the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids,
-from the queue's class. `AppQueueResources` (`runtime/resources/app-queues.resource.ts`) maps
-the app's list, `AppQueues` (`application/queues/app-queues.ts`), to it; the stack yields it in
-every shape and outputs each queue's URL by its name, which the processes' `QUEUE_URLS` lists; the api's
-send binds each queue's resource, and each worker Lambda reads its own, its timeout a minute below
-its queue's visibility (`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical
-id, as SQS renames none: the next `make app-start` creates the new queue and its dead-letter queue
-and deletes the old two with the messages they held.
+the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
+the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
+(`application/queues/app-queues.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
+with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
+declares for each queue (`AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
+worker Lambda reads its own, its timeout a minute below its queue's visibility
+(`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical id, as SQS renames none:
+the next `make app-start` creates the new queue and its dead-letter queue and deletes the old two
+with the messages they held.
 
 A test that needs a queue or a bucket creates its own on floci, in milliseconds
 ([Tests on Docker](#tests-on-docker)): a plain queue with no dead-letter queue, a bucket with no
@@ -273,7 +274,8 @@ reads a queue, a sender, a handler or a URL by a string:
   hands its handler to its queue's event source; `AppQueueHandlers.fromConfig('WORKER_QUEUE')`
   picks the pair of a Lambda's entry.
 - **Create.** `SQSQueue(queue)` in `runtime/` declares the queue and its dead-letter queue, and
-  `AppQueues.map` gives one per queue by its name.
+  the stack calls it for each queue of `AppQueues.map`; a binding takes it as a function of its
+  queue, `(queue) => SQSQueue(queue)`, so no queue is bound to another's resource.
 
 ```
 module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.layerSend… (URL or binding) ──▶ SQS

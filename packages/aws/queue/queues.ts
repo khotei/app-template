@@ -10,7 +10,7 @@ import {
   Context,
   Effect,
   Layer,
-  Record,
+  type Record,
   Schema,
 } from 'effect'
 
@@ -296,13 +296,10 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
     )
   }
 
-  /** `f` of each queue, by its name, as a stack declares a resource for each. */
-  map<X>(f: (queue: Q[number]) => X): ByQueue<Q, X> {
+  /** `f` of each queue, in the list's order, as a stack declares a resource for each. */
+  map<X>(f: (queue: Q[number]) => X) {
     const list: ReadonlyArray<Q[number]> = this.queues
-    // CAST: the list holds one queue per name (`make`), so the record holds every name.
-    return Record.fromEntries(
-      Arr.map(list, (queue) => [queue.queueName, f(queue)] as const),
-    ) as ByQueue<Q, X>
+    return Arr.map(list, (queue) => f(queue))
   }
 
   /**
@@ -339,14 +336,15 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   }
 
   /**
-   * The sends of every queue on a Lambda, each over Alchemy's `SQS.SendMessage` on its resource in
-   * `resources`, which grants the Lambda `sqs:SendMessage` on it and reads its URL where it runs.
+   * The sends of every queue on a Lambda, each over Alchemy's `SQS.SendMessage` on the resource
+   * `declare` declares for it, which grants the Lambda `sqs:SendMessage` on it and reads its URL
+   * where it runs.
    */
-  layerSendFromBinding<RQ>(resources: ByQueue<Q, Effect.Effect<SqsQueue, never, RQ>>) {
+  layerSendFromBinding<RQ>(declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>) {
     return MessageQueue.layerSends(
       this.queues,
       Effect.fnUntraced(function* (queue) {
-        const sendMessage = yield* SendMessage(yield* resources[nameOf(queue)])
+        const sendMessage = yield* SendMessage(yield* declare(queue))
         return MessageQueue.buildSend(queue, (MessageBody) =>
           sendMessage({ MessageBody }).pipe(
             Effect.asVoid,

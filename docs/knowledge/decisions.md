@@ -1512,7 +1512,7 @@ host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `laye
 a process and `layerClientFromAurora` for a Lambda; an app's list of queues, `Queues`
 (`packages/aws/queue`), `layerSendFromUrls` and `layerSendFromBinding`, and its handlers' `poll` and
 `consume`, the event source's implementation left to the host (`Lambda.QueueEventSource`). The
-resources stay declared in `runtime/` (`Database`, `AppQueueResources`) and reach the client as
+resources stay declared in `runtime/` (`Database`, `SQSQueue`) and reach the client as
 arguments, so a process's
 entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
 template: the template, a kind named `<Tech><Kind>` in `runtime/templates/` (`AuroraDatabase`,
@@ -2050,8 +2050,8 @@ AppQueueHandlers.poll(urls)                        // a process: every queue by 
 AppQueueHandlers.map((handled) => <Lambda of handled.queue, running>  // a Lambda per queue
   handled.consume((queue) => SQSQueue(queue), <leaves>))
 // runtime: where each queue is, and the api's sends
-AppQueueResources = AppQueues.map((queue) => SQSQueue(queue))
-AppQueues.layerSendFromBinding(AppQueueResources)  // a Lambda; layerSendFromUrls(urls) a process
+AppQueues.map((queue) => SQSQueue(queue))                  // the stack's queues, in every shape
+AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))  // a Lambda; layerSendFromUrls a process
 ```
 
 The handlers are a list of pairs, each a queue with its handler (`HandledQueue`), in the list's
@@ -2063,7 +2063,7 @@ context (`repos/effect/packages/effect/src/rpc/RpcGroup.ts:312`), and a pair's `
 once on a Lambda's init. The precedents' mechanisms: what it brands, each send's service by its
 queue's class; what it refuses at compile time, each under a readable key, a queue not in the list
 (`notInTheList`), handled twice (`handledTwice`), a poll or a Lambda with a queue unhandled
-(`noHandlerFor`), two queues of one name in the list, a record of URLs or resources missing a queue,
+(`noHandlerFor`), two queues of one name in the list, a record of URLs missing a queue,
 a send with no host's service, a message of another queue and a handler that fails or takes another
 message; what it captures, the services at build, each run's own scope, log annotations and span per
 batch; what a missing piece says, its key, or the requirement left open as Effect's; what it
@@ -2105,7 +2105,7 @@ over a later one's without a word (`repos/alchemy/packages/alchemy/src/Resource.
 - **Cost:** two names per message, its class and its queue's class, and the queue's class named
   again in `AppQueues` and in `AppQueueHandlers`. `Queues` and `QueueHandlers` hold casts, each a
   `WORKAROUND(no issue)` naming what tsc cannot see while a type is open: the shared-name check,
-  the record `Queues.map` builds, a pair added as the list's, a pair given back as its own queue's,
+  a pair added as the list's, a pair given back as its own queue's,
   a handler typed again over the services `provide` adds, and a complete set of handlers. A worker
   Lambda's pair is found by `Arr.findFirst` over the pairs, its miss a `ConfigError` that the
   decoded name cannot reach.

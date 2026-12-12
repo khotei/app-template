@@ -8,14 +8,14 @@ import { Resource } from 'alchemy/Resource'
 import { Stage } from 'alchemy/Stage'
 import { writeFileAtomic } from 'alchemy/Util/AtomicFile'
 import { systemdEnvFile } from 'alchemy/Util/envFile'
-import { Array as Arr, Effect, FileSystem, Path, pipe, Record, type Redacted } from 'effect'
+import { Array as Arr, Effect, FileSystem, Path, pipe, type Record, type Redacted } from 'effect'
 
 import { AlchemyStage, AppEnv, type AppEnvKey } from '@app-template/kernel/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
   readonly databases: { readonly app: { readonly url: Output.Output<Redacted.Redacted<string>> } }
-  readonly queues: Record.ReadonlyRecord<string, { readonly url: Output.Output<string> }>
+  readonly queues: ReadonlyArray<{ readonly name: string; readonly url: Output.Output<string> }>
 }
 
 /**
@@ -105,10 +105,7 @@ export class AppEnvResource {
     const { resolve } = yield* Path.Path
 
     const ports = AppEnvResource.buildPorts(base)
-    const queueUrls = pipe(
-      Record.values(queues),
-      Arr.map(({ url }) => url),
-    )
+    const queueUrls = Arr.map(queues, ({ url }) => url)
     const apiUrl = `http://localhost:${ports.api}`
     const path = resolve(dotAlchemy, AppEnv.fileName)
     const env = {
@@ -122,7 +119,7 @@ export class AppEnvResource {
         Output.all(...queueUrls),
         Output.map((urls: Array<string>) =>
           pipe(
-            Arr.zipWith(Record.keys(queues), urls, (name, url) => `${name}=${url}`),
+            Arr.zipWith(queues, urls, ({ name }, url) => `${name}=${url}`),
             Arr.join(','),
           ),
         ),
