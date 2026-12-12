@@ -36,7 +36,7 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
 - **Subject:** the fix of a bug.
 - **Requirement:** it lands with a test that fails without it, at the lowest seam that owns the
   broken rule ([rule-once-at-its-lowest-seam](#rule-once-at-its-lowest-seam)); an e2e case only
-  for atomicity, a race or an adapter.
+  for atomicity, a race or the code over a store.
 - **Purpose:** the failing test proves the fix, and the bug's return breaks the unit that holds
   the rule.
 
@@ -49,13 +49,15 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
 
 A unit test runs over doubles of the leaves alone: [test-doubles.md](test-doubles.md).
 
-### e2e-proves-an-adapter-or-a-flow
+### e2e-proves-a-store-or-a-flow
 - **Subject:** an e2e test.
-- **Requirement:** it proves an adapter on the e2e run's floci, or a flow through the api, never
-  a call of the use case. Atomicity: the database refuses one write (a constraint the test adds)
-  and no row is kept and no event sent. A race sends rival requests with
-  `Effect.all(…, { concurrency: 'unbounded' })` and asserts an outcome that holds whichever wins;
-  a probe that removes the guard turns it red.
+- **Requirement:** it proves the code over a store (a repository, the S3 or SQS layer) on the
+  e2e run's floci, or a flow through the api, never a call of the use case; a service over a
+  library's client is a unit test at the library's seam
+  ([test-doubles.md](test-doubles.md#double-chosen-by-first-yes)). Atomicity: the database
+  refuses one write (a constraint the test adds) and no row is kept and no event sent. A race
+  sends rival requests with `Effect.all(…, { concurrency: 'unbounded' })` and asserts an outcome
+  that holds whichever wins; a probe that removes the guard turns it red.
 - **Purpose:** the real store is what refuses, races and rolls back, so only a run on it proves
   them.
 

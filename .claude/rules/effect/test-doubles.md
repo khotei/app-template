@@ -16,12 +16,14 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake and leaf:
 ### double-chosen-by-first-yes
 - **Subject:** which double a case takes.
 - **Requirement:** the first yes decides. (1) A library's service: the seam the library gives
-  (`HttpClient.make`, `FetchHttpClient.Fetch`, `BunHttpServer.layerTest`), in the test of its
-  adapter only. (2) Canned reads only: a Mock, `Layer.mock(<Leaf>, { … })` in the test. (3) The
-  case asserts what a leaf was handed: the area's shared `record<Thing>()` Fake from its testing
-  folder, its calls in a `Ref`. (4) A repository whose reads change across a case's steps:
-  scripted reads in a `Ref`, never a repository double that interprets a `where`. (5) What the
-  database accepts, refuses, races or rolls back: e2e ([mock-a-leaf-only](#mock-a-leaf-only)).
+  (`HttpClient.make`, `FetchHttpClient.Fetch`, `BunHttpServer.layerTest`), only in the test of
+  the unit that calls the library: a service over its client (a module's `adapters/`), an app's
+  routes or its api client. (2) Canned reads only: a Mock, `Layer.mock(<Leaf>, { … })` in the
+  test. (3) The case asserts what a leaf was handed: the area's shared `record<Thing>()` Fake
+  from its testing folder, its calls in a `Ref`. (4) A repository whose reads change across a
+  case's steps: scripted reads in a `Ref`, never a repository double that interprets a `where`.
+  (5) What the database accepts, refuses, races or rolls back: e2e
+  ([mock-a-leaf-only](#mock-a-leaf-only)).
 - **Purpose:** one job has one double, so a reader and an agent learn one vocabulary per area,
   and no double grows into a second store that drifts from the real one
   ([why](../../../docs/knowledge/decisions.md#a-double-chosen-by-the-first-yes)).

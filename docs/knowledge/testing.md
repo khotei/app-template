@@ -32,7 +32,8 @@ domain function           the rule itself, its edge values                  unit
 domain service            what it reads and writes, whose records it reads  unit
 use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
-repository, adapter       what the store or the library does with a call    e2e
+a service over a client   what it sends and reads, at the library's seam    unit
+repository, S3 or SQS     what the store does with a call                   e2e
 the api, both apps        the journey, a race, a rollback                   e2e
 ```
 
@@ -58,7 +59,7 @@ yes](decisions.md#a-double-chosen-by-the-first-yes).
 ```text
 a case needs a leaf to answer
   │
-  ├─ a library's own service?          yes ─▶ the seam the library gives, in its adapter's test
+  ├─ a library's own service?          yes ─▶ the seam the library gives, in its caller's test
   ├─ only canned reads?                yes ─▶ a Mock: Layer.mock(<Leaf>, { … })
   ├─ asserts what a leaf was handed?   yes ─▶ the area's record<Thing>() Fake, calls in a Ref
   ├─ reads change across its steps?    yes ─▶ scripted reads in a Ref, set step by step
@@ -68,7 +69,7 @@ a case needs a leaf to answer
 The list keeps a test classical in Martin Fowler's sense: it runs the real services and their
 callers and doubles the leaves alone, so a refactor behind a service's interface leaves its
 callers' tests green. It keeps the GOOS advice "only mock types you own": a library's service is
-met through the library's own seam, in the one test of the adapter that wraps it. No double
+met through the library's own seam, in the one test of the unit that calls it. No double
 interprets a query; a Fake that read a `where` would be a second store that drifts from Postgres.
 A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the browser's
 `location`.
@@ -78,7 +79,7 @@ A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the
 - Read the area's testing folder before writing a double: the one it needs is likely there.
 - A Mock answers reads; a Fake records what a leaf was handed; neither queries.
 - A call the flow should not make dies with `UnimplementedError`, which is the point of a Mock.
-- A library is doubled only in its adapter's test, through the seam it gives.
+- A library is doubled only in the test of the unit that calls it, through the seam it gives.
 
 ## Where test support lives
 
