@@ -14,9 +14,10 @@ What to test: [tests.md](tests.md).
 ### test-code-at-the-bar-of-app-code
 - **Subject:** test code and its helpers.
 - **Requirement:** test code is held to the bar of app code: compose the real layers, double only
-  what the seam leaves out. A helper earns its place only when several tests get clearly longer
-  without it; a small problem (time, isolation, ordering) changes the test or drops the minor
-  assertion.
+  what the seam leaves out. A helper earns its place only when several tests of the module, not
+  of one file, get clearly longer without it; one two files share lives in the area's testing
+  folder, which is read before a double or a fixture is written. A small problem (time,
+  isolation, ordering) changes the test or drops the minor assertion.
 - **Purpose:** a helper is code to keep, and a test that needs one often tests the wrong thing.
 
 ### services-read-from-the-context
