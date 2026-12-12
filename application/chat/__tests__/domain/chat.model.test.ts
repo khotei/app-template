@@ -1,16 +1,30 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Schema } from 'effect'
+import { Arbitrary, Effect, Option, Schema } from 'effect'
 
 import { RowCodec } from '@app-template/packages/schema'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { Run } from '#chat/domain/run.model'
 import { chat, owner } from '#testing/chat/chat.test-fixture'
+import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 describe('Chat', () => {
   it('holds a value for each of its fields', () => {
     assert.sameMembers(Object.keys(chat), Object.keys(Chat.fields))
   })
+
+  it.effect.prop(
+    'decodes the row a read finds back into the chat',
+    { value: Arbitrary.schema(Chat) },
+    ({ value }) =>
+      Effect.gen(function* () {
+        const decoded = yield* rowOf(Chat)(value)().pipe(
+          Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
+        )
+
+        assert.deepStrictEqual(decoded, Option.some(value))
+      }),
+  )
 
   it('refuses at compile time a title of no ChatTitle and an owner on an update', () => {
     const update = RowCodec.makeUpdate(Chat)
