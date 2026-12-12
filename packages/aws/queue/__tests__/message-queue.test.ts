@@ -143,6 +143,12 @@ describe('MessageQueue.Class service', () => {
     })
     void unsent
   })
+
+  it('refuses at compile time a queue whose name is no literal', () => {
+    const name: string = 'pinged'
+    // @ts-expect-error a `string` name: the list could no longer tell its queues apart
+    void MessageQueue.Class<unknown>()(name, { message: Pinged, ...delivery })
+  })
 })
 
 /** `PingedQueue`'s listener running `handle`, the services it reads left open. */

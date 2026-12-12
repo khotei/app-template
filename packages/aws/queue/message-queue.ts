@@ -197,7 +197,8 @@ export class MessageQueue {
    */
   static Class<Self>() {
     return <const Name extends string, S extends QueueMessageSchema>(
-      name: Name,
+      // A `string` name is refused: a list tells its queues apart by their names' literals.
+      name: string extends Name ? never : Name,
       options: { readonly message: S } & QueueDelivery,
     ) =>
       Object.assign(
