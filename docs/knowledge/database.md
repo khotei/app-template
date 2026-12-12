@@ -4,7 +4,8 @@ How the app stores its records in Postgres: where the tables are declared, how a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
 `Transaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
-`DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`), `DatabaseClient.layerClientFromAurora`,
+`DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
+`DatabaseClient.layerClientFromAurora`,
 Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
 (the client `DatabaseClient`, made by `DbClient.create(relations)` over the `PgClient` in the
 context, the tables, their entities, the migrations and the repositories over them); and a module's
@@ -45,7 +46,8 @@ the entities derived from them.
   `make migration-check` fails until a migration exists.
 - **A check is a backstop, never stricter than the brand.** It may let through what the brand
   refuses, never the reverse: `chats_title_check` trims spaces only and caps no length, where
-  `ChatTitle` trims every whitespace and caps the length, a rule of the domain alone. Checks are named
+  `ChatTitle` trims every whitespace and caps the length, a rule of the domain alone. Checks are
+  named
   `<table>_<column>_check`, indexes `<table>_<columns>_index` and partial indexes
   `<table>_<columns>_<predicate>_index` (`runs_chat_id_active_index`).
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
@@ -112,7 +114,8 @@ const found = yield* chats
 
 - A model's encoded side is the row of its one store. A second stored form of a model brings
   back a mapper of its own, which lays the model's schemas over that store's columns.
-- A service writes a model encoded through `RowCodec.makeInsert` into the row the repository's `insert`
+- A service writes a model encoded through `RowCodec.makeInsert` into the row the repository's
+  `insert`
   takes, the table's full row, so a column the model lacks fails typecheck at that insert; a
   read drops it. A value already in the data layer's types (brands, literals) is passed as is:
   `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
@@ -122,7 +125,8 @@ const found = yield* chats
 
 ## Relations
 
-The data layer declares the relations once, with `defineRelations` over every table, and `DatabaseClient`
+The data layer declares the relations once, with `defineRelations` over every table, and
+`DatabaseClient`
 is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
 names its columns (`from`, `to`) and joins on their equality only, and holds no order: a query
 states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
@@ -228,7 +232,8 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
   newest Run and `AskChatService.ask` refuses a chat whose Run is active
   (`ChatPolicy.ensureNoActiveRun`, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
-  index, rolled back whole with its message and binds: a lost race of that narrow window responds with
+  index, rolled back whole with its message and binds: a lost race of that narrow window responds
+  with
   500.
 - **Update under a `where`.** `RunRepository.update(set, where)` writes the columns of
   `RunStatement.setColumns` `WHERE id = … AND status = …`: `RunService.update(from, to)` takes
@@ -306,7 +311,8 @@ stateDiagram-v2
   queued --> generating: RunMove.start (ReplyChatService.reply)
   queued --> failed: RunMove.fail (AskChatService on a refused send)
   generating --> done: RunMove.complete (ReplyChatService.reply)
-  generating --> failed: RunMove.fail (ReplyChatService.reply's tail; its start, on a Run some worker started)
+  generating --> failed: RunMove.fail (ReplyChatService.reply's tail; its start, on a Run some
+  worker started)
   done --> [*]
   failed --> [*]
 ```
@@ -326,9 +332,9 @@ over active Runs exists: by age alone it could not tell a dead Run from one wait
 
 ## The sends
 
-A job or an event is a queue message, and no table holds it: the record of its work (the Run, the
+A queue message is an event, and no table holds it: the record of its work (the Run, the
 chat's title) is the one the worker reads
-([decisions.md › Jobs as queue messages](decisions.md#jobs-as-queue-messages)).
+([decisions.md › Events as queue messages](decisions.md#events-as-queue-messages)).
 
 - **`send(message)`** of a queue's service (`yield* <Message>Queue`, `packages/aws/queue`)
   encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
@@ -381,7 +387,8 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
 
 `make app-start` deploys it as the stack's Aurora Serverless v2 cluster in floci, Postgres 18, its
 master password an `Alchemy.Random`. `yield* Database` returns the master user's `url`, which
-the stack hands the processes as `DATABASE_URL` (`DatabaseClient.layerClientFromUrl`, one pool for the
+the stack hands the processes as `DATABASE_URL` (`DatabaseClient.layerClientFromUrl`, one pool for
+the
 process's life, the certificate unchecked); a Lambda reads the address and the user through
 `RDS.Connect`, its pool opened per invocation: [aws.md › The local
 stand-in](aws.md#the-local-stand-in). On floci neither checks the certificate, the process's pool

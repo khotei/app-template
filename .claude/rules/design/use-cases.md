@@ -10,7 +10,7 @@ paths:
 - **Subject:** which flow is a use case.
 - **Requirement:** what a handler calls, and only a handler: an order over modules, or one
   service's call with an entry's steps around it (the read of the record it takes, the event its
-  fact raises), never that read alone or a job's end.
+  fact raises), never that read alone or a handling's end.
 - **Purpose:** a flow over modules has one home, and a unit of no purpose of its own is not made.
 
 ### use-case-is-a-service

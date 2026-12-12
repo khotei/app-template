@@ -24,8 +24,8 @@ time: [test-support.md](test-support.md); writing one: [test-writing.md](test-wr
 - **Subject:** where a rule is tested.
 - **Requirement:** once, at the lowest seam that owns it: a pure domain function before a domain
   service, a domain service before a use case, a use case before a handler. A handler test checks
-  only what its app adds: a status, a cookie, the shape on the wire; a job's, how the job ends
-  and what it logs.
+  only what its app adds: a status, a cookie, the shape on the wire; a queue message's, how its
+  handling ends and what it logs.
 - **Purpose:** a rule's change breaks one test, at the unit that holds the rule.
 
 ### never-assert-the-undefined
@@ -44,7 +44,7 @@ time: [test-support.md](test-support.md); writing one: [test-writing.md](test-wr
   ([naming-symbols.md](../design/naming-symbols.md#test-layer-is-a-layer-test-static)),
   until a case passes a fake. It reaches no store and asserts the row or the `set` and `where` a
   write was handed, never a read back. A use case's unit test checks the order of its steps and the
-  jobs it sends, not the rules.
+  events it sends, not the rules.
 - **Purpose:** the behaviour runs over mocks of the stores, and a call the flow should not make
   dies in the test.
 
@@ -61,7 +61,7 @@ time: [test-support.md](test-support.md); writing one: [test-writing.md](test-wr
 - **Subject:** an e2e test.
 - **Requirement:** it proves an adapter on the e2e run's floci, or a flow through the api, never
   a call of the use case. Atomicity: the database refuses one write (a constraint the test adds)
-  and no row and no job is kept. A race sends rival requests with
+  and no row is kept and no event sent. A race sends rival requests with
   `Effect.all(…, { concurrency: 'unbounded' })` and asserts an outcome that holds whichever wins;
   a probe that removes the guard turns it red.
 - **Purpose:** the real store is what refuses, races and rolls back, so only a run on it proves

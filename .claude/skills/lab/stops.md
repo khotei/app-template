@@ -48,13 +48,13 @@ that must agree with the handler that really produces it, and a failure there ha
 
 ```text
 // before: placing an order reserves the shipment and writes it as pending
-placeOrder → insert order, insert shipment(pending), send ShipOrder(shipmentId)
+placeOrder → insert order, insert shipment(pending), send OrderPlaced(shipmentId)
 ```
 
 ```text
-// after: the order is stored and the job sent; the warehouse's handler writes the shipment
-placeOrder → insert order, send ShipOrder(orderId)
-ShipOrder handler → insert shipment, or the shipment's failure with its cause
+// after: the order is stored and the event sent; the warehouse's handler writes the shipment
+placeOrder → insert order, send OrderPlaced(orderId)
+OrderPlaced handler → insert shipment, or the shipment's failure with its cause
 ```
 
 **Reuse by a record that names its source; the bytes are stored once.**

@@ -14,7 +14,8 @@ row is marked done and the entry's section goes, so the PR's squash carries both
 
 ```mermaid
 graph LR
-  R["roadmap entry<br/>(status: planned)"] --> F["/lab init &lt;slug&gt;<br/>docs/tickets/&lt;date&gt;_&lt;slug&gt;/lab.md"]
+  R["roadmap entry<br/>(status: planned)"] --> F["/lab init
+  &lt;slug&gt;<br/>docs/tickets/&lt;date&gt;_&lt;slug&gt;/lab.md"]
   F --> S["/lab step, implement, review, close ×N"] --> C["/lab close"]
   C --> PR["squash PR → main"]
   PR --> R2["roadmap entry<br/>(status: done, link)"]
@@ -218,10 +219,11 @@ left.
   lines, a flush after it held by an `INVOKE`-registered process, or the Collector extension
   copied into the image, since no ADOT layer exists for `provided.al2023`; the shutdown window is
   2 s with LWA, below the exporter's 3 s default).
-- **Inherits from the design audit (2026-11-18).** A job's reader is released before its writer
+- **Inherits from the design audit (2026-11-18).** A message's reader is released before its writer
   stops sending a field: a body with a field its schema no longer has decodes with the field
   dropped, while a reader of the old build refuses a body without it (`Missing key`), the case
-  [aws.md › Queues](aws.md#queues) logs and reports failed, unrun. The reply and title jobs lost `chatId`
+  [aws.md › Queues](aws.md#queues) logs and reports failed, unrun. The reply and title messages lost
+  `chatId`
   this way; the title's later took `chatId` in place of `messageId`, on a new queue (2026-11-21).
 - **Inherits from the security audit (2026-11-27).** What only the AWS stack can close, each read
   from AWS's documentation on that date and none run, as no stack exists and MiniStack 1.5.31
@@ -235,7 +237,7 @@ left.
   - **The worker with no public listener.** A Lambda on its SQS mappings, no function URL of
     `AuthType NONE`; `scalingConfig.maximumConcurrency` on each mapping and an explicit pool size,
     as a reply holds a connection for its model's call
-    ([decisions.md](./decisions.md), "The chat's jobs in their services").
+    ([decisions.md](./decisions.md), "The chat's work in its services").
   - **The database's defaults.** `deployment/aws/database.ts` declares `publiclyAccessible: true`,
     `skipFinalSnapshot: true`, a password from settings and no `storageEncrypted`, right for the
     emulator alone: an AWS stage takes a private instance in a VPC, encrypted at creation (it
@@ -656,7 +658,8 @@ left.
   - The api's Function URL left public and the edge's rules
     ([`aws-deployment`](#9-aws-deployment), 9: "An edge in front of the api"); a move off AWS.
 - **Waits on upstream.** Each issue's state and what to do at its release:
-  [the lab's upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md),
+  [the lab's upstream
+  inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md),
   their one author, its Watch list for what we filed or follow and its Summary for the rest; the
   ids below are that file's.
 - **Workarounds** (lines checked 2026-12-04), each comment in code opening with its label,
@@ -717,9 +720,11 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskChatService.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a store error on that write.
-  `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's send,
+  `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's
+  send,
   the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
-  `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send `ChatInitialized`
+  `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send
+  `ChatInitialized`
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
   (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
@@ -728,9 +733,10 @@ moves it into its own `Later` and deletes it here.
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
   handler that interrupts itself has its record reported failed, as a probe showed, with no test
   either.
-- (2026-11-27) The worker's handler test (`apps/worker/__tests__/queues/chat/reply-to-message.handler.test.ts`)
+- (2026-11-27) The worker's handler test
+  (`apps/worker/__tests__/queues/chat/reply-to-message.handler.test.ts`)
   asserts the Run's rules, which belong in `ReplyChatService`'s test.
-- (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Jobs as queue
+- (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Events as queue
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `TitleChatService.title` reads the message and asks
@@ -742,8 +748,8 @@ moves it into its own `Later` and deletes it here.
 ### From `lambda-processes`
 
 - (2026-11-09) A reply that never settles leaves its chat `queued` for good, so every next ask
-  fails `RunActiveError`: a job whose body no longer decodes is failed unrun, so the reply's use
-  case never runs; every delivery of a job fails its handler or kills its process, 3 receives,
+  fails `RunActiveError`: a message whose body no longer decodes is failed unrun, so the reply's use
+  case never runs; every delivery of a message fails its handler or kills its process, 3 receives,
   and nothing reads the dead-letter queue; or the queue
   drops its messages (a purge, a replaced queue, SQS's retention, 4 days by default and unset in
   the inventory). Ways out to weigh: the handler gets the undecodable body
@@ -756,10 +762,11 @@ moves it into its own `Later` and deletes it here.
   and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
   `application/chat/services/ask-chat.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
-  ([decision](decisions.md#a-runs-job-on-interrupt-and-on-two-deliveries)), but no handler runs in
-  a dead process. Ways out to weigh: a ledger of jobs, an outbox row sent by a poller, a sweep of
-  active Runs; [Jobs as queue messages](decisions.md#jobs-as-queue-messages) rejects a table of
-  jobs. The owner refused a rule by a Run's age.
+  ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
+  a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
+  of
+  active Runs; [Events as queue messages](decisions.md#events-as-queue-messages) rejects a table of
+  queue messages. The owner refused a rule by a Run's age.
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
   (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
@@ -867,7 +874,7 @@ moves it into its own `Later` and deletes it here.
   (`AskChatService.ask`) cannot join a caller's transaction: wrapped in an outer
   `transaction.run`, its transaction becomes a savepoint (`makeWithTransaction` "uses savepoints
   for nested transactions", `repos/effect/packages/effect/src/sql/SqlClient.ts:620-621`, effect
-  4.1.5), and its jobs are sent before the outer `COMMIT`, against the send after the commit. The
+  4.1.5), and its events are sent before the outer `COMMIT`, against the send after the commit. The
   ask that binds files in one transaction over two modules (`shared-files`, 16) meets this. Ways
   out to weigh: the service's sends through `SqlClient.afterCommit` (effect 4.1.5,
   `effect/src/sql/SqlClient.ts:144-184`), whose callback is `Effect<void, never>`, so the `202`'s
@@ -885,7 +892,7 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-21) The reply's start (`ReplyChatService.reply` in
   `application/chat/services/reply-chat.service.ts`) cannot tell a Run left `generating` by a dead
   worker from one a live worker still answers, so it fails every Run it finds started: a failed
-  Run's job delivered again after a retry fails the retry's Run, and a copy delivered while the
+  Run's event delivered again after a retry fails the retry's Run, and a copy delivered while the
   first is still handled fails a live Run. A Run's age would tell them apart: a started Run older
   than the worker's timeout is abandoned and failed, a younger one is left to its worker, which
   closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a bound
@@ -900,7 +907,7 @@ moves it into its own `Later` and deletes it here.
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
 - (2026-11-22) `ReplyChatService` and `TitleChatService` (`application/chat/services/`) each have
-  one method, one implementation, no state across calls and one caller, its job's use case; no
+  one method, one implementation, no state across calls and one caller, its event's handler; no
   test replaces them, as the unit suites mock the leaves (the repositories, the queue sender, the
   assistant). Effect's guidance leaves the choice open: `repos/effect/LLMS.md` says to prefer
   services, while its `Effect.fn` guidance and examples support a plain function that yields its
@@ -910,7 +917,7 @@ moves it into its own `Later` and deletes it here.
   As functions they would cost the two files, their tests and the worker's two `.layer` entries,
   lose the `layer<Variant>` wrap point, and leave each use case wrapping one function. The owner
   chose services by verb on 2026-11-20
-  ([The chat's jobs in their services](decisions.md#the-chats-jobs-in-their-services)); this
+  ([The chat's work in its services](decisions.md#the-chats-work-in-its-services)); this
   entry records the open question, not a plan.
 - (2026-11-22) Docker held 178 anonymous dangling volumes (about 0.8 GB) and a testcontainers
   Postgres up 17 hours, removed by hand. The e2e run is not shown to leave them: its `globalSetup`
@@ -927,7 +934,8 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
   admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [row-codec.md](../../.claude/rules/drizzle/row-codec.md) has a service code its rows through `RowCodec`
+  [row-codec.md](../../.claude/rules/drizzle/row-codec.md) has a service code its rows through
+  `RowCodec`
   alone. A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left
   on the owner's word: no guard before the harm is seen. The package cannot leave that override's
   exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the package
@@ -935,8 +943,8 @@ moves it into its own `Later` and deletes it here.
   `@app-template/packages/db`, and name `RowCodec` in the message, once a service has slipped; or
   leave it to the rule.
 - (2026-11-25) `kernel/aws/__e2e__/queue.sender.e2e.ts` keeps its `sampleQueue` as a separate
-  definition object, the form the job classes left for a `queue` static. It is a package test
-  with no job class, so it was left. Way out: a job class of its own in the test, if the two
+  definition object, the form the message classes left for a `queue` static. It is a package test
+  with no message class, so it was left. Way out: a message class of its own in the test, if the two
   forms come to confuse a reader.
 - (2026-11-25) The README picture's `<Model>Service` row (`.misc/readme/build.py`) names an
   update's first parameter `to`, while `ChatService.update` calls it `fields`. Older than the
@@ -960,7 +968,8 @@ moves it into its own `Later` and deletes it here.
   generated client.
 - (2026-11-26) `<Name>Statement.setColumns` copy by hand the fields a model's update variant
   writes (`kernel/data/chat/run.entity.ts`, `RunStatement.setColumns`): a field added to one side
-  alone is not refused. Way out: derive the list from the table's columns, or compare the two in a test.
+  alone is not refused. Way out: derive the list from the table's columns, or compare the two in a
+  test.
 - (2026-11-26) A domain's source may import test support through the `#testing/<module>/*` alias:
   the `application/*/domain/**` override refuses the `/testing` entries by their package path
   alone (`.misc/lint/biome.base.json`). Claimed by a review, not probed. Way out: refuse the
@@ -988,7 +997,8 @@ moves it into its own `Later` and deletes it here.
   below the reply's queue visibility (`application/chat/infrastructure/chat-queue.messages.ts`),
   are killed, no reply stored, and the redelivery fails
   the Run. Reachable only with
-  a limit near the model's window. Way out: the summary in a job of its own, with the cut applied
+  a limit near the model's window. Way out: the summary on an event and handler of its own, with the
+  cut applied
   before the chat's next reply.
 - (2026-11-26) With Anthropic's `fallbacks` on, a response holds two `response-metadata` parts
   and `ChatAssistant.reply` keeps the model asked, not the one that answered; the app sends
@@ -1056,7 +1066,8 @@ moves it into its own `Later` and deletes it here.
   (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
   the upstream inventory dropped as by design, no fix tracked (A13 in
-  [the upstream inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
+  [the upstream
+  inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
   Way out: consume in a process through Alchemy's queue event source when Alchemy can host a plain
   process, deleting the three and sharing one consume path; a fix of A13 would have to be filed
   first if wanted.
@@ -1132,16 +1143,17 @@ For Claude Code's LSP ([tooling.md › Claude Code's LSP](tooling.md#claude-code
 ### Queue on SQS or in Postgres
 
 For `aws-deployment` (9), and the decision
-[Jobs as queue messages](decisions.md#jobs-as-queue-messages).
+[Events as queue messages](decisions.md#events-as-queue-messages).
 
-- **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps
-  the jobs in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
-  `Queue` over SQS), the jobs' sends beside the queues' definitions, and the SQS
+- **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
+  queue messages in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
+  `Queue` over SQS), the events' sends beside the queues' definitions, and the SQS
   queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**
-  - The job commits with its message: `offer` writes through the current `SqlClient`, so inside
+  - The queued event commits with its record: `offer` writes through the current `SqlClient`, so
+    inside
     the send's transaction (assumed from the code, to prove by one e2e), and a process that dies
-    after the commit no longer leaves its Run queued unsent. One system holds a job's whole
+    after the commit no longer leaves its Run queued unsent. One system holds a queued event's whole
     state, so 22's question "what the worker does when Postgres refuses an outcome SQS has
     already settled" disappears.
   - Per row `state` (`pending` → `processing` → `completed` or `failed`), `attempts` and
@@ -1166,12 +1178,14 @@ For `aws-deployment` (9), and the decision
   - The template shows AWS integration, which is part of its purpose.
 - **What Postgres would cost besides.** `@stability unstable` (may change in a minor of
   `effect`); the library creates its own table (`CREATE TABLE IF NOT EXISTS`), outside the one
-  Drizzle migration ([One initial migration](decisions.md#one-initial-migration)); the job body
-  is `TEXT`, not `jsonb`, so 22's search of a job by what it is about needs an index of ours; it
+  Drizzle migration ([One initial migration](decisions.md#one-initial-migration)); the queued body
+  is `TEXT`, not `jsonb`, so 22's search of a queued event by what it is about needs an index of
+  ours; it
   reverses `aws-local` D1.
 - **Rejected already.** Postgres locally and SQS on AWS: `aws-local` D1 refused two queue
   semantics under one interface.
-- **Check before deciding.** An e2e that a rolled-back send leaves no job; the lines of code and
+- **Check before deciding.** An e2e that a rolled-back send leaves no queued event; the lines of
+  code and
   tests it would delete; the cost of an always-on ECS worker against Lambda at this template's
   load; whether CloudWatch's SQS metrics are something the team would really watch.
 
@@ -1190,7 +1204,8 @@ For a future ticket on durable workflows.
   machine (18's upload → extract → summarise is the first candidate).
 - **What it would cost.** A long-running runner (no Lambda), no SQS transport, tables outside the
   Drizzle migration, `@stability unstable`.
-- **To weigh.** Today's jobs are one step each, so Workflow brings nothing until a multi-step flow
+- **To weigh.** Today's handlers are one step each, so Workflow brings nothing until a multi-step
+  flow
   exists; if the queue moves to Postgres, `DurableQueue` sits on the same `PersistedQueue`. The
   spike needs no tracing, so its dependency on 8 may drop.
 
@@ -1239,7 +1254,8 @@ For `observability` (8) and `aws-deployment` (9).
 
 For `aws-deployment` (9). Decided on 2026-11-29: `deployment/` moves to Alchemy
 (`alchemy@2.0.0-beta.88`, vendored in `repos/alchemy`), and
-MiniStack, Pulumi and testcontainers leave; the lab is [`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
+MiniStack, Pulumi and testcontainers leave; the lab is
+[`alchemy-move`](../tickets/2026-11-29-1013_alchemy-move/lab.md)
 (36), its settled shape and the research it rests on in its `brief.md` and `research/`. An earlier
 attempt on Node Lambdas, PR #95 (`alchemy-stack`), was closed unmerged; its probe's numbers are in
 its `lab.md`.

@@ -245,7 +245,7 @@ class Fig:
 def how_it_works():
     f = Fig("how-it-works", "One message, from the ask to the reply",
             "The api stores the user's message with its queued Run in one transaction and sends "
-            "the jobs after the commit; the worker moves the Run to generating, then to done "
+            "the events after the commit; the worker moves the Run to generating, then to done "
             "with the assistant's message, or to failed. A retry is a new Run.")
     f.text(28, 42, "One message, from the ask to the reply", "h")
     bw, gap, x0 = 272, 44, 28
@@ -276,10 +276,10 @@ def how_it_works():
            ("m", "its text stays in the row, off the wire")], h=140)
     for i in range(2):
         f.arrow([(xs[i] + bw, y2 + 70), (xs[i + 1], y2 + 70)])
-    # 3 → 4: the job crosses SQS
+    # 3 → 4: the event crosses SQS
     mx = xs[2] + bw / 2
     f.arrow([(mx, y1 + 126), (mx, 276), (xs[0] + bw / 2, 276), (xs[0] + bw / 2, y2)])
-    f.label((mx + xs[0] + bw) / 2 + 40, 281, "the job, through SQS")
+    f.label((mx + xs[0] + bw) / 2 + 40, 281, "the event, through SQS")
 
     # The Run's statuses
     f.text(28, 486, "A Run's statuses", "b", accent="beh")

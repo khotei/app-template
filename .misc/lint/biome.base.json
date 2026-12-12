@@ -271,7 +271,7 @@
                   },
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
@@ -320,7 +320,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
@@ -355,13 +355,13 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
                     "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's ask service takes only Transaction, to store the message and its Run in one transaction (decisions.md › Jobs as queue messages)"
+                    "message": "of @app-template/packages/db the chat's ask service takes only Transaction, to store the message and its Run in one transaction (decisions.md › Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -370,7 +370,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "the chat's ask service reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "the chat's ask service reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
@@ -409,13 +409,13 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
                     "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's reply service takes only Transaction, to write a reply with its Run's end in one transaction (decisions.md › The chat's jobs in their services)"
+                    "message": "of @app-template/packages/db the chat's reply service takes only Transaction, to write a reply with its Run's end in one transaction (decisions.md › The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -428,7 +428,7 @@
                       "#*/adapters/**",
                       "!#chat/adapters/chat-assistant.llm"
                     ],
-                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [
@@ -463,7 +463,7 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -482,7 +482,7 @@
                       "#*/adapters/**",
                       "!#chat/adapters/chat-assistant.llm"
                     ],
-                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [

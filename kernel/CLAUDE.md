@@ -28,5 +28,5 @@ Where each part sits in the rings and what it may import:
   entity only tables and entities, never a model, so an enum, a check's limit or pattern and a
   JSON column's shape are declared there
   ([why](../docs/knowledge/decisions.md#the-data-at-the-centre)).
-- The data layer imports no `queue`: a job is a queue message, and no table holds it
-  ([why](../docs/knowledge/decisions.md#jobs-as-queue-messages)).
+- The data layer imports no `queue`: a queue message is an event, and no table holds it
+  ([why](../docs/knowledge/decisions.md#events-as-queue-messages)).

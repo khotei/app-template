@@ -20,7 +20,7 @@ The sentence a doc holds is that of question 6 of [name-and-body.md](name-and-bo
 
 ```diff
 - // loop over the lines and add up the totals
-+ // the queue may deliver a job twice, so this write must stay idempotent
++ // the queue may deliver a message twice, so this write must stay idempotent
 ```
 
 ### what-a-comment-never-holds

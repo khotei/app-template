@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 790" role="img" aria-labelledby="title desc">
 <title id="title">One message, from the ask to the reply</title>
-<desc id="desc">The api stores the user's message with its queued Run in one transaction and sends the jobs after the commit; the worker moves the Run to generating, then to done with the assistant's message, or to failed. A retry is a new Run.</desc>
+<desc id="desc">The api stores the user's message with its queued Run in one transaction and sends the events after the commit; the worker moves the Run to generating, then to done with the assistant's message, or to failed. A retry is a new Run.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -82,8 +82,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="660,366 650,371 650,361" class="hd"/>
 <polyline points="796,224 796,276 164,276 164,287" class="ln"/>
 <polygon points="164,296 159,286 169,286" class="hd"/>
-<rect x="514.397" y="269.1" width="147.206" height="16.1" class="lbg"/>
-<text x="588" y="281" class="m" text-anchor="middle" xml:space="preserve">the job, through SQS</text>
+<rect x="505.99" y="269.1" width="164.019" height="16.1" class="lbg"/>
+<text x="588" y="281" class="m" text-anchor="middle" xml:space="preserve">the event, through SQS</text>
 <text x="28" y="486" class="b a-beh" xml:space="preserve">A Run's statuses</text>
 <rect x="60" y="520" width="132" height="40" rx="20" class="box k-neu"/>
 <text x="126" y="546" text-anchor="middle" xml:space="preserve"><tspan class="code">queued</tspan></text>

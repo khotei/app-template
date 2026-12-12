@@ -18,7 +18,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   table and relation, the migrations, and a repository per store in the data layer's own types, the
   bucket's objects among them. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules and above them every use case in
-  `application/use-cases/<module>/`, and the app's list of queues and the API contract in `application/app/`,
+  `application/use-cases/<module>/`, and the app's list of queues and the API contract in
+  `application/app/`,
   whose handlers the worker holds. A module's `domain/` holds its models, pure rules and
   the utils they share, errors, its events and the ports that reach outside; its `services/` the
   domain services, each model's `<Model>Service` over the data layer's repositories and the
@@ -32,9 +33,11 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   and errors.
 - **The boundary**, everything that touches the world outside the process: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
-  `queues/` and `adapters/`, and the apps, thin entry points that assemble the layers and provide the
+  `queues/` and `adapters/`, and the apps, thin entry points that assemble the layers and provide
+  the
   clients; the api implements the API contract, its handlers and its middlewares' layers, and
-  writes it as `apps/api/openapi.json`, from which the web's client is generated. Nothing of `application/`
+  writes it as `apps/api/openapi.json`, from which the web's client is generated. Nothing of
+  `application/`
   reaches the browser.
 
 `packages/*` holds generic tools, configured by their caller, that know no app. `runtime/`
@@ -122,7 +125,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   manifests declare none, so TS2307 refuses it; what may come in:
   [One class per client, every host's layer](decisions.md#one-class-per-client-every-hosts-layer).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
-  only the apps read the contract: the overrides of a module's `services/`, `queues/` and `adapters/`
+  only the apps read the contract: the overrides of a module's `services/`, `queues/` and
+  `adapters/`
   and of the use cases refuse it; the web takes none of them, only its generated client
   ([The API contract in the api](decisions.md#the-api-contract-in-the-api)). **A module's
   `domain/` imports only `effect`, `packages/schema`, for the id schema, and another module's
@@ -141,7 +145,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   imports no other part. `/llm` sits above them and imports `/config` through its entry. Biome
   refuses a part reaching another part's files (`biome-imports.grit`) and `kernel/data`'s source
   importing any part (its override); a part importing one beside it, a new part the `/llm` entry
-  say, passes Biome unless the two form a cycle, and review alone refuses it ([module-imports.md](../../.claude/rules/design/module-imports.md)).
+  say, passes Biome unless the two form a cycle, and review alone refuses it
+  ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
 ## Imports: `#<workspace>/` vs `@app-template/`
@@ -277,7 +282,8 @@ modules it touches: an order over modules, holding the transaction their writes 
 the modules' services and model rules and holds nothing else: a rule, a read or a write stays in its
 module's models and services, and an order over one module's services, with their transaction and
 their sends, is that module's `<Verb><Model>Service` ([composition.md › Where a change
-goes](../../.claude/rules/design/composition.md#where-a-change-goes)), save the owner's `AskChatUseCase`,
+goes](../../.claude/rules/design/composition.md#where-a-change-goes)), save the owner's
+`AskChatUseCase`,
 which adds an entry's own steps to one service's call: the read of the chat `AskChatService.ask`
 takes, and the event a new chat raises ([Use cases above the
 modules](decisions.md#use-cases-above-the-modules)). When a flow becomes one and how it orders its
@@ -332,12 +338,13 @@ export class PlaceOrderUseCase extends Context.Service<
 - **A rule another module owns is called, never copied.** The order module may read the
   customer's row itself, but whether a customer may order is the customer module's rule, so the
   use case calls it. How to tell one rule from two that only look alike:
-  [modules.md › Another module's rule copied](../../.claude/rules/design/modules.md#another-modules-rule-copied).
+  [modules.md › Another module's rule
+  copied](../../.claude/rules/design/modules.md#another-modules-rule-copied).
   Decision: [Records open, rules called](decisions.md#records-open-rules-called).
 - **A module reacts to another's write only by an event.** A flow with an order or one
-  transaction over modules runs synchronously in one use case; a job carries work its sender asks
-  for and settles, and an event a fact any module's handler in the worker may listen to (a user's
-  message, which the reply hears; a chat's first, which the title hears). Decision:
+  transaction over modules runs synchronously in one use case; an event states a fact any
+  module's handler in the worker may listen to (a user's message, which the reply hears; a chat's
+  first, which the title hears). Decision:
   [Use cases above the modules](decisions.md#use-cases-above-the-modules).
 
 ## Add a new entity
@@ -350,7 +357,8 @@ imports need.
 
 1. **The data.** `kernel/data/<store>/`, a store's folder (messages share `chat/`):
    `<entity>.table.ts` (the table), `<entity>.entity.ts` (`<Name>Entity` with its `Where` and
-   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `DatabaseClient`), and an `index.ts`, re-exported
+   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `DatabaseClient`), and an `index.ts`,
+   re-exported
    by `kernel/data/index.ts`; the table in `kernel/data/relations.ts` when a relational query
    reads or nests it ([database.md › Repositories](database.md#repositories)); the repository's
    layer is provided by the `layer` of the service that reads it
@@ -373,13 +381,15 @@ imports need.
    its unit test.
 3. **The service.** `application/<module>/services/<entity>.service.ts`: `<Model>Service` over the
    repository, coding its rows through `RowCodec` over the model (`RowCodec.decodeOne(<Model>)`,
-   `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of the
+   `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of
+   the
    repositories it calls, and
    provided by its `layerNoDeps` in the handler group that reads it, its repository among the
    api's leaves, `ApiLeavesLayer`
    ([decision](decisions.md#handler-groups-provide-their-services)). The layers' barrels re-export
    the new files. A purpose the service was not made for comes later as a service composed over it,
-   never as an edit of it ([Composition: wrap or compose](decisions.md#composition-wrap-or-compose)).
+   never as an edit of it ([Composition: wrap or
+   compose](decisions.md#composition-wrap-or-compose)).
 4. **The flows.** An order over the module's services, their transaction or their sends is its
    `<Verb><Model>Service`; an order over modules is a [use case](#a-use-case); a queue
    message's handling is ended by its handler, which the worker runs.
@@ -394,12 +404,14 @@ imports need.
    domain's ids, models and errors, each error with the status its class carries, a wire shape
    only where it differs from the model, in `api-<entity>.model.ts` beside it
    ([application/CLAUDE.md](../../application/CLAUDE.md)), added to `Api`
-   in `application/app/http-api/api.ts`, in the first `.add(…)` when its every endpoint needs a user,
+   in `application/app/http-api/api.ts`, in the first `.add(…)` when its every endpoint needs a
+   user,
    else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs one,
    since the middleware reaches only the groups added before it; its
    handler in `apps/api/<entity>/<entity>.handler.ts`, with a mapper in
    `apps/api/<entity>/<entity>.mapper.ts` only where the wire adds a field, which the handler
-   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test only
+   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+   only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
    `StandTest`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
    `ApiClient`, as `<group><Endpoint>`.
@@ -418,7 +430,8 @@ Lambda's init builds over Alchemy's binding, one per invocation. Decision:
 // kernel/data: the repository asks the context for the client
 make: Effect.gen(function* () { const client = yield* <Client>; return { … } })
 // a process: the app's layer over the settings the stack writes
-static readonly layerProcess = <App>App.layer.pipe(Layer.provide(<Client>.layerClientFromUrl(AppEnv.<STORE>_URL)))
+static readonly layerProcess =
+<App>App.layer.pipe(Layer.provide(<Client>.layerClientFromUrl(AppEnv.<STORE>_URL)))
 // a Lambda's init: the same layer over the binding's static, the resource passed from runtime/
 <App>App.layer.pipe(Layer.provide(<Client>.layerClientFrom<Resource>(<Resource>)))
 ```
