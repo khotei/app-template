@@ -6,7 +6,7 @@ paths:
 
 # Naming: symbols
 
-Files: [naming.md](naming.md). Jobs and events: [naming-messages.md](naming-messages.md). Groups
+Files: [naming.md](naming.md). Events: [naming-messages.md](naming-messages.md). Groups
 of functions: [naming-groups.md](naming-groups.md). Whether a name passes:
 [name-and-body.md](name-and-body.md).
 

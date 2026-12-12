@@ -6,7 +6,8 @@ paths:
 
 # Layering: models, ports and domain services
 
-Words: [glossary.md › Architecture language](../../../docs/knowledge/glossary.md#architecture-language).
+Words: [glossary.md › Architecture
+language](../../../docs/knowledge/glossary.md#architecture-language).
 The rules a service calls: [domain-rules.md](domain-rules.md); its writes and sends:
 [writes-and-sends.md](writes-and-sends.md); above it: [use-cases.md](use-cases.md),
 [handlers.md](handlers.md).
@@ -34,8 +35,8 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   `*NotFoundError`), coding the rows through `RowCodec` over the model
   ([row-codec.md](../drizzle/row-codec.md); no port between,
   [why](../effect/services.md#services)). It sees the repositories, its ports, the clock,
-  `SecureRandom`, `Digest` and `Transaction`; never another model's service or its
-  infrastructure but as the blocks below say ([composition.md](composition.md)).
+  `SecureRandom`, `Digest` and `Transaction`; never another model's service, its
+  module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)).
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
   row lands in one service.
 
@@ -57,4 +58,4 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 - **Purpose:** each such service holds what one process provides for its module, and no flow
   above it holds the module's rules, transaction or sends; a use case adds only what spans
   modules: their one transaction, and the event a fact raises for another module after the call
-  ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
+  ([decision](../../../docs/knowledge/decisions.md#the-chats-work-in-its-services)).

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" role="img" aria-labelledby="title desc">
 <title id="title">Three rings, imports point inward</title>
-<desc id="desc">The boundary (apps, the kernel's clients, a module's infrastructure) imports the behaviour (the use cases, a module's services, domain and contract), which imports the data, kernel/data. Biome, its GritQL plugin and the isolated linker with tsc -b refuse an import that points the wrong way.</desc>
+<desc id="desc">The boundary (apps, the kernel's clients, a module's queues and adapters) imports the behaviour (the use cases, a module's services, domain and contract), which imports the data, kernel/data. Biome, its GritQL plugin and the isolated linker with tsc -b refuse an import that points the wrong way.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -41,7 +41,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="142.32" y="120" xml:space="preserve"><tspan class="code">apps/worker</tspan></text>
 <text x="264.26" y="120" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
 <text x="46" y="144" xml:space="preserve">the kernel's parts: <tspan class="code">config</tspan> <tspan class="code">llm</tspan></text>
-<text x="46" y="168" xml:space="preserve">a module's <tspan class="code">infrastructure/</tspan>: queues, assistants</text>
+<text x="46" y="168" xml:space="preserve">a module's <tspan class="code">queues/</tspan> and <tspan class="code">adapters/</tspan></text>
 <rect x="64" y="194" width="488" height="334" rx="8" class="box k-beh"/>
 <text x="82" y="220" class="b a-beh" xml:space="preserve">behaviour</text>
 <text x="82" y="248" xml:space="preserve"><tspan class="code">application/use-cases</tspan></text>

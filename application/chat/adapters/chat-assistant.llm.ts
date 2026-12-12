@@ -112,7 +112,7 @@ export class ChatAssistant extends Context.Service<
      */
     readonly proposeTitle: (text: string) => Effect.Effect<ChatTitle, LlmError>
   }
->()('@app-template/application/chat/infrastructure/ChatAssistant', {
+>()('@app-template/application/chat/adapters/ChatAssistant', {
   make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
     const replyModel = yield* AnthropicLanguageModel.make({
       model: models.replyModel,

@@ -85,7 +85,7 @@ once it is done, writes the assistant's message.
 Capitalised in prose; in code `Run`, and `run` or `runs` for a value or the table. Not the verb
 *run* (Effect's `run*`, `Transaction`'s `run`, a test that runs), which never takes a Run as its
 object; *a run* as a noun only qualified (a test run, a dry run).
-_Avoid_: Job (a queue message that hands the worker work), task, attempt
+_Avoid_: Job, task, attempt
 
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
@@ -206,8 +206,8 @@ _Avoid_: Component, core, slice, feature folder, bounded context, service
 
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
-a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`
-and `infrastructure/` are *a module's layers*, always with the module named
+a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
+`queues/` and `adapters/` are *a module's layers*, always with the module named
 ([A module's layers](decisions.md#a-modules-layers)); the data layer is a ring.
 _Avoid_: Tier, level
 
@@ -219,7 +219,8 @@ the module's `domain/` files, the ids, models, errors and the group a wire shape
 _Avoid_: Public API, interface, SDK, client
 
 **API contract**:
-The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the domain's
+The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the
+domain's
 schemas, taken through the module contracts, and the OpenAPI document the api writes from it,
 `apps/api/openapi.json`, from which the web's client is generated. Never a module contract.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
@@ -228,8 +229,8 @@ _Avoid_: DTO layer, SDK, wire schemas, shared domain
 One scenario that composes domain services and model rules over modules, their writes in one
 transaction; what a handler calls when a flow is more than one service method and
 no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
-flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records,
-jobs and events stay in its models and services, and an order over one module's services is that
+flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records
+and events stay in its models and services, and an order over one module's services is that
 module's `<Verb><Model>Service`.
 _Avoid_: Interactor, orchestrator, workflow, application service, job
 
@@ -245,7 +246,8 @@ _Avoid_: Entity group, root, aggregate root
 **Model**:
 The class of a domain concept as its module sees it, with its pure operations (`Chat`,
 `Message`): a stored record's is a `Model.Class`, one no store holds a `Schema.Class`
-(`IdentityClaims`). A stored model's encoded side is the row of its one store (`null`, a `Date`); the
+(`IdentityClaims`). A stored model's encoded side is the row of its one store (`null`, a `Date`);
+the
 rules read its type side only. Its variants are the shapes one field list gives each use: the
 class what a read decodes, `insert` and `update` what a write encodes, `json` what the api
 serves; a record read with it from another table is a field of the class alone
@@ -270,7 +272,8 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its record
+refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its
+record
 is generic over it (`RunPolicy.ensureUnstarted`). Not the language model's call policy
 (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
@@ -306,15 +309,16 @@ _Avoid_: Helper, lib, common, shared
 **Port**:
 A contract the domain declares for what it needs from outside the process, in the domain's
 words, with no layer of its own, for a need with several implementations or a domain service
-that reaches out; a store's repository is the data layer's, and a service in `infrastructure/`
+that reaches out; a store's repository is the data layer's, and a service in `adapters/`
 with one implementation (the assistant) is its own contract, so neither is a port. Not a TCP
 port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a TCP
 port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
-An implementation of a port over a client, in a module's `infrastructure/`; none stands
-today, as the assistant is a service of its own (`ChatAssistant`).
+An implementation of a port over a client: in a module's `adapters/`, where none stands today,
+as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
+for a module's queues' classes (`queues/`).
 _Avoid_: Implementation, provider, DAO, store
 
 **Domain service**:
@@ -376,22 +380,14 @@ Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its
 The words of the work the api hands to the worker. The queues, the stand and its stages:
 [aws.md](aws.md).
 
-**Job**:
-A queue message that hands one handler in the worker one piece of work, a command, shaped by its
-queue definition and named `<Verb><Object>` in this glossary's words for that work
-(`ShipOrder`). Unheard, its work stays undone, so its sender settles a refused send. The chat
-sends none: the owner made each of its queue messages an event, the reply's two included, whose
-sender settles a refused send all the same. Not a CI job (a workflow's `jobs:`).
-_Avoid_: Task, message (the chat's word)
-
 **Event**: A queue message that states a fact a module's commit made true, named
 `<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
 chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
 one handler in the worker, each ending alone, none required but the reply, as the sender of its two
 events fails the Run on a refused send. A `Schema.TaggedClass` whose tag is its name, on a queue
-of its own (`UserMessageCreatedQueue`, `user-message-created`). Not a job, a
-command with one handler whose sender settles its refused send; not SQS's event (`SqsEvent`), the
-batch the worker receives. _Avoid_: Notification, signal, message (the chat's word)
+of its own (`UserMessageCreatedQueue`, `user-message-created`). What would be a command is named as
+its fact (`OrderPlaced`, not `ShipOrder`). Not SQS's event (`SqsEvent`), the batch the worker
+receives. _Avoid_: Notification, signal, message (the chat's word), job, command
 
 **Initialized**:
 Of a chat: it got its first user message (`ChatInitialized`, which names that message, its chat and
@@ -400,9 +396,10 @@ _Avoid_: Started, first message created
 
 **Queue message**:
 A message on a queue as `packages/aws/queue` sends and listens to it: a `Schema.TaggedClass` of
-ids, whose body is the class's JSON with its `_tag`. One message, one queue. Every job and event is
-one; SQS's own names stay (`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
-_Avoid_: Message (the chat's word), envelope
+ids, whose body is the class's JSON with its `_tag`. One message, one queue. Every queue message is
+an event; SQS's own names stay (`MessageBody`, `messageId`), and a log names its id
+`queueMessageId`.
+_Avoid_: Message (the chat's word), envelope, job, command
 
 **Queue**:
 A queue message's one queue, declared as a class
@@ -414,7 +411,7 @@ dead-letter queue (`SQSQueue`) are derived. Not Effect's `Queue`, an in-memory q
 _Avoid_: Queue group, queue definition, queue config
 
 **Send**:
-A job or an event put on its queue after the commit of what it reads: through its queue's
+An event put on its queue after the commit of what it reads: through its queue's
 service's `send` (`yield* <Message>Queue` in a `make`), which encodes it by its schema.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).

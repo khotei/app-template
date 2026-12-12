@@ -41,7 +41,7 @@ export class WorkerApp {
    */
   static readonly layer = Layer.mergeAll(
     WorkerLeavesLayer,
-    // The assistant the worker's jobs ask, over Anthropic's client with the key of
+    // The assistant the worker's handlers ask, over Anthropic's client with the key of
     // `ANTHROPIC_API_KEY`, read as it is built. The title's model must accept
     // `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
     //

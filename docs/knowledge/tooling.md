@@ -9,7 +9,8 @@ the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never rep
 
 Everything runs through the root `Makefile` (GNU Make 3.81, the macOS default). There is no
 `Makefile` in any workspace. Beyond Bun, one tool is a prerequisite: Docker, for `make test-e2e`
-and `make app-start`; `make check` needs only Docker, and `make setup` and `make test-unit` need none.
+and `make app-start`; `make check` needs only Docker, and `make setup` and `make test-unit` need
+none.
 
 `make help` lists every target with what it does; a recipe, and why it is so, is in the
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
@@ -54,7 +55,8 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 - **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
   and use cases, and needs no process outside vitest. An e2e test proves an
   adapter, a service's or use case's transaction or the journey on the e2e run's floci.
-  What each kind checks and how to write it: [effect/tests.md › Unit and e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
+  What each kind checks and how to write it: [effect/tests.md › Unit and
+  e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
   mirrors its source path there, and a suite with no source is named for what it checks. A module
@@ -85,7 +87,7 @@ Which suite runs where:
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
-| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
+| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/worker/__tests__/queues/<module>/`, and through `AppQueueHandlers`, each pair's run of a batch, `apps/worker/__tests__/queues/`), each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
@@ -136,7 +138,7 @@ Which suite runs where:
   `Fiber.interrupt` waits for its fiber to end, so where the held call runs uninterruptible, the
   test forks the interrupt with `{ startImmediately: true }`, releases the call and joins it: an
   interrupt not forked there hangs on the held call. The test then asserts what the flow wrote,
-  and the jobs it sent where it sends any.
+  and the events it sent where it sends any.
 - **A plainer test, not a helper.** Test support is code to maintain that hides what a test
   checks, so a small problem in a test is solved by a plainer test, not by a helper.
 - **Output.** vitest switches to its `minimal` reporter when it detects an agent (`CLAUDECODE`,
@@ -184,7 +186,9 @@ Which suite runs where:
   (floci's CA is self-signed: without `tls` the query fails with `SELF_SIGNED_CERT_IN_CHAIN`):
 
   ```sh
-  bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: { rejectUnauthorized: false } }); console.log(await sql`select count(*)::int as chats from chats`); await sql.close()'
+  bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: {
+  rejectUnauthorized: false } }); console.log(await sql`select count(*)::int as chats from chats`);
+  await sql.close()'
   ```
 
   `make app-start` prints the same URL in full as `databases.app.url`, for a client of your own; a
@@ -218,17 +222,21 @@ Which suite runs where:
   ```sh
   make app-start MODE=local
   # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
-  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts --stage=<stage>
-  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts --stage=<stage>
+  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c
+  runtime/app.stack.ts --stage=<stage>
+  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts
+  --stage=<stage>
   #   (MODE=stack first removes .alchemy/app.env)
 
   # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
   cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
-  cd apps/worker && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/worker worker.main.ts
+  cd apps/worker && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/worker
+  worker.main.ts
 
   make api-dev
   # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
-  # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
+  # → bun --env-file=../../.env --env-file=../../.alchemy/app.env
+  --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
   make worker-dev      # the same in apps/worker: <base> + 3, /worker, worker.main.ts
   make web-dev
   # → cd apps/web && bun run dev
@@ -236,12 +244,15 @@ Which suite runs where:
 
   make test-e2e
   # → bun scripts/main.ts test-e2e
-  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.e2e.stack.ts --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.e2e.stack.ts
+  --stage=<stage>
   # → STAGE=<stage> bun --bun vitest run --project e2e
   make reset
   # → bun scripts/main.ts reset
-  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.stack.ts --yes --stage=<stage>
-  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.e2e.stack.ts --yes --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.stack.ts --yes
+  --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.e2e.stack.ts --yes
+  --stage=<stage>
   # → rm .alchemy/app.env
   make app-deploy STAGE=prod YES=1
   # → bun scripts/main.ts deploy-app -s prod --yes
@@ -354,7 +365,8 @@ Alchemy installed has no image to compare.
   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
   loads the root `.env` itself, the shell's variables winning over the file's; what a Lambda's
   init reads of `Config` at the plan, Alchemy's config hook binds from there into the Lambda's
-  environment ([layer-variant-is-a-static](../../.claude/rules/effect/layers.md#layer-variant-is-a-static)).
+  environment
+  ([layer-variant-is-a-static](../../.claude/rules/effect/layers.md#layer-variant-is-a-static)).
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails where
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.
@@ -381,7 +393,8 @@ Alchemy installed has no image to compare.
   setting's `ConfigError` that follows names its key. The file, its password elided:
 
   ```sh
-  # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset removes it.
+  # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
+  removes it.
   API_PROXY_URL="http://localhost:3000"
   APP_ENV_FILE="/<tree>/.alchemy/app.env"
   AWS_ACCESS_KEY_ID="test"

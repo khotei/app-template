@@ -32,11 +32,13 @@ places, each a table by kind next to what it affects, its row picked by `Current
 (`runtime/resources/database.resource.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
-with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at the
+with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at
+the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
 through `AppQueues.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
-`SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database through
+`SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database
+through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
 bound to the cluster and its secret, which `Database` declares:
 the Lambda reads the master user's secret and the cluster's address on an invocation's first
@@ -203,12 +205,13 @@ lifecycle rule, as none would run in a test's life.
 1. A bucket: declare it in `runtime/resources/`, named for its role, with a rule that aborts
    incomplete multipart uploads, and yield it in the stack's resources; a module that stores files
    adds its client ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
-2. A queue message: add its class and its queue's class (`MessageQueue.Class`, with the queue's
-   name and delivery) to its module's `infrastructure/<module>-queue.messages.ts`, and the queue
+2. A queue message: add its class to its module's `queues/<module>.events.ts` and its queue's
+   class (`MessageQueue.Class`, with the queue's name and delivery) to its
+   `queues/<module>.queues.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler in `AppQueueHandlers`
    (`apps/worker/queues/app-queues-handlers.ts`, the handler in `apps/worker/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
-   are derived. A new module adds its messages' entry (`./<module>/queue-messages` in
+   are derived. A new module adds its queues' entry (`./<module>/queues` in
    `application/package.json`) and its services' layer, which `AppQueueHandlers` provides.
 3. `make app-start` creates a new resource locally.
 
@@ -286,8 +289,8 @@ app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name
 A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueues.decodeUrls`, a
 `ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE` by
 them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another value). A module's
-`infrastructure/<module>-queue.messages.ts`
-(`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages and their queues; the
+`queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts`
+(`application/chat/queues/chat.queues.ts`) their queues; the
 worker's `apps/worker/queues/<module>/` holds their handlers, and `AppQueueHandlers`
 (`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
 runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses another app's files in
@@ -313,7 +316,8 @@ a queue, and a handler that takes another message or fails.
   socket. Where no event source invokes it,
   the worker's process polls every queue at once over one layer (`WorkerApp.pollProcess`, one pool
   for them all), each by `QueuePoll.poll` at its URL in `QUEUE_URLS`, which receives 1 s at a time,
-  up to 10 batches handled at once, so a long reply holds up no other message, and deletes as the event
+  up to 10 batches handled at once, so a long reply holds up no other message, and deletes as the
+  event
   source does, every message of the batch but those `consume` reports failed, which it hands back
   for the queue's visibility. It hides a batch for 30 s at a time while it runs, so a process
   stopped mid-batch (a save under `bun --watch`, which waits for no finalizer) gives it back within
@@ -324,7 +328,8 @@ a queue, and a handler that takes another message or fails.
   report one settled, started or gone as a typed error) and skips work already settled; it ends its
   own work on any outcome but success, an interrupt included
   ([database.md › Stuck Runs](database.md#stuck-runs)). A body that does not decode by the
-  queue's message schema is logged and reported failed, unrun, so its third delivery leaves it in the
+  queue's message schema is logged and reported failed, unrun, so its third delivery leaves it in
+  the
   dead-letter queue, while the batch's other records run.
 - **Delivery is at-least-once:** the reply fails a Run it finds started, as the worker that
   started it died, so a copy delivered while the first is still handled fails a live Run, a rare

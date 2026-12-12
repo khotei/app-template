@@ -2,7 +2,7 @@
 
 How the assistant asks a language model for a reply or a title, which parts of `effect/ai` and
 `@effect/ai-anthropic` it uses, and what to know before changing its prompt or the title's schema.
-The code: the chat module's one assistant in its `infrastructure/`, `ChatAssistant`, with a method
+The code: the chat module's one assistant in its `adapters/`, `ChatAssistant`, with a method
 per answer asked of the language model, `reply` and `summarise` on the reply's language model
 and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
 `ChatAssistant.layer` (in `apps/worker/worker.layer.ts`), each an

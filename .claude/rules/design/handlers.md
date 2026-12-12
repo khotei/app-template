@@ -29,9 +29,10 @@ paths:
   delivery. The tail ends each expected error by its tag (`Effect.catchTags`) and lets a defect
   through, which returns the record; never `Effect.catchCause`, `catchDefect`, a catch of every
   error or `Effect.ignore`.
-- **Purpose:** no failure or interrupt leaves work started for the next delivery, and a job's end
+- **Purpose:** no failure or interrupt leaves work started for the next delivery, and a handling's
+  end
   is its transport's policy, as a status is the api's
-  ([decision](../../../docs/knowledge/decisions.md#the-chats-jobs-in-their-services)).
+  ([decision](../../../docs/knowledge/decisions.md#the-chats-work-in-its-services)).
 
 ### queue-handlers-in-the-worker
 - **Subject:** where a queue message's handler lives and who runs it.
@@ -44,13 +45,14 @@ paths:
   Another module's listener of an event runs inside that event's one handler, over its own
   module's service, ended alone in the tail; a failure of either delivers the event to both
   again, so each is safe to run twice. A queue per listener is a decision change, the owner's.
-- **Purpose:** a new message touches its module's messages, its handler in the one app that runs
-  it, and a line each in the app's list of queues and the worker's chain; tsc asks for both
-  ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
+- **Purpose:** a new message touches its module's events and their queues, two files, its handler
+  in the one app that runs it, and a line each in the app's list of queues and the worker's
+  chain; tsc asks for both
+  ([decision](../../../docs/knowledge/decisions.md#events-as-queue-messages)).
 
 ### handler-span
 - **Subject:** the form and span of a handler.
-- **Requirement:** `Effect.fn('<Group>Handler.<endpoint|job>' | '<Message|Work>Handler.handle')`;
+- **Requirement:** `Effect.fn('<Group>Handler.<endpoint>' | '<Message|Work>Handler.handle')`;
   an api handler of a constant has no span; an effectful group or router builder is
   `Effect.fnUntraced`
   ([why](../effect/functions.md#effectful-function-follows-llms)).

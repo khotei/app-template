@@ -112,9 +112,10 @@
                       "#*/domain/*-policy",
                       "#*/domain/*-move",
                       "#*/services/**",
-                      "#*/infrastructure/**"
+                      "#*/queues/**",
+                      "#*/adapters/**"
                     ],
-                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services or infrastructure, which load the data layer: every consumer of the module reads it (decisions.md › Module contracts)"
+                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -126,7 +127,7 @@
     {
       "includes": [
         "application/*/domain/**",
-        "application/*/infrastructure/*.llm.ts",
+        "application/*/adapters/*.llm.ts",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
         "apps/worker/queues/*/*.handler.ts",
@@ -163,8 +164,8 @@
                     "message": "a module's domain is pure: it imports no workspace but another module's contract, @app-template/application/<module>/contract, never its entry, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
                   },
                   {
-                    "group": ["#*/services/**", "#*/infrastructure/**"],
-                    "message": "a module's domain imports neither its services nor its infrastructure (decisions.md › A module's layers)"
+                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
+                    "message": "a module's domain imports neither its services nor its queues nor its adapters (decisions.md › A module's layers)"
                   }
                 ]
               }
@@ -196,8 +197,8 @@
                     "message": "a module's domain's tests import what the domain does and test support: a module's /testing, @app-template/packages/testing and @effect/vitest; no other workspace and no other @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
-                    "group": ["#*/services/**", "#*/infrastructure/**"],
-                    "message": "a module's domain imports neither its services nor its infrastructure (decisions.md › A module's layers)"
+                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
+                    "message": "a module's domain imports neither its services nor its queues nor its adapters (decisions.md › A module's layers)"
                   }
                 ]
               }
@@ -255,7 +256,7 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's infrastructure holds (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -269,15 +270,15 @@
                     "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**"],
-                    "message": "a module's services reach its infrastructure only through a port; a <Verb><Model>Service that sends its module's queue messages or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Jobs as queue messages)"
+                    "group": ["#*/queues/**", "#*/adapters/**"],
+                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -318,15 +319,15 @@
                     "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
-                    "message": "a module's services' tests reach its infrastructure only through a port, save its queue file, whose events the ask service's tests read (decisions.md › A module's layers; Jobs as queue messages)"
+                    "group": ["#*/adapters/**"],
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -354,13 +355,13 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
                     "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's ask service takes only Transaction, to store the message and its Run in one transaction (decisions.md › Jobs as queue messages)"
+                    "message": "of @app-template/packages/db the chat's ask service takes only Transaction, to store the message and its Run in one transaction (decisions.md › Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -368,15 +369,15 @@
                     "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
-                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue messages' file, whose queues' classes it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
+                    "group": ["#*/adapters/**"],
+                    "message": "the chat's ask service reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -408,13 +409,13 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
                     "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's reply service takes only Transaction, to write a reply with its Run's end in one transaction (decisions.md › The chat's jobs in their services)"
+                    "message": "of @app-template/packages/db the chat's reply service takes only Transaction, to write a reply with its Run's end in one transaction (decisions.md › The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -422,15 +423,19 @@
                     "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#chat/infrastructure/chat-assistant.llm"],
-                    "message": "the chat's reply service and its context service reach their module's infrastructure only through a port and the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "group": [
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "!#chat/adapters/chat-assistant.llm"
+                    ],
+                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -458,7 +463,7 @@
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -472,15 +477,19 @@
                     "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": ["#*/infrastructure/**", "!#chat/infrastructure/chat-assistant.llm"],
-                    "message": "the chat's title service reaches its module's infrastructure only through a port and the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's jobs in their services)"
+                    "group": [
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "!#chat/adapters/chat-assistant.llm"
+                    ],
+                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -490,7 +499,12 @@
       }
     },
     {
-      "includes": ["application/*/infrastructure/**", "application/*/__tests__/infrastructure/**"],
+      "includes": [
+        "application/*/queues/**",
+        "application/*/adapters/**",
+        "application/*/__tests__/queues/**",
+        "application/*/__tests__/adapters/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -500,14 +514,14 @@
                 "patterns": [
                   {
                     "group": ["#*/services/**"],
-                    "message": "a module's infrastructure holds what connects to the environment, the adapters of its domain's ports, the services a use case calls over a client, its queues' definitions with each job's send, and imports none of its services (decisions.md › A module's layers)"
+                    "message": "a module's queues (the ports it sends on) and adapters (the services over a client, the implementations of its domain's ports) connect it to the environment and import none of its services (decisions.md › A module's layers)"
                   },
                   {
                     "group": [
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -552,7 +566,7 @@
                       "@app-template/application/http-api",
                       "@app-template/application/http-api/**"
                     ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services and infrastructure and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }

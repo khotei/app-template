@@ -9,12 +9,8 @@ import { Message } from '#chat/domain/message.model'
 import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import {
-  MessageRetried,
-  MessageRetriedQueue,
-  UserMessageCreated,
-  UserMessageCreatedQueue,
-} from '#chat/infrastructure/chat-queue.messages'
+import { MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
+import { MessageRetriedQueue, UserMessageCreatedQueue } from '#chat/queues/chat.queues'
 import { ChatService, type ChatWhere } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'

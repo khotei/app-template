@@ -1,6 +1,7 @@
 ---
 name: review-brief
-description: "A brief before you review a range of commits: its meaning, flows, entities and a reading path"
+description: "A brief before you review a range of commits: its meaning, flows, entities and a
+reading path"
 argument-hint: "[L<n> | <base>..<head> | all]"
 disable-model-invocation: true
 ---
@@ -36,7 +37,8 @@ code and spawns no agent. It takes one session's reading, about ten tool calls.
       read returns, the nesting of the models.
    5. **Invariants:** a table: the rule, what holds it (a constraint, a model function, a guard
       in a write), the test that proves it.
-   6. **Contracts:** before → after code for each signature, wire shape or job body a caller
+   6. **Contracts:** before → after code for each signature, wire shape or queue message body a
+   caller
       sees changed, at most three; the rest by name.
    7. **Review map:** the reading path, data first and the API last, each stop a few files with
       `path:line`, its size and the one question to answer there; then what to skip and why.

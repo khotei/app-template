@@ -8,9 +8,9 @@ import { TestClock } from 'effect/testing'
 import { LlmClient } from '@app-template/kernel/llm'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
+import { AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatTitle } from '#chat/domain/chat.model'
 import type { ContextMessage } from '#chat/domain/message.model'
-import { AssistantReply, ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
 type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded

@@ -4,7 +4,7 @@ import { ChatRepository, MessageRepository, RunRepository } from '@app-template/
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
-import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
+import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
