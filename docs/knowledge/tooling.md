@@ -555,10 +555,15 @@ version.
   whose errors and warnings both fail it (`ignoreEffectWarningsInTscExitCode` stays
   `false`). `make typecheck`, `pre-commit` and CI all run it. `repos/` is never walked: no
   reference points into it.
-- **`unstableApiUsage` is a suggestion, and suggestions stay in the editor.** The project uses
-  modules marked `@stability unstable` by choice, pinned exactly; at the rule's default
+- **`unstableApiUsage` and `experimentalApiUsage` are suggestions, and suggestions stay in the
+  editor.** The project uses modules marked `@stability unstable` or `@stability experimental`
+  (every module of `effect/ui` since 4.2.1) by choice, pinned exactly; at each rule's default
   `warning`, each import of one fails `tsc -b`. `includeSuggestionsInTsc: false` keeps
   suggestion-level hints out of the gate's output.
+- **`preferEffectNumber` is an error everywhere, tests included:** numeric code that
+  `effect/Number` names (a clamp of nested `Math.min` and `Math.max`, a callback that adds 1,
+  a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
+  instead. Its default is `off`.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at

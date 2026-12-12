@@ -11,6 +11,7 @@ import {
   Effect,
   Fiber,
   Layer,
+  Number as Num,
   Order,
   Ref,
   Schema,
@@ -71,7 +72,7 @@ const RepliesLayer = Layer.effect(
   Replies,
   Effect.gen(function* () {
     const { builds } = yield* Store
-    const n = yield* Ref.updateAndGet(builds, (count) => count + 1)
+    const n = yield* Ref.updateAndGet(builds, (count) => Num.increment(count))
     if (n < 0) return yield* new StoreError({ reason: 'never' })
     return { label: `build ${n}` }
   }),
