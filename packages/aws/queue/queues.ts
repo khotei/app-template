@@ -318,19 +318,36 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
     )
   }
 
+  /**
+   * The sends of every queue, each over the send of one body `buildSendBody` builds for its queue,
+   * whose refusal fails the send with a `QueueError` of its cause.
+   */
+  private layerSend<EB, E, R>(
+    buildSendBody: (
+      queue: Q[number],
+    ) => Effect.Effect<(body: string) => Effect.Effect<unknown, EB>, E, R>,
+  ) {
+    return MessageQueue.layerSends(this.queues, (queue) =>
+      buildSendBody(queue).pipe(
+        Effect.map((sendBody) =>
+          MessageQueue.buildSend(queue, (body) =>
+            sendBody(body).pipe(
+              Effect.asVoid,
+              Effect.mapError((cause) => new QueueError({ cause })),
+            ),
+          ),
+        ),
+      ),
+    )
+  }
+
   /** The sends of every queue in a process: over the `SQSService` in context, each at its URL. */
   layerSendFromUrls(urls: ByQueue<Q, string>) {
-    return MessageQueue.layerSends(
-      this.queues,
+    return this.layerSend(
       Effect.fnUntraced(function* (queue) {
         const sqs = yield* SQSService
         const QueueUrl = urls[nameOf(queue)]
-        return MessageQueue.buildSend(queue, (MessageBody) =>
-          sqs.sendMessage({ QueueUrl, MessageBody }).pipe(
-            Effect.asVoid,
-            Effect.mapError((cause) => new QueueError({ cause })),
-          ),
-        )
+        return (MessageBody: string) => sqs.sendMessage({ QueueUrl, MessageBody })
       }),
     )
   }
@@ -341,16 +358,10 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
    * where it runs.
    */
   layerSendFromBinding<RQ>(declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>) {
-    return MessageQueue.layerSends(
-      this.queues,
+    return this.layerSend(
       Effect.fnUntraced(function* (queue) {
         const sendMessage = yield* SendMessage(yield* declare(queue))
-        return MessageQueue.buildSend(queue, (MessageBody) =>
-          sendMessage({ MessageBody }).pipe(
-            Effect.asVoid,
-            Effect.mapError((cause) => new QueueError({ cause })),
-          ),
-        )
+        return (MessageBody: string) => sendMessage({ MessageBody })
       }),
     ).pipe(Layer.provide(SendMessageHttp))
   }
