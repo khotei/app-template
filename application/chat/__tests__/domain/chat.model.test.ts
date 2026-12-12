@@ -2,12 +2,10 @@ import { assert, describe, it } from '@effect/vitest'
 import { Equal, Option, Schema } from 'effect'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
-import { Run, type RunStatus } from '#chat/domain/run.model'
-import { chat, queuedRun } from '#testing/chat/chat.test-fixture'
+import type { RunStatus } from '#chat/domain/run.model'
+import { chat, runAt } from '#testing/chat/chat.test-fixture'
 
-const runAt = (status: RunStatus) => Option.some(new Run({ ...queuedRun, status }))
-
-const chatAt = (status: RunStatus) => new Chat({ ...chat, run: runAt(status) })
+const chatAt = (status: RunStatus) => new Chat({ ...chat, run: Option.some(runAt(status)) })
 
 describe('Chat', () => {
   it('compares by its fields alone', () => {

@@ -10,11 +10,9 @@ import {
   RunStatusInvalidError,
 } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
-import { queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
+import { queuedRun, runAt, runUsage } from '#testing/chat/chat.test-fixture'
 
 const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000004')
-
-const runAt = (status: RunStatus) => new Run({ ...queuedRun, status })
 
 /** Each move and the statuses it leaves from; it refuses every other one. */
 const moves: ReadonlyArray<{

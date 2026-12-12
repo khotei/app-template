@@ -9,7 +9,7 @@ import { Chat } from '#chat/domain/chat.model'
 import { ChatId } from '#chat/domain/chat.util'
 import { Message } from '#chat/domain/message.model'
 import { MessageId } from '#chat/domain/message.util'
-import { Run, type RunUsage } from '#chat/domain/run.model'
+import { Run, type RunStatus, type RunUsage } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
 
 export const assistantOverloaded = new LlmError({ message: '529 overloaded' })
@@ -69,6 +69,9 @@ export const queuedRun = new Run({
   createdAt: epoch,
   updatedAt: epoch,
 })
+
+/** `queuedRun` moved to `status`. */
+export const runAt = (status: RunStatus) => new Run({ ...queuedRun, status })
 
 /** A reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
