@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Option, Struct } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Option, Ref, Struct } from 'effect'
 
 import {
   activeRunStatuses as indexedRunStatuses,
@@ -136,13 +136,13 @@ describe('RunService', () => {
   })
 
   it.effect('getOne reads a Run only under the user its where names', () => {
-    const filters: Array<RunEntitySelectWhere> = []
+    const filters = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
     const layer = layerChatTest({
       runs: {
         selectOne: (read) =>
-          Effect.sync(() => {
-            filters.push(read)
-          }).pipe(Effect.andThen(rowOf(Run)(queuedRun))),
+          Ref.update(filters, (all) => Arr.append(all, read)).pipe(
+            Effect.andThen(rowOf(Run)(queuedRun)),
+          ),
       },
     })
     return Effect.gen(function* () {
@@ -151,7 +151,7 @@ describe('RunService', () => {
       yield* service.getOne({ id: queuedRun.id, chatId: queuedRun.chatId, userId: owner })
 
       assert.deepStrictEqual(
-        Arr.map(filters, ({ userId }) => userId),
+        Arr.map(yield* Ref.get(filters), ({ userId }) => userId),
         [owner],
       )
     }).pipe(Effect.provide(layer))

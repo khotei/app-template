@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect } from 'effect'
+import { Array as Arr, Effect, Ref } from 'effect'
 
 import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -14,14 +14,14 @@ const where = { id: firstMessage.id, chatId: chat.id, userId: owner }
 
 describe('MessageService', () => {
   it.effect('getOne reads a message only under the user its where names', () => {
-    const filters: Array<MessageEntityWhere> = []
+    const filters = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     return Effect.gen(function* () {
       const service = yield* MessageService
 
       yield* service.getOne(where)
 
       assert.deepStrictEqual(
-        Arr.map(filters, ({ userId }) => userId),
+        Arr.map(yield* Ref.get(filters), ({ userId }) => userId),
         [owner],
       )
     }).pipe(
@@ -29,9 +29,9 @@ describe('MessageService', () => {
         layerChatTest({
           messages: {
             selectOne: (read) =>
-              Effect.sync(() => {
-                filters.push(read)
-              }).pipe(Effect.andThen(rowOf(Message)(firstMessage))),
+              Ref.update(filters, (all) => Arr.append(all, read)).pipe(
+                Effect.andThen(rowOf(Message)(firstMessage)),
+              ),
           },
         }),
       ),
