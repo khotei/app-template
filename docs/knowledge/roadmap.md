@@ -1070,6 +1070,20 @@ comes; each waits for its own.
   for a one-line change of the report's format. Way out: run them with the next toolkit change
   that touches the reviewer, both changes in one run.
 
+### From `chat-layout`
+
+- Nothing keeps a module's `queues/` light: the override of `application/*/queues/**` in
+  `.misc/lint/biome.base.json` bans only `#*/services/**` and the API contract, so a queues file
+  may import another module's entry (`@app-template/application/<module>`) and every importer of
+  the app's `./queues` entry, the stack and the api, then loads that module's services; a probe
+  import passed `bunx biome lint` (2026-12-12, #119's review). Left as a new guard is new
+  behaviour. Way out: a `queues/` override that admits only another module's `/contract`,
+  `@app-template/packages/aws/queue` and `@app-template/packages/schema`.
+- Two rules disagree on a micro change's commit scope: `.claude/rules/workflow/commits.md`
+  (`scope-of-the-subject`: the lab's slug, else the area) and the lab's micro line in
+  `.claude/skills/lab/SKILL.md` (the area). #119 used the slug. Way out: one of the two defers to
+  the other.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
