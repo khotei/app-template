@@ -45,3 +45,11 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake and leaf:
   ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
 - **Purpose:** a `layer`, which provides its own dependencies, ignores a double given from
   outside, and the transaction's test layer takes nothing back.
+
+### global-stub-only-where-no-seam-reads
+- **Subject:** a global stub, `vi.stubGlobal` or `vi.stubEnv`.
+- **Requirement:** only for a global no Effect seam reads: a browser value (`location`), or one
+  a tool reads outside Effect (the env of Vite's config); never for one a seam reads (`fetch`
+  under `FetchHttpClient.Fetch`).
+- **Purpose:** tests in a file run concurrently, so a global one case replaces can reach
+  another's; a seam provided to the case's effect reaches that case alone.
