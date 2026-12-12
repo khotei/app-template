@@ -555,8 +555,9 @@ version.
   whose errors and warnings both fail it (`ignoreEffectWarningsInTscExitCode` stays
   `false`). `make typecheck`, `pre-commit` and CI all run it. `repos/` is never walked: no
   reference points into it.
-- **`unstableApiUsage` is a suggestion, and suggestions stay in the editor.** The project uses
-  modules marked `@stability unstable` by choice, pinned exactly; at the rule's default
+- **`unstableApiUsage` and `experimentalApiUsage` are suggestions, and suggestions stay in the
+  editor.** The project uses modules marked `@stability unstable` or `@stability experimental`
+  (every module of `effect/ui` since 4.2.1) by choice, pinned exactly; at each rule's default
   `warning`, each import of one fails `tsc -b`. `includeSuggestionsInTsc: false` keeps
   suggestion-level hints out of the gate's output.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository

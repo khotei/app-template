@@ -86,7 +86,7 @@ left.
   - tests at the component's seam on `effect/ui/testing` and `effect/ui/html/testing`.
 - **Fallback.** TanStack Start on React 19, `@effect/atom-react` over the generated client and
   Chakra UI v3, taken in place of `effect/ui` only when a run shows it falling short of the
-  Goal, and on the owner's word: every module of `effect/ui` is `@stability unstable`.
+  Goal, and on the owner's word: every module of `effect/ui` is `@stability experimental`.
 - **Out of scope.** Authentication; mobile; i18n; the client bundle from S3
   ([`aws-deployment`](#9-aws-deployment), 9).
 - **Open questions for its feature phase.**
