@@ -12,7 +12,8 @@ Where each kind of test and its support live, and what a test may import:
 [tooling.md › Tests](../../../docs/knowledge/tooling.md#tests). Test support, resources and
 time: [test-support.md](test-support.md); writing one: [test-writing.md](test-writing.md); its
 fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
-[test-doubles.md](test-doubles.md).
+[test-doubles.md](test-doubles.md). Why, and which kind of test each seam gets:
+[testing.md](../../../docs/knowledge/testing.md).
 
 ## What to test
 
@@ -44,6 +45,13 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
 - **Subject:** what the code leaves undefined, such as the order of rows with equal timestamps.
 - **Requirement:** never assert it.
 - **Purpose:** such a test passes or fails by chance.
+
+### no-retry-of-a-failing-test
+- **Subject:** a test that fails at random.
+- **Requirement:** never retried (`flakyTest` of `@effect/vitest`, a `retry` in vitest's config):
+  its cause, a race or an undefined order asserted, is found and fixed
+  ([why](../../../docs/knowledge/roadmap.md#from-test-organisation)).
+- **Purpose:** a retry lets the race pass unseen.
 
 ## Unit and e2e
 

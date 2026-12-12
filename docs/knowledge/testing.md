@@ -178,9 +178,9 @@ a wiring mistake         ─▶ the journey through the api
   ([tests.md](../../.claude/rules/effect/tests.md#bug-fix-lands-with-its-failing-test)).
 - **A race is proven on Postgres,** and a probe that removes the guard turns it red; an
   interrupt's case: [tooling.md › Tests](tooling.md#tests).
-- **No retry of a failing test.** A test that fails at random is a race to find; the tools refused
-  for this, mutation testing among them, and why:
-  [roadmap.md › From `test-organisation`](roadmap.md#from-test-organisation).
+- **No retry of a failing test.** A test that fails at random is a race to find, never retried by
+  `flakyTest`:
+  [tests.md › no-retry-of-a-failing-test](../../.claude/rules/effect/tests.md#no-retry-of-a-failing-test).
 
 **Remember**
 
