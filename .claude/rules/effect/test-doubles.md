@@ -23,7 +23,8 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake and leaf:
   scripted reads in a `Ref`, never a repository double that interprets a `where`. (5) What the
   database accepts, refuses, races or rolls back: e2e ([mock-a-leaf-only](#mock-a-leaf-only)).
 - **Purpose:** one job has one double, so a reader and an agent learn one vocabulary per area,
-  and no double grows into a second store that drifts from the real one.
+  and no double grows into a second store that drifts from the real one
+  ([why](../../../docs/knowledge/decisions.md#a-double-chosen-by-the-first-yes)).
 
 ### unit-test-over-mocked-repositories
 - **Subject:** a unit test.

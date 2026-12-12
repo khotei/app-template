@@ -29,7 +29,8 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
   service, a domain service before a use case, a use case before a handler. A handler test checks
   only what its app adds: a status, a cookie, the shape on the wire; a queue message's, how its
   handling ends and what it logs.
-- **Purpose:** a rule's change breaks one test, at the unit that holds the rule.
+- **Purpose:** a rule's change breaks one test, at the unit that holds the rule
+  ([why](../../../docs/knowledge/decisions.md#a-rule-tested-once-at-its-lowest-seam)).
 
 ### bug-fix-lands-with-its-failing-test
 - **Subject:** the fix of a bug.
