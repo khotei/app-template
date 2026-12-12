@@ -702,9 +702,6 @@ moves it into its own `Later` and deletes it here.
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
   handler that interrupts itself has its record reported failed, as a probe showed, with no test
   either.
-- (2026-11-27) The worker's handler test
-  (`apps/worker/__tests__/queues/chat/reply-to-message.handler.test.ts`)
-  asserts the Run's rules, which belong in `ReplyChatService`'s test.
 - (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Events as queue
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is

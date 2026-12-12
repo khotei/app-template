@@ -257,6 +257,28 @@ describe('ReplyChatService', () => {
     )
   })
 
+  it.effect('reply interrupted while its end is written still ends its Run done', () => {
+    const held = holdCall()
+    const repositories = replyRepositories()
+    // The reply's write waits here, inside the transaction that ends the Run.
+    const messages = { ...repositories.mocks.messages, insert: () => held.hold }
+    return Effect.gen(function* () {
+      yield* interruptWhileHeld(held, reply)
+
+      assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+        'queued → generating',
+        'generating → done',
+      ])
+    }).pipe(
+      Effect.provide(
+        layerChatTest(
+          { ...repositories.mocks, messages },
+          { assistant: recordChatAssistant({ reply: Effect.succeed(sure) }).layer },
+        ),
+      ),
+    )
+  })
+
   it.effect(
     'reply of a generating Run fails RunStartedError, failing the Run as its worker stopped, unasked',
     () => {

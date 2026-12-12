@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, Effect, Exit, Fiber, Struct } from 'effect'
 
 import {
@@ -15,14 +14,11 @@ import {
   chatId,
   firstMessage,
   holdCall,
-  interruptWhileHeld,
   layerChatTest,
   owner,
   queuedRun,
   recordChatAssistant,
-  recordRunWrites,
   rowOf,
-  sureReply,
 } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -45,43 +41,33 @@ const levels = (logs: ReadonlyArray<ReadonlyArray<unknown>>) =>
   Arr.map(logs, (line) => Arr.take(line, 2))
 
 describe('ReplyToMessageHandler.handle', () => {
-  it.effect(
-    'reply ends on LlmError after one call with a warning, the Run failed with its text and no reply written',
-    () => {
-      const error = new LlmError({ message: '401 invalid x-api-key' })
-      const assistant = recordChatAssistant({ reply: Effect.fail(error) })
-      const { logs, layer: logger } = recordLogs()
-      const runs = recordRunWrites({ selectOne: rowOf(Run)(queuedRun) })
-      return Effect.gen(function* () {
-        yield* reply
+  it.effect('reply ends on LlmError after one call with a warning, no reply written', () => {
+    const error = new LlmError({ message: '401 invalid x-api-key' })
+    const assistant = recordChatAssistant({ reply: Effect.fail(error) })
+    const { logs, layer: logger } = recordLogs()
+    return Effect.gen(function* () {
+      yield* reply
 
-        const updates = yield* runs.updates
-        assert.deepStrictEqual(
-          Arr.map(updates, ({ set }) => set.status),
-          ['generating', 'failed'],
-        )
-        assert.include(updates.at(-1)?.set.failure?.cause, error.message)
-        assert.strictEqual((yield* assistant.contexts).length, 1)
-        assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
-        assert.strictEqual(logs[0]?.[2], error)
-      }).pipe(
-        Effect.provide([
-          layerChatTest(
-            {
-              runs: runs.mock,
-              // No `insert`: a reply written would die on it.
-              chats: { selectOne: rowOf(Chat)(chat) },
-              messages: {
-                selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
-              },
+      assert.strictEqual((yield* assistant.contexts).length, 1)
+      assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
+      assert.strictEqual(logs[0]?.[2], error)
+    }).pipe(
+      Effect.provide([
+        layerChatTest(
+          {
+            runs: { selectOne: rowOf(Run)(queuedRun), update: () => Effect.void },
+            // No `insert`: a reply written would die on it.
+            chats: { selectOne: rowOf(Chat)(chat) },
+            messages: {
+              selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
             },
-            { assistant: assistant.layer },
-          ),
-          logger,
-        ]),
-      )
-    },
-  )
+          },
+          { assistant: assistant.layer },
+        ),
+        logger,
+      ]),
+    )
+  })
 
   it.effect(
     "reply on the assistant's error dies, logging nothing, when its Run goes meanwhile",
@@ -117,12 +103,10 @@ describe('ReplyToMessageHandler.handle', () => {
   )
 
   it.effect("reply skips a message with no active Run, logged under the event's ids", () => {
-    const assistant = recordChatAssistant({ reply: Effect.never })
     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
     return Effect.gen(function* () {
       yield* reply
 
-      assertEquals(yield* assistant.contexts, [])
       assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
         ['Info', 'reply skipped', queuedRun.userMessageId, chatId, owner],
       ])
@@ -132,39 +116,24 @@ describe('ReplyToMessageHandler.handle', () => {
         new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
       )
     }).pipe(
-      Effect.provide([
-        layerChatTest(
-          { runs: { selectOne: () => Effect.succeedNone } },
-          { assistant: assistant.layer },
-        ),
-        logger,
-      ]),
+      Effect.provide([layerChatTest({ runs: { selectOne: () => Effect.succeedNone } }), logger]),
     )
   })
 
-  it.effect('reply fails a Run a dead worker left started, with a warning, unasked', () => {
-    const assistant = recordChatAssistant({ reply: Effect.never })
+  it.effect('reply ends on a Run a dead worker left started with a warning', () => {
     const { logs, layer: logger } = recordLogs()
-    const runs = recordRunWrites({ selectOne: rowOf(Run)(generating) })
     return Effect.gen(function* () {
       yield* reply
 
-      const updates = yield* runs.updates
-      assert.deepStrictEqual(
-        Arr.map(updates, ({ set }) => set.status),
-        ['failed'],
-      )
-      assert.include(
-        updates.at(-1)?.set.failure?.cause,
-        `Run ${generating.id} was started by a worker that stopped before it ended`,
-      )
-      assertEquals(yield* assistant.contexts, [])
       assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
       const logged = logs[0]?.[2]
       assert.instanceOf(logged, RunStartedError)
       assert.deepStrictEqual(Struct.pick(logged, ['id']), { id: generating.id })
     }).pipe(
-      Effect.provide([layerChatTest({ runs: runs.mock }, { assistant: assistant.layer }), logger]),
+      Effect.provide([
+        layerChatTest({ runs: { selectOne: rowOf(Run)(generating), update: () => Effect.void } }),
+        logger,
+      ]),
     )
   })
 
@@ -210,37 +179,6 @@ describe('ReplyToMessageHandler.handle', () => {
             messages: { selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]) },
           },
           { assistant: assistant.layer },
-        ),
-        logger,
-      ]),
-    )
-  })
-
-  it.effect('reply interrupted while its end is written warns it interrupted, its Run done', () => {
-    const held = holdCall()
-    const { logs, layer: logger } = recordLogs()
-    const runs = recordRunWrites({ selectOne: rowOf(Run)(queuedRun) })
-    return Effect.gen(function* () {
-      yield* interruptWhileHeld(held, reply)
-
-      assert.deepStrictEqual(
-        Arr.map(yield* runs.updates, ({ set }) => set.status),
-        ['generating', 'done'],
-      )
-      assert.deepStrictEqual(levels(logs), [['Warn', 'reply interrupted']])
-    }).pipe(
-      Effect.provide([
-        layerChatTest(
-          {
-            runs: runs.mock,
-            chats: { selectOne: rowOf(Chat)(chat) },
-            messages: {
-              selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
-              // The reply's write waits here, inside the transaction that ends the Run.
-              insert: () => held.hold,
-            },
-          },
-          { assistant: recordChatAssistant({ reply: Effect.succeed(sureReply) }).layer },
         ),
         logger,
       ]),
