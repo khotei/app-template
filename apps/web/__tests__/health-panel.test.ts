@@ -1,7 +1,9 @@
 import { afterEach, assert, describe, it, vi } from '@effect/vitest'
 import { Effect } from 'effect'
+import { FetchHttpClient } from 'effect/http'
 import { TestHost } from 'effect/ui/testing'
 
+import { buildFetch } from '#testing/fetch.test-fake'
 import { HealthPanel } from '#web/features/health/health-panel'
 
 afterEach(() => {
@@ -33,12 +35,17 @@ describe('HealthPanel', () => {
   ])('shows $name', ({ answer, text }) =>
     Effect.gen(function* () {
       vi.stubGlobal('location', new URL('https://web.test/'))
-      vi.stubGlobal('fetch', async () => answer())
 
       const root = yield* TestHost.mount(HealthPanel, {})
       yield* TestHost.settle
 
       assert.strictEqual(root.text(), text)
-    }).pipe(Effect.provide(TestHost.layer())),
+    }).pipe(
+      Effect.provide(TestHost.layer()),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        buildFetch(async () => answer()),
+      ),
+    ),
   )
 })

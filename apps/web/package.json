@@ -6,7 +6,8 @@
     "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite"
   },
   "imports": {
-    "#web/*": "./*.ts"
+    "#web/*": "./*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
   },
   "dependencies": {
     "@app-template/packages": "workspace:*",
