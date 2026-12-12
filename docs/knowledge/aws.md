@@ -286,8 +286,8 @@ app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name
 A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueues.decodeUrls`, a
 `ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE` by
 them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another value). A module's
-`infrastructure/<module>-queue.messages.ts`
-(`application/chat/infrastructure/chat-queue.messages.ts`) holds its messages and their queues; the
+`domain/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts`
+(`application/chat/queues/chat.queues.ts`) their queues; the
 worker's `apps/worker/queues/<module>/` holds their handlers, and `AppQueueHandlers`
 (`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
 runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses another app's files in

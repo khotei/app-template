@@ -1,13 +1,8 @@
-import { Duration, Schema } from 'effect'
+import { Duration } from 'effect'
 
-import { UserId } from '@app-template/application/user'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
-import { ChatId } from '#chat/domain/chat.util'
-import { MessageId } from '#chat/domain/message.util'
-
-/** The ids every chat message carries: its chat, the chat's user and the message it is about. */
-const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
+import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/domain/chat.events'
 
 /**
  * How a reply's queue delivers: its visibility is the longest a Lambda may run here (Alchemy
@@ -15,21 +10,6 @@ const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
  * reply failed three times waits in the dead-letter queue.
  */
 const replyDelivery = { visibilityTimeout: Duration.minutes(15), maxReceiveCount: 3 }
-
-/** The user's message `messageId` was stored in the chat `chatId`, of the user `userId`. */
-export class UserMessageCreated extends Schema.TaggedClass<UserMessageCreated>()(
-  'UserMessageCreated',
-  ids,
-) {}
-
-/** The user retried the reply to their message `messageId`, in the chat `chatId`, of `userId`. */
-export class MessageRetried extends Schema.TaggedClass<MessageRetried>()('MessageRetried', ids) {}
-
-/** The chat `chatId`, of the user `userId`, got its first user message, `messageId`. */
-export class ChatInitialized extends Schema.TaggedClass<ChatInitialized>()(
-  'ChatInitialized',
-  ids,
-) {}
 
 export class UserMessageCreatedQueue extends MessageQueue.Class<UserMessageCreatedQueue>()(
   'user-message-created',

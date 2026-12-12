@@ -1,3 +1,4 @@
+export * from '#chat/domain/chat.events'
 export * from '#chat/domain/chat.model'
 export * from '#chat/domain/chat.util'
 export * from '#chat/domain/chat-context-policy'

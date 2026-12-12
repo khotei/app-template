@@ -1,8 +1,8 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
+import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import type { MessageNotFoundError } from '#chat/domain/message.model'
-import { ChatAssistant } from '#chat/infrastructure/chat-assistant.llm'
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService, type MessageWhere } from '#chat/services/message.service'
 

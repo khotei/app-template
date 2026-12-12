@@ -7,7 +7,7 @@ import {
   ChatInitializedQueue,
   MessageRetriedQueue,
   UserMessageCreatedQueue,
-} from '#chat/infrastructure/chat-queue.messages'
+} from '#chat/queues/chat.queues'
 
 /** The queues the chat's services send to, whose sends a case doubles. */
 export const chatQueues = [

@@ -4,13 +4,13 @@ import { UserId } from '@app-template/application/user'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { epoch } from '@app-template/packages/testing'
 
+import { AssistantReply } from '#chat/adapters/chat-assistant.llm'
 import { Chat } from '#chat/domain/chat.model'
 import { ChatId } from '#chat/domain/chat.util'
 import { Message } from '#chat/domain/message.model'
 import { MessageId } from '#chat/domain/message.util'
 import { Run, type RunUsage } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
-import { AssistantReply } from '#chat/infrastructure/chat-assistant.llm'
 
 export const assistantOverloaded = new LlmError({ message: '529 overloaded' })
 

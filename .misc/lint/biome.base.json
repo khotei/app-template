@@ -126,7 +126,7 @@
     {
       "includes": [
         "application/*/domain/**",
-        "application/*/infrastructure/*.llm.ts",
+        "application/*/adapters/*.llm.ts",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
         "apps/worker/queues/*/*.handler.ts",
