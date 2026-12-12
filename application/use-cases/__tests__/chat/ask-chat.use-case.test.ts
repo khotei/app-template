@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
+import { Array as Arr, Effect, Layer, Option } from 'effect'
 
 import {
   Chat,
@@ -15,6 +15,7 @@ import {
   chat,
   chatQueues,
   holdCall,
+  interruptWhileHeld,
   layerChatTest,
   layerRefusingQueueTest,
   owner,
@@ -160,13 +161,7 @@ describe('AskChatUseCase', () => {
     return Effect.gen(function* () {
       const useCase = yield* AskChatUseCase
 
-      const running = yield* useCase.ask(inChat, 'Plan a weekend in Lisbon').pipe(Effect.forkChild)
-      yield* held.reached
-      const interrupting = yield* Fiber.interrupt(running).pipe(
-        Effect.forkChild({ startImmediately: true }),
-      )
-      yield* held.release
-      yield* Fiber.join(interrupting)
+      yield* interruptWhileHeld(held, useCase.ask(inChat, 'Plan a weekend in Lisbon'))
 
       assert.deepStrictEqual(
         Arr.map(yield* events.sent, ({ _tag }) => _tag),

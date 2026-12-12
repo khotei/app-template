@@ -15,6 +15,7 @@ import {
   chatId,
   firstMessage,
   holdCall,
+  interruptWhileHeld,
   layerChatTest,
   owner,
   queuedRun,
@@ -220,13 +221,7 @@ describe('ReplyToMessageHandler.handle', () => {
     const { logs, layer: logger } = recordLogs()
     const runs = recordRunWrites({ selectOne: rowOf(Run)(queuedRun) })
     return Effect.gen(function* () {
-      const running = yield* Effect.forkChild(reply)
-      yield* held.reached
-      const interrupting = yield* Fiber.interrupt(running).pipe(
-        Effect.forkChild({ startImmediately: true }),
-      )
-      yield* held.release
-      yield* Fiber.join(interrupting)
+      yield* interruptWhileHeld(held, reply)
 
       assert.deepStrictEqual(
         Arr.map(yield* runs.updates, ({ set }) => set.status),

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, DateTime, Effect, Exit, Fiber, Option, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Exit, Option, Struct } from 'effect'
 
 import type { ChatEntitySelectWhere } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
@@ -21,7 +21,7 @@ import {
   runUsage,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { holdCall } from '#testing/chat/chat.test-util'
+import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import {
   recordMessageWrites,
@@ -207,13 +207,7 @@ describe('AskChatService', () => {
     const held = holdCall()
     const runs = recordRunWrites()
     return Effect.gen(function* () {
-      const running = yield* ask('And in Porto?').pipe(Effect.forkChild)
-      yield* held.reached
-      const interrupting = yield* Fiber.interrupt(running).pipe(
-        Effect.forkChild({ startImmediately: true }),
-      )
-      yield* held.release
-      yield* Fiber.join(interrupting)
+      yield* interruptWhileHeld(held, ask('And in Porto?'))
 
       assert.deepStrictEqual(
         Arr.map(yield* runs.updates, ({ set }) => set.status),
@@ -243,13 +237,7 @@ describe('AskChatService', () => {
       const held = holdCall()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
-        const running = yield* Effect.forkChild(interrupted)
-        yield* held.reached
-        const interrupting = yield* Fiber.interrupt(running).pipe(
-          Effect.forkChild({ startImmediately: true }),
-        )
-        yield* held.release
-        yield* Fiber.join(interrupting)
+        yield* interruptWhileHeld(held, interrupted)
 
         assert.deepStrictEqual(
           Arr.map(yield* events.sent, ({ _tag }) => _tag),
@@ -392,13 +380,7 @@ describe('AskChatService', () => {
       const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
-        const running = yield* retry().pipe(Effect.forkChild)
-        yield* held.reached
-        const interrupting = yield* Fiber.interrupt(running).pipe(
-          Effect.forkChild({ startImmediately: true }),
-        )
-        yield* held.release
-        yield* Fiber.join(interrupting)
+        yield* interruptWhileHeld(held, retry())
 
         assert.lengthOf(yield* runs.inserts, 1)
         assert.deepStrictEqual(

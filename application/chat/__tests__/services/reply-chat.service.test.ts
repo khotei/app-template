@@ -44,7 +44,7 @@ import {
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
 import { type ChatRepositoryMocks, layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
-import { holdCall } from '#testing/chat/chat.test-util'
+import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   recordChatWrites,
@@ -242,13 +242,7 @@ describe('ReplyChatService', () => {
       runs: { selectOne: () => held.hold.pipe(Effect.andThen(rowOf(Run)(queuedRun)())) },
     })
     return Effect.gen(function* () {
-      const running = yield* Effect.forkChild(reply)
-      yield* held.reached
-      const interrupting = yield* Fiber.interrupt(running).pipe(
-        Effect.forkChild({ startImmediately: true }),
-      )
-      yield* held.release
-      yield* Fiber.join(interrupting)
+      yield* interruptWhileHeld(held, reply)
 
       assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
         'queued → generating',
