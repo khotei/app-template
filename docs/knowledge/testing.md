@@ -9,7 +9,7 @@ explains the choices; the rules that bind them live in `.claude/rules/effect/` (
 The words leaf, Mock, Fake, seam, library seam and fixture are the glossary's:
 [glossary.md › Tests](glossary.md#tests).
 
-## Rings: what each kind of test proves
+## Seams: what each kind of test proves
 
 This section tells which kind of test a behaviour needs. A unit test runs in memory over doubles
 of the leaves and needs no Docker; an e2e test runs on the e2e run's floci and Postgres. Each
@@ -19,7 +19,7 @@ seam has the test of what it adds, and nothing it only passes on:
 seam, lowest first        its test checks                                   kind
 ─────────────────────     ───────────────────────────────────────────────   ────
 domain function           the rule itself, its edge values                  unit
-domain service            what it reads and writes, whose records it reads  unit
+domain service            what it hands its repositories, an owner check    unit
 use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
 a service over a client   what it sends and reads, at its library seam      unit
