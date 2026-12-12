@@ -30,7 +30,7 @@ question included (one ownership case per service for the where pass-through che
 | L7 | apps/web tests without `Effect.scoped`; `fetch` seam only if proven · visible: `make test-unit` | right | build | done |
 | L8 | LLM retry policy tested in kernel; e2e race of two retries · visible: `make test-unit`, `make test-e2e` | hard | build | done |
 | L9 | TSDoc role on every test-support export; refusals recorded in roadmap Later · visible: `make check` | right | build | done |
-| L10 | Test rules load and are pointed to wherever tests are written or reviewed; a human guide · visible: `make check`, `docs/knowledge/testing.md` | right | build | todo |
+| L10 | Test rules load and are pointed to wherever tests are written or reviewed; a human guide · visible: `make check`, `docs/knowledge/testing.md` | right | build | done |
 
 ## L1 — Rules for doubles, fixtures and a test file's order
 
@@ -72,6 +72,15 @@ Report T2. `application/chat/__tests__/testing/chat-repository.test-fake.ts`: `r
 stays on its array (its logger is synchronous). Every test that hand-rolls a repository write
 recorder or `SchemaCodec.encode(<Model>)(…).pipe(Effect.asSome)` moves to them, one commit per
 file or small group. Compile `rowOf` first.
+
+### Notes
+
+- [D:ai] One `recordCalls<Repository>(verbs, reads)` in `packages/testing` for every module,
+  recording reads too, in place of the three chat recorders —
+  `application/chat/__tests__/testing/chat-repository.test-fake.ts:28,54,73` (Design review,
+  shown). Without it a second module copies the frame. Cost: the Shape's "never one merged
+  recorder", tuples `[set, where]` in place of named `{ set, where }`, ~12 files again.
+  Recommendation: keep three, decide when a second module has repositories. Awaits the owner.
 
 ## L3 — reply-chat without its own Run store
 
@@ -165,13 +174,20 @@ alternative. Size limits and `pattern-not-instance` hold.
 
 ## Knowledge
 
+- Review all (Intent, Hunt, Design, three Rules) ran on the whole branch; its fixes landed as
+  `(REVIEW)` rounds. `rowOf` became `encodeRow` in `packages/testing`, `runAt` became `buildRunAt`
+  (naming-symbols has no exemption for fixtures).
+- L5.3 compares against `Chat.insert.Encoded`, not `ChatColumns`.
+- L8's retry race drops `refuse_reply` before the race, so the winner ends `done`; it asserts two
+  Runs, the first `failed`, at most one active.
+
 ## Later
 
 - reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` — `application/chat/__tests__/services/reply-chat.service.test.ts:543` — open
 - identity has no `record<Entity>Writes`; users' writes pushed by hand — `application/identity/__tests__/services/identity.service.test.ts:94`, `apps/api/__tests__/identity/identity.handler.test.ts:134` — open
-- `selectMany` rows encoded by hand; `rowOf` covers one row — `context-chat.service.test.ts:38`, `chat.handler.test.ts:209` — open
+- `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`, `chat.handler.test.ts:209` — open
 - a read's `where` pushed into an array by hand, no shared read recorder — `ask-chat.service.test.ts:357`, `chat.service.test.ts:141` — open
-- `generating` declared in two files; could be `runAt('generating')` — `reply-chat.service.test.ts:73`, `reply-to-message.handler.test.ts:41`, `ask-chat.use-case.test.ts:46` — open
+- `generating` declared in two files; could be `runAt('generating')` — `reply-chat.service.test.ts:73`, `reply-to-message.handler.test.ts:41`, `ask-chat.use-case.test.ts:46` — done in L4.6
 - two worker cases check one behaviour (a defect passes unlogged) — `reply-to-message.handler.test.ts:72,140` — open
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` — `application/chat/__tests__/domain/chat.model.test.ts:16` — open, upstream draft candidate
 - the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands — `apps/e2e/api/chat.e2e.ts:262` — open
@@ -179,3 +195,9 @@ alternative. Size limits and `pattern-not-instance` hold.
 - retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65` — open
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214` — open
 - `test-writing.md` is at 80/80 lines; the next rule splits it — `.claude/rules/effect/test-writing.md` — open
+- `glossary.md` still names `layerChatTest` — `docs/knowledge/glossary.md:209` — open
+- `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48` — open
+- two handle names for one role: `.layer` on leaf fakes, `.mock` on repository recorders — `chat-repository.test-fake.ts:40` — open
+- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23` — open
+- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the [D:ai] in L2 — `chat.service.test.ts:129` — open
+- commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as seen commits are not amended — open
