@@ -148,13 +148,13 @@ Which suite runs where:
   neighbours' time. `PgClientTest` gives its pool the live clock in any case: the pool reads
   `Clock` once when it is built, and a `TestClock` there stalls every statement.
 - **An interrupt.** A flow that runs `Effect.uninterruptible`, whole or but for one step, has a
-  case that interrupts it at a chosen point: a mocked leaf holds its call on a `Deferred`
-  (`holdCall`), the test forks the method, waits for the call and interrupts the fiber.
+  case that interrupts it at a chosen point: a mocked leaf holds its call on a `Deferred`, the
+  test forks the method, waits for the call and interrupts the fiber.
   `Fiber.interrupt` waits for its fiber to end, so where the held call runs uninterruptible, the
   test forks the interrupt with `{ startImmediately: true }`, releases the call and joins it: an
   interrupt not forked there hangs on the held call, and one forked to start later comes after the
-  release, past the held call. `interruptWhileHeld(held, flow)`, beside `holdCall` in the chat
-  module's testing folder, takes these steps. The test then asserts what the flow wrote, and the
+  release, past the held call. A util of the chat module's testing folder holds a call, and
+  another takes these steps. The test then asserts what the flow wrote, and the
   events it sent where it sends any.
 - **Output.** vitest switches to its `minimal` reporter when it detects an agent (`CLAUDECODE`,
   `AI_AGENT`): failures and a summary only. A terminal without them gets the per-file `default`
