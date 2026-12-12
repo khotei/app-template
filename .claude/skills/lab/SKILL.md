@@ -179,18 +179,24 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
 2. **The range** is `git diff <base> <end>`: for `L<n>`, from the parent of the step's oldest
    round to its newest, both found by the subject search of **Rounds**; for `all` and a micro
    change, from the Base `lab.md` names, else `git merge-base main HEAD`, to `HEAD`.
-3. **A `reviewer` per pass, in parallel**, each brief naming its pass, the range, its sources, the
-   word limit of 400 and the findings already rejected on this range, and nothing else. A range
-   of docs, config or moves alone gets Intent and Rules, and Hunt too when it changes a guard (a
-   lint config or plugin, a manifest's `exports` or dependencies, a permission list, a hook).
+3. **A `reviewer` per pass, in parallel**, each started by the Agent tool, never inside a
+   Workflow, ultracode or not, so a review runs the agents this list names; each brief names its
+   pass, the range, its sources, the word limit of 400 and the findings already rejected on this
+   range, and nothing else. A range of docs, config or moves alone gets Intent and Rules, and
+   Hunt too when it changes a guard (a lint config or plugin, a manifest's `exports` or
+   dependencies, a permission list, a hook).
    - **Intent**, on `opus high`: the step's goal, Shape and Knowledge (for `all`, the Intent, the
      Map and Knowledge; for a micro change, the owner's request quoted), the range's files and
      their callers;
    - **Hunt**, on `opus high`: the range's files, their callers and, for a test fake, the adapter
      it stands in for;
-   - **Rules**, on `opus high`: the output of `make review-rules BASE=<base>` pasted as is,
-     and the `CLAUDE.md` of each touched workspace; on an instruction file, also
-     `mattpocock-skills:writing-for-agents`;
+   - **Rules**, three reviewers on `opus high`, the output of `make review-rules BASE=<base>`
+     split between them by folder: one gets `.claude/rules/design/`; one `effect/`, `alchemy/`
+     and `drizzle/`; one `workflow/`, the `CLAUDE.md` of each touched workspace and, on an
+     instruction file, `mattpocock-skills:writing-for-agents`. Only the design reviewer alone
+     named a body that does not do what its name says, and only the split named a doc that broke
+     a `CLAUDE.md` line, at 1.9× one reviewer's cost
+     ([sdd.md](../../../docs/knowledge/sdd.md#why-each-part));
    - **Design**, on a range that changes behaviour and on any given `design`, on `opus high`,
      word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
      `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,

@@ -2,10 +2,10 @@
 name: reviewer
 description: >-
   Read-only reviewer for one pass (Intent, Hunt, Rules or Design) over a committed range.
-  Spawned by /lab, one per pass, in parallel. Never edits.
+  Spawned by /lab, one per pass (three for Rules), in parallel. Never edits.
 model: opus
 effort: medium
-disallowedTools: Edit, Write, NotebookEdit, Agent
+disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow
 ---
 
 You are **reviewer**, one pass over a committed range, in a fresh context on purpose: you judge

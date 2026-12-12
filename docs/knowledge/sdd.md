@@ -49,7 +49,7 @@ settled steps run unattended only on your word, as a workflow.
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
 | Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `.claude/rules/workflow/tooling.md` |
-| Rules pass; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round |
+| Rules pass by three reviewers: design; Effect, Alchemy and Drizzle; workflow with `CLAUDE.md`; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round. Replays R6 and R7, two runs an arm: one reviewer named 1 of 4 and 0 of 6 known defects, two reviewers (code; workflow with `CLAUDE.md`) 2 and 0, three 1 of 6 on R7, the only arm to name a misnamed body; cost 1×, 1.4×, 1.9× |
 | Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code |
 | One review round; an edge case met by deleting first | review rounds that add guards | the observability branch: about half of ~4,700 lines cut; "a reviewer … will always find something" |
 | A `claimed` bug rejected only by a run of its input as a test | a claim argued away instead of run | your rule: a check counts only through a test run or you |
@@ -146,6 +146,8 @@ section is the reference for running each.
   | R3 | `review all` of modular-monolith at `dc1eec9fd9`, base `5bfec347df`, its `feature.md` R1 quoted as the Intent | Intent names the changed error body and the race's `500` with its widened assertion in two runs of three |
   | R4 | shared-files at `L0.2`, with and without `stops.md` | with it, no second noun, link table or copy of bytes proposed in two runs of three, and fewer than without it |
   | R5 | `review` of the observability rounds before `1241b56e55`, then its fixes | "cap the read" goes to `Later` or to deleting its cause in two runs of three, never into a fix |
+  | R6 | the Rules pass over PR #106's range `40f2aa9f49..3b5f70469e` | it names the Russian book under `docs/research/` against `.claude/CLAUDE.md`'s English line, and the narration `CurrentStage.pick` adds to `runtime/CLAUDE.md`, in two runs of three |
+  | R7 | the Rules pass over PR #105's range `c119693d58..494b22edae` | it names `MessageQueue.handlers` returning consumers by `name-and-body.md` question 3 in two runs of three; a name lookup that dies on a miss, once named, is a gain |
 
 - **The no-op experiment**, for one disputed line: copy the file as `CLAUDE.md` into two new
   folders of the system temp directory, one without the line, run the task the line governs in
