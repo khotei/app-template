@@ -12,12 +12,20 @@ import { MessageId } from '#chat/domain/message.util'
 import { Run, type RunStatus, type RunUsage } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
 
+/**
+ * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call
+ * ends once its retries run out.
+ */
 export const assistantOverloaded = new LlmError({ message: '529 overloaded' })
 
+/** A fixture: the id of `chat`, which `firstMessage`, `queuedRun` and the history belong to. */
 export const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000020')
+/** A fixture: the id of `firstMessage`. */
 export const messageId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000030')
+/** A fixture: a chat id no case's repository Mock finds, for a chat that is not there. */
 export const unknownChatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000038')
 
+/** A fixture: the user who owns `chat` and each message and Run of this file. */
 export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
 /** An untitled chat of `owner`, created at `epoch`, so a later write shows as a moved `updatedAt`. */
@@ -89,4 +97,5 @@ export const answeredBy = (message: Message, usage: RunUsage = runUsage) =>
     run: Option.some(new Run({ ...queuedRun, status: 'done', usage: Option.some(usage) })),
   })
 
+/** A fixture: the reply a case's assistant Fake returns in place of the LLM's, of `runUsage`. */
 export const sureReply = new AssistantReply({ text: 'Sure.', usage: runUsage })
