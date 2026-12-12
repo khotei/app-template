@@ -89,33 +89,17 @@ A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the
 ## Where test support lives
 
 This section tells where to find, and where to put, a fixture, a Fake or a test layer. Support
-sits beside the part that uses it, so a module's doubles move with the module:
-
-```text
-<workspace>/
-├─ <source folders>/        no test in here
-├─ __tests__/               unit tests, each at its source's path
-│  └─ testing/              support: .test-fixture, .test-fake, .test-layer, .test-util
-│     ├─ index.ts           the `@app-template/<folder>/testing` entry
-│     └─ e2e/               support only the e2e read, its own `/testing/e2e` entry
-└─ __e2e__/                 e2e tests
-apps/e2e/                   the journey, races and rollbacks, through the api
-└─ testing/                 its stand: both apps' layers in one runtime
-packages/testing/           support several parts share: the clock, the log Fake, comparisons
-```
-
-A service's plain double is the `layerTest` static of its class, not a file of support. The
-suffixes and what each holds:
-[naming.md › Files](../../.claude/rules/design/naming.md#files); the entries, the aliases and what
-a test may import: [tooling.md › Tests](tooling.md#tests); why the folders:
+sits beside the part that uses it, so a module's doubles move with the module. The folders, their
+entries and what a test may import: [tooling.md › Tests](tooling.md#tests); the suffixes:
+[naming.md › Files](../../.claude/rules/design/naming.md#files); a file of each kind:
+[architecture.md › Where things live](architecture.md#where-things-live); why the folders:
 [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 
-**Remember**
-
-- A helper two files of a module share goes to the module's testing folder, once.
-- A helper one file uses stays in that file.
-- Unit tests never import e2e support.
-- `packages/testing` holds only what several parts use.
+A new module's first service test needs two pieces. A service's plain double is the `layerTest`
+static of its class, not a file of support. The module's services run under its composed test
+layer, `layer<Module>Test(mocks, leaves)`: each service by its `layerNoDeps`, over a Mock per
+repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat's
+`layerChatTest` is the one to copy.
 
 ## Data
 

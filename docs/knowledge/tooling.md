@@ -53,6 +53,19 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 `TestClock`) needs vitest. Which seam a test checks, which double it takes, and why:
 [testing.md](testing.md).
 
+```text
+<workspace>/
+├─ <source folders>/        no test in here
+├─ __tests__/               unit tests, each at its source's path
+│  └─ testing/              support: .test-fixture, .test-fake, .test-layer, .test-util
+│     ├─ index.ts           the `@app-template/<folder>/testing` entry
+│     └─ e2e/               support only the e2e read, its own `/testing/e2e` entry
+└─ __e2e__/                 e2e tests
+apps/e2e/                   the journey, races and rollbacks, through the api
+└─ testing/                 its stand: both apps' layers in one runtime
+packages/testing/           support several parts share: the clock, the log Fake, comparisons
+```
+
 - **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
   and use cases, and needs no process outside vitest. An e2e test proves the code over a store (a
   repository, the S3 or SQS layer), a service's or use case's transaction or the journey on the
@@ -140,8 +153,9 @@ Which suite runs where:
   `Fiber.interrupt` waits for its fiber to end, so where the held call runs uninterruptible, the
   test forks the interrupt with `{ startImmediately: true }`, releases the call and joins it: an
   interrupt not forked there hangs on the held call, and one forked to start later comes after the
-  release, past the held call. `interruptWhileHeld(held, flow)`, beside `holdCall`, takes these
-  steps. The test then asserts what the flow wrote, and the events it sent where it sends any.
+  release, past the held call. `interruptWhileHeld(held, flow)`, beside `holdCall` in the chat
+  module's testing folder, takes these steps. The test then asserts what the flow wrote, and the
+  events it sent where it sends any.
 - **A plainer test, not a helper.** Test support is code to maintain that hides what a test
   checks, so a small problem in a test is solved by a plainer test, not by a helper.
 - **Output.** vitest switches to its `minimal` reporter when it detects an agent (`CLAUDECODE`,
