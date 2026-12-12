@@ -98,8 +98,8 @@ entries and what a test may import: [tooling.md › Tests](tooling.md#tests); th
 A new module's first service test needs two pieces. A service's plain double is the `layerTest`
 static of its class, not a file of support. The module's services run under its composed test
 layer, `layer<Module>Test(mocks, leaves)`: each service by its `layerNoDeps`, over a Mock per
-repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat's
-`layerChatTest` is the one to copy.
+repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat
+module's is the one to copy.
 
 ## Data
 

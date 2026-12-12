@@ -22,7 +22,7 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
   2. Canned reads only: a Mock, `Layer.mock(<Leaf>, { … })` in the test.
   3. The case asserts what a leaf was handed: the shared `record<Thing>()` Fake, its calls in a
      `Ref`, from the testing folder of the area, or of the package that declares the leaf (a
-     queue's `recordMessages`); where neither has one, the calls go in a `Ref` in the test file,
+     queue's); where neither has one, the calls go in a `Ref` in the test file,
      which moves to a `record<Thing>()` in the area's testing folder once a second file needs it.
      A repository a case both reads and writes takes its `record<Entity>Writes(…)`, whose `mock`
      also gives the reads.
