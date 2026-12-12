@@ -1,26 +1,18 @@
-import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
-import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
-import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 import { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
   Cause,
-  type Config,
-  Context,
   Effect,
   FiberSet,
-  Layer,
   Option,
   Predicate,
   pipe,
-  Record,
   Schedule,
   Schema,
+  type Scope,
   Semaphore,
 } from 'effect'
 
-import { QueueError } from '#aws/queue/queue-error'
 import { type SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
 
 const decodeEvent = Schema.decodeUnknownEffect(SqsEvent)
@@ -93,82 +85,8 @@ const receiveRetry = Schedule.min([
   Schedule.spaced('5 seconds'),
 ])
 
-/**
- * The queue at the level of raw bodies, by its name, its two sides in order. Its send side is the
- * service's `send`, which the host provides (`layerFromUrls`, `layerFromConfig`: a process or a
- * test over the SQS client by the queues' URLs; `layerFromBinding`: a Lambda over Alchemy's
- * `SQS.SendMessage`; a fake); a send the queue refuses fails with its `QueueError`. Its receive
- * side hands `consume` each batch: a process's, which no event source invokes, by a loop of long
- * polls of 1 s (`poll`), a Lambda's by its event source (`subscribe`). `MessageQueue` holds the
- * same two sides for typed messages, over this one.
- */
-export class Queue extends Context.Service<
-  Queue,
-  {
-    readonly send: (queue: string, body: string) => Effect.Effect<void, QueueError>
-  }
->()('@app-template/packages/aws/queue/Queue') {
-  /**
-   * The sender over the `SQSService` in context, each queue's URL by the queue's name; a send to
-   * a name `queueUrls` lacks fails with a `QueueError`.
-   */
-  static readonly layerFromUrls = (queueUrls: Record.ReadonlyRecord<string, string>) =>
-    Layer.effect(
-      Queue,
-      Effect.gen(function* () {
-        const sqs = yield* SQSService
-        const send = (queue: string, MessageBody: string) =>
-          Record.get(queueUrls, queue).pipe(
-            Effect.fromOption,
-            Effect.flatMap((QueueUrl) => sqs.sendMessage({ QueueUrl, MessageBody })),
-            Effect.asVoid,
-            Effect.mapError((cause) => new QueueError({ cause })),
-          )
-        return { send }
-      }),
-    )
-
-  /** `layerFromUrls` over the record of queues' URLs that `queueUrls` reads, by queue name. */
-  static readonly layerFromConfig = (
-    queueUrls: Config.Config<Record.ReadonlyRecord<string, string>>,
-  ) => queueUrls.pipe(Effect.map(Queue.layerFromUrls), Layer.unwrap)
-
-  /**
-   * The sender over Alchemy's `SQS.SendMessage`, each queue by its name: `queues` maps a name to
-   * the effect that declares its queue. The binding, once per queue as the layer is built, grants
-   * the host `sqs:SendMessage` on that queue and reads its URL where the host runs. A send to a
-   * name `queues` lacks fails with a `QueueError`: nothing ties the names an app sends to the
-   * record at compile time.
-   */
-  static readonly layerFromBinding = <R>(
-    queues: Record.ReadonlyRecord<string, Effect.Effect<SqsQueue, never, R>>,
-  ) =>
-    Layer.effect(
-      Queue,
-      Effect.gen(function* () {
-        const sendMessages = yield* Effect.all(Record.map(queues, (queue) => SendMessage(queue)))
-
-        const send = (queue: string, MessageBody: string) =>
-          Record.get(sendMessages, queue).pipe(
-            Effect.fromOption(() => `no queue bound under the name ${queue}`),
-            Effect.flatMap((sendMessage) => sendMessage({ MessageBody })),
-            Effect.asVoid,
-            Effect.mapError((cause) => new QueueError({ cause })),
-          )
-        return { send }
-      }),
-    ).pipe(Layer.provide(SendMessageHttp))
-
-  /**
-   * The SQS client a process sends and polls over, which reads its address, region and
-   * credentials from the environment. It provides `SQSService`, not a `Queue`: it sits here so
-   * floci's workaround lives once, beside the queue's code that reads the client.
-   *
-   * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
-   * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
-   */
-  static readonly layerClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
-
+/** A queue's long poll in a process, as a Lambda's event source hands it batches. */
+export class QueuePoll {
   /**
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
@@ -176,20 +94,20 @@ export class Queue extends Context.Service<
    * message whose delete SQS refuses. A failed receive is logged and tried again after
    * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
    * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
-   * handled is not logged, as the final hide or the batch's redelivery shows it. It receives the
-   * next batch while earlier ones are handled, up to `batchesInFlight`; its end interrupts those
-   * still running.
+   * handled is not logged, as the final hide or the batch's redelivery shows it. A refused read of
+   * the queue's visibility is a defect. It receives the next batch while earlier ones are handled,
+   * up to `batchesInFlight`; its end interrupts those still running.
    */
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
     consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-  ) {
+  ): Effect.fn.Return<void, never, SQSService | Scope.Scope | R> {
     const sqs = yield* SQSService
     const inFlight = yield* Semaphore.make(batchesInFlight)
-    const { Attributes } = yield* sqs.getQueueAttributes({
-      QueueUrl: queueUrl,
-      AttributeNames: ['VisibilityTimeout'],
-    })
+    // SQS's refusal to read the queue is a defect: no caller settles it, and the process ends.
+    const { Attributes } = yield* sqs
+      .getQueueAttributes({ QueueUrl: queueUrl, AttributeNames: ['VisibilityTimeout'] })
+      .pipe(Effect.orDie)
     const queueVisibility = Number(Attributes?.VisibilityTimeout ?? 0)
 
     const hide = (Messages: ReadonlyArray<ReceivedMessage>, seconds: number) =>
@@ -245,6 +163,8 @@ export class Queue extends Context.Service<
         .pipe(
           Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
           Effect.retry(receiveRetry),
+          // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
+          Effect.orDie,
         )
       if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
       yield* FiberSet.run(
@@ -258,16 +178,4 @@ export class Queue extends Context.Service<
 
     return yield* Effect.forever(receive).pipe(Effect.raceFirst(FiberSet.join(handling)))
   }, Effect.scoped)
-
-  /**
-   * Runs `consume` on each batch of up to `batchSize` messages that the event source of the queue
-   * `queue` declares delivers, which its host provides (a Lambda's `Lambda.QueueEventSource`): the
-   * binding maps the queue to the host and grants its receive, and the queue deletes a batch's
-   * messages but those `consume` reports failed.
-   */
-  static readonly subscribe = <R, RQueue>(
-    queue: Effect.Effect<SqsQueue, never, RQueue>,
-    consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-    { batchSize }: { readonly batchSize: number },
-  ) => consumeQueueMessages(queue, { batchSize }, consume)
 }

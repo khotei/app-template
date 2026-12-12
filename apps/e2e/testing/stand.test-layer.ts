@@ -1,9 +1,8 @@
-import { Effect, Layer, References } from 'effect'
+import { Config, Effect, Layer, Record, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
-import { AppQueueMessages } from '@app-template/application/queues/messages'
-import { MessageQueue, Queue } from '@app-template/packages/aws/queue'
+import { AppQueues } from '@app-template/application/queues'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
@@ -34,11 +33,15 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
  */
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
-    const queueUrls = yield* Effect.all(
-      MessageQueue.byQueue(AppQueueMessages, ({ queue }) => createQueue(queue.name)),
+    const created = yield* Effect.all(
+      AppQueues.map((queue) =>
+        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+      ),
     )
+    // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
+    const queueUrls = yield* AppQueues.decodeUrls(Config.succeed(Record.fromEntries(created)))
     return ApiServerTest.pipe(
-      Layer.provide(Queue.layerFromUrls(queueUrls)),
+      Layer.provide(AppQueues.layerSendFromUrls(queueUrls)),
       Layer.merge(layerWorkerTest(queueUrls)),
     )
   }),

@@ -25,7 +25,8 @@ paths:
 
 ### send-after-commit
 - **Subject:** the send of a job or an event.
-- **Requirement:** after the commit of the writes it reads, through its `<Module>Queue`'s `send`,
+- **Requirement:** after the commit of the writes it reads, through its queue's service's `send`
+  (`yield* <Message>Queue` in the `make`),
   which logs a refusal and fails with it; a job's sender fails its record on it, an event's
   ignores it ([job-or-event](naming-messages.md#job-or-event)). The flow from the commit through
   the send is uninterruptible whole (`Effect.uninterruptible` as its `Effect.fn`'s last argument),

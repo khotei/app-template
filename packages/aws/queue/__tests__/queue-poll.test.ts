@@ -1,25 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import {
-  Array as Arr,
-  Cause,
-  Config,
-  ConfigProvider,
-  Deferred,
-  Effect,
-  Fiber,
-  Layer,
-  pipe,
-  Ref,
-  Result,
-  Schema,
-} from 'effect'
+import { Array as Arr, Cause, Deferred, Effect, Fiber, Layer, pipe, Ref, Result } from 'effect'
 import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
 
-import { Queue } from '#aws/queue/queue'
-import { QueueError } from '#aws/queue/queue-error'
+import { QueuePoll } from '#aws/queue/queue-poll'
 import type { SqsEvent } from '#aws/queue/sqs-event'
 
 /** A consume that runs `handle` on each record's body, every record acknowledged. */
@@ -118,14 +104,14 @@ const layerSqs = (
   })
 }
 
-describe('Queue.poll', () => {
+describe('QueuePoll.poll', () => {
   it.effect('runs consume on each batch of the queue at the URL given', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* Queue.poll(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -146,7 +132,7 @@ describe('Queue.poll', () => {
         ping === 'slow' ? Effect.never : Deferred.succeed(handled, ping),
       )
 
-      const polling = yield* Queue.poll(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('slow')], [buildMessage('quick')]], asked)),
         Effect.forkChild,
       )
@@ -164,7 +150,7 @@ describe('Queue.poll', () => {
         const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
         const consume = buildConsume(() => Effect.never)
 
-        const polling = yield* Queue.poll(queueUrl, consume).pipe(
+        const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('slow')]], asked)),
           Effect.forkChild,
         )
@@ -189,7 +175,7 @@ describe('Queue.poll', () => {
       const handled = yield* Deferred.make<string>()
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
-      const polling = yield* Queue.poll(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs(['fail', [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -212,7 +198,7 @@ describe('Queue.poll', () => {
         ping === 'undeletable' ? Effect.void : Deferred.succeed(handled, ping),
       )
 
-      const polling = yield* Queue.poll(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(layerSqs([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
@@ -239,7 +225,7 @@ describe('Queue.poll', () => {
           ),
         })
 
-      const polling = yield* Queue.poll(queueUrl, consume).pipe(
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(
           layerSqs([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
         ),
@@ -281,7 +267,7 @@ describe('Queue.poll', () => {
             ),
           })
 
-        const polling = yield* Queue.poll(queueUrl, consume).pipe(
+        const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
           Effect.provide(layerSqs([[buildMessage('p1'), buildMessage('refused')]], asked)),
           Effect.forkChild,
         )
@@ -295,88 +281,5 @@ describe('Queue.poll', () => {
         ])
       }).pipe(Effect.provide(logger))
     },
-  )
-})
-
-/** SQS recording the URL and the body of each message sent in `sent`. */
-const layerSqsSends = (
-  sent: Ref.Ref<ReadonlyArray<readonly [string | undefined, string | undefined]>>,
-) =>
-  Layer.mock(SQSService, {
-    sendMessage: ({ QueueUrl, MessageBody }) =>
-      Ref.update(sent, Arr.append([QueueUrl, MessageBody] as const)).pipe(
-        Effect.as({ $metadata: {} }),
-      ),
-  })
-
-describe('Queue.layerFromUrls', () => {
-  it.effect('sends a body to the URL its queue name maps to', () =>
-    Effect.gen(function* () {
-      const sent = yield* Ref.make<
-        ReadonlyArray<readonly [string | undefined, string | undefined]>
-      >([])
-
-      yield* Effect.gen(function* () {
-        const queue = yield* Queue
-        yield* queue.send('pinged', '{"ping":"p1"}')
-      }).pipe(
-        Effect.provide(
-          Queue.layerFromUrls({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
-        ),
-      )
-
-      assert.deepStrictEqual(yield* Ref.get(sent), [[queueUrl, '{"ping":"p1"}']])
-    }),
-  )
-
-  it.effect('fails with a QueueError for a queue name it holds no URL for', () =>
-    Effect.gen(function* () {
-      const sent = yield* Ref.make<
-        ReadonlyArray<readonly [string | undefined, string | undefined]>
-      >([])
-
-      const error = yield* Effect.gen(function* () {
-        const queue = yield* Queue
-        return yield* queue.send('other', '{}')
-      }).pipe(
-        Effect.provide(
-          Queue.layerFromUrls({ pinged: queueUrl }).pipe(Layer.provide(layerSqsSends(sent))),
-        ),
-        Effect.flip,
-      )
-
-      assert.instanceOf(error, QueueError)
-      assert.deepStrictEqual(yield* Ref.get(sent), [])
-    }),
-  )
-})
-
-describe('Queue.layerFromConfig', () => {
-  it.effect('sends a body to the URL its queue name maps to in the record the Config reads', () =>
-    Effect.gen(function* () {
-      const sent = yield* Ref.make<
-        ReadonlyArray<readonly [string | undefined, string | undefined]>
-      >([])
-
-      yield* Effect.gen(function* () {
-        const queue = yield* Queue
-        yield* queue.send('pinged', '{"ping":"p1"}')
-      }).pipe(
-        Effect.provide(
-          Queue.layerFromConfig(Config.Record(Schema.String, Schema.String, 'QUEUE_URLS')).pipe(
-            Layer.provide([
-              layerSqsSends(sent),
-              ConfigProvider.layer(
-                ConfigProvider.fromUnknown({
-                  QUEUE_URLS: `pinged=${queueUrl},other=http://sqs.test/0/other`,
-                }),
-              ),
-            ]),
-          ),
-        ),
-      )
-
-      assert.deepStrictEqual(yield* Ref.get(sent), [[queueUrl, '{"ping":"p1"}']])
-    }),
   )
 })

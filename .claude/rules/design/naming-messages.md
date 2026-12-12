@@ -29,9 +29,9 @@ Other symbols: [naming-symbols.md](naming-symbols.md).
 - **Subject:** an event's name.
 - **Requirement:** `<Object><PastVerb>` for the fact its sender's commit made true
   (`OrderShipped`), never after a listener or the work one does; its class's tag, its queue
-  (`order-shipped`) and its handler (`OrderShippedHandler.handle`) take that name, entered in its
-  module's `<Module>QueueHandlers` by the class (`handlers.handle(OrderShipped, …)`), each listener
-  it runs named for its own work (`notifyCustomer`).
+  (`order-shipped`) and its handler (`OrderShippedHandler.handle`) take that name, entered by its
+  queue in the worker's handlers (`.handle(OrderShippedQueue, …)`), each listener it runs named
+  for its own work (`notifyCustomer`).
 - **Purpose:** a second listener is added without a new name or a change to the sender.
 
 ### deployed-message-keeps-its-wire

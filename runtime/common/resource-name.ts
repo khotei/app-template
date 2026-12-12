@@ -2,6 +2,6 @@
 export class ResourceName {
   static readonly project = 'app-template' as const
 
-  /** A queue's dead-letter queue, named from the queue's own physical name. */
+  /** A queue's dead-letter queue, named from the queue's own name. */
   static readonly buildDeadLetter = (queue: string): string => `${queue}-dlq`
 }

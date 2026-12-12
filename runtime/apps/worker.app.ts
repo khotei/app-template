@@ -1,13 +1,13 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
-import { Config, Duration, Effect, Layer } from 'effect'
+import { Duration, Effect, Layer } from 'effect'
 
-import { AppQueueMessages } from '@app-template/application/queues/messages'
 import { DatabaseClient } from '@app-template/kernel/data'
-import { MessageQueue } from '@app-template/packages/aws/queue'
+import type { Handled } from '@app-template/packages/aws/queue'
 import { WorkerApp } from '@app-template/worker'
+import { AppQueueHandlers } from '@app-template/worker/app-queues-handlers'
 
-import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
+import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
 /**
  * The worker on a Lambda, over `WorkerApp.layer`, never `layerProcess`, which reads the settings
@@ -22,43 +22,40 @@ const WorkerAppLambda = WorkerApp.layer.pipe(
 const workerQueueKey = 'WORKER_QUEUE'
 
 /**
- * The Lambda that runs the handler of `message` on its queue, one message per invocation, over
- * `WorkerAppLambda` built once per environment, on the scope Alchemy pins for an init
- * (`WorkerApp.subscribe`). An invocation is interrupted at `timeout`, a minute below its queue's
- * visibility, and a failed reply's tail runs in the margin, inside that minute, so the queue
- * delivers no message again while its handling runs.
+ * The Lambda that runs the handler of `handled`'s queue on its event source, one message per
+ * invocation, over `WorkerAppLambda`, built with the handlers' services once per environment, on
+ * the scope of the Lambda's init. An invocation is interrupted at `timeout`, a minute below its
+ * queue's visibility, and a failed reply's tail runs in the margin, inside that minute, so the
+ * queue delivers no message again while its handling runs.
  */
-const buildWorkerFunction = (message: (typeof AppQueueMessages)[number]) =>
+const buildWorkerFunction = (handled: Handled<typeof AppQueueHandlers>) =>
   Lambda.Function(
-    `worker-${message.queue.name}`,
+    `worker-${handled.queue.queueName}`,
     Effect.gen(function* () {
       const { lambdaEnv } = yield* Database
       return {
         main: import.meta.url,
         functionUrl: false,
         memorySize: 256,
-        timeout: Duration.subtract(message.queue.visibilityTimeout, Duration.minutes(1)),
+        timeout: Duration.subtract(handled.queue.visibilityTimeout, Duration.minutes(1)),
         timeoutMargin: Duration.seconds(10),
-        env: { ...lambdaEnv, [workerQueueKey]: message.queue.name },
+        env: { ...lambdaEnv, [workerQueueKey]: handled.queue.queueName },
       }
     }),
-    Effect.gen(function* () {
-      yield* WorkerApp.subscribe(message, {
-        queue: AppQueues[message.queue.name],
-        layer: WorkerAppLambda,
-      })
-    }).pipe(Effect.provide(Lambda.QueueEventSource)),
+    handled
+      .consume((queue) => SQSQueue(queue), WorkerAppLambda)
+      .pipe(Effect.provide(Lambda.QueueEventSource)),
   )
 
-/** A worker Lambda per queue message of `AppQueueMessages`, by its queue's name. */
-export const QueueWorkerFunctions = MessageQueue.byQueue(AppQueueMessages, buildWorkerFunction)
+/** A worker Lambda per queue of `AppQueueHandlers`, each with its handler. */
+export const WorkerFunctions = AppQueueHandlers.map((handled) => buildWorkerFunction(handled))
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
- * export alone, so the Lambdas share this file, each picking its own by the queue its variable
- * names.
+ * export alone (`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts:43-49`), so the Lambdas share
+ * this file, each building its own for the queue its variable names.
  */
 export default Effect.gen(function* () {
-  const name = yield* Config.Literals(AppQueueMessages.names, workerQueueKey)
-  return yield* QueueWorkerFunctions[name]
+  const handled = yield* AppQueueHandlers.fromConfig(workerQueueKey)
+  return yield* buildWorkerFunction(handled)
 })

@@ -1,23 +1,45 @@
-import { Array as Arr, type Context, type Effect, Layer, Ref } from 'effect'
+import { SQSService } from '@effect-aws/client-sqs'
+import { Array as Arr, Effect, Layer, pipe, Ref } from 'effect'
 
-import type { MessageQueueShape } from '#aws/queue/message-queue'
+import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import type { QueueError } from '#aws/queue/queue-error'
 
-/** The key of a module's message queue, as `MessageQueue.of` declares it. */
-type Key = Context.Key<unknown, MessageQueueShape<never>>
+/** The services of `queues`, each sending every message through `send`. */
+export const layerMessageQueueTest = <const Q extends ReadonlyArray<QueueClass>>(
+  queues: Q,
+  send: (message: MessageOf<Q[number]>) => Effect.Effect<void, QueueError>,
+) => MessageQueue.layerSends(queues, () => Effect.succeed({ send }))
 
-/** The messages a queue's key sends. */
-type MessageOf<K extends Key> = Parameters<Context.Service.Shape<K>['send']>[0]
-
-/** The key's service, sending every message through `send`. */
-export const layerMessageQueueTest = <K extends Key>(
-  key: K,
-  send: (message: MessageOf<K>) => Effect.Effect<void, QueueError>,
-): Layer.Layer<Context.Service.Identifier<K>> => Layer.succeed(key, { send })
-
-/** The key's service, keeping each message it sends in `sent`, in order. */
-export function recordMessages<K extends Key>(key: K) {
-  const sent = Ref.makeUnsafe<ReadonlyArray<MessageOf<K>>>([])
-  const layer = layerMessageQueueTest(key, (message) => Ref.update(sent, Arr.append(message)))
+/** The services of `queues`, keeping each message sent to any of them in `sent`, in order. */
+export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues: Q) {
+  const sent = Ref.makeUnsafe<ReadonlyArray<MessageOf<Q[number]>>>([])
+  const layer = layerMessageQueueTest(queues, (message) => Ref.update(sent, Arr.append(message)))
   return { sent: Ref.get(sent), layer }
+}
+
+/**
+ * SQS as a poll reads it, handing out the body `bodies` holds for a queue's URL once, as a message
+ * whose id is that URL, then nothing; every hide and delete succeeds.
+ */
+export const layerSqsDeliveringOnce = (bodies: ReadonlyMap<string, string>) => {
+  const pending = new Map(bodies)
+  return Layer.mock(SQSService, {
+    getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+    receiveMessage: ({ QueueUrl = '' }) => {
+      const Body = pending.get(QueueUrl)
+      pending.delete(QueueUrl)
+      return pipe(
+        Body,
+        Effect.fromNullishOr,
+        Effect.map((found) => ({
+          Messages: [{ MessageId: QueueUrl, Body: found }],
+          $metadata: {},
+        })),
+        Effect.catch(() => Effect.never),
+      )
+    },
+    changeMessageVisibilityBatch: () =>
+      Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
+    deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
+  })
 }

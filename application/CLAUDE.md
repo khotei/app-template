@@ -25,9 +25,9 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
 - **A module's `infrastructure/` holds what connects to the environment**
   ([decision](../docs/knowledge/decisions.md#a-modules-layers)). An adapter of a port, or a
   service its module calls there, keeps its client and prompts inside, so callers never see them.
-- `infrastructure/<module>-queue.messages.ts` holds the queue messages, a queue each, their group
-  and send, `<Module>Queue`, behind `/<module>/queue-messages`; the worker holds their handlers.
-- **`http-api/` is the API contract,** which the api implements, a folder per resource as the api
+- `infrastructure/<module>-queue.messages.ts` holds the queue messages, a queue's class each, behind
+  `/<module>/queue-messages`; `app/` lists every queue once, the worker holds their handlers.
+- **`app/http-api/` is the API contract,** which the api implements, a folder per resource as the api
   has, the request's own included (`naming.md`), never a folder named as a module's layer: a
   `domain/` or `services/` there would fall under the modules' Biome overrides. A group takes the
   domain's schemas as they are (ids, checks, models, errors), through the modules' contracts alone:

@@ -219,7 +219,7 @@ the module's `domain/` files, the ids, models, errors and the group a wire shape
 _Avoid_: Public API, interface, SDK, client
 
 **API contract**:
-The api's HTTP surface: the one `Api` of groups `application/http-api` declares from the domain's
+The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the domain's
 schemas, taken through the module contracts, and the OpenAPI document the api writes from it,
 `apps/api/openapi.json`, from which the web's client is generated. Never a module contract.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
@@ -339,12 +339,11 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
 messages that ask the same work), in `apps/worker/queues/<module>/`, which ends its work in one
-tail. Each queue message has one, entered by its class
-(`handlers.handle`) in its module's `<Module>QueueHandlers`, its queue group's Layer; the worker
-runs them on its queues.
+tail. Each queue message has one, given to its queue in `AppQueueHandlers`
+(`AppQueues.handle(<Queue>, <handler>)`); the worker runs them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
-_Avoid_: Controller, consumer (a queue's `MessageQueue` consumer, which decodes a batch and runs
-the handler), processor, endpoint, queue worker ("worker" names the app alone)
+_Avoid_: Controller, consumer, listener (an event's reader, the work a handler runs), processor,
+endpoint, queue worker ("worker" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
@@ -360,16 +359,17 @@ _Avoid_: Library (for a workspace), lib, helper, kernel
 **Template**:
 A kind of resource the stack can declare, a class factory in `runtime/templates/`
 (`<tech>-<kind>.template.ts`), named for its technology and its kind (`<Tech><Kind>`:
-`AuroraDatabase`, `SQSQueue`): it knows no app, and declares no resource until an *instance*
-extends it ([architecture.md › Where things live](architecture.md#where-things-live)). Not the
-e2e run's Postgres template database (`templateDatabase`), nor *the template*, the whole repo.
+`AuroraDatabase`): it knows no app, and declares no resource until an *instance* extends it, or a
+list calls it for each element (`SQSQueue(queue)` for each queue of `AppQueues`) ([architecture.md ›
+Where things live](architecture.md#where-things-live)). Not the e2e run's Postgres template database
+(`templateDatabase`), nor *the template*, the whole repo.
 _Avoid_: Factory (as the concept's name; its mechanism is a class factory), base, common (the
 folder of what is neither), blueprint
 
 **Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
 Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
-(`Database`), or a record of them derived from a list (`AppQueues`). Not
-an object `new` makes. _Avoid_: Resource class, concrete resource
+(`Database`). A queue has no instance: the stack calls `SQSQueue` for each queue of the app's list
+([Queue](#queues)). Not an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues
 
@@ -388,8 +388,8 @@ _Avoid_: Task, message (the chat's word)
 `<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
 chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
 one handler in the worker, each ending alone, none required but the reply, as the sender of its two
-events fails the Run on a refused send. A class on `QueueMessage` whose tag is its name, on a queue
-of its own (`user-message-created`), in its module's `<Module>QueueGroup`. Not a job, a
+events fails the Run on a refused send. A `Schema.TaggedClass` whose tag is its name, on a queue
+of its own (`UserMessageCreatedQueue`, `user-message-created`). Not a job, a
 command with one handler whose sender settles its refused send; not SQS's event (`SqsEvent`), the
 batch the worker receives. _Avoid_: Notification, signal, message (the chat's word)
 
@@ -399,32 +399,23 @@ its user, and which the title hears). Not the chat's creation, which stores no m
 _Avoid_: Started, first message created
 
 **Queue message**:
-A message on a queue as `packages/aws/queue` sends and consumes it: a class on `QueueMessage`,
-whose static `queue` names its one queue and how it delivers, and whose body is the class's JSON
-with its `_tag`. One message, one queue; a module's form its queue group, and the app's groups
-`AppQueueMessages`. Every job and
-event is one; SQS's own names stay
-(`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
+A message on a queue as `packages/aws/queue` sends and listens to it: a `Schema.TaggedClass` of
+ids, whose body is the class's JSON with its `_tag`. One message, one queue. Every job and event is
+one; SQS's own names stay (`MessageBody`, `messageId`), and a log names its id `queueMessageId`.
 _Avoid_: Message (the chat's word), envelope
 
-**Queue group**:
-A module's queue messages under its id, each on its own queue (`MessageQueue.group`), as an
-`HttpApiGroup` is a module's endpoints: its send (`<Module>Queue`) takes its messages alone, its
-handlers are one Layer (`<Module>QueueHandlers`), and the app's groups form one contract,
-`AppQueueMessages`, whose poll requires every group's handlers.
-_Avoid_: queue list, a module's queues (one per message)
-
-**Queue definition**:
-The queue a queue message's class owns, alone, as its static `queue` declares it
-(`QueueDefinition`): its name, the key its URL and binding go by, and how it delivers
-(`QueueDelivery`: `visibilityTimeout`, `maxReceiveCount`). The stack derives the queue and its
-dead-letter queue from it, a worker Lambda its timeout.
-_Avoid_: Queue options, queue config
+**Queue**:
+A queue message's one queue, declared as a class
+(`class <Message>Queue extends MessageQueue.Class<<Message>Queue>()(name, { message,
+visibilityTimeout, maxReceiveCount })`): its name, the key its resource goes by; the service of
+its send. The app lists every queue once in `AppQueues`
+(`Queues.make`), from which its handlers, its sends and its resource on Alchemy with its
+dead-letter queue (`SQSQueue`) are derived. Not Effect's `Queue`, an in-memory queue.
+_Avoid_: Queue group, queue definition, queue config
 
 **Send**:
-A job or an event put on its queue after the commit of what it reads: through its module's
-`<Module>Queue`'s `send` (`MessageQueue.of`), in the module's `<module>-queue.messages`
-file, which encodes it by its class and sends it to its class's queue.
+A job or an event put on its queue after the commit of what it reads: through its queue's
+service's `send` (`yield* <Message>Queue` in a `make`), which encodes it by its schema.
 A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)

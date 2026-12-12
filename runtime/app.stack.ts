@@ -2,16 +2,17 @@ import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Config, Effect, Layer, Path, Record, Redacted } from 'effect'
+import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted } from 'effect'
 
+import { AppQueues } from '@app-template/application/queues'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
 import { ResourceName } from '#runtime/common/resource-name'
-import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
+import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -37,11 +38,17 @@ const shapeByKind = {
  */
 const Resources = Effect.gen(function* () {
   const database = yield* Database
-  const queues = yield* Effect.all(AppQueues)
+  const queues = yield* Effect.all(
+    AppQueues.map((queue) =>
+      SQSQueue(queue).pipe(
+        Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
+      ),
+    ),
+  )
 
   return {
     databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },
-    queues: Record.map(queues, (queue) => ({ url: queue.queueUrl })),
+    queues,
   }
 })
 
@@ -118,9 +125,9 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
  * and `local`. It goes when `alchemy dev` watches only what a shape declares.
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
-  const { QueueWorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/worker.app'))
+  const { WorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/worker.app'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
-  const workers = yield* Effect.all(QueueWorkerFunctions)
+  const workers = yield* Effect.all(WorkerFunctions)
   const api = yield* ApiFunction
   // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
   // `string | undefined` whatever the props; the cast goes when the type follows them.
@@ -131,7 +138,7 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
     apps: {
       web: { url: site.url },
       api: { url: apiUrl },
-      workers: Record.map(workers, (worker) => ({ functionName: worker.functionName })),
+      workers: Arr.map(workers, ({ functionName }) => functionName),
     },
   }
 })

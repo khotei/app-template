@@ -330,9 +330,9 @@ A job or an event is a queue message, and no table holds it: the record of its w
 chat's title) is the one the worker reads
 ([decisions.md › Jobs as queue messages](decisions.md#jobs-as-queue-messages)).
 
-- **`<Module>Queue.send(message)`**, a module's `MessageQueue.of(<Module>QueueGroup)`
-  (`packages/aws/queue`), encodes the message by its own class to a JSON string that carries its
-  `_tag`, and sends it to the one queue its class names ([aws.md › Queues](aws.md#queues)). A
+- **`send(message)`** of a queue's service (`yield* <Message>Queue`, `packages/aws/queue`)
+  encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
+  that queue ([aws.md › Queues](aws.md#queues)). A
   `<Verb><Model>Service`, or the use case over it, sends its events after the commit of what they
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.

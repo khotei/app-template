@@ -207,7 +207,7 @@
       }
     },
     {
-      "includes": ["application/http-api/**"],
+      "includes": ["application/app/http-api/**"],
       "linter": {
         "rules": {
           "style": {
@@ -369,7 +369,7 @@
                   },
                   {
                     "group": ["#*/infrastructure/**", "!#*/infrastructure/*.messages"],
-                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue messages' file, whose <Module>Queue it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
+                    "message": "the chat's ask service reaches its module's infrastructure only through a port and its queue messages' file, whose queues' classes it sends on after the commit (decisions.md › A module's layers; Jobs as queue messages)"
                   },
                   {
                     "group": [
@@ -562,7 +562,7 @@
       }
     },
     {
-      "includes": ["application/*/index.ts"],
+      "includes": ["application/*/index.ts", "application/app/http-api/index.ts"],
       "linter": {
         "rules": {
           "style": {
