@@ -50,6 +50,7 @@ import {
 import { type ChatRepositoryMocks, layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
 import { holdCall } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import { rowOf } from '#testing/chat/chat-repository.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
 
@@ -186,7 +187,7 @@ const replyingTo = (
 ): ChatRepositoryMocks => ({
   runs: { selectOne: runs.selectOne, update: runs.update },
   chats: {
-    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.asSome),
+    selectOne: rowOf(Chat)(asked),
     update: (set) =>
       Effect.sync(() => {
         writes.chats.push(set)
