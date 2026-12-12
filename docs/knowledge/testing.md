@@ -40,27 +40,41 @@ test may double and what only e2e proves:
 
 ## Choosing a double
 
-This section tells which stand-in a case takes for a leaf, so two tests of one area never double
-it two ways. An ordered list of questions decides, and the first yes wins; its owner is
+This section tells which stand-in a case takes for each leaf it touches, so two tests of one
+area never double it two ways. An ordered list of questions decides, and the first yes wins; the
+questions are the rule's,
 [test-doubles.md › double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes),
 and why it is a list: [decisions.md › A double chosen by the first
-yes](decisions.md#a-double-chosen-by-the-first-yes).
+yes](decisions.md#a-double-chosen-by-the-first-yes). What each answer gives:
 
 ```text
-a case needs a leaf to answer
-  │
-  ├─ a library's own service?          yes ─▶ its library seam, in its caller's test
-  ├─ only canned reads?                yes ─▶ a Mock: Layer.mock(<Leaf>, { … })
-  ├─ asserts what a leaf was handed?   yes ─▶ a record<Thing>() Fake, calls in a Ref
-  ├─ reads change across its steps?    yes ─▶ scripted reads in a Ref, set step by step
-  └─ the database decides the outcome? yes ─▶ an e2e case on the repository or the api
+the rule's question   the double
+───────────────────   ──────────────────────────────────────────────────────
+(1)                   its library seam, in the test of the unit that calls it
+(2)                   a Mock: Layer.mock(<Leaf>, { … })
+(3)                   a record<Thing>() Fake, or a Ref in the file until shared
+(4)                   scripted reads in a Ref, as below
+(5)                   an e2e case on the repository or through the api
+```
+
+Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
+between its steps; the read never looks at its `where` (`rowOf`, in the chat's testing folder,
+encodes a model as its row):
+
+```ts
+const found = Ref.makeUnsafe(order) // what the next read finds
+const orders = { selectOne: () => Ref.get(found).pipe(Effect.flatMap((o) => rowOf(Order)(o)())) }
+// … the first step runs over `orders`, then:
+yield* Ref.set(found, new Order({ ...order, status: 'shipped' }))
 ```
 
 The list keeps a test classical in Martin Fowler's sense: it runs the real services and their
 callers and doubles the leaves alone, so a refactor behind a service's interface leaves its
-callers' tests green. It keeps the GOOS advice "only mock types you own": a library's service is
-met through its library seam, in the one test of the unit that calls it. No double
-interprets a query; a Fake that read a `where` would be a second store that drifts from Postgres.
+callers' tests green. It departs from the GOOS advice "only mock types you own", which wraps a
+library in an adapter of one's own and tests that adapter against the real service: here the unit
+over a library is tested once, in memory, at its library seam, and what the real service answers
+is proven by no test. No double interprets a query; a Fake that read a `where` would be a second
+store that drifts from Postgres.
 A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the browser's
 `location`.
 
@@ -191,7 +205,8 @@ a wiring mistake         ─▶ the journey through the api
 
 ## Sources
 
-Each choice above leans on these; where the app departs from one, its decision says so.
+Each choice above leans on these; where the app departs from one, this page or its decision says
+so.
 
 - Kent Beck, [Test Desiderata](https://kentbeck.github.io/TestDesiderata/): the properties a test
   trades against each other, *specific* and *structure-insensitive* among them.
