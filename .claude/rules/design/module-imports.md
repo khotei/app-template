@@ -26,7 +26,7 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
 - **Subject:** an import against the order of the folders.
 - **Requirement:** refuse a part importing one above it in its folder (a module the entry of a
   module above it, a kernel part one above or beside it, but in the data's e2e below, a package
-  one above it), or a module's infrastructure the use cases; the kernel's order:
+  one above it), or a module's `queues/` or `adapters/` the use cases; the kernel's order:
   [architecture.md](../../../docs/knowledge/architecture.md#dependency-rules).
 - **Purpose:** the dependencies run one way, so a part is read and built without those above it.
 

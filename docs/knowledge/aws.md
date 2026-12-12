@@ -203,12 +203,13 @@ lifecycle rule, as none would run in a test's life.
 1. A bucket: declare it in `runtime/resources/`, named for its role, with a rule that aborts
    incomplete multipart uploads, and yield it in the stack's resources; a module that stores files
    adds its client ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
-2. A queue message: add its class and its queue's class (`MessageQueue.Class`, with the queue's
-   name and delivery) to its module's `infrastructure/<module>-queue.messages.ts`, and the queue
+2. A queue message: add its class to its module's `domain/<module>.events.ts` and its queue's
+   class (`MessageQueue.Class`, with the queue's name and delivery) to its
+   `queues/<module>.queues.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler in `AppQueueHandlers`
    (`apps/worker/queues/app-queues-handlers.ts`, the handler in `apps/worker/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
-   are derived. A new module adds its messages' entry (`./<module>/queue-messages` in
+   are derived. A new module adds its queues' entry (`./<module>/queues` in
    `application/package.json`) and its services' layer, which `AppQueueHandlers` provides.
 3. `make app-start` creates a new resource locally.
 

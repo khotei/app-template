@@ -85,7 +85,7 @@ Which suite runs where:
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
 | data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
-| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an infrastructure suite in `application/<module>/__tests__/infrastructure/` | the e2e run's floci; the assistant over a recording client |
+| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/worker/__tests__/queues/<module>/`, and through `AppQueueHandlers`, each pair's run of a batch, `apps/worker/__tests__/queues/`), each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |

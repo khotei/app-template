@@ -263,7 +263,7 @@ module.
   rules](architecture.md#dependency-rules), the domain's override admitting of `application/` only a
   contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
   the contract's admitting of its module only `domain/` files, never their index, a policy or a move
-  group (`*-policy`, `*-move`), the entry, the services or the infrastructure;
+  group (`*-policy`, `*-move`), the entry, the services, the queues or the adapters;
   `.claude/rules/design/modules.md` refuses a name past the contract, `module-imports.md` beside it
   a module importing one above it and a cycle through contracts.
 - **If reversed:** a module that imports another's entry reaches its services and
@@ -273,15 +273,17 @@ module.
 
 ### A module's layers
 
-A module holds `domain/`, `services/` and, once it reaches the environment, `infrastructure/`,
-behind one entry, its `index.ts`, which re-exports every layer; its files reach each other
-through aliases that name the module (`#<module>/domain/*`). A module's `infrastructure/` holds
-everything of the module that connects to the environment (a language model, a queue, a
-bucket): the adapters of its ports, the services a use case or the chat's worker services call
-over a client ([The language model in the kernel](#the-language-model-in-the-kernel)), its queues'
-definitions with the send of each job, which the chat's ask service (`AskChatService`) may call
-([Jobs as queue messages](#jobs-as-queue-messages)). A repository is no port: a service calls
-the data layer's repository directly.
+A module holds `domain/`, `services/` and, once it reaches the environment, `queues/` and
+`adapters/`, behind one entry, its `index.ts`, which re-exports every layer; its files reach each
+other through aliases that name the module (`#<module>/domain/*`). Its events, each a
+`Schema.TaggedClass` of ids, are domain (`domain/<module>.events.ts`). Its `queues/`
+(`<module>.queues.ts`) holds its ports to the queues, a `MessageQueue.Class` per event: the module
+declares what it sends where, which the chat's ask service (`AskChatService`) sends on
+([Jobs as queue messages](#jobs-as-queue-messages)), and the SQS layer of `packages/aws/queue`,
+which the entries provide, is the adapter. Its `adapters/` holds the services over a client, the
+language model's for one ([The language model in the kernel](#the-language-model-in-the-kernel)),
+and the adapters of its domain's ports. A repository is no port: a service calls the data layer's
+repository directly.
 
 - **Why:** `domain/` holds the rules as pure functions over values passed in, so what reads the
   data cannot sit there; it imports no part of the kernel, whose data layer would bring the
@@ -309,7 +311,8 @@ the data layer's repository directly.
   the tables that check them, and the wire takes them through the domain's schemas.
   The domain taking the tables' values: the backend in every importer of a model. The queues'
   definitions in `services/`: the services' guard would admit
-  `@app-template/packages/aws/queue`.
+  `@app-template/packages/aws/queue`. `infrastructure/` for both queues and adapters: a queue
+  class is a port, not an adapter.
 - **Cost:** a service depends on the data layer directly, so its unit tests mock the data layer's
   repositories; a value both the domain and a table hold is declared twice, held in step at the
   service that codes the row ([Checks kept in the tables](#checks-kept-in-the-tables)); one entry
@@ -324,13 +327,12 @@ the data layer's repository directly.
   admitting of another module only its contract's entry and refusing every part of the kernel
   and test support, which its tests' alone admits, the
   services' admitting of `@app-template/packages/db` only `Transaction`, and neither
-  `@app-template/packages/aws/queue` nor test support, nor any of their
-  infrastructure, and their tests' admitting test support and the queue file
-  (`#*/infrastructure/*.queue`), whose events the ask service's tests read; the
-  chat's ask service (`ask-chat.service.ts`) its own, which adds of the infrastructure the queue
-  file alone, the chat's reply service (`reply-chat.service.ts`) and its context service
+  `@app-template/packages/aws/queue` nor test support, nor their module's `queues/` or
+  `adapters/`, and their tests' admitting test support and `queues/`; the
+  chat's ask service (`ask-chat.service.ts`) its own, which adds `queues/` alone, the chat's
+  reply service (`reply-chat.service.ts`) and its context service
   (`context-chat.service.ts`) theirs, and its title service (`title-chat.service.ts`) its own,
-  each adding the chat's assistant's `.llm` file alone
+  each adding of `adapters/` the chat's assistant's `.llm` file alone
   ([The chat's jobs in their services](#the-chats-jobs-in-their-services)): the rows of a
   module's layers in [architecture.md › Dependency rules](architecture.md#dependency-rules);
   `.claude/rules/design/handlers.md`, a repository or the data layer in an app's handler.
@@ -359,7 +361,7 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
 - **Rejected:** the id's schema spelled out per module: two copies of a format no module owns.
   The id format in `packages/db` beside the `id()` column, or in `kernel/data`: the domain and
   the contracts declare the schema, and neither may import those. A group in its module's
-  `infrastructure/`, which no cycle forbids, as a group imports only `effect`, the domain and a
+  `adapters/`, which no cycle forbids, as a group imports only `effect`, the domain and a
   sibling group: it would sit apart from its handler, and every process that imports the module,
   the worker too, would load the groups and `effect/http-api` (10 modules, 27 KB more in the
   worker's bundle).
@@ -369,7 +371,7 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
   [architecture.md › Dependency rules](architecture.md#dependency-rules), whose Biome override
   admits there only the modules' contracts; a module's `domain/`, whose override admits of
   `application/` only a contract, never imports it; the overrides of a module's `services/`, its
-  services' tests, its `infrastructure/` and the use cases refuse
+  services' tests, its `queues/` and `adapters/` and the use cases refuse
   `@app-template/application/http-api`, so only the apps read it.
 - **If reversed:** a handler inside its module imports the assembled `Api`, which imports the
   module: a cycle `tsc -b` refuses.
@@ -495,7 +497,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   of the snapshot diff holds. A wire field the mapper sets is a function per model that has one, and
   a handler that returns the model without it fails `tsc`. A name a group needs of a module is a
   line in that module's contract first. `bun build application/app/http-api/index.ts --target bun
-  --metafile` lists 103 input files in its metafile, none of a service, an infrastructure, the
+  --metafile` lists 103 input files in its metafile, none of a service, a queue, an adapter, the
   kernel, `packages/db` or Drizzle; through the modules' entries it read 664, 123 of them Drizzle's.
   No check repeats that build: a contract that re-exported a service's file would load it again,
   which the contracts' override refuses and only review of a domain file's imports holds past it; a
@@ -698,8 +700,8 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   for every TypeScript diff, and by `layering.md`; `noImportCycles` refuses a unit below that
   imports the one over it. Nothing refuses a fold, nor a service of another model, in a job's
   service or any other. The three services' Biome overrides admit of `@app-template/packages/db`
-  only `Transaction`, as every service's does; of the infrastructure the ask service's admits only
-  the queue file, the reply and title services' only the assistant's `.llm` file; the ask service's
+  only `Transaction`, as every service's does; the ask service's admits the module's `queues/`, the
+  reply and title services' of `adapters/` only the assistant's `.llm` file; the ask service's
   unit test pins each refusal before any write or job, and the api's e2e of an ask whose Run
   Postgres refuses keeps no message. `tsc` refuses a root that leaves a service's dependency
   unprovided; nothing refuses a wrap given at a root beside a holder's `layer`, which keeps the
@@ -1089,7 +1091,7 @@ wait for a byte; `layerClientFromConfig` over it, the key of `ANTHROPIC_API_KEY`
 app's one call policy, `LlmCall.ask`
 (the retries, the failure mapping and the finish-reason check), with its one final error,
 `LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no client. Over
-it `chat`'s `infrastructure/` holds one assistant for the chat, `ChatAssistant`, a `Context.Service`
+it `chat`'s `adapters/` holds one assistant for the chat, `ChatAssistant`, a `Context.Service`
 with its `static layer` and a method per output asked of the language model: `reply`, the chat's
 next message from its context, `summarise`, the summary of what a cut leaves out, and
 `proposeTitle`, the chat's title from its opening text. Its `make` builds a model per output with
@@ -1147,7 +1149,7 @@ its layer over a recording client.
   workspace and of the kernel. An operator tells a refusal from any other end only by the
   cause's text, not by a tag. No test checks the 10-minute wait, nor a request setting beside
   the model.
-- **Guarded by:** the rows of a module's `domain/`, `services/` and `infrastructure/` and of
+- **Guarded by:** the rows of a module's `domain/`, `services/` and `adapters/` and of
   `use-cases` in [architecture.md › Dependency rules](architecture.md#dependency-rules) (the
   domain and the use cases take of `kernel/llm` only `/model`'s errors, by name; no service but
   `ReplyChatService`, `ContextChatService` and `TitleChatService` imports the `.llm` file, so only
@@ -1158,7 +1160,7 @@ its layer over a recording client.
   same shape, with a fake branch per method; errors
   back in a module mean the module's own pair and a mapping for `LlmCall.ask` to take.
 - **Revisit when:** a second provider lands, or a domain service other than a job's, which may
-  not import the infrastructure, needs an assistant: then a port in `domain/` returns for that
+  not import `adapters/`, needs an assistant: then a port in `domain/` returns for that
   call.
 
 ### The data at the centre
@@ -1798,7 +1800,7 @@ own (`layerS3BucketTest`).
   file repository's e2e; the `runtime` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules).
 - **If reversed:** the port goes back into `chat`'s `domain/` with its adapter in
-  `infrastructure/`, and a second module needing files imports chat.
+  `adapters/`, and a second module needing files imports chat.
 - **Revisit when:** the redesign of attachments, or `assistant-files`, needs files outside a chat.
 
 ### Attachments removed
@@ -1839,9 +1841,10 @@ the test's own.
 A job is a queue message, and no table holds it: the work it hands over keeps its own record, the
 Run, which the worker reads to handle it once, to settle a Run whose worker died and to write a
 failure. An event is a queue message too, and each listener's work keeps its own record (the chat's
-title). One message, one queue: each message is a `Schema.TaggedClass` of ids, and its queue a
-class (`<Message>Queue`, `MessageQueue.Class`) that names it and how it delivers, in its module's
-`<module>-queue.messages.ts`; the queue's class is the service of its send, whose `send` takes only
+title). One message, one queue: each message is a `Schema.TaggedClass` of ids, in its module's
+`domain/<module>.events.ts`, and its queue a class (`<Message>Queue`, `MessageQueue.Class`) that
+names it and how it delivers, in its module's `queues/<module>.queues.ts`; the queue's class is
+the service of its send, whose `send` takes only
 its message, encodes it by its schema and logs a send SQS refuses; the
 `<Verb><Model>Service` that writes its record sends it after its commit, so every delivery finds its
 record. A job hands its worker one piece of work, as a command message does in messaging, and is
@@ -1877,7 +1880,7 @@ services](../../.claude/rules/design/layering.md#ports-and-domain-services); who
 each job and event: [The chat's jobs in their services](#the-chats-jobs-in-their-services). The
 handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, and
 reach the module through its entry; `AppQueues` (`application/app/app-queues.ts`) lists
-every module's queues, each through the module's light `/queue-messages` entry, which loads none of
+every module's queues, each through the module's light `/queues` entry, which loads none of
 its services, and the stack creates the queues, their URLs and the worker Lambdas from it; the
 worker's `AppQueueHandlers` (`apps/worker/queues/app-queues-handlers.ts`) gives each queue its one
 handler and each module's services, and runs them by a poll or on a Lambda's event source
@@ -1892,7 +1895,8 @@ is a body that does not decode; every other record is acknowledged; what a redel
   second status for one piece of work. The send after the commit needs no relay and no sweep, and
   a missing record means a deleted chat. A refused send is the one cause of a stuck reply a
   handler can catch, so its Run fails at once and the user sees the failure with its retry. The
-  send connects to the environment, so it sits in infrastructure, in its queue's file, as a send
+  send connects to the environment, so it sits in the module's `queues/`, in its queue's class,
+  as a send
   has no use apart from its queue. Each unit knows only its own: the send its queue,
   `RunMove.fail` the move to `failed`, `RunService` its write, `AskChatService` the pair, a step
   its two methods share, which lives once there
@@ -1908,7 +1912,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   (its class, its queue, its handler), tsc asking for the handler. Each queue
   takes its own visibility and `maxReceiveCount` and its own throughput, and a module's messages
   share no dead-letter queue. The handlers sit in the worker, the one app that runs them, above
-  the module's services, as a use case does, and not in `infrastructure/`, which imports no
+  the module's services, as a use case does, and not in `queues/`, which imports no
   service; the api, which imports no other app, and the stack's graph load none. A command's name
   belongs to its receiver's vocabulary of the work (NServiceBus: "verb-noun sequence,
   following the tell style"), here the glossary's, so a job and the service method
@@ -1946,11 +1950,11 @@ is a body that does not decode; every other record is acknowledged; what a redel
   transaction: SQS may deliver it before the commit shows the record, and the worker skips it as a
   deleted chat's, leaving the reply queued. A stuck Run that a retry may take after an age: a rule
   by time, and a Run that reads queued while it is lost. A callback into the send that settles its
-  refusal: infrastructure would decide the refusal's outcome and depend on the Run. The settlement
+  refusal: the queue would decide the refusal's outcome and depend on the Run. The settlement
   as a `RunService` method: the Run's records would know the queue. Each send a function that reads
   its queue's sender itself: its caller took the sender in its `make` only to provide it to each
   call. A function beside the use cases that both call: a use case calling another. A port the service
-  calls, adapted in infrastructure: a declaration in the domain and an adapter in front of one
+  calls, adapted in `adapters/`: a declaration in the domain and an adapter in front of one
   implementation. The settlement copied into each use case that sends the reply: one step in two
   places, where a fix must land in both. A sweep resending unsent work: a schedule and a route of
   its own, and a reply up to a minute late. Retries with a delay per attempt: a failed reply the
@@ -1989,7 +1993,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   listener the Run stays queued, which this decision's own test calls a job; a listener added to
   either hears every user message or retry, beside the reply. A refused send responds with `202`, so
   a client reads the failure from the Run's status, not the response's. A domain service now reaches
-  its queue messages' file, so the ask service's guard admits that file of infrastructure, whose
+  its module's `queues/`, so the ask service's guard admits that folder, whose
   queues' classes it takes in its `make`, services the api's roots provide (the SQS client in a
   process and the e2e, the queues' bindings in the api's Lambda); a send inside its transaction
   would send
@@ -2013,17 +2017,17 @@ is a body that does not decode; every other record is acknowledged; what a redel
   their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
   (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
-  messages' entry, `./<module>/queue-messages`, a third kind of module entry beside `/contract` and
+  queues' entry, `./<module>/queues`, a third kind of module entry beside `/contract` and
   `/testing`, as the grit part rule keeps `application/app/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
   missing, a queue unhandled or handled twice); the unit tests of `MessageQueue`, `Queues` and
   `QueuePoll.poll` and `AppQueueHandlers`' dispatch test; the unit tests of
   `AskChatService` and of the create flow; the stand's e2e journey over real queues; the ask
-  service's Biome override, which admits of its infrastructure only its `*.messages` file, and
+  service's Biome override, which admits its module's `queues/` and none of its `adapters/`, and
   nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
   the api and any subpath of the worker in `runtime` but its handlers', and a module's files in `application/app/`;
-  the `infrastructure/` and `use-cases` rows of [architecture.md › Dependency
+  the `queues/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
 - **If reversed:** a table of jobs and its repository in the data layer, and a sender over both.
 - **Revisit when:** the logs show replies stuck by a process that died before its send, or by a
@@ -2178,7 +2182,8 @@ for the request and its sends ([Composition: wrap or compose](#composition-wrap-
   moves](#a-runs-guarded-moves)). The split follows the processes: what the api provides (the
   queue's sender) is the ask service's alone, what the worker provides (the assistant) the worker's
   services', so each process builds only its side, and each service's guard admits only its own
-  infrastructure. Each worker service is functional, one purpose: the reply's and the title's
+  folder: the ask service's `queues/`, the worker services' the assistant in `adapters/`. Each
+  worker service is functional, one purpose: the reply's and the title's
   services share only `MessageService`, and their callers and reasons to change (the Run's life, the
   title's policy) are disjoint. `AskChatService`'s two methods share the reply's send and its
   settlement and the Run's create, so one unit holds them. The repeated verb shows the tier in every
@@ -2210,7 +2215,7 @@ for the request and its sends ([Composition: wrap or compose](#composition-wrap-
   the retry: the model's word is retry (`RunPolicy.ensureRetryable`, `RunNotRetryableError`,
   `retryRun`). A word or a file suffix for the tier (application service, act, orchestrator): the
   glossary avoids or holds each, and a suffix's glob would widen each service's override to the
-  others' infrastructure. Each method requiring its assistant or the sender, so the module's test
+  others' queues and adapters. Each method requiring its assistant or the sender, so the module's test
   layer built without one and a case provided its own per call: a method's type carried its
   process's dependency, against Effect's guidance that a service's operations require nothing. For
   the sender, a provider exported by the queue file, an effect returning a function, harder to read

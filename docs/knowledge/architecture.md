@@ -20,18 +20,19 @@ Every dependency points inward, from the boundary to the behaviour to the data:
 - **The behaviour**, `application/`: the modules and above them every use case in
   `application/use-cases/<module>/`, and the app's list of queues and the API contract in `application/app/`,
   whose handlers the worker holds. A module's `domain/` holds its models, pure rules and
-  the utils they share, errors and the ports that reach outside; its `services/` the domain
-  services, each model's `<Model>Service` over the data layer's repositories and the services
-  composed over it; its `infrastructure/` everything of it that connects to the environment, the
-  adapters of its ports, the services a use case or the chat's worker services call over a client
-  (the chat's assistant) and its queues' definitions ([A module's
-  layers](decisions.md#a-modules-layers)); its `contract/`, once another module needs one, an entry
+  the utils they share, errors, its events and the ports that reach outside; its `services/` the
+  domain services, each model's `<Model>Service` over the data layer's repositories and the
+  services composed over it; once it reaches the environment, its `queues/` its ports to the
+  queues, a queue's class per event, and its `adapters/` the services a use case or the chat's
+  worker services call over a client (the chat's assistant) and the adapters of its ports ([A
+  module's layers](decisions.md#a-modules-layers)); its `contract/`, once another module needs
+  one, an entry
   of its own that re-exports what other modules may take of its `domain/`. Beside the modules,
   `application/app/http-api` holds the API contract, the HTTP groups over the modules' models, ids
   and errors.
 - **The boundary**, everything that touches the world outside the process: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
-  `infrastructure/`, and the apps, thin entry points that assemble the layers and provide the
+  `queues/` and `adapters/`, and the apps, thin entry points that assemble the layers and provide the
   clients; the api implements the API contract, its handlers and its middlewares' layers, and
   writes it as `apps/api/openapi.json`, from which the web's client is generated. Nothing of `application/`
   reaches the browser.
@@ -50,7 +51,7 @@ each ring and layer may import: [Dependency rules](#dependency-rules). The decis
 graph TD
   subgraph boundary["boundary"]
     apps["apps/*"]
-    infra["a module's infrastructure/"]
+    infra["a module's queues/ and adapters/"]
     clients["the kernel's clients"]
   end
   subgraph behaviour["behaviour"]
@@ -66,7 +67,7 @@ graph TD
 ```
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
-each module, the API contract, the use cases and the queues' messages, a folder with one entry, a
+each module, the API contract, the use cases and the app's queues, a folder with one entry, a
 module's contract a folder in it with an entry of its own over files of its `domain/`. The
 `apps/e2e` test app runs both app layers in one test process, starts no process of its own, and
 nothing imports it.
@@ -80,11 +81,11 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓, through its own entry only | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
 | a module's `services/` | ✗ | ✓, through its entry | ✗ | ✓, but `DatabaseClient` and the relations | ✗ | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
-| a module's `infrastructure/` | ✗, its own entry too | ✓, through its entry | ✗ | ✓ | ✓ | ✓ | `application/*/infrastructure/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
+| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, through its entry | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a contract | ✗; of its module only `domain/` files, never their index, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` |
 | `application/app/http-api` | ✗, but its contract | ✓, through its own entry only | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases` | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name; review, `/testing` and `kernel/data` |
-| `queues` | ✓, a module's `/queue-messages` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
+| `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `noImportCycles` on a cycle, else review |
 | `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | `biome-imports.grit` and TS2307, any workspace; a package above it: `noImportCycles` on a cycle, else review |
@@ -96,11 +97,12 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | ✗ | ✗ | ✗ | ✗ | `/config` only | ✓ | TS2307, any workspace but the kernel and `packages`; review, a kernel part but `/config` |
 
-- **Inside a module** the layers point inward too: `domain/` imports neither `#<module>/services/*`
-  nor `#<module>/infrastructure/*`, `services/` not `#<module>/infrastructure/*` but, in the chat's
-  ask service, its `<module>-queue.messages` file, whose messages the services' tests read too, and,
-  in its reply, context and title services, the assistant's `.llm` file, and `infrastructure/` not
-  `#<module>/services/*`; a service reaches the outside world only through a port its `domain/`
+- **Inside a module** the layers point inward too: `domain/` imports none of
+  `#<module>/services/*`, `#<module>/queues/*` and `#<module>/adapters/*`, `services/` neither
+  `queues/` nor `adapters/` but, in the chat's ask service, its `queues/`, which the services'
+  tests may read too, and, in its reply, context and title services, the assistant's `.llm` file
+  of `adapters/`, and `queues/` and `adapters/` not `#<module>/services/*`; a service reaches the
+  outside world only through a port its `domain/`
   declares, the send of its queue's class (`<Message>Queue`), or, in the worker's services, the
   assistant that does
   the queues' work, and a module reaches its own files, its contract's too, through `#<module>/…`,
@@ -120,7 +122,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   manifests declare none, so TS2307 refuses it; what may come in:
   [One class per client, every host's layer](decisions.md#one-class-per-client-every-hosts-layer).
 - **The API contract's groups take the domain's schemas** through the modules' contracts, and
-  only the apps read the contract: the overrides of a module's `services/` and `infrastructure/`
+  only the apps read the contract: the overrides of a module's `services/`, `queues/` and `adapters/`
   and of the use cases refuse it; the web takes none of them, only its generated client
   ([The API contract in the api](decisions.md#the-api-contract-in-the-api)). **A module's
   `domain/` imports only `effect`, `packages/schema`, for the id schema, and another module's
@@ -164,9 +166,9 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   (`@app-template/packages/aws/queue`, `/aws/s3`),
   a module by its own (`@app-template/application/<module>` →
   `application/<module>/index.ts`, every layer), a module's contract by its folder
-  (`@app-template/application/<module>/contract`), a module's queue messages by their file
-  (`@app-template/application/<module>/queue-messages` →
-  `application/<module>/infrastructure/<module>-queue.messages.ts`, which loads no service, so the
+  (`@app-template/application/<module>/contract`), a module's queues by their file
+  (`@app-template/application/<module>/queues` →
+  `application/<module>/queues/<module>.queues.ts`, which loads no service, so the
   app's list of queues and the stack read them without the module's entry), each with its
   test support's entries
   ([tooling.md › Tests](tooling.md#tests)). An entry only re-exports what other parts import,
@@ -194,7 +196,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a module's events | `application/chat/domain/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/chat/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
 | a module's queue messages' handlers | `apps/worker/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
-| the app's queues and their handlers | `application/app/app-queues.ts`, `apps/worker/queues/app-queues-handlers.ts` | `AppQueues = Queues.make(<Queue>, …)`, every module's queues, each read through its `/queue-messages` entry, which the stack creates the queues, `QUEUE_URLS` and the worker Lambdas from and the api sends to; `AppQueueHandlers`, `AppQueues.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the modules' services by their `layerNoDeps`, each queue handled once by tsc, in the worker, which no other app imports (Biome refuses another app's import) |
+| the app's queues and their handlers | `application/app/app-queues.ts`, `apps/worker/queues/app-queues-handlers.ts` | `AppQueues = Queues.make(<Queue>, …)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the worker Lambdas from and the api sends to; `AppQueueHandlers`, `AppQueues.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the modules' services by their `layerNoDeps`, each queue handled once by tsc, in the worker, which no other app imports (Biome refuses another app's import) |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
 | repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `DatabaseClient`; `FileRepository` over `S3Bucket` |
@@ -381,7 +383,8 @@ imports need.
 4. **The flows.** An order over the module's services, their transaction or their sends is its
    `<Verb><Model>Service`; an order over modules is a [use case](#a-use-case); a queue
    message's handling is ended by its handler, which the worker runs.
-   A message joins its module's `infrastructure/<module>-queue.messages.ts` and `AppQueues`
+   An event joins its module's `domain/<module>.events.ts`, its queue `queues/<module>.queues.ts`
+   and `AppQueues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send
    ([database.md › The sends](database.md#the-sends)) and its handler in
    `apps/worker/queues/<module>/<message>.handler.ts`, given to its queue in `AppQueueHandlers`,
@@ -451,13 +454,13 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    `application/package.json`, an `exports` entry `./<module>` and the alias `#<module>/*`, and
    once it has test support that support's entry and alias
    ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
-   `./<module>/queue-messages` and its group in the app's lists
+   `./<module>/queues` and its group in the app's lists
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
    project already includes it, and `bun install` links nothing new.
 2. **No Biome override.** The overrides and the plugin already match a new module; a layer of a
    new name passes every ban but the plugin's
    ([Guards are configuration](decisions.md#guards-are-configuration)). One exception: a
-   `<Verb><Model>Service` that sends its module's queue messages or asks its `.llm` file gets an
+   `<Verb><Model>Service` that sends on its module's queues or asks its `.llm` file gets an
    override of its own, its path excluded from the services' override
    (`.misc/lint/biome.base.json`), as the chat's ask, reply and title services have.
 3. **A contract** is a folder `contract/` with an `index.ts` that exports by name, from the

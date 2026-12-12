@@ -145,7 +145,7 @@ changes it.
 The code is cut in three rings, and every dependency points inward:
 
 <img src=".misc/readme/architecture.svg"
-  alt="Three nested rings: the boundary (apps, the kernel's clients, a module's infrastructure)
+  alt="Three nested rings: the boundary (apps, the kernel's clients, a module's queues and adapters)
   around the behaviour (use cases, a module's services, domain and contract) around the data
   (kernel/data); beside them the five guards that refuse a wrong import"
   width="830">

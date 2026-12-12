@@ -206,8 +206,8 @@ _Avoid_: Component, core, slice, feature folder, bounded context, service
 
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
-a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`
-and `infrastructure/` are *a module's layers*, always with the module named
+a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
+`queues/` and `adapters/` are *a module's layers*, always with the module named
 ([A module's layers](decisions.md#a-modules-layers)); the data layer is a ring.
 _Avoid_: Tier, level
 
@@ -306,15 +306,16 @@ _Avoid_: Helper, lib, common, shared
 **Port**:
 A contract the domain declares for what it needs from outside the process, in the domain's
 words, with no layer of its own, for a need with several implementations or a domain service
-that reaches out; a store's repository is the data layer's, and a service in `infrastructure/`
+that reaches out; a store's repository is the data layer's, and a service in `adapters/`
 with one implementation (the assistant) is its own contract, so neither is a port. Not a TCP
 port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a TCP
 port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
-An implementation of a port over a client, in a module's `infrastructure/`; none stands
-today, as the assistant is a service of its own (`ChatAssistant`).
+An implementation of a port over a client: in a module's `adapters/`, where none stands today,
+as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
+for a module's queues' classes (`queues/`).
 _Avoid_: Implementation, provider, DAO, store
 
 **Domain service**:

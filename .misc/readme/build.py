@@ -385,7 +385,7 @@ def infrastructure():
 # ==========================================================================================
 def architecture():
     f = Fig("architecture", "Three rings, imports point inward",
-            "The boundary (apps, the kernel's clients, a module's infrastructure) imports the "
+            "The boundary (apps, the kernel's clients, a module's queues and adapters) imports the "
             "behaviour (the use cases, a module's services, domain and contract), which imports "
             "the data, kernel/data. Biome, its GritQL plugin and the isolated linker with tsc -b "
             "refuse an import that points the wrong way.")
@@ -397,7 +397,7 @@ def architecture():
     for chip in ("`apps/api`", "`apps/worker`", "`apps/web`"):
         x = f.text(x, 120, chip)[1] + 28
     f.text(46, 144, "the kernel's parts: `config` `llm`")
-    f.text(46, 168, "a module's `infrastructure/`: queues, assistants")
+    f.text(46, 168, "a module's `queues/` and `adapters/`")
 
     f.rect(64, 194, 488, 334, "box k-beh")
     f.text(82, 220, "behaviour", "b", accent="beh")
@@ -470,7 +470,7 @@ def module_design():
         f.label(sx + 68, (y0 + y1) / 2 + 5, "calls" if i < 2 else "applies", anchor="start")
     # side boxes
     vy, vh = tops[1]
-    ih = f.box(side_x, vy - 8, side_w, "bnd", "`infrastructure/`", ["`<Message>Queue`", "`ChatAssistant`"])
+    ih = f.box(side_x, vy - 8, side_w, "bnd", "`queues/`, `adapters/`", ["`<Event>Queue`", "`ChatAssistant`"])
     f.arrow([(sx + sw, vy + vh / 2), (side_x, vy + vh / 2)])
     f.label((sx + sw + side_x) / 2, vy + vh / 2 - 8, "calls")
     my, mh = tops[2]
