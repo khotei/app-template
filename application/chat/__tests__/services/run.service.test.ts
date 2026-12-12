@@ -10,7 +10,13 @@ import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/tes
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunService, type RunWhere } from '#chat/services/run.service'
-import { assistantMessageAt, owner, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
+import {
+  assistantMessageAt,
+  buildRunAt,
+  owner,
+  queuedRun,
+  runUsage,
+} from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
@@ -70,7 +76,7 @@ describe('RunService', () => {
   it.effect.each(moves)(
     'update by $name writes the $to Run under the status it was read in',
     ({ from, to, move }) => {
-      const run = new Run({ ...queuedRun, status: from })
+      const run = buildRunAt(from)
       const runs = recordRunWrites()
       return Effect.gen(function* () {
         const service = yield* RunService

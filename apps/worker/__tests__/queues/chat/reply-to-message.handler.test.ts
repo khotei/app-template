@@ -10,6 +10,7 @@ import {
   UserMessageCreated,
 } from '@app-template/application/chat'
 import {
+  buildRunAt,
   chat,
   chatId,
   firstMessage,
@@ -35,7 +36,7 @@ const reply = ReplyToMessageHandler.handle(
   }),
 )
 
-const generating = new Run({ ...queuedRun, status: 'generating' })
+const generating = buildRunAt('generating')
 
 /** Each log line as its level and message. */
 const levels = (logs: ReadonlyArray<ReadonlyArray<unknown>>) =>

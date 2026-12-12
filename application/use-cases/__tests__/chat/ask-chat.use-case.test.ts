@@ -7,10 +7,10 @@ import {
   ChatInitialized,
   ChatNotFoundError,
   type Message,
-  Run,
   UserMessageCreated,
 } from '@app-template/application/chat'
 import {
+  buildRunAt,
   type ChatRepositoryMocks,
   chat,
   chatQueues,
@@ -19,7 +19,6 @@ import {
   layerChatTest,
   layerRefusingQueueTest,
   owner,
-  queuedRun,
 } from '@app-template/application/chat/testing'
 import type { ChatEntitySelectWhere } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
@@ -42,7 +41,7 @@ const asking = (read: Chat, before: Effect.Effect<void> = Effect.void): ChatRepo
 
 const answeredChat = new Chat({
   ...chat,
-  run: Option.some(new Run({ ...queuedRun, status: 'done' })),
+  run: Option.some(buildRunAt('done')),
 })
 
 const inChat = { id: chat.id, userId: owner }

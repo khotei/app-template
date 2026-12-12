@@ -34,6 +34,7 @@ import {
   answeredBy,
   assistantMessageAt,
   assistantOverloaded,
+  buildRunAt,
   chat,
   chatId,
   firstMessage,
@@ -69,7 +70,7 @@ const lastRun = new Run({
   updatedAt: andNow.createdAt,
 })
 
-const generating = new Run({ ...queuedRun, status: 'generating' })
+const generating = buildRunAt('generating')
 
 /** The Run a retry queues for `queuedRun`'s message once `queuedRun` failed. */
 const retried = new Run({ ...queuedRun, id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000032') })
@@ -128,12 +129,9 @@ const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['up
 /** The last Run write of `updates`: its move, and its failure when it fails the Run. */
 const lastRunWrite = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
   pipe(
-    updates,
+    Arr.zip(runMoves(updates), updates),
     Arr.last,
-    Option.map(({ set, where }) => ({
-      move: `${String(where.status)} → ${set.status}`,
-      cause: set.failure?.cause,
-    })),
+    Option.map(([move, { set }]) => ({ move, cause: set.failure?.cause })),
     Option.getOrThrow,
   )
 
