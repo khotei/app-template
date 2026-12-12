@@ -137,8 +137,9 @@ Which suite runs where:
   (`holdCall`), the test forks the method, waits for the call and interrupts the fiber.
   `Fiber.interrupt` waits for its fiber to end, so where the held call runs uninterruptible, the
   test forks the interrupt with `{ startImmediately: true }`, releases the call and joins it: an
-  interrupt not forked there hangs on the held call. The test then asserts what the flow wrote,
-  and the events it sent where it sends any.
+  interrupt not forked there hangs on the held call, and one forked to start later comes after the
+  release, past the held call. `interruptWhileHeld(held, flow)`, beside `holdCall`, takes these
+  steps. The test then asserts what the flow wrote, and the events it sent where it sends any.
 - **A plainer test, not a helper.** Test support is code to maintain that hides what a test
   checks, so a small problem in a test is solved by a plainer test, not by a helper.
 - **Output.** vitest switches to its `minimal` reporter when it detects an agent (`CLAUDECODE`,
