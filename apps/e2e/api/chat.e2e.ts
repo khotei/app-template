@@ -246,39 +246,48 @@ describe('a write Postgres refuses, through the api', () => {
     60_000,
   )
 
-  it.live('of two concurrent retries of one failed chat, one is queued and the other refused', () =>
-    Effect.gen(function* () {
-      const api = yield* ApiClient
-      const client = yield* SqlClient.SqlClient
-      yield* api.identity.recognise()
-      const chat = yield* api.chats.create()
-      yield* client
-        .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
-        .pipe(Effect.orDie)
-      const asked = yield* api.chats.ask({
-        params: { chatId: chat.id },
-        payload: { text: 'Hello' },
-      })
-      const failed = yield* pollSettledRun(chat.id, Option.getOrThrow(asked.run).id)
-      // The loser reads the winner's queued Run (RunNotRetryableError) or, having read the failed
-      // one, dies on the index on the active Run, which the api responds to with a bare 500.
-      const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
-        Effect.as('queued'),
-        Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
-        Effect.catchTag('HttpClientError', (error) =>
-          isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
-        ),
-      )
+  it.live(
+    'of two concurrent retries of one failed chat, one is queued and the other refused',
+    () =>
+      Effect.gen(function* () {
+        const api = yield* ApiClient
+        const client = yield* SqlClient.SqlClient
+        yield* api.identity.recognise()
+        const chat = yield* api.chats.create()
+        yield* client
+          .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
+          .pipe(Effect.orDie)
+        const asked = yield* api.chats.ask({
+          params: { chatId: chat.id },
+          payload: { text: 'Hello' },
+        })
+        const failed = yield* pollSettledRun(chat.id, Option.getOrThrow(asked.run).id)
+        // The winner's Run then ends done, so a loser that reads it late finds no failed Run.
+        yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
+        // The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
+        // dies on a write: a bare 500 is any defect, so the active Runs are counted below.
+        const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
+          Effect.as('queued'),
+          Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
+          Effect.catchTag('HttpClientError', (error) =>
+            isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
+          ),
+        )
 
-      const outcomes = yield* Effect.all([retry, retry], { concurrency: 'unbounded' })
-      const runs = yield* client`select id from runs where chat_id = ${chat.id}`
+        const outcomes = yield* Effect.all([retry, retry], { concurrency: 'unbounded' })
+        const runs = yield* client`select id, status from runs where chat_id = ${chat.id}`
 
-      assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['queued', 'refused'])
-      // The worker may settle the queued Run before this read, so the Runs are counted, not their
-      // status: the failed one and the one queued.
-      assert.lengthOf(runs, 2)
-      assert.deepInclude(runs, { id: failed.id })
-    }).pipe(Effect.provide(StandTest)),
+        assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['queued', 'refused'])
+        // The worker may settle the queued Run before this read, so the Runs are counted: the
+        // failed one and the one queued, of which at most one is still active.
+        assert.lengthOf(runs, 2)
+        assert.deepInclude(runs, { id: failed.id, status: 'failed' })
+        assert.isAtMost(
+          Arr.filter(runs, ({ status }) => status === 'queued' || status === 'generating').length,
+          1,
+        )
+      }).pipe(Effect.provide(StandTest)),
+    60_000,
   )
 
   it.live('a refused chat delete keeps every row', () =>
