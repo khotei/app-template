@@ -14,11 +14,13 @@ import {
   chatId,
   firstMessage,
   holdCall,
+  interruptWhileHeld,
   layerChatTest,
   owner,
   queuedRun,
   recordChatAssistant,
   rowOf,
+  sureReply,
 } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -179,6 +181,32 @@ describe('ReplyToMessageHandler.handle', () => {
             messages: { selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]) },
           },
           { assistant: assistant.layer },
+        ),
+        logger,
+      ]),
+    )
+  })
+
+  it.effect('reply interrupted while its end is written warns it interrupted', () => {
+    const held = holdCall()
+    const { logs, layer: logger } = recordLogs()
+    return Effect.gen(function* () {
+      yield* interruptWhileHeld(held, reply)
+
+      assert.deepStrictEqual(levels(logs), [['Warn', 'reply interrupted']])
+    }).pipe(
+      Effect.provide([
+        layerChatTest(
+          {
+            runs: { selectOne: rowOf(Run)(queuedRun), update: () => Effect.void },
+            chats: { selectOne: rowOf(Chat)(chat) },
+            messages: {
+              selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
+              // The reply's write waits here, inside the transaction that ends the Run.
+              insert: () => held.hold,
+            },
+          },
+          { assistant: recordChatAssistant({ reply: Effect.succeed(sureReply) }).layer },
         ),
         logger,
       ]),
