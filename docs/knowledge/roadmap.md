@@ -1081,6 +1081,28 @@ comes; each waits for its own.
   `.claude/skills/lab/SKILL.md` (the area). #119 used the slug. Way out: one of the two defers to
   the other.
 
+### From `test-organisation`
+
+Tools and doubles the test review of 2026-12-12 weighed and refused; each waits for its trigger.
+
+- No mutation testing tells a test that runs code from one that checks it. Stryker was refused:
+  its vitest runner (10.1.1) runs on Node, under which 17 of 55 unit files did not load, and
+  through Bun's command a mutant cost about 6.7 s; both from one researcher's run, not repeated.
+  Way out: try it on `application/*/domain` alone, whose tests load under Node, when a review
+  finds a test there that passes whatever the code does.
+- `flakyTest` of `@effect/vitest` was refused: it retries a failing test up to ten times within
+  30 s (`Schedule.recurs(10)` in `flakyTest`, `@effect/vitest/src/internal/internal.ts`), so a
+  race passes unseen. Way out: none wanted; a test that fails at random is a race to find, as the
+  rule a bug's fix lands with its failing test says.
+- A `layerMemory` per repository, a store over a `Ref` that a case reads back, was refused: it
+  would interpret Drizzle's `where` a second time, as reply-chat's own Run store did until this
+  lab replaced it with scripted reads, and drift from Postgres. Way out: scripted reads in a `Ref`
+  ([test-doubles.md](../../.claude/rules/effect/test-doubles.md)); what the database decides stays
+  e2e.
+- PGlite in place of the e2e's Postgres was refused: it is untried with our `DbClient`, and one
+  connection shows no race between two. Way out: weigh it only if the e2e run's floci becomes the
+  bottleneck, with a probe of `DbClient` on it first.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
