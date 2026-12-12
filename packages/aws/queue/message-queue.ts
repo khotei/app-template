@@ -1,25 +1,9 @@
-import { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
-import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
-import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 import { SQSService } from '@effect-aws/client-sqs'
-import {
-  Array as Arr,
-  Cause,
-  Config,
-  ConfigProvider,
-  Context,
-  type Duration,
-  Effect,
-  Layer,
-  Record,
-  Schema,
-} from 'effect'
+import { Cause, Context, type Duration, Effect, Layer, Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
-import { QueueError } from '#aws/queue/queue-error'
-import { pollQueue } from '#aws/queue/queue-poll'
+import type { QueueError } from '#aws/queue/queue-error'
 import type { SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
 
 /** How a queue delivers a message it holds. */
@@ -105,19 +89,6 @@ const buildConsume = <A, R>(
     )
 }
 
-/**
- * Declares the queue `name` on Alchemy with its dead-letter queue `<name>-dlq`, which takes a
- * message once delivered `maxReceiveCount` times unacknowledged, and returns the queue.
- */
-const buildResource = (name: string, { visibilityTimeout, maxReceiveCount }: QueueDelivery) =>
-  Effect.gen(function* () {
-    const deadLetter = yield* SqsQueue(`${name}-dlq`, {})
-    return yield* SqsQueue(name, {
-      visibilityTimeout,
-      redrivePolicy: { deadLetterTargetArn: deadLetter.queueArn, maxReceiveCount },
-    })
-  })
-
 /** The statics a queue's class carries beside its key, as `MessageQueue.Class` builds them. */
 export interface QueueStatics<Name extends string, A> extends QueueDelivery {
   readonly queueName: Name
@@ -131,8 +102,6 @@ export interface QueueStatics<Name extends string, A> extends QueueDelivery {
   listen<R>(
     handle: (message: A) => Effect.Effect<unknown, never, R>,
   ): Layer.Layer<QueueListener<Name>, never, R>
-  /** The queue on Alchemy, with its dead-letter queue. */
-  readonly resource: ReturnType<typeof buildResource>
   /** The queue's service over a host's send of one body, which encodes and logs as `send` says. */
   buildSend(sendBody: SendBody): QueueSend<A>
 }
@@ -145,7 +114,6 @@ export interface QueueStatics<Name extends string, A> extends QueueDelivery {
 export interface QueueClass extends QueueDelivery {
   readonly queueName: string
   readonly message: QueueMessageSchema
-  readonly resource: ReturnType<typeof buildResource>
   /** The key of the service the class is, and that service, which an app's context requires. */
   readonly key: string
   readonly Identifier: unknown
@@ -191,40 +159,12 @@ const buildStatics = <const Name extends string, S extends QueueMessageSchema>(
     message,
     ...delivery,
     listen,
-    resource: buildResource(name, delivery),
     buildSend,
   }
 }
 
-/** The names of the queues `Q` lists. */
-type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
-
 /** The services of the queues `Q` lists: their senders, one per queue. */
 export type QueueServices<Q extends ReadonlyArray<QueueClass>> = Q[number]['Identifier']
-
-/** The members of `L` listed more than once. */
-type Repeated<L extends ReadonlyArray<unknown>> = L extends readonly [
-  infer First,
-  ...infer Rest extends ReadonlyArray<unknown>,
-]
-  ? (First extends Rest[number] ? First : never) | Repeated<Rest>
-  : never
-
-/** `queues` as given when no two share a name, else with the shared names named. */
-type OneQueueEach<Q extends ReadonlyArray<QueueClass>> = Q &
-  ([Repeated<{ readonly [K in keyof Q]: Q[K]['queueName'] }>] extends [never]
-    ? unknown
-    : { readonly sharedName: Repeated<{ readonly [K in keyof Q]: Q[K]['queueName'] }> })
-
-/**
- * The URL of `queue` in `urls`, by its name: the one lookup by name, as a process reads its queues'
- * URLs from a record of strings (`QUEUE_URLS`); a queue `urls` lacks fails with a `QueueError`
- * when the process starts, not at a send.
- */
-const getUrl = (urls: Record.ReadonlyRecord<string, string>, queue: QueueClass) =>
-  Record.get(urls, queue.queueName).pipe(
-    Effect.fromOption(() => new QueueError({ cause: `no URL for the queue ${queue.queueName}` })),
-  )
 
 /**
  * The services of `queues`, each built by `build`, one context entry per queue under its class's
@@ -244,11 +184,9 @@ export const layerQueues = <const Q extends ReadonlyArray<QueueClass>, E, R>(
 /**
  * Typed SQS queues, each declared as a class (`MessageQueue.Class`) that carries its one message's
  * schema and its delivery, modelled on Effect's `PersistedQueue.make({ name, schema })` and on its
- * `Context.Service` classes: the class is the key of its send, which a module yields; the worker
- * gives each queue its listener with `listen`; the stack creates it with `resource`. The hosts
- * plug in by Layer, as `RpcServer` does: each queue's send (`layerSendFromUrls` in a process,
- * `layerSendFromBinding` on a Lambda), and the listeners run by long polls in a process (`poll`)
- * or on a Lambda's event source (`subscribe`).
+ * `Context.Service` classes: the class is the key of its send, which a module yields, and `listen`
+ * gives it its listener. An app lists its queues with `Queues.make`, which derives the hosts'
+ * sends, the handlers' poll and Lambda, and the stack's resources from the list.
  */
 export class MessageQueue {
   /**
@@ -278,100 +216,4 @@ export class MessageQueue {
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
   static readonly layerClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
-
-  /** The sends of `queues` in a process: over the `SQSService` in context, each at its URL. */
-  static layerSendFromUrls<const Q extends ReadonlyArray<QueueClass>>(
-    queues: Q,
-    urls: Record.ReadonlyRecord<string, string>,
-  ) {
-    return layerQueues(
-      queues,
-      Effect.fnUntraced(function* (queue) {
-        const sqs = yield* SQSService
-        const QueueUrl = yield* getUrl(urls, queue)
-        return queue.buildSend((MessageBody) =>
-          sqs.sendMessage({ QueueUrl, MessageBody }).pipe(
-            Effect.asVoid,
-            Effect.mapError((cause) => new QueueError({ cause })),
-          ),
-        )
-      }),
-    )
-  }
-
-  /**
-   * The sends of `queues` on a Lambda, each over Alchemy's `SQS.SendMessage` on the queue's
-   * `resource`, which grants the Lambda `sqs:SendMessage` on it and reads its URL where it runs.
-   */
-  static layerSendFromBinding<const Q extends ReadonlyArray<QueueClass>>(queues: Q) {
-    return layerQueues(
-      queues,
-      Effect.fnUntraced(function* (queue) {
-        const sendMessage = yield* SendMessage(yield* queue.resource)
-        return queue.buildSend((MessageBody) =>
-          sendMessage({ MessageBody }).pipe(
-            Effect.asVoid,
-            Effect.mapError((cause) => new QueueError({ cause })),
-          ),
-        )
-      }),
-    ).pipe(Layer.provide(SendMessageHttp))
-  }
-
-  /**
-   * Polls each of `queues` at its URL in `urls`, all at once, each by its listener, as an event
-   * source hands a Lambda its batch: it requires every queue's listener, whose services a caller
-   * builds once, so the queues share them. Two queues of one name fail typecheck.
-   */
-  static poll<const Q extends ReadonlyArray<QueueClass>>(
-    queues: OneQueueEach<Q>,
-    urls: Record.ReadonlyRecord<string, string>,
-  ) {
-    return Effect.gen(function* () {
-      const list: ReadonlyArray<Q[number]> = queues
-      const polls = yield* Effect.forEach(list, (queue) =>
-        Effect.gen(function* () {
-          const consume = yield* listenerKey<QueueNames<Q>>(queue.queueName)
-          const url = yield* getUrl(urls, queue)
-          return pollQueue(url, consume)
-        }),
-      )
-      return yield* Effect.all(polls, { concurrency: 'unbounded', discard: true })
-    })
-  }
-
-  /**
-   * Runs `queue`'s listener on its Lambda's event source, one message per invocation, as a
-   * Lambda's timeout retries its whole batch: builds `listeners` once per environment on the scope
-   * of the host's init, so their services live as long as the Lambda. A `listeners` that lacks the
-   * queue's listener leaves it required, which fails the Lambda's typecheck.
-   */
-  static subscribe<Q extends QueueClass, ROut, E, R>(queue: Q, listeners: Layer.Layer<ROut, E, R>) {
-    return Effect.gen(function* () {
-      const context = yield* Layer.build(listeners)
-      const consume = yield* listenerKey<Q['queueName']>(queue.queueName).pipe(
-        Effect.provideContext(context),
-      )
-      return yield* consumeQueueMessages(queue.resource, { batchSize: 1 }, consume)
-    })
-  }
-
-  /**
-   * The queue of `queues` that the variable `key` names, as each worker Lambda's one entry picks
-   * its own: the one other lookup by name, as the variable is a string, decoded once at the entry.
-   */
-  static fromConfig<const Q extends ReadonlyArray<QueueClass>>(queues: Q, key: string) {
-    const list: ReadonlyArray<Q[number]> = queues
-    const names = Arr.map(list, ({ queueName }) => queueName)
-    return Config.Literals(names, key).pipe(
-      Config.mapEffect((name) =>
-        Arr.findFirst(list, (queue) => queue.queueName === name).pipe(
-          Effect.fromOption,
-          Effect.mapError(
-            () => new Config.ConfigError(new ConfigProvider.SourceError({ message: name })),
-          ),
-        ),
-      ),
-    )
-  }
 }

@@ -201,6 +201,13 @@ describe('QueueHandlers.poll', () => {
   })
 })
 
+describe('Queues.layerSendFromUrls', () => {
+  it('refuses at compile time a record without the URL of every queue', () => {
+    // @ts-expect-error `ponged` has no URL: its sends would have nowhere to go
+    void TestQueues.layerSendFromUrls({ pinged: urls.pinged })
+  })
+})
+
 describe('Queues.decodeUrls', () => {
   it.effect('reads the URL of every queue, and fails on a queue the record lacks', () =>
     Effect.gen(function* () {

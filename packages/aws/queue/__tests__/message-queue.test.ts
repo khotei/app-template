@@ -3,15 +3,11 @@ import { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
   Cause,
-  ConfigProvider,
   Context,
-  Deferred,
   Duration,
   Effect,
-  Fiber,
   Layer,
   Order,
-  pipe,
   Ref,
   Schema,
   Scope,
@@ -21,14 +17,11 @@ import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
+import { Queues } from '#aws/queue/queues'
 import { layerMessageQueueTest, readListener } from '#testing/aws/queue/queue.test-fake'
 
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
   '@app-template/packages/aws/queue/Replies',
-) {}
-
-class Titles extends Context.Service<Titles, { readonly label: string }>()(
-  '@app-template/packages/aws/queue/Titles',
 ) {}
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
@@ -46,12 +39,6 @@ class PingedQueue extends MessageQueue.Class<PingedQueue>()('pinged', {
 }) {}
 
 class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
-  message: Ponged,
-  ...delivery,
-}) {}
-
-/** A second queue named as `PingedQueue`. */
-class RepingedQueue extends MessageQueue.Class<RepingedQueue>()('pinged', {
   message: Ponged,
   ...delivery,
 }) {}
@@ -95,9 +82,9 @@ describe('MessageQueue.Class service', () => {
         yield* pongs.send(new Ponged({ ping: 'p1' }))
       }).pipe(
         Effect.provide(
-          MessageQueue.layerSendFromUrls([PingedQueue, PongedQueue], urls).pipe(
-            Layer.provide(layerSqsSends(sent)),
-          ),
+          Queues.make(PingedQueue, PongedQueue)
+            .layerSendFromUrls(urls)
+            .pipe(Layer.provide(layerSqsSends(sent))),
         ),
       )
 
@@ -118,7 +105,9 @@ describe('MessageQueue.Class service', () => {
 
         const error = yield* sendPinged.pipe(
           Effect.provide(
-            MessageQueue.layerSendFromUrls([PingedQueue], urls).pipe(Layer.provide(sqs)),
+            Queues.make(PingedQueue)
+              .layerSendFromUrls({ pinged: urls.pinged })
+              .pipe(Layer.provide(sqs)),
           ),
           Effect.flip,
         )
@@ -154,29 +143,6 @@ describe('MessageQueue.Class service', () => {
     })
     void unsent
   })
-})
-
-describe('MessageQueue.layerSendFromUrls', () => {
-  it.effect('fails with a QueueError, sending nothing, for a queue it holds no URL for', () =>
-    Effect.gen(function* () {
-      const sent = yield* Ref.make<Sent>([])
-
-      const error = yield* Effect.gen(function* () {
-        const pongs = yield* PongedQueue
-        return yield* pongs.send(new Ponged({ ping: 'p1' }))
-      }).pipe(
-        Effect.provide(
-          MessageQueue.layerSendFromUrls([PongedQueue], { pinged: urls.pinged }).pipe(
-            Layer.provide(layerSqsSends(sent)),
-          ),
-        ),
-        Effect.flip,
-      )
-
-      assert.instanceOf(error, QueueError)
-      assert.deepStrictEqual(yield* Ref.get(sent), [])
-    }),
-  )
 })
 
 /** `PingedQueue`'s listener running `handle`, the services it reads left open. */
@@ -305,117 +271,4 @@ describe('MessageQueue.Class listen', () => {
     // @ts-expect-error a handler of another message
     void PongedQueue.listen((message: Pinged) => Effect.succeed(message))
   })
-})
-
-describe('MessageQueue.poll', () => {
-  it.effect("polls each queue at its URL over one build of its listeners' services", () =>
-    Effect.gen(function* () {
-      const builds = yield* Ref.make(0)
-      const seen = yield* Ref.make<ReadonlyArray<string>>([])
-      const handled = yield* Deferred.make<void>()
-      const record = Effect.fnUntraced(function* (value: string) {
-        const { label } = yield* Replies
-        const all = yield* Ref.updateAndGet(seen, Arr.append(`${label} ${value}`))
-        if (all.length === 2) yield* Deferred.succeed(handled, undefined)
-      })
-      const RepliesBuilt = Layer.effect(
-        Replies,
-        Ref.updateAndGet(builds, (n) => n + 1).pipe(Effect.map((n) => ({ label: `build ${n}` }))),
-      )
-      // Two listeners over one services' Layer, as a module's listeners share a pool.
-      const listeners = Layer.mergeAll(
-        PingedQueue.listen(({ messageId }) => record(messageId)),
-        PongedQueue.listen(({ ping }) => record(ping)),
-      ).pipe(Layer.provide(RepliesBuilt))
-      // Each queue's URL hands out its one message once, then nothing.
-      const bodies = new Map([
-        [urls.pinged, buildPinged('m1')],
-        [urls.ponged, JSON.stringify({ _tag: 'Ponged', ping: 'p1' })],
-      ])
-      const sqs = Layer.mock(SQSService, {
-        getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
-        receiveMessage: ({ QueueUrl = '' }) => {
-          const Body = bodies.get(QueueUrl)
-          bodies.delete(QueueUrl)
-          return pipe(
-            Body,
-            Effect.fromNullishOr,
-            Effect.map((found) => ({
-              Messages: [{ MessageId: QueueUrl, Body: found }],
-              $metadata: {},
-            })),
-            Effect.catch(() => Effect.never),
-          )
-        },
-        changeMessageVisibilityBatch: () =>
-          Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-        deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-      })
-
-      const polling = yield* MessageQueue.poll([PingedQueue, PongedQueue], urls).pipe(
-        Effect.provide([listeners, sqs]),
-        Effect.forkChild,
-      )
-      yield* Deferred.await(handled)
-      yield* Fiber.interrupt(polling)
-
-      assert.strictEqual(yield* Ref.get(builds), 1)
-      assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), [
-        'build 1 m1',
-        'build 1 p1',
-      ])
-    }),
-  )
-
-  it('refuses at compile time a queue with no listener, and two queues of one name', () => {
-    const poll = MessageQueue.poll([PingedQueue, PongedQueue], urls)
-    const pings = PingedQueue.listen(() => Effect.void)
-    const pongs = PongedQueue.listen(() => Effect.void)
-
-    const every: Effect.Effect<void, unknown, SQSService> = poll.pipe(
-      Effect.provide(Layer.mergeAll(pings, pongs)),
-    )
-    // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
-    // @effect-diagnostics missingEffectContext:off
-    // @ts-expect-error `ponged` has no listener: nothing would read its queue
-    const lacking: Effect.Effect<void, unknown, SQSService> = poll.pipe(Effect.provide(pings))
-    // @effect-diagnostics missingEffectContext:on
-    // @ts-expect-error two queues of one name: two listeners would share one key
-    void MessageQueue.poll([PingedQueue, RepingedQueue], urls)
-    void [every, lacking]
-  })
-})
-
-describe('MessageQueue.subscribe', () => {
-  it("leaves a queue's listener required when its listeners lack it", () => {
-    const pongs = PongedQueue.listen(
-      Effect.fnUntraced(function* () {
-        yield* Titles
-      }),
-    )
-    const titles = Layer.succeed(Titles, { label: 'title' })
-
-    void MessageQueue.subscribe(PongedQueue, pongs.pipe(Layer.provide(titles)))
-    const lacking = MessageQueue.subscribe(PingedQueue, pongs.pipe(Layer.provide(titles)))
-    type Lacking = Effect.Services<typeof lacking>
-    // @ts-expect-error `pinged`'s listener is still required: its Lambda would have no consumer
-    const satisfied: [Lacking] extends [Effect.Services<typeof pongs>] ? true : never = true
-    void satisfied
-  })
-})
-
-describe('MessageQueue.fromConfig', () => {
-  it.effect('reads the queue its variable names, and fails on a name of no queue', () =>
-    Effect.gen(function* () {
-      const config = MessageQueue.fromConfig([PingedQueue, PongedQueue], 'WORKER_QUEUE')
-      const read = (name: string) =>
-        config.parse(ConfigProvider.fromUnknown({ WORKER_QUEUE: name }))
-
-      const queue = yield* read('ponged')
-      const error = yield* read('other').pipe(Effect.flip)
-
-      assert.strictEqual(queue, PongedQueue)
-      assert.strictEqual(error._tag, 'ConfigError')
-    }),
-  )
 })
