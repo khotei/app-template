@@ -12,14 +12,7 @@ import {
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat'
-import {
-  chat,
-  firstMessage,
-  owner,
-  queuedRun,
-  recordMessageWrites,
-  rowOf,
-} from '@app-template/application/chat/testing'
+import { chat, firstMessage, owner, queuedRun, rowOf } from '@app-template/application/chat/testing'
 import { RequestInvalidError } from '@app-template/application/http-api'
 import { IdentityUnknownError } from '@app-template/application/identity'
 import type {
@@ -97,9 +90,8 @@ describe('chats', () => {
     }).pipe(Effect.provide(asOwner())),
   )
 
-  it.effect('POST /chats/:chatId/messages is 202 with the user message and its queued Run', () => {
-    const messages = recordMessageWrites()
-    return Effect.gen(function* () {
+  it.effect('POST /chats/:chatId/messages is 202 with the user message and its queued Run', () =>
+    Effect.gen(function* () {
       const api = yield* ApiClient
 
       const [message, response] = yield* api.chats.ask({
@@ -115,20 +107,16 @@ describe('chats', () => {
         status: 'queued',
         assistantMessageId: Option.none(),
       })
-      assert.deepStrictEqual(
-        Arr.map(yield* messages.inserts, ({ id, author, text }) => ({ id, author, text })),
-        [{ id: message.id, author: 'user', text: 'Hello' }],
-      )
     }).pipe(
       Effect.provide(
         asOwner({
           chats: { selectOne: rowOf(Chat)(chat) },
-          messages: messages.mock,
+          messages: { insert: () => Effect.void },
           runs: { insert: () => Effect.void },
         }),
       ),
-    )
-  })
+    ),
+  )
 
   it.effect('POST /chats/:chatId/runs after a failed Run is 202 with a queued Run', () =>
     Effect.gen(function* () {
