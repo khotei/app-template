@@ -48,14 +48,14 @@ function recordAnthropic(respond: () => Response) {
 }
 
 /** A Messages API response whose one text block is `text`. */
-const message = (text: string) =>
+const message = (text: string, stopReason: Generated.BetaStopReason = 'end_turn') =>
   Response.json({
     id: 'msg_test',
     type: 'message',
     role: 'assistant',
     model: 'claude-sonnet-5-5',
     content: [{ type: 'text', text }],
-    stop_reason: 'end_turn',
+    stop_reason: stopReason,
     stop_sequence: null,
     usage: {
       cache_creation: null,
@@ -68,10 +68,13 @@ const message = (text: string) =>
   })
 
 /** A Messages API error response. */
-const apiError = (status: number, text: string) =>
+const apiError = (
+  status: number,
+  { text, headers = {} }: { readonly text: string; readonly headers?: Record<string, string> },
+) =>
   Response.json(
     { type: 'error', error: { type: 'error', message: text }, request_id: null },
-    { status },
+    { status, headers },
   )
 
 const reply = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMessage>) {
@@ -221,9 +224,23 @@ describe('ChatAssistant', () => {
     {
       name: 'reply on a 529',
       ask: reply(hi),
-      answer: () => apiError(529, 'Overloaded'),
+      answer: () => apiError(529, { text: 'Overloaded' }),
       sentAt: [0, 1_000, 3_000],
       message: 'Overloaded',
+    },
+    {
+      name: 'reply on a 429 with retry-after 5',
+      ask: reply(hi),
+      answer: () => apiError(429, { text: 'Rate limited', headers: { 'retry-after': '5' } }),
+      sentAt: [0, 5_000, 10_000],
+      message: 'Rate limit',
+    },
+    {
+      name: 'reply on a refusal',
+      ask: reply(hi),
+      answer: () => message('I cannot help with that.', 'refusal'),
+      sentAt: [0],
+      message: 'content-filter',
     },
     {
       name: 'reply on a blank text',
