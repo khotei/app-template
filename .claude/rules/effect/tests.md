@@ -29,6 +29,14 @@ unit test's doubles: [test-doubles.md](test-doubles.md).
   handling ends and what it logs.
 - **Purpose:** a rule's change breaks one test, at the unit that holds the rule.
 
+### bug-fix-lands-with-its-failing-test
+- **Subject:** the fix of a bug.
+- **Requirement:** it lands with a test that fails without it, at the lowest seam that owns the
+  broken rule ([rule-once-at-its-lowest-seam](#rule-once-at-its-lowest-seam)); an e2e case only
+  for atomicity, a race or an adapter.
+- **Purpose:** the failing test proves the fix, and the bug's return breaks the unit that holds
+  the rule.
+
 ### never-assert-the-undefined
 - **Subject:** what the code leaves undefined, such as the order of rows with equal timestamps.
 - **Requirement:** never assert it.
