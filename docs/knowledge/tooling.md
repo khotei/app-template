@@ -156,8 +156,6 @@ Which suite runs where:
   release, past the held call. `interruptWhileHeld(held, flow)`, beside `holdCall` in the chat
   module's testing folder, takes these steps. The test then asserts what the flow wrote, and the
   events it sent where it sends any.
-- **A plainer test, not a helper.** Test support is code to maintain that hides what a test
-  checks, so a small problem in a test is solved by a plainer test, not by a helper.
 - **Output.** vitest switches to its `minimal` reporter when it detects an agent (`CLAUDECODE`,
   `AI_AGENT`): failures and a summary only. A terminal without them gets the per-file `default`
   reporter; `bun --bun vitest run --reporter=default` forces it.

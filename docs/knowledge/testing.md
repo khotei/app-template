@@ -13,7 +13,9 @@ The words leaf, Mock, Fake, area, seam, library seam and fixture are the glossar
 
 This section tells which kind of test a behaviour needs. A unit test runs in memory over doubles
 of the leaves and needs no Docker; an e2e test runs on the e2e run's floci and Postgres. Each
-seam has the test of what it adds, and nothing it only passes on:
+seam has the test of what it adds, and a rule is tested once, at the lowest seam that owns it
+([tests.md ›
+rule-once-at-its-lowest-seam](../../.claude/rules/effect/tests.md#rule-once-at-its-lowest-seam)):
 
 ```text
 seam, lowest first        its test checks                                   kind
@@ -35,8 +37,7 @@ test may double and what only e2e proves:
 
 - A unit test needs only memory; `make test-unit` runs in seconds without Docker.
 - What Postgres accepts, refuses, races or rolls back is proven on Postgres, by e2e.
-- A higher seam's test checks what that seam adds, never the rule beneath it.
-- The journey through the api proves the wiring; every rule keeps its lower test.
+- A service over a library's client is a unit test, at its library seam.
 
 ## Choosing a double
 
@@ -74,9 +75,8 @@ callers' tests green. It departs from the GOOS advice "only mock types you own",
 library in an adapter of one's own and tests that adapter against the real service: here the unit
 over a library is tested once, in memory, at its library seam, and what the real service answers
 is proven by no test. No double interprets a query; a Fake that read a `where` would be a second
-store that drifts from Postgres.
-A global stub (`vi.stubGlobal`) is for a value no Effect seam reads, such as the browser's
-`location`.
+store that drifts from Postgres. A global stub (`vi.stubGlobal`) is for a value no Effect seam
+reads, such as the browser's `location`.
 
 **Remember**
 
@@ -119,41 +119,23 @@ top down, each name before its use, with no `beforeEach`:
 [test-writing.md › test-file-reads-top-down](../../.claude/rules/effect/test-writing.md#test-file-reads-top-down).
 
 Where a rule must hold for every input, not for one example, a property test generates the
-inputs from the model's Schema or an Arbitrary (`it.prop`, `it.effect.prop` of `@effect/vitest`)
-and shrinks a failure to a small case. Time stands at the fixtures' epoch under `it.effect`'s
-`TestClock`, so an instant can be asserted.
+inputs and shrinks a failure to a small case:
+[test-writing.md › property-test-is-it-effect-prop](../../.claude/rules/effect/test-writing.md#property-test-is-it-effect-prop).
+Time in a test, and when to move the `TestClock`:
+[test-support.md › test-clock-stands-at-zero](../../.claude/rules/effect/test-support.md#test-clock-stands-at-zero).
 
 **Remember**
 
 - One default per model, in the area's fixture file; a variant is a spread of it.
 - A case names its values; an assertion compares named values, never a bare tuple.
 - A property test suits a rule over a range of inputs, such as a split that keeps every item.
-- Under `it.effect` time stands still; a test about time passing runs `it.live`.
 
 ## What not to test
 
 This section tells which tests to leave unwritten or to delete, as each costs reading and upkeep.
-The owner is [tests.md › What to test](../../.claude/rules/effect/tests.md#what-to-test).
-
-- **Others' guarantees:** Effect, Drizzle, vitest, the HTTP builder, AWS or floci, and what the
-  type checker already proves. Such a test fails only when they change.
-- **Test support itself:** a Fake or a test layer has no test of its own
-  ([decisions.md › Leaf doubles without a contract
-  suite](decisions.md#leaf-doubles-without-a-contract-suite)).
-- **A rule a second time:** once it has its test at its lowest seam, a higher test that repeats it
-  breaks on every change of the rule.
-- **The undefined:** the order of rows with equal timestamps, or any outcome the code leaves
-  open, passes or fails by chance.
-
-A weak test is made plainer or loses its minor assertion; a new helper is the last resort
-([test-support.md](../../.claude/rules/effect/test-support.md#test-code-at-the-bar-of-app-code)).
-
-**Remember**
-
-- Test our code: a rule, a query, a race, a rollback, a retry, an interrupt.
-- A test that cannot fail when our code breaks has no place.
-- A test of what a library promises is a test of the library.
-- Prefer a plainer test to a helper.
+The list is the rule's: [tests.md › What to test](../../.claude/rules/effect/tests.md#what-to-test).
+Why test support, a Fake or a test layer, has no test of its own: [decisions.md › Leaf doubles
+without a contract suite](decisions.md#leaf-doubles-without-a-contract-suite).
 
 ## How bugs are caught
 
@@ -168,9 +150,6 @@ a write half done        ─▶ an e2e rollback: the database refuses one write,
 a wiring mistake         ─▶ the journey through the api
 ```
 
-- **A rule once, at its lowest seam.** Its change breaks one test, which names the unit to read
-  ([decisions.md › A rule tested once, at its lowest
-  seam](decisions.md#a-rule-tested-once-at-its-lowest-seam)).
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test
   proves the fix and the bug's return breaks it
   ([tests.md](../../.claude/rules/effect/tests.md#bug-fix-lands-with-its-failing-test)).
