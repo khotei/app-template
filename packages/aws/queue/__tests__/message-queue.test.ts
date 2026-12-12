@@ -8,6 +8,7 @@ import {
   Effect,
   Fiber,
   Layer,
+  Number as Num,
   Order,
   pipe,
   Ref,
@@ -429,7 +430,9 @@ describe('MessageQueue.poll', () => {
         })
         const RepliesBuilt = Layer.effect(
           Replies,
-          Ref.updateAndGet(builds, (n) => n + 1).pipe(Effect.map((n) => ({ label: `build ${n}` }))),
+          Ref.updateAndGet(builds, (n) => Num.increment(n)).pipe(
+            Effect.map((n) => ({ label: `build ${n}` })),
+          ),
         )
         // Two groups over one services' Layer value, as two modules' groups share a pool.
         const handlers = Layer.mergeAll(

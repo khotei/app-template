@@ -33,7 +33,8 @@
     // are used by choice and at warning each import of one fails tsc -b (docs/knowledge/tooling.md › TypeScript). anyUnknownInErrorContext
     // fails tsc on `unknown` or `any` in an error or requirements channel, which drops the check a
     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
-    // with its reason. The last override holds the ban on ambient time, ids, fetch and the
+    // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+    // round, sums). The last override holds the ban on ambient time, ids, fetch and the
     // environment of application/CLAUDE.md
     "plugins": [
       {
@@ -41,7 +42,8 @@
         "diagnosticSeverity": {
           "unstableApiUsage": "suggestion",
           "experimentalApiUsage": "suggestion",
-          "anyUnknownInErrorContext": "error"
+          "anyUnknownInErrorContext": "error",
+          "preferEffectNumber": "error"
         },
         "includeSuggestionsInTsc": false,
         "overrides": [
