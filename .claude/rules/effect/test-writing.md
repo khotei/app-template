@@ -7,7 +7,7 @@ paths:
 
 # Effect: writing a test
 
-What to test: [tests.md](tests.md).
+What to test: [tests.md](tests.md). Fixtures: [test-fixtures.md](test-fixtures.md).
 
 ## Writing a test
 
@@ -33,13 +33,6 @@ What to test: [tests.md](tests.md).
   Never `Equal.equals` (`assertEquals`) on errors, nor `assert.deepStrictEqual`.
 - **Purpose:** `Equal.equals` on errors fails at random under Bun, and `assert.deepStrictEqual`
   judges an `Error` by its message alone.
-
-### fixture-builds-the-model
-- **Subject:** a model fixture, and a test that decodes a model.
-- **Requirement:** a fixture builds the model with `DateTime` values and ids as
-  `<Model>Id.make('<uuid>')`; a test that decodes a model passes its row's values (`null`, a
-  `Date`).
-- **Purpose:** a model's encoded side is its row.
 
 ### cases-run-with-it-each
 - **Subject:** the cases of one rule.
