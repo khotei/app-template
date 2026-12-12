@@ -359,16 +359,17 @@ _Avoid_: Library (for a workspace), lib, helper, kernel
 **Template**:
 A kind of resource the stack can declare, a class factory in `runtime/templates/`
 (`<tech>-<kind>.template.ts`), named for its technology and its kind (`<Tech><Kind>`:
-`AuroraDatabase`): it knows no app, and declares no resource until an *instance*
-extends it ([architecture.md › Where things live](architecture.md#where-things-live)). Not the
-e2e run's Postgres template database (`templateDatabase`), nor *the template*, the whole repo.
+`AuroraDatabase`): it knows no app, and declares no resource until an *instance* extends it, or a
+list calls it for each element (`SQSQueue(queue)` for each queue of `AppQueues`) ([architecture.md ›
+Where things live](architecture.md#where-things-live)). Not the e2e run's Postgres template database
+(`templateDatabase`), nor *the template*, the whole repo.
 _Avoid_: Factory (as the concept's name; its mechanism is a class factory), base, common (the
 folder of what is neither), blueprint
 
 **Instance**: One of this app's resources, `class <Name> extends <Template>(id, props) {}` or
 Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its role in the app
-(`Database`). A queue is declared by its class instead (`resource`, [Queue](#queues)). Not an
-object `new` makes. _Avoid_: Resource class, concrete resource
+(`Database`). A queue has no instance: the stack calls `SQSQueue` for each queue of the app's list
+([Queue](#queues)). Not an object `new` makes. _Avoid_: Resource class, concrete resource
 
 ## Queues
 
