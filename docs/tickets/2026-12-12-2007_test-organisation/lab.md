@@ -21,15 +21,16 @@ question included (one ownership case per service for the where pass-through che
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Rules say which double, how a fixture varies, how a file reads · visible: `make check`, `git diff main -- .claude/rules` | right | build | todo |
-| L2 | One recorder per repository and one `rowOf` · visible: `make test-unit`, no hand-rolled push recorder of a repository write left | right | build | todo |
-| L3 | reply-chat's Run store replaced by scripted reads (pilot first) · visible: `make test-unit` | right | build | todo |
-| L4 | Shared `runAt`, `stranger`, `interruptWhileHeld`; named assertions · visible: `make test-unit` | right | build | todo |
-| L5 | Each rule tested once at its lowest seam; duplicates deleted · visible: `make test-unit` | right | build | todo |
-| L6 | First property tests · visible: `make test-unit` | hard | build | todo |
-| L7 | apps/web tests without `Effect.scoped`; `fetch` seam only if proven · visible: `make test-unit` | right | build | todo |
-| L8 | LLM retry policy tested in kernel; e2e race of two retries · visible: `make test-unit`, `make test-e2e` | hard | build | todo |
-| L9 | TSDoc role on every test-support export; refusals recorded in roadmap Later · visible: `make check` | right | build | todo |
+| L1 | Rules say which double, how a fixture varies, how a file reads · visible: `make check`, `git diff main -- .claude/rules` | right | build | done |
+| L2 | One recorder per repository and one `rowOf` · visible: `make test-unit`, no hand-rolled push recorder of a repository write left | right | build | done |
+| L3 | reply-chat's Run store replaced by scripted reads (pilot first) · visible: `make test-unit` | right | build | done |
+| L4 | Shared `runAt`, `stranger`, `interruptWhileHeld`; named assertions · visible: `make test-unit` | right | build | done |
+| L5 | Each rule tested once at its lowest seam; duplicates deleted · visible: `make test-unit` | right | build | done |
+| L6 | First property tests · visible: `make test-unit` | hard | build | done |
+| L7 | apps/web tests without `Effect.scoped`; `fetch` seam only if proven · visible: `make test-unit` | right | build | done |
+| L8 | LLM retry policy tested in kernel; e2e race of two retries · visible: `make test-unit`, `make test-e2e` | hard | build | done |
+| L9 | TSDoc role on every test-support export; refusals recorded in roadmap Later · visible: `make check` | right | build | done |
+| L10 | Test rules load and are pointed to wherever tests are written or reviewed; a human guide · visible: `make check`, `docs/knowledge/testing.md` | right | build | todo |
 
 ## L1 — Rules for doubles, fixtures and a test file's order
 
@@ -149,6 +150,32 @@ export of the testing folders and `packages/testing` that lacks one; `export *` 
 `docs/knowledge/roadmap.md` Later: Stryker, `flakyTest`, `layerMemory` per repository and PGlite
 refused, each with its reason from report section 7.
 
+## L10 — Test rules where tests are written and reviewed
+
+### Shape
+
+The owner, after L1–L9 were launched: "spawn agents to write/adjust rules where it will have
+place to follow and take such level of test qualities and guides." Every test rule's `paths:`
+covers every place tests and their support live; the `implementer`, the `reviewer` passes and the
+lab's rail 4 link the test rules instead of restating them; `docs/knowledge/testing.md` is the
+human guide (rings, choosing a double, where support lives, what not to test, how bugs are
+caught, sources) and links the rules as their owner; `decisions.md` records "a double is chosen
+by the first yes" and "a rule is tested once, at its lowest seam", each with its rejected
+alternative. Size limits and `pattern-not-instance` hold.
+
 ## Knowledge
 
 ## Later
+
+- reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` — `application/chat/__tests__/services/reply-chat.service.test.ts:543` — open
+- identity has no `record<Entity>Writes`; users' writes pushed by hand — `application/identity/__tests__/services/identity.service.test.ts:94`, `apps/api/__tests__/identity/identity.handler.test.ts:134` — open
+- `selectMany` rows encoded by hand; `rowOf` covers one row — `context-chat.service.test.ts:38`, `chat.handler.test.ts:209` — open
+- a read's `where` pushed into an array by hand, no shared read recorder — `ask-chat.service.test.ts:357`, `chat.service.test.ts:141` — open
+- `generating` declared in two files; could be `runAt('generating')` — `reply-chat.service.test.ts:73`, `reply-to-message.handler.test.ts:41`, `ask-chat.use-case.test.ts:46` — open
+- two worker cases check one behaviour (a defect passes unlogged) — `reply-to-message.handler.test.ts:72,140` — open
+- `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` — `application/chat/__tests__/domain/chat.model.test.ts:16` — open, upstream draft candidate
+- the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands — `apps/e2e/api/chat.e2e.ts:262` — open
+- the partial-unique-index paragraph names only asks; retries hit the same window — `docs/knowledge/database.md:229` — open
+- retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65` — open
+- `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214` — open
+- `test-writing.md` is at 80/80 lines; the next rule splits it — `.claude/rules/effect/test-writing.md` — open
