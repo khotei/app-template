@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { DateTime, Effect, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
 import { UserId } from '@app-template/application/user'
 import type { MessageEntityWhere } from '@app-template/kernel/data'
@@ -21,13 +21,15 @@ describe('TitleChatService', () => {
     const lisbonWeekend = ChatTitle.make('Lisbon weekend')
     const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
     const { logs, layer: logger } = recordLogs()
-    const reads: Array<MessageEntityWhere> = []
+    const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     const chats = recordChatWrites({ selectOne: rowOf(Chat)(chat) })
     return Effect.gen(function* () {
       const titleChat = yield* TitleChatService
       yield* titleChat.title({ id: firstMessage.id, chatId, userId: owner })
 
-      assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: owner }])
+      assert.deepStrictEqual(yield* Ref.get(reads), [
+        { id: firstMessage.id, chatId, userId: owner },
+      ])
       assert.deepStrictEqual(yield* chats.updates, [
         {
           set: { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
@@ -42,9 +44,9 @@ describe('TitleChatService', () => {
           {
             messages: {
               selectOne: (where) =>
-                Effect.sync(() => {
-                  reads.push(where)
-                }).pipe(Effect.andThen(rowOf(Message)(firstMessage))),
+                Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+                  Effect.andThen(rowOf(Message)(firstMessage)),
+                ),
             },
             chats: chats.mock,
           },
@@ -61,7 +63,7 @@ describe('TitleChatService', () => {
       const assistant = recordChatAssistant({
         title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
       })
-      const reads: Array<MessageEntityWhere> = []
+      const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
       return Effect.gen(function* () {
         const titleChat = yield* TitleChatService
         const error = yield* titleChat
@@ -73,7 +75,9 @@ describe('TitleChatService', () => {
           error,
           new MessageNotFoundError({ id: firstMessage.id }),
         )
-        assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: stranger }])
+        assert.deepStrictEqual(yield* Ref.get(reads), [
+          { id: firstMessage.id, chatId, userId: stranger },
+        ])
         assertEquals(yield* assistant.texts, [])
       }).pipe(
         Effect.provide(
@@ -81,9 +85,7 @@ describe('TitleChatService', () => {
             {
               messages: {
                 selectOne: (where) =>
-                  Effect.sync(() => {
-                    reads.push(where)
-                  }).pipe(Effect.as(Option.none())),
+                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(Option.none())),
               },
             },
             { assistant: assistant.layer },

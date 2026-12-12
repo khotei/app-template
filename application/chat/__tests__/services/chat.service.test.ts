@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user'
 import {
@@ -126,12 +126,12 @@ describe('ChatService', () => {
   it.effect.each(titleWheres)(
     'update where the title is $name reads and writes only while the chat holds it',
     ({ title, stored }) => {
-      const reads: Array<ChatEntitySelectWhere> = []
+      const reads = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
       const chats = recordChatWrites({
         selectOne: (where) =>
-          Effect.sync(() => {
-            reads.push(where)
-          }).pipe(Effect.andThen(rowOf(Chat)(chat))),
+          Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+            Effect.andThen(rowOf(Chat)(chat)),
+          ),
       })
       return Effect.gen(function* () {
         const service = yield* ChatService
@@ -142,7 +142,7 @@ describe('ChatService', () => {
         )
 
         assertEquals(updated.title, Option.some(lisbonWeekend))
-        assert.deepStrictEqual(reads, [{ id: chat.id, title: stored }])
+        assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, title: stored }])
         assert.deepStrictEqual(
           Arr.map(yield* chats.updates, ({ where }) => where),
           [{ id: chat.id, title: stored }],
@@ -152,20 +152,18 @@ describe('ChatService', () => {
   )
 
   it.effect("list reads the user's chats", () => {
-    const wheres: Array<ChatEntitySelectWhere> = []
+    const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
     return Effect.gen(function* () {
       const service = yield* ChatService
 
       assertEquals(yield* service.list(owner), [chat])
-      assert.deepStrictEqual(wheres, [{ userId: owner }])
+      assert.deepStrictEqual(yield* Ref.get(wheres), [{ userId: owner }])
     }).pipe(
       Effect.provide(
         chatServiceOver({
           chats: {
             selectMany: (where) =>
-              Effect.sync(() => {
-                wheres.push(where)
-              }).pipe(
+              Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                 Effect.andThen(SchemaCodec.encode(Chat)(chat)),
                 Effect.map((row) => [row]),
               ),
@@ -176,19 +174,17 @@ describe('ChatService', () => {
   })
 
   it.effect('delete reads the chat, then removes it, both under its owner', () => {
-    const reads: Array<ChatEntitySelectWhere> = []
+    const reads = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
     const chats = recordChatWrites({
       selectOne: (where) =>
-        Effect.sync(() => {
-          reads.push(where)
-        }).pipe(Effect.andThen(rowOf(Chat)(chat))),
+        Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.andThen(rowOf(Chat)(chat))),
     })
     return Effect.gen(function* () {
       const service = yield* ChatService
 
       yield* service.delete({ id: chat.id, userId: owner })
 
-      assert.deepStrictEqual(reads, [{ id: chat.id, userId: owner }])
+      assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: owner }])
       assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
     }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
   })
