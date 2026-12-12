@@ -1,7 +1,7 @@
-import { type Context, Duration } from 'effect'
+import { Duration, Schema } from 'effect'
 
 import { UserId } from '@app-template/application/user'
-import { MessageQueue, QueueMessage } from '@app-template/packages/aws/queue'
+import { MessageQueue, type QueueServices } from '@app-template/packages/aws/queue'
 
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'
@@ -17,39 +17,48 @@ const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
 const replyDelivery = { visibilityTimeout: Duration.minutes(15), maxReceiveCount: 3 }
 
 /** The user's message `messageId` was stored in the chat `chatId`, of the user `userId`. */
-export class UserMessageCreated extends QueueMessage<UserMessageCreated>()(
+export class UserMessageCreated extends Schema.TaggedClass<UserMessageCreated>()(
   'UserMessageCreated',
   ids,
-  { name: 'user-message-created', ...replyDelivery },
 ) {}
 
 /** The user retried the reply to their message `messageId`, in the chat `chatId`, of `userId`. */
-export class MessageRetried extends QueueMessage<MessageRetried>()('MessageRetried', ids, {
-  name: 'message-retried',
-  ...replyDelivery,
-}) {}
+export class MessageRetried extends Schema.TaggedClass<MessageRetried>()('MessageRetried', ids) {}
 
-/**
- * The chat `chatId`, of the user `userId`, got its first user message, `messageId`. A title takes
- * seconds, so its queue delivers a stuck one again after two minutes.
- */
-export class ChatInitialized extends QueueMessage<ChatInitialized>()('ChatInitialized', ids, {
-  name: 'chat-initialized',
-  visibilityTimeout: Duration.minutes(2),
-  maxReceiveCount: 3,
-}) {}
+/** The chat `chatId`, of the user `userId`, got its first user message, `messageId`. */
+export class ChatInitialized extends Schema.TaggedClass<ChatInitialized>()(
+  'ChatInitialized',
+  ids,
+) {}
 
-/**
- * The chat's messages, each on its own queue: the group the stack derives its queues from, the api
- * sends and the worker handles.
- */
-export const ChatQueueGroup = MessageQueue.group('chat', [
-  UserMessageCreated,
-  MessageRetried,
-  ChatInitialized,
-])
+export class UserMessageCreatedQueue extends MessageQueue.Class<UserMessageCreatedQueue>()(
+  'user-message-created',
+  {
+    message: UserMessageCreated,
+    ...replyDelivery,
+  },
+) {}
 
-/** The service that sends the chat's messages, each to its own queue. */
-export const ChatQueue = MessageQueue.of(ChatQueueGroup)
+export class MessageRetriedQueue extends MessageQueue.Class<MessageRetriedQueue>()(
+  'message-retried',
+  {
+    message: MessageRetried,
+    ...replyDelivery,
+  },
+) {}
 
-export type ChatQueue = Context.Service.Identifier<typeof ChatQueue>
+/** A title takes seconds, so its queue delivers a stuck one again after two minutes. */
+export class ChatInitializedQueue extends MessageQueue.Class<ChatInitializedQueue>()(
+  'chat-initialized',
+  { message: ChatInitialized, visibilityTimeout: Duration.minutes(2), maxReceiveCount: 3 },
+) {}
+
+/** The chat's queues: the stack creates them, the api sends to them, the worker listens on them. */
+export const ChatQueues = [
+  UserMessageCreatedQueue,
+  MessageRetriedQueue,
+  ChatInitializedQueue,
+] as const
+
+/** The services of the chat's queues, their sends, which the api's host provides. */
+export type ChatQueueServices = QueueServices<typeof ChatQueues>

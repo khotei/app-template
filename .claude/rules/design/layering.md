@@ -49,8 +49,8 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 ### verb-model-service-is-the-last-grouping
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.
 - **Requirement:** a `<Verb><Model>Service` ([its form](naming-symbols.md#type-names)): it composes
-  the module's services, rules, `Transaction` and what one process provides, the api's its message
-  queue, `<Module>Queue`, the worker's its `.llm` file, each admitted by an override of its own
+  the module's services, rules, `Transaction` and what one process provides, the api's its queues'
+  classes (`<Message>Queue`), the worker's its `.llm` file, each admitted by an override of its own
   file, its path excluded from the services' override
   ([architecture.md › Add a module](../../../docs/knowledge/architecture.md#add-a-module)), and
   calls no use case.

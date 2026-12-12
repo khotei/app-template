@@ -1,238 +1,95 @@
-import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import type { QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
+import { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
+import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
+import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
+import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
+import { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
   Cause,
+  Config,
+  ConfigProvider,
   Context,
+  type Duration,
   Effect,
   Layer,
-  pipe,
   Record,
   Schema,
-  type Scope,
 } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
-import { Queue } from '#aws/queue/queue'
 import { QueueError } from '#aws/queue/queue-error'
-import type { QueueMessageClass } from '#aws/queue/queue-message'
+import { pollQueue } from '#aws/queue/queue-poll'
 import type { SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
 
-/** The service of a module's messages: each sent to its own class's queue. */
-export interface MessageQueueShape<M> {
+/** How a queue delivers a message it holds. */
+export interface QueueDelivery {
+  /** How long a delivered message stays hidden before the queue delivers it again. */
+  readonly visibilityTimeout: Duration.Duration
+  /** How many times a message is delivered unacknowledged before its dead-letter queue takes it. */
+  readonly maxReceiveCount: number
+}
+
+/** A message's schema: a class of ids, coded as JSON, reading no service. */
+export type QueueMessageSchema = Schema.Codec<object, unknown>
+
+/** A queue's service, which its class is the key of: the send of its message. */
+export interface QueueSend<A> {
   /**
-   * Sends `message`, encoded by its class, to its class's queue; a send the queue refuses is
-   * logged under the queue's name and the message's fields, and fails with its `QueueError`.
+   * Sends `message`, encoded by its schema, to the queue; a send the queue refuses is logged under
+   * the queue's name and the message's fields, and fails with its `QueueError`.
    */
-  readonly send: (message: M) => Effect.Effect<void, QueueError>
+  readonly send: (message: A) => Effect.Effect<void, QueueError>
 }
 
-/**
- * A module's queue messages under its id, each on its own queue: what `MessageQueue.of` sends and
- * `MessageQueue.handlers` handles, as an `HttpApiGroup` is a module's endpoints.
- */
-export interface QueueGroup<
-  Id extends string = string,
-  L extends ReadonlyArray<QueueMessageClass> = ReadonlyArray<QueueMessageClass>,
-> {
-  readonly id: Id
-  readonly messages: L
-}
+/** A host's send of one body to one queue. */
+type SendBody = (body: string) => Effect.Effect<void, QueueError>
 
-/**
- * The service of a group's handlers, by the group's id, as `MessageQueue.handlers` provides it:
- * a poll requires one per group of its contract, as an `HttpApi` requires each group's.
- */
-export interface QueueGroupService<Id extends string> {
+/** A queue's run of its listener on each batch an event source or a poll delivers. */
+type Consume = (event: SqsEvent) => Effect.Effect<SqsBatchResponse>
+
+/** The listener of the queue `Name`, as `QueueListener` names it. */
+export interface Listener<Name extends string> {
   readonly _: unique symbol
-  readonly id: Id
-}
-
-/** A queue's run of its message's handler on each batch an event source or a poll delivers. */
-export type QueueConsumer = (event: SqsEvent) => Effect.Effect<SqsBatchResponse>
-
-/** One message's handler, as `QueueHandlers.handle` takes it. */
-export interface QueueHandler<C extends QueueMessageClass, R> {
-  readonly message: C
-  // A method, so a handler of one message's class stands for any message's.
-  handle(message: C['Type']): Effect.Effect<unknown, never, R>
-}
-
-/** The brand of the handlers `MessageQueue.handlers` hands its callback, as Effect's `Handlers`. */
-const QueueHandlersTypeId = '~@app-template/packages/aws/queue/QueueHandlers'
-
-/**
- * The handlers of a group's messages, one per message, that `MessageQueue.handlers` hands its
- * callback; `Handled` grows by one class per `handle`, `R` by the services its handler reads.
- * Branded, so a list built by hand, past `handle`'s checks, fails typecheck.
- */
-export interface QueueHandlers<
-  L extends ReadonlyArray<QueueMessageClass>,
-  Handled extends L[number] = never,
-  R = never,
-> {
-  readonly [QueueHandlersTypeId]: typeof QueueHandlersTypeId
-  readonly handlers: ReadonlyArray<QueueHandler<Handled, R>>
-  /**
-   * Adds `handle` as the handler of `message`, entered by its class: a message of another group,
-   * one handled already, or a handler that fails fails typecheck, as it settles every error of
-   * its work or dies.
-   */
-  handle<C extends Exclude<L[number], Handled>, R1>(
-    message: C,
-    handle: (message: C['Type']) => Effect.Effect<unknown, never, R1>,
-  ): QueueHandlers<L, Handled | C, R | R1>
-}
-
-/** A group's handlers Layer, carrying its group, as `MessageQueue.handlers` builds it. */
-export type QueueGroupLayer<
-  Id extends string,
-  L extends ReadonlyArray<QueueMessageClass>,
-  E,
-  R,
-> = Layer.Layer<QueueGroupService<Id>, E, R> & { readonly group: QueueGroup<Id, L> }
-
-/** The name of each queue of the classes `L` lists. */
-type QueueName<L extends ReadonlyArray<QueueMessageClass>> = L[number]['queue']['name']
-
-/** An `A` by the queue name of each class `L` lists: every name a key, none other. */
-type ByQueue<L extends ReadonlyArray<QueueMessageClass>, A> = {
-  readonly [Name in QueueName<L>]: A
+  readonly queue: Name
 }
 
 /**
- * The app's queue messages, every group's, flat, with the groups they came in and their queues'
- * names: `MessageQueue.contract` builds it.
+ * The service of the queue `Name`'s listener, as its `listen` provides it: a poll or a subscribe
+ * requires one per queue it runs, as `RpcServer` requires one handler per rpc, so a queue with no
+ * listener fails typecheck. Distributes over a union of names, one service each.
  */
-export type QueueContract<G extends ReadonlyArray<QueueGroup>> = ReadonlyArray<
-  G[number]['messages'][number]
-> & {
-  readonly groups: G
-  readonly names: ReadonlyArray<QueueName<G[number]['messages']>>
-}
-
-/** The members of `L` listed more than once. */
-type Repeated<L extends ReadonlyArray<unknown>> = L extends readonly [
-  infer First,
-  ...infer Rest extends ReadonlyArray<unknown>,
-]
-  ? (First extends Rest[number] ? First : never) | Repeated<Rest>
-  : never
-
-/** The queue names of the classes `L` lists. */
-type QueueNames<L extends ReadonlyArray<QueueMessageClass>> = {
-  readonly [K in keyof L]: L[K]['queue']['name']
-}
-
-/** `messages` as given when no two share a queue, else with the shared names named. */
-type OneQueueEach<L extends ReadonlyArray<QueueMessageClass>> = L &
-  ([Repeated<QueueNames<L>>] extends [never]
-    ? unknown
-    : { readonly sharedQueue: Repeated<QueueNames<L>> })
-
-/** The messages of the groups `G` lists, in order. */
-type GroupsMessages<G extends ReadonlyArray<QueueGroup>> = G extends readonly [
-  infer First extends QueueGroup,
-  ...infer Rest extends ReadonlyArray<QueueGroup>,
-]
-  ? readonly [...First['messages'], ...GroupsMessages<Rest>]
-  : readonly []
-
-/** The ids of the groups `G` lists. */
-type GroupIds<G extends ReadonlyArray<QueueGroup>> = { readonly [K in keyof G]: G[K]['id'] }
+export type QueueListener<Name extends string> = Name extends string ? Listener<Name> : never
 
 /**
- * `groups` as given when no two share an id or a queue, else with the shared ids and names
- * named.
+ * The key of the listener of the queue `name`: each queue's own, as `Rpc`'s handler key is its
+ * tag's, so no code looks a listener up by a queue's name; tests read a listener by it.
  */
-type OneGroupEach<G extends ReadonlyArray<QueueGroup>> = G &
-  ([Repeated<GroupIds<G>>] extends [never]
-    ? unknown
-    : { readonly sharedId: Repeated<GroupIds<G>> }) &
-  ([Repeated<QueueNames<GroupsMessages<G>>>] extends [never]
-    ? unknown
-    : { readonly sharedQueue: Repeated<QueueNames<GroupsMessages<G>>> })
+export const listenerKey = <Name extends string>(name: Name) =>
+  Context.Service<QueueListener<Name>, Consume>(`@app-template/packages/aws/queue/Listener/${name}`)
 
-/** `handlers` as given when every message of `L` has its handler, else with the missing named. */
-type EveryMessageHandled<L extends ReadonlyArray<QueueMessageClass>, Handled> = [
-  Exclude<L[number], Handled>,
-] extends [never]
-  ? unknown
-  : { readonly missing: Exclude<L[number], Handled> }
-
-/** The service of each group's handlers that `G` lists, one per group. */
-type GroupServices<G extends ReadonlyArray<QueueGroup>> = {
-  readonly [K in keyof G]: QueueGroupService<G[K]['id']>
-}[number]
-
-/** `handlers` as given when each group of `G` is among the `Ids` they handle, else with the missing. */
-type EveryGroupHandled<G extends ReadonlyArray<QueueGroup>, Ids extends string> = [
-  Exclude<G[number]['id'], Ids>,
-] extends [never]
-  ? unknown
-  : { readonly missing: Exclude<G[number]['id'], Ids> }
-
-/**
- * A group's handlers Layer, of the group `Id`, failing with `E`, requiring `R`: `subscriber` reads
- * each of its list as one over the union of the list's services and errors, so groups that read
- * different leaves pass together.
- */
-type AnyGroupLayer<R, Id extends string = string, E = never> = Layer.Layer<never, E, R> & {
-  readonly group: QueueGroup<Id>
-}
-
-/** The codec of a message's body: its class's JSON form, as a string. */
-const buildCodec = (message: QueueMessageClass) =>
+/** The codec of a message's body: its schema's JSON form, as a string. */
+const buildBodyCodec = <S extends QueueMessageSchema>(message: S) =>
   Schema.fromJsonString(Schema.toCodecJson(message))
 
-/** The key of the service of the group `id`'s handlers. */
-const buildGroupKey = <Id extends string>(id: Id) =>
-  Context.Service<QueueGroupService<Id>, ReadonlyMap<string, QueueConsumer>>(
-    `@app-template/packages/aws/queue/QueueGroup/${id}`,
-  )
-
 /**
- * The consumers of `group`'s queues in `services`, or a defect that names the group whose
- * handlers' Layer is missing, as `HttpApiBuilder.layer` names a group not provided.
+ * The listener's run of `handle` on each record of a batch: a record whose body does not decode,
+ * or whose handler dies, is reported failed, so the queue delivers it again, and the others are
+ * acknowledged (`batchItemFailures`).
  */
-const getGroupConsumers = (services: Context.Context<never>, group: QueueGroup) =>
-  // biome-ignore lint/plugin: names the group whose handlers are missing, as HttpApiBuilder.layer does
-  pipe(
-    Context.getOption(services, buildGroupKey(group.id)),
-    Effect.fromOption(
-      () =>
-        `QueueGroup "${group.id}" has no handlers. Did you forget to provide MessageQueue.handlers(<${group.id} group>, …)?`,
-    ),
-    Effect.orDie,
-  )
-
-/** The handlers `handlers` holds, with `handle` adding one. */
-const makeHandlers = <L extends ReadonlyArray<QueueMessageClass>, Handled extends L[number], R>(
-  handlers: ReadonlyArray<QueueHandler<Handled, R>>,
-): QueueHandlers<L, Handled, R> => ({
-  [QueueHandlersTypeId]: QueueHandlersTypeId,
-  handlers,
-  handle<C extends Exclude<L[number], Handled>, R1>(
-    message: C,
-    handle: (message: C['Type']) => Effect.Effect<unknown, never, R1>,
-  ) {
-    return makeHandlers<L, Handled | C, R | R1>(Arr.append(handlers, { message, handle }))
-  },
-})
-
-/** `handler`'s run on each batch of its message's queue. */
-const buildConsumer = <R>(handler: QueueHandler<QueueMessageClass, R>) => {
-  const decode = Schema.decodeEffect(buildCodec(handler.message))
-
+const buildConsume = <A, R>(
+  name: string,
+  decode: (body: string) => Effect.Effect<A, Schema.SchemaError>,
+  handle: (message: A) => Effect.Effect<unknown, never, R>,
+) => {
   // A defect becomes a failure, so its record is reported as an undecoded body's is.
   const run = (record: SqsEvent['Records'][number]) =>
     decode(record.body).pipe(
       Effect.tapError((error) =>
         Effect.logError('queue message does not decode', Cause.fail(error)),
       ),
-      Effect.flatMap((body) =>
-        handler.handle(body).pipe(
+      Effect.flatMap((message) =>
+        handle(message).pipe(
           Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
           Effect.sandbox,
         ),
@@ -242,226 +99,279 @@ const buildConsumer = <R>(handler: QueueHandler<QueueMessageClass, R>) => {
     )
 
   return (event: SqsEvent) =>
-    Effect.partition(event.Records, (record) => run(record), { concurrency: 'unbounded' }).pipe(
+    Effect.partition(event.Records, run, { concurrency: 'unbounded' }).pipe(
       Effect.map(([, batchItemFailures]) => ({ batchItemFailures })),
-      Effect.annotateLogs({ queue: handler.message.queue.name }),
+      Effect.annotateLogs({ queue: name }),
     )
 }
 
 /**
- * The queue at the level of typed messages, over a `Queue`: one message, one queue, its class's
- * (`QueueMessage`), a module's messages one group (`group`), the app's groups one contract
- * (`contract`), modelled on `HttpApiGroup` and `HttpApiBuilder.group`. Its send side, `of`, gives
- * a module the service that sends its group's messages. Its receive side gives the worker a
- * group's handlers as a Layer (`handlers`), the consumer of each of a group's queues
- * (`consumers`), and their run on a process (`poll`) or a Lambda (`subscriber`).
+ * Declares the queue `name` on Alchemy with its dead-letter queue `<name>-dlq`, which takes a
+ * message once delivered `maxReceiveCount` times unacknowledged, and returns the queue.
  */
-export class MessageQueue {
-  /** The group `id` of `messages`: two messages on one queue fail typecheck. */
-  static group<const Id extends string, const L extends ReadonlyArray<QueueMessageClass>>(
-    id: Id,
-    messages: OneQueueEach<L>,
-  ): QueueGroup<Id, L> {
-    return { id, messages }
-  }
-
-  /**
-   * The app's contract: every group's messages, flat, the list the stack derives the queues
-   * from, with `groups`, the list a poll requires the handlers of, and `names`, their queues'
-   * names, the values a Lambda's variable may pick; two groups of one id or on one queue fail
-   * typecheck.
-   */
-  static contract<const G extends ReadonlyArray<QueueGroup>>(
-    groups: OneGroupEach<G>,
-  ): QueueContract<G> {
-    const messages = Arr.flatMap(groups, (group): G[number]['messages'] => group.messages)
-    const names = Arr.map(messages, (message) => message.queue.name)
-    return Object.assign(messages, { groups, names })
-  }
-
-  /**
-   * `build` of each message `messages` lists, by its queue's name, each name a key, so a reader
-   * indexes it without a miss. Cast once: `Record.fromEntries` widens its keys to `string`.
-   */
-  static byQueue<const L extends ReadonlyArray<QueueMessageClass>, A>(
-    messages: L,
-    build: (message: L[number]) => A,
-  ): ByQueue<L, A> {
-    const entries = Arr.map(messages, (message) => [message.queue.name, build(message)] as const)
-    return Record.fromEntries(entries) as ByQueue<L, A>
-  }
-
-  /**
-   * The service that sends each message of `group` to its class's queue, through the `Queue` in
-   * context: its `send` takes those messages alone. The service's key names the group, so two
-   * modules' services never share one.
-   */
-  static of<const Id extends string, const L extends ReadonlyArray<QueueMessageClass>>(
-    group: QueueGroup<Id, L>,
-  ) {
-    type Message = L[number]['Type']
-    const key = Context.Service<MessageQueueShape<Message>>(
-      `@app-template/packages/aws/queue/MessageQueue<${group.id}>`,
-    )
-
-    const make = Effect.gen(function* () {
-      const queue = yield* Queue
-      const encoders = new Map(
-        Arr.map(group.messages, (message) => [
-          message as unknown,
-          { name: message.queue.name, encode: SchemaCodec.encode(buildCodec(message)) },
-        ]),
-      )
-
-      // A message's class is its key: its instance's constructor, as `new` and a decode build it.
-      const encoderOf = (message: Message) => encoders.get(message.constructor)
-
-      const send = Effect.fn('MessageQueue.send')(
-        function* (message: Message) {
-          // biome-ignore lint/plugin: `Message` is a message of the group, each of which has its encoder
-          const encoder = yield* pipe(encoderOf(message), Effect.fromNullishOr, Effect.orDie)
-          const body = yield* encoder.encode(message)
-          yield* queue.send(encoder.name, body)
-        },
-        Effect.tapError((error) => Effect.logError('message not queued', Cause.fail(error))),
-        (sent, message) =>
-          Effect.annotateLogs(sent, { queue: encoderOf(message)?.name, ...message }),
-      )
-      return { send } satisfies MessageQueueShape<Message>
+const buildResource = (name: string, { visibilityTimeout, maxReceiveCount }: QueueDelivery) =>
+  Effect.gen(function* () {
+    const deadLetter = yield* SqsQueue(`${name}-dlq`, {})
+    return yield* SqsQueue(name, {
+      visibilityTimeout,
+      redrivePolicy: { deadLetterTargetArn: deadLetter.queueArn, maxReceiveCount },
     })
-
-    return Object.assign(key, { layer: Layer.effect(key, make) })
-  }
-
-  /**
-   * The Layer of `group`'s handlers, the ones `build` adds, over `services`, the services they
-   * read, as `HttpApiBuilder.group` with its services provided: it provides the group's service,
-   * each queue's consumer over those services, and requires what `services` leaves open. A
-   * message of the group with no handler fails typecheck, as `QueueHandlers.handle` refuses one
-   * handled twice, of another group, or that fails.
-   */
-  static handlers<
-    const Id extends string,
-    const L extends ReadonlyArray<QueueMessageClass>,
-    Handled extends L[number],
-    R,
-    RS,
-    ES,
-    RSIn,
-  >(
-    group: QueueGroup<Id, L>,
-    build: (
-      handlers: QueueHandlers<L>,
-    ) => QueueHandlers<L, Handled, R> & EveryMessageHandled<L, Handled>,
-    { services }: { readonly services: Layer.Layer<RS, ES, RSIn> },
-  ): QueueGroupLayer<Id, L, ES, Exclude<R, RS> | RSIn> {
-    const layer = Layer.effect(
-      buildGroupKey(group.id),
-      Effect.gen(function* () {
-        const services = yield* Effect.context<R>()
-        const { handlers } = build(makeHandlers([]))
-        return new Map(
-          Arr.map(handlers, (handler) => {
-            const consume = buildConsumer(handler)
-            // The run's own context wins: its scope, log annotations and span, never the build's.
-            const consumer: QueueConsumer = (event) =>
-              Effect.updateContext(consume(event), (run: Context.Context<never>) =>
-                Context.merge(services, run),
-              )
-            return [handler.message.queue.name, consumer] as const
-          }),
-        )
-      }),
-    ).pipe(Layer.provide(services))
-    return Object.assign(layer, { group })
-  }
-
-  /** The consumer of each queue of `group`, by the queue's name, from its handlers' service. */
-  static consumers<Id extends string>(group: QueueGroup<Id>) {
-    return buildGroupKey(group.id)
-  }
-
-  /**
-   * Polls each queue of `contract` at its URL in `queueUrls`, by the queue's name, all at once
-   * (`Queue.poll` per queue), each by its group's consumer: it requires every group's handlers
-   * (`handlers`), whose services a caller builds once, so the queues share them (one database
-   * pool for all). A queue `queueUrls` lacks fails it with a `QueueError` before any poll.
-   */
-  static readonly poll = Effect.fnUntraced(function* <const G extends ReadonlyArray<QueueGroup>>(
-    contract: QueueContract<G>,
-    queueUrls: Record.ReadonlyRecord<string, string>,
-  ) {
-    const services = yield* Effect.context<GroupServices<G>>()
-    const groups = yield* Effect.forEach(contract.groups, (group) =>
-      getGroupConsumers(services, group),
-    )
-    const consumers = Arr.flatMap(groups, Arr.fromIterable)
-    const polls = yield* Effect.forEach(consumers, ([name, consume]) =>
-      Record.get(queueUrls, name).pipe(
-        Effect.fromOption(() => new QueueError({ cause: `no URL for the queue ${name}` })),
-        Effect.map((url) => Queue.poll(url, consume)),
-      ),
-    )
-    return yield* Effect.all(polls, { concurrency: 'unbounded', discard: true })
   })
 
+/** The statics a queue's class carries beside its key, as `MessageQueue.Class` builds them. */
+export interface QueueStatics<Name extends string, A> extends QueueDelivery {
+  readonly queueName: Name
+  readonly message: Schema.Codec<A, unknown>
   /**
-   * The subscribe of `contract`'s queues to their groups' `handlers` Layers, which subscribes the
-   * consumer of `message`'s queue to `queue`, the resource that queue is, one message per
-   * invocation, as a Lambda's timeout retries its whole batch, over the handlers Layer of
-   * `message`'s group alone and the services `layer` builds, once per environment, on the scope of
-   * the host's init (`Queue.subscribe`). A group of `contract` with no Layer in `handlers` fails
-   * typecheck (`{ missing: … }`), as does a message of no group of `contract`, and `layer` is
-   * checked against the services every group's handlers read, collected across `handlers` as
-   * `Layer.mergeAll` collects its layers'.
+   * The Layer of the queue's listener: `handle` on each message the queue delivers, over the
+   * services it reads, captured as the Layer is built, so the queues of a process share one build
+   * of them; each batch runs in its run's own scope, log annotations and span. A handler settles
+   * every error of its work or dies: one that fails fails typecheck.
    */
-  static subscriber<
-    const G extends ReadonlyArray<QueueGroup>,
-    const H extends ReadonlyArray<AnyGroupLayer<unknown, string, unknown>>,
-  >(
-    contract: QueueContract<G>,
-    handlers: H &
-      ReadonlyArray<AnyGroupLayer<Layer.Services<H[number]>, string, Layer.Error<H[number]>>> &
-      EveryGroupHandled<G, H[number]['group']['id']>,
-  ) {
-    type R = Layer.Services<H[number]>
-    type EH = Layer.Error<H[number]>
-    return Effect.fnUntraced(function* <E, RIn, RQueue>(
-      message: G[number]['messages'][number],
-      {
-        queue,
-        layer,
-      }: {
-        readonly queue: Effect.Effect<SqsQueue, never, RQueue>
-        readonly layer: Layer.Layer<R, E, RIn>
+  listen<R>(
+    handle: (message: A) => Effect.Effect<unknown, never, R>,
+  ): Layer.Layer<QueueListener<Name>, never, R>
+  /** The queue on Alchemy, with its dead-letter queue. */
+  readonly resource: ReturnType<typeof buildResource>
+  /** The queue's service over a host's send of one body, which encodes and logs as `send` says. */
+  buildSend(sendBody: SendBody): QueueSend<A>
+}
+
+/**
+ * Any queue's class, as `MessageQueue.Class` declares one, as far as a host reads it, as Effect's
+ * `Layer.Any` is any layer: each member in the variance that every queue's class satisfies, so a
+ * list of queues of different messages is one type, and a host reads each queue's own through `Q`.
+ */
+export interface QueueClass extends QueueDelivery {
+  readonly queueName: string
+  readonly message: QueueMessageSchema
+  readonly resource: ReturnType<typeof buildResource>
+  /** The key of the service the class is, and that service, which an app's context requires. */
+  readonly key: string
+  readonly Identifier: unknown
+  buildSend(sendBody: SendBody): QueueSend<never>
+}
+
+/** The statics of the queue `name` of `message`. */
+const buildStatics = <const Name extends string, S extends QueueMessageSchema>(
+  name: Name,
+  { message, ...delivery }: { readonly message: S } & QueueDelivery,
+): QueueStatics<Name, S['Type']> => {
+  const codec = buildBodyCodec(message)
+  const encode = SchemaCodec.encode(codec)
+  const decode = Schema.decodeEffect(codec)
+
+  const buildSend = (sendBody: SendBody) => ({
+    send: Effect.fn('MessageQueue.send')(
+      function* (message: S['Type']) {
+        const body = yield* encode(message)
+        yield* sendBody(body)
       },
-    ): Effect.fn.Return<void, E | EH, QueueEventSource | RQueue | RIn | Scope.Scope> {
-      // biome-ignore lint/plugin: the message's type is a message of the contract's groups
-      const group = yield* pipe(
-        contract.groups,
-        Arr.findFirst((group) => Arr.contains(group.messages, message)),
-        Effect.fromOption(() => `The queue message ${message.queue.name} is in no QueueGroup.`),
-        Effect.orDie,
-      )
-      // biome-ignore lint/plugin: EveryGroupHandled refuses a group with no handlers at compile time
-      const groupLayer = yield* pipe(
-        handlers,
-        Arr.findFirst((handler) => handler.group.id === group.id),
-        Effect.fromOption(
-          () =>
-            `QueueGroup "${group.id}" has no handlers. Did you forget to provide MessageQueue.handlers(<${group.id} group>, …)?`,
+      Effect.tapError((error) => Effect.logError('message not queued', Cause.fail(error))),
+      (sent, message) => Effect.annotateLogs(sent, { queue: name, ...message }),
+    ),
+  })
+
+  const listen = <R>(handle: (message: S['Type']) => Effect.Effect<unknown, never, R>) =>
+    Layer.effect(
+      listenerKey(name),
+      Effect.gen(function* () {
+        const services = yield* Effect.context<R>()
+        const consume = buildConsume(name, decode, handle)
+        // The run's own context wins: its scope, log annotations and span, never the build's.
+        return (event: SqsEvent) =>
+          Effect.updateContext(consume(event), (run: Context.Context<never>) =>
+            Context.merge(services, run),
+          )
+      }),
+    )
+
+  return {
+    queueName: name,
+    message,
+    ...delivery,
+    listen,
+    resource: buildResource(name, delivery),
+    buildSend,
+  }
+}
+
+/** The names of the queues `Q` lists. */
+type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
+
+/** The services of the queues `Q` lists: their senders, one per queue. */
+export type QueueServices<Q extends ReadonlyArray<QueueClass>> = Q[number]['Identifier']
+
+/** The members of `L` listed more than once. */
+type Repeated<L extends ReadonlyArray<unknown>> = L extends readonly [
+  infer First,
+  ...infer Rest extends ReadonlyArray<unknown>,
+]
+  ? (First extends Rest[number] ? First : never) | Repeated<Rest>
+  : never
+
+/** `queues` as given when no two share a name, else with the shared names named. */
+type OneQueueEach<Q extends ReadonlyArray<QueueClass>> = Q &
+  ([Repeated<{ readonly [K in keyof Q]: Q[K]['queueName'] }>] extends [never]
+    ? unknown
+    : { readonly sharedName: Repeated<{ readonly [K in keyof Q]: Q[K]['queueName'] }> })
+
+/**
+ * The URL of `queue` in `urls`, by its name: the one lookup by name, as a process reads its queues'
+ * URLs from a record of strings (`QUEUE_URLS`); a queue `urls` lacks fails with a `QueueError`
+ * when the process starts, not at a send.
+ */
+const getUrl = (urls: Record.ReadonlyRecord<string, string>, queue: QueueClass) =>
+  Record.get(urls, queue.queueName).pipe(
+    Effect.fromOption(() => new QueueError({ cause: `no URL for the queue ${queue.queueName}` })),
+  )
+
+/**
+ * The services of `queues`, each built by `build`, one context entry per queue under its class's
+ * key, as `RpcGroup.toHandlers` puts a handler per rpc: typed once, by the queues' classes, as a
+ * list of keys of different services has no one type `Context.make` could check.
+ */
+export const layerQueues = <const Q extends ReadonlyArray<QueueClass>, E, R>(
+  queues: Q,
+  build: (queue: Q[number]) => Effect.Effect<QueueSend<never>, E, R>,
+) =>
+  Layer.effectContext(
+    Effect.forEach(queues, (queue: Q[number]) =>
+      build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
+    ).pipe(Effect.map((entries) => Context.makeUnsafe<QueueServices<Q>>(new Map(entries)))),
+  )
+
+/**
+ * Typed SQS queues, each declared as a class (`MessageQueue.Class`) that carries its one message's
+ * schema and its delivery, modelled on Effect's `PersistedQueue.make({ name, schema })` and on its
+ * `Context.Service` classes: the class is the key of its send, which a module yields; the worker
+ * gives each queue its listener with `listen`; the stack creates it with `resource`. The hosts
+ * plug in by Layer, as `RpcServer` does: each queue's send (`layerSendFromUrls` in a process,
+ * `layerSendFromBinding` on a Lambda), and the listeners run by long polls in a process (`poll`)
+ * or on a Lambda's event source (`subscribe`).
+ */
+export class MessageQueue {
+  /**
+   * The base class of the queue `name`, declared as `class <Name>Queue extends
+   * MessageQueue.Class<<Name>Queue>()('<name>', { message, visibilityTimeout, maxReceiveCount })
+   * {}`; renaming a queue makes a new one. Its message's fields go into the logs, so a message
+   * carries ids, never a user's text.
+   */
+  static Class<Self>() {
+    return <const Name extends string, S extends QueueMessageSchema>(
+      name: Name,
+      options: { readonly message: S } & QueueDelivery,
+    ) =>
+      Object.assign(
+        Context.Service<Self, QueueSend<S['Type']>>()(
+          `@app-template/packages/aws/queue/MessageQueue/${name}`,
         ),
-        Effect.orDie,
+        buildStatics(name, options),
       )
-      const groupServices = yield* groupLayer.pipe(Layer.provide(layer), Layer.build)
-      const consumers = yield* getGroupConsumers(groupServices, group)
-      // biome-ignore lint/plugin: a consumer of each queue of the group, which the type does not tie to the queue's name
-      const consume = yield* pipe(
-        consumers.get(message.queue.name),
-        Effect.fromNullishOr,
-        Effect.orDie,
+  }
+
+  /**
+   * The SQS client a process sends and polls over, which reads its address, region and
+   * credentials from the environment.
+   *
+   * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
+   * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
+   */
+  static readonly layerClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
+
+  /** The sends of `queues` in a process: over the `SQSService` in context, each at its URL. */
+  static layerSendFromUrls<const Q extends ReadonlyArray<QueueClass>>(
+    queues: Q,
+    urls: Record.ReadonlyRecord<string, string>,
+  ) {
+    return layerQueues(
+      queues,
+      Effect.fnUntraced(function* (queue) {
+        const sqs = yield* SQSService
+        const QueueUrl = yield* getUrl(urls, queue)
+        return queue.buildSend((MessageBody) =>
+          sqs.sendMessage({ QueueUrl, MessageBody }).pipe(
+            Effect.asVoid,
+            Effect.mapError((cause) => new QueueError({ cause })),
+          ),
+        )
+      }),
+    )
+  }
+
+  /**
+   * The sends of `queues` on a Lambda, each over Alchemy's `SQS.SendMessage` on the queue's
+   * `resource`, which grants the Lambda `sqs:SendMessage` on it and reads its URL where it runs.
+   */
+  static layerSendFromBinding<const Q extends ReadonlyArray<QueueClass>>(queues: Q) {
+    return layerQueues(
+      queues,
+      Effect.fnUntraced(function* (queue) {
+        const sendMessage = yield* SendMessage(yield* queue.resource)
+        return queue.buildSend((MessageBody) =>
+          sendMessage({ MessageBody }).pipe(
+            Effect.asVoid,
+            Effect.mapError((cause) => new QueueError({ cause })),
+          ),
+        )
+      }),
+    ).pipe(Layer.provide(SendMessageHttp))
+  }
+
+  /**
+   * Polls each of `queues` at its URL in `urls`, all at once, each by its listener, as an event
+   * source hands a Lambda its batch: it requires every queue's listener, whose services a caller
+   * builds once, so the queues share them. Two queues of one name fail typecheck.
+   */
+  static poll<const Q extends ReadonlyArray<QueueClass>>(
+    queues: OneQueueEach<Q>,
+    urls: Record.ReadonlyRecord<string, string>,
+  ) {
+    return Effect.gen(function* () {
+      const list: ReadonlyArray<Q[number]> = queues
+      const polls = yield* Effect.forEach(list, (queue) =>
+        Effect.gen(function* () {
+          const consume = yield* listenerKey<QueueNames<Q>>(queue.queueName)
+          const url = yield* getUrl(urls, queue)
+          return pollQueue(url, consume)
+        }),
       )
-      return yield* Queue.subscribe(queue, consume, { batchSize: 1 })
+      return yield* Effect.all(polls, { concurrency: 'unbounded', discard: true })
     })
+  }
+
+  /**
+   * Runs `queue`'s listener on its Lambda's event source, one message per invocation, as a
+   * Lambda's timeout retries its whole batch: builds `listeners` once per environment on the scope
+   * of the host's init, so their services live as long as the Lambda. A `listeners` that lacks the
+   * queue's listener leaves it required, which fails the Lambda's typecheck.
+   */
+  static subscribe<Q extends QueueClass, ROut, E, R>(queue: Q, listeners: Layer.Layer<ROut, E, R>) {
+    return Effect.gen(function* () {
+      const context = yield* Layer.build(listeners)
+      const consume = yield* listenerKey<Q['queueName']>(queue.queueName).pipe(
+        Effect.provideContext(context),
+      )
+      return yield* consumeQueueMessages(queue.resource, { batchSize: 1 }, consume)
+    })
+  }
+
+  /**
+   * The queue of `queues` that the variable `key` names, as each worker Lambda's one entry picks
+   * its own: the one other lookup by name, as the variable is a string, decoded once at the entry.
+   */
+  static fromConfig<const Q extends ReadonlyArray<QueueClass>>(queues: Q, key: string) {
+    const list: ReadonlyArray<Q[number]> = queues
+    const names = Arr.map(list, ({ queueName }) => queueName)
+    return Config.Literals(names, key).pipe(
+      Config.mapEffect((name) =>
+        Arr.findFirst(list, (queue) => queue.queueName === name).pipe(
+          Effect.fromOption,
+          Effect.mapError(
+            () => new Config.ConfigError(new ConfigProvider.SourceError({ message: name })),
+          ),
+        ),
+      ),
+    )
   }
 }

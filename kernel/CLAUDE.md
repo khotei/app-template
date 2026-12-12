@@ -5,7 +5,7 @@ policy of its call and its errors) and its data in `data/`; the database's and A
 apps' layers build on the settings they read, the database's pool given by an app's `layerProcess`
 or a Lambda's init (`apps/<app>/<app>.layer.ts`, `runtime/apps/<app>.app.ts`). A package takes what
 is this app's as a parameter (a bucket's name reaches `S3Bucket` as one). A queue's name is not the
-kernel's: it is part of its queue message's queue definition (`QueueMessage`'s static `queue`).
+kernel's: it is part of its queue's class (`MessageQueue.Class`).
 Where each part sits in the rings and what it may import:
 [architecture.md › Dependency rules](../docs/knowledge/architecture.md#dependency-rules).
 

@@ -1,1 +1,5 @@
-export { layerMessageQueueTest, recordMessages } from '#testing/aws/queue/queue.test-fake'
+export {
+  layerMessageQueueTest,
+  readListener,
+  recordMessages,
+} from '#testing/aws/queue/queue.test-fake'

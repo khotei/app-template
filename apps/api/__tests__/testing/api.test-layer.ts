@@ -3,7 +3,7 @@ import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { ChatQueue } from '@app-template/application/chat'
+import { ChatQueues } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
 import {
@@ -109,7 +109,7 @@ export const layerApiServerTest = (
       Layer.mock(MessageRepository, messages),
       Layer.mock(RunRepository, runs),
       Transaction.layerTest,
-      recordMessages(ChatQueue).layer,
+      recordMessages(ChatQueues).layer,
       BunCrypto.layer,
     ]),
   )

@@ -4,8 +4,8 @@ import {
   AskChatService,
   type AskChatWhere,
   ChatInitialized,
+  ChatInitializedQueue,
   type ChatNotFoundError,
-  ChatQueue,
   ChatService,
   ChatState,
   type Message,
@@ -28,7 +28,7 @@ export class AskChatUseCase extends Context.Service<
   make: Effect.gen(function* () {
     const chats = yield* ChatService
     const asks = yield* AskChatService
-    const queue = yield* ChatQueue
+    const initializations = yield* ChatInitializedQueue
 
     // Uninterruptible whole: a client's abort after the ask would leave a new chat with no event
     // that titles it.
@@ -42,7 +42,7 @@ export class AskChatUseCase extends Context.Service<
         messageId: message.id,
       })
       // Its send logs a refusal, which settles nothing here: the ask goes on.
-      yield* queue.send(event).pipe(Effect.catchTag('QueueError', () => Effect.void))
+      yield* initializations.send(event).pipe(Effect.catchTag('QueueError', () => Effect.void))
       return message
     }, Effect.uninterruptible)
 

@@ -2,15 +2,15 @@ import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Config, Effect, Layer, Path, Record, Redacted } from 'effect'
+import { Array as Arr, Config, Effect, Layer, Path, Record, Redacted } from 'effect'
 
+import { AppQueues } from '@app-template/application/queues/messages'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
 import { ResourceName } from '#runtime/common/resource-name'
-import { AppQueues } from '#runtime/resources/app-queues.resource'
 import { Database } from '#runtime/resources/database.resource'
 
 /** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
@@ -37,11 +37,15 @@ const shapeByKind = {
  */
 const Resources = Effect.gen(function* () {
   const database = yield* Database
-  const queues = yield* Effect.all(AppQueues)
+  const queues = yield* Effect.forEach(AppQueues, (queue) =>
+    queue.resource.pipe(
+      Effect.map(({ queueUrl }) => [queue.queueName, { url: queueUrl }] as const),
+    ),
+  )
 
   return {
     databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },
-    queues: Record.map(queues, (queue) => ({ url: queue.queueUrl })),
+    queues: Record.fromEntries(queues),
   }
 })
 
@@ -131,7 +135,7 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
     apps: {
       web: { url: site.url },
       api: { url: apiUrl },
-      workers: Record.map(workers, (worker) => ({ functionName: worker.functionName })),
+      workers: Arr.map(workers, ({ functionName }) => functionName),
     },
   }
 })

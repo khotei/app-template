@@ -10,9 +10,10 @@ import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import {
-  ChatQueue,
   MessageRetried,
+  MessageRetriedQueue,
   UserMessageCreated,
+  UserMessageCreatedQueue,
 } from '#chat/infrastructure/chat-queue.messages'
 import { ChatService, type ChatWhere } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
@@ -48,7 +49,8 @@ export class AskChatService extends Context.Service<
     const messages = yield* MessageService
     const runs = yield* RunService
     const transaction = yield* Transaction
-    const queue = yield* ChatQueue
+    const userMessages = yield* UserMessageCreatedQueue
+    const retries = yield* MessageRetriedQueue
 
     // Piped on the send of the event the reply listens to, after the commit of `run`, so every
     // delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,
@@ -91,7 +93,7 @@ export class AskChatService extends Context.Service<
         ...Struct.pick(message, ['chatId', 'userId']),
         messageId: message.id,
       })
-      const sent = yield* queue.send(event).pipe(failRunOnRefusal(run))
+      const sent = yield* userMessages.send(event).pipe(failRunOnRefusal(run))
       return new Message({ ...message, run: Option.some(sent) })
     }, Effect.uninterruptible)
 
@@ -104,7 +106,7 @@ export class AskChatService extends Context.Service<
         ...Struct.pick(failed, ['chatId', 'userId']),
         messageId: failed.userMessageId,
       })
-      return yield* queue.send(event).pipe(failRunOnRefusal(run))
+      return yield* retries.send(event).pipe(failRunOnRefusal(run))
     }, Effect.uninterruptible)
 
     return { ask, retry }

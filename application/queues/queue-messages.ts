@@ -1,9 +1,9 @@
-import { ChatQueueGroup } from '@app-template/application/chat/queue-messages'
-import { MessageQueue } from '@app-template/packages/aws/queue'
+import { ChatQueues } from '@app-template/application/chat/queue-messages'
 
 /**
- * Every module's queue messages, each on its own queue, by its group: the one list the stack
- * derives the queues, their URLs and the worker's Lambdas from, and whose groups' handlers the
- * worker's poll requires. A module's group joins it here.
+ * Every module's queues: the one list the stack creates the queues and the worker's Lambdas from,
+ * and the worker's poll listens on. A module's queues join it here.
  */
-export const AppQueueMessages = MessageQueue.contract([ChatQueueGroup])
+export const AppQueues = [...ChatQueues] as const
+
+export type AppQueue = (typeof AppQueues)[number]
