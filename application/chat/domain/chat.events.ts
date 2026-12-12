@@ -5,7 +5,7 @@ import { UserId } from '@app-template/application/user/contract'
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'
 
-/** The ids every chat message carries: its chat, the chat's user and the message it is about. */
+/** The ids every chat event carries: its chat, the chat's user and the message it is about. */
 const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
 
 /** The user's message `messageId` was stored in the chat `chatId`, of the user `userId`. */
