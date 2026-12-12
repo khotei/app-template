@@ -1,13 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Exit, Option } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Exit, Option, Struct } from 'effect'
 
 import {
   activeRunStatuses as indexedRunStatuses,
   type RunEntitySelectWhere,
-  type RunEntitySet,
-  type RunEntityWhere,
 } from '@app-template/kernel/data'
-import { RowCodec, SchemaCodec } from '@app-template/packages/schema'
+import { RowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
@@ -15,6 +13,7 @@ import { RunMove } from '#chat/domain/run-move'
 import { RunService, type RunWhere } from '#chat/services/run.service'
 import { assistantMessageAt, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { recordRunWrites, rowOf } from '#testing/chat/chat-repository.test-fake'
 
 /** Each move, the status it leaves from and the status it writes. */
 const moves: ReadonlyArray<{
@@ -69,25 +68,6 @@ const reads: ReadonlyArray<{
   },
 ]
 
-/** The service over a `RunRepository` that reads `stored`, whose updates land in `updates`. */
-function recordUpdates(stored: Option.Option<Run> = Option.some(queuedRun)) {
-  const updates: Array<readonly [RunEntitySet, RunEntityWhere]> = []
-  const read = stored.pipe(
-    Option.map((run) => SchemaCodec.encode(Run)(run)),
-    Effect.transposeOption,
-  )
-  const layer = layerChatTest({
-    runs: {
-      selectOne: () => read,
-      update: (...update) =>
-        Effect.sync(() => {
-          updates.push(update)
-        }),
-    },
-  })
-  return { updates, layer }
-}
-
 describe('RunService', () => {
   // The model and the table each declare the active statuses and no call hands one to the other,
   // so no type compares them: diverged, the busy rule lets through an ask the partial unique
@@ -100,7 +80,7 @@ describe('RunService', () => {
     'update by $name writes the $to Run under the status it was read in',
     ({ from, to, move }) => {
       const run = new Run({ ...queuedRun, status: from })
-      const { updates, layer } = recordUpdates()
+      const runs = recordRunWrites()
       return Effect.gen(function* () {
         const service = yield* RunService
 
@@ -108,21 +88,19 @@ describe('RunService', () => {
 
         assert.strictEqual(moved.status, to)
         assert.deepStrictEqual(
-          Arr.map(updates, ([set, where]) => [set.status, where]),
-          [[to, { id: run.id, status: from }]],
+          Arr.map(yield* runs.updates, ({ set, where }) => ({ status: set.status, where })),
+          [{ status: to, where: { id: run.id, status: from } }],
         )
-      }).pipe(Effect.provide(layer))
+      }).pipe(Effect.provide(layerChatTest({ runs: runs.mock })))
     },
   )
 
   it.effect('update of a Run moved since it was read dies on the guard in the write', () => {
-    const wheres: Array<RunEntityWhere> = []
+    const runs = recordRunWrites()
     const layer = layerChatTest({
       runs: {
-        update: (_, where) =>
-          Effect.sync(() => {
-            wheres.push(where)
-          }).pipe(Effect.andThen(Effect.die('no run was updated'))),
+        update: (set, where) =>
+          runs.mock.update(set, where).pipe(Effect.andThen(Effect.die('no run was updated'))),
       },
     })
     return Effect.gen(function* () {
@@ -134,12 +112,15 @@ describe('RunService', () => {
         .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.strictEqual(defect, 'no run was updated')
-      assert.deepStrictEqual(wheres, [{ id: queuedRun.id, status: 'queued' }])
+      assert.deepStrictEqual(
+        Arr.map(yield* runs.updates, ({ where }) => where),
+        [{ id: queuedRun.id, status: 'queued' }],
+      )
     }).pipe(Effect.provide(layer))
   })
 
   it.effect('update writes a Run as read with its updatedAt moved to now', () => {
-    const { updates, layer } = recordUpdates()
+    const runs = recordRunWrites()
     return Effect.gen(function* () {
       const service = yield* RunService
       const read = new Run({ ...queuedRun, updatedAt: DateTime.makeUnsafe('2026-11-09T00:00Z') })
@@ -149,10 +130,18 @@ describe('RunService', () => {
 
       assert.deepStrictEqual(moved.updatedAt, epoch)
       assert.deepStrictEqual(
-        Arr.map(updates, ([set]) => [set.status, set.failure, set.updatedAt]),
-        [['failed', Option.getOrThrow(failed.failure), DateTime.toDateUtc(epoch)]],
+        Arr.map(yield* runs.updates, ({ set }) =>
+          Struct.pick(set, ['status', 'failure', 'updatedAt']),
+        ),
+        [
+          {
+            status: 'failed',
+            failure: Option.getOrThrow(failed.failure),
+            updatedAt: DateTime.toDateUtc(epoch),
+          },
+        ],
       )
-    }).pipe(Effect.provide(layer))
+    }).pipe(Effect.provide(layerChatTest({ runs: runs.mock })))
   })
 
   it.effect.each(reads)(
@@ -164,7 +153,7 @@ describe('RunService', () => {
           selectOne: (read) =>
             Effect.sync(() => {
               filters.push(read)
-            }).pipe(Effect.andThen(SchemaCodec.encode(Run)(queuedRun)), Effect.asSome),
+            }).pipe(Effect.andThen(rowOf(Run)(queuedRun))),
         },
       })
       return Effect.gen(function* () {
@@ -180,16 +169,14 @@ describe('RunService', () => {
 
   it.effect.each(reads)(
     'getOne by $name the store finds none of fails RunNotFoundError by its key alone',
-    ({ where, key }) => {
-      const { layer } = recordUpdates(Option.none())
-      return Effect.gen(function* () {
+    ({ where, key }) =>
+      Effect.gen(function* () {
         const service = yield* RunService
 
         const error = yield* service.getOne(where).pipe(Effect.flip)
 
         assertSchemaEquals(RunNotFoundError, error, new RunNotFoundError({ where: key }))
-      }).pipe(Effect.provide(layer))
-    },
+      }).pipe(Effect.provide(layerChatTest({ runs: { selectOne: () => Effect.succeedNone } }))),
   )
 })
 
