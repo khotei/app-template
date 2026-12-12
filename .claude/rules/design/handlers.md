@@ -44,8 +44,9 @@ paths:
   Another module's listener of an event runs inside that event's one handler, over its own
   module's service, ended alone in the tail; a failure of either delivers the event to both
   again, so each is safe to run twice. A queue per listener is a decision change, the owner's.
-- **Purpose:** a new message touches its module's messages, its handler in the one app that runs
-  it, and a line each in the app's list of queues and the worker's chain; tsc asks for both
+- **Purpose:** a new message touches its module's events and their queues, two files, its handler
+  in the one app that runs it, and a line each in the app's list of queues and the worker's
+  chain; tsc asks for both
   ([decision](../../../docs/knowledge/decisions.md#jobs-as-queue-messages)).
 
 ### handler-span
