@@ -53,24 +53,16 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 `TestClock`) needs vitest. Which seam a test checks, which double it takes, and why:
 [testing.md](testing.md).
 
-```text
-<workspace>/
-├─ <source folders>/        no test in here
-├─ __tests__/               unit tests, each at its source's path
-│  └─ testing/              support: .test-fixture, .test-fake, .test-layer, .test-util
-│     ├─ index.ts           the `@app-template/<folder>/testing` entry
-│     └─ e2e/               support only the e2e read, its own `/testing/e2e` entry
-└─ __e2e__/                 e2e tests
-apps/e2e/                   the journey, races and rollbacks, through the api
-└─ testing/                 its stand: both apps' layers in one runtime
-packages/testing/           support several parts share: the clock, the log Fake, comparisons
-```
+Each folder exists so its path tells what a file is. A workspace's unit tests sit in
+`__tests__/` and its e2e in `__e2e__/`, as vitest picks a project by folder and a reader tells a
+unit test from an e2e and from source by its path. Their support sits in `__tests__/testing/`,
+behind a `/testing` entry a test imports and source may not, and the support only the e2e read in
+its `e2e/`, behind an entry of its own, so a unit test reaches no store. The journey has a test
+app, `apps/e2e`, since in either app it would make the api import the worker, and apps never import
+each other; `packages/testing` holds what several parts share. Why:
+[decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 
-- **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
-  and use cases, and needs no process outside vitest. An e2e test proves the code over a store (a
-  repository, the S3 or SQS layer), a service's or use case's transaction or the journey on the
-  e2e run's floci.
-  What each kind checks and how to write it: [effect/tests.md › Unit and
+- **Unit and e2e.** What each kind checks and how to write it: [effect/tests.md › Unit and
   e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
