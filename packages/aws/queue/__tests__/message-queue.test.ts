@@ -1,28 +1,13 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import {
-  Array as Arr,
-  Cause,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Order,
-  Ref,
-  Schema,
-  Scope,
-} from 'effect'
+import { Array as Arr, Cause, Duration, Effect, Layer, Order, Ref, Schema } from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { Queues } from '#aws/queue/queues'
-import { layerMessageQueueTest, readListener } from '#testing/aws/queue/queue.test-fake'
-
-class Replies extends Context.Service<Replies, { readonly label: string }>()(
-  '@app-template/packages/aws/queue/Replies',
-) {}
+import { layerMessageQueueTest } from '#testing/aws/queue/queue.test-fake'
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
 
@@ -151,30 +136,19 @@ describe('MessageQueue.Class service', () => {
   })
 })
 
-/** `PingedQueue`'s listener running `handle`, the services it reads left open. */
-const layerPingedListenerTest = <R>(
-  handle: (message: Pinged) => Effect.Effect<unknown, never, R>,
-) => PingedQueue.listen(handle)
-
-describe('MessageQueue.Class listen', () => {
+describe('MessageQueue.buildConsume', () => {
   it.effect('reports a record whose handler dies, and acknowledges the others', () =>
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
-
-      const response = yield* Effect.gen(function* () {
-        const consume = yield* readListener(PingedQueue)
-        return yield* consume({
-          Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
-        })
-      }).pipe(
-        Effect.provide(
-          layerPingedListenerTest(({ messageId }) =>
-            Ref.update(seen, Arr.append(messageId)).pipe(
-              Effect.andThen(messageId === 'boom' ? Effect.die('boom') : Effect.void),
-            ),
-          ),
+      const consume = MessageQueue.buildConsume(PingedQueue, ({ messageId }) =>
+        Ref.update(seen, Arr.append(messageId)).pipe(
+          Effect.andThen(messageId === 'boom' ? Effect.die('boom') : Effect.void),
         ),
       )
+
+      const response = yield* consume({
+        Records: [buildRecord('a', buildPinged('ok')), buildRecord('b', buildPinged('boom'))],
+      })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'b' }] })
       assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['boom', 'ok'])
@@ -184,7 +158,9 @@ describe('MessageQueue.Class listen', () => {
   it.effect("logs a handler's defect under the record's queue and id", () => {
     const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
-      const consume = yield* readListener(PingedQueue)
+      const consume = MessageQueue.buildConsume(PingedQueue, ({ messageId }) =>
+        messageId === 'boom' ? Effect.die('boom') : Effect.void,
+      )
 
       const response = yield* consume({
         Records: [buildRecord('a', buildPinged('boom')), buildRecord('b', buildPinged('ok'))],
@@ -192,20 +168,13 @@ describe('MessageQueue.Class listen', () => {
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
       assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'pinged', 'a']])
-    }).pipe(
-      Effect.provide([
-        layerPingedListenerTest(({ messageId }) =>
-          messageId === 'boom' ? Effect.die('boom') : Effect.void,
-        ),
-        logger,
-      ]),
-    )
+    }).pipe(Effect.provide(logger))
   })
 
   it.effect('reports a body that does not decode, unrun, and logs its decode error', () => {
     const { logs, layer: logger } = recordLogs('queue', 'queueMessageId')
     return Effect.gen(function* () {
-      const consume = yield* readListener(PingedQueue)
+      const consume = MessageQueue.buildConsume(PingedQueue, () => Effect.die('handler ran'))
 
       const response = yield* consume({
         Records: [buildRecord('a', '{"_tag":"Pinged","chatId":1}')],
@@ -222,49 +191,6 @@ describe('MessageQueue.Class listen', () => {
         ]),
         [['Error', 'queue message does not decode', 'pinged', 'a', true]],
       )
-    }).pipe(Effect.provide([layerPingedListenerTest(() => Effect.die('handler ran')), logger]))
-  })
-
-  it.effect("runs each batch in its run's own scope and log annotations, over its services", () => {
-    const { logs, layer: logger } = recordLogs('run')
-    return Effect.gen(function* () {
-      const seen = yield* Ref.make<ReadonlyArray<Scope.Scope>>([])
-      const runs = [yield* Scope.make(), yield* Scope.make()]
-      const listener = layerPingedListenerTest(
-        Effect.fnUntraced(function* () {
-          const { label } = yield* Replies
-          const scope = yield* Effect.scope
-          yield* Ref.update(seen, Arr.append(scope))
-          yield* Effect.logInfo(label)
-        }),
-      )
-
-      yield* Effect.gen(function* () {
-        const consume = yield* readListener(PingedQueue)
-        yield* Effect.forEach(
-          runs,
-          (scope, run) =>
-            consume({ Records: [buildRecord('a', buildPinged('m1'))] }).pipe(
-              Effect.provideService(Scope.Scope, scope),
-              Effect.annotateLogs({ run: String(run) }),
-            ),
-          { discard: true },
-        )
-      }).pipe(
-        Effect.provide(listener),
-        Effect.provideService(Replies, { label: 'reply' }),
-        // The build's own annotation, as a Lambda's init has, which each run's must replace.
-        Effect.annotateLogs({ run: 'build' }),
-      )
-
-      assert.deepStrictEqual(
-        Arr.map(yield* Ref.get(seen), (scope, run) => scope === runs[run]),
-        [true, true],
-      )
-      assert.deepStrictEqual(logs, [
-        ['Info', 'reply', '0'],
-        ['Info', 'reply', '1'],
-      ])
     }).pipe(Effect.provide(logger))
   })
 
@@ -272,9 +198,9 @@ describe('MessageQueue.Class listen', () => {
     // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
     // @effect-diagnostics missingEffectError:off
     // @ts-expect-error a handler that fails: it settles every error or dies
-    void PingedQueue.listen(() => Effect.fail('boom'))
+    void MessageQueue.buildConsume(PingedQueue, () => Effect.fail('boom'))
     // @effect-diagnostics missingEffectError:on
     // @ts-expect-error a handler of another message
-    void PongedQueue.listen((message: Pinged) => Effect.succeed(message))
+    void MessageQueue.buildConsume(PongedQueue, (message: Pinged) => Effect.succeed(message))
   })
 })

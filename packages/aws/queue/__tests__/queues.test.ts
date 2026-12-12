@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { SQSService } from '@effect-aws/client-sqs'
+import type { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
   Config,
@@ -12,13 +12,16 @@ import {
   Fiber,
   Layer,
   Order,
-  pipe,
   Ref,
   Schema,
+  Scope,
 } from 'effect'
+
+import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { Queues } from '#aws/queue/queues'
+import { layerSqsDeliveringOnce } from '#testing/aws/queue/queue.test-fake'
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
 
@@ -74,28 +77,6 @@ const RepliesLayer = Layer.effect(
   }),
 )
 
-/** SQS handing out each queue's one message once, then nothing, deleting every message. */
-const layerSqsOnce = (bodies: Map<string, string>) =>
-  Layer.mock(SQSService, {
-    getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
-    receiveMessage: ({ QueueUrl = '' }) => {
-      const Body = bodies.get(QueueUrl)
-      bodies.delete(QueueUrl)
-      return pipe(
-        Body,
-        Effect.fromNullishOr,
-        Effect.map((found) => ({
-          Messages: [{ MessageId: QueueUrl, Body: found }],
-          $metadata: {},
-        })),
-        Effect.catch(() => Effect.never),
-      )
-    },
-    changeMessageVisibilityBatch: () =>
-      Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-    deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-  })
-
 describe('Queues.make', () => {
   it('refuses at compile time two queues of one name', () => {
     // @ts-expect-error two queues share the name `pinged`: two handlers would share one key
@@ -128,12 +109,14 @@ describe('Queues.handle', () => {
     // @effect-diagnostics missingEffectError:on
   })
 
-  it('refuses at compile time a poll or a consume while a queue has no handler', () => {
+  it('refuses at compile time a poll, a map or a pick while a queue has no handler', () => {
     const partial = TestQueues.handle(PingedQueue, () => Effect.void)
     // @ts-expect-error `noHandlerFor`: `ponged` has no handler
     void partial.poll(urls)
     // @ts-expect-error `noHandlerFor`: `ponged` has no handler
-    void partial.consume(PingedQueue, Effect.never)
+    void partial.map((handled) => handled)
+    // @ts-expect-error `noHandlerFor`: `ponged` has no handler
+    void partial.fromConfig('WORKER_QUEUE')
   })
 })
 
@@ -161,7 +144,7 @@ describe('QueueHandlers.poll', () => {
         const polling = yield* handlers
           .poll(urls)
           .pipe(
-            Effect.provide([layerSqsOnce(bodies), Layer.succeed(Store, { builds })]),
+            Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Store, { builds })]),
             Effect.forkChild,
           )
         yield* Deferred.await(handled)
@@ -218,23 +201,92 @@ describe('Queues.decodeUrls', () => {
       const error = yield* read(`pinged=${urls.pinged}`).pipe(Effect.flip)
 
       assert.deepStrictEqual(decoded, urls)
-      assert.strictEqual(error._tag, 'ConfigError')
+      assert.instanceOf(error, Config.ConfigError)
     }),
   )
 })
 
-describe('Queues.fromConfig', () => {
-  it.effect('reads the queue its variable names, and fails on a name of no queue', () =>
+/** Both test queues with a handler that does nothing, over no service. */
+const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
+  PongedQueue,
+  () => Effect.void,
+)
+
+describe('QueueHandlers.map', () => {
+  it('gives each queue with its handler, in the list, typed by its own class', () => {
+    const names: ReadonlyArray<'pinged' | 'ponged'> = IdleHandlers.map(
+      (handled) => handled.queue.queueName,
+    )
+
+    assert.deepStrictEqual(names, ['pinged', 'ponged'])
+  })
+})
+
+describe('QueueHandlers.fromConfig', () => {
+  it.effect('reads the queue its variable names with its handler, and fails on another name', () =>
     Effect.gen(function* () {
-      const config = TestQueues.fromConfig('WORKER_QUEUE')
+      const config = IdleHandlers.fromConfig('WORKER_QUEUE')
       const read = (name: string) =>
         config.parse(ConfigProvider.fromUnknown({ WORKER_QUEUE: name }))
 
-      const queue = yield* read('ponged')
+      const handled = yield* read('ponged')
       const error = yield* read('other').pipe(Effect.flip)
 
-      assert.strictEqual(queue, PongedQueue)
-      assert.strictEqual(error._tag, 'ConfigError')
+      assert.strictEqual(handled.queue, PongedQueue)
+      assert.instanceOf(error, Config.ConfigError)
     }),
+  )
+})
+
+describe('HandledQueue.buildConsume', () => {
+  it.effect(
+    "runs each batch in its run's own scope and log annotations, over the services' build",
+    () => {
+      const { logs, layer: logger } = recordLogs('run')
+      return Effect.gen(function* () {
+        const seen = yield* Ref.make<ReadonlyArray<Scope.Scope>>([])
+        const runs = [yield* Scope.make(), yield* Scope.make()]
+        const handlers = Queues.make(PingedQueue).handle(
+          PingedQueue,
+          Effect.fnUntraced(function* () {
+            const { label } = yield* Replies
+            const scope = yield* Effect.scope
+            yield* Ref.update(seen, Arr.append(scope))
+            yield* Effect.logInfo(label)
+          }),
+        )
+        // The build's own scope and annotation, as a Lambda's init has, which each run's replaces.
+        const context = yield* Effect.context<Replies | Scope.Scope>().pipe(
+          Effect.provideService(Replies, { label: 'reply' }),
+          Effect.provideService(Scope.Scope, yield* Scope.make()),
+        )
+
+        yield* Effect.forEach(
+          handlers.map((handled) => handled.buildConsume(context)),
+          (consume) =>
+            Effect.forEach(
+              runs,
+              (scope, run) =>
+                consume({
+                  Records: [{ messageId: 'a', body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }) }],
+                }).pipe(
+                  Effect.provideService(Scope.Scope, scope),
+                  Effect.annotateLogs({ run: String(run) }),
+                ),
+              { discard: true },
+            ),
+          { discard: true },
+        ).pipe(Effect.annotateLogs({ run: 'build' }))
+
+        assert.deepStrictEqual(
+          Arr.map(yield* Ref.get(seen), (scope, run) => scope === runs[run]),
+          [true, true],
+        )
+        assert.deepStrictEqual(logs, [
+          ['Info', 'reply', '0'],
+          ['Info', 'reply', '1'],
+        ])
+      }).pipe(Effect.provide(logger))
+    },
   )
 })

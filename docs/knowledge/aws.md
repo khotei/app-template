@@ -248,10 +248,10 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 }) {}
 ```
 
-`packages/aws/queue/message-queue.ts` gives the class its send and its listener;
+`packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
 `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
 (`application/queues/app-queues.ts`), and derives every other piece from that list, so no code
-reads a queue, a sender, a listener or a URL by a string:
+reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
   `make` (`const orders = yield* ShipOrderQueue`) and calls `orders.send(message)`, which encodes
@@ -262,14 +262,16 @@ reads a queue, a sender, a listener or a URL by a string:
   queue its host provides no service of leaves the queue's class required, which fails typecheck.
 - **Handle.** `AppQueues.handle(ShipOrderQueue, (message) => ShipOrderHandler.handle(message))`
   starts the handlers, each `.handle(…)` adds one, and `.provide(<Module>ServicesLayer)` gives
-  them the module's services, built once for all; the leaves those reach stay for each host. Each
-  handler is its queue's listener (`listen`), keyed by the queue's name as `RpcServer` keys a
-  handler per rpc: it decodes each record by the message's schema, runs the handler, which
-  settles every error or dies, and reports the records that failed to decode or died in
+  them the module's services, built once for all; the leaves those reach stay for each host. The
+  handlers are a list of pairs, a queue with its handler each (`HandledQueue`), never looked up by
+  a queue's name: a pair's run decodes each record by the message's schema, runs the handler,
+  which settles every error or dies, and reports the records that failed to decode or died in
   `batchItemFailures`, each batch in its run's own context (scope, log annotations, span).
-- **Run.** `AppQueueHandlers.poll(urls)` long-polls every queue at once in a process, SQS's
-  failures as defects; `AppQueueHandlers.provide(<leaves>).consume(queue, SQSQueue(queue))` builds
-  the handlers on a Lambda's init scope and hands the queue's to its event source.
+- **Run.** `AppQueueHandlers.poll(urls)` long-polls every pair's queue at once in a process,
+  SQS's failures as defects; on a Lambda, `AppQueueHandlers.map` gives each pair, whose
+  `consume((queue) => SQSQueue(queue), <leaves>)` builds the services on the init's scope and
+  hands its handler to its queue's event source; `AppQueueHandlers.fromConfig('WORKER_QUEUE')`
+  picks the pair of a Lambda's entry.
 - **Create.** `SQSQueue(queue)` in `runtime/` declares the queue and its dead-letter queue, and
   `AppQueues.map` gives one per queue by its name.
 

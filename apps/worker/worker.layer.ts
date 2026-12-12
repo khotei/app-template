@@ -34,7 +34,7 @@ export const WorkerLeavesLayer = Layer.mergeAll(
  */
 export class WorkerApp {
   /**
-   * The leaves the worker's listeners (`AppQueueHandlers`) leave open and their assistant,
+   * The leaves the worker's handlers (`AppQueueHandlers`) leave open and their assistant,
    * with the log level `LOG_LEVEL` names, which the handlers' runs read, as each runs in its
    * consumer's fiber; each reads its settings from the environment as it is built. It leaves open
    * the database's client, whose pool a Lambda opens per invocation.

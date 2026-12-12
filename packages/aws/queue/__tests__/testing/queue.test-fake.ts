@@ -1,16 +1,14 @@
-import { Array as Arr, Effect, Ref } from 'effect'
+import { SQSService } from '@effect-aws/client-sqs'
+import { Array as Arr, Effect, Layer, pipe, Ref } from 'effect'
 
-import { layerQueues, listenerKey, type QueueClass } from '#aws/queue/message-queue'
+import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import type { QueueError } from '#aws/queue/queue-error'
-
-/** The message a queue of `Q` carries. */
-type MessageOf<Q extends QueueClass> = Q['message']['Type']
 
 /** The services of `queues`, each sending every message through `send`. */
 export const layerMessageQueueTest = <const Q extends ReadonlyArray<QueueClass>>(
   queues: Q,
   send: (message: MessageOf<Q[number]>) => Effect.Effect<void, QueueError>,
-) => layerQueues(queues, () => Effect.succeed({ send }))
+) => MessageQueue.layerSends(queues, () => Effect.succeed({ send }))
 
 /** The services of `queues`, keeping each message sent to any of them in `sent`, in order. */
 export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues: Q) {
@@ -19,8 +17,29 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
   return { sent: Ref.get(sent), layer }
 }
 
-/** The listener of `queue` in context: its run on a batch, as a poll or an event source runs it. */
-export const readListener = <Q extends QueueClass>(queue: Q) =>
-  Effect.gen(function* () {
-    return yield* listenerKey<Q['queueName']>(queue.queueName)
+/**
+ * SQS as a poll reads it, handing out the body `bodies` holds for a queue's URL once, as a message
+ * whose id is that URL, then nothing; every hide and delete succeeds.
+ */
+export const layerSqsDeliveringOnce = (bodies: ReadonlyMap<string, string>) => {
+  const pending = new Map(bodies)
+  return Layer.mock(SQSService, {
+    getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+    receiveMessage: ({ QueueUrl = '' }) => {
+      const Body = pending.get(QueueUrl)
+      pending.delete(QueueUrl)
+      return pipe(
+        Body,
+        Effect.fromNullishOr,
+        Effect.map((found) => ({
+          Messages: [{ MessageId: QueueUrl, Body: found }],
+          $metadata: {},
+        })),
+        Effect.catch(() => Effect.never),
+      )
+    },
+    changeMessageVisibilityBatch: () =>
+      Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
+    deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
   })
+}

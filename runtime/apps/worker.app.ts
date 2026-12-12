@@ -1,8 +1,8 @@
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import { Duration, Effect, Layer } from 'effect'
 
-import { type AppQueue, AppQueues } from '@app-template/application/queues'
 import { DatabaseClient } from '@app-template/kernel/data'
+import type { Handled } from '@app-template/packages/aws/queue'
 import { AppQueueHandlers, WorkerApp } from '@app-template/worker'
 
 import { Database } from '#runtime/resources/database.resource'
@@ -21,34 +21,33 @@ const WorkerAppLambda = WorkerApp.layer.pipe(
 const workerQueueKey = 'WORKER_QUEUE'
 
 /**
- * The Lambda that runs `queue`'s handler on its event source, one message per invocation, over
- * `WorkerAppLambda`, given to the handlers by `provide` so it is built with their services once
- * per environment, on the scope of the Lambda's init, where an `Effect.provide` would close it as
- * the init ends. An invocation is interrupted at `timeout`, a minute below its queue's visibility,
- * and a failed reply's tail runs in the margin, inside that minute, so the queue delivers no
- * message again while its handling runs.
+ * The Lambda that runs the handler of `handled`'s queue on its event source, one message per
+ * invocation, over `WorkerAppLambda`, built with the handlers' services once per environment, on
+ * the scope of the Lambda's init. An invocation is interrupted at `timeout`, a minute below its
+ * queue's visibility, and a failed reply's tail runs in the margin, inside that minute, so the
+ * queue delivers no message again while its handling runs.
  */
-const buildWorkerFunction = (queue: AppQueue) =>
+const buildWorkerFunction = (handled: Handled<typeof AppQueueHandlers>) =>
   Lambda.Function(
-    `worker-${queue.queueName}`,
+    `worker-${handled.queue.queueName}`,
     Effect.gen(function* () {
       const { lambdaEnv } = yield* Database
       return {
         main: import.meta.url,
         functionUrl: false,
         memorySize: 256,
-        timeout: Duration.subtract(queue.visibilityTimeout, Duration.minutes(1)),
+        timeout: Duration.subtract(handled.queue.visibilityTimeout, Duration.minutes(1)),
         timeoutMargin: Duration.seconds(10),
-        env: { ...lambdaEnv, [workerQueueKey]: queue.queueName },
+        env: { ...lambdaEnv, [workerQueueKey]: handled.queue.queueName },
       }
     }),
-    AppQueueHandlers.provide(WorkerAppLambda)
-      .consume(queue, SQSQueue(queue))
+    handled
+      .consume((queue) => SQSQueue(queue), WorkerAppLambda)
       .pipe(Effect.provide(Lambda.QueueEventSource)),
   )
 
-/** A worker Lambda per queue of `AppQueues`, by its name. */
-export const WorkerFunctions = AppQueues.map((queue) => buildWorkerFunction(queue))
+/** A worker Lambda per queue of `AppQueueHandlers`, each with its handler. */
+export const WorkerFunctions = AppQueueHandlers.map((handled) => buildWorkerFunction(handled))
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
@@ -56,6 +55,6 @@ export const WorkerFunctions = AppQueues.map((queue) => buildWorkerFunction(queu
  * this file, each building its own for the queue its variable names.
  */
 export default Effect.gen(function* () {
-  const queue = yield* AppQueues.fromConfig(workerQueueKey)
-  return yield* buildWorkerFunction(queue)
+  const handled = yield* AppQueueHandlers.fromConfig(workerQueueKey)
+  return yield* buildWorkerFunction(handled)
 })

@@ -2,7 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Config, Effect, Layer, Path, Record, Redacted } from 'effect'
+import { Array as Arr, Config, Effect, Layer, Path, Record, Redacted } from 'effect'
 
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 
@@ -131,7 +131,7 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
     apps: {
       web: { url: site.url },
       api: { url: apiUrl },
-      workers: Record.map(workers, ({ functionName }) => functionName),
+      workers: Arr.map(workers, ({ functionName }) => functionName),
     },
   }
 })

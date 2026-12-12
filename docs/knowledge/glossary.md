@@ -342,8 +342,8 @@ messages that ask the same work), in `apps/worker/queues/<module>/`, which ends 
 tail. Each queue message has one, given to its queue in `AppQueueHandlers`
 (`AppQueues.handle(<Queue>, <handler>)`); the worker runs them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
-_Avoid_: Controller, consumer, listener (a queue's `listen`, which decodes a batch and runs the
-handler), processor, endpoint, queue worker ("worker" names the app alone)
+_Avoid_: Controller, consumer, listener (an event's reader, the work a handler runs), processor,
+endpoint, queue worker ("worker" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
@@ -406,8 +406,8 @@ _Avoid_: Message (the chat's word), envelope
 **Queue**:
 A queue message's one queue, declared as a class
 (`class <Message>Queue extends MessageQueue.Class<<Message>Queue>()(name, { message,
-visibilityTimeout, maxReceiveCount })`): its name, the key its resource and its listener go by;
-the service of its send; its listener (`listen`). The app lists every queue once in `AppQueues`
+visibilityTimeout, maxReceiveCount })`): its name, the key its resource goes by; the service of
+its send. The app lists every queue once in `AppQueues`
 (`Queues.make`), from which its handlers, its sends and its resource on Alchemy with its
 dead-letter queue (`SQSQueue`) are derived. Not Effect's `Queue`, an in-memory queue.
 _Avoid_: Queue group, queue definition, queue config
