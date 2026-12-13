@@ -22,7 +22,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Every billed attempt of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | todo |
+| L1 | Every billed attempt of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | in progress |
 | L2 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | todo |
 | L3 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
 | L4 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
@@ -31,7 +31,82 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 
 ## L1 — Every billed attempt is a priced row
 
+Kind: build (the signature can be written now). Pass: minimal.
+
+### Examples
+
+- Given a user's reply answered at once with 10 uncached, 20 cache-write and 100 cache-read input
+  tokens and 5 output tokens on Sonnet 5.5, when the worker replies, then one `llm_usages` row
+  holds the user, `reply`, `stop`, the four counts and 10×2 000 + 20×2 500 + 100×100 + 5×10 000 =
+  130 000 nanousd, `cost_estimated` false. Seam: `ChatAssistant` over a recording `HttpClient`
+  and `LlmMeter` over a mocked `LlmUsageRepository`
+  (`application/chat/__tests__/adapters/chat-assistant.llm.test.ts`).
+- Given a reply answered 529, then ok; a title whose schema fails three times; a reply cut at
+  `max_tokens`, when each is asked, then one row per answered attempt: 1 (`stop`), 3 (`stop`,
+  each priced), 1 (`length`), the 529 none. Same seam.
+- Given a reply whose connection times out, when it is asked, then it is asked once, not
+  retried, and one row holds `outcome` `timeout`, `cost_estimated` true and the prompt's bytes ×
+  2 000 + 16 000 × 10 000 nanousd. Seam: `LlmMeter` and `LlmCall.ask`
+  (`kernel/llm/__tests__/llm-meter.test.ts`, `llm-call.test.ts`).
+- Given rows inserted, when read back, then each column holds what was written and a row of an
+  unknown user is refused. Seam: `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts`.
+
+Visible: `make app-start MODE=local`, an ask, then
+`select purpose, outcome, cost_nanousd from llm_usages` shows `reply` and `title`.
+
+### Shape
+
+Already there: none, searched `git grep -i -E 'price|nanousd|CurrentSpanTransformer'` over
+`kernel application apps packages`; the reply's usage alone is kept, on its Run
+(`kernel/data/chat/run.table.ts:56`), which stays.
+
+Decisions: [The language model in the kernel](../../knowledge/decisions.md#the-language-model-in-the-kernel)
+(the call policy is the kernel's, the assistant in `adapters/`): kept, the meter sits beside
+`LlmCall`; `kernel/llm` imports `kernel/data`, which the order of the kernel's parts allows
+(`docs/knowledge/architecture.md:94,145`).
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `kernel/data/llm/llm-usage.table.ts`: `llm_usages` (`id`, `user_id` → `users`, `purpose` enum `reply`/`summary`/`title`, `outcome` enum, `model`, `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `cost_nanousd` bigint, `cost_estimated`, `created_at`), index `(user_id, created_at)`, its migration | new | `kernel/data/chat/run.table.ts:44` |
+| `kernel/data/llm/llm-usage.repository.ts`: `LlmUsageRepository.insert(row)` | new | `kernel/data/chat/run.repository.ts:28` |
+| `kernel/llm/llm-price.ts`: `LlmPrice`, a table of prices per 1 M tokens by model name and token kind, `LlmPrice.build(model, tokens)` → nanousd, `as const satisfies Record<LlmModel, …>` | new | first of its kind, searched `price`, `cost` in `kernel application packages`; its form from `rule-by-key-indexes-a-table` (`.claude/rules/effect/style.md`) |
+| `kernel/llm/llm-meter.ts`: `LlmMeter`, a service, `record(request, { userId, purpose, model, maxOutputTokens, promptBytes })` returns `request` that writes a row per finish part it answers, through `Telemetry.CurrentSpanTransformer`, and an estimated row when it fails with a transport error or is interrupted before any | new | a service method taking an effect: `Transaction.run` (`packages/db/db-transaction.ts:8`); the hook: first of its kind, precedent `repos/effect/packages/effect/src/ai/LanguageModel.ts:962,1035` |
+| `kernel/llm/llm-call.ts`: a `NetworkError` of reason `TransportError` not retried | edit | `kernel/llm/llm-call.ts:26` |
+| `ChatAssistant`: each method takes the `userId`; `reply`, `summarise`, `proposeTitle` pipe their request through `meter.record` before `LlmCall.ask` | edit | `application/chat/adapters/chat-assistant.llm.ts:141` |
+| `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
+| `WorkerApp.layer`: `LlmMeter.layer` under `ChatAssistant.layer` | edit | `apps/worker/worker.layer.ts:53` |
+
+The flow of one attempt:
+
+```
+ChatAssistant.reply(messages, userId)
+  replyModel.generateText ─pipe─▶ meter.record(…) ─pipe─▶ LlmCall.ask (retries the whole)
+  each attempt: response ─CurrentSpanTransformer─▶ finish parts kept
+                onExit ─▶ LlmPrice.build ─▶ LlmUsageRepository.insert, a row per finish part
+                         none and a transport error or interrupt ─▶ one estimated row
+```
+
 ### Notes
+
+- [N:ai] Assumed: `period_started_at` comes in L2 with the window that reads it; L1 has no reader
+  for it (stops, 6).
+- [N:ai] Assumed: no `provider_request_id`: no branch or operator reads it in this lab (stops, 6);
+  `LlmMeter` writes once per attempt in `onExit`, so no key against a double write is needed.
+- [N:ai] Assumed: one `cache_write_tokens` column priced at the 5 m rate, as the app sends only
+  `{ type: 'ephemeral' }` (`chat-assistant.llm.ts:122`); the 1 h split stays in Later.
+- [N:ai] Assumed: `LlmUsageRepository` gets `insert` alone; `selectTotal` and `selectMany` come
+  with their readers in L2 and L5 (`tests-are-no-caller`, `.claude/rules/design/minimal.md`).
+- [N:ai] Assumed: `outcome` is the finish reason Effect names (`stop`, `length`,
+  `content-filter`, …) or `timeout`; an interrupt mid-call (the worker stopped) is billed as a
+  disconnect, so it also writes an estimated row under `timeout`.
+- [N:ai] Assumed: a `TransportError` that never reached the provider (a refused connection) also
+  writes an estimate; the overcount errs toward the owner's budget.
+- [N:ai] Assumed: `user_id` → `users` with no action on delete: no user delete exists, and a
+  delete that drops usages would reset an allowance.
+- [N:ai] Assumed: a model with no row in `LlmPrice` fails `tsc` where the layer names it; prices
+  by the requested name (`claude-sonnet-5-5`), not the response's model id. Haiku's 5× rate past
+  a 100 K-token prompt is left out of L1 and goes to Later: a title's prompt is the first
+  message, whose text has no length limit (`application/chat/domain/message.model.ts`).
 
 - [R] Research of 2026-12-13, before the lab, by agents on Opus, each report checked by a second
   agent; sources below were read that day.
@@ -145,6 +220,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
 - The list of calls, `GET /usage/calls` — L5 — open
 - Cache writes split 5 m / 1 h on the wire — L5 — open
+- Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `kernel/llm` (`LlmPrice`) — open
 - The glossary's words for usage, allowance, budget and slot — close — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
