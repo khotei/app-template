@@ -44,7 +44,8 @@ settled steps run unattended only on your word, as a workflow.
 |---|---|---|
 | Your Intent and Shape before code | an agent's design you rework after the fact | a full hand-off cost days of rework, about half thrown away; the four labs since have you writing the Shape |
 | A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial; its evidence and what ends it: [decisions.md › One flow, sized at intake](decisions.md#one-flow-sized-at-intake) |
-| Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`grilling`) |
+| `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | the lambda lab's notes hold ten `[Q:ai]` lines, four of them a stop's question put to you; Spec Kit holds itself to "Maximum 3 [NEEDS CLARIFICATION] markers total" and "Make informed guesses" ([`specify.md`](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md)), and its full specs cost one developer 2,577 lines of Markdown and 3.5 hours of review for 689 lines of code ([Scott Logic, 2025](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)); the examples come by [Liz Keogh's two questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/), the no-gos from [*Shape Up*](https://basecamp.com/shapeup), ch. 6 |
+| Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
 | A piece read at one sitting, committed green | a diff you cannot judge alone | your rule since the design audit's unit commits; DORA 2025 on small batches |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
@@ -111,14 +112,13 @@ Branches are cut from `main` and deleted on merge; the repository allows no merg
 
 ## The plugin skills
 
-`/lab` calls four skills of the [mattpocock-skills](https://github.com/mattpocock/skills)
-plugin by name, so its updates arrive on their own: `grilling` when an intent is vague,
-`diagnosing-bugs` phases 1 and 2 for a bug's red command, `writing-for-agents` for the Rules pass
-on an instruction file, and `tdd`, preloaded by the `implementer`. The plugins whose skills
-overlap these are off in `.claude/settings.json`. Two overrides hold: the glossary is
-`docs/knowledge/glossary.md` and the decisions live in `docs/knowledge/decisions.md`, never
-`GLOSSARY.md` or `docs/adr/`; a `research` notes file is never written into the repo, the
-`researcher` answers in its report.
+`/lab` calls three skills of the [mattpocock-skills](https://github.com/mattpocock/skills) plugin by
+name, so its updates arrive on their own: `diagnosing-bugs` phases 1 and 2 for a bug's red command,
+`writing-for-agents` for the Rules pass on an instruction file, and `tdd`, preloaded by the
+`implementer`. The plugins whose skills overlap these are off in `.claude/settings.json`. Two
+overrides hold: the glossary is `docs/knowledge/glossary.md` and the decisions live in
+`docs/knowledge/decisions.md`, never `GLOSSARY.md` or `docs/adr/`; a `research` notes file is never
+written into the repo, the `researcher` answers in its report.
 
 ## Evaluating the toolkit
 

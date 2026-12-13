@@ -7,6 +7,8 @@ Flow: lab · Base: <the commit it was cut from, when not `main`> · Worktree: <f
 <The owner's, 3–6 lines, in any language: what becomes visible to a user or an operator, and what
 is already known of the shape.>
 
+No-gos: <what this lab leaves undone on purpose>
+
 ## Map
 
 <The only place for a step's status: todo, in progress or done.>
@@ -20,10 +22,15 @@ is already known of the shape.>
 
 Reference: <the example, and how it ran as is> · Budget: reference + <N> lines
 
+Examples: <the agent's, struck by the owner: one to three a rule, each Given, When, Then · its seam>
+
 ### Shape
 
 <Settled by the owner: `Already there:`, `Decisions:`, then a row per unit (a function, a service,
-where the rule lives, an error, the interface its test goes through) with its neighbour.>
+where the rule lives, an error, the interface its test goes through) with its neighbour. A wire
+shape (a route, a message or a column another process reads) adds what its caller sees, its errors
+by name and status and, for a message, what a second delivery does; a web component adds its five
+states: ideal, empty, loading, partial, error.>
 
 ### Notes
 

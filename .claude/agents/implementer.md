@@ -62,6 +62,6 @@ fix pass for either. You take it to ready for review and stop.
 For the main session, in English, without the status block the owner's style asks for:
 
 - **Rounds:** each commit's hash and subject, `git diff --stat` over them, `git status --short`.
-- **Verification:** each command run, with its trimmed output.
+- **Verification:** each command run, with its trimmed output; each Example's test, run red.
 - **Deviations:** each departure from the Shape, with its reason.
 - **Later:** each item with its `path:line`, or `none`.

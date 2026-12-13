@@ -47,7 +47,8 @@ owner's explicit word lifts one, for one step.
 A feature runs in three passes, each on the owner's word: **minimal**, the whole feature in its
 smallest form (the least behaviour, never the fewest units), sliced vertically, played end to
 end from a script the owner can repeat; **right**, its design adjusted to what the play
-showed; **hard**, the items of `Later` the owner picks. `Later` is the open list of edge cases,
+showed; **hard**, the items of `Later` the owner picks, each with the test its kind of bug has in
+`docs/knowledge/testing.md › How bugs are caught`. `Later` is the open list of edge cases,
 error paths, hardening, open questions and optimisations: whoever notices one writes it there at
 once with its `path:line`. Never deferred: a security hole, a loss of stored data, an
 irreversible contract. Before the PR, each item is done, moved to the roadmap's `Later`, or
@@ -123,8 +124,12 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   [Every move](#every-move) step 1 says.
   A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
   status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
-  for the Intent. While the Intent leaves the first step's goal open, grill with
-  `mattpocock-skills:grilling` until each Map row has a goal the owner can see.
+  for the Intent and its `No-gos:`. Then write the `Examples:` that head a build step, one to three
+  a rule, Given/When/Then in the glossary's words, each naming the seam that tests it, and an
+  `[N:ai] Assumed:` line for each choice you made for the owner, who strikes one to change it.
+  Before a step's code at most three questions reach the owner, `[Q:ai]` lines and chat together,
+  each with your recommendation; past three, only a security hole, a loss of stored data or a change
+  of a deployed contract.
 - **`step <goal>`:** ask "can you write the signature now?": no makes a `learn` step, yes a
   `build` step; in a mixed goal the unknown parts come first. Its pass is `minimal` until the
   whole feature has been played. In an unfamiliar area, run the reference example (the library's
