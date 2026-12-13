@@ -147,4 +147,11 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - Cache writes split 5 m / 1 h on the wire — L5 — open
 - The glossary's words for usage, allowance, budget and slot — close — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
-  OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open
+  OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
+  Research of 2026-12-13: when the owner needs such a change twice, a row in Postgres read through
+  a service with a TTL cache (free, runs on floci), else AppConfig (cents a month; Alchemy declares
+  it, `repos/alchemy/packages/aws/src/AppConfig/`; its data plane refuses a poll more often than
+  60 s, so the cache is ours); LaunchDarkly or OpenFeature not for four numbers (an outside SaaS,
+  a key, an SDK held open in Lambda); an own page not before a second operator. This lab keeps the
+  door open by reading the four limits through one `UsageLimits` service per ask, its env layer
+  the one a later source replaces.
