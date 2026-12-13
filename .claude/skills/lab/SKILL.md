@@ -91,7 +91,8 @@ When no lab holds the change, size it once and say which in one line; the owner'
    `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!docs/tickets' ':!repos' ':!.claude/skills/lab'`;
    move each into its step's Notes with its `path:line`, and delete the comment.
 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
-   `implement`, a micro's plan), read [stops.md](stops.md) whole and the code it changes, ask its
+   `implement`, a micro's plan), read [stops.md](stops.md) whole, the rules of
+   `make review-rules PATHS="<the files its rows name>"` and the code it changes, ask its
    questions, and write the answers to 2 and 9 into the Shape: each row a unit and its neighbour,
    the `path:line` of an existing unit of the same kind, else
    `first of its kind, searched: <pattern>`. Two lines head it: `Already there:` what the request
