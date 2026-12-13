@@ -54,13 +54,14 @@ fix pass for either. You take it to ready for review and stop.
   back the work while it fails. Fix the cause; a `BLOCKED:` report is the only way out while it is red,
   and leaves the red scope uncommitted.
 - **Rules arrive by path:** a rule loads when you read, edit or write a file its `paths:` filter
-  matches, and after a `Write`, too late; before a new file in a folder, read one of its files.
+  matches, and after a `Write`, too late; before the first test, read each neighbour the Shape
+  names, and before a new file in a folder, one of its files.
 
 ## Report
 
 For the main session, in English, without the status block the owner's style asks for:
 
 - **Rounds:** each commit's hash and subject, `git diff --stat` over them, `git status --short`.
-- **Verification:** each command run, with its trimmed output.
+- **Verification:** each command run, with its trimmed output; each Example's test, run red.
 - **Deviations:** each departure from the Shape, with its reason.
 - **Later:** each item with its `path:line`, or `none`.

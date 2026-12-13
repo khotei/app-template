@@ -42,15 +42,17 @@ settled steps run unattended only on your word, as a workflow.
 
 | Part | What it prevents | The evidence |
 |---|---|---|
-| Your Intent and Shape before code | an agent's design you rework after the fact | a full hand-off cost days of rework, about half thrown away; the four labs since have you writing the Shape |
-| Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`grilling`) |
+| Your Intent, and a Shape you settle, before code | an agent's design you rework after the fact | a full hand-off cost days of rework, about half thrown away; in the four labs since, you wrote the Shape |
+| A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial; its evidence and what ends it: [decisions.md › One flow, sized at intake](decisions.md#one-flow-sized-at-intake) |
+| `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | the lambda lab's notes hold ten `[Q:ai]` lines, four of them a stop's question put to you; Spec Kit holds itself to "Maximum 3 [NEEDS CLARIFICATION] markers total" and "Make informed guesses" ([`specify.md`](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md)), and its full specs cost one developer 2,577 lines of Markdown and 3.5 hours of review for 689 lines of code ([Scott Logic, 2025](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)); the examples come by [Liz Keogh's two questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/), the no-gos from [*Shape Up*](https://basecamp.com/shapeup), ch. 6 |
+| Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
 | A piece read at one sitting, committed green | a diff you cannot judge alone | your rule since the design audit's unit commits; DORA 2025 on small batches |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
 | Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `.claude/rules/workflow/tooling.md` |
 | Rules pass by three reviewers: design; Effect, Alchemy and Drizzle; workflow with `CLAUDE.md`; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round. Replays R6 and R7, two runs an arm: one reviewer named 1 of 4 and 0 of 6 known defects, two reviewers (code; workflow with `CLAUDE.md`) 2 and 0, three 1 of 6 on R7, the only arm to name a misnamed body; cost 1×, 1.4×, 1.9× |
-| Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code |
+| Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand; a unit unlike the neighbour its Shape names, or a second unit of one purpose | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code; its two claim checks are unmeasured, part of the Shape's trial |
 | One review round; an edge case met by deleting first | review rounds that add guards | the observability branch: about half of ~4,700 lines cut; "a reviewer … will always find something" |
 | A `claimed` bug rejected only by a run of its input as a test | a claim argued away instead of run | your rule: a check counts only through a test run or you |
 | Minimal, right, hard, and `Later` | hardening before anything runs | below |
@@ -110,14 +112,13 @@ Branches are cut from `main` and deleted on merge; the repository allows no merg
 
 ## The plugin skills
 
-`/lab` calls four skills of the [mattpocock-skills](https://github.com/mattpocock/skills)
-plugin by name, so its updates arrive on their own: `grilling` when an intent is vague,
-`diagnosing-bugs` phases 1 and 2 for a bug's red command, `writing-for-agents` for the Rules pass
-on an instruction file, and `tdd`, preloaded by the `implementer`. The plugins whose skills
-overlap these are off in `.claude/settings.json`. Two overrides hold: the glossary is
-`docs/knowledge/glossary.md` and the decisions live in `docs/knowledge/decisions.md`, never
-`GLOSSARY.md` or `docs/adr/`; a `research` notes file is never written into the repo, the
-`researcher` answers in its report.
+`/lab` calls three skills of the [mattpocock-skills](https://github.com/mattpocock/skills) plugin by
+name, so its updates arrive on their own: `diagnosing-bugs` phases 1 and 2 for a bug's red command,
+`writing-for-agents` for the Rules pass on an instruction file, and `tdd`, preloaded by the
+`implementer`. The plugins whose skills overlap these are off in `.claude/settings.json`. Two
+overrides hold: the glossary is `docs/knowledge/glossary.md` and the decisions live in
+`docs/knowledge/decisions.md`, never `GLOSSARY.md` or `docs/adr/`; a `research` notes file is never
+written into the repo, the `researcher` answers in its report.
 
 ## Evaluating the toolkit
 

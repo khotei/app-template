@@ -2808,10 +2808,13 @@ before the PR.
 ### One flow, sized at intake
 
 Every change of substance runs through `/lab`: micro on a branch alone, macro with a `lab.md` in
-its ticket folder. Both build the same way: the owner's intent and shape first, a failing test,
+its ticket folder. Both build the same way: the owner's intent, a settled Shape, a failing test,
 pieces committed green as rounds, one review per range by fresh `reviewer`s (Intent, Hunt,
 Rules; Design on a range that changes behaviour), a check the owner can repeat. A macro step is
-built with the owner in the session, or by an `implementer` once its Shape is settled.
+built with the owner in the session, or by an `implementer` once its Shape is settled. The agent
+drafts a step's Shape, for the owner to settle, where every row names a neighbour, the `path:line`
+of an existing unit of the same kind; a row that is the first of its kind the owner writes, or both
+write it together.
 
 - **Why:** the five-phase cycle stopped being used: none of its skills ran on a feature after the
   owner found that a full hand-off cost days of rework, about half of it thrown away, and every
@@ -2819,7 +2822,10 @@ built with the owner in the session, or by an `implementer` once its Shape is se
   ran on a real ticket, its ticket prose outweighed the code 2.6 : 1, and its verifications failed
   on prose, reran up to three times, and two tickets merged on a failing run. The published
   methods that size work (BMAD, Tessl, Every) keep one build loop and change only the context
-  around it.
+  around it. The agent drafts the Shape beside units that exist because where a unit lives and what
+  it is named was settled in rounds after the code: 24 of the 30 rounds of the context-window lab's
+  step L4 were the owner's (PR #61), and the test-organisation lab's review moved one test helper
+  and renamed another (rounds L2.9 and L4.5 of PR #121).
 - **Sources:** `.claude/skills/lab/SKILL.md`; `docs/knowledge/sdd.md › Why each part`.
 - **Rejected:** two cycles routed by a table in a human doc, each with its own rules: the agent
   loaded both, and the table had no row for the one in use. Plans in stages: never run. A
@@ -2846,7 +2852,11 @@ built with the owner in the session, or by an `implementer` once its Shape is se
 - **If reversed:** the `/ticket-*` skills, the `verifier` and the templates come back from the
   commit before this decision; the tickets written under them keep their files.
 - **Revisit when:** a macro lab's owner rework or stops exceed those of the SDD tickets before it,
-  or a defect merges that a replay shows a verifier would have caught.
+  or a defect merges that a replay shows a verifier would have caught. The agent's draft is a trial
+  on the next lab with behaviour a user sees, read without replays by four counts of its `git log`
+  and `lab.md`: the share of `(OWNER)` rounds, the `(REVIEW)` rounds that move or rename a unit, the
+  questions before the first round of code, the owner's stops per step under `run`. If its `(OWNER)`
+  rounds on a unit's place and name do not fall, the owner writes each Shape again.
 
 ### Toolkit changes gated by `make check`
 

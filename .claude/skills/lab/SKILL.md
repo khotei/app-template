@@ -47,7 +47,8 @@ owner's explicit word lifts one, for one step.
 A feature runs in three passes, each on the owner's word: **minimal**, the whole feature in its
 smallest form (the least behaviour, never the fewest units), sliced vertically, played end to
 end from a script the owner can repeat; **right**, its design adjusted to what the play
-showed; **hard**, the items of `Later` the owner picks. `Later` is the open list of edge cases,
+showed; **hard**, the items of `Later` the owner picks, each with the test its kind of bug has in
+`docs/knowledge/testing.md › How bugs are caught`. `Later` is the open list of edge cases,
 error paths, hardening, open questions and optimisations: whoever notices one writes it there at
 once with its `path:line`. Never deferred: a security hole, a loss of stored data, an
 irreversible contract. Before the PR, each item is done, moved to the roadmap's `Later`, or
@@ -61,7 +62,7 @@ When no lab holds the change, size it once and say which in one line; the owner'
   no new table, route or message that another process reads; every choice in it already settled
   by the owner's words or the code; a signature the owner can write now. Moving code within a
   module is micro. No ticket folder: once `git status --short` is empty, cut `<type>/<slug>` from
-  `main`, say the plan in at most five lines (the pieces, each one's test and visible check) and
+  `main`, say the plan in at most five lines (each piece's neighbour, test and visible check) and
   wait for the go. Then build the pieces through to the end without waiting between them, here or
   handed to an `implementer` as `run` does; the owner's request stands for Intent and Shape and is
   quoted in the first commit's body. Then `review all`, and show the diff's stat and the review;
@@ -90,16 +91,24 @@ When no lab holds the change, size it once and say which in one line; the owner'
    `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!docs/tickets' ':!repos' ':!.claude/skills/lab'`;
    move each into its step's Notes with its `path:line`, and delete the comment.
 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
-   `implement`, a micro's plan), read [stops.md](stops.md) whole and ask its questions aloud; one
-   that fails becomes a `[Q:ai]`. Search `docs/knowledge/decisions.md` for the flow or unit it
-   changes: a decision it reverses is named to the owner, with what the reversal costs, before
-   the code is shown.
+   `implement`, a micro's plan), read [stops.md](stops.md) whole and the code it changes, ask its
+   questions, and write the answers to 2 and 9 into the Shape: each row a unit and its neighbour,
+   the `path:line` of an existing unit of the same kind, else
+   `first of its kind, searched: <pattern>`. Two lines head it: `Already there:` what the request
+   takes as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` those of
+   `docs/knowledge/decisions.md` on the flow or unit it changes, one it reverses named to the owner,
+   with what the reversal costs, before the code is shown. A question that fails you fix in the
+   draft and note as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
+   contract or two stops pull apart. How a library construct is written follows `repos/`, then the
+   rule of `.claude/rules/`, then the neighbour; where a unit lives and its name,
+   `docs/knowledge/architecture.md`, `.claude/rules/design/composition.md` and `naming.md` beside
+   it, then the neighbour.
 6. **The move**, below. After each write to `lab.md`, one chat line says what it wrote.
 
 ## The file
 
 `docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/lab.md`, from `docs/tickets/_template/lab.md`. The owner
-writes the Intent, each Shape and each `[D]`, in any language; you never rewrite an owner's line.
+writes the Intent and each `[D]`, in any language; you never rewrite an owner's line.
 The Map is the only place for a step's status. A closed step keeps only its Output; the rest
 stays in git, each round named by its id, never by a hash. Markers: the owner's `[Q]` question,
 `[A]` answer, `[R]` research, `[DO]` task, `[D]` decision, `[!]` stop; yours end in `:ai`:
@@ -115,15 +124,19 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   [Every move](#every-move) step 1 says.
   A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
   status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
-  for the Intent. While the Intent leaves the first step's goal open, grill with
-  `mattpocock-skills:grilling` until each Map row has a goal the owner can see.
+  for the Intent and its `No-gos:`; its first step opens as `step` does.
 - **`step <goal>`:** ask "can you write the signature now?": no makes a `learn` step, yes a
   `build` step; in a mixed goal the unknown parts come first. Its pass is `minimal` until the
   whole feature has been played. In an unfamiliar area, run the reference example (the library's
   docs, `repos/`) as is, write how into the step's Reference, and propose a budget of reference +
   N lines; an overrun stops and asks. A bug's step starts from one command that shows it failing,
-  found by phases 1 and 2 of `mattpocock-skills:diagnosing-bugs`; that command is its visible
-  check.
+  found by phases 1 and 2 of `mattpocock-skills:diagnosing-bugs`; that command is its visible check.
+  A build step opens with the `Examples:` you write, one to three a rule, Given/When/Then in the
+  glossary's words, each naming the seam that tests it, and an `[N:ai] Assumed:` line for each
+  choice you made for the owner, who strikes one to change it; a `first of its kind` row is put to
+  the owner, never assumed. Before its code at most three questions besides those rows reach the
+  owner, `[Q:ai]` lines and chat together, each with your recommendation; past three, only a
+  security hole, a loss of stored data or a change of a deployed contract.
 - **Your move, or none:** a phrase is the marker it would be. With none, answer each open marker,
   in this order: `[!]` by rail 3; `[Q]` as an `[A:ai]` now, or as an `[R]` saying why it needs a
   run or wide reading; `[DO]` as `implement` does; `[D]` as its line in Knowledge, in the commit
@@ -132,31 +145,37 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   `opus high`, given the question without the owner's guess and the paths it concerns. At a key
   fork in an unfamiliar area, a second on the same brief; where they differ, show both and the
   run that would decide. Each answer lands as an `[A:ai]` with its sources.
-- **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs the owner's
-  Shape; without one, ask, or draft it on a `[DO]`. A learn step's draft lives in its own
-  worktree (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then
-  `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
+- **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
+  owner settled. Draft it where every row names a neighbour; a `first of its kind` row the owner
+  writes, or you write it together
+  ([decision](../../../docs/knowledge/decisions.md#one-flow-sized-at-intake)). A learn step's
+  draft lives in its own worktree (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`,
+  then `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
   answer and proof come back, a command or a snippet of at most 20 lines. A build step goes one
   piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
   leaves; show the diff and wait for the word.
 - **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`, on
   `opus high` (`opus medium` for a move, rename or config step), given the folder, the step id,
-  its first round's id and, in a worktree, the order to read rules from that tree. First tell the
-  owner in a few lines what the step will produce: each file or rule it changes, and how. A
-  report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
+  its first round's id, the neighbours its Shape names and, in a worktree, the order to read
+  rules from that tree. First tell the owner in a few lines what the step will produce: each
+  file or rule it changes, and how.
+  A report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
   tree. After any other, `make check` is green, `git log` since its start lists exactly the
   reported rounds and the tree is clean, else hand it back. An agent's claim that something cannot
   fail, is never reached or contradicts an earlier report or commit is the agent's until a run
   decides it: run it yourself, judging by the command's exit status rather than by one expected
   message, before it reaches the owner or a commit; else relay it as "<agent> claims, not run".
   Then `review`, its fixes handed to the same `implementer` as one fix pass; then propose the
-  Output and present the step, its rounds, findings and duration. Several settled steps run
+  Output and present the step, its rounds, findings and duration, with the diff of the first
+  piece of each `first of its kind` row, which the owner reads whole. Several settled steps run
   unattended only on the owner's word, as a workflow that gives each step to an `implementer`
   this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
   Propose its Output, and for each stop whose fix the owner accepted, its before → after pair for
-  [stops.md](stops.md). On the owner's yes, collapse the step to its heading and Output, set its
+  [stops.md](stops.md). Name the step's size, and past rail 5's limit propose a split, not a next
+  piece; re-read the next Map row against the code just written and propose to keep, recut or drop
+  it. On the owner's yes, collapse the step to its heading and Output, set its
   Map row `done`, add its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
   the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
   its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
@@ -202,7 +221,8 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
      `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,
      `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
-     those files, and `repos/effect` and `repos/alchemy` to search.
+     those files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's Shape,
+     the next Map row and `Later`, or a micro change's plan, quoted.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;
@@ -211,7 +231,9 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      `Strong` Design candidate: a `[D:ai]` in Notes with its `path:line`, its scenario, `shown` or
      `claimed` as the report marks it, and what the system loses without it; a cost the code or
      docs already record is no reason to drop it; a `Worth exploring` or `Speculative` one: a
-     `Later` line;
+     `Later` line; a candidate that breaks a rule quotes that rule's Requirement and Purpose, and
+     the code stays by the rule until the owner's yes, which lands the code and the rule's edit in
+     one commit;
    - the feature runs without it: a `Later` line; any other: rejected, with one reason. A
      `claimed` bug is rejected only by a run: its input as a test that stays green, quoted.
 
