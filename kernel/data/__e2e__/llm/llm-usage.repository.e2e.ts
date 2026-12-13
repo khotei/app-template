@@ -48,21 +48,22 @@ const insertUser = Effect.gen(function* () {
 
 const selectUsages = Effect.gen(function* () {
   const db = yield* DatabaseClient
-  const rows = yield* db.select().from(llmUsages).orderBy(llmUsages.id)
-  return yield* Schema.decodeEffect(Schema.Array(LlmUsageColumns))(rows)
+  return yield* db.select().from(llmUsages)
 })
 
 describe('LlmUsageRepository', () => {
-  it.effect('inserts an answered usage and a timeout of zero counts, each column as written', () =>
+  it.effect.each([
+    { name: 'an answered usage', usage: answered },
+    { name: 'a timeout of zero counts', usage: timedOut },
+  ])('inserts $name, each column as written', ({ usage }) =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       yield* insertUser
 
-      yield* usages.insert(answered)
-      yield* usages.insert(timedOut)
+      yield* usages.insert(usage)
       const selected = yield* selectUsages
 
-      assertSchemaEquals(Schema.Array(LlmUsageColumns), selected, [answered, timedOut])
+      assertSchemaEquals(Schema.Array(LlmUsageColumns), selected, [usage])
     }).pipe(Effect.provide(RepositoryTest)),
   )
 })
