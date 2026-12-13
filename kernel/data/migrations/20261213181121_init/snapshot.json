@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "f0b49ba1-9ea7-4162-abad-79e2ddaefee8",
+  "id": "26029e27-25ea-4905-80e9-0411995bba7b",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -36,6 +36,40 @@
         "n|enum|public.run_status",
         "e|enum|public.run_status",
         "n|type|public.run_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "llm_usage_outcome"
+      ],
+      "writes": [
+        "s|enum|public.llm_usage_outcome",
+        "n|enum|public.llm_usage_outcome",
+        "e|enum|public.llm_usage_outcome",
+        "n|type|public.llm_usage_outcome"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "llm_usage_purpose"
+      ],
+      "writes": [
+        "s|enum|public.llm_usage_purpose",
+        "n|enum|public.llm_usage_purpose",
+        "e|enum|public.llm_usage_purpose",
+        "n|type|public.llm_usage_purpose"
       ],
       "reads": [
         "n|sch|public"
@@ -118,6 +152,27 @@
       "reads": [
         "n|sch|public",
         "n|enum|public.run_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "llm_usages"
+      ],
+      "writes": [
+        "s|tbl|public.llm_usages",
+        "n|tbl|public.llm_usages",
+        "e|tbl|public.llm_usages",
+        "n|rel|public.llm_usages",
+        "n|type|public.llm_usages",
+        "n|rel|public.llm_usages_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.llm_usage_purpose",
+        "n|enum|public.llm_usage_outcome"
       ]
     },
     {
@@ -265,6 +320,27 @@
       ]
     },
     {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "llm_usages",
+        "llm_usages_user_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.llm_usages_user_id_created_at_index",
+        "n|idx|public.llm_usages_user_id_created_at_index",
+        "e|idx|public.llm_usages_user_id_created_at_index",
+        "n|rel|public.llm_usages_user_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.llm_usages",
+        "n|sch|public",
+        "n|col|public.llm_usages.user_id",
+        "n|col|public.llm_usages.created_at"
+      ]
+    },
+    {
       "statementType": "create_fk",
       "statementTarget": [
         "table",
@@ -390,6 +466,29 @@
       "statementTarget": [
         "table",
         "public",
+        "llm_usages"
+      ],
+      "writes": [
+        "s|fk|public.llm_usages.llm_usages_user_id_users_id_fkey",
+        "n|fk|public.llm_usages.llm_usages_user_id_users_id_fkey",
+        "e|fk|public.llm_usages.llm_usages_user_id_users_id_fkey",
+        "n|con|public.llm_usages.llm_usages_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.llm_usages",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.llm_usages.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
         "credentials"
       ],
       "writes": [
@@ -430,6 +529,12 @@
     },
     {
       "schema": "public",
+      "name": "llm_usages",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
       "name": "credentials",
       "isRlsEnabled": false,
       "entityType": "tables"
@@ -457,6 +562,31 @@
         "generating",
         "done",
         "failed"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "llm_usage_outcome",
+      "values": [
+        "end_turn",
+        "max_tokens",
+        "stop_sequence",
+        "tool_use",
+        "pause_turn",
+        "refusal",
+        "model_context_window_exceeded",
+        "timeout"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "llm_usage_purpose",
+      "values": [
+        "reply",
+        "summary",
+        "title"
       ],
       "entityType": "enums"
     },
@@ -756,6 +886,162 @@
     },
     {
       "schema": "public",
+      "table": "llm_usages",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "purpose",
+      "type": "llm_usage_purpose",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "outcome",
+      "type": "llm_usage_outcome",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "model",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "input_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "output_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cache_read_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cache_write_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cost_nanousd",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cost_estimated",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
       "table": "credentials",
       "name": "hash",
       "type": "text",
@@ -956,6 +1242,33 @@
     },
     {
       "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_user_id_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
       "table": "chats",
       "name": "chats_user_id_users_id_fkey",
       "nameExplicit": false,
@@ -1047,6 +1360,23 @@
     },
     {
       "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
       "table": "credentials",
       "name": "credentials_user_id_users_id_fkey",
       "nameExplicit": false,
@@ -1086,6 +1416,16 @@
       "schema": "public",
       "table": "runs",
       "name": "runs_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_pkey",
       "columns": [
         "id"
       ],
@@ -1173,6 +1513,48 @@
       "table": "runs",
       "name": "runs_usage_check",
       "value": "(\"status\" = 'done') = (\"usage\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_input_tokens_check",
+      "value": "\"input_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_output_tokens_check",
+      "value": "\"output_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cache_read_tokens_check",
+      "value": "\"cache_read_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cache_write_tokens_check",
+      "value": "\"cache_write_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cost_nanousd_check",
+      "value": "\"cost_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cost_estimated_check",
+      "value": "\"cost_estimated\" = (\"outcome\" = 'timeout')",
       "entityType": "checks"
     },
     {
