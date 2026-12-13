@@ -60,8 +60,8 @@ Kind: build (the signature can be written now). Pass: minimal.
   (`apps/worker/__tests__/usage/llm-attempts.layer.test.ts`).
 - Given rows, when inserted, then each column holds what was written; a row of an unknown user, a
   count of -1 and `cost_estimated` without `timeout` are refused, 0 accepted. Seam:
-  `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts`, `llm-usage.entity.e2e.ts` (the
-  neighbour's split, `run.entity.e2e.ts:181`).
+  `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts`, `llm-usage.table.e2e.ts` (the
+  neighbour's split, `run.entity.e2e.ts:181`, named for the table it tests).
 
 Visible: `make app-start MODE=local`, an ask, then
 `select purpose, outcome, cost_nanousd from llm_usages` shows `reply` and `title`.
@@ -102,7 +102,7 @@ as the wrap does.
 | Unit | Change | Neighbour |
 |---|---|---|
 | `kernel/data/llm/llm-usage.table.ts`: `llm_usages` (`id`, `user_id` → `users`, `purpose` and `outcome` enums from exported tuples, `model`, the four token counts, `cost_nanousd` `bigint({ mode: 'number' })`, `cost_estimated`, `created_at`), index `(user_id, created_at)`, checks: counts and cost ≥ 0, `cost_estimated = (outcome = 'timeout')`; `LlmUsageColumns`; `init` regenerated (`database.md` › Migrations) | new | `kernel/data/chat/run.table.ts:44,61-66` |
-| `kernel/data/llm/llm-usage.entity.ts`, `index.ts`, the data entry | new | `kernel/data/chat/run.entity.ts`, `kernel/data/index.ts` |
+| `kernel/data/llm/index.ts`, the data entry; no `llm-usage.entity.ts` while `insert` is the one verb, as it takes `LlmUsageColumns` (`entities.md` › `entity-file-statics`) | new | `kernel/data/index.ts` |
 | `kernel/data/llm/llm-usage.repository.ts`: `LlmUsageRepository.insert(row)` | new | `kernel/data/chat/run.repository.ts:28` |
 | `kernel/llm/llm-attempts.ts`: `LlmAttempts`, a service `{ report(attempt) }` with `layerTest` (each attempt kept with the context it ran in), and `LlmAttempt`: model, answered (usage, `stop_reason`) or unanswered (bytes, `max_tokens`) | new | a service another workspace implements: `IdentityMiddleware` (`application/app/http-api/`, implemented at `apps/api/identity/identity.layer.ts:6`) |
 | `kernel/llm/llm.client.ts`: `LlmClient.layerClientMetered`, a wrap of `AnthropicClient` whose `createMessage` reports each attempt in `onExit`, and whose `createMessageStream` dies naming the missing report | new | the wrap: `composition.md` › Where a change goes, 2; `LlmClient.layerClientFromConfig` (`kernel/llm/llm.client.ts:30`) |
@@ -245,6 +245,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - Cache writes split 5 m / 1 h on the wire — L5 — open
 - Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `application/usage` (`LlmUsageCost`) — open
 - The glossary's words for allowance, budget and slot — close — open
+- `naming-symbols.md` › `constant-names` asks a layer read once inline, and the lint (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033 multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in the rule, or the rule's line narrowed — `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts:12`, `run.repository.e2e.ts:15` — open
 - Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
