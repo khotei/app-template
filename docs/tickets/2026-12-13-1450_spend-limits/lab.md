@@ -4,7 +4,8 @@ Flow: lab
 
 ## Intent
 
-Seeded from the roadmap's entry 34 and the owner's words of 2026-12-13, for the owner to rewrite:
+Seeded from the roadmap's entry 34 and the owner's words of 2026-12-13; the owner accepted it
+("1 yes"):
 
 No user, and no number of users together, spends more of the owner's model budget than the owner
 set. Every billed model call (each attempt and retry, a reply cut at `max_tokens`, a refusal, a
@@ -14,7 +15,8 @@ budget for the day is spent; a user under 100% may end one ask past it, and then
 is refused, in the api and the UI. A user may run several chats (agents) in parallel, up to a
 limit. `GET /usage` shows what is spent, in dollars and tokens, the limit and when it renews.
 
-No-gos: <the owner's>
+No-gos (accepted by the owner): the web's page of a usage (`web-app`, 7); signing in and a share
+for users nobody knows (`identity-cost`, 35); payment and credits.
 
 ## Map
 
@@ -83,6 +85,7 @@ No-gos: <the owner's>
   Recommended: global slots, G from env.
 - [Q:ai] `CHAT_CONTEXT_TOKENS_LIMIT` in the stack: 100 000 (the dearest ask 0.36 USD instead of
   3.30) or the current 1 000 000? Recommended: 100 000.
+  - [A] The owner: "ok".
 - [R] The roadmap entry's dated facts, re-checked by a researcher at init.
   - [A:ai] The code facts hold: `ask` checks only `ChatPolicy.ensureNoActiveRun`
     (`ask-chat.service.ts:70`); a Run's chat key cascades (`run.table.ts:70-74`); only
@@ -125,6 +128,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - [D] The limits come from env: `USER_ACTIVE_RUNS_LIMIT`, the service budget and its toggle, the
   user's allowance, `CHAT_CONTEXT_TOKENS_LIMIT`; this changes `setting-by-who-knows-it`
   (`.claude/rules/effect/services.md`) in the commit that reads the first.
+- [D] The stack sets `CHAT_CONTEXT_TOKENS_LIMIT` to 100 000.
 
 ## Later
 
