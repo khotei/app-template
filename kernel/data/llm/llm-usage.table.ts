@@ -71,6 +71,5 @@ export const llmUsages = snakeCase.table(
   ],
 )
 
-/** The columns of a usage, the row its insert takes whole. */
 export const LlmUsageColumns = createSelectSchema(llmUsages)
 export type LlmUsageColumns = typeof LlmUsageColumns.Type

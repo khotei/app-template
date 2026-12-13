@@ -8,6 +8,10 @@ import { type LlmUsageColumns, llmUsages } from '#kernel/data/llm/llm-usage.tabl
 export class LlmUsageRepository extends Context.Service<
   LlmUsageRepository,
   {
+    /**
+     * Dies when a count or the cost is negative, when `costEstimated` is not
+     * `outcome === 'timeout'`, or when no user holds `userId`.
+     */
     readonly insert: (usage: LlmUsageColumns) => Effect.Effect<void>
   }
 >()('@app-template/kernel/data/llm/LlmUsageRepository', {
