@@ -43,6 +43,7 @@ settled steps run unattended only on your word, as a workflow.
 | Part | What it prevents | The evidence |
 |---|---|---|
 | Your Intent and Shape before code | an agent's design you rework after the fact | a full hand-off cost days of rework, about half thrown away; the four labs since have you writing the Shape |
+| A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial; its evidence and what ends it: [decisions.md › One flow, sized at intake](decisions.md#one-flow-sized-at-intake) |
 | Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
 | A piece read at one sitting, committed green | a diff you cannot judge alone | your rule since the design audit's unit commits; DORA 2025 on small batches |

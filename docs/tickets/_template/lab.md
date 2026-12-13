@@ -22,8 +22,8 @@ Reference: <the example, and how it ran as is> · Budget: reference + <N> lines
 
 ### Shape
 
-<The owner's: the functions and services, where the rule lives, the errors, the interface its
-test goes through.>
+<Settled by the owner: `Already there:`, `Decisions:`, then a row per unit (a function, a service,
+where the rule lives, an error, the interface its test goes through) with its neighbour.>
 
 ### Notes
 
