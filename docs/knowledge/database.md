@@ -57,10 +57,12 @@ the entities derived from them.
   Postgres's `ORDER BY … DESC` sorts them first, so an index for that order is
   `.desc().nullsFirst()` (`chats_user_id_created_at_index`).
 - **Foreign keys say what a delete does.** `credentials`, `messages` and `runs` cascade from
-  their parent, so a chat's delete is one statement. A Run names its user message by the pair
-  `(user_message_id, chat_id)` over `messages (id, chat_id)` (`runs_user_message_id_chat_id_fk`),
-  so the message can only be one of the Run's chat. The cascade never reaches S3: a flow that
-  stores bytes beside a row deletes them itself.
+  their parent, so a chat's delete is one statement. A key with no delete action is deliberate:
+  a row a limit sums refuses its parent's delete, as a cascade would drop it and so reset the
+  limit. A Run names its user message by the pair `(user_message_id, chat_id)` over
+  `messages (id, chat_id)` (`runs_user_message_id_chat_id_fk`), so the message can only be one of
+  the Run's chat. The cascade never reaches S3: a flow that stores bytes beside a row deletes
+  them itself.
 - **A message and a Run store their chat's owner.** `messages.user_id` and `runs.user_id` repeat
   `chats.user_id`, so a user's read filters the row itself (`{ id, userId }`), as a chat's does,
   with no relation to its chat. The insert writes it once: an ask takes it from the chat it was
@@ -125,8 +127,8 @@ const found = yield* chats
 
 ## Relations
 
-The data layer declares the relations once, with `defineRelations` over every table, and
-`DatabaseClient`
+The data layer declares the relations once, with `defineRelations` over each table a relational
+query reads or nests, and `DatabaseClient`
 is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
 names its columns (`from`, `to`) and joins on their equality only, and holds no order: a query
 states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
