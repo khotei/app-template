@@ -11,7 +11,10 @@ deleted here: the rule is its author.
    its precedent (`path:line` in `repos/`), and which of that construct's mechanisms does this
    shape copy (what it brands, what tsc refuses, which context it takes per run, what a missing
    piece's error says, what it provides)?
-3. Is the rule a pure function in the model?
+3. Is the rule a pure function in the model, in a module? A value a rule reads (a price, a
+   limit, a rate) and the formula over it are the rule's: a module's `domain/`, never the kernel,
+   even when a unit the owner placed in the kernel computes with it
+   (`rules-and-models-stay-in-modules`, `.claude/rules/design/modules.md`).
 4. Is each method named for what it returns, with no pass-through and no probe, and is each new
    purpose a unit that wraps or composes, the units below unedited? What is a pass-through:
    [minimal.md](../../rules/design/minimal.md#deletion-test).
