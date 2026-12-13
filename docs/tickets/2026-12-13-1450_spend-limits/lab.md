@@ -154,4 +154,6 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   60 s, so the cache is ours); LaunchDarkly or OpenFeature not for four numbers (an outside SaaS,
   a key, an SDK held open in Lambda); an own page not before a second operator. This lab keeps the
   door open by reading the four limits through one `UsageLimits` service per ask, its env layer
-  the one a later source replaces.
+  the one a later source replaces. The owner chose AWS AppConfig for it, later ("AWS AppConfig
+  write it for later"): a hosted configuration profile declared by Alchemy, read through a
+  `UsageLimits` layer with a cache of at least the 60 s poll interval, env the fallback.
