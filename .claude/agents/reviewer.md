@@ -37,7 +37,10 @@ more only when the diff touches a contract they do not quote, and say so.
   asks.
 - **Design:** first, each with `path:line`: a mistake in wiring that still compiles (a case left
   out of a lookup, an error a caller never settles), and the change that makes tsc refuse it; a
-  construct of the library the shape builds by hand, with its path under `repos/`. Then at most
+  construct of the library the shape builds by hand, with its path under `repos/`. Then check two
+  claims: that each new unit follows the neighbour its Shape row names, reporting each divergence
+  with its reason; and that no existing unit has a new exported unit's purpose, by one `git grep`
+  per unit, the command and its output in the report. Then at most
   five changes to the shape, most valuable first: a narrower interface; a
   purpose edited into a unit not made for it, moved to a unit that wraps or composes it
   (`.claude/rules/design/composition.md`); one function over the varying value in place of a copy per
@@ -47,7 +50,8 @@ more only when the diff touches a contract they do not quote, and say so.
   in the diff), `Worth exploring` (the next step pays it) or `Speculative` (only a guess about
   later code pays it). None on import direction, which Biome owns; a recorded decision is
   re-opened only on real friction. Each candidate is a heading with its rating, its `path:line`,
-  and a before and an after snippet.
+  and a before and an after snippet; one that breaks a rule quotes that rule's Requirement and
+  Purpose.
 
 ## Each finding
 

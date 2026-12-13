@@ -173,7 +173,9 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
   Propose its Output, and for each stop whose fix the owner accepted, its before → after pair for
-  [stops.md](stops.md). On the owner's yes, collapse the step to its heading and Output, set its
+  [stops.md](stops.md). Name the step's size, and past rail 5's limit propose a split, not a next
+  piece; re-read the next Map row against the code just written and propose to keep, recut or drop
+  it. On the owner's yes, collapse the step to its heading and Output, set its
   Map row `done`, add its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
   the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
   its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
@@ -219,7 +221,8 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
      `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,
      `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
-     those files, and `repos/effect` and `repos/alchemy` to search.
+     those files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's Shape,
+     the next Map row and `Later`.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;
@@ -228,7 +231,9 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      `Strong` Design candidate: a `[D:ai]` in Notes with its `path:line`, its scenario, `shown` or
      `claimed` as the report marks it, and what the system loses without it; a cost the code or
      docs already record is no reason to drop it; a `Worth exploring` or `Speculative` one: a
-     `Later` line;
+     `Later` line; a candidate that breaks a rule quotes that rule's Requirement and Purpose, and
+     the code stays by the rule until the owner's yes, which lands the code and the rule's edit in
+     one commit;
    - the feature runs without it: a `Later` line; any other: rejected, with one reason. A
      `claimed` bug is rejected only by a run: its input as a test that stays green, quoted.
 
