@@ -186,21 +186,21 @@ alternative. Size limits and `pattern-not-instance` hold.
 
 ## Later
 
-- reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` — `application/chat/__tests__/services/reply-chat.service.test.ts:543` — open
-- identity has no `record<Entity>Writes`; users' writes pushed by hand — `application/identity/__tests__/services/identity.service.test.ts:94`, `apps/api/__tests__/identity/identity.handler.test.ts:134` — open
-- `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`, `chat.handler.test.ts:209` — open
-- a read's `where` pushed into an array by hand, no shared read recorder — `ask-chat.service.test.ts:357`, `chat.service.test.ts:141` — open
+- reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` — `application/chat/__tests__/services/reply-chat.service.test.ts:543` — roadmap Later
+- identity has no `record<Entity>Writes`; users' writes pushed by hand — `application/identity/__tests__/services/identity.service.test.ts:94`, `apps/api/__tests__/identity/identity.handler.test.ts:134` — roadmap Later
+- `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`, `chat.handler.test.ts:209` — roadmap Later
+- a read's `where` pushed into an array by hand, no shared read recorder — `ask-chat.service.test.ts:357`, `chat.service.test.ts:141` — roadmap Later
 - `generating` declared in two files; could be `runAt('generating')` — `reply-chat.service.test.ts:73`, `reply-to-message.handler.test.ts:41`, `ask-chat.use-case.test.ts:46` — done in L4.6
-- two worker cases check one behaviour (a defect passes unlogged) — `reply-to-message.handler.test.ts:72,140` — open
-- `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` — `application/chat/__tests__/domain/chat.model.test.ts:16` — open, upstream draft candidate
-- the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands — `apps/e2e/api/chat.e2e.ts:262` — open
-- the partial-unique-index paragraph names only asks; retries hit the same window — `docs/knowledge/database.md:229` — open
-- retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65` — open
-- `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214` — open
-- `test-writing.md` is at 80/80 lines; the next rule splits it — `.claude/rules/effect/test-writing.md` — open
-- `glossary.md` still names `layerChatTest` — `docs/knowledge/glossary.md:209` — open
-- `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48` — open
-- two handle names for one role: `.layer` on leaf fakes, `.mock` on repository recorders — `chat-repository.test-fake.ts:40` — open
-- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23` — open
-- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the [D:ai] in L2 — `chat.service.test.ts:129` — open
-- commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as seen commits are not amended — open
+- two worker cases check one behaviour (a defect passes unlogged) — `reply-to-message.handler.test.ts:72,140` — roadmap Later
+- `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` — `application/chat/__tests__/domain/chat.model.test.ts:16` — roadmap Later (upstream draft candidate)
+- the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands — `apps/e2e/api/chat.e2e.ts:262` — roadmap Later
+- the partial-unique-index paragraph names only asks; retries hit the same window — `docs/knowledge/database.md:229` — roadmap Later
+- retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65` — roadmap Later
+- `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214` — roadmap Later
+- `test-writing.md` is at 80/80 lines; the next rule splits it — `.claude/rules/effect/test-writing.md` — roadmap Later
+- `glossary.md` still names `layerChatTest` — `docs/knowledge/glossary.md:209` — roadmap Later
+- `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48` — roadmap Later
+- two handle names for one role: `.layer` on leaf fakes, `.mock` on repository recorders — `chat-repository.test-fake.ts:40` — roadmap Later
+- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23` — roadmap Later
+- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the [D:ai] in L2 — `chat.service.test.ts:129` — roadmap Later
+- commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as seen commits are not amended — roadmap Later

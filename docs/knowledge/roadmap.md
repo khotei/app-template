@@ -1103,6 +1103,41 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
   connection shows no race between two. Way out: weigh it only if the e2e run's floci becomes the
   bottleneck, with a probe of `DbClient` on it first.
 
+Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
+
+- reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` —
+  `application/chat/__tests__/services/reply-chat.service.test.ts:543`
+- identity has no `record<Entity>Writes`; users' writes pushed by hand —
+  `application/identity/__tests__/services/identity.service.test.ts:94`,
+  `apps/api/__tests__/identity/identity.handler.test.ts:134`
+- `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`,
+  `chat.handler.test.ts:209`
+- a read's `where` pushed into an array by hand, no shared read recorder —
+  `ask-chat.service.test.ts:357`, `chat.service.test.ts:141`
+- two worker cases check one behaviour (a defect passes unlogged) —
+  `reply-to-message.handler.test.ts:72,140`
+- `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
+  `application/chat/__tests__/domain/chat.model.test.ts:16` (an upstream draft candidate)
+- the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands —
+  `apps/e2e/api/chat.e2e.ts:262`
+- the partial-unique-index paragraph names only asks; retries hit the same window —
+  `docs/knowledge/database.md:229`
+- retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65`
+- `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
+- `test-writing.md` is at 80/80 lines; the next rule splits it —
+  `.claude/rules/effect/test-writing.md`
+- `glossary.md` still names `layerChatTest` — `docs/knowledge/glossary.md:209`
+- `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an
+  `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48`
+- two handle names for one role: `.layer` on leaf fakes, `.mock` on repository recorders —
+  `chat-repository.test-fake.ts:40`
+- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
+  (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
+- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
+  [D:ai] in L2 — `chat.service.test.ts:129`
+- commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as
+  seen commits are not amended
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
