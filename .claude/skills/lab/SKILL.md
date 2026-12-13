@@ -133,9 +133,10 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   found by phases 1 and 2 of `mattpocock-skills:diagnosing-bugs`; that command is its visible check.
   A build step opens with the `Examples:` you write, one to three a rule, Given/When/Then in the
   glossary's words, each naming the seam that tests it, and an `[N:ai] Assumed:` line for each
-  choice you made for the owner, who strikes one to change it. Before its code at most three
-  questions reach the owner, `[Q:ai]` lines and chat together, each with your recommendation; past
-  three, only a security hole, a loss of stored data or a change of a deployed contract.
+  choice you made for the owner, who strikes one to change it; a `first of its kind` row is put to
+  the owner, never assumed. Before its code at most three questions besides those rows reach the
+  owner, `[Q:ai]` lines and chat together, each with your recommendation; past three, only a
+  security hole, a loss of stored data or a change of a deployed contract.
 - **Your move, or none:** a phrase is the marker it would be. With none, answer each open marker,
   in this order: `[!]` by rail 3; `[Q]` as an `[A:ai]` now, or as an `[R]` saying why it needs a
   run or wide reading; `[DO]` as `implement` does; `[D]` as its line in Knowledge, in the commit
