@@ -88,6 +88,17 @@ ChatAssistant.reply(messages, userId)
 
 ### Notes
 
+- [Q] The owner on the Shape, 2026-12-13: "1. application?" (of `LlmPrice`) and "2. I don't like
+  that we inject business logic over telemetry. could we find more native way?"
+  - [R] A native way in `effect/ai` to read each attempt's usage, and where the price and the
+    recording live by the architecture: two researchers on the first, one on the second, a
+    synthesis and a check, on Opus high.
+  - [A] The owner: "Leave it for later. Take everything you could from current llm/client.":
+    the usage each answered attempt returns; a title's schema failure goes to Later.
+  - [N:ai] My miss: the price row was marked first of its kind but never checked against
+    `rules-and-models-stay-in-modules` (`.claude/rules/design/modules.md`), as Knowledge put the
+    meter in `kernel/llm` and I took the prices along with it; each new row is checked against the
+    rules of its kind before the Shape goes to the owner.
 - [N:ai] Assumed: `period_started_at` comes in L2 with the window that reads it; L1 has no reader
   for it (stops, 6).
 - [N:ai] Assumed: no `provider_request_id`: no branch or operator reads it in this lab (stops, 6);
@@ -215,6 +226,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 
 - The owner told when the service's budget trips — L4 — open
 - A weekly limit over the 24 h window, as Claude.ai has — L2 — open
+- A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — open
 - A billed 200 the provider fails to decode leaves no row — `kernel/llm` (`LlmMeter`) — open
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm` — open
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
