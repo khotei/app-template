@@ -99,6 +99,25 @@ ChatAssistant.reply(messages, userId)
     `rules-and-models-stay-in-modules` (`.claude/rules/design/modules.md`), as Knowledge put the
     meter in `kernel/llm` and I took the prices along with it; each new row is checked against the
     rules of its kind before the Shape goes to the owner.
+  - [A:ai] Research of 2026-12-13 (two researchers on effect/ai, one on placement, a synthesis,
+    a check; Opus high; runs over a mocked `HttpClient` in the scratchpad):
+    - The native seam is the client the app already builds: `AnthropicLanguageModel.make` reads
+      `AnthropicClient` once (`repos/effect/packages/ai/anthropic/src/AnthropicLanguageModel.ts:736`)
+      and calls `client.createMessage` once per attempt (`:805`), before any schema decode
+      (`repos/effect/packages/effect/src/ai/LanguageModel.ts:1035-1050`). A layer that wraps
+      `createMessage` (composition's wrap) saw every billed attempt: a success, a cut, a refusal,
+      a title's schema failure ×3 (3 rows), a 529 then ok (1 row), an interrupt (an estimate).
+      Its cost: `AnthropicClient.Service` is `@stability unstable` (`AnthropicClient.ts:40`).
+    - `response.usage` read inside the retried effect, the documented use
+      (`repos/effect/ai-docs/src/71_ai/10_language-model.ts:86-90`), misses a title whose JSON is
+      cut at `max_tokens`, and a title through `generateText` loses the provider's JSON schema
+      (`LanguageModel.ts:1015-1022`).
+    - The price, the formula and the row's write are a rule: `application/usage`
+      (`.claude/rules/design/modules.md`, `rules-and-models-stay-in-modules`); the kernel may not
+      name `UserId` (`application/user/domain/user.util.ts:3`; `docs/knowledge/architecture.md:94`).
+    - A Bun `fetch` cut by its `timeout` fails as `TransportError`, not as an interrupt (a
+      `Bun.serve` that never answers), and `NetworkError.isRetryable` is true for it
+      (`AiError.ts:122`): `LlmCall.ask` sends it three times today.
 - [N:ai] Assumed: `period_started_at` comes in L2 with the window that reads it; L1 has no reader
   for it (stops, 6).
 - [N:ai] Assumed: no `provider_request_id`: no branch or operator reads it in this lab (stops, 6);
