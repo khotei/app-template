@@ -60,7 +60,7 @@ graph LR
 | 31 | `pure-models` | `refactor` | 30 | done: [docs/tickets/2026-11-25-1922_pure-models/](../tickets/2026-11-25-1922_pure-models/lab.md) |
 | 32 | `queue-events` | `feat` | 31 | done: [docs/tickets/2026-11-27-1131_queue-events/](../tickets/2026-11-27-1131_queue-events/lab.md) |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
-| 34 | [`spend-limits`](#34-spend-limits) | `feat` | 33 | planned |
+| 34 | [`spend-limits`](#34-spend-limits) | `feat` | 33 | in progress: [docs/tickets/2026-12-13-1450_spend-limits/](../tickets/2026-12-13-1450_spend-limits/lab.md) |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
 | 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | done: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md), PR #97 |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
@@ -511,7 +511,7 @@ left.
   - **A stream cut short.** Anthropic's `message_delta` usage is cumulative, so the last one
     received is a lower bound; LibreChat counts the text already sent and records it as an
     abort. This app streams no reply yet.
-- **Status.** Planned.
+- **Status.** In progress: [docs/tickets/2026-12-13-1450_spend-limits/](../tickets/2026-12-13-1450_spend-limits/lab.md).
 
 ### 35. `identity-cost`
 
