@@ -134,7 +134,7 @@ changes it.
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table, migration and repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
-| `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, process, decisions, glossary, roadmap |
+| `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, testing, process, decisions, glossary, roadmap |
 | `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
 | `repos/` | Effect's and Drizzle's source at the pinned versions, to read rather than guess |
@@ -227,7 +227,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | work on two branches at once | a worktree with its own stage | [tooling.md › Worktrees](docs/knowledge/tooling.md#worktrees) |
 | learn why a check failed | the symptom table | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
 | learn why a commit or a push was rejected | the hooks; never `--no-verify` | [tooling.md › Git hooks and CI](docs/knowledge/tooling.md#git-hooks-and-ci) |
-| write a test | the kinds, where each goes, and time in `it.effect` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
+| write a test | the kinds, where each goes, and time in `it.effect`; which seam and which double | [tooling.md › Tests](docs/knowledge/tooling.md#tests), [testing.md](docs/knowledge/testing.md) |
 
 <img src=".misc/readme/rules-and-style.svg"
   alt="The five folders of .claude/rules by domain, the six questions of name-and-body.md, the
@@ -275,6 +275,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How are S3 and SQS reached, locally and on AWS? | [docs/knowledge/aws.md](docs/knowledge/aws.md) |
 | How does the assistant ask the language model for a reply or a title? | [docs/knowledge/ai.md](docs/knowledge/ai.md) |
 | How do I follow one message through the api and the worker? | [docs/knowledge/observability.md](docs/knowledge/observability.md) |
+| Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [docs/knowledge/testing.md](docs/knowledge/testing.md) |
 | What do the domain words mean? | [docs/knowledge/glossary.md](docs/knowledge/glossary.md) |
 | How does a change get built, and why that way? | [docs/knowledge/sdd.md](docs/knowledge/sdd.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |

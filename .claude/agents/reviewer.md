@@ -63,8 +63,9 @@ already enforces. A behaviour finding carries its failure, an input and the wron
 A rule finding is `hard` when the cited line forbids or requires the thing outright, and
 `judgement` when it rests on a reading of the line.
 
-Prefer removal in tests: never propose a new test helper, fake or test wrapper unless a rule
-asks for one; for a weak test, propose a plainer test or a dropped assertion. In code, removal
-is of pass-throughs and dead code, never of a unit that holds a purpose of its own
+A test is judged by `.claude/rules/effect/tests.md` and the files it links. Prefer removal in
+tests: never propose a new test helper, fake or test wrapper unless a rule asks for one; for a
+weak test, propose a plainer test or a dropped assertion. In code, removal is of pass-throughs
+and dead code, never of a unit that holds a purpose of its own
 (`.claude/rules/design/minimal.md`). Write the report in English, for the
 main session, without the status block the owner's style asks for.

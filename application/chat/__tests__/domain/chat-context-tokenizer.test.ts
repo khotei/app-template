@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Option } from 'effect'
+import { Array as Arr, Option, Schema } from 'effect'
 
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
-import type { Message } from '#chat/domain/message.model'
+import { Message } from '#chat/domain/message.model'
 import {
   answeredBy,
   assistantMessageAt,
@@ -131,6 +131,20 @@ describe('ChatContextTokenizer.splitToCompact', () => {
   it('splits no messages into none dropped and none that remain', () => {
     assert.deepStrictEqual(ChatContextTokenizer.splitToCompact([], 1000), splitAt([], 0))
   })
+
+  it.prop(
+    'keeps every message once, in order, and leaves at least one',
+    {
+      messages: Schema.Array(Message).check(Schema.isBetweenLength(1, 8)),
+      limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100_000 })),
+    },
+    ({ messages, limit }) => {
+      const { dropped, remain } = ChatContextTokenizer.splitToCompact(messages, limit)
+
+      assert.deepStrictEqual([...dropped, ...remain], messages)
+      assert.isNotEmpty(remain)
+    },
+  )
 })
 
 describe('ChatContextTokenizer.withContext', () => {

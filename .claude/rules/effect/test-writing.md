@@ -3,18 +3,34 @@ paths:
   - "**/__tests__/**"
   - "**/__e2e__/**"
   - "apps/e2e/**"
+  - "packages/testing/**"
 ---
 
 # Effect: writing a test
 
-What to test: [tests.md](tests.md).
+What to test: [tests.md](tests.md). Fixtures: [test-fixtures.md](test-fixtures.md).
 
 ## Writing a test
 
+### test-file-reads-top-down
+- **Subject:** the order of a test file and of a test's body.
+- **Requirement:** the file reads imports, this file's constants and fixture variants, one
+  `<flow>` effect that runs the unit under test over a case's doubles, then a `describe` per
+  method. A body is given, when (one call), then, a blank line between them; an assertion
+  compares named values, never a bare tuple a comment explains. No `beforeEach` or `afterEach`.
+- **Applicability:** an `afterEach` that undoes a global stub alone
+  ([test-doubles.md](test-doubles.md#global-stub-only-where-no-seam-reads)).
+- **Purpose:** a reader meets each name before its use, and sees in a case's body alone what it
+  sets, does and checks.
+
+```diff
+- assert.deepStrictEqual(counts, [[1, 0], [1, 1]])  // what each number counts, only a comment says
++ assert.deepStrictEqual(counts, [{ orders: 1, lines: 0 }, { orders: 1, lines: 1 }])
+```
+
 ### effect-vitest
 - **Subject:** the test runner's API.
-- **Requirement:** use `@effect/vitest`: `it.effect`, `Effect.flip` to inspect a failure, its
-  `assert`.
+- **Requirement:** `@effect/vitest`: `it.effect`, `Effect.flip` to inspect a failure, its `assert`.
 - **Purpose:** an effect runs under the test services, and a failure is read as a value.
 
 ### test-returns-its-effect
@@ -31,15 +47,10 @@ What to test: [tests.md](tests.md).
   from `@app-template/packages/testing` (`Schema.Array(<Class>)` for a list); a
   `Data.TaggedError`, which has no schema, by `assert.instanceOf` and its fields (`Struct.pick`).
   Never `Equal.equals` (`assertEquals`) on errors, nor `assert.deepStrictEqual`.
+- **Applicability:** a failure a double returned and the unit passes on unchanged is compared
+  by reference: `assert.strictEqual(error, <fixture>)`.
 - **Purpose:** `Equal.equals` on errors fails at random under Bun, and `assert.deepStrictEqual`
   judges an `Error` by its message alone.
-
-### fixture-builds-the-model
-- **Subject:** a model fixture, and a test that decodes a model.
-- **Requirement:** a fixture builds the model with `DateTime` values and ids as
-  `<Model>Id.make('<uuid>')`; a test that decodes a model passes its row's values (`null`, a
-  `Date`).
-- **Purpose:** a model's encoded side is its row.
 
 ### cases-run-with-it-each
 - **Subject:** the cases of one rule.

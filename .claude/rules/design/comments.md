@@ -16,6 +16,8 @@ The sentence a doc holds is that of question 6 of [name-and-body.md](name-and-bo
   A comment says why, never what: a decision and its rejected alternative, a gotcha or a coupling
   surprising from a distance, an invariant the type cannot express (once, on the port or the
   repository), a usage constraint.
+- **Applicability:** a test-support export's TSDoc names its role (a Mock, a Fake, a fixture, a
+  util) and what it stands in for, which a test's writer cannot get from its name.
 - **Purpose:** a stale comment is acted on with full confidence.
 
 ```diff

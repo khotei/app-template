@@ -443,17 +443,39 @@ _Avoid_: Edge, terminal service
 
 **Fake**:
 The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
-the whole promise of what it stands for, built by `<verb><Thing>()`, which returns
-`{ <handle>, layer }`; one that also keeps the calls it takes is `record<Thing>()`
-(`recordChatAssistant`). A service's plain double is the `layerTest` static of its class
-(`Transaction.layerTest`).
+the whole promise of what it stands for, or also keeping the calls it takes; its names and what
+it returns:
+[naming-symbols.md › test-layer-is-a-layer-test-static](../../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static).
+A service's plain double is the `layerTest` static of its class (`Transaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 
 **Mock**:
-A `Layer.mock` of a repository in a unit test, implementing only the methods the test gives; any
-other call dies with `UnimplementedError`. Fowler would call it a stub; the name is Effect's.
+A `Layer.mock` of a leaf (a repository or a leaf service) in a unit test, implementing only the
+methods the test gives; any other call dies with `UnimplementedError`. Fowler would call it a
+stub; the name is Effect's.
 _Avoid_: Stub, memory repository
+
+**Area**:
+The part a test belongs to (a module, a kernel part, a package) or an app, whose
+`__tests__/testing/` holds the fixtures and doubles its tests share.
+_Avoid_: Scope, domain, feature
+
+**Seam**:
+A unit's public interface a test calls: a domain function, a domain service, a use case, a
+handler. A rule's test sits at the lowest seam that owns it.
+_Avoid_: Layer (for this), boundary, level
+
+**Library seam**:
+The place a library gives to swap its behaviour without editing the code that calls it
+(`HttpClient.make`, `FetchHttpClient.Fetch`, `BunHttpServer.layerTest`): Michael Feathers'
+*seam*, used only in the test of that code.
+_Avoid_: Mock of the library, stub of the client
+
+**Fixture**:
+Sample data a test builds a case from: one default per model in the area's `.test-fixture.ts`,
+which a case varies by a spread. Never a setup hook.
+_Avoid_: Setup, factory, seed data
 
 ## Observability
 

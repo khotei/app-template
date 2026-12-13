@@ -50,12 +50,19 @@ and `make fmt` call Biome themselves); each process app (`api`, `worker`, `web`)
 
 Tests run on vitest, on the Bun runtime (`bun --bun`), so `Bun.serve` and the other Bun APIs work
 inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`, `it.layer`,
-`TestClock`) needs vitest.
+`TestClock`) needs vitest. Which seam a test checks, which double it takes, and why:
+[testing.md](testing.md).
 
-- **Unit and e2e: only our code is under test.** A unit test runs our domain services, handlers
-  and use cases, and needs no process outside vitest. An e2e test proves an
-  adapter, a service's or use case's transaction or the journey on the e2e run's floci.
-  What each kind checks and how to write it: [effect/tests.md › Unit and
+Each folder exists so its path tells what a file is. A workspace's unit tests sit in
+`__tests__/` and its e2e in `__e2e__/`, as vitest picks a project by folder and a reader tells a
+unit test from an e2e and from source by its path. Their support sits in `__tests__/testing/`,
+behind a `/testing` entry a test imports and source may not, and the support only the e2e read in
+its `e2e/`, behind an entry of its own, so a unit test reaches no store. The journey has a test
+app, `apps/e2e`, since in either app it would make the api import the worker, and apps never import
+each other; `packages/testing` holds what several parts share. Why:
+[decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
+
+- **Unit and e2e.** What each kind checks and how to write it: [effect/tests.md › Unit and
   e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
@@ -133,14 +140,14 @@ Which suite runs where:
   neighbours' time. `PgClientTest` gives its pool the live clock in any case: the pool reads
   `Clock` once when it is built, and a `TestClock` there stalls every statement.
 - **An interrupt.** A flow that runs `Effect.uninterruptible`, whole or but for one step, has a
-  case that interrupts it at a chosen point: a mocked leaf holds its call on a `Deferred`
-  (`holdCall`), the test forks the method, waits for the call and interrupts the fiber.
+  case that interrupts it at a chosen point: a mocked leaf holds its call on a `Deferred`, the
+  test forks the method, waits for the call and interrupts the fiber.
   `Fiber.interrupt` waits for its fiber to end, so where the held call runs uninterruptible, the
   test forks the interrupt with `{ startImmediately: true }`, releases the call and joins it: an
-  interrupt not forked there hangs on the held call. The test then asserts what the flow wrote,
-  and the events it sent where it sends any.
-- **A plainer test, not a helper.** Test support is code to maintain that hides what a test
-  checks, so a small problem in a test is solved by a plainer test, not by a helper.
+  interrupt not forked there hangs on the held call, and one forked to start later comes after the
+  release, past the held call. A util of the chat module's testing folder holds a call, and
+  another takes these steps. The test then asserts what the flow wrote, and the
+  events it sent where it sends any.
 - **Output.** vitest switches to its `minimal` reporter when it detects an agent (`CLAUDECODE`,
   `AI_AGENT`): failures and a summary only. A terminal without them gets the per-file `default`
   reporter; `bun --bun vitest run --reporter=default` forces it.

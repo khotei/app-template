@@ -702,9 +702,6 @@ moves it into its own `Later` and deletes it here.
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
   handler that interrupts itself has its record reported failed, as a probe showed, with no test
   either.
-- (2026-11-27) The worker's handler test
-  (`apps/worker/__tests__/queues/chat/reply-to-message.handler.test.ts`)
-  asserts the Run's rules, which belong in `ReplyChatService`'s test.
 - (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Events as queue
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
@@ -1083,6 +1080,63 @@ comes; each waits for its own.
   (`scope-of-the-subject`: the lab's slug, else the area) and the lab's micro line in
   `.claude/skills/lab/SKILL.md` (the area). #119 used the slug. Way out: one of the two defers to
   the other.
+
+### From `test-organisation`
+
+Tools and doubles the test review of 2026-12-12 weighed and refused; each waits for its trigger.
+
+- No mutation testing tells a test that runs code from one that checks it. Stryker was refused:
+  its vitest runner (10.1.1) runs on Node, under which 17 of 55 unit files did not load, and
+  through Bun's command a mutant cost about 6.7 s; both from one researcher's run, not repeated.
+  Way out: try it on `application/*/domain` alone, whose tests load under Node, when a review
+  finds a test there that passes whatever the code does.
+- `flakyTest` of `@effect/vitest` was refused: it retries a failing test up to ten times within
+  30 s (`Schedule.recurs(10)` in `flakyTest`, `@effect/vitest/src/internal/internal.ts`), so a
+  race passes unseen. Way out: none wanted; a test that fails at random is a race to find, as the
+  rule a bug's fix lands with its failing test says.
+- A `layerMemory` per repository, a store over a `Ref` that a case reads back, was refused: it
+  would interpret Drizzle's `where` a second time, as reply-chat's own Run store did until this
+  lab replaced it with scripted reads, and drift from Postgres. Way out: scripted reads in a `Ref`
+  ([test-doubles.md](../../.claude/rules/effect/test-doubles.md)); what the database decides stays
+  e2e.
+- PGlite in place of the e2e's Postgres was refused: it is untried with our `DbClient`, and one
+  connection shows no race between two. Way out: weigh it only if the e2e run's floci becomes the
+  bottleneck, with a probe of `DbClient` on it first.
+
+Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
+
+- reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` —
+  `application/chat/__tests__/services/reply-chat.service.test.ts:543`
+- identity has no `record<Entity>Writes`; users' writes pushed by hand —
+  `application/identity/__tests__/services/identity.service.test.ts:94`,
+  `apps/api/__tests__/identity/identity.handler.test.ts:134`
+- `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`,
+  `chat.handler.test.ts:209`
+- a read's `where` pushed into an array by hand, no shared read recorder —
+  `ask-chat.service.test.ts:357`, `chat.service.test.ts:141`
+- two worker cases check one behaviour (a defect passes unlogged) —
+  `reply-to-message.handler.test.ts:72,140`
+- `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
+  `application/chat/__tests__/domain/chat.model.test.ts:16` (an upstream draft candidate)
+- the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands —
+  `apps/e2e/api/chat.e2e.ts:262`
+- the partial-unique-index paragraph names only asks; retries hit the same window —
+  `docs/knowledge/database.md:229`
+- retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65`
+- `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
+- `test-writing.md` is at 80/80 lines; the next rule splits it —
+  `.claude/rules/effect/test-writing.md`
+- `glossary.md` still names `layerChatTest` — `docs/knowledge/glossary.md:209`
+- `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an
+  `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48`
+- two handle names for one role: `.layer` on leaf fakes, `.mock` on repository recorders —
+  `chat-repository.test-fake.ts:40`
+- recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
+  (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
+- reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
+  [D:ai] in L2 — `chat.service.test.ts:129`
+- commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as
+  seen commits are not amended
 
 ## Ideas to weigh
 

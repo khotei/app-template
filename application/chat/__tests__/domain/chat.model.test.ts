@@ -1,18 +1,43 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Equal, Option, Schema } from 'effect'
+import { Arbitrary, Effect, Option, Schema } from 'effect'
+
+import { RowCodec } from '@app-template/packages/schema'
+import { encodeRow } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
-import { Run, type RunStatus } from '#chat/domain/run.model'
-import { chat, queuedRun } from '#testing/chat/chat.test-fixture'
-
-const runAt = (status: RunStatus) => Option.some(new Run({ ...queuedRun, status }))
-
-const chatAt = (status: RunStatus) => new Chat({ ...chat, run: runAt(status) })
+import type { Run } from '#chat/domain/run.model'
+import { chat, owner } from '#testing/chat/chat.test-fixture'
 
 describe('Chat', () => {
-  it('compares by its fields alone', () => {
-    assert.isTrue(Equal.equals(chatAt('done'), chatAt('done')))
+  it('holds a value for each of its fields', () => {
     assert.sameMembers(Object.keys(chat), Object.keys(Chat.fields))
+  })
+
+  it.effect.prop(
+    'decodes the row a read finds back into the chat',
+    { value: Arbitrary.schema(Chat) },
+    ({ value }) =>
+      Effect.gen(function* () {
+        const decoded = yield* encodeRow(Chat)(value)().pipe(
+          Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
+        )
+
+        assert.deepStrictEqual(decoded, Option.some(value))
+      }),
+  )
+
+  it('refuses at compile time a title of no ChatTitle and an owner on an update', () => {
+    const update = RowCodec.makeUpdate(Chat)
+    // @ts-expect-error a title is an Option of a ChatTitle
+    void update({ id: chat.id, title: 'Trip' })
+    // @ts-expect-error userId is written once, by the insert
+    void update({ id: chat.id, userId: owner })
+  })
+
+  it("refuses at compile time a Run's row as a chat's", () => {
+    // @ts-expect-error a Run's row is no chat's
+    const chatRow = (row: typeof Run.insert.Encoded): typeof Chat.insert.Encoded => row
+    void chatRow
   })
 })
 

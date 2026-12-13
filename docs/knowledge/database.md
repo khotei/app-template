@@ -405,6 +405,6 @@ a foreign key, a partial unique index) and reads the `SqlError` of a refused sta
 `flipSqlError`. Each [guard](#guards) the database adds, the cascades of its
 [foreign keys](#schema-and-entity-files) included, has its case in a repository suite: a unit test
 mocks the repository, so it sees none
-([effect/tests.md › Unit and e2e](../../.claude/rules/effect/tests.md#unit-and-e2e)). Where each
+([effect/test-doubles.md](../../.claude/rules/effect/test-doubles.md#mock-a-leaf-only)). Where each
 suite and its support live and the e2e of a service's or use case's transaction:
 [tooling.md › Tests](tooling.md#tests).

@@ -54,7 +54,7 @@ describe('vite.config', () => {
 
         assert.strictEqual(new URL(origin).port, `${port}`)
         assert.deepStrictEqual(reached, ['/health', '/', '/?x=1'])
-      }).pipe(Effect.scoped, Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
+      }).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
     30_000,
   )
 
@@ -82,7 +82,7 @@ describe('vite.config', () => {
           output.join(''),
           /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
         )
-      }).pipe(Effect.scoped),
+      }),
     30_000,
   )
 })

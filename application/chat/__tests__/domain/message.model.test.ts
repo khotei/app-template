@@ -1,5 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Schema } from 'effect'
+import { Arbitrary, Effect, Option, Schema } from 'effect'
+
+import { RowCodec } from '@app-template/packages/schema'
+import { encodeRow } from '@app-template/packages/testing'
 
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageId } from '#chat/domain/message.util'
@@ -18,6 +21,19 @@ describe('Message', () => {
   it('rejects a text holding U+0000, which Postgres refuses', () => {
     assert.isFalse(isText('a\u0000b'))
   })
+
+  it.effect.prop(
+    'decodes the row a read finds back into the message',
+    { value: Arbitrary.schema(Message) },
+    ({ value }) =>
+      Effect.gen(function* () {
+        const decoded = yield* encodeRow(Message)(value)().pipe(
+          Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
+        )
+
+        assert.deepStrictEqual(decoded, Option.some(value))
+      }),
+  )
 })
 
 describe('MessageNotFoundError', () => {

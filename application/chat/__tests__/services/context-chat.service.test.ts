@@ -4,6 +4,7 @@ import { Effect, Option } from 'effect'
 
 import type { ChatEntitySelectWhere, MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
+import { encodeRow } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
@@ -32,7 +33,7 @@ const cut = new Chat({
 /** A store that holds `asked` and `stored`; it has no chat `update`, so a write dies on it. */
 const holding = (asked: Chat, stored: ReadonlyArray<Message>) => ({
   chats: {
-    selectOne: () => SchemaCodec.encode(Chat)(asked).pipe(Effect.asSome),
+    selectOne: encodeRow(Chat)(asked),
   },
   messages: {
     selectMany: () => Effect.forEach(stored, (message) => SchemaCodec.encode(Message)(message)),
@@ -76,7 +77,7 @@ describe('ContextChatService', () => {
             selectOne: (read) =>
               Effect.sync(() => {
                 chatWheres.push(read)
-              }).pipe(Effect.andThen(SchemaCodec.encode(Chat)(asked)), Effect.asSome),
+              }).pipe(Effect.andThen(encodeRow(Chat)(asked))),
           },
           messages: {
             selectMany: (read) =>

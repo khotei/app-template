@@ -1,43 +1,47 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Equal, Option } from 'effect'
+import { Arbitrary, Effect, Option } from 'effect'
 
-import { UserId } from '@app-template/application/user/contract'
+import { RowCodec } from '@app-template/packages/schema'
+import { encodeRow } from '@app-template/packages/testing'
 
-import { ChatId } from '#chat/domain/chat.util'
-import { MessageId } from '#chat/domain/message.util'
-import { Run, RunNotFoundError, RunStartedError, type RunStatus } from '#chat/domain/run.model'
-import { RunId } from '#chat/domain/run.util'
-
-const createdAt = DateTime.makeUnsafe('2026-11-09T00:00:00.000Z')
-
-const queued = new Run({
-  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000001'),
-  chatId: ChatId.make('0192d4e0-7b3a-7c00-8000-000000000002'),
-  userId: UserId.make('0192d4e0-7b3a-7c00-8000-000000000005'),
-  userMessageId: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000003'),
-  status: 'queued',
-  failure: Option.none(),
-  assistantMessageId: Option.none(),
-  usage: Option.none(),
-  createdAt,
-  updatedAt: createdAt,
-})
-
-const runAt = (status: RunStatus) => new Run({ ...queued, status })
+import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'
+import { queuedRun } from '#testing/chat/chat.test-fixture'
 
 describe('Run', () => {
-  it('compares by its fields alone', () => {
-    assert.isTrue(Equal.equals(runAt('done'), runAt('done')))
-    assert.sameMembers(Object.keys(queued), Object.keys(Run.fields))
+  it('holds a value for each of its fields', () => {
+    assert.sameMembers(Object.keys(queuedRun), Object.keys(Run.fields))
+  })
+
+  it.effect.prop(
+    'decodes the row a read finds back into the Run',
+    { value: Arbitrary.schema(Run) },
+    ({ value }) =>
+      Effect.gen(function* () {
+        const decoded = yield* encodeRow(Run)(value)().pipe(
+          Effect.flatMap((row) => RowCodec.decodeOne(Run)(row)),
+        )
+
+        assert.deepStrictEqual(decoded, Option.some(value))
+      }),
+  )
+
+  it('refuses at compile time a status, a failure or a reply of another type on an update', () => {
+    const update = RowCodec.makeUpdate(Run)
+    // @ts-expect-error a status is one of a Run's
+    void update({ ...queuedRun, status: 'lost' })
+    // @ts-expect-error a failure is an Option of a RunFailure
+    void update({ ...queuedRun, failure: 'down' })
+    // @ts-expect-error a reply is an Option of a MessageId
+    void update({ ...queuedRun, assistantMessageId: 'x' })
   })
 })
 
 describe('RunNotFoundError', () => {
   it.each([
-    { where: { id: queued.id }, message: `no Run ${queued.id}` },
+    { where: { id: queuedRun.id }, message: `no Run ${queuedRun.id}` },
     {
-      where: { userMessageId: queued.userMessageId },
-      message: `no active Run for message ${queued.userMessageId}`,
+      where: { userMessageId: queuedRun.userMessageId },
+      message: `no active Run for message ${queuedRun.userMessageId}`,
     },
   ])('names its key in its message: $message', ({ where, message }) => {
     assert.strictEqual(new RunNotFoundError({ where }).message, message)
@@ -47,8 +51,8 @@ describe('RunNotFoundError', () => {
 describe('RunStartedError', () => {
   it('names the Run in its message', () => {
     assert.strictEqual(
-      new RunStartedError({ id: queued.id }).message,
-      `Run ${queued.id} was started by a worker that stopped before it ended`,
+      new RunStartedError({ id: queuedRun.id }).message,
+      `Run ${queuedRun.id} was started by a worker that stopped before it ended`,
     )
   })
 })

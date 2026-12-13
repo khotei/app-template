@@ -2607,6 +2607,69 @@ real layer.
 - **Revisit when:** a drift of a leaf double hides a defect (a unit test green on what the real
   layer refuses), or an assistant gets a second real layer.
 
+### A double chosen by the first yes
+
+A case of a unit test takes its double by an ordered list of questions, and the first yes
+decides: [test-doubles.md ›
+double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes).
+
+- **Why:** one job has one double, so a reader and an agent learn one vocabulary per area and
+  find the shared recording Fake in the area's testing folder. No double grows into a second store
+  that interprets a `where`: such a store reads Drizzle's filter again, and drifts from what
+  Postgres returns.
+- **Sources:** the ticket `docs/tickets/2026-12-12-2007_test-organisation/`, whose research report
+  the owner accepted; Martin Fowler, [Mocks Aren't
+  Stubs](https://martinfowler.com/articles/mocksArentStubs.html), the classical and the mockist
+  style; Andrew Trenk and Dillon Bly, [Test
+  Doubles](https://abseil.io/resources/swe-book/html/ch13.html), chapter 13 of *Software
+  Engineering at Google*: the real implementation first, interaction tests only where the call is
+  the behaviour; it also asks for a fake before a stub, and this list departs from that, as a
+  Mock (Fowler's stub) comes before a recording Fake: a case that only reads records no call, and
+  a Mock's call the case did not give dies, so the case names each read it allows. Vladimir
+  Khorikov, *Unit Testing Principles, Practices, and Patterns* (2020): mocks only for
+  dependencies other systems see.
+- **Rejected:** a double chosen per test: each file doubles a repository its own way, each a
+  vocabulary to learn. A store per repository over a `Ref` (`layerMemory`): a second store, kept
+  in step with Postgres by hand
+  ([roadmap.md › From `test-organisation`](roadmap.md#from-test-organisation)). vitest's spies
+  (`vi.fn`): a `Layer.mock` and a `Ref` already give the calls, under the test's services.
+- **Cost:** a case whose reads change across its steps writes them out in its `Ref`, longer than
+  a store would make it. A Mock returns what its case gives, so a rule the database enforces has
+  its own e2e case. The order of the list is a judgement: a case that fits two questions takes the
+  first.
+- **Guarded by:** review against `.claude/rules/effect/test-doubles.md`; nothing in `make check`.
+- **If reversed:** each area picks its doubles again, the shared recording Fakes lose their
+  reason, and a store double returns to drift from Postgres.
+- **Revisit when:** scripted reads grow longer than the store they replace in most cases of an
+  area, or Effect ships a test store for its SQL clients.
+
+### A rule tested once, at its lowest seam
+
+Each rule has its test once, at the lowest seam that owns it:
+[tests.md › rule-once-at-its-lowest-seam](../../.claude/rules/effect/tests.md#rule-once-at-its-lowest-seam).
+
+- **Why:** a change of a rule breaks one test, at the unit that holds it, so the failure names the
+  unit to read. A handler's or a use case's test stays short, as it checks its order, its status
+  and its wiring, not the rules beneath.
+- **Sources:** the ticket `docs/tickets/2026-12-12-2007_test-organisation/`; Kent Beck, [Test
+  Desiderata](https://kentbeck.github.io/TestDesiderata/): *specific* and *structure-insensitive*;
+  Erik Kuefler, [Unit Testing](https://abseil.io/resources/swe-book/html/ch12.html), chapter 12 of
+  *Software Engineering at Google*: test behaviours through public APIs; Khorikov's resistance to
+  refactoring.
+- **Rejected:** a test of the rule at each layer it passes through: one change of the rule breaks
+  a test per layer, and the copies drift in what they check. Every rule through the api alone: a
+  suite on Docker, and a failure that names no unit; the api keeps the journey and the races
+  ([Tests in their folders](#tests-in-their-folders)).
+- **Cost:** a handler's green test says nothing of the rule beneath it, so a handler that calls
+  the wrong service while the rule holds is caught by the journey or by review alone. Finding the
+  seam that owns a rule is a judgement each test makes.
+- **Guarded by:** review against `.claude/rules/effect/tests.md`; the lab's Intent pass names each
+  assertion a branch widens or deletes.
+- **If reversed:** the duplicate cases come back at the use cases and the handlers, and a rule's
+  change edits each.
+- **Revisit when:** a defect reaches the api through a caller that misuses a rule tested only
+  beneath it, and neither the journey nor review caught it.
+
 ### Decisions recorded in one page
 
 The decisions live here; `CLAUDE.md` points to it, and every Biome message and review rule names

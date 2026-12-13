@@ -30,9 +30,10 @@ fix pass for either. You take it to ready for review and stop.
   count inside a unit, never across units: a new purpose is a unit that wraps or composes the
   existing ones, and a unit is edited only to fix it or extend its own purpose
   (`.claude/rules/design/composition.md`).
-- **Test first**, through the preloaded `tdd`, at the interface the Shape names; a step that adds
-  a check proves it red on the break it catches. A step past ~400 changed lines of code and tests
-  comes back with a proposed split.
+- **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the test rules
+  (`.claude/rules/effect/tests.md` and the files it links), which win where `tdd` differs; a step
+  that adds a check proves it red on the break it catches. A step past ~400 changed lines of code
+  and tests comes back with a proposed split.
 - **A round per scope** (`.claude/rules/workflow/commit-scope.md`). Before `make check` on a scope,
   `git status --short` lists that scope's files alone; commit the scope only behind the check's
   status, `make check && git add <paths> && git commit …`, with nothing piped after `make check` and

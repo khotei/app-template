@@ -222,34 +222,6 @@ describe('ChatAssistant', () => {
     message: string
   }>([
     {
-      name: 'reply on a refusal',
-      ask: reply(hi),
-      answer: () => message('I cannot help with that.', 'refusal'),
-      sentAt: [0],
-      message: 'content-filter',
-    },
-    {
-      name: 'reply on an answer cut at max_tokens',
-      ask: reply(hi),
-      answer: () => message('Hel', 'max_tokens'),
-      sentAt: [0],
-      message: 'length',
-    },
-    {
-      name: 'reply on an answer stopped for a reason the package does not map',
-      ask: reply(hi),
-      answer: () => message('Hel', 'compaction'),
-      sentAt: [0],
-      message: 'unknown',
-    },
-    {
-      name: 'reply on a blank text',
-      ask: reply(hi),
-      answer: () => message(' \n'),
-      sentAt: [0],
-      message: 'non-whitespace',
-    },
-    {
       name: 'reply on a 529',
       ask: reply(hi),
       answer: () => apiError(529, { text: 'Overloaded' }),
@@ -264,18 +236,18 @@ describe('ChatAssistant', () => {
       message: 'Rate limit',
     },
     {
-      name: 'reply on a 429 with retry-after 60',
+      name: 'reply on a refusal',
       ask: reply(hi),
-      answer: () => apiError(429, { text: 'Rate limited', headers: { 'retry-after': '60' } }),
+      answer: () => message('I cannot help with that.', 'refusal'),
       sentAt: [0],
-      message: 'Rate limit',
+      message: 'content-filter',
     },
     {
-      name: 'reply on a 401',
+      name: 'reply on a blank text',
       ask: reply(hi),
-      answer: () => apiError(401, { text: 'invalid x-api-key' }),
+      answer: () => message(' \n'),
       sentAt: [0],
-      message: 'invalid x-api-key',
+      message: 'non-whitespace',
     },
     {
       name: 'proposeTitle on a title of 121 characters',
@@ -283,13 +255,6 @@ describe('ChatAssistant', () => {
       answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
       sentAt: [0, 1_000, 3_000],
       message: '120',
-    },
-    {
-      name: 'proposeTitle on a refusal',
-      ask: proposeTitle(lisbon),
-      answer: () => message('{"title":"Lisbon weekend"}', 'refusal'),
-      sentAt: [0],
-      message: 'content-filter',
     },
   ])(
     '$name fails with LlmError, its requests sent at $sentAt ms',

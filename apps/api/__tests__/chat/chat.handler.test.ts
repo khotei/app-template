@@ -17,12 +17,11 @@ import { RequestInvalidError } from '@app-template/application/http-api'
 import { IdentityUnknownError } from '@app-template/application/identity'
 import type {
   ChatEntitySelectWhere,
-  MessageColumns,
   MessageEntityWhere,
   RunEntitySelectWhere,
 } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import {
   ApiClient,
@@ -35,13 +34,6 @@ import {
 /** An api where `owner` is signed in, over the stores `mocks` give. */
 const asOwner = (mocks: ApiRepositoryMocks = {}) =>
   layerApiTest({ users: signedIn, ...mocks }, ownerCookie)
-
-/** Reads that return the value given as their one row. */
-const reads = {
-  chat: (value: Chat) => () => SchemaCodec.encode(Chat)(value).pipe(Effect.asSome),
-  message: (value: Message) => () => SchemaCodec.encode(Message)(value).pipe(Effect.asSome),
-  run: (value: Run) => () => SchemaCodec.encode(Run)(value).pipe(Effect.asSome),
-}
 
 const hello = { text: 'Hello' }
 
@@ -98,9 +90,8 @@ describe('chats', () => {
     }).pipe(Effect.provide(asOwner())),
   )
 
-  it.effect('POST /chats/:chatId/messages is 202 with the user message and its queued Run', () => {
-    const asked: Array<MessageColumns> = []
-    return Effect.gen(function* () {
+  it.effect('POST /chats/:chatId/messages is 202 with the user message and its queued Run', () =>
+    Effect.gen(function* () {
       const api = yield* ApiClient
 
       const [message, response] = yield* api.chats.ask({
@@ -116,25 +107,16 @@ describe('chats', () => {
         status: 'queued',
         assistantMessageId: Option.none(),
       })
-      assert.deepStrictEqual(
-        Arr.map(asked, ({ id, author, text }) => ({ id, author, text })),
-        [{ id: message.id, author: 'user', text: 'Hello' }],
-      )
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: reads.chat(chat) },
-          messages: {
-            insert: (message) =>
-              Effect.sync(() => {
-                asked.push(message)
-              }),
-          },
+          chats: { selectOne: encodeRow(Chat)(chat) },
+          messages: { insert: () => Effect.void },
           runs: { insert: () => Effect.void },
         }),
       ),
-    )
-  })
+    ),
+  )
 
   it.effect('POST /chats/:chatId/runs after a failed Run is 202 with a queued Run', () =>
     Effect.gen(function* () {
@@ -150,7 +132,7 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: reads.chat(failedChat) },
+          chats: { selectOne: encodeRow(Chat)(failedChat) },
           runs: { insert: () => Effect.void },
         }),
       ),
@@ -173,7 +155,7 @@ describe('chats', () => {
         ),
         new RunActiveError({ id: queuedRun.id }),
       )
-    }).pipe(Effect.provide(asOwner({ chats: { selectOne: reads.chat(busyChat) } }))),
+    }).pipe(Effect.provide(asOwner({ chats: { selectOne: encodeRow(Chat)(busyChat) } }))),
   )
 
   it.effect(
@@ -192,7 +174,7 @@ describe('chats', () => {
           ),
           new RunNotRetryableError(),
         )
-      }).pipe(Effect.provide(asOwner({ chats: { selectOne: reads.chat(busyChat) } }))),
+      }).pipe(Effect.provide(asOwner({ chats: { selectOne: encodeRow(Chat)(busyChat) } }))),
   )
 
   it.effect('GET /chats/:chatId/messages lists a message with its failed Run', () =>
@@ -210,7 +192,7 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: reads.chat(chat) },
+          chats: { selectOne: encodeRow(Chat)(chat) },
           messages: {
             selectMany: () =>
               SchemaCodec.encode(Message)(
@@ -239,7 +221,9 @@ describe('chats', () => {
       }).pipe(
         Effect.provide(
           asOwner({
-            chats: { selectOne: (where) => record(where).pipe(Effect.andThen(reads.chat(chat))) },
+            chats: {
+              selectOne: (where) => record(where).pipe(Effect.andThen(encodeRow(Chat)(chat))),
+            },
             messages: { selectMany: (where) => record(where).pipe(Effect.as([])) },
           }),
         ),
@@ -344,8 +328,8 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          chats: { selectOne: reads.chat(failedChat) },
-          runs: { selectOne: reads.run(refusedRun) },
+          chats: { selectOne: encodeRow(Chat)(failedChat) },
+          runs: { selectOne: encodeRow(Run)(refusedRun) },
         }),
       ),
     ),

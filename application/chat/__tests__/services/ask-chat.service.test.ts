@@ -1,17 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, DateTime, Effect, Exit, Fiber, Option, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Exit, Option, Struct } from 'effect'
 
-import type {
-  ChatEntitySelectWhere,
-  MessageColumns,
-  RunColumns,
-  RunEntitySet,
-  RunEntityWhere,
-} from '@app-template/kernel/data'
+import type { ChatEntitySelectWhere } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
@@ -26,64 +20,10 @@ import {
   queuedRun,
   runUsage,
 } from '#testing/chat/chat.test-fixture'
-import {
-  type ChatLeaves,
-  type ChatRepositoryMocks,
-  layerChatTest,
-} from '#testing/chat/chat.test-layer'
-import { holdCall } from '#testing/chat/chat.test-util'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
+import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
-
-/** The rows each repository's `insert` is handed. */
-interface Inserts {
-  readonly messages: Array<MessageColumns>
-  readonly runs: Array<RunColumns>
-}
-
-const noInserts = (): Inserts => ({ messages: [], runs: [] })
-
-/** Inserts that keep each row they are handed in `inserts`, and `mocks`'s reads. */
-const insertingInto = (inserts: Inserts, mocks: ChatRepositoryMocks = {}): ChatRepositoryMocks => ({
-  ...mocks,
-  messages: {
-    ...mocks.messages,
-    insert: (row) =>
-      Effect.sync(() => {
-        inserts.messages.push(row)
-      }),
-  },
-  runs: {
-    insert: (row) =>
-      Effect.sync(() => {
-        inserts.runs.push(row)
-      }),
-  },
-})
-
-/** The services over `queue` and `mocks`, inserts that keep nothing and Run updates in `updates`. */
-function recordUpdates(queue: Required<ChatLeaves>['queue'], mocks: ChatRepositoryMocks = {}) {
-  const updates: Array<RunEntitySet> = []
-  const layer = layerChatTest(
-    {
-      ...mocks,
-      messages: { insert: () => Effect.void },
-      runs: {
-        insert: () => Effect.void,
-        update: (set) =>
-          Effect.sync(() => {
-            updates.push(set)
-          }),
-      },
-    },
-    { queue },
-  )
-  return { updates, layer }
-}
-
-/** The chat read of `read`, whatever the where. */
-const reading = (read: Chat): ChatRepositoryMocks => ({
-  chats: { selectOne: () => SchemaCodec.encode(Chat)(read).pipe(Effect.asSome) },
-})
+import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
 
@@ -129,13 +69,14 @@ describe('AskChatService', () => {
   it.live(
     "ask inserts the user message and its queued Run, writing no chat, then sends the message's event, returning the message with its Run",
     () => {
-      const inserts = noInserts()
+      const messages = recordMessageWrites()
+      const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const asked = yield* ask('Plan a weekend in Lisbon')
 
         const userMessage = yield* SchemaCodec.decode(Message.insert)(
-          Arr.getUnsafe(inserts.messages, 0),
+          Arr.getUnsafe(yield* messages.inserts, 0),
         )
         const run = Option.getOrThrow(asked.run)
         const sentAt = userMessage.createdAt
@@ -156,7 +97,7 @@ describe('AskChatService', () => {
             ),
           }),
         )
-        assert.deepStrictEqual(inserts.messages, [
+        assert.deepStrictEqual(yield* messages.inserts, [
           yield* SchemaCodec.encode(Message.insert)({
             author: 'user',
             id: userMessage.id,
@@ -166,16 +107,20 @@ describe('AskChatService', () => {
             createdAt: sentAt,
           }),
         ])
-        assert.deepStrictEqual(inserts.runs, [yield* SchemaCodec.encode(Run)(run)])
+        assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(run)])
         assertEquals(yield* events.sent, [new UserMessageCreated(idsOf(run))])
-      }).pipe(Effect.provide(layerChatTest(insertingInto(inserts), { queue: events.layer })))
+      }).pipe(
+        Effect.provide(
+          layerChatTest({ messages: messages.mock, runs: runs.mock }, { queue: events.layer }),
+        ),
+      )
     },
   )
 
   it.effect(
     "ask fails the Run with the text of SQS's refusal, and returns the message with the failed Run",
     () => {
-      const { updates, layer } = recordUpdates(layerRefusingQueueTest())
+      const runs = recordRunWrites()
       return Effect.gen(function* () {
         const asked = yield* ask('And in Porto?')
 
@@ -183,41 +128,38 @@ describe('AskChatService', () => {
         assert.strictEqual(sent.status, 'failed')
         assert.include(Option.getOrThrow(sent.failure).cause, 'SQS is unavailable')
         assert.deepStrictEqual(
-          Arr.map(updates, ({ status }) => status),
+          Arr.map(yield* runs.updates, ({ set }) => set.status),
           ['failed'],
         )
-      }).pipe(Effect.provide(layer))
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { messages: { insert: () => Effect.void }, runs: runs.mock },
+            { queue: layerRefusingQueueTest() },
+          ),
+        ),
+      )
     },
   )
 
   it.effect("retry's refused send fails the Run it stored, by its id, reading no Run", () => {
-    const stored: Array<RunColumns> = []
-    const updates: Array<readonly [RunEntitySet, RunEntityWhere]> = []
+    // No `selectOne`: a read of the message's active Run, a later retry's, would die on it.
+    const runs = recordRunWrites()
     return Effect.gen(function* () {
       const sent = yield* retry()
 
       assert.deepStrictEqual(
-        Arr.map(updates, ([set, where]) => [set.status, where]),
-        [['failed', { id: sent.id, status: 'queued' }]],
+        Arr.map(yield* runs.updates, ({ set, where }) => ({ status: set.status, where })),
+        [{ status: 'failed', where: { id: sent.id, status: 'queued' } }],
       )
-      assert.deepStrictEqual([Arr.map(stored, ({ id }) => id), sent.status], [[sent.id], 'failed'])
+      assert.deepStrictEqual(
+        { stored: Arr.map(yield* runs.inserts, ({ id }) => id), status: sent.status },
+        { stored: [sent.id], status: 'failed' },
+      )
     }).pipe(
       Effect.provide(
-        // No `selectOne`: a read of the message's active Run, a later retry's, would die on it.
         layerChatTest(
-          {
-            ...reading(withNewest(failedRun)),
-            runs: {
-              insert: (row) =>
-                Effect.sync(() => {
-                  stored.push(row)
-                }),
-              update: (...update) =>
-                Effect.sync(() => {
-                  updates.push(update)
-                }),
-            },
-          },
+          { chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) }, runs: runs.mock },
           { queue: layerRefusingQueueTest() },
         ),
       ),
@@ -227,27 +169,27 @@ describe('AskChatService', () => {
   it.effect(
     "a refused send whose Run a worker settled meanwhile dies on the write's guard, failing no later Run",
     () => {
-      const updates: Array<RunEntityWhere> = []
+      const runs = recordRunWrites()
       return Effect.gen(function* () {
         const exit = yield* retry().pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
         assert.deepStrictEqual(
-          Arr.map(updates, ({ status }) => status),
+          Arr.map(yield* runs.updates, ({ where }) => where.status),
           ['queued'],
         )
       }).pipe(
         Effect.provide(
           layerChatTest(
             {
-              ...reading(withNewest(failedRun)),
+              chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) },
               runs: {
-                insert: () => Effect.void,
+                ...runs.mock,
                 // The Run stored is no longer queued, so the guarded write touches no row.
-                update: (_, where) =>
-                  Effect.sync(() => {
-                    updates.push(where)
-                  }).pipe(Effect.andThen(Effect.die('no run was updated'))),
+                update: (set, where) =>
+                  runs.mock
+                    .update(set, where)
+                    .pipe(Effect.andThen(Effect.die('no run was updated'))),
               },
             },
             { queue: layerRefusingQueueTest() },
@@ -259,21 +201,22 @@ describe('AskChatService', () => {
 
   it.effect('ask interrupted while SQS refuses its event still fails the Run', () => {
     const held = holdCall()
-    const { updates, layer } = recordUpdates(layerRefusingQueueTest(held.hold))
+    const runs = recordRunWrites()
     return Effect.gen(function* () {
-      const running = yield* ask('And in Porto?').pipe(Effect.forkChild)
-      yield* held.reached
-      const interrupting = yield* Fiber.interrupt(running).pipe(
-        Effect.forkChild({ startImmediately: true }),
-      )
-      yield* held.release
-      yield* Fiber.join(interrupting)
+      yield* interruptWhileHeld(held, ask('And in Porto?'))
 
       assert.deepStrictEqual(
-        Arr.map(updates, ({ status }) => status),
+        Arr.map(yield* runs.updates, ({ set }) => set.status),
         ['failed'],
       )
-    }).pipe(Effect.provide(layer))
+    }).pipe(
+      Effect.provide(
+        layerChatTest(
+          { messages: { insert: () => Effect.void }, runs: runs.mock },
+          { queue: layerRefusingQueueTest(held.hold) },
+        ),
+      ),
+    )
   })
 
   it.effect.each([
@@ -290,13 +233,7 @@ describe('AskChatService', () => {
       const held = holdCall()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
-        const running = yield* Effect.forkChild(interrupted)
-        yield* held.reached
-        const interrupting = yield* Fiber.interrupt(running).pipe(
-          Effect.forkChild({ startImmediately: true }),
-        )
-        yield* held.release
-        yield* Fiber.join(interrupting)
+        yield* interruptWhileHeld(held, interrupted)
 
         assert.deepStrictEqual(
           Arr.map(yield* events.sent, ({ _tag }) => _tag),
@@ -306,7 +243,7 @@ describe('AskChatService', () => {
         Effect.provide(
           layerChatTest(
             {
-              ...reading(read),
+              chats: { selectOne: encodeRow(Chat)(read) },
               messages: { insert: () => Effect.void },
               runs: { insert: () => held.hold },
             },
@@ -337,13 +274,18 @@ describe('AskChatService', () => {
 
       assertSchemaEquals(RunNotRetryableError, refused, new RunNotRetryableError())
       assertEquals(yield* events.sent, [])
-    }).pipe(Effect.provide(layerChatTest(reading(read), { queue: events.layer })))
+    }).pipe(
+      Effect.provide(
+        layerChatTest({ chats: { selectOne: encodeRow(Chat)(read) } }, { queue: events.layer }),
+      ),
+    )
   })
 
   it.effect(
     "retry after a failed Run inserts a new queued Run of its message, then sends the retry's event",
     () => {
-      const inserts = noInserts()
+      const messages = recordMessageWrites()
+      const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
         const retried = yield* retry()
@@ -360,14 +302,19 @@ describe('AskChatService', () => {
             updatedAt: retried.createdAt,
           }),
         )
-        assert.deepStrictEqual(inserts.runs, [yield* SchemaCodec.encode(Run)(retried)])
-        assert.deepStrictEqual(inserts.messages, [])
+        assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(retried)])
+        assert.deepStrictEqual(yield* messages.inserts, [])
         assertEquals(yield* events.sent, [new MessageRetried(idsOf(retried))])
       }).pipe(
         Effect.provide(
-          layerChatTest(insertingInto(inserts, reading(withNewest(failedRun))), {
-            queue: events.layer,
-          }),
+          layerChatTest(
+            {
+              chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) },
+              messages: messages.mock,
+              runs: runs.mock,
+            },
+            { queue: events.layer },
+          ),
         ),
       )
     },
@@ -426,18 +373,12 @@ describe('AskChatService', () => {
     'retry interrupted while its chat is read still stores its Run and sends its event',
     () => {
       const held = holdCall()
-      const inserts = noInserts()
+      const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
-        const running = yield* retry().pipe(Effect.forkChild)
-        yield* held.reached
-        const interrupting = yield* Fiber.interrupt(running).pipe(
-          Effect.forkChild({ startImmediately: true }),
-        )
-        yield* held.release
-        yield* Fiber.join(interrupting)
+        yield* interruptWhileHeld(held, retry())
 
-        assert.strictEqual(inserts.runs.length, 1)
+        assert.lengthOf(yield* runs.inserts, 1)
         assert.deepStrictEqual(
           Arr.map(yield* events.sent, ({ _tag }) => _tag),
           ['MessageRetried'],
@@ -445,15 +386,13 @@ describe('AskChatService', () => {
       }).pipe(
         Effect.provide(
           layerChatTest(
-            insertingInto(inserts, {
+            {
               chats: {
                 selectOne: () =>
-                  held.hold.pipe(
-                    Effect.andThen(SchemaCodec.encode(Chat)(withNewest(failedRun))),
-                    Effect.asSome,
-                  ),
+                  held.hold.pipe(Effect.andThen(encodeRow(Chat)(withNewest(failedRun)))),
               },
-            }),
+              runs: runs.mock,
+            },
             { queue: events.layer },
           ),
         ),

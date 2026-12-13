@@ -1,11 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { DateTime, Effect, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
 import { UserId } from '@app-template/application/user'
-import type { ChatEntitySet, ChatEntityWhere, MessageEntityWhere } from '@app-template/kernel/data'
-import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
+import type { MessageEntityWhere } from '@app-template/kernel/data'
+import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatTitle } from '#chat/domain/chat.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
@@ -13,6 +12,7 @@ import { TitleChatService } from '#chat/services/title-chat.service'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
@@ -21,18 +21,20 @@ describe('TitleChatService', () => {
     const lisbonWeekend = ChatTitle.make('Lisbon weekend')
     const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
     const { logs, layer: logger } = recordLogs()
-    const reads: Array<MessageEntityWhere> = []
-    const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
+    const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
+    const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
     return Effect.gen(function* () {
       const titleChat = yield* TitleChatService
       yield* titleChat.title({ id: firstMessage.id, chatId, userId: owner })
 
-      assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: owner }])
-      assert.deepStrictEqual(updates, [
-        [
-          { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
-          { id: chatId, userId: owner, title: { isNull: true } },
-        ],
+      assert.deepStrictEqual(yield* Ref.get(reads), [
+        { id: firstMessage.id, chatId, userId: owner },
+      ])
+      assert.deepStrictEqual(yield* chats.updates, [
+        {
+          set: { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
+          where: { id: chatId, userId: owner, title: { isNull: true } },
+        },
       ])
       assertEquals(yield* assistant.texts, ['Plan a weekend in Lisbon'])
       assert.deepStrictEqual(logs, [])
@@ -42,17 +44,11 @@ describe('TitleChatService', () => {
           {
             messages: {
               selectOne: (where) =>
-                Effect.sync(() => {
-                  reads.push(where)
-                }).pipe(Effect.andThen(SchemaCodec.encode(Message)(firstMessage)), Effect.asSome),
+                Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+                  Effect.andThen(encodeRow(Message)(firstMessage)),
+                ),
             },
-            chats: {
-              selectOne: () => SchemaCodec.encode(Chat)(chat).pipe(Effect.asSome),
-              update: (...update) =>
-                Effect.sync(() => {
-                  updates.push(update)
-                }),
-            },
+            chats: chats.mock,
           },
           { assistant: assistant.layer },
         ),
@@ -67,7 +63,7 @@ describe('TitleChatService', () => {
       const assistant = recordChatAssistant({
         title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
       })
-      const reads: Array<MessageEntityWhere> = []
+      const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
       return Effect.gen(function* () {
         const titleChat = yield* TitleChatService
         const error = yield* titleChat
@@ -79,7 +75,9 @@ describe('TitleChatService', () => {
           error,
           new MessageNotFoundError({ id: firstMessage.id }),
         )
-        assert.deepStrictEqual(reads, [{ id: firstMessage.id, chatId, userId: stranger }])
+        assert.deepStrictEqual(yield* Ref.get(reads), [
+          { id: firstMessage.id, chatId, userId: stranger },
+        ])
         assertEquals(yield* assistant.texts, [])
       }).pipe(
         Effect.provide(
@@ -87,9 +85,7 @@ describe('TitleChatService', () => {
             {
               messages: {
                 selectOne: (where) =>
-                  Effect.sync(() => {
-                    reads.push(where)
-                  }).pipe(Effect.as(Option.none())),
+                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(Option.none())),
               },
             },
             { assistant: assistant.layer },

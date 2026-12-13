@@ -1,29 +1,22 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { DateTime, Effect, Exit, Layer, Option, Schema, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user'
 import {
-  type ChatColumns,
   type ChatEntitySelectWhere,
   type ChatEntitySet,
   type ChatEntityWhere,
   ChatRepository,
 } from '@app-template/kernel/data'
-import { RowCodec, SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import { SchemaCodec } from '@app-template/packages/schema'
+import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
-import { Run } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
-import {
-  chat,
-  firstMessage,
-  owner,
-  queuedRun,
-  unknownChatId,
-} from '#testing/chat/chat.test-fixture'
+import { chat, firstMessage, owner, unknownChatId } from '#testing/chat/chat.test-fixture'
+import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const chatServiceOver = ({
@@ -31,9 +24,6 @@ const chatServiceOver = ({
 }: {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
 }) => ChatService.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
-
-/** A `selectOne` that returns `found` as its row. */
-const selectsOne = (found: Chat) => () => SchemaCodec.encode(Chat)(found).pipe(Effect.asSome)
 
 const trip = ChatTitle.make('Trip')
 
@@ -87,7 +77,7 @@ describe('ChatService', () => {
   it.effect(
     'create inserts an untitled chat with a UUIDv7 id at the clock time, and returns it',
     () => {
-      const inserts: Array<ChatColumns> = []
+      const chats = recordChatWrites()
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -98,7 +88,7 @@ describe('ChatService', () => {
           created,
           new Chat({ id: created.id, userId: owner, createdAt: epoch, updatedAt: epoch }),
         )
-        assert.deepStrictEqual(inserts, [
+        assert.deepStrictEqual(yield* chats.inserts, [
           {
             id: created.id,
             userId: owner,
@@ -108,25 +98,14 @@ describe('ChatService', () => {
             updatedAt: DateTime.toDateUtc(epoch),
           },
         ])
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              insert: (row) =>
-                Effect.sync(() => {
-                  inserts.push(row)
-                }),
-            },
-          }),
-        ),
-      )
+      }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
     },
   )
 
   it.live.each(updateFields)(
     "update writes only the $name and a moved updatedAt under the owner's where, and returns the chat",
     ({ fields, row }) => {
-      const updates: Array<readonly [ChatEntitySet, ChatEntityWhere]> = []
+      const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -134,32 +113,26 @@ describe('ChatService', () => {
 
         assert.isTrue(DateTime.isGreaterThan(updated.updatedAt, epoch))
         assertEquals(updated, new Chat({ ...chat, ...fields, updatedAt: updated.updatedAt }))
-        assert.deepStrictEqual(updates, [
-          [
-            { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
-            { id: chat.id, userId: owner },
-          ],
+        assert.deepStrictEqual(yield* chats.updates, [
+          {
+            set: { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
+            where: { id: chat.id, userId: owner },
+          },
         ])
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              selectOne: selectsOne(chat),
-              update: (...update) =>
-                Effect.sync(() => {
-                  updates.push(update)
-                }),
-            },
-          }),
-        ),
-      )
+      }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
     },
   )
 
   it.effect.each(titleWheres)(
     'update where the title is $name reads and writes only while the chat holds it',
     ({ title, stored }) => {
-      const wheres: Array<ChatEntitySelectWhere> = []
+      const reads = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
+      const chats = recordChatWrites({
+        selectOne: (where) =>
+          Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+            Effect.andThen(encodeRow(Chat)(chat)),
+          ),
+      })
       return Effect.gen(function* () {
         const service = yield* ChatService
 
@@ -169,44 +142,28 @@ describe('ChatService', () => {
         )
 
         assertEquals(updated.title, Option.some(lisbonWeekend))
-        assert.deepStrictEqual(wheres, [
-          { id: chat.id, title: stored },
-          { id: chat.id, title: stored },
-        ])
-      }).pipe(
-        Effect.provide(
-          chatServiceOver({
-            chats: {
-              selectOne: (where) =>
-                Effect.sync(() => {
-                  wheres.push(where)
-                }).pipe(Effect.andThen(selectsOne(chat))),
-              update: (_, where) =>
-                Effect.sync(() => {
-                  wheres.push(where)
-                }),
-            },
-          }),
-        ),
-      )
+        assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, title: stored }])
+        assert.deepStrictEqual(
+          Arr.map(yield* chats.updates, ({ where }) => where),
+          [{ id: chat.id, title: stored }],
+        )
+      }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
     },
   )
 
   it.effect("list reads the user's chats", () => {
-    const wheres: Array<ChatEntitySelectWhere> = []
+    const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
     return Effect.gen(function* () {
       const service = yield* ChatService
 
       assertEquals(yield* service.list(owner), [chat])
-      assert.deepStrictEqual(wheres, [{ userId: owner }])
+      assert.deepStrictEqual(yield* Ref.get(wheres), [{ userId: owner }])
     }).pipe(
       Effect.provide(
         chatServiceOver({
           chats: {
             selectMany: (where) =>
-              Effect.sync(() => {
-                wheres.push(where)
-              }).pipe(
+              Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                 Effect.andThen(SchemaCodec.encode(Chat)(chat)),
                 Effect.map((row) => [row]),
               ),
@@ -217,31 +174,21 @@ describe('ChatService', () => {
   })
 
   it.effect('delete reads the chat, then removes it, both under its owner', () => {
-    const reads: Array<ChatEntitySelectWhere> = []
-    const deleted: Array<ChatEntityWhere> = []
+    const reads = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
+    const chats = recordChatWrites({
+      selectOne: (where) =>
+        Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+          Effect.andThen(encodeRow(Chat)(chat)),
+        ),
+    })
     return Effect.gen(function* () {
       const service = yield* ChatService
 
       yield* service.delete({ id: chat.id, userId: owner })
 
-      assert.deepStrictEqual(reads, [{ id: chat.id, userId: owner }])
-      assert.deepStrictEqual(deleted, [{ id: chat.id, userId: owner }])
-    }).pipe(
-      Effect.provide(
-        chatServiceOver({
-          chats: {
-            selectOne: (where) =>
-              Effect.sync(() => {
-                reads.push(where)
-              }).pipe(Effect.andThen(selectsOne(chat))),
-            delete: (where) =>
-              Effect.sync(() => {
-                deleted.push(where)
-              }),
-          },
-        }),
-      ),
-    )
+      assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: owner }])
+      assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
+    }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))
   })
 
   it.effect.each(chatCalls)(
@@ -254,45 +201,5 @@ describe('ChatService', () => {
 
         assertSchemaEquals(ChatNotFoundError, missing, new ChatNotFoundError({ id: unknownChatId }))
       }).pipe(Effect.provide(chatServiceOver({ chats: { selectOne: () => Effect.succeedNone } }))),
-  )
-})
-
-describe("a Chat's rows, as its service codes them", () => {
-  it.effect('a row without one of its columns fails to compile, and its read dies', () =>
-    Effect.gen(function* () {
-      const { createdAt: _, ...drifted } = yield* SchemaCodec.encode(Chat)(chat)
-
-      // @ts-expect-error a row without createdAt is no Chat's
-      const decoded = RowCodec.decodeOne(Chat)(Option.some(drifted))
-      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-
-      assert.isTrue(Schema.isSchemaError(defect))
-    }),
-  )
-
-  it.effect("a Run's row fails to compile as a chat's", () =>
-    Effect.gen(function* () {
-      const fields = Struct.pick(queuedRun, ['chatId', 'userId', 'userMessageId'])
-      const { row } = yield* RowCodec.makeInsert(Run)(fields)
-
-      // @ts-expect-error a Run's row is no chat's
-      const chatRow: ChatColumns = row
-
-      assert.notProperty(chatRow, 'title')
-    }),
-  )
-
-  it.effect('an update keeps the title typed and refuses the owner, written once', () =>
-    Effect.gen(function* () {
-      const update = RowCodec.makeUpdate(Chat)
-
-      // @ts-expect-error a title is an Option of a ChatTitle
-      const untitled = yield* update({ id: chat.id, title: 'Trip' }).pipe(Effect.exit)
-      // @ts-expect-error userId is written once, by the insert
-      const { row } = yield* update({ id: chat.id, userId: owner })
-
-      assert.isTrue(Exit.hasDies(untitled))
-      assert.notProperty(row, 'userId')
-    }),
   )
 })

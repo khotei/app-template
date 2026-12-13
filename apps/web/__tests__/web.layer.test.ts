@@ -40,6 +40,6 @@ describe('WebApp.layer', () => {
         html,
         /<script type="application\/json" id="state">\{.*"~query":\{\}.*\}<\/script><\/body>/,
       )
-    }).pipe(Effect.scoped),
+    }),
   )
 })

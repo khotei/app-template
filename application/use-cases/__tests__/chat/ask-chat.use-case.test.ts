@@ -1,29 +1,28 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Effect, Fiber, Layer, Option } from 'effect'
+import { Array as Arr, Effect, Layer, Option } from 'effect'
 
 import {
   Chat,
   ChatInitialized,
   ChatNotFoundError,
   type Message,
-  Run,
   UserMessageCreated,
 } from '@app-template/application/chat'
 import {
+  buildRunAt,
   type ChatRepositoryMocks,
   chat,
   chatQueues,
   holdCall,
+  interruptWhileHeld,
   layerChatTest,
   layerRefusingQueueTest,
   owner,
-  queuedRun,
 } from '@app-template/application/chat/testing'
 import type { ChatEntitySelectWhere } from '@app-template/kernel/data'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import { AskChatUseCase } from '#use-cases/chat/ask-chat.use-case'
 
@@ -34,7 +33,7 @@ const layerAskChatTest = (...chat: Parameters<typeof layerChatTest>) =>
 /** The chat read of `read`, whatever the where, after `before`, and inserts that keep nothing. */
 const asking = (read: Chat, before: Effect.Effect<void> = Effect.void): ChatRepositoryMocks => ({
   chats: {
-    selectOne: () => before.pipe(Effect.andThen(SchemaCodec.encode(Chat)(read)), Effect.asSome),
+    selectOne: () => before.pipe(Effect.andThen(encodeRow(Chat)(read))),
   },
   messages: { insert: () => Effect.void },
   runs: { insert: () => Effect.void },
@@ -42,7 +41,7 @@ const asking = (read: Chat, before: Effect.Effect<void> = Effect.void): ChatRepo
 
 const answeredChat = new Chat({
   ...chat,
-  run: Option.some(new Run({ ...queuedRun, status: 'done' })),
+  run: Option.some(buildRunAt('done')),
 })
 
 const inChat = { id: chat.id, userId: owner }
@@ -160,13 +159,7 @@ describe('AskChatUseCase', () => {
     return Effect.gen(function* () {
       const useCase = yield* AskChatUseCase
 
-      const running = yield* useCase.ask(inChat, 'Plan a weekend in Lisbon').pipe(Effect.forkChild)
-      yield* held.reached
-      const interrupting = yield* Fiber.interrupt(running).pipe(
-        Effect.forkChild({ startImmediately: true }),
-      )
-      yield* held.release
-      yield* Fiber.join(interrupting)
+      yield* interruptWhileHeld(held, useCase.ask(inChat, 'Plan a weekend in Lisbon'))
 
       assert.deepStrictEqual(
         Arr.map(yield* events.sent, ({ _tag }) => _tag),

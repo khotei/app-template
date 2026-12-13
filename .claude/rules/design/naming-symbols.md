@@ -65,7 +65,9 @@ of functions: [naming-groups.md](naming-groups.md). Whether a name passes:
 - **Requirement:** a service's double is `static readonly layerTest` on its class, a function
   `layerTest(…)` when it takes options, a second one `layerTest<Variant>`. A layer no one class
   owns, a model's real services over doubles, is a constant `<Model>Test`
-  (`layer<Model>Test(…)`). A stateful fake `<verb><Thing>()` returns `{ <handle>, layer }`.
+  (`layer<Model>Test(…)`). A stateful fake `<verb><Thing>()` returns `{ <handle>, layer }`; a
+  repository's recorder `record<Entity>Writes(…)` returns `{ <handle>, mock }`, as
+  `layer<Model>Test` takes a mock of each repository.
 - **Purpose:** the double sits with the service it stands in for, under the name the Effect team
   gives a variant: "`layer` for the primary layer and descriptive suffixes for variants (e.g.
   `layerTest`, `layerConfig`)" (`repos/effect/migration/services.md`); `20_layer-tests.ts` in
