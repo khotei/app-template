@@ -146,3 +146,5 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The list of calls, `GET /usage/calls` — L5 — open
 - Cache writes split 5 m / 1 h on the wire — L5 — open
 - The glossary's words for usage, allowance, budget and slot — close — open
+- The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
+  OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open
