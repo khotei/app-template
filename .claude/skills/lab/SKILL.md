@@ -222,7 +222,7 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,
      `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
      those files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's Shape,
-     the next Map row and `Later`.
+     the next Map row and `Later`, or a micro change's plan, quoted.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;
