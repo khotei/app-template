@@ -102,7 +102,10 @@ When no lab holds the change, size it once and say which in one line; the owner'
    contract or two stops pull apart. How a library construct is written follows `repos/`, then the
    rule of `.claude/rules/`, then the neighbour; where a unit lives and its name,
    `docs/knowledge/architecture.md`, `.claude/rules/design/composition.md` and `naming.md` beside
-   it, then the neighbour.
+   it, then the neighbour. Before the owner sees it, the draft gets the Rules and Design passes of
+   **Review**, on the draft and its rows' files instead of a range, the rules those of
+   `make review-rules PATHS="<the files its rows name>"`; each finding is decided as **Review**
+   step 4 says, fixed in the draft or put to the owner, as its author misses what it assumed.
 6. **The move**, below. After each write to `lab.md`, one chat line says what it wrote.
 
 ## The file
@@ -153,7 +156,8 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   then `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
   answer and proof come back, a command or a snippet of at most 20 lines. A build step goes one
   piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
-  leaves; show the diff and wait for the word.
+  leaves; then the Rules pass of **Review** on the piece's range, its findings decided as step 4
+  says; then show the diff and wait for the word.
 - **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`, on
   `opus high` (`opus medium` for a move, rename or config step), given the folder, the step id,
   its first round's id, the neighbours its Shape names and, in a worktree, the order to read

@@ -141,8 +141,8 @@ link-check: ## Check the relative links of README.md, docs/ and .claude/ with ly
 # reviewer.
 BASE = HEAD
 
-review-rules: ## List the rules that bind the diff from BASE (default HEAD): no paths: filter, or one it matches
-	@bun .misc/lint/rule-filters.mjs '$(BASE)'
+review-rules: ## List the rules that bind the diff from BASE (default HEAD), or the files of PATHS: no paths: filter, or one they match
+	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
 
 # A plugin that errors on a file is skipped there with a notice, `  i <plugin> errored: <reason>`,
 # and Biome still exits 0: that line stops the lint with 2. The pattern is anchored, as the output
