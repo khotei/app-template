@@ -35,66 +35,88 @@ Kind: build (the signature can be written now). Pass: minimal.
 
 ### Examples
 
-- Given a reply of Sonnet 5.5 answered at once with 10 uncached, 20 cache-write and 100
-  cache-read input tokens and 5 output tokens, when the worker replies, then one `llm_usages` row
-  holds the user, `reply`, `end_turn`, the four counts and 10×2 000 + 20×2 500 + 100×100 +
-  5×10 000 = 130 000 nanousd, `cost_estimated` false. Seam: `ChatAssistant` over a recording
-  `HttpClient`, the metered client and a mocked `LlmUsageRepository`
+- Given a reply of a user answered at once, when the worker replies, then `LlmAttempts` is handed
+  one answered attempt: `LlmCaller` `{ userId, 'reply' }`, `claude-sonnet-5-5`, `end_turn` and
+  the four token counts of the response. Seam: `ChatAssistant` over a recording `HttpClient`, the
+  metered client and `LlmAttempts.layerTest`
   (`application/chat/__tests__/adapters/chat-assistant.llm.test.ts`).
 - Given a reply answered 529, then ok; a title whose schema fails three times; a reply cut at
-  `max_tokens`, when each is asked, then a row per answered attempt: 1, 3, 1 (`max_tokens`); the
-  529 none. Same seam.
-- Given a reply whose connection times out, when it is asked, then it is sent once, not retried,
-  and one row holds `timeout`, `cost_estimated` true and the request's bytes × 2 000 + 16 000 ×
-  10 000 nanousd. Seam: `LlmClient.layerClientRecorded` over an `HttpClient` that fails
-  (`kernel/llm/__tests__/llm.client.test.ts`) and `LlmCall.ask` (`llm-call.test.ts`).
-- Given token counts of each model, when priced, then the cost is the sum of each kind times its
-  price. Seam: `LlmUsageCost.build` (`application/usage/__tests__/domain/llm-usage-cost.test.ts`).
-- Given rows inserted, when read back, then each column holds what was written, and a row of an
-  unknown user is refused. Seam: `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts`.
+  `max_tokens`, when each is asked, then an answered attempt each time the provider answered: 1,
+  3, 1 (`max_tokens`); the 529 none. Same seam.
+- Given a reply whose connection times out, and one interrupted while it waits, when each is
+  asked, then it is sent once, not retried, and one unanswered attempt is handed with the
+  request's bytes and `max_tokens`. Seam: `LlmClient.layerClientMetered` over an `HttpClient`
+  that fails or holds (`kernel/llm/__tests__/llm.client.test.ts`), and `LlmCall.ask`
+  (`llm-call.test.ts`).
+- Given the counts of an answered attempt, or the bytes and `max_tokens` of an unanswered one,
+  when priced, then the cost is each kind times its price, or bytes × input + `max_tokens` ×
+  output (10×2 000 + 20×2 500 + 100×100 + 5×10 000 = 130 000 nanousd on Sonnet 5.5). Seam:
+  `LlmUsageCost.build`, `LlmUsageCost.estimate`
+  (`application/usage/__tests__/domain/llm-usage-cost.test.ts`).
+- Given an attempt handed to the worker's `LlmAttempts`, when recorded, then one row holds the
+  caller, `reply`, the outcome, the cost and `cost_estimated`. Seam: `LlmAttemptsLayer` over
+  `LlmUsageService.layerNoDeps` and a recording repository
+  (`apps/worker/__tests__/usage/llm-attempts.layer.test.ts`).
+- Given rows, when inserted, then each column holds what was written; a row of an unknown user, a
+  count of -1 and `cost_estimated` without `timeout` are refused, 0 accepted. Seam:
+  `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts`, `llm-usage.entity.e2e.ts` (the
+  neighbour's split, `run.entity.e2e.ts:181`).
 
 Visible: `make app-start MODE=local`, an ask, then
 `select purpose, outcome, cost_nanousd from llm_usages` shows `reply` and `title`.
 
 ### Shape
 
-Already there: none, searched `git grep -i -E 'price|nanousd|usage'` over `kernel application
-apps packages`; the reply's usage alone is kept, on its Run (`kernel/data/chat/run.table.ts:56`),
-which stays.
+Already there: none, searched `git grep -n -i` for `attempt`, `nanousd`, `price`, `meter`,
+`usage` over `kernel application apps packages` (only `RunUsage`, which sizes a chat's context
+and stays).
 
 Decisions: [The language model in the kernel](../../knowledge/decisions.md#the-language-model-in-the-kernel):
 kept, the kernel builds the client and now reports each attempt of it, knowing no user or price;
-[Modules by capability](../../knowledge/decisions.md#modules-by-capability): a new module
-`usage` holds the price, the row and their rule; [A module's layers](../../knowledge/decisions.md#a-modules-layers):
-the worker joins the kernel's report to the module's service, as neither may import the other's
-layer.
-
-The flow of one attempt:
+[Modules by capability](../../knowledge/decisions.md#modules-by-capability): a module `usage`
+holds the price, the row and their rule; [A module's layers](../../knowledge/decisions.md#a-modules-layers):
+the worker joins the kernel's report to the module's service, as the kernel may not import a
+module (`docs/knowledge/architecture.md:94`), a module's services may not reach the client
+(`:87`) and its adapters may not call its services (`:108`); the join's neighbour is
+`apps/api/identity/identity.layer.ts:6`.
 
 ```
 ChatAssistant.reply(messages, userId)
   provideService(LlmCaller, {userId,'reply'}) ─▶ LlmCall.ask ─retries─▶ generateText
-    AnthropicLanguageModel ─createMessage─▶ LlmClient.layerClientRecorded   (kernel/llm)
+    AnthropicLanguageModel ─createMessage─▶ LlmClient.layerClientMetered   (kernel/llm)
        ─createMessage─▶ AnthropicClient ─HTTP─▶ Anthropic
-       onExit: answered | TransportError | interrupt ─▶ LlmAttempts.record(attempt)
-  worker: LlmAttempts ◀─ LlmAttemptsUsage (apps/worker): reads LlmCaller
-       ─▶ LlmUsageService.create ─▶ LlmUsageCost.build ─▶ LlmUsageRepository.insert
+       onExit: answered | TransportError | interrupt ─▶ LlmAttempts.report(attempt)
+  worker: LlmAttemptsLayer (apps/worker/usage) reads LlmCaller
+       ─▶ LlmUsageService.create ─▶ LlmUsageCost.build | estimate ─▶ LlmUsageRepository.insert
 ```
+
+The wrap's precedent, `AnthropicClient.layer` (`repos/effect/packages/ai/anthropic/src/AnthropicClient.ts:413`),
+read for its five mechanisms (`.claude/rules/effect/core.md`): it brands nothing, and neither
+does the wrap; tsc refuses a `createMessage` of another shape, as the wrap returns the same
+`Service`; it captures `HttpClient` at build, the wrap the client below and `LlmAttempts`, and
+per run the wrap reads `LlmCaller` through `LlmAttempts`'s layer; a missing piece is a layer
+error at build, and a missing `LlmCaller` a defect at the report; it provides `AnthropicClient`,
+as the wrap does.
 
 | Unit | Change | Neighbour |
 |---|---|---|
-| `kernel/data/llm/llm-usage.table.ts`: `llm_usages` (`id`, `user_id` → `users`, `purpose` enum, `outcome` text, `model`, the four token counts, `cost_nanousd` bigint, `cost_estimated`, `created_at`), index `(user_id, created_at)`; its migration; `LlmUsageColumns` | new | `kernel/data/chat/run.table.ts:44` |
+| `kernel/data/llm/llm-usage.table.ts`: `llm_usages` (`id`, `user_id` → `users`, `purpose` and `outcome` enums from exported tuples, `model`, the four token counts, `cost_nanousd` `bigint({ mode: 'number' })`, `cost_estimated`, `created_at`), index `(user_id, created_at)`, checks: counts and cost ≥ 0, `cost_estimated = (outcome = 'timeout')`; `LlmUsageColumns`; `init` regenerated (`database.md` › Migrations) | new | `kernel/data/chat/run.table.ts:44,61-66` |
+| `kernel/data/llm/llm-usage.entity.ts`, `index.ts`, the data entry | new | `kernel/data/chat/run.entity.ts`, `kernel/data/index.ts` |
 | `kernel/data/llm/llm-usage.repository.ts`: `LlmUsageRepository.insert(row)` | new | `kernel/data/chat/run.repository.ts:28` |
-| `kernel/llm/llm.client.ts`: `LlmAttempts`, a service `{ record(attempt) }`; `LlmClient.layerClientRecorded`, a wrap of `AnthropicClient` whose `createMessage` reports each attempt: its model, its usage and `stop_reason` when answered, else its request's bytes and `max_tokens` on a `TransportError` or an interrupt | new | the wrap: `composition.md` › Where a change goes, 2; `LlmClient.layerClientFromConfig` (`kernel/llm/llm.client.ts:30`); `LlmAttempts`: first of its kind, searched `Context.Service` in `kernel/` |
-| `kernel/llm/llm-call.ts`: a `NetworkError` of reason `TransportError` not retried | edit | `kernel/llm/llm-call.ts:26` |
-| `application/usage/`: entry, `package.json` exports and alias | new | `application/user/` and `application/package.json:9,21` |
-| `application/usage/domain/llm-usage.model.ts`: `LlmUsage` (`Model.Class`), `LlmUsagePurpose`; `LlmCaller`, a `Context.Reference` of `Option<{ userId, purpose }>` | new | a model: `application/chat/domain/run.model.ts`; `LlmCaller`: first of its kind, searched `Context.Reference` in `application/` |
-| `application/usage/domain/llm-usage-cost.ts`: `LlmUsageCost.build(model, tokens)` over a price table `as const satisfies Record<LlmModel, …>` | new | a value group `<Model><Value>.build` (`.claude/rules/drizzle/model-rules.md`); the table: `rule-by-key-indexes-a-table` (`.claude/rules/effect/style.md`) |
-| `application/usage/contract/`: `LlmCaller`, `LlmUsagePurpose` | new | `application/chat/contract/` |
-| `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(usage)`, prices and inserts through `RowCodec.makeInsert` | new | `application/chat/services/message.service.ts` |
-| `ChatAssistant`: each method takes `userId`, provides `LlmCaller` around `LlmCall.ask` | edit | `application/chat/adapters/chat-assistant.llm.ts:141` |
-| `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
-| `apps/worker/worker.layer.ts`: `LlmAttemptsUsage`, a layer of `LlmAttempts` over `LlmUsageService`, reading `LlmCaller`; the assistant over `LlmClient.layerClientRecorded` | edit | `apps/worker/worker.layer.ts:53` |
+| `kernel/llm/llm-attempts.ts`: `LlmAttempts`, a service `{ report(attempt) }` with `layerTest`, and `LlmAttempt`: model, answered (usage, `stop_reason`) or unanswered (bytes, `max_tokens`) | new | a service another workspace implements: `IdentityMiddleware` (`application/app/http-api/`, implemented at `apps/api/identity/identity.layer.ts:6`) |
+| `kernel/llm/llm.client.ts`: `LlmClient.layerClientMetered`, a wrap of `AnthropicClient` whose `createMessage` reports each attempt in `onExit`, and whose `createMessageStream` dies naming the missing report | new | the wrap: `composition.md` › Where a change goes, 2; `LlmClient.layerClientFromConfig` (`kernel/llm/llm.client.ts:30`) |
+| `kernel/llm/llm-call.ts`: a `NetworkError` of reason `TransportError` not retried, its predicate joined by `Predicate.and` | edit | `kernel/llm/llm-call.ts:26` |
+| `docs/knowledge/ai.md:126`: a transport error not asked again | edit | — |
+| `application/usage/`: entry; `application/package.json` `./usage`, `./usage/contract`, `#usage/*`; a probe import its entry refuses (`guard-change-seen-red`) | new | `application/user/`, `application/package.json:9-10,21` |
+| `application/usage/domain/llm-usage.model.ts`: `LlmUsage` (`Model.Class`, `userId` and `purpose` `FieldExcept(['update', 'jsonUpdate'])`, `outcome` `Schema.Literals`), `llmModels` and `LlmModel` | new | `application/chat/domain/run.model.ts` |
+| `application/usage/domain/llm-caller.ts`: `LlmCaller`, a `Context.Reference` of `Option<{ userId, purpose }>` | new | `application/chat/services/chat-context-tokens-limit.ts:7`, in `domain/` as the contract takes only its files |
+| `application/usage/domain/llm-usage-cost.ts`: `LlmUsageCost.build(usage)` over a `Pick` of the model's fields, `estimate(model, { bytes, maxTokens })`, a price table `as const satisfies Record<LlmModel, …>` | new | a value group (`.claude/rules/drizzle/model-rules.md`); `rule-by-key-indexes-a-table` |
+| `application/usage/contract/`: `LlmCaller`, `LlmModel` | new | `application/chat/contract/` |
+| `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(attempt)`, priced, through `RowCodec.makeInsert` | new | `application/chat/services/message.service.ts` |
+| `ChatAssistant`: `ChatAssistantModels` typed `LlmModel`; each method takes `userId` and provides `LlmCaller` around `LlmCall.ask` | edit | `application/chat/adapters/chat-assistant.llm.ts:95,141` |
+| `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold; the comment "writing nothing" (`reply-chat.service.ts:76`) says each attempt is recorded | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
+| `apps/worker/usage/llm-attempts.layer.ts`: `LlmAttemptsLayer`, `LlmAttempts` over `LlmUsageService.layerNoDeps`, reading `LlmCaller`; `WorkerApp`: the assistant over `layerClientMetered`; `LlmUsageRepository.layer` in `WorkerLeavesLayer` | new, edit | `apps/api/identity/identity.layer.ts:6`; `apps/worker/worker.layer.ts:24,53` |
+| `docs/knowledge/glossary.md`: usage, attempt, caller (Add a module, 5) | edit | — |
 
 ### Notes
 
@@ -142,11 +164,32 @@ ChatAssistant.reply(messages, userId)
   writes an estimate; the overcount errs toward the owner's budget.
 - [N:ai] Assumed: `user_id` → `users` with no action on delete: no user delete exists, and a
   delete that drops usages would reset an allowance.
-- [N:ai] Assumed: an attempt with no `LlmCaller` provided dies in `LlmAttemptsUsage`, as a call
+- [N:ai] Assumed: an attempt with no `LlmCaller` provided dies in `LlmAttemptsLayer`, as a call
   no user owns breaks the Intent; only a test catches a missing provide (a `Context.Reference`,
   as a required service would leak into `createMessage`'s type).
-- [N:ai] Assumed: prices by the requested model's name (`claude-sonnet-5-5`); a name with no row
-  dies at the price. Haiku's 5× rate past a 100 K-token prompt is in Later.
+- [N:ai] Assumed: a model's name is an `LlmModel`, so a model with no price fails `tsc` where
+  `WorkerApp` names it. Haiku's 5× rate past a 100 K-token prompt is in Later.
+- [N:ai] Assumed: an insert that fails in the report dies, failing the Run with its text, as a
+  billed call with no row would undercount the allowance.
+- [N:ai] Review of the draft, Rules ×3 and Design on Opus high, 2026-12-13, all fixed above but
+  the questions below: the cost asserted once (`LlmUsageCost`), the estimate a rule of the
+  module, `LlmModel` typing the assistant's models, the table's checks and named tuples, the FK
+  case on the entity's e2e, `init` regenerated, the entity and its index, the contract export,
+  the export's probe, the glossary, `ai.md`, the stale comment, `LlmCaller` in a file of its own
+  beside its neighbour (not first of its kind), the join in its own `.layer.ts`, the repository
+  among the worker's leaves, `createMessageStream` refused, the wrap named `Metered`.
+- [Q:ai] The user's carrier: `LlmCaller`, a `Context.Reference` `ChatAssistant` provides from
+  its `userId`, whose default only dies, a kind `.claude/rules/effect/services.md`
+  (`service-is-one-of-five-kinds`) does not list; or Anthropic's own `metadata.user_id`
+  (`Generated.ts:12819`), set per call by `withConfigOverride`
+  (`AnthropicLanguageModel.ts:870`), which the wrap reads from the request: no Reference, but the
+  user's id goes to Anthropic (the field's documented use) and `purpose` has no carrier.
+  Recommended: `LlmCaller`, and the kind added to `services.md` in the same commit.
+- [Q:ai] The Knowledge `[D]` on `LlmMeter` through `CurrentSpanTransformer` and on
+  `period_started_at` per row reads as before; rewritten as: "`LlmClient.layerClientMetered` in
+  `kernel/llm` reports each attempt of the client; the module `usage` prices it and writes one
+  row per attempt to `llm_usages`; the worker joins the two. The window's start per row comes
+  with L2."
 
 ## Knowledge
 
@@ -189,14 +232,15 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 
 - The owner told when the service's budget trips — L4 — open
 - A weekly limit over the 24 h window, as Claude.ai has — L2 — open
-- A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — open
-- A billed 200 the provider fails to decode leaves no row — `kernel/llm` (`LlmMeter`) — open
+- A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — done by L1's wrap, which reports before the decode
+- A billed 200 the provider fails to decode leaves no row — `kernel/llm` (`LlmClient.layerClientMetered`) — open
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm` — open
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
 - The list of calls, `GET /usage/calls` — L5 — open
 - Cache writes split 5 m / 1 h on the wire — L5 — open
-- Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `kernel/llm` (`LlmPrice`) — open
-- The glossary's words for usage, allowance, budget and slot — close — open
+- Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `application/usage` (`LlmUsageCost`) — open
+- The glossary's words for allowance, budget and slot — close — open
+- Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
   Research of 2026-12-13: when the owner needs such a change twice, a row in Postgres read through
