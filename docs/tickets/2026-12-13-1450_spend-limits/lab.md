@@ -83,6 +83,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 - [Q:ai] The service's budget against users created in bulk: global slots (at most G active Runs
   in the service, the same index), a hold on one service row, or the provider's limit alone?
   Recommended: global slots, G from env.
+  - [A] The owner: "ok", the budget and the slots together.
 - [Q:ai] `CHAT_CONTEXT_TOKENS_LIMIT` in the stack: 100 000 (the dearest ask 0.36 USD instead of
   3.30) or the current 1 000 000? Recommended: 100 000.
   - [A] The owner: "ok".
@@ -129,6 +130,11 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   user's allowance, `CHAT_CONTEXT_TOKENS_LIMIT`; this changes `setting-by-who-knows-it`
   (`.claude/rules/effect/services.md`) in the commit that reads the first.
 - [D] The stack sets `CHAT_CONTEXT_TOKENS_LIMIT` to 100 000.
+- [D] Four limits, each a value and a toggle from env, `<NAME>` and `<NAME>_ENABLED`: the user's
+  allowance in USD per 24 h window (`USER_ALLOWANCE_USD`), the user's active Runs
+  (`USER_ACTIVE_RUNS_LIMIT`, 10), the service's budget in USD per UTC day
+  (`SERVICE_BUDGET_PER_DAY_USD`, 5), the service's active Runs (`SERVICE_ACTIVE_RUNS_LIMIT`, 20,
+  global slots in `runs` beside the user's).
 
 ## Later
 
