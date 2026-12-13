@@ -35,20 +35,22 @@ Kind: build (the signature can be written now). Pass: minimal.
 
 ### Examples
 
-- Given a user's reply answered at once with 10 uncached, 20 cache-write and 100 cache-read input
-  tokens and 5 output tokens on Sonnet 5.5, when the worker replies, then one `llm_usages` row
-  holds the user, `reply`, `stop`, the four counts and 10×2 000 + 20×2 500 + 100×100 + 5×10 000 =
-  130 000 nanousd, `cost_estimated` false. Seam: `ChatAssistant` over a recording `HttpClient`
-  and `LlmMeter` over a mocked `LlmUsageRepository`
+- Given a reply of Sonnet 5.5 answered at once with 10 uncached, 20 cache-write and 100
+  cache-read input tokens and 5 output tokens, when the worker replies, then one `llm_usages` row
+  holds the user, `reply`, `end_turn`, the four counts and 10×2 000 + 20×2 500 + 100×100 +
+  5×10 000 = 130 000 nanousd, `cost_estimated` false. Seam: `ChatAssistant` over a recording
+  `HttpClient`, the metered client and a mocked `LlmUsageRepository`
   (`application/chat/__tests__/adapters/chat-assistant.llm.test.ts`).
 - Given a reply answered 529, then ok; a title whose schema fails three times; a reply cut at
-  `max_tokens`, when each is asked, then one row per answered attempt: 1 (`stop`), 3 (`stop`,
-  each priced), 1 (`length`), the 529 none. Same seam.
-- Given a reply whose connection times out, when it is asked, then it is asked once, not
-  retried, and one row holds `outcome` `timeout`, `cost_estimated` true and the prompt's bytes ×
-  2 000 + 16 000 × 10 000 nanousd. Seam: `LlmMeter` and `LlmCall.ask`
-  (`kernel/llm/__tests__/llm-meter.test.ts`, `llm-call.test.ts`).
-- Given rows inserted, when read back, then each column holds what was written and a row of an
+  `max_tokens`, when each is asked, then a row per answered attempt: 1, 3, 1 (`max_tokens`); the
+  529 none. Same seam.
+- Given a reply whose connection times out, when it is asked, then it is sent once, not retried,
+  and one row holds `timeout`, `cost_estimated` true and the request's bytes × 2 000 + 16 000 ×
+  10 000 nanousd. Seam: `LlmClient.layerClientRecorded` over an `HttpClient` that fails
+  (`kernel/llm/__tests__/llm.client.test.ts`) and `LlmCall.ask` (`llm-call.test.ts`).
+- Given token counts of each model, when priced, then the cost is the sum of each kind times its
+  price. Seam: `LlmUsageCost.build` (`application/usage/__tests__/domain/llm-usage-cost.test.ts`).
+- Given rows inserted, when read back, then each column holds what was written, and a row of an
   unknown user is refused. Seam: `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts`.
 
 Visible: `make app-start MODE=local`, an ask, then
@@ -56,35 +58,43 @@ Visible: `make app-start MODE=local`, an ask, then
 
 ### Shape
 
-Already there: none, searched `git grep -i -E 'price|nanousd|CurrentSpanTransformer'` over
-`kernel application apps packages`; the reply's usage alone is kept, on its Run
-(`kernel/data/chat/run.table.ts:56`), which stays.
+Already there: none, searched `git grep -i -E 'price|nanousd|usage'` over `kernel application
+apps packages`; the reply's usage alone is kept, on its Run (`kernel/data/chat/run.table.ts:56`),
+which stays.
 
-Decisions: [The language model in the kernel](../../knowledge/decisions.md#the-language-model-in-the-kernel)
-(the call policy is the kernel's, the assistant in `adapters/`): kept, the meter sits beside
-`LlmCall`; `kernel/llm` imports `kernel/data`, which the order of the kernel's parts allows
-(`docs/knowledge/architecture.md:94,145`).
-
-| Unit | Change | Neighbour |
-|---|---|---|
-| `kernel/data/llm/llm-usage.table.ts`: `llm_usages` (`id`, `user_id` → `users`, `purpose` enum `reply`/`summary`/`title`, `outcome` enum, `model`, `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `output_tokens`, `cost_nanousd` bigint, `cost_estimated`, `created_at`), index `(user_id, created_at)`, its migration | new | `kernel/data/chat/run.table.ts:44` |
-| `kernel/data/llm/llm-usage.repository.ts`: `LlmUsageRepository.insert(row)` | new | `kernel/data/chat/run.repository.ts:28` |
-| `kernel/llm/llm-price.ts`: `LlmPrice`, a table of prices per 1 M tokens by model name and token kind, `LlmPrice.build(model, tokens)` → nanousd, `as const satisfies Record<LlmModel, …>` | new | first of its kind, searched `price`, `cost` in `kernel application packages`; its form from `rule-by-key-indexes-a-table` (`.claude/rules/effect/style.md`) |
-| `kernel/llm/llm-meter.ts`: `LlmMeter`, a service, `record(request, { userId, purpose, model, maxOutputTokens, promptBytes })` returns `request` that writes a row per finish part it answers, through `Telemetry.CurrentSpanTransformer`, and an estimated row when it fails with a transport error or is interrupted before any | new | a service method taking an effect: `Transaction.run` (`packages/db/db-transaction.ts:8`); the hook: first of its kind, precedent `repos/effect/packages/effect/src/ai/LanguageModel.ts:962,1035` |
-| `kernel/llm/llm-call.ts`: a `NetworkError` of reason `TransportError` not retried | edit | `kernel/llm/llm-call.ts:26` |
-| `ChatAssistant`: each method takes the `userId`; `reply`, `summarise`, `proposeTitle` pipe their request through `meter.record` before `LlmCall.ask` | edit | `application/chat/adapters/chat-assistant.llm.ts:141` |
-| `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
-| `WorkerApp.layer`: `LlmMeter.layer` under `ChatAssistant.layer` | edit | `apps/worker/worker.layer.ts:53` |
+Decisions: [The language model in the kernel](../../knowledge/decisions.md#the-language-model-in-the-kernel):
+kept, the kernel builds the client and now reports each attempt of it, knowing no user or price;
+[Modules by capability](../../knowledge/decisions.md#modules-by-capability): a new module
+`usage` holds the price, the row and their rule; [A module's layers](../../knowledge/decisions.md#a-modules-layers):
+the worker joins the kernel's report to the module's service, as neither may import the other's
+layer.
 
 The flow of one attempt:
 
 ```
 ChatAssistant.reply(messages, userId)
-  replyModel.generateText ─pipe─▶ meter.record(…) ─pipe─▶ LlmCall.ask (retries the whole)
-  each attempt: response ─CurrentSpanTransformer─▶ finish parts kept
-                onExit ─▶ LlmPrice.build ─▶ LlmUsageRepository.insert, a row per finish part
-                         none and a transport error or interrupt ─▶ one estimated row
+  provideService(LlmCaller, {userId,'reply'}) ─▶ LlmCall.ask ─retries─▶ generateText
+    AnthropicLanguageModel ─createMessage─▶ LlmClient.layerClientRecorded   (kernel/llm)
+       ─createMessage─▶ AnthropicClient ─HTTP─▶ Anthropic
+       onExit: answered | TransportError | interrupt ─▶ LlmAttempts.record(attempt)
+  worker: LlmAttempts ◀─ LlmAttemptsUsage (apps/worker): reads LlmCaller
+       ─▶ LlmUsageService.create ─▶ LlmUsageCost.build ─▶ LlmUsageRepository.insert
 ```
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `kernel/data/llm/llm-usage.table.ts`: `llm_usages` (`id`, `user_id` → `users`, `purpose` enum, `outcome` text, `model`, the four token counts, `cost_nanousd` bigint, `cost_estimated`, `created_at`), index `(user_id, created_at)`; its migration; `LlmUsageColumns` | new | `kernel/data/chat/run.table.ts:44` |
+| `kernel/data/llm/llm-usage.repository.ts`: `LlmUsageRepository.insert(row)` | new | `kernel/data/chat/run.repository.ts:28` |
+| `kernel/llm/llm.client.ts`: `LlmAttempts`, a service `{ record(attempt) }`; `LlmClient.layerClientRecorded`, a wrap of `AnthropicClient` whose `createMessage` reports each attempt: its model, its usage and `stop_reason` when answered, else its request's bytes and `max_tokens` on a `TransportError` or an interrupt | new | the wrap: `composition.md` › Where a change goes, 2; `LlmClient.layerClientFromConfig` (`kernel/llm/llm.client.ts:30`); `LlmAttempts`: first of its kind, searched `Context.Service` in `kernel/` |
+| `kernel/llm/llm-call.ts`: a `NetworkError` of reason `TransportError` not retried | edit | `kernel/llm/llm-call.ts:26` |
+| `application/usage/`: entry, `package.json` exports and alias | new | `application/user/` and `application/package.json:9,21` |
+| `application/usage/domain/llm-usage.model.ts`: `LlmUsage` (`Model.Class`), `LlmUsagePurpose`; `LlmCaller`, a `Context.Reference` of `Option<{ userId, purpose }>` | new | a model: `application/chat/domain/run.model.ts`; `LlmCaller`: first of its kind, searched `Context.Reference` in `application/` |
+| `application/usage/domain/llm-usage-cost.ts`: `LlmUsageCost.build(model, tokens)` over a price table `as const satisfies Record<LlmModel, …>` | new | a value group `<Model><Value>.build` (`.claude/rules/drizzle/model-rules.md`); the table: `rule-by-key-indexes-a-table` (`.claude/rules/effect/style.md`) |
+| `application/usage/contract/`: `LlmCaller`, `LlmUsagePurpose` | new | `application/chat/contract/` |
+| `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(usage)`, prices and inserts through `RowCodec.makeInsert` | new | `application/chat/services/message.service.ts` |
+| `ChatAssistant`: each method takes `userId`, provides `LlmCaller` around `LlmCall.ask` | edit | `application/chat/adapters/chat-assistant.llm.ts:141` |
+| `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
+| `apps/worker/worker.layer.ts`: `LlmAttemptsUsage`, a layer of `LlmAttempts` over `LlmUsageService`, reading `LlmCaller`; the assistant over `LlmClient.layerClientRecorded` | edit | `apps/worker/worker.layer.ts:53` |
 
 ### Notes
 
@@ -120,89 +130,23 @@ ChatAssistant.reply(messages, userId)
       (`AiError.ts:122`): `LlmCall.ask` sends it three times today.
 - [N:ai] Assumed: `period_started_at` comes in L2 with the window that reads it; L1 has no reader
   for it (stops, 6).
-- [N:ai] Assumed: no `provider_request_id`: no branch or operator reads it in this lab (stops, 6);
-  `LlmMeter` writes once per attempt in `onExit`, so no key against a double write is needed.
+- [N:ai] Assumed: no `provider_request_id`: no branch or operator reads it in this lab (stops, 6).
 - [N:ai] Assumed: one `cache_write_tokens` column priced at the 5 m rate, as the app sends only
   `{ type: 'ephemeral' }` (`chat-assistant.llm.ts:122`); the 1 h split stays in Later.
 - [N:ai] Assumed: `LlmUsageRepository` gets `insert` alone; `selectTotal` and `selectMany` come
   with their readers in L2 and L5 (`tests-are-no-caller`, `.claude/rules/design/minimal.md`).
-- [N:ai] Assumed: `outcome` is the finish reason Effect names (`stop`, `length`,
-  `content-filter`, …) or `timeout`; an interrupt mid-call (the worker stopped) is billed as a
-  disconnect, so it also writes an estimated row under `timeout`.
+- [N:ai] Assumed: `outcome` is Anthropic's `stop_reason` as the response gives it (`end_turn`,
+  `max_tokens`, `refusal`, …) or `timeout`; an interrupt mid-call (the worker stopped) is billed
+  as a disconnect, so it writes an estimate under `timeout` too.
 - [N:ai] Assumed: a `TransportError` that never reached the provider (a refused connection) also
   writes an estimate; the overcount errs toward the owner's budget.
 - [N:ai] Assumed: `user_id` → `users` with no action on delete: no user delete exists, and a
   delete that drops usages would reset an allowance.
-- [N:ai] Assumed: a model with no row in `LlmPrice` fails `tsc` where the layer names it; prices
-  by the requested name (`claude-sonnet-5-5`), not the response's model id. Haiku's 5× rate past
-  a 100 K-token prompt is left out of L1 and goes to Later: a title's prompt is the first
-  message, whose text has no length limit (`application/chat/domain/message.model.ts`).
-
-- [R] Research of 2026-12-13, before the lab, by agents on Opus, each report checked by a second
-  agent; sources below were read that day.
-  - [A:ai] A call's cost: uncached input × base input price + cache write 5 m × 1.25 (1 h × 2)
-    + cache read × 0.05 on Sonnet and Opus 5.5 (0.1 on Haiku 5.5) + output × output price;
-    thinking is billed as output. Sonnet 5.5 per 1 M tokens: input 2, write 5 m 2.50, read 0.10,
-    output 10 USD; Opus 5.5 twice that; Haiku 5.5 input 0.10, output 0.50, five times over a
-    100 K-token prompt (platform.claude.com/docs/en/about-claude/pricing, /prompt-caching).
-    `@effect/ai-anthropic` 4.2.1 maps `inputTokens.total` = uncached + cache write + cache read
-    and keeps the raw usage, with the 5 m / 1 h split, in `metadata.anthropic.usage`
-    (`repos/effect/packages/ai/anthropic/src/AnthropicLanguageModel.ts:2040-2066`).
-  - [A:ai] Billing on failure: "Failed requests aren't charged", but "If your client disconnects
-    or times out in the middle of a request that was on track to succeed, that request is still
-    charged" (support.claude.com/en/articles/8977456). A refusal before any output is billed only
-    in the categories `bio`, `frontier_llm`, `reasoning_extraction`; a mid-stream one bills its
-    input and the output streamed (/build-with-claude/refusals-and-fallback).
-  - [A:ai] Where usage is lost today: `LlmCall.ask` retries without keeping an attempt's usage
-    and fails any finish but `stop` (`kernel/llm/llm-call.ts:47-57`); `summarise` and
-    `proposeTitle` drop it on success (`application/chat/adapters/chat-assistant.llm.ts:165-179`);
-    a failed Run records none (`RunMove.fail`). `StructuredOutputError.usage` is declared and
-    never filled (`repos/effect/packages/effect/src/ai/AiError.ts:983,1022`).
-  - [A:ai] `Telemetry.CurrentSpanTransformer` sees every response before its schema's decode
-    (`repos/effect/packages/effect/src/ai/LanguageModel.ts:962,1035`). A run on a mocked
-    `HttpClient` recorded one row for each billed attempt: stop, `length`, refusal, a 529 then
-    ok (one row), a title's schema failure ×3 (three rows); a timeout none. It misses a 200 the
-    provider fails to decode.
-  - [A:ai] The input count ahead: `count_tokens` is free but rate-limited and an estimate; no
-    official local tokenizer exists for current models; `max_tokens` caps output, thinking
-    included (/build-with-claude/token-counting, /thinking-steering-and-cost).
-  - [A:ai] Effect modules weighed and rejected: `Workflow`/`Activity` (an Activity cut short
-    runs again, so a second billed call; needs a runner and `cluster_*` tables); `RateLimiter`
-    (memory or Redis store, its window drifts on an overshoot); `KeyValueStore.modify` (a get
-    then a set, loses updates); `Semaphore`, `Tx*` (one process). No cost, budget or limit in
-    `effect/ai`.
-  - [A:ai] 1 000 parallel asks of one user at 99 % of 0.30 USD, Postgres 18.7, pool 60: a sum
-    checked first let 1 000 through (50 to 3 300 USD), even with a pool of one, as a call's row
-    exists only after the call; a count of active Runs then an insert, cap 3, left 86 active, one
-    statement 44 to 51; slots under a unique index `(user_id, slot)` let 3 through; a hold row
-    let 1. 1 000 new users against the service budget: sums and per-user slots let all through,
-    a hold on one service row let 1.
-  - [A:ai] Others: LibreChat holds the prompt's cost by a conditional update and caps parallel
-    messages (default 2, opt-in); LiteLLM holds input + `max_tokens` and says a burst "can each
-    pass the read-time spend check"; OpenRouter holds an in-flight budget; LobeChat takes a run
-    slot; OpenAI's spend limit "can slightly exceed"; Codex finishes work in progress.
-  - [A:ai] Resets: Anthropic's API refills a token bucket continuously; its spend cap is a
-    calendar month; Claude.ai: "The period starts when you send your first message, and your
-    limit resets in full five hours later", weekly at a fixed time per account
-    (platform.claude.com/docs/en/api/rate-limits, support.claude.com/en/articles/11647753).
-- [Q:ai] The service's budget against users created in bulk: global slots (at most G active Runs
-  in the service, the same index), a hold on one service row, or the provider's limit alone?
-  Recommended: global slots, G from env.
-  - [A] The owner: "ok", the budget and the slots together.
-- [Q:ai] `CHAT_CONTEXT_TOKENS_LIMIT` in the stack: 100 000 (the dearest ask 0.36 USD instead of
-  3.30) or the current 1 000 000? Recommended: 100 000.
-  - [A] The owner: "ok".
-- [R] The roadmap entry's dated facts, re-checked by a researcher at init.
-  - [A:ai] The code facts hold: `ask` checks only `ChatPolicy.ensureNoActiveRun`
-    (`ask-chat.service.ts:70`); a Run's chat key cascades (`run.table.ts:70-74`); only
-    `RunMove.complete` writes a usage (`run-move.ts:44-46`, `reply-chat.service.ts:113`);
-    `max_tokens` 16 000, 8 000, 1 000 (`chat-assistant.llm.ts:121,128,134`, moved from
-    `infrastructure/` to `adapters/`); `ChatContextTokensLimit` 1 000 000. The provider's monthly
-    workspace limit and `tokens_per_day` hold; its usage data lags about 30 min, its cost data a
-    day. A title's schema failure is asked three times: a run on a mocked client counted 3
-    provider calls. Not re-run: the local runs, the estimates, the other projects. The entry's
-    "counter row" overstates `entities.md`, whose `implied-value-is-a-stored-column` asks for a
-    stored column.
+- [N:ai] Assumed: an attempt with no `LlmCaller` provided dies in `LlmAttemptsUsage`, as a call
+  no user owns breaks the Intent; only a test catches a missing provide (a `Context.Reference`,
+  as a required service would leak into `createMessage`'s type).
+- [N:ai] Assumed: prices by the requested model's name (`claude-sonnet-5-5`); a name with no row
+  dies at the price. Haiku's 5× rate past a 100 K-token prompt is in Later.
 
 ## Knowledge
 
