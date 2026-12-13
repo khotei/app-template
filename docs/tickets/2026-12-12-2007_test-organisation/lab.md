@@ -81,6 +81,7 @@ file or small group. Compile `rowOf` first.
   shown). Without it a second module copies the frame. Cost: the Shape's "never one merged
   recorder", tuples `[set, where]` in place of named `{ set, where }`, ~12 files again.
   Recommendation: keep three, decide when a second module has repositories. Awaits the owner.
+  - [A] The owner, after seeing the code of both: "Код - ok".
 
 ## L3 — reply-chat without its own Run store
 
@@ -173,6 +174,8 @@ by the first yes" and "a rule is tested once, at its lowest seam", each with its
 alternative. Size limits and `pattern-not-instance` hold.
 
 ## Knowledge
+
+- No replays for this lab, on the owner's word ("don't replays").
 
 - Review all (Intent, Hunt, Design, three Rules) ran on the whole branch; its fixes landed as
   `(REVIEW)` rounds. `rowOf` became `encodeRow` in `packages/testing`, `runAt` became `buildRunAt`
