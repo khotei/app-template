@@ -165,6 +165,20 @@ or, in its tests, `/testing`:
 | `identity` | `user` |
 | `user` | none |
 
+Each edge is a relation of DDD's context map, in the words of
+[glossary.md › Architecture language](glossary.md#architecture-language):
+
+| Edge | Kind | What crosses it |
+|---|---|---|
+| `chat` → `usage` | open-host service | `UserLlmUsageMeter.billTo`, in usage's published language: `UserLlmUsageOwner`, `LlmUsagePurpose`, `LlmModel` |
+| `identity` → `user` | customer–supplier | `UserService`, a user by its credential and a registration, shaped for identity's need |
+| `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
+
+Usage reads the kernel's language-model calls through an anti-corruption layer of its own:
+`UserLlmUsageMeter` decodes each request's usage as the client gives it (`LlmRequestUsage`, a model
+and a stop reason as strings) into usage's `LlmUsage`, so no word of the client reaches usage's
+model.
+
 The use cases and the app's lists (`application/app/`) take any module. `biome-imports.grit`
 holds the list, reading the module from the file's path; a new dependency is a row here and a
 line there, in one commit, as the graph stays acyclic and each edge is chosen

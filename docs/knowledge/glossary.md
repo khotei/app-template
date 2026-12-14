@@ -234,8 +234,10 @@ _Avoid_: Application layer, app (a process under `apps/`), business layer
 **Module**:
 A business capability whose mission fits one sentence, a folder of `application/` with one
 entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
-table or per aggregate. Not an Effect module (`Array`, `Schema`), written *an Effect module*.
-_Avoid_: Component, core, slice, feature folder, bounded context, service
+table or per aggregate. DDD's bounded context: its models and words are its own, and another
+module reaches them only through its facade. Not an Effect module (`Array`, `Schema`), written *an
+Effect module*.
+_Avoid_: Component, core, slice, feature folder, service
 
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
@@ -253,6 +255,33 @@ layer, so no domain or API contract takes it. Its model entry,
 the ids, models, errors, the types the facade's methods take and the group a wire shape reads,
 and so loads no service, store or kernel file.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK
+
+**Published language**:
+The types a module's model entry exports for other modules to speak to it in (`<Model>Id`, an
+owner's shape, a purpose), DDD's term; a caller couples to these alone, never to the module's
+inner models.
+_Avoid_: Shared model, DTO, schema package
+
+**Open-host service**:
+A module's top-level service that any other module calls in its published language, one
+operation for every caller, never shaped for one (a meter that bills a call to an owner).
+_Avoid_: Shared service, API, gateway
+
+**Customer–supplier**:
+An edge where the upstream module shapes a service for one downstream module's need (a user by
+its credential, for the module that signs in), and changes it only with that need.
+_Avoid_: Client–server, consumer
+
+**Conformist**:
+An edge where the downstream module takes the upstream's published types as they are, an id
+alone, with no translation of its own.
+_Avoid_: Shared kernel (DDD's term for code two contexts co-own, which none here is)
+
+**Anti-corruption layer**:
+The unit of a module that translates an outside model into its own, so no word of the outside
+reaches the module's models: a meter that decodes a language-model client's usage (its model and
+stop reason as strings) into the module's usage record.
+_Avoid_: Adapter (a port's implementation), mapper, wrapper
 
 **API contract**:
 The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the
@@ -277,6 +306,7 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 **Aggregate**:
 The models whose records change together under one invariant: a chat with its messages, a
 user. Each model of it has its own domain services: `<Model>Service` and those composed over it.
+DDD's aggregate; its records are got and stored through its models' `<Model>Service`s.
 _Avoid_: Entity group, root, aggregate root
 
 **Model**:
@@ -355,7 +385,7 @@ _Avoid_: Interface, client, gateway, driver, store
 An implementation of a port over a client: in a module's `adapters/`, where none stands today,
 as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `packages/aws/queue`
 for a module's queues' classes (`queues/`).
-_Avoid_: Implementation, provider, DAO, store
+_Avoid_: Implementation, provider, store, DAO (a repository)
 
 **Domain service**:
 The owner of one model's rules, or of one operation that belongs to no model: every write a rule
@@ -365,7 +395,20 @@ of a module's logic before a handler or use case is a `<Verb><Model>Service` (`A
 `ReplyChatService`, `TitleChatService`): its role in
 [layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
+A `<Model>Service` is what DDD calls its model's repository: callers get and store records
+through it as models.
 _Avoid_: Manager, helper, application service, business logic, service layer
+
+**Repository**:
+`<Name>Repository`, one store's access to one kind of record, in entities, a method per verb,
+in the module's `data/` (the file store's in `kernel/data/file/`): DDD's data access object
+(DAO), never DDD's repository, which is a `<Model>Service`.
+_Avoid_: DAO, gateway, store (where the records live)
+
+**Read model**:
+A shape a query builds straight from a store's rows across records (a sum of usage by user and
+window), read for an answer alone, never written and not a model's aggregate; none stands today.
+_Avoid_: View model, projection, report
 
 **Composition**:
 How the code grows: a change edits a unit only to fix it or extend the purpose it was made for; any
