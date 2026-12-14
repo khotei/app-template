@@ -21,6 +21,14 @@ const llmUsageServiceOver = (inserts: Ref.Ref<ReadonlyArray<LlmUsageColumns>>) =
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
+/** A price of each kind of token apart from the others. */
+const price = {
+  inputNanousd: 2_000,
+  cacheWriteNanousd: 2_500,
+  cacheReadNanousd: 100,
+  outputNanousd: 10_000,
+}
+
 /** A request's usage, and the row it is stored as but for its id and time. */
 const usages: ReadonlyArray<{
   readonly name: string
@@ -72,7 +80,7 @@ const usages: ReadonlyArray<{
       cacheWriteTokens: 0,
       cacheReadTokens: 0,
       outputTokens: 0,
-      costNanousd: 8_000,
+      costNanousd: 160_000,
       costEstimated: true,
     },
   },
@@ -86,7 +94,7 @@ describe('LlmUsageService', () => {
     return Effect.gen(function* () {
       const service = yield* LlmUsageService
 
-      const created = yield* service.create(usage)
+      const created = yield* service.create(usage, price)
 
       assert.isTrue(isUuidV7(created.id))
       assert.deepStrictEqual(yield* Ref.get(inserts), [

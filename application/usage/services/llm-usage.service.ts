@@ -3,6 +3,7 @@ import { Context, type Data, Effect, Layer, Match, Struct, type Types } from 'ef
 import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+import type { LlmTokenPrices } from '#usage/domain/llm-price.model'
 import { LlmUsage } from '#usage/domain/llm-usage.model'
 import { LlmUsageCost } from '#usage/domain/llm-usage-cost'
 
@@ -34,12 +35,18 @@ export type LlmUsageCreate = Data.TaggedEnum<{
 
 export class LlmUsageService extends Context.Service<
   LlmUsageService,
-  { readonly create: (usage: LlmUsageCreate) => Effect.Effect<LlmUsage> }
+  {
+    /** Writes `usage` priced at `price`, its model's. */
+    readonly create: (usage: LlmUsageCreate, price: LlmTokenPrices) => Effect.Effect<LlmUsage>
+  }
 >()('@app-template/application/usage/services/LlmUsageService', {
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageRepository
 
-    const create = Effect.fn('LlmUsageService.create')(function* (usage: LlmUsageCreate) {
+    const create = Effect.fn('LlmUsageService.create')(function* (
+      usage: LlmUsageCreate,
+      price: LlmTokenPrices,
+    ) {
       const { set, row } = yield* RowCodec.makeInsert(LlmUsage)(
         Match.valueTags(usage, {
           Answered: (answered) => ({
@@ -53,7 +60,7 @@ export class LlmUsageService extends Context.Service<
               'cacheReadTokens',
               'cacheWriteTokens',
             ]),
-            costNanousd: LlmUsageCost.build(answered),
+            costNanousd: LlmUsageCost.build(answered, price),
             costEstimated: false,
           }),
           // No answer came, so no tokens are known: the row holds the estimate's cost alone.
@@ -64,7 +71,7 @@ export class LlmUsageService extends Context.Service<
             outputTokens: 0,
             cacheReadTokens: 0,
             cacheWriteTokens: 0,
-            costNanousd: LlmUsageCost.estimate(unanswered.model, unanswered),
+            costNanousd: LlmUsageCost.estimate(unanswered, price),
             costEstimated: true,
           }),
         }),

@@ -45,10 +45,10 @@ graph LR
    drops U+0000 (a text column refuses it), then fails a blank reply by the message's own check.
    Nothing streams: the answer arrives whole.
 3. `ChatAssistant.proposeTitle` calls `generateObject` on the title's language model with the opening
-   message and `TitleObject`, which the package sends as `output_config.format` (Anthropic's
-   native structured output). The schema's checks are not sent: the instruction states the
-   language and the 120-character bound; the decode of the JSON answer trims the title and
-   enforces the bound.
+   message's first 2 000 characters and `TitleObject`, which the package sends as
+   `output_config.format` (Anthropic's native structured output). The schema's checks are not
+   sent: the instruction states the language and the 120-character bound; the decode of the JSON
+   answer trims the title and enforces the bound.
 
 ## The context and its cut
 
@@ -130,10 +130,19 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
 3. `UserLlmUsageMeter` (`application/usage/services/`) is `LlmUsageMeter.make` of a record which
-   has `LlmUsageService.create` price and write each row: an answer at its exact cost, one with no
-   answer as an estimated `timeout`. A call nested inside, such as the summary inside a reply's
-   flow, pipes its own `billTo`, and the nearest wins. An answer whose stop reason the row cannot
-   hold dies naming its model, as a request billed with no row would undercount every allowance.
+   reads the model's price, the newest row of `llm_prices` (`LlmPriceService.getOne`), and has
+   `LlmUsageService.create` write each row at it: an answer at its exact cost, one with no answer
+   as an estimated `timeout`. A model with no row is priced at the code's `llmPriceDefaults`, with
+   a warning `usage priced by defaults` that carries the model, so no request goes unbilled. A
+   call nested inside, such as the summary inside a reply's flow, pipes its own `billTo`, and the
+   nearest wins. An answer whose stop reason the row cannot hold dies naming its model, as a
+   request billed with no row would undercount every allowance.
+4. A price changes by a new row, never an update: `ImportLlmPriceService.import`, which the
+   `usage` module's facade exports, stores each price whose model has no row or whose four token
+   prices differ from the newest (`LlmPricePolicy.isChanged`), so the next request is billed at
+   it. Only the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads
+   its first message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays
+   far below the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries
 

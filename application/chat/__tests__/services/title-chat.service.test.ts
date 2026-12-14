@@ -63,6 +63,28 @@ describe('TitleChatService', () => {
     )
   })
 
+  it.effect('title of a first message of 3 000 characters asks from its first 2 000', () => {
+    const long = new Message({ ...firstMessage, text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}` })
+    const assistant = recordChatAssistant({ title: Effect.succeed(ChatTitle.make('Lisbon')) })
+    return Effect.gen(function* () {
+      const titleChat = yield* TitleChatService
+
+      yield* titleChat.title({ id: long.id, chatId, userId: owner })
+
+      assertEquals(yield* assistant.texts, ['a'.repeat(2_000)])
+    }).pipe(
+      Effect.provide(
+        layerChatTest(
+          {
+            messages: { selectOne: encodeRow(Message)(long) },
+            chats: recordChatWrites({ selectOne: encodeRow(Chat)(chat) }).mock,
+          },
+          { assistant: assistant.layer, meter: recordBilledOwners().layer },
+        ),
+      ),
+    )
+  })
+
   it.effect(
     "title of ids whose message the store finds none of, another user's, fails MessageNotFoundError, without asking",
     () => {

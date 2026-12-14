@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "6bfb7b64-620e-4b39-aa20-b676d73fc52c",
+  "id": "f5445f87-6d41-4949-b2ed-42bba41ff355",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -135,6 +135,25 @@
       "reads": [
         "n|sch|public",
         "n|enum|public.run_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "llm_prices"
+      ],
+      "writes": [
+        "s|tbl|public.llm_prices",
+        "n|tbl|public.llm_prices",
+        "e|tbl|public.llm_prices",
+        "n|rel|public.llm_prices",
+        "n|type|public.llm_prices",
+        "n|rel|public.llm_prices_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
       ]
     },
     {
@@ -299,6 +318,27 @@
         "n|sch|public",
         "n|col|public.runs.user_message_id",
         "n|col|public.runs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "llm_prices",
+        "llm_prices_model_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.llm_prices_model_created_at_index",
+        "n|idx|public.llm_prices_model_created_at_index",
+        "e|idx|public.llm_prices_model_created_at_index",
+        "n|rel|public.llm_prices_model_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.llm_prices",
+        "n|sch|public",
+        "n|col|public.llm_prices.model",
+        "n|col|public.llm_prices.created_at"
       ]
     },
     {
@@ -506,6 +546,12 @@
     {
       "schema": "public",
       "name": "runs",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "llm_prices",
       "isRlsEnabled": false,
       "entityType": "tables"
     },
@@ -847,6 +893,97 @@
       "schema": "public",
       "table": "runs",
       "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "model",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "input_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "cache_write_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "cache_read_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "output_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "created_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1214,6 +1351,33 @@
     },
     {
       "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_model_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "model",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": true,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
       "table": "llm_usages",
       "name": "llm_usages_user_id_created_at_index",
       "nameExplicit": true,
@@ -1396,6 +1560,16 @@
     },
     {
       "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
       "table": "llm_usages",
       "name": "llm_usages_pkey",
       "columns": [
@@ -1485,6 +1659,34 @@
       "table": "runs",
       "name": "runs_usage_check",
       "value": "(\"status\" = 'done') = (\"usage\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_input_nanousd_check",
+      "value": "\"input_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_cache_write_nanousd_check",
+      "value": "\"cache_write_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_cache_read_nanousd_check",
+      "value": "\"cache_read_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_output_nanousd_check",
+      "value": "\"output_nanousd\" >= 0",
       "entityType": "checks"
     },
     {

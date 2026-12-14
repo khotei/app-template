@@ -5,6 +5,7 @@ import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/us
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import type { MessageNotFoundError, MessageWhere } from '#chat/domain/message.model'
+import { MessageText } from '#chat/domain/message.util'
 import type { ChatAssistantPurpose } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
@@ -35,7 +36,7 @@ export class TitleChatService extends Context.Service<
 
     const title = Effect.fn('TitleChatService.title')(function* (where: MessageWhere) {
       const first = yield* messages.getOne(where)
-      const proposed = yield* assistant.proposeTitle(first.text).pipe(
+      const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
           userId: where.userId,
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
