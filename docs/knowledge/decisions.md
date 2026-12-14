@@ -2561,25 +2561,31 @@ never code.
 The task layer's logic, what a `Makefile` recipe would do in shell (pick the stage, choose a
 command, refuse an unsafe run), lives in `scripts/`, the workspace `@app-template/scripts`: one
 Effect CLI (`effect/cli`) with a file per subcommand, which a Make target calls. It imports
-`kernel/config` and `packages/*` only, runs Alchemy's CLI as a child process, and nothing imports
-it. `dev` runs a tree's stage on floci, and `deploy` deploys
+`kernel/config` and `packages/*`, and, by a lazy `import()` inside the one command that writes the
+prices (`refresh-llm-price`), `usage`'s facade and `kernel/data`; it runs Alchemy's CLI as a child
+process, and nothing imports it. `dev` runs a tree's stage on floci, and `deploy` deploys
 `prod` or a pull request's `pr-<n>`, each refusing the other's, and each on the stack file of its
 stage's kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 
 - **Why:** shell in a recipe has no types, no tests and no prompts, and its `sed` and string
   flags hid bugs a typed flag refuses; one CLI under one runtime gives one `--help`, and a command
-  is tested through `Command.runWith` over a double of the spawner alone.
+  is tested through `Command.runWith` over a double of the spawner alone. The prices' refresh is
+  usage's to write (one writer per table), so its command calls the module's service, which the
+  owner allowed ("it could import application"), loaded lazily as "Revisit when" names.
 - **Sources:** the lab `alchemy-move`'s
   [research/scripts-workspace.md](../tickets/2026-11-29-1013_alchemy-move/research/scripts-workspace.md),
   with its runs under the pinned Bun and Effect; Alchemy's own `scripts/` workspace.
 - **Rejected:** the kernel, which holds the data and the configured clients, never commands; the
   repo's `.misc/`, which holds no workspace; an import of `runtime`, which loads every app's
   layer at each start; a `runMain` per file, as Alchemy's scripts do, a runtime per command;
-  a Biome override for the folder, which would repeat what its manifest and TS2307 refuse.
+  a Biome override for the folder, which would repeat what its manifest and TS2307 refuse; a
+  module's code imported statically, which loads the data layer and its driver at every start.
 - **Cost:** a command's start takes 0.12 to 0.22 s against a recipe's 0.01 s (the research's
   runs), so the checks on `make check`'s path and the `make-check` hook stay in Make and bash;
   every `effect/cli` API is unstable, held by the catalog's exact pin and the commands' tests; a
-  workspace needs `node_modules`, so a target that installs them runs `bun install` first.
+  workspace needs `node_modules`, so a target that installs them runs `bun install` first; a
+  change of usage's facade breaks the scripts' typecheck, and the scripts install the data
+  layer's driver.
 - **Guarded by:** the `scripts` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); `scripts/CLAUDE.md`.
 - **If reversed:** the logic goes back into recipes and `.sh` files, untested, and the stage's

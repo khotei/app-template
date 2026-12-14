@@ -168,6 +168,7 @@
       "includes": [
         "application/*/domain/**",
         "application/*/adapters/*.llm.ts",
+        "application/*/adapters/*.client.ts",
         "application/*/data/**",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
@@ -320,7 +321,8 @@
         "!application/chat/services/ask-chat.service.ts",
         "!application/chat/services/context-chat.service.ts",
         "!application/chat/services/reply-chat.service.ts",
-        "!application/chat/services/title-chat.service.ts"
+        "!application/chat/services/title-chat.service.ts",
+        "!application/usage/services/refresh-llm-price.service.ts"
       ],
       "linter": {
         "rules": {
@@ -377,7 +379,8 @@
     {
       "includes": [
         "application/*/__tests__/services/**",
-        "!application/usage/__tests__/services/user-llm-usage-meter.service.test.ts"
+        "!application/usage/__tests__/services/user-llm-usage-meter.service.test.ts",
+        "!application/usage/__tests__/services/refresh-llm-price.service.test.ts"
       ],
       "linter": {
         "rules": {
@@ -460,6 +463,112 @@
                   {
                     "group": ["#*/adapters/**"],
                     "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/application/http-api",
+                      "@app-template/application/http-api/**"
+                    ],
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/usage/services/refresh-llm-price.service.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/packages/{schema,db}",
+                      "!@app-template/kernel/data",
+                      "!@app-template/kernel/llm/model",
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/model",
+                      "@effect/**"
+                    ],
+                    "message": "the usage's refresh of the prices (RefreshLlmPriceService) imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
+                  },
+                  {
+                    "group": ["@app-template/packages/db"],
+                    "importNamePattern": "Transaction",
+                    "invertImportNamePattern": true,
+                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (decisions.md › A module's layers)"
+                  },
+                  {
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "!#usage/adapters/llm-price-page.client"
+                    ],
+                    "message": "the usage's refresh of the prices reaches its module's queues and adapters only through a port, but the pricing page's client, which reads the prices it stores (decisions.md › A module's layers)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/application/http-api",
+                      "@app-template/application/http-api/**"
+                    ],
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/usage/__tests__/services/refresh-llm-price.service.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/packages/{schema,db,testing}",
+                      "!@app-template/packages/aws/queue/testing",
+                      "!@app-template/kernel/data",
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/model",
+                      "!@app-template/application/*/testing",
+                      "@effect/**",
+                      "!@effect/vitest",
+                      "!@effect/vitest/**",
+                      "!@effect/platform-bun"
+                    ],
+                    "message": "the refresh's test imports what a module's services' tests do and, of @app-template/packages/db, the transaction's double: no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
+                  },
+                  {
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": ["#*/adapters/**", "!#usage/adapters/llm-price-page.client"],
+                    "message": "the refresh's test reaches its module's adapters only through a port, but the pricing page's client, which it mocks (decisions.md › A module's layers)"
                   },
                   {
                     "group": [

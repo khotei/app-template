@@ -149,6 +149,7 @@
     "scripts": {
       "name": "@app-template/scripts",
       "dependencies": {
+        "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@effect/platform-bun": "catalog:effect",
         "effect": "catalog:effect",

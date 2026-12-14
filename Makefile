@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev worker-dev \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev worker-dev llm-prices \
   web-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
@@ -42,6 +42,11 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.
 reset: ## Destroy the tree's stage, or STAGE=<name>: its app and e2e stacks; prod and pr-<n> refused
 	$(SCRIPTS) reset $(STAGE_ARG)
+
+# The database is the tree's stage's, at the DATABASE_URL make app-start writes into
+# .alchemy/app.env; it runs no Alchemy.
+llm-prices: ## Store the prices Anthropic's pricing page lists in the tree's stage's llm_prices
+	$(SCRIPTS) refresh-llm-price
 
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
 # comes first, as a fresh worktree has no node_modules to run the scripts with; without NAME the

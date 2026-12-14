@@ -144,8 +144,11 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceService.list`
    reads, both of one shape: a model with no row is created, one whose four token prices differ
    is updated, an equal one is left, and `LlmPriceService.create` and `update` write them, so the
-   next request is billed at it. Only the 5-minute cache write is stored, the one the app asks
-   for; no tier is: a title reads its first message's opening 2 000 characters
+   next request is billed at it. `make llm-prices` runs `RefreshLlmPriceService.refresh` on the
+   tree's stage: it reads Anthropic's pricing page as Markdown (`LlmPricePageClient`), the first
+   table under `## Model pricing`, outside the transaction, and writes the diff in one; a cell or
+   a model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,
+   the one the app asks for; no tier is: a title reads its first message's opening 2 000 characters
    (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
    costs more.
 

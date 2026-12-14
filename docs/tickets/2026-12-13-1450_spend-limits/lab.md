@@ -71,60 +71,78 @@ Kind: build. Pass: minimal. Its Shape was drafted with L2's and split from it by
 Examples:
 
 1. Given today's page (a copy as a fixture: Sonnet's cache read `$0.10 / MTok<sup>2</sup>`, Haiku
-   5.5's row `(for prompts up to 100,000 tokens)`), when it is read, then Sonnet costs 2 000 /
+   5.5's row `(for prompts up to 100,000 tokens)`), when it is decoded, then Sonnet costs 2 000 /
    2 500 / 100 / 10 000 nanousd a token and Haiku 100 / 125 / 10 / 500; given `$2.01 / MTok`, then
-   2 010, exact · `llm-price-page.test.ts`.
-2. Given a page whose Sonnet 5.5 row reads `$2 / token`, or that lacks Haiku 5.5, when
-   `make llm-prices` runs, then it fails naming the row or the model, and nothing is written ·
-   `llm-price-page.test.ts` (the read runs before any insert).
+   2 010, exact · `__tests__/adapters/llm-price-page.client.test.ts` (`LlmPricePage.decode`, plain
+   strings, no layer).
+2. Given a page whose Sonnet 5.5 cell reads `$2 / token` or `$ / MTok`, or that lacks Haiku 5.5,
+   when it is decoded, then it dies naming the cell or the model · the same test; and when the
+   read dies, the refresh writes nothing · `refresh-llm-price.service.test.ts`.
+3. Given Sonnet stored at today's price and Haiku at another, when the prices are refreshed, then
+   `update` is handed Haiku's prices alone, no row is inserted, and the refresh returns
+   `{ created: [], updated: [Haiku] }` · `refresh-llm-price.service.test.ts`, over
+   `Layer.mock(LlmPriceRepository, …)` and a page double; the equal and new cases are
+   `llm-price-policy.test.ts`'s.
 
-- [N:ai] Assumed: a page's `$x / MTok` read as a `BigDecimal` × 1 000, never a `Number`
-  (`Number('2.01') * 1000` is `2009.9999999999998`: Design, shown).
-- [N:ai] Assumed: the import reads `https://platform.claude.com/docs/en/about-claude/pricing.md`
-  (200, `text/markdown`, 2026-12-14), the first table under `## Model pricing` only (the batch
-  table repeats the names), a name mapped to an id by lower case and `-` once a parenthetical is
-  cut (`Claude Haiku 5.5 (for prompts up to 100,000 tokens)` → `claude-haiku-5-5`), a `<sup>` cut
-  from a cell, only the models of `llmModels`; a status other than 200 dies
-  (`HttpClient.filterStatusOk`, no caller settles it).
+- [N:ai] Assumed: a cell matches `^\$\d+(\.\d+)? / MTok$` once a `<sup>` is cut, then is read as
+  a `BigDecimal` × 1 000, never a `Number` (`Number('2.01') * 1000` is `2009.9999999999998`;
+  `BigDecimal.fromString('')` is `Some(0)`, `BigDecimal.ts:1359`: Design, shown), so a blank cell
+  dies instead of storing a free model.
+- [N:ai] Assumed: the page is `https://platform.claude.com/docs/en/about-claude/pricing.md` (200,
+  `text/markdown`, 2026-12-14), the first table under `## Model pricing` only (the batch table
+  repeats the names), a name mapped to an id by lower case and `-` once a parenthetical is cut
+  (`Claude Haiku 5.5 (for prompts up to 100,000 tokens)` → `claude-haiku-5-5`), only the models
+  of `llmModels`. No caller settles a failed read, so each dies (`failures.md` ›
+  `client-failure-no-caller-settles-is-a-defect`): a status other than 200
+  (`HttpClient.filterStatusOk`, then `Effect.orDie`), a cell or model it cannot read, and
+  `update`'s `LlmPriceNotFoundError`, a lost race right after `list`; `refresh` is
+  `Effect<{ created, updated }>`.
 - [N:ai] Assumed: the command writes to the tree's stage, its `DATABASE_URL` read from
-  `.alchemy/app.env` through `AppEnv`, refused by `AppEnvMissingError` when the file is missing;
-  `prod` is a later pass (the deployer reaches Aurora already:
-  `aurora-database.template.ts:100`, migrations over `direct`).
+  `.alchemy/app.env` through `AppEnv`, whose own error names a missing value; `prod` is a later
+  pass (the deployer reaches Aurora already: `aurora-database.template.ts:100`).
+- [N:ai] Rules and Design passes on the draft, 2026-12-14: fixed here the Biome overrides and
+  their probes, the page read outside the transaction, `{ created, updated }`, the singular
+  command name, `LlmPrice` in the model entry, a blank cell, the errors as defects, the parse as
+  a static, Example 3 at its seam, the docs the commit rewrites.
 
 Shape (rewritten at L2's close, after the owner's words of 2026-12-14 on the price write, in
 order: "how it will get new prices?? I believe it will be new service with fetch…", "so this is
 should be usage place service to fetch markdown, then make diff (policy) and update/create (third
-service) which wrap fetch service??", "Inline. it inside RefreshLlmPriceService.refresh"; settled
-when L3 starts):
+service) which wrap fetch service??", "Inline. it inside RefreshLlmPriceService.refresh"):
 
 Already there: `LlmPricePolicy.diff`, `LlmPriceService.list`, `create`, `update` (L2);
 `DatabaseClient.layerClientFromUrl` (`database.client.ts:46`); `AppEnv.DATABASE_URL`
-(`app-env.ts:30`).
+(`app-env.ts:30`); `FetchHttpClient.layer` (`repos/effect/…/http/FetchHttpClient.ts:257`).
+Searched `git grep -n "Refresh\|LlmPricePage\|pricing.md"`: none.
 
 Decisions: [Scripts as one CLI](../../knowledge/decisions.md#scripts-as-one-cli) imports
 `kernel/config` and `packages/*` only; reversed by the owner's word above: the scripts take
 `@app-template/application/usage` and `@app-template/kernel/data`, loaded by a lazy `import()` in
 the one command that needs them, as the decision's "Revisit when" names (their static load takes
-0.19–0.25 s beside `scripts --help`'s 0.13 s: Design, shown). Rewritten in that commit: the
-decision, [architecture.md](../../knowledge/architecture.md)'s scripts lines and its Dependency
-rules row, and `scripts/CLAUDE.md`'s lines on imports and settings.
+0.19–0.25 s beside `scripts --help`'s 0.13 s: Design, shown). What breaks: a change of usage's
+facade now breaks the scripts' typecheck, and the scripts install drizzle and pg. [A module's
+layers](../../knowledge/decisions.md): a service reaches an adapter only by an override of its
+own file, as chat's reply does; refresh gets one.
 
 ```
-make llm-prices ─▶ scripts/ command ── reads .alchemy/app.env, provides the database, prints
+make llm-prices ─▶ scripts/llm-price/refresh-llm-price.command.ts
+  │   reads .alchemy/app.env; provides DatabaseClient.layerClientFromUrl, FetchHttpClient.layer
   └─ RefreshLlmPriceService.refresh()          usage/services/, exported by the facade
        ├─ LlmPricePageClient.read() ──GET pricing.md──▶ platform.claude.com
-       │     └─ ReadonlyArray<LlmModelPrice> | a row it cannot read
-       ├─ LlmPriceService.list
-       ├─ LlmPricePolicy.diff(prices, current) ──▶ { create, update }
-       └─ LlmPriceService.create / update      one Transaction
+       │     └─ LlmPricePage.decode(markdown) ──▶ ReadonlyArray<LlmModelPrice> | dies
+       └─ transaction.run(
+            LlmPriceService.list → LlmPricePolicy.diff(prices, current)
+            → LlmPriceService.create / update)  ──▶ { created, updated }
 ```
 
 | Unit | What | Neighbour |
 |---|---|---|
-| `application/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`: the page over `HttpClient`, parsed to `ReadonlyArray<LlmModelPrice>` of `llmModels`; `FetchHttpClient.layer` provided by the host | `scripts/stage/alchemy.client.ts:7`; first client in a module's `adapters/`: a suffix row in `naming.md` beside `.llm` (`naming.md:39`) |
-| `application/usage/services/refresh-llm-price.service.ts` | `RefreshLlmPriceService.refresh()`: read, list, diff, create and update in one transaction; returns what it wrote | `ask-chat.service.ts:50` (`Transaction`) |
-| `application/usage/index.ts` | exports `RefreshLlmPriceService` | `index.ts` |
-| scripts command, `Makefile`, `scripts/main.ts`, `scripts/package.json` | prints each created and updated price, or `unchanged`; target `llm-prices` | `scripts/stage/reset.command.ts:7`, `Makefile:43` |
+| `application/usage/adapters/llm-price-page.client.ts` | `LlmPricePage.decode(markdown)`, a pure static; `LlmPricePageClient.read()` over `HttpClient`, its `layer` leaving `HttpClient` to the host | `ChatAssistantPrompt` beside `ChatAssistant` (`chat-assistant.llm.ts:27,87`); Effect's `repos/effect/ai-docs/src/50_http-client/10_basics.ts:16` |
+| `application/usage/services/refresh-llm-price.service.ts` | `RefreshLlmPriceService.refresh()`: reads the page, then lists, diffs, creates and updates piped on `transaction.run`; its `layer` provides `LlmPriceService`, `Transaction` and `LlmPricePageClient` | `ask-chat.service.ts:50,90` |
+| `application/usage/index.ts`, `model.ts` | the facade exports `RefreshLlmPriceService`; the model entry `LlmPrice`, which the command prints | `index.ts`, `model.ts` |
+| `.misc/lint/biome.base.json` | refresh and its test excluded from the services' and services' tests' overrides, each with an override of its own allowing `#usage/adapters/llm-price-page.client`; probes: another adapter from refresh, the client from another service, each seen red | the chat's reply override (`biome.base.json:320-323`) |
+| `scripts/llm-price/refresh-llm-price.command.ts`, `scripts/main.ts`, `scripts/package.json`, `scripts/tsconfig.json`, `Makefile` | the command lazy-imports usage and the data layer, provides their layers, prints each created and updated price, or `unchanged`; the subcommand; the two dependencies and `references`, probes `@app-template/runtime` and `@app-template/api` seen TS2307; target `llm-prices` with `##` help and `.PHONY`; no command test, refresh's test holds the flow | `scripts/stage/reset.command.ts:7`, `Makefile:43` |
+| docs | `decisions.md` › Scripts as one CLI; `architecture.md` › Dependency rules (`scripts` row), inside a module (`:106`), Where things live (a page client row beside `:242`); `naming.md:40` `.client` Where gains `adapters/`; `scripts/CLAUDE.md` imports, a command's layers, its test; `tooling.md:226` a target that runs no Alchemy; `ai.md` step 4: `make llm-prices` writes the rows | — |
 
 Decided:
 
@@ -323,3 +341,6 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `<Model>Service` holds no rule since L2.6 — `.claude/rules/design/domain-rules.md:36` — open
 - L2.2's body states facts no command's output showed (`commit-scope.md` ›
   `body-says-what-and-why`); a commit seen is never amended, so it stays — L2.2 — open
+- A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no allowance
+  would ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's
+  draft) — `application/usage/adapters/llm-price-page.client.ts` — open

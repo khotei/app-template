@@ -256,6 +256,9 @@ Which suite runs where:
   # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.e2e.stack.ts
   --stage=<stage>
   # → STAGE=<stage> bun --bun vitest run --project e2e
+  make llm-prices      # runs no Alchemy: the tree's database, at .alchemy/app.env's DATABASE_URL
+  # → bun scripts/main.ts refresh-llm-price
+
   make reset
   # → bun scripts/main.ts reset
   # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.stack.ts --yes
