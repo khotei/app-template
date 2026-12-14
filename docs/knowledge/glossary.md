@@ -154,14 +154,15 @@ _Avoid_: Attempt, try
 
 **Recorder**:
 Where the client hands each request's usage: the record a caller gives
-`LlmClient.withRequestUsageRecorder` around its calls, read in the request's fiber; by default
+`LlmUsageMeter.withRequestUsageRecorder` around its calls, read in the request's fiber; by default
 nowhere, so a call no caller meters records nothing.
 _Avoid_: Reporter, sink
 
 **Meter**:
-The chat's port that bills the requests of its calls to a user for a purpose,
-`ChatUsageMeter.billTo({ userId, purpose })`, piped on a call to the assistant; the worker
-implements it over `LlmUsageService` with `LlmClient.withRequestUsageRecorder`.
+What bills the language model's requests of the calls it wraps to an owner, `billTo(owner)`: the
+kernel's `LlmUsageMeter`, generic over the owner, which a module extends with its own, as the
+chat's `ChatUsageMeter.billTo({ userId, purpose })`, piped on a call to the assistant; the worker
+implements it over `LlmUsageService` by `LlmUsageMeter.make`.
 _Avoid_: Payer, billee, billing
 
 ## Architecture language

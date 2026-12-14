@@ -22,7 +22,7 @@ export type LlmRequestUsage = Data.TaggedEnum<{
 /**
  * Where the language model's client hands each request's usage, read in the request's fiber; by
  * default nowhere. Internal to `kernel/llm`: a caller gives its record through
- * `LlmClient.withRequestUsageRecorder`, the one place that provides it.
+ * `LlmUsageMeter.withRequestUsageRecorder`, the one place that provides it.
  */
 export const LlmRequestUsageRecorder = Context.Reference<
   (usage: LlmRequestUsage) => Effect.Effect<void>

@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Layer, Ref } from 'effect'
 
-import { type ChatUsageCaller, ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
+import { type ChatUsageCaller, ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 
 /**
  * A `ChatUsageMeter` that keeps each caller a service billed with the answer of the calls it

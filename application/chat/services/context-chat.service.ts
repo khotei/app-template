@@ -1,9 +1,9 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
-import { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'

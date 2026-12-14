@@ -426,9 +426,10 @@
                     "group": [
                       "#*/queues/**",
                       "#*/adapters/**",
-                      "!#chat/adapters/chat-assistant.llm"
+                      "!#chat/adapters/chat-assistant.llm",
+                      "!#chat/adapters/chat-usage-meter"
                     ],
-                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises, and its usage meter, which bills the assistant's calls (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [
@@ -480,9 +481,10 @@
                     "group": [
                       "#*/queues/**",
                       "#*/adapters/**",
-                      "!#chat/adapters/chat-assistant.llm"
+                      "!#chat/adapters/chat-assistant.llm",
+                      "!#chat/adapters/chat-usage-meter"
                     ],
-                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title, and its usage meter, which bills the assistant's call (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [

@@ -5,8 +5,8 @@ import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { LlmClient, type LlmRequestUsage } from '@app-template/kernel/llm'
-import type { LlmError } from '@app-template/kernel/llm/model'
+import { LlmClient } from '@app-template/kernel/llm'
+import { type LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatTitle } from '#chat/domain/chat.model'
@@ -323,7 +323,7 @@ describe('ChatAssistant', () => {
     ({ ask, answer, model }) => {
       const { recorder, usages, layer } = recordAnthropic(() => message(answer))
       return Effect.gen(function* () {
-        yield* ask.pipe(LlmClient.withRequestUsageRecorder(recorder))
+        yield* ask.pipe(LlmUsageMeter.withRequestUsageRecorder(recorder))
 
         assertEquals(yield* usages, [answered({ model })])
       }).pipe(Effect.provide(layer))
@@ -361,7 +361,7 @@ describe('ChatAssistant', () => {
       const { recorder, usages, layer } = recordAnthropic(answer)
       return Effect.gen(function* () {
         const asking = yield* ask.pipe(
-          LlmClient.withRequestUsageRecorder(recorder),
+          LlmUsageMeter.withRequestUsageRecorder(recorder),
           Effect.exit,
           Effect.forkChild,
         )

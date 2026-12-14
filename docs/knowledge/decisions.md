@@ -284,10 +284,12 @@ declares what it sends where, which the chat's ask service (`AskChatService`) se
 ([Events as queue messages](#events-as-queue-messages)), and the SQS layer of `packages/aws/queue`,
 which the entries provide, is the adapter. Its `adapters/` holds the services over a client, the
 language model's for one ([The language model in the kernel](#the-language-model-in-the-kernel)),
-and the adapters of its domain's ports. A port whose adapter needs another module's service is
-implemented in the app that runs it, as the API contract's middlewares are (the chat's usage
-meter, `apps/worker/chat/chat-usage-meter.layer.ts`). A repository is no port: a service calls
-the data layer's repository directly.
+and the adapters of its domain's ports. A tag whose implementation needs another module's service
+is implemented in the app that runs it, as the API contract's middlewares are: the kernel declares
+the language model's generic meter (`LlmUsageMeter`), a module extends it with its owner's type in
+its `adapters/` (`ChatUsageMeter`, as `domain/` imports no kernel), and the app implements it by
+`LlmUsageMeter.make` (`apps/worker/chat/chat-usage-meter.layer.ts`). A repository is no port: a
+service calls the data layer's repository directly.
 
 - **Why:** `domain/` holds the rules as pure functions over values passed in, so what reads the
   data cannot sit there; it imports no part of the kernel, whose data layer would bring the
@@ -583,7 +585,7 @@ failure from the Run's status `failed`.
 ### Records open, rules called
 
 A module reads and writes any record through the data layer's repositories; a rule another
-module owns is called through a use case, or through a port of the calling module that the app
+module owns is called through a use case, or through a tag of the calling module that the app
 implements over the owner's service when the call sits inside the caller's flow (the chat's usage
 meter over `LlmUsageService`), never copied, unless it is a rule of its own that only looks
 alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
@@ -1115,10 +1117,14 @@ no app.
 
 `kernel/llm` configures Anthropic's client (`LlmClient.layerClientFromKey`: the key given, a
 10-minute wait for a byte, and metered, each request's usage handed to the record a caller gives
-`LlmClient.withRequestUsageRecorder` around its calls, by default nowhere, the recorder's tag
-internal to the part and the record knowing no user, so any caller (a chat's meter, a script, a
-worker with ids of its own) records with its own; `layerClientFromConfig` over it, the key of
-`ANTHROPIC_API_KEY`) and holds the
+`LlmUsageMeter.withRequestUsageRecorder` around its calls, by default nowhere, the recorder's tag
+internal to the part and the record knowing no user; `layerClientFromConfig` over it, the key of
+`ANTHROPIC_API_KEY`). It declares the meter generic over its owner, `LlmUsageMeter`
+(`billTo(owner)` piped on the calls it bills), in `@app-template/kernel/llm/model`, which loads
+no client: a module extends
+`LlmUsageMeter.Class` with its owner's type (the chat's `{ userId, purpose }`), and an app
+implements it by `LlmUsageMeter.make` over how one owner's request is recorded, so a script or a
+worker with ids of its own meters with its own owner. It holds the
 app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
 `LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a
 caller piping `ask` or the pieces it needs

@@ -26,9 +26,10 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   services composed over it; once it reaches the environment, its `queues/` its events and its ports
   to the queues, a queue's class per event, and its `adapters/` the services a use case or the
   chat's
-  worker services call over a client (the chat's assistant) and the adapters of its ports, but a
-  port whose adapter needs another module's service, which the app that runs it implements (the
-  chat's usage meter in the worker) ([A module's layers](decisions.md#a-modules-layers)); its
+  worker services call over a client (the chat's assistant), the adapters of its ports and the
+  tags of the kernel's generic ones it extends, such as the chat's usage meter, which the app that
+  runs it implements when it needs another module's service
+  ([A module's layers](decisions.md#a-modules-layers)); its
   `contract/`, once another module needs one, an entry of its own that re-exports what other
   modules may take of its `domain/`. Beside the modules, `application/app/http-api` holds the API
   contract, the HTTP groups over the modules' models, ids and errors.
@@ -215,7 +216,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a resource's wire shapes | `application/app/http-api/chat/api-chat.model.ts`, `request/api-request.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
 | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its snapshot | `application/app/http-api/api.ts`, `identity/identity.middleware.ts`, `request/request.middleware.ts`; `apps/api/openapi.json` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors` |
 | a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
-| a port's layer, in the app that runs it, for a port whose adapter needs another module's service | `apps/worker/chat/chat-usage-meter.layer.ts` | `ChatUsageMeterLayer`, the chat's `ChatUsageMeter` over `LlmUsageService` |
+| a module's tag over a kernel's generic one, its owner's type its own | `application/chat/adapters/chat-usage-meter.ts` | `ChatUsageMeter`, `LlmUsageMeter.Class` over `ChatUsageCaller` (`{ userId, purpose }`) |
+| a tag's layer, in the app that runs it, when its implementation needs another module's service | `apps/worker/chat/chat-usage-meter.layer.ts` | `ChatUsageMeterLayer`, the chat's `ChatUsageMeter` by `LlmUsageMeter.make` over `LlmUsageService` |
 | use case: an order over modules, or the owner's `AskChatUseCase` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `AskChatUseCase`, its `ask` over `ChatService`, `AskChatService` and `ChatInitializedQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's store), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |

@@ -16,7 +16,7 @@ import { FetchHttpClient, HttpClient } from 'effect/http'
 import { anthropicApiKey } from '@app-template/kernel/config'
 
 import { LlmCall } from '#kernel/llm/llm-call'
-import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
+import { LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
 
 // WORKAROUND(no issue): Bun's `fetch` cuts a request that receives nothing for 360 s, and an answer
 // of 16 000 tokens arrives whole only at the end, so the idle limit is raised to 10 minutes,
@@ -27,7 +27,7 @@ const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Durati
 export class LlmClient {
   /**
    * Anthropic's client with `apiKey`, over the `HttpClient` in context, each request's usage
-   * handed to the record its caller gives `withRequestUsageRecorder`.
+   * handed to the record its caller gives `LlmUsageMeter.withRequestUsageRecorder`.
    */
   static readonly layerClientFromKey = (
     apiKey: Redacted.Redacted,
@@ -42,15 +42,6 @@ export class LlmClient {
           ),
       }).pipe(Effect.map((client) => LlmClient.recordRequests(client))),
     )
-
-  /**
-   * Runs `self` with `record` called for each request its model calls send, answered or not; a
-   * call outside it records nothing.
-   */
-  static readonly withRequestUsageRecorder =
-    (record: (usage: LlmRequestUsage) => Effect.Effect<void>) =>
-    <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-      Effect.provideService(self, LlmRequestUsageRecorder, record)
 
   /**
    * Anthropic's client with the key of `ANTHROPIC_API_KEY`, read as it is built, over the

@@ -1,4 +1,5 @@
 export { AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+export { type ChatUsageCaller, ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 export * from '#chat/domain/index'
 export * from '#chat/queues/chat.events'
 export * from '#chat/queues/chat.queues'

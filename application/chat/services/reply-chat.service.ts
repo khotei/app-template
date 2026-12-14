@@ -3,10 +3,10 @@ import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } 
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
-import { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
 import {
   activeRunStatuses,
   type Run,

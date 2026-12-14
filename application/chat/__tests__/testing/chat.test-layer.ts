@@ -5,7 +5,7 @@ import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
+import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
