@@ -16,8 +16,9 @@ is reached only through Effect: every query is an `Effect`, never a promise.
 
 The data layer, `kernel/data/<store>/`, declares each table in `<name>.table.ts`, with its
 columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
-it, and its entities, the schemas read from it, in `<name>.entity.ts`; what each may import:
-[kernel/CLAUDE.md](../../kernel/CLAUDE.md).
+it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
+that writes the table (`application/user/data/user.entity.ts`); what each may import:
+[kernel/CLAUDE.md](../../kernel/CLAUDE.md), and a module's `data/` override.
 The tables form a DAG and import no entity, so an entity nests a neighbour's `<Name>Columns`
 from the table file without a cycle: `ChatEntity` and `MessageEntity` nest `RunColumns`. A Run
 nests nothing, so its reads return `RunColumns` itself and its messages are the ids it holds.
@@ -151,16 +152,16 @@ never a condition built on the `chats` constant.
 ## Repositories
 
 A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (names:
-[naming-symbols.md](../../.claude/rules/design/naming-symbols.md)). The data layer's, in
-`kernel/data/<store>/`, `FileRepository` over the bucket's objects among them
-([aws.md › Files](aws.md#files)), speak entities: they take a table's row (an
-object store a `<Name>EntityInsert`), a `<Name>EntitySet` and a `<Name>EntityWhere` and return
-`<Name>Entity`. A module's service calls one directly, with no port in front, and codes its rows
-through its models (`IdentityService` over `UserRepository`). Rows of several tables that commit
-together are a method each, which their service commits in one transaction
-([Transactions](#transactions)), as `IdentityService` does a user and its credential
-([why](decisions.md#one-way-to-open-a-transaction)). Every method ends with `DbQuery.orDie`
-from `@app-template/packages/db`.
+[naming-symbols.md](../../.claude/rules/design/naming-symbols.md)), in the `data/` of the module
+that writes its table (`UserRepository` in `application/user/data/`), or in `kernel/data/file/`,
+`FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)). They speak entities:
+they take a table's row (an object store a `<Name>EntityInsert`), a `<Name>EntitySet` and a
+`<Name>EntityWhere` and return `<Name>Entity`. A module's service calls one directly, with no port
+in front, and codes its rows through its models (`UserService` over `UserRepository`). Rows of
+several tables that commit together are a method each, which their service commits in one
+transaction ([Transactions](#transactions)), as `UserService` does a user and its credential
+([why](decisions.md#one-way-to-open-a-transaction)). Every method ends with `DbQuery.orDie` from
+`@app-template/packages/db`.
 
 A module's services call the data layer's repositories with the models as
 their codecs: a write encodes the model into the row, the set takes its fields from that row,

@@ -227,7 +227,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the app's queues and their handlers | `application/app/app-queues.ts`, `apps/worker/queues/app-queues-handlers.ts` | `AppQueues = Queues.make(<Queue>, …)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the worker Lambdas from and the api sends to; `AppQueueHandlers`, `AppQueues.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the modules' services by their `layerNoDeps`, and of the usage meter the chat's services bill through (`UserLlmUsageMeter`), each queue handled once by tsc, in the worker, which no other app imports (Biome refuses another app's import) |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt` and `AssistantReply`, what its reply returns; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
-| repository | `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `ChatRepository` over `DatabaseClient`; `FileRepository` over `S3Bucket` |
+| repository and entity, in the module that writes the table; the file store's in the kernel | `application/user/data/user.repository.ts`, `user.entity.ts`; `kernel/data/chat/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
 | database tools any app could use | `packages/db/` | `Transaction`, with its doubles `Transaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
@@ -377,19 +377,17 @@ model's. A new module starts with its entry ([Add a module](#add-a-module)), whi
 imports need.
 
 1. **The data.** `kernel/data/<store>/`, a store's folder (messages share `chat/`):
-   `<entity>.table.ts` (the table), `<entity>.entity.ts` (`<Name>Entity` with its `Where` and
-   `Set`), `<entity>.repository.ts` (`<Name>Repository` over `DatabaseClient`), and an `index.ts`,
-   re-exported
-   by `kernel/data/index.ts`; the table in `kernel/data/relations.ts` when a relational query
-   reads or nests it ([database.md › Repositories](database.md#repositories)); the repository's
-   layer is provided by the `layer` of the service that reads it
-   ([layers.md](../../.claude/rules/effect/layers.md)); the one `init` migration regenerated
-   ([database.md](database.md#migrations)). What a table and an entity may import and declare:
-   [kernel/CLAUDE.md](../../kernel/CLAUDE.md).
-   Ownership is a field of the `<Name>EntityWhere` the reads take, so a record of another owner
-   reads as absent, never a check after the read. Test the repository on `DatabaseClientTest`, every
-   guard the database adds included; the unit tests above it mock it
-   ([tooling.md › Tests](tooling.md#tests)).
+   `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
+   module that writes it, `application/<module>/data/`: `<entity>.entity.ts` (`<Name>Entity` with
+   its `Where` and `Set`) and `<entity>.repository.ts` (`<Name>Repository` over `DatabaseClient`);
+   the table in `kernel/data/relations.ts` when a relational query reads or nests it ([database.md ›
+   Repositories](database.md#repositories)); the repository's layer is provided by the `layer` of
+   the service that reads it ([layers.md](../../.claude/rules/effect/layers.md)); the one `init`
+   migration regenerated ([database.md](database.md#migrations)). What a table and an entity may
+   import and declare: [kernel/CLAUDE.md](../../kernel/CLAUDE.md). Ownership is a field of the
+   `<Name>EntityWhere` the reads take, so a record of another owner reads as absent, never a check
+   after the read. Test the repository on `DatabaseClientTest`, every guard the database adds
+   included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
 2. **The model.** `application/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
    (a `Model.Class`, its fields by `.claude/rules/drizzle/models.md`, its rules in a class per kind
    beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values

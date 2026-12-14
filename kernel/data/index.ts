@@ -1,4 +1,5 @@
 export * from '#kernel/data/chat/index'
+export { EntityOrder } from '#kernel/data/data-entity-order'
 export * from '#kernel/data/data-migrations'
 export { Where, type WhereRange, type WhereValue } from '#kernel/data/data-where'
 export * from '#kernel/data/database.client'

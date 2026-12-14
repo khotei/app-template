@@ -101,7 +101,9 @@ Which suite runs where:
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
-  `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DatabaseClientTest`; `flipSqlError`,
+  `.entity.e2e.ts` sit beside their store, in `application/<module>/__e2e__/data/` or
+  `kernel/data/__e2e__/<store>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
+  `flipSqlError`,
   which reads the `SqlError` of a refused statement, comes from
   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
   Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a

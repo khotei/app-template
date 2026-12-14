@@ -112,7 +112,8 @@
                       "#*/domain/*-move",
                       "#*/services/**",
                       "#*/queues/**",
-                      "#*/adapters/**"
+                      "#*/adapters/**",
+                      "#*/data/**"
                     ],
                     "message": "a module's model entry (facade/model.ts) re-exports by name its module's domain files, its ids, models with their errors, the types its facade's methods take and the state group a wire shape reads, never a policy or a move group, nor the facade's index, services, queues or adapters, which load the data layer: a top-level service goes in facade/index.ts (decisions.md › Module contracts)"
                   }
@@ -143,7 +144,8 @@
                       "!#*/services/*.service",
                       "#*/queues/**",
                       "#*/adapters/**",
-                      "!#*/adapters/*.llm"
+                      "!#*/adapters/*.llm",
+                      "#*/data/**"
                     ],
                     "message": "a module's facade (facade/index.ts) re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/facade/model); never the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
                   }
@@ -158,6 +160,7 @@
       "includes": [
         "application/*/domain/**",
         "application/*/adapters/*.llm.ts",
+        "application/*/data/**",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
         "apps/worker/queues/*/*.handler.ts",
@@ -170,6 +173,41 @@
         "rules": {
           "complexity": {
             "noStaticOnlyClass": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/*/data/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/kernel/data",
+                      "!@app-template/packages/{db,schema}",
+                      "@effect/**"
+                    ],
+                    "message": "a module's data/ holds its stores' repositories and entities over the kernel's tables: it imports no workspace but @app-template/kernel/data (the tables, DatabaseClient, the relations' filter, Where, EntityOrder) and @app-template/packages/{db,schema}, and no @effect/* package (decisions.md › The data at the centre; Records open, rules called)"
+                  },
+                  {
+                    "group": [
+                      "#*/domain/**",
+                      "#*/services/**",
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "#*/facade/**"
+                    ],
+                    "message": "a module's data/ speaks its tables' types alone: it imports none of its module's other layers, whose services read it (decisions.md › The data at the centre)"
+                  }
+                ]
+              }
+            }
           }
         }
       }
@@ -194,8 +232,8 @@
                     "message": "a module's domain is pure: it imports no workspace but another module's model entry, @app-template/application/<module>/model, never its facade, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
                   },
                   {
-                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's domain imports neither its services nor its queues nor its adapters (decisions.md › A module's layers)"
+                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**", "#*/data/**"],
+                    "message": "a module's domain imports neither its services nor its queues nor its adapters nor its data (decisions.md › A module's layers)"
                   }
                 ]
               }
@@ -227,8 +265,8 @@
                     "message": "a module's domain's tests import what the domain does and test support: a module's /testing, @app-template/packages/testing and @effect/vitest; no other workspace and no other @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
-                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's domain imports neither its services nor its queues nor its adapters (decisions.md › A module's layers)"
+                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**", "#*/data/**"],
+                    "message": "a module's domain imports neither its services nor its queues nor its adapters nor its data (decisions.md › A module's layers)"
                   }
                 ]
               }

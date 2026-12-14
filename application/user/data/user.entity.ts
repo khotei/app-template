@@ -1,10 +1,8 @@
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import type { Types } from 'effect'
 
+import { type CredentialColumns, type FilterOf, users } from '@app-template/kernel/data'
 import type { Keyed } from '@app-template/packages/db'
-
-import type { FilterOf } from '#kernel/data/relations'
-import { type CredentialColumns, users } from '#kernel/data/user/user.table'
 
 export const UserEntity = createSelectSchema(users)
 

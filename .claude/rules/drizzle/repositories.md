@@ -1,6 +1,7 @@
 ---
 paths:
   - "kernel/data/**"
+  - "application/*/data/**"
   - "application/*/services/**"
 ---
 

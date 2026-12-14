@@ -1,14 +1,14 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer, Option, Schema } from 'effect'
+import { DateTime, Effect, Layer, Option, Schema } from 'effect'
 import { SqlError } from 'effect/sql'
 
+import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { UserEntity, type UserEntityCredential } from '#kernel/data/user/user.entity'
-import { UserRepository } from '#kernel/data/user/user.repository'
-import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+import { UserEntity, type UserEntityCredential } from '#user/data/user.entity'
+import { UserRepository } from '#user/data/user.repository'
 
-const createdAt = new Date('2026-10-18T00:00:00.123Z')
+const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'))
 
 const user = (id: string): UserEntity => ({ id, createdAt })
 

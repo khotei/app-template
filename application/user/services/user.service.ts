@@ -1,9 +1,10 @@
 import { Context, Effect, Layer } from 'effect'
 
-import { UserRepository, Where } from '@app-template/kernel/data'
+import { Where } from '@app-template/kernel/data'
 import { Transaction } from '@app-template/packages/db'
 import { RowCodec } from '@app-template/packages/schema'
 
+import { UserRepository } from '#user/data/user.repository'
 import {
   User,
   type UserCredential,

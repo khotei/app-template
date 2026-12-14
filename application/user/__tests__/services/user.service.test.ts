@@ -2,10 +2,10 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { DateTime, Effect, Option } from 'effect'
 
-import type { UserEntityWhere } from '@app-template/kernel/data'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { layerUserTest } from '#testing/user/user.test-layer'
+import type { UserEntityWhere } from '#user/data/user.entity'
 import { User, type UserCredential, UserNotFoundError } from '#user/domain/user.model'
 import { UserId } from '#user/domain/user.util'
 import { UserService } from '#user/services/user.service'

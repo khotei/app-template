@@ -1,10 +1,14 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
+import {
+  type CredentialColumns,
+  credentials,
+  DatabaseClient,
+  users,
+} from '@app-template/kernel/data'
 import { DbQuery } from '@app-template/packages/db'
 
-import { DatabaseClient } from '#kernel/data/database.client'
-import type { UserEntity, UserEntityWhere } from '#kernel/data/user/user.entity'
-import { type CredentialColumns, credentials, users } from '#kernel/data/user/user.table'
+import type { UserEntity, UserEntityWhere } from '#user/data/user.entity'
 
 export class UserRepository extends Context.Service<
   UserRepository,
@@ -14,7 +18,7 @@ export class UserRepository extends Context.Service<
     readonly insertCredential: (credential: CredentialColumns) => Effect.Effect<void>
     readonly selectOne: (where: UserEntityWhere) => Effect.Effect<Option.Option<UserEntity>>
   }
->()('@app-template/kernel/data/user/UserRepository', {
+>()('@app-template/application/user/data/UserRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {
