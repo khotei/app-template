@@ -231,6 +231,12 @@ as the wrap does.
   unexported constant; the service's attempt `LlmUsageCreate`, a `Data.TaggedEnum` of `Answered`
   and `Unanswered` matched by `Match.valueTags`; an unanswered row holds zero tokens; the test's
   recording repository a `Ref` in its file (`test-doubles.md`, first yes 3).
+- [N:ai] Review of piece 3, `9c064c6751..deffca0d34`, Rules ×3 on Opus medium. Fixed in L1.28:
+  the contract's `LlmCaller` and `LlmModel` with no outside reader (`modules.md` ›
+  `contract-exports-by-name`, hard; the worker's piece adds them back), a `Pick`-built type in the
+  service test without `Types.Simplify` (`core.md` › `utility-types-from-types`, hard). Rejected:
+  L1.20 holding the model and the caller in one commit (pushed); no glossary row yet (L1's
+  glossary piece).
 - [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
   may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
   read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
@@ -340,6 +346,24 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   reads; return `void` if it stays unread — `application/usage/services/llm-usage.service.ts:35` — open
 - A price's `created_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date — L2 — open
+- The unanswered attempt's row (`timeout`, zero tokens, estimated) chosen inside the service's
+  `Match`, a rule for a pure static in `domain/` (`domain-rules.md` › `rule-is-a-pure-function`,
+  judgement) — `application/usage/services/llm-usage.service.ts:45-68` — open
+- `LlmUsageCost.estimate`, a verb outside `naming-symbols.md`'s list and a builder over no field of
+  the model (`model-rules.md` › `rules-in-groups-beside-the-model`, judgement) —
+  `application/usage/domain/llm-usage-cost.ts:42` — open
+- `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
+  `Model.FieldExcept(['update', 'jsonUpdate'])` (`models.md` › `field-written-once`, judgement) —
+  `application/usage/domain/llm-usage.model.ts:27,37` — open
+- The service test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
+  (`tests.md` › `rule-once-at-its-lowest-seam`, judgement) —
+  `application/usage/__tests__/services/llm-usage.service.test.ts:50,73` — open
+- `services.md`'s widened kind 3 has no example and leaves out its cost, that tsc refuses no
+  missing provide (`instruction-patterns.md` › `one-example-per-ambiguous-line`;
+  writing-for-agents, judgement) — `.claude/rules/effect/services.md:22-24` — open
+- A missing `LlmCaller` dies after `Effect.serviceOption`, a branch that dies, which `composing.md`
+  › `logic-in-a-generator-plumbing-piped` refuses; settle it in the worker's piece (`yield*` with a
+  declared requirement, or a typed failure) — `application/usage/domain/llm-caller.ts:10` — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
