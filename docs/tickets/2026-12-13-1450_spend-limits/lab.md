@@ -320,6 +320,49 @@ export const ChatUsageMeterLayer = Layer.effect(ChatUsageMeter, Effect.gen(funct
   `LlmRequestUsage`. New, L2: a price read that fails inside the recorder loses an answered reply's
   row and fails the Run, so L2's fallback covers a failed read, not only a missing row (Design, shown).
 
+### Shape, module boundaries 2026-12-14: DDD in Effect's forms
+
+Settled by the owner 2026-12-14 ("ok" to each point; "Think in effect way!"; "Don't care. Allow
+it." on reads across stores). Each commit is green, carries the guards, rules and docs of what it
+changes, and writes "(commit N of the boundaries)" in its body. Audit of the draft: Rules ×3 and
+Design on Opus high, folded in below.
+
+Already there: `<Model>Service` is DDD's repository (reads and writes in the domain's words,
+`application/chat/services/chat.service.ts:44-66`); `<Name>Repository` is a DAO; the light entry's
+precedent `@app-template/kernel/llm/model`; a service's `layerNoDeps` and `layer` statics
+(`repos/effect/ai-docs/src/01_effect/03_services/20_layer-composition.ts`).
+
+Decisions rewritten, each in the commit that changes its code: Module contracts, A module's layers,
+Records open rules called (one writer per table: the owner module's `data/`), The data at the
+centre, Imports through subpaths, Files in the data layer, Entity names, Tests in their folders,
+Handler groups provide their services, Clients from the context, One kernel, Use cases above the
+modules, Use cases as services, Errors flat and declared, The chat's work in its services, Events
+as queue messages, Queues as classes, Checks kept in the tables, Composition: wrap or compose.
+
+```
+other module, domain/, API contract, web ──▶ @app-template/application/<m>/model  (facade/model.ts)
+apps, other modules' services ──▶ @app-template/application/<m>  (facade/index.ts: top-level services by name + model)
+wiring (app-queues.ts, apps/worker/queues/**) ──▶ @app-template/application/<m>/queues (queues + events by name)
+root ──▶ platform only (DatabaseClient, queue client, Anthropic client)
+group / worker chain ──▶ <Service>.layer of what it reads ──▶ module's services ──▶ application/<m>/data/ repositories
+```
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `application/<m>/facade/index.ts`, `facade/model.ts`; `contract/` and the open `index.ts` with the barrels `domain/index.ts`, `services/index.ts` removed; `application/package.json` `./<m>` → `facade/index.ts`, `./<m>/model`; Biome overrides for both files | edit | `kernel/llm/llm.model.ts` |
+| where types a facade method takes (`MessageWhere`, `MessageManyWhere`, `AskChatWhere`) in their model's domain file | move | `application/chat/domain/chat.model.ts` |
+| `/queues` re-exports its events by name; read by `application/app/app-queues.ts` and `apps/worker/queues/**` | edit | `application/chat/queues/chat.queues.ts` |
+| L1.63: user's `UserService` (`getOne` by credential, `UserNotFoundError`; `create(credential)` writing `users` and `credentials` in one transaction); identity calls it, keeps hashing, the fresh secret, `authenticate`, `recognise` | new, edit | `application/identity/services/identity.service.ts:39-80` |
+| every service an Effect class: `layer` closes its module's services and repositories, `layerNoDeps` open; groups and the worker chain provide `layer`; a reader's `layer` provides another module's service; the root provides the platform; handler tests `Layer.mock` the service they read, a service's test `layerNoDeps` over repository doubles; a run shows one build per layer | edit | `20_layer-composition.ts`; `90_ui/02_composition/70_project-structure.ts`; `09_testing/20_layer-tests.ts:84` |
+| chat's facade: `UserChatService` (`create`, `list`, `getOne`, `update`, `delete`, `getMessages`, `getMessage`, `getRun`, each by the owner), `AskChatService` (`ask`, `retry`, now sending `ChatInitialized`), `ReplyChatService`, `TitleChatService`; `AskChatUseCase` deleted, the handler reads the chat then asks; `naming-symbols.md`: `get<Model>`/`get<Models>`, a facade service's read of its module's other models | new, edit, delete | `application/use-cases/chat/ask-chat.use-case.ts:28-47` |
+| identity's facade `IdentityService`; user's `UserService`; usage's `UserLlmUsageMeter`, `LlmModel` and `UserLlmUsageOwner` in its `/model` | edit | — |
+| purpose the caller's: usage's `LlmUsagePurpose` a branded non-empty string, `purpose` `text` with `check(purpose <> '')`, `init` regenerated; chat's `ChatAssistantPurpose = Schema.Literals(['reply', 'summary', 'title'])` in its `domain/` | edit | `kernel/data/llm/llm-usage.table.ts:19-21` |
+| repositories and entities to `application/<m>/data/` (user, usage, chat, a commit each), their e2e to `application/<m>/__e2e__/data/`; tables, `relations.ts`, `DatabaseClient`, migrations, `EntityOrder` (exported), `kernel/data/file/` stay; kernel entry `@app-template/kernel/data/testing/e2e`; `data/**` override, static-class override, the drizzle rules' `paths:`; reads across stores through `DatabaseClient` allowed | move | `kernel/data/chat/` |
+| docs: `architecture.md › Module dependencies` names each edge (chat → usage: open-host service, published language `UserLlmUsageOwner`; identity → user: customer–supplier; usage over `kernel/llm`: anti-corruption layer); glossary: bounded context = module, aggregate, DDD repository ≈ `<Model>Service`, DAO ≈ `<Name>Repository`, open-host service, published language, anti-corruption layer, read model | edit | `docs/knowledge/architecture.md` |
+
+Order: 1 entries; 2 L1.63; 3 layers; 4 chat's facade; 5 purpose; 6–8 repositories into user, usage,
+chat.
+
 ### Notes
 
 - [Q] The owner on the Shape, 2026-12-13: "1. application?" (of `LlmPrice`) and "2. I don't like
@@ -573,6 +616,29 @@ export const ChatUsageMeterLayer = Layer.effect(ChatUsageMeter, Effect.gen(funct
   layer; a recorder that blocks; the decode beside `create` with L2; the transport error's two
   defects, added to the insert-dies line.
 
+- [A:ai] The owner's decisions of L1.58–L1.66, 2026-12-14: the meter generic in the kernel, any
+  module implementing its own over an `Owner` it defines ("as like any one could implement own
+  version of meter"); "export only top level high level services" through the module's public
+  surface, by the coupling pages of software-architecture-guild.com (boundaries, modular
+  monolith); one writer per table; a transaction local to one module; the modules' dependency
+  list; a sync call or an event.
+- [A:ai] Module boundaries, the owner 2026-12-14: research of the Domains pages (three readers, a
+  survey, a design on Fable high, a check) and the owner's "ok" to each point of the Shape above:
+  facades of top-level services only, by capability ("Align service boundaries with … cohesive
+  capabilities, not with tables"); repositories into modules (option B); events internal unless
+  another module listens; purpose the caller's word. Then "rename contract to facade and hold
+  there everyting and then export via index.ts" and "Think in effect way!": every service an
+  Effect class whose `layer` closes its module, the root the platform only; declared-only tags,
+  `<Service>Layer` constants and a `ChatModule` class dropped.
+- [A:ai] Reads across stores, the owner 2026-12-14: "Don't care. Allow it." `DatabaseClient` is
+  typed over every table, so a repository may read another store's table; one writer per table is
+  held by the repositories living in their module's `data/`, which no other module can import.
+  Per-store table entries and a table-owner rule were dropped.
+- [N:ai] My misses in the design: "`LlmModel` has no reader outside usage" — `chat-assistant.llm.ts:15,96,98`
+  reads it; I grepped import paths, not the name. A claim of no reader is checked on every
+  occurrence of the name. And "a migration" for the purpose column, where `database.md` keeps one
+  `init`.
+
 ## Knowledge
 
 Decided by the owner in the session of 2026-12-13, before this lab:
@@ -734,3 +800,9 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   the one a later source replaces. The owner chose AWS AppConfig for it, later ("AWS AppConfig
   write it for later"): a hosted configuration profile declared by Alchemy, read through a
   `UsageLimits` layer with a cache of at least the 60 s poll interval, env the fallback.
+- Message and its Run written in one transaction by `AskChatService.ask`: one aggregate, or two
+  whose boundary is wrong (Domains › building blocks) — `application/chat/services/ask-chat.service.ts:76-90` — open
+- Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
+  `replyOf`) leaves the kernel — `kernel/data/relations.ts:16-21`; `repos/drizzle/drizzle-orm/src/relations.ts:1878` — open
+- L3's spend check as a read-model query (`SUM(cost_nanousd)` by user and window), not through
+  aggregates (Domains › bounded contexts, read side) — L3 — open
