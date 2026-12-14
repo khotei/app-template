@@ -173,6 +173,23 @@ as the wrap does.
   `WorkerApp` names it. Haiku's 5× rate past a 100 K-token prompt is in Later.
 - [N:ai] Assumed: an insert that fails in the report dies, failing the Run with its text, as a
   billed call with no row would undercount the allowance.
+- [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
+  may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
+  read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
+  UTF-8 length of `JSON.stringify(payload)`, which the test pins to the body sent; an interrupt
+  leaves an `Unanswered` estimate even before the request leaves (an overcount, as the refused
+  connection's line accepts); `layerClientMetered` requires `AnthropicClient | LlmAttempts` and
+  wraps any key source; `LlmAttempts.layerTest(reported)` appends `{ attempt, context }` to the
+  test's `Ref`, as `Transaction.layerTestAround` takes its argument.
+- [N:ai] Review of piece 2, `4823301d3f..59b797507f`: Hunt on Fable high, Rules ×3 on Opus
+  medium. Fixed in L1.17: a `Ref.get` mapped as another call's subject (`llm.client.test.ts:115`,
+  `composing.md` › `subject-is-never-another-call`, hard). Rejected: the commit bodies' unrun
+  facts (pushed, no amend); the wrap to `packages/` (`kernel/CLAUDE.md`: it reads this app's
+  transport predicate); no caller yet for the wrap and the port (the worker's piece of L1, checked
+  before the PR); `attempt` under the glossary's Avoid (its row is L1's glossary piece);
+  `isTransportError` in `LlmCall` (no other group of its meaning); `report` requiring nothing
+  while a caller's context is read (the missing caller dies, above); `layerTest` as a static
+  against a `Ref` in the test (the Shape's row and its neighbour).
 - [N:ai] Review of the draft, Rules ×3 and Design on Opus high, 2026-12-13, all fixed above but
   the questions below: the cost asserted once (`LlmUsageCost`), the estimate a rule of the
   module, `LlmModel` typing the assistant's models, the table's checks and named tuples, the FK
@@ -247,6 +264,19 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The glossary's words for allowance, budget and slot — close — open
 - `naming-symbols.md` › `constant-names` asks a layer read once inline, and the lint (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033 multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in the rule, or the rule's line narrowed — `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts:12`, `run.repository.e2e.ts:15` — open
 - Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — open
+- A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask` retries:
+  each billed send is resent up to three times and none is reported (Hunt probe: `sends=3
+  reports=[]`); the line above covers only the missing row — `kernel/llm/llm-call.ts:34`,
+  `llm.client.ts:102` — open
+- A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
+  alone, no row, nobody learns; no app caller times a reply out today — `kernel/llm/llm.client.ts:96` — open
+- `LlmAttempt.stopReason` carries the wire's `null` into code; `Option` per `schemas.md` ›
+  `absence-has-one-spelling` (judgement) — `kernel/llm/llm-attempts.ts:17` — open
+- The metered client's test: `createMessage` and `timedOut` passed by name (`callbacks.md` ›
+  `callback-is-a-lambda`), and the clock moved in all five cases where only the interrupt is about
+  time (`test-support.md` › `test-clock-stands-at-zero`) — `kernel/llm/__tests__/llm.client.test.ts:111,128` — open
+- `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
+  `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
   Research of 2026-12-13: when the owner needs such a change twice, a row in Postgres read through
