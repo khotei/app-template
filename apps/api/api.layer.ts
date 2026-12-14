@@ -2,18 +2,19 @@ import { BunCrypto } from '@effect/platform-bun'
 import { Effect, Layer, References } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { Api } from '@app-template/application/http-api'
-import { AppQueues } from '@app-template/application/queues'
-import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
-  ChatRepository,
-  DatabaseClient,
-  MessageRepository,
-  RunRepository,
-  UserRepository,
-} from '@app-template/kernel/data'
+  AskChatService,
+  ChatService,
+  MessageService,
+  RunService,
+} from '@app-template/application/chat'
+import { Api } from '@app-template/application/http-api'
+import { IdentityService } from '@app-template/application/identity'
+import { AppQueues } from '@app-template/application/queues'
+import { AskChatUseCase } from '@app-template/application/use-cases'
+import { AppEnv, logLevel } from '@app-template/kernel/config'
+import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
-import { Transaction } from '@app-template/packages/db'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
@@ -22,8 +23,8 @@ import { IdentityMiddlewareLayer } from '#api/identity/identity.layer'
 import { SchemaErrorsLayer } from '#api/shared/request.layer'
 
 /**
- * The api's routes, each handler group over the services it reads, leaving open the leaves those
- * services reach outside through.
+ * The api's routes, each handler group and middleware over the services it reads, left open, as a
+ * service's `layerNoDeps` is: a test gives them doubles.
  */
 export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide([HealthHandler, IdentityHandler, ChatHandler]),
@@ -31,28 +32,34 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
 )
 
 /**
- * The leaves the api's services reach outside through: Postgres's repositories and the
- * transaction and Bun's crypto, leaving open the database's client and the queues' sends, which
- * differ by host.
+ * The services the api's routes read, each by its `layer`, which closes its module's services and
+ * repositories and the services of other modules it reads; a layer two of them hold builds once.
  */
-export const ApiLeavesLayer = Layer.mergeAll(
-  ChatRepository.layer,
-  MessageRepository.layer,
-  RunRepository.layer,
-  UserRepository.layer,
-  Transaction.layer,
-  BunCrypto.layer,
-).pipe(Layer.provide(DatabaseClient.layer))
+export const ApiServicesLayer = Layer.mergeAll(
+  AskChatUseCase.layer,
+  AskChatService.layer,
+  ChatService.layer,
+  MessageService.layer,
+  RunService.layer,
+  IdentityService.layer,
+)
+
+/**
+ * The platform the api's services reach outside through: the database's client over the pool and
+ * Bun's crypto, leaving open the pool and the queues' sends, which differ by host.
+ */
+export const ApiLeavesLayer = Layer.mergeAll(DatabaseClient.layer, BunCrypto.layer)
 
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
 export class ApiApp {
   /**
-   * The api's routes over their leaves and the log level `LOG_LEVEL` names, read as it is
-   * built. It leaves open the leaves that differ by host: the queues' sends, the
+   * The api's routes over their services, the platform and the log level `LOG_LEVEL` names, read
+   * as it is built. It leaves open the leaves that differ by host: the queues' sends, the
    * database's client, the HTTP platform, and `SecureCookie` where the page is served
    * over http.
    */
   static readonly layer = ApiRoutesLayer.pipe(
+    Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
     Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
   )

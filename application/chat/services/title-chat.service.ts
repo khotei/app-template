@@ -50,6 +50,6 @@ export class TitleChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer]),
+    Layer.provide([ChatService.layer, MessageService.layer, UserLlmUsageMeter.layer]),
   )
 }

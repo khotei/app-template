@@ -4,32 +4,11 @@ import { FetchHttpClient } from 'effect/http'
 import { ChatAssistant } from '@app-template/application/chat'
 import { AppQueues } from '@app-template/application/queues'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
-import {
-  ChatRepository,
-  DatabaseClient,
-  LlmUsageRepository,
-  MessageRepository,
-  RunRepository,
-} from '@app-template/kernel/data'
+import { DatabaseClient } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 import { MessageQueue } from '@app-template/packages/aws/queue'
-import { Transaction } from '@app-template/packages/db'
 
 import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
-
-/**
- * The leaves in Postgres the services of the worker's handler groups reach, the usage repository
- * the chat's meter writes through included: the repositories and the transaction, leaving open
- * the database's client, which differs by host. The assistant, which the e2e doubles, is
- * `WorkerApp.layer`'s.
- */
-export const WorkerLeavesLayer = Layer.mergeAll(
-  ChatRepository.layer,
-  LlmUsageRepository.layer,
-  MessageRepository.layer,
-  RunRepository.layer,
-  Transaction.layer,
-).pipe(Layer.provide(DatabaseClient.layer))
 
 /**
  * The worker's layers, the one every host builds on and the process's, and the process's run. A
@@ -37,10 +16,11 @@ export const WorkerLeavesLayer = Layer.mergeAll(
  */
 export class WorkerApp {
   /**
-   * The leaves the worker's handlers (`AppQueueHandlers`) leave open and their assistant,
-   * with the log level `LOG_LEVEL` names, which the handlers' runs read, as each runs in its
-   * consumer's fiber; each reads its settings from the environment as it is built. It leaves open
-   * the database's client, whose pool a Lambda opens per invocation.
+   * The platform the worker's handlers (`AppQueueHandlers`) leave open: the database's client over
+   * the pool and the assistant over Anthropic's client, with the log level `LOG_LEVEL` names,
+   * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
+   * from the environment as it is built. It leaves open the pool, which a Lambda opens per
+   * invocation.
    */
   static readonly layer = Layer.mergeAll(
     // The assistant the worker's handlers ask, over Anthropic's client with the key of
@@ -59,12 +39,15 @@ export class WorkerApp {
       titleModel: 'claude-haiku-5-5',
     }).pipe(Layer.provide(LlmClient.layerClientFromConfig), Layer.provide(FetchHttpClient.layer)),
     Layer.effect(References.MinimumLogLevel, logLevel),
-    WorkerLeavesLayer,
+    DatabaseClient.layer,
   )
 
-  /** `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`). */
+  /**
+   * `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`), kept in
+   * the output, as the services' transaction opens on it.
+   */
   static readonly layerProcess = WorkerApp.layer.pipe(
-    Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
+    Layer.provideMerge(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
   )
 
   /**

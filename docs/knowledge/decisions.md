@@ -1520,8 +1520,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2e
 `AppQueues.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
-`SqsClientTest`, over the api's leaves (`ApiLeavesLayer`) and the worker's
-(`WorkerLeavesLayer`).
+`SqsClientTest`, over the api's services and platform (`ApiServicesLayer`, `ApiLeavesLayer`) and
+the database's client the worker's handlers read (`DatabaseClient.layer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
@@ -1554,42 +1554,40 @@ test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2
 
 ### Handler groups provide their services
 
-An api handler group provides the services and use case its handlers read, each by its
-`layerNoDeps`, beside the handlers (`ChatHandler` over its five services chained in place,
-`IdentityHandler`
-and `IdentityMiddlewareLayer` over `IdentityService.layerNoDeps`); the api's root,
-`apps/api/api.layer.ts`, provides only the leaves they leave open, `ApiLeavesLayer`: the
-repositories,
-the transaction and Bun's crypto, over the database's client and the queues' sends its host
-gives. The same layer value builds once in one graph, so a service two groups
-read is one instance. The worker's handlers do the same: `AppQueueHandlers` gives the services
-each module's handlers read, `.provide(…)` in its chain, each by its `layerNoDeps`, built
-once for every handler, and the worker's root, `WorkerApp.layer`,
-provides only `WorkerLeavesLayer`, the repositories and the transaction, the assistant, which the
-e2e doubles, and the log level
-([effect/layers.md](../../.claude/rules/effect/layers.md)).
+Every service is an Effect service class whose `layer` closes its module: its services, its
+repositories, the transaction and the services of other modules it reads, each by its `layer`
+(`ReplyChatService.layer` provides `UserLlmUsageMeter.layer`); its `layerNoDeps` leaves them open.
+The api's routes, `ApiRoutesLayer`, and the worker's chain, `AppQueueRoutes`, stay open over the
+services their handlers read; beside each, the app provides those services by their `layer`, the
+api in `ApiServicesLayer`, the worker in `AppQueueHandlers` (`AppQueueRoutes.provide(…)`). The
+root provides the platform only: the database's client over the pool, the queues' sends, Bun's
+crypto, the assistant over the language model's client, and the log level. One layer value builds
+once in one graph, so a service two layers close is one instance (a probe, 2026-12-14: a counter
+layer provided inside `A.layer` and `B.layer`, the two merged, built once). A handler's test runs
+the open routes or chain over `Layer.mock` of the service it reads; a service's test runs its
+`layerNoDeps` over repository doubles.
 
-- **Why:** the domain is wired beside the code that reads it and the environment in the app's
-  root, which connects the app to its infrastructure.
-- **Sources:** the owner (2026-12-10): "Maybe we could move service provide into handlers??";
-  for the worker's leaves, "YES";
-  option B, "we provide "core"/"domain" and anything from edge/boudaries inside api/worker where
-  we connect apps with environment and infrastructure"; "do it in api/worker too if it has
-  meaning for worker".
-- **Rejected:** a group providing its services by their `layer`, which carries Postgres's
-  repositories inside, so a unit test's repository mocks no longer reach the services
-  (`make typecheck` refused `chat.handler.test.ts` for a missing `DatabaseClient`); one
-  `ApiServices` list in the root, the previous form, which hid from a handler where its services
-  come from.
-- **Cost:** a group whose services read each other lists them in a chain of `Layer.provide`,
-  nearest first, repeating that part of the services' graph. A handler test doubles leaves only:
-  a service double given from outside is ignored without an error, as the group's own service
-  wins.
-- **Guarded by:** the layers' requirements in `tsc -b`: a group that leaves a service open fails
-  the api's root; review, by the layers rule.
-- **If reversed:** the groups drop their `.pipe(Layer.provide(…))` and the root provides the
-  services again by their `layer`.
-- **Revisit when:** a group's chain of services grows past what one reads at a glance.
+- **Why:** "Think in effect way!" (the owner, 2026-12-14): the Effect team's `layerNoDeps` and
+  `layer` (`repos/effect/ai-docs/src/01_effect/03_services/20_layer-composition.ts`), an entry
+  that "provides platform Layers only" (`90_ui/02_composition/70_project-structure.ts`), a test
+  over `layerNoDeps` (`09_testing/20_layer-tests.ts:84`); each module wires itself, so no root
+  repeats its graph.
+- **Sources:** the owner (2026-12-14), "ok" to each point of the module boundaries' Shape; earlier
+  (2026-12-10) "Maybe we could move service provide into handlers??".
+- **Rejected:** each group providing its services by their `layer` inside the group: a closed
+  group leaves a test no seam, and a pair of groups, open and closed, would repeat the routes'
+  composition in the test. Groups providing the services by their `layerNoDeps` with the root
+  providing the repositories, the previous form: every root repeated the modules' graph.
+- **Cost:** where the api's services come from is one list beside the routes, `ApiServicesLayer`,
+  not each group. The api's handler tests still run the services' `layerNoDeps` over repository
+  doubles until chat's facade lands (commit 4 of the boundaries); the worker's run over
+  `Layer.mock` of the service they read. The pool is merged into the worker's host layers
+  (`Layer.provideMerge`), as the handlers' services open their transaction on it outside
+  `WorkerApp.layer`.
+- **Guarded by:** the layers' requirements in `tsc -b`: a service left open fails the app's root.
+- **If reversed:** the groups provide their services by their `layerNoDeps` again and the roots
+  the repositories.
+- **Revisit when:** a service's `layer` must differ by host.
 
 ### One class per client, every host's layer
 
@@ -2144,7 +2142,7 @@ read top to bottom:
 // apps/worker: who handles each queue, over which services
 AppQueueHandlers = AppQueues.handle(<Queue>, (message) => <Handler>.handle(message))
   .handle(…)
-  .provide(<the modules' services by their layerNoDeps>)
+  .provide(<the services the handlers read, each by its layer>)
 AppQueueHandlers.poll(urls)                        // a process: every queue by long polls
 AppQueueHandlers.map((handled) => <Lambda of handled.queue, running>  // a Lambda per queue
   handled.consume((queue) => SQSQueue(queue), <leaves>))

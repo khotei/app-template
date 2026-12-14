@@ -15,7 +15,7 @@ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
  * use.
  */
 const WorkerAppLambda = WorkerApp.layer.pipe(
-  Layer.provide(DatabaseClient.layerClientFromAurora(Database)),
+  Layer.provideMerge(DatabaseClient.layerClientFromAurora(Database)),
 )
 
 /** The variable that names a worker Lambda's queue, which the entry below picks its Lambda by. */

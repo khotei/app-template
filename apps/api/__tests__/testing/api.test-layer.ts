@@ -3,8 +3,17 @@ import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
+import {
+  AskChatService,
+  ChatService,
+  MessageService,
+  RunService,
+} from '@app-template/application/chat'
 import { chatQueues, owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
+import { IdentityService } from '@app-template/application/identity'
+import { AskChatUseCase } from '@app-template/application/use-cases'
+import { UserService } from '@app-template/application/user'
 import {
   ChatRepository,
   MessageRepository,
@@ -15,7 +24,7 @@ import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
-import { ApiLeavesLayer, ApiRoutesLayer } from '#api/api.layer'
+import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
 
 /** `app` served on an ephemeral TCP port, with an `HttpClient` in context that targets it. */
@@ -28,6 +37,7 @@ const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
  */
 export const ApiServerTest = serveTest(
   ApiRoutesLayer.pipe(
+    Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
     Layer.provide(Layer.succeed(SecureCookie, false)),
   ),
@@ -90,7 +100,8 @@ export interface ApiRepositoryMocks {
 }
 
 /**
- * The api on an ephemeral TCP port, its routes over their own services, those over `mocks`, the
+ * The api on an ephemeral TCP port, its routes over the services they read, each by its
+ * `layerNoDeps`, those over `mocks`, the
  * identity transaction and a queue that only records, its cookie not `Secure` unless
  * `secureCookie`. Its `HttpClient` targets that TCP port.
  *
@@ -102,6 +113,19 @@ export const layerApiServerTest = (
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
+    Layer.provide(
+      Layer.mergeAll(AskChatUseCase.layerNoDeps, IdentityService.layerNoDeps).pipe(
+        Layer.provideMerge(AskChatService.layerNoDeps),
+        Layer.provideMerge(
+          Layer.mergeAll(
+            ChatService.layerNoDeps,
+            MessageService.layerNoDeps,
+            RunService.layerNoDeps,
+          ),
+        ),
+        Layer.provideMerge(UserService.layerNoDeps),
+      ),
+    ),
     Layer.provide([
       Layer.mock(UserRepository, users),
       Layer.mock(ChatRepository, chats),

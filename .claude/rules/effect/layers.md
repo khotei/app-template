@@ -5,16 +5,18 @@ paths:
 
 # Effect: layers
 
-The services they build: [services.md](services.md).
+The services they build: [services.md](services.md); a client's settings:
+[layers-clients.md](layers-clients.md).
 
 ## Layers
 
 ### layer-provides-its-dependencies
 - **Subject:** a service's layers.
-- **Requirement:** statics on the class. `static readonly layer` provides the services the
-  service is composed over, its repositories and the transaction, each by its own `layer`.
-  `static readonly layerNoDeps` is the same build with every dependency open, which a test, a
-  handler group, a per-message root, or a process giving a wrap or a double provides. A
+- **Requirement:** statics on the class. `static readonly layer` closes the service: it provides
+  the services it is composed over, its repositories, the transaction and the services of other
+  modules it reads, each by its own `layer`; a layer two of them hold builds once in one graph.
+  `static readonly layerNoDeps` is the same build with every dependency open, which a service's
+  test gives repository doubles, or a process a wrap. A
   service that yields nothing has `layer = Layer.effect(this, this.make)` alone, never a
   `layerNoDeps` equal to it.
 - **Applicability:** a port's implementation, a platform service and a client stay open through
@@ -39,12 +41,16 @@ static readonly layer = this.layerNoDeps.pipe(
 ```
 
 ### handler-group-provides-its-services
-- **Subject:** where an app's services and their leaves are provided.
-- **Requirement:** an `HttpApiBuilder.group` provides the services it reads by their
-  `layerNoDeps`, as do the worker's queue handlers (`.provide(…)` of the app's chain); the app's
-  root provides only the leaves they leave open.
-- **Purpose:** domain wiring sits beside its reader, the environment in the root, each provided
-  at one site, so a reader sees which site serves whom.
+- **Subject:** where an app's services and the platform are provided.
+- **Requirement:** the api's routes (`<App>ServicesLayer` beside `<App>RoutesLayer`) and the
+  worker's chain (`.provide(…)` of `<App>QueueRoutes`) provide the `layer` of each service their
+  handlers read; the routes and the chain stay open beside them, as a `layerNoDeps` is, for a
+  handler's test to give `Layer.mock` of the service it reads. The app's root provides the
+  platform only: the database's client over the pool, the queues' sends, the assistant over the
+  language model's client.
+- **Purpose:** each service closes its own module, so no root repeats the services' graph
+  (`70_project-structure.ts`: an entry "provides platform Layers only"), and a handler's test
+  reaches no repository.
 
 ### layer-variant-is-a-static
 - **Subject:** a variant of a service's layer, and a layer for a service declared elsewhere.
@@ -69,12 +75,3 @@ static readonly layer = this.layerNoDeps.pipe(
   only for the client a caller opens transactions on (`DatabaseClientTest`) and a test layer that
   merges what its cases read.
 - **Purpose:** `Layer.provideMerge` publishes internals; a chain reads in the order layers build.
-
-### client-takes-settings-from-its-caller
-- **Subject:** how a client gets its settings.
-- **Requirement:** a client of ours takes its settings as options, or as `Config` values its
-  caller names (`static layerConfig(url: Config.Config<string>)`), never a key of its own; a
-  library's client is built through its own `layerConfig` where it has one:
-  [tooling.md › Environment](../../../docs/knowledge/tooling.md#environment).
-- **Purpose:** a client stays generic, the app's layer names the variable, and a test builds a
-  client from plain options or a `ConfigProvider`.

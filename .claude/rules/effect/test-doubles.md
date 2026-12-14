@@ -36,8 +36,9 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
 
 ### unit-test-over-mocked-repositories
 - **Subject:** a unit test.
-- **Requirement:** it runs the real services and their callers (a handler, a use case), each by its
-  `layerNoDeps`, over a mock of each repository, `Layer.mock(<Name>Repository, { … })`, giving only
+- **Requirement:** a handler's test runs it over `Layer.mock` of the service it reads; a service's
+  or a use case's test runs the real services, each by its `layerNoDeps`, over a mock of each
+  repository, `Layer.mock(<Name>Repository, { … })`, giving only
   the methods its flow may call (any other dies with `UnimplementedError`), and over the leaves a
   case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its test layer
   ([naming-symbols.md](../design/naming-symbols.md#test-layer-is-a-layer-test-static)); a case

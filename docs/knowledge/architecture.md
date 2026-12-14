@@ -408,8 +408,8 @@ imports need.
    `RowCodec.makeInsert(<Model>)`), the one owner every handler goes through, tested over mocks of
    the
    repositories it calls, and
-   provided by its `layerNoDeps` in the handler group that reads it, its repository among the
-   api's leaves, `ApiLeavesLayer`
+   provided by its `layer`, which closes its repository, in the services the api's routes or the
+   worker's chain read (`ApiServicesLayer`, `AppQueueHandlers`)
    ([decision](decisions.md#handler-groups-provide-their-services)). The layers' barrels re-export
    the new files. A purpose the service was not made for comes later as a service composed over it,
    never as an edit of it ([Composition: wrap or
@@ -421,8 +421,8 @@ imports need.
    and `AppQueues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)), its send
    ([database.md › The sends](database.md#the-sends)) and its handler in
-   `apps/worker/queues/<module>/<message>.handler.ts`, given to its queue in `AppQueueHandlers`,
-   the services it reads provided there by their `layerNoDeps`; tsc asks for the handler,
+   `apps/worker/queues/<module>/<message>.handler.ts`, given to its queue in `AppQueueRoutes`,
+   the services it reads provided in `AppQueueHandlers` by their `layer`; tsc asks for the handler,
    and the queue, its Lambda and its URL are derived.
 5. **The boundary.** A group in `application/app/http-api/<entity>/<entity>.http.ts` over the
    domain's ids, models and errors, each error with the status its class carries, a wire shape
