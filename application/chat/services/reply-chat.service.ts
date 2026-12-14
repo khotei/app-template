@@ -1,9 +1,9 @@
 import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
+import { UserLlmUsageMeter } from '@app-template/application/usage/contract'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
@@ -53,7 +53,7 @@ export class ReplyChatService extends Context.Service<
     const runs = yield* RunService
     const transaction = yield* Transaction
     const assistant = yield* ChatAssistant
-    const meter = yield* ChatUsageMeter
+    const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     // Fails `run` with what ended its work; a Run settled meanwhile makes that write die.

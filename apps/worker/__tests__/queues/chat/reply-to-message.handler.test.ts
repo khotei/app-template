@@ -19,10 +19,10 @@ import {
   layerChatTest,
   owner,
   queuedRun,
-  recordBilledCallers,
   recordChatAssistant,
   sureReply,
 } from '@app-template/application/chat/testing'
+import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'
@@ -65,7 +65,7 @@ describe('ReplyToMessageHandler.handle', () => {
               selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]),
             },
           },
-          { assistant: assistant.layer, meter: recordBilledCallers().layer },
+          { assistant: assistant.layer, meter: recordBilledOwners().layer },
         ),
         logger,
       ]),
@@ -99,7 +99,7 @@ describe('ReplyToMessageHandler.handle', () => {
             },
             {
               assistant: recordChatAssistant({ reply: Effect.fail(refused) }).layer,
-              meter: recordBilledCallers().layer,
+              meter: recordBilledOwners().layer,
             },
           ),
           logger,
@@ -186,7 +186,7 @@ describe('ReplyToMessageHandler.handle', () => {
             chats: { selectOne: encodeRow(Chat)(chat) },
             messages: { selectMany: () => Effect.all([SchemaCodec.encode(Message)(firstMessage)]) },
           },
-          { assistant: assistant.layer, meter: recordBilledCallers().layer },
+          { assistant: assistant.layer, meter: recordBilledOwners().layer },
         ),
         logger,
       ]),
@@ -214,7 +214,7 @@ describe('ReplyToMessageHandler.handle', () => {
           },
           {
             assistant: recordChatAssistant({ reply: Effect.succeed(sureReply) }).layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
           },
         ),
         logger,

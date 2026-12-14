@@ -16,6 +16,7 @@ import {
 import { Model } from 'effect/schema'
 import { TestClock } from 'effect/testing'
 
+import { recordBilledOwners } from '@app-template/application/usage/testing'
 import type {
   ChatEntitySet,
   RunEntitySelectWhere,
@@ -52,7 +53,6 @@ import {
   recordMessageWrites,
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
-import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
 
@@ -206,7 +206,7 @@ describe('ReplyChatService', () => {
         Effect.provide([
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
           }),
           logger,
         ]),
@@ -228,7 +228,7 @@ describe('ReplyChatService', () => {
       Effect.provide(
         layerChatTest(repositories.mocks, {
           assistant: assistant.layer,
-          meter: recordBilledCallers().layer,
+          meter: recordBilledOwners().layer,
         }),
       ),
     )
@@ -248,7 +248,7 @@ describe('ReplyChatService', () => {
       Effect.provide(
         layerChatTest(repositories.mocks, {
           assistant: assistant.layer,
-          meter: recordBilledCallers().layer,
+          meter: recordBilledOwners().layer,
         }),
       ),
     )
@@ -293,7 +293,7 @@ describe('ReplyChatService', () => {
           { ...repositories.mocks, messages },
           {
             assistant: recordChatAssistant({ reply: Effect.succeed(sure) }).layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
           },
         ),
       ),
@@ -380,7 +380,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
           }),
         ),
@@ -426,7 +426,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
             transaction: Transaction.layerTestAround(count),
           }),
@@ -471,7 +471,7 @@ describe('ReplyChatService', () => {
             { ...repositories.mocks, runs: rival.runs },
             {
               assistant: assistant.layer,
-              meter: recordBilledCallers().layer,
+              meter: recordBilledOwners().layer,
               chatContextTokensLimit: 150,
               transaction: Transaction.layerTestAround(count),
             },
@@ -521,7 +521,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
           }),
         ),
@@ -556,7 +556,7 @@ describe('ReplyChatService', () => {
       Effect.provide(
         layerChatTest(repositories.mocks, {
           assistant: assistant.layer,
-          meter: recordBilledCallers().layer,
+          meter: recordBilledOwners().layer,
           chatContextTokensLimit: 150,
         }),
       ),
@@ -622,7 +622,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(store, {
             assistant: assistant.layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
           }),
         ),
@@ -632,7 +632,7 @@ describe('ReplyChatService', () => {
 
   it.effect("reply prompts with the chat's messages in order, billed to the Run's user", () => {
     const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-    const meter = recordBilledCallers()
+    const meter = recordBilledOwners()
     const repositories = replyRepositories({
       runs: { selectOne: encodeRow(Run)(lastRun) },
       history: [whatIsThis, aPhoto, andAgain, andNow],
@@ -643,7 +643,7 @@ describe('ReplyChatService', () => {
 
       assertEquals(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
       assertEquals(yield* meter.billed, [
-        { caller: { userId: owner, purpose: 'reply' }, answer: sure },
+        { owner: { userId: owner, purpose: 'reply' }, answer: sure },
       ])
     }).pipe(
       Effect.provide(
@@ -674,7 +674,7 @@ describe('ReplyChatService', () => {
         Effect.provide([
           layerChatTest(
             { ...repositories.mocks, runs: rival.runs },
-            { assistant: assistant.layer, meter: recordBilledCallers().layer },
+            { assistant: assistant.layer, meter: recordBilledOwners().layer },
           ),
           logger,
         ]),
@@ -759,7 +759,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(
             { ...repositories.mocks, runs: own.runs },
-            { assistant: assistant.layer, meter: recordBilledCallers().layer },
+            { assistant: assistant.layer, meter: recordBilledOwners().layer },
           ),
         ),
       )
@@ -786,7 +786,7 @@ describe('ReplyChatService', () => {
       Effect.provide(
         layerChatTest(
           { ...repositories.mocks, runs: rival.runs },
-          { assistant: assistant.layer, meter: recordBilledCallers().layer },
+          { assistant: assistant.layer, meter: recordBilledOwners().layer },
         ),
       ),
     )

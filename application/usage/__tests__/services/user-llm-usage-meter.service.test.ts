@@ -1,3 +1,4 @@
+import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Redacted, Ref, Struct } from 'effect'
 import {
@@ -7,26 +8,36 @@ import {
   HttpClientResponse,
 } from 'effect/http'
 
-import { ChatAssistant, type ChatUsageCaller, ChatUsageMeter } from '@app-template/application/chat'
-import { owner, userMessageAt } from '@app-template/application/chat/testing'
-import { LlmUsageService } from '@app-template/application/usage'
+import { UserId } from '@app-template/application/user'
 import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 
-import { ChatUsageMeterLayer } from '#worker/chat/chat-usage-meter.layer'
+import { LlmUsageService } from '#usage/services/llm-usage.service'
+import {
+  UserLlmUsageMeter,
+  type UserLlmUsageOwner,
+} from '#usage/services/user-llm-usage-meter.service'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
 ) => Effect.Effect<Response, HttpClientError.HttpClientError>
 
-/** A Messages API response whose one text block is `text`, its usage the four counts billed. */
-const message = (text: string, stopReason: string | null = 'end_turn') =>
+const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+
+const payload = {
+  model: 'claude-sonnet-5-5',
+  max_tokens: 16_000,
+  messages: [{ role: 'user', content: 'Hi' }],
+} satisfies typeof Generated.BetaCreateMessageParams.Encoded
+
+/** A Messages API response, its usage the four counts a request is billed by. */
+const message = (stopReason: string | null = 'end_turn') =>
   Response.json({
     id: 'msg_test',
     type: 'message',
     role: 'assistant',
     model: 'claude-sonnet-5-5',
-    content: [{ type: 'text', text }],
+    content: [{ type: 'text', text: 'Hello' }],
     stop_reason: stopReason,
     stop_sequence: null,
     usage: {
@@ -39,7 +50,7 @@ const message = (text: string, stopReason: string | null = 'end_turn') =>
     },
   })
 
-const answered: Respond = () => Effect.succeed(message('Hello'))
+const answered: Respond = () => Effect.succeed(message())
 
 const timedOut: Respond = (request) =>
   Effect.fail(
@@ -52,13 +63,12 @@ const timedOut: Respond = (request) =>
   )
 
 /**
- * The worker's meter joined to the chat's assistant over the client a key builds, whose
- * `HttpClient` responds by `respond`, and the usage service over a repository whose `insert`
- * appends each row to `rows`.
+ * The meter over the usage service, a repository whose `insert` appends each row to `rows`, and
+ * the language model's client a key builds, whose `HttpClient` responds by `respond`.
  */
-const chatUsageMeterOver = (rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>, respond: Respond) =>
+const userLlmUsageMeterOver = (rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>, respond: Respond) =>
   Layer.mergeAll(
-    ChatUsageMeterLayer.pipe(
+    UserLlmUsageMeter.layerNoDeps.pipe(
       Layer.provide(LlmUsageService.layerNoDeps),
       Layer.provide(
         Layer.mock(LlmUsageRepository, {
@@ -66,8 +76,7 @@ const chatUsageMeterOver = (rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>, respo
         }),
       ),
     ),
-    ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel: 'claude-haiku-5-5' }).pipe(
-      Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
+    LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
       Layer.provide(
         Layer.succeed(
           HttpClient.HttpClient,
@@ -81,20 +90,18 @@ const chatUsageMeterOver = (rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>, respo
     ),
   )
 
-const hi = [userMessageAt(1, 'Hi')]
-
-/** The assistant's reply to `hi`, billed to `caller` by the meter in context. */
-const replyBilledTo = Effect.fnUntraced(function* (caller: ChatUsageCaller) {
-  const assistant = yield* ChatAssistant
-  const meter = yield* ChatUsageMeter
-  return yield* assistant.reply(hi).pipe(meter.billTo(caller))
+/** One request of the client, billed to `owner` by the meter in context. */
+const sendBilledTo = Effect.fnUntraced(function* (owner: UserLlmUsageOwner) {
+  const client = yield* AnthropicClient.AnthropicClient
+  const meter = yield* UserLlmUsageMeter
+  return yield* client.createMessage({ payload }).pipe(meter.billTo(owner))
 })
 
 /** A row as the case reads it: its id, time and cost are the usage service's. */
 const billedOf = (rows: ReadonlyArray<LlmUsageColumns>) =>
   Arr.map(rows, (row) => Struct.omit(row, ['id', 'createdAt', 'costNanousd']))
 
-describe('ChatUsageMeterLayer', () => {
+describe('UserLlmUsageMeter', () => {
   it.effect.each<{
     name: string
     respond: Respond
@@ -105,7 +112,7 @@ describe('ChatUsageMeterLayer', () => {
       respond: answered,
       expected: [
         {
-          userId: owner,
+          userId: user,
           purpose: 'reply',
           model: 'claude-sonnet-5-5',
           outcome: 'end_turn',
@@ -122,7 +129,7 @@ describe('ChatUsageMeterLayer', () => {
       respond: timedOut,
       expected: [
         {
-          userId: owner,
+          userId: user,
           purpose: 'reply',
           model: 'claude-sonnet-5-5',
           outcome: 'timeout',
@@ -135,14 +142,14 @@ describe('ChatUsageMeterLayer', () => {
       ],
     },
   ])(
-    "billTo of the assistant's reply writes $name, billed to its caller",
+    "billTo of the client's request writes $name, billed to its owner",
     ({ respond, expected }) => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
-        yield* replyBilledTo({ userId: owner, purpose: 'reply' }).pipe(Effect.exit)
+        yield* sendBilledTo({ userId: user, purpose: 'reply' }).pipe(Effect.exit)
 
         assert.deepStrictEqual(billedOf(yield* Ref.get(rows)), expected)
-      }).pipe(Effect.provide(chatUsageMeterOver(rows, respond)))
+      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, respond)))
     },
   )
 
@@ -151,19 +158,19 @@ describe('ChatUsageMeterLayer', () => {
     () => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
-        const assistant = yield* ChatAssistant
-        const meter = yield* ChatUsageMeter
+        const meter = yield* UserLlmUsageMeter
 
         yield* Effect.gen(function* () {
-          yield* assistant.reply(hi)
-          yield* assistant.summarise(hi).pipe(meter.billTo({ userId: owner, purpose: 'summary' }))
-        }).pipe(meter.billTo({ userId: owner, purpose: 'reply' }))
+          const client = yield* AnthropicClient.AnthropicClient
+          yield* client.createMessage({ payload })
+          yield* sendBilledTo({ userId: user, purpose: 'summary' })
+        }).pipe(meter.billTo({ userId: user, purpose: 'reply' }))
 
         assert.deepStrictEqual(
           Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
           ['reply', 'summary'],
         )
-      }).pipe(Effect.provide(chatUsageMeterOver(rows, answered)))
+      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered)))
     },
   )
 
@@ -172,15 +179,13 @@ describe('ChatUsageMeterLayer', () => {
     () => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
-        const defect = yield* replyBilledTo({ userId: owner, purpose: 'reply' }).pipe(
+        const defect = yield* sendBilledTo({ userId: user, purpose: 'reply' }).pipe(
           Effect.catchDefect((defect) => Effect.succeed(defect)),
         )
 
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(rows), [])
-      }).pipe(
-        Effect.provide(chatUsageMeterOver(rows, () => Effect.succeed(message('Hello', null)))),
-      )
+      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, () => Effect.succeed(message(null)))))
     },
   )
 })

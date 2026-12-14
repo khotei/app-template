@@ -1,7 +1,8 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
+import { UserLlmUsageMeter } from '@app-template/application/usage/contract'
+
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
@@ -42,7 +43,7 @@ export class ContextChatService extends Context.Service<
     const chats = yield* ChatService
     const messages = yield* MessageService
     const assistant = yield* ChatAssistant
-    const meter = yield* ChatUsageMeter
+    const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     // The messages a reply of `chat` sends: all of an uncompacted chat, those from its context's head.

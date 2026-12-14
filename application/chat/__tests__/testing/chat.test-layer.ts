@@ -1,11 +1,11 @@
 import { Effect, Layer } from 'effect'
 
+import { UserLlmUsageMeter } from '@app-template/application/usage/contract'
 import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
@@ -31,12 +31,12 @@ export interface ChatRepositoryMocks {
 
 /**
  * The leaves the services take in their `make`, each a case's double: `recordMessages(chatQueues)`,
- * `recordChatAssistant()`, `recordBilledCallers()`; one a case leaves out dies on its first call.
+ * `recordChatAssistant()`, `recordBilledOwners()`; one a case leaves out dies on its first call.
  */
 export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatQueueServices>
   readonly assistant?: Layer.Layer<ChatAssistant>
-  readonly meter?: Layer.Layer<ChatUsageMeter>
+  readonly meter?: Layer.Layer<UserLlmUsageMeter>
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
@@ -54,7 +54,7 @@ export const layerChatTest = (
     ),
     assistant = Layer.mock(ChatAssistant, {}),
     // `billTo` returns a function, not an effect, so `Layer.mock` asks for it.
-    meter = Layer.mock(ChatUsageMeter, {
+    meter = Layer.mock(UserLlmUsageMeter, {
       billTo: () => () => Effect.die(new Error('the case bills no call')),
     }),
     transaction = Transaction.layerTest,

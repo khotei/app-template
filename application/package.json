@@ -15,7 +15,8 @@
     "./http-api": "./app/http-api/index.ts",
     "./use-cases": "./use-cases/index.ts",
     "./queues": "./app/app-queues.ts",
-    "./chat/testing": "./chat/__tests__/testing/index.ts"
+    "./chat/testing": "./chat/__tests__/testing/index.ts",
+    "./usage/testing": "./usage/__tests__/testing/index.ts"
   },
   "imports": {
     "#chat/*": "./chat/*.ts",
@@ -25,7 +26,8 @@
     "#app/*": "./app/*.ts",
     "#use-cases/*": "./use-cases/*.ts",
     "#testing/chat/*": "./chat/__tests__/testing/*.ts",
-    "#testing/identity/*": "./identity/__tests__/testing/*.ts"
+    "#testing/identity/*": "./identity/__tests__/testing/*.ts",
+    "#testing/usage/*": "./usage/__tests__/testing/*.ts"
   },
   "dependencies": {
     "@app-template/kernel": "workspace:*",

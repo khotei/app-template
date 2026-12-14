@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Effect, Option } from 'effect'
 
+import { recordBilledOwners } from '@app-template/application/usage/testing'
 import type { ChatEntitySelectWhere, MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
@@ -20,7 +21,6 @@ import {
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 const where = { chatId: chat.id, userId: owner }
 
@@ -100,7 +100,7 @@ describe('ContextChatService', () => {
       const assistant = recordChatAssistant({
         summary: Effect.succeed('A newer summary.'),
       })
-      const meter = recordBilledCallers()
+      const meter = recordBilledOwners()
       return Effect.gen(function* () {
         const contexts = yield* ContextChatService
 
@@ -110,7 +110,7 @@ describe('ContextChatService', () => {
           [{ author: 'user', text: `${summaryLead}\n\nA summary.` }, long, longReply],
         ])
         assertEquals(yield* meter.billed, [
-          { caller: { userId: owner, purpose: 'summary' }, answer: 'A newer summary.' },
+          { owner: { userId: owner, purpose: 'summary' }, answer: 'A newer summary.' },
         ])
         assert.deepStrictEqual(
           summarised,
@@ -142,7 +142,7 @@ describe('ContextChatService', () => {
       Effect.provide(
         layerChatTest(holding(chat, [long, longReply, short]), {
           assistant: assistant.layer,
-          meter: recordBilledCallers().layer,
+          meter: recordBilledOwners().layer,
           chatContextTokensLimit: 150,
         }),
       ),
@@ -168,7 +168,7 @@ describe('ContextChatService', () => {
         Effect.provide(
           layerChatTest(holding(chat, [long, answered]), {
             assistant: assistant.layer,
-            meter: recordBilledCallers().layer,
+            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 1000,
           }),
         ),

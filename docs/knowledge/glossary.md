@@ -161,8 +161,9 @@ _Avoid_: Reporter, sink
 **Meter**:
 What bills the language model's requests of the calls it wraps to an owner, `billTo(owner)`: the
 kernel's `LlmUsageMeter`, generic over the owner, which a module extends with its own, as the
-chat's `ChatUsageMeter.billTo({ userId, purpose })`, piped on a call to the assistant; the worker
-implements it over `LlmUsageService` by `LlmUsageMeter.make`.
+`usage` module's `UserLlmUsageMeter.billTo({ userId, purpose })`, implemented over
+`LlmUsageService` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
+assistant.
 _Avoid_: Payer, billee, billing
 
 ## Architecture language

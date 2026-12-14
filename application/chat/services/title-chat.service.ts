@@ -1,7 +1,8 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
+import { UserLlmUsageMeter } from '@app-template/application/usage/contract'
+
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { ChatUsageMeter } from '#chat/adapters/chat-usage-meter'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import type { MessageNotFoundError } from '#chat/domain/message.model'
 import { ChatService } from '#chat/services/chat.service'
@@ -29,7 +30,7 @@ export class TitleChatService extends Context.Service<
     const chats = yield* ChatService
     const messages = yield* MessageService
     const assistant = yield* ChatAssistant
-    const meter = yield* ChatUsageMeter
+    const meter = yield* UserLlmUsageMeter
 
     const title = Effect.fn('TitleChatService.title')(function* (where: MessageWhere) {
       const first = yield* messages.getOne(where)

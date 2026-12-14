@@ -112,10 +112,11 @@
                       "#*/domain/*-policy",
                       "#*/domain/*-move",
                       "#*/services/**",
+                      "!#*/services/*.service",
                       "#*/queues/**",
                       "#*/adapters/**"
                     ],
-                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it (decisions.md › Module contracts)"
+                    "message": "a module contract re-exports by name its module's domain files, its ids, models with their errors and the state group a wire shape reads, and its top-level services from their own files (#<module>/services/<name>.service), each one operation that hides the module's inner shape; never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, the services' index, its queues or adapters (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -251,12 +252,13 @@
                       "@app-template/**",
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
+                      "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -288,7 +290,10 @@
       }
     },
     {
-      "includes": ["application/*/__tests__/services/**"],
+      "includes": [
+        "application/*/__tests__/services/**",
+        "!application/usage/__tests__/services/user-llm-usage-meter.service.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -312,6 +317,57 @@
                       "!@effect/platform-bun"
                     ],
                     "message": "a module's services' tests import the workspaces the services do and test support: the /testing of those and of @app-template/packages/aws/queue, @app-template/packages/testing, @effect/vitest and @effect/platform-bun; no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
+                  },
+                  {
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": ["#*/adapters/**"],
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/application/http-api",
+                      "@app-template/application/http-api/**"
+                    ],
+                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/usage/__tests__/services/user-llm-usage-meter.service.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/packages/{schema,testing}",
+                      "!@app-template/packages/aws/queue/testing",
+                      "!@app-template/kernel/data",
+                      "!@app-template/kernel/llm",
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/testing",
+                      "@app-template/application/use-cases",
+                      "@app-template/application/use-cases/**",
+                      "@effect/**",
+                      "!@effect/vitest",
+                      "!@effect/vitest/**",
+                      "!@effect/platform-bun",
+                      "!@effect/ai-anthropic"
+                    ],
+                    "message": "the usage meter's test imports what a module's services' tests do and the language model's client a key builds (@app-template/kernel/llm, @effect/ai-anthropic), as the meter bills the requests that client sends and its test joins the two over a stub HttpClient (test-doubles.md › double-chosen-by-first-yes, 1); no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -405,11 +461,12 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/config",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do, another module's contract and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -426,10 +483,9 @@
                     "group": [
                       "#*/queues/**",
                       "#*/adapters/**",
-                      "!#chat/adapters/chat-assistant.llm",
-                      "!#chat/adapters/chat-usage-meter"
+                      "!#chat/adapters/chat-assistant.llm"
                     ],
-                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises, and its usage meter, which bills the assistant's calls (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [
@@ -460,11 +516,12 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do and another module's contract: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -481,10 +538,9 @@
                     "group": [
                       "#*/queues/**",
                       "#*/adapters/**",
-                      "!#chat/adapters/chat-assistant.llm",
-                      "!#chat/adapters/chat-usage-meter"
+                      "!#chat/adapters/chat-assistant.llm"
                     ],
-                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title, and its usage meter, which bills the assistant's call (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": [

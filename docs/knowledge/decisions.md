@@ -225,10 +225,13 @@ that imports it, `application/<module>/contract/`, behind an entry of its own,
 `domain/` files, what a reader outside the module takes today: its ids, its models with the
 errors their rules fail with, and the group a wire shape reads (`ChatState`); never `export *`,
 which would give out a model's helpers and constants too, nor `domain/index.ts`, which brings the
-rules' other groups and the assistant's output. A module's `domain/` takes another module
-only through that entry; its other layers may take the contract's names through the module's
-entry, which re-exports every layer. A dependency on a module's contract counts as one on the
-module.
+rules' other groups and the assistant's output. It also exports, by name, the module's
+top-level services, each one operation in the module's own words that hides its inner shape (its
+models' services, rules and rows): another module's services reach a rule of this one through
+such a service (usage's `UserLlmUsageMeter`, which the chat's services bill through). A module's
+`domain/` takes another module only through that entry; its other layers may take the contract's
+names through it or through the module's entry, which re-exports every layer. A dependency on a
+module's contract counts as one on the module.
 
 - **Why:** `chat` needs a few names of `user` and little else; one entry per module is all a
   caller must know, and the kernel's parts work the same way. The domain is the exception: the
@@ -236,10 +239,19 @@ module.
   imports it, so a model would carry them. `bun build` of chat's entry reads 636 files, 123 of
   them Drizzle's; of its contract's entry, 74 and none. A domain file imports only `effect`, ids
   and other models, so a contract over its files loads no more than the domain does, and the
-  models stay where their module's rules and services import them.
+  models stay where their module's rules and services import them. A top-level service is
+  contract coupling, the lowest integration strength of the guide's four (intrusive, functional,
+  model, contract): "the producer exposes an integration-specific model (a contract) that hides
+  its internal shape". Coupling is balanced when "if one dimension is high, at least one of the
+  others should be low": modules in one process sit close, so their strength is kept low where
+  the producer is volatile, as usage is while its limits land (the owner's word, 2026-12-14:
+  "export only top level high level services").
 - **Sources:** the guide's "design contracts around use cases, not around internal entity
   models"
   ([contracts](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/));
+  strength, distance and volatility
+  ([dimensions of coupling](https://software-architecture-guild.com/guide/architecture/boundaries/dimensions-of-coupling/),
+  [balancing coupling](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/));
   Spring Modulith's named interfaces and Packwerk's public folder (research); for the
   re-exports, the owner's word (2026-11-25).
 - **Rejected:** the contract as its own workspace: the linker refused the rest of the module,
@@ -260,12 +272,18 @@ module.
   (`modules.md`), not Biome's. A name a new reader needs is a line added to the contract's index
   first, and that the index lists only names a reader takes is review's. A contract holds no
   file but its index, so an id lives in its model's `.util` file in `domain/`, as every other
-  util does ([Utils apart from models](#utils-apart-from-models)).
+  util does ([Utils apart from models](#utils-apart-from-models)). A contract that exports a
+  service loads that service, and through it the data layer, into a reader that imports it as a
+  value: `bun build` of usage's contract now fails where its module's entry does, at Alchemy's
+  `react-devtools-core` import, where chat's contract builds with no Drizzle in it; a domain or
+  the API contract that takes such a contract's model by value pays for it, a type import
+  nothing.
 - **Guarded by:** the rows of a module's layers and of a contract in [architecture.md › Dependency
   rules](architecture.md#dependency-rules), the domain's override admitting of `application/` only a
   contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
   the contract's admitting of its module only `domain/` files, never their index, a policy or a move
-  group (`*-policy`, `*-move`), the entry, the services, the queues or the adapters;
+  group (`*-policy`, `*-move`), and a service's own file (`services/*.service`), never the entry,
+  the services' index, the queues or the adapters;
   `.claude/rules/design/modules.md` refuses a name past the contract, `module-imports.md` beside it
   a module importing one above it and a cycle through contracts.
 - **If reversed:** a module that imports another's entry reaches its services and
@@ -284,12 +302,8 @@ declares what it sends where, which the chat's ask service (`AskChatService`) se
 ([Events as queue messages](#events-as-queue-messages)), and the SQS layer of `packages/aws/queue`,
 which the entries provide, is the adapter. Its `adapters/` holds the services over a client, the
 language model's for one ([The language model in the kernel](#the-language-model-in-the-kernel)),
-and the adapters of its domain's ports. A tag whose implementation needs another module's service
-is implemented in the app that runs it, as the API contract's middlewares are: the kernel declares
-the language model's generic meter (`LlmUsageMeter`), a module extends it with its owner's type in
-its `adapters/` (`ChatUsageMeter`, as `domain/` imports no kernel), and the app implements it by
-`LlmUsageMeter.make` (`apps/worker/chat/chat-usage-meter.layer.ts`). A repository is no port: a
-service calls the data layer's repository directly.
+and the adapters of its domain's ports. A repository is no port: a service calls the data
+layer's repository directly.
 
 - **Why:** `domain/` holds the rules as pure functions over values passed in, so what reads the
   data cannot sit there; it imports no part of the kernel, whose data layer would bring the
@@ -325,8 +339,7 @@ service calls the data layer's repository directly.
   repositories; a value both the domain and a table hold is declared twice, held in step at the
   service that codes the row ([Checks kept in the tables](#checks-kept-in-the-tables)); one entry
   opens the module whole, so another part's ban on a layer matches the names it imports, but
-  the domain's, which admits only a contract's entry. A port implemented in an app sits outside
-  its module, found by its `.layer.ts` name. A layer's override covers its tests, save
+  the domain's, which admits only a contract's entry. A layer's override covers its tests, save
   the services' and the domain's, so what they need passes in its source too. A
   repository's method opens no transaction, and a service commits rows that span tables:
   [One way to open a transaction](#one-way-to-open-a-transaction). What passes every guard:
@@ -585,9 +598,9 @@ failure from the Run's status `failed`.
 ### Records open, rules called
 
 A module reads and writes any record through the data layer's repositories; a rule another
-module owns is called through a use case, or through a tag of the calling module that the app
-implements over the owner's service when the call sits inside the caller's flow (the chat's usage
-meter over `LlmUsageService`), never copied, unless it is a rule of its own that only looks
+module owns is called through a use case, or through a top-level service the owner's contract
+exports when the call sits inside the caller's flow (the chat's services bill through usage's
+`UserLlmUsageMeter`), never copied, unless it is a rule of its own that only looks
 alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
 called; no, two rules, each kept by its module.
 
@@ -600,9 +613,9 @@ called; no, two rules, each kept by its module.
 - **Rejected:** writes only through the owner's service: the repositories stay open to every
   module, as the data layer's are meant to be.
 - **Cost:** a module may write another module's records past that module's rules (a user inserted
-  without `recognise`), and no tool stops it. A port the app implements is one more way to call
-  another module's rule, chosen where a use case would have to wrap the services whose flow the
-  call sits inside.
+  without `recognise`), and no tool stops it. A contract's top-level service is one more way to
+  call another module's rule, chosen where a use case would have to wrap the services whose flow
+  the call sits inside.
 - **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule; nothing refuses a write.
 - **If reversed:** a Biome ban per entity subpath, or a review rule on writes, forces every write
   through its owner, and the flows that write two modules' records move into use cases.
@@ -1121,10 +1134,10 @@ no app.
 internal to the part and the record knowing no user; `layerClientFromConfig` over it, the key of
 `ANTHROPIC_API_KEY`). It declares the meter generic over its owner, `LlmUsageMeter`
 (`billTo(owner)` piped on the calls it bills), in `@app-template/kernel/llm/model`, which loads
-no client: a module extends
-`LlmUsageMeter.Class` with its owner's type (the chat's `{ userId, purpose }`), and an app
-implements it by `LlmUsageMeter.make` over how one owner's request is recorded, so a script or a
-worker with ids of its own meters with its own owner. It holds the
+no client: the module that owns the price and the row extends `LlmUsageMeter.Class` with its
+owner's type and implements it by `LlmUsageMeter.make` over how one owner's request is recorded
+(usage's `UserLlmUsageMeter`, its owner `{ userId, purpose }`, which its contract exports), so a
+script or a worker with ids of its own meters with its own owner. It holds the
 app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
 `LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a
 caller piping `ask` or the pieces it needs

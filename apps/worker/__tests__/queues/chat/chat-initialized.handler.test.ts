@@ -14,9 +14,9 @@ import {
   firstMessage,
   layerChatTest,
   owner,
-  recordBilledCallers,
   recordChatAssistant,
 } from '@app-template/application/chat/testing'
+import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'
 
@@ -44,7 +44,7 @@ describe('ChatInitializedHandler.handle', () => {
             messages: { selectOne: encodeRow(Message)(firstMessage) },
             chats: { selectOne: () => Effect.succeedNone },
           },
-          { assistant: assistant.layer, meter: recordBilledCallers().layer },
+          { assistant: assistant.layer, meter: recordBilledOwners().layer },
         ),
         logger,
       ]),
@@ -93,7 +93,7 @@ describe('ChatInitializedHandler.handle', () => {
       Effect.provide([
         layerChatTest(
           { messages: { selectOne: encodeRow(Message)(firstMessage) } },
-          { assistant: assistant.layer, meter: recordBilledCallers().layer },
+          { assistant: assistant.layer, meter: recordBilledOwners().layer },
         ),
         logger,
       ]),

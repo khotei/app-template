@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
+import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { UserId } from '@app-template/application/user'
 import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
@@ -13,7 +14,6 @@ import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixtu
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
-import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
@@ -21,7 +21,7 @@ describe('TitleChatService', () => {
   it.effect("title titles the user's untitled chat from the one message its ids name", () => {
     const lisbonWeekend = ChatTitle.make('Lisbon weekend')
     const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
-    const meter = recordBilledCallers()
+    const meter = recordBilledOwners()
     const { logs, layer: logger } = recordLogs()
     const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
@@ -40,7 +40,7 @@ describe('TitleChatService', () => {
       ])
       assertEquals(yield* assistant.texts, ['Plan a weekend in Lisbon'])
       assertEquals(yield* meter.billed, [
-        { caller: { userId: owner, purpose: 'title' }, answer: lisbonWeekend },
+        { owner: { userId: owner, purpose: 'title' }, answer: lisbonWeekend },
       ])
       assert.deepStrictEqual(logs, [])
     }).pipe(
