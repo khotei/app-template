@@ -39,7 +39,7 @@ export class IdentityService extends Context.Service<
 
     const authenticate = Effect.fn('IdentityService.authenticate')(
       (secret: UserSecret) => hashSecret(secret),
-      Effect.flatMap((credential) => users.getOne({ credential })),
+      Effect.flatMap((credential) => users.getOne({ credentials: credential })),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
       Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
     )

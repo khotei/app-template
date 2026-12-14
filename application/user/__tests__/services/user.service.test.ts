@@ -23,7 +23,7 @@ describe('UserService', () => {
     return Effect.gen(function* () {
       const users = yield* UserService
 
-      const user = yield* users.getOne({ credential })
+      const user = yield* users.getOne({ credentials: credential })
 
       assert.deepStrictEqual(wheres, [{ credentials: credential }])
       assertEquals(user, new User({ id: storedUser.id, createdAt: epoch }))
@@ -41,7 +41,7 @@ describe('UserService', () => {
     Effect.gen(function* () {
       const users = yield* UserService
 
-      const error = yield* users.getOne({ credential }).pipe(Effect.flip)
+      const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
 
       assert.instanceOf(error, UserNotFoundError)
     }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),

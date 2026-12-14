@@ -14,11 +14,12 @@ export interface UserCredential {
   readonly hash: string
 }
 
-/** The user that holds `credential`. */
+/** The user that holds the credential `credentials` names, the relation's name in the store. */
 export interface UserWhere {
-  readonly credential: UserCredential
+  readonly credentials: UserCredential
 }
 
+// No key: the read's key is a secret's hash, which a log or a failed record must not carry.
 export class UserNotFoundError extends Data.TaggedError('UserNotFoundError') {
   override get message() {
     return 'no user holds the credential'

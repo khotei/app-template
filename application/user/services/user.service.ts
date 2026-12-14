@@ -27,7 +27,7 @@ export class UserService extends Context.Service<
     const transaction = yield* Transaction
 
     const getOne = Effect.fn('UserService.getOne')(
-      ({ credential }: UserWhere) => users.selectOne(Where.encode({ credentials: credential })),
+      (where: UserWhere) => users.selectOne(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
       Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
     )

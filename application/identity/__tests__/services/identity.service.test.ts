@@ -43,7 +43,7 @@ describe('IdentityService', () => {
         const claims = yield* service.authenticate(unknownSecret)
 
         const hash = yield* hashWithWebCrypto(unknownSecret)
-        assert.deepStrictEqual(wheres, [{ credential: { kind: 'secret', hash } }])
+        assert.deepStrictEqual(wheres, [{ credentials: { kind: 'secret', hash } }])
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       }).pipe(
         Effect.provide(
