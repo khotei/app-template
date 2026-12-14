@@ -69,5 +69,5 @@ export type ChatWhere = Types.Simplify<
   SetOptional<Pick<Chat, 'id' | 'userId' | 'title'>, 'userId' | 'title'>
 >
 
-/** The chat an ask or a retry acts in, by its id, of the user `userId` names. */
-export type AskChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>
+/** A chat by its id, of the user `userId` names, so none reaches another's. */
+export type UserChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>

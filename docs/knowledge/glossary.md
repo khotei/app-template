@@ -70,7 +70,7 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `AskChatUseCase`). A chat no ask has
+(`POST /chats/:chatId/messages`, `AskChatService.ask`). A chat no ask has
 reached is new and `idle`; an ask is refused while the chat's newest Run is active
 (`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one

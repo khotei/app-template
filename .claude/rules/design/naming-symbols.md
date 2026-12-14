@@ -18,7 +18,8 @@ of functions: [naming-groups.md](naming-groups.md). Whether a name passes:
   `<Port><Problem>Error` ([error-classes.md](../effect/error-classes.md#errors-flat-and-declared)),
   `<Model>Service` (`<Aspect><Model>Service` composed over it) or, for one operation of no model,
   that operation; the last grouping before a handler or use case is `<Verb><Model>Service`, its
-  main method `<verb>`, the verb it names, any other named for its own act in the model's words; a
+  main method `<verb>`, the verb it names, any other named for its own act in the model's words,
+  or a facade's `User<Model>Service`, a model's records as their owner sees them; a
   use case is `<Verb><Object>UseCase`, its main method `<verb>`
   ([use-cases.md](use-cases.md#use-case-is-a-service)).
 - **Purpose:** the role in a name says what kind of unit a caller holds.
@@ -50,7 +51,8 @@ of functions: [naming-groups.md](naming-groups.md). Whether a name passes:
   `*NotFoundError`; `get<Payload>` a payload a record's store holds (its bytes), or its
   `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;
 - `list`: a domain service's read by the user alone, with no `where`, of the set a user browses;
-- `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates.
+- `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates;
+- `rename`: a write of one field named for its intent, as a move is named for the move.
 
 ### constant-names
 - **Subject:** any other constant.

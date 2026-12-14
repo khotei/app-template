@@ -4,14 +4,13 @@ import { HttpApiBuilder } from 'effect/http-api'
 
 import {
   AskChatService,
-  ChatService,
-  MessageService,
-  RunService,
+  UserChatService,
+  UserMessageService,
+  UserRunService,
 } from '@app-template/application/chat'
 import { Api } from '@app-template/application/http-api'
 import { IdentityService } from '@app-template/application/identity'
 import { AppQueues } from '@app-template/application/queues'
-import { AskChatUseCase } from '@app-template/application/use-cases'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
@@ -36,11 +35,10 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
  * repositories and the services of other modules it reads; a layer two of them hold builds once.
  */
 export const ApiServicesLayer = Layer.mergeAll(
-  AskChatUseCase.layer,
+  UserChatService.layer,
+  UserMessageService.layer,
+  UserRunService.layer,
   AskChatService.layer,
-  ChatService.layer,
-  MessageService.layer,
-  RunService.layer,
   IdentityService.layer,
 )
 

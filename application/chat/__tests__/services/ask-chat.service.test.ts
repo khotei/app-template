@@ -10,7 +10,7 @@ import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/pa
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
-import { MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
+import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import {
   assistantMessageAt,
@@ -393,6 +393,80 @@ describe('AskChatService', () => {
               },
               runs: runs.mock,
             },
+            { queue: events.layer },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    "a new chat's ask sends its user message's event, then its chat's initialization, returning the message with its queued Run",
+    () => {
+      const events = recordMessages(chatQueues)
+      return Effect.gen(function* () {
+        const asked = yield* ask('Plan a weekend in Lisbon', chat)
+
+        const run = Option.getOrThrow(asked.run)
+        assert.strictEqual(run.status, 'queued')
+        assertEquals(yield* events.sent, [
+          new UserMessageCreated(idsOf(run)),
+          new ChatInitialized(idsOf(run)),
+        ])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { messages: { insert: () => Effect.void }, runs: { insert: () => Effect.void } },
+            { queue: events.layer },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    "a new chat's ask whose user message's send SQS refuses still tries its chat's event, and returns the message",
+    () => {
+      let tried = 0
+      const refusing = layerRefusingQueueTest(
+        Effect.sync(() => {
+          tried += 1
+        }),
+      )
+      return Effect.gen(function* () {
+        const asked = yield* ask('Plan a weekend in Lisbon', chat)
+
+        assert.deepStrictEqual([tried, asked.text], [2, 'Plan a weekend in Lisbon'])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            {
+              messages: { insert: () => Effect.void },
+              runs: { insert: () => Effect.void, update: () => Effect.void },
+            },
+            { queue: refusing },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    "a new chat's ask interrupted while its Run is stored still sends both its events",
+    () => {
+      const held = holdCall()
+      const events = recordMessages(chatQueues)
+      return Effect.gen(function* () {
+        yield* interruptWhileHeld(held, ask('Plan a weekend in Lisbon', chat))
+
+        assert.deepStrictEqual(
+          Arr.map(yield* events.sent, ({ _tag }) => _tag),
+          ['UserMessageCreated', 'ChatInitialized'],
+        )
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { messages: { insert: () => Effect.void }, runs: { insert: () => held.hold } },
             { queue: events.layer },
           ),
         ),

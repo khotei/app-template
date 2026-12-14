@@ -1,4 +1,4 @@
-export { type AskChatWhere, Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
+export { Chat, ChatNotFoundError, ChatTitle, type UserChatWhere } from '#chat/domain/chat.model'
 export { ChatId } from '#chat/domain/chat.util'
 export { ChatState } from '#chat/domain/chat-state'
 export { Message, MessageNotFoundError, type MessageWhere } from '#chat/domain/message.model'

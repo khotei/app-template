@@ -14,6 +14,9 @@ import { MessageService } from '#chat/services/message.service'
 import { ReplyChatService } from '#chat/services/reply-chat.service'
 import { RunService } from '#chat/services/run.service'
 import { TitleChatService } from '#chat/services/title-chat.service'
+import { UserChatService } from '#chat/services/user-chat.service'
+import { UserMessageService } from '#chat/services/user-message.service'
+import { UserRunService } from '#chat/services/user-run.service'
 import { type ChatQueueServices, chatQueues } from '#testing/chat/chat-queue.test-fake'
 
 /**
@@ -65,6 +68,9 @@ export const layerChatTest = (
     AskChatService.layerNoDeps,
     ReplyChatService.layerNoDeps,
     TitleChatService.layerNoDeps,
+    UserChatService.layerNoDeps,
+    UserMessageService.layerNoDeps,
+    UserRunService.layerNoDeps,
   ).pipe(
     Layer.provideMerge(ContextChatService.layerNoDeps),
     Layer.provideMerge(

@@ -1,0 +1,46 @@
+import { assert, describe, it } from '@effect/vitest'
+import { Effect } from 'effect'
+
+import type { ChatEntitySelectWhere, MessageEntityWhere } from '@app-template/kernel/data'
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
+
+import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import { UserMessageService } from '#chat/services/user-message.service'
+import { chat, owner } from '#testing/chat/chat.test-fixture'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
+
+describe('UserMessageService', () => {
+  it.effect("getMany reads the user's chat for its owner, then the chat's messages", () => {
+    const wheres: Array<ChatEntitySelectWhere | MessageEntityWhere> = []
+    const record = (where: ChatEntitySelectWhere | MessageEntityWhere) =>
+      Effect.sync(() => void wheres.push(where))
+    return Effect.gen(function* () {
+      const userMessages = yield* UserMessageService
+
+      yield* userMessages.getMany({ chatId: chat.id, userId: owner })
+
+      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }, { chatId: chat.id }])
+    }).pipe(
+      Effect.provide(
+        layerChatTest({
+          chats: {
+            selectOne: (where) => record(where).pipe(Effect.andThen(encodeRow(Chat)(chat))),
+          },
+          messages: { selectMany: (where) => record(where).pipe(Effect.as([])) },
+        }),
+      ),
+    )
+  })
+
+  it.effect("getMany of another user's chat is ChatNotFoundError, reading no message", () =>
+    Effect.gen(function* () {
+      const userMessages = yield* UserMessageService
+
+      const error = yield* userMessages
+        .getMany({ chatId: chat.id, userId: owner })
+        .pipe(Effect.flip)
+
+      assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+    }).pipe(Effect.provide(layerChatTest({ chats: { selectOne: () => Effect.succeedNone } }))),
+  )
+})

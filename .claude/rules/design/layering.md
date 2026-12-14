@@ -36,7 +36,9 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   ([row-codec.md](../drizzle/row-codec.md); no port between,
   [why](../effect/services.md#services)). It sees the repositories, its ports, the clock,
   `SecureRandom`, `Digest` and `Transaction`; never another model's service, its
-  module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)).
+  module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)),
+  save a facade's `User<Model>Service`, which reads another model's service for the owner's check
+  (a message's chat).
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
   row lands in one service.
 
@@ -49,7 +51,8 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 
 ### verb-model-service-is-the-last-grouping
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.
-- **Requirement:** a `<Verb><Model>Service` ([its form](naming-symbols.md#type-names)): it composes
+- **Requirement:** a `<Verb><Model>Service` or a facade's `User<Model>Service`
+  ([its form](naming-symbols.md#type-names)): it composes
   the module's services, rules, `Transaction` and what one process provides, the api's its queues'
   classes (`<Message>Queue`), the worker's its `.llm` file, each admitted by an override of its own
   file, its path excluded from the services' override

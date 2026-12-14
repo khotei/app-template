@@ -1,28 +1,17 @@
-import { BunCrypto, BunHttpServer } from '@effect/platform-bun'
-import { Clock, Context, DateTime, Effect, Layer, Option, Ref } from 'effect'
+import { BunHttpServer } from '@effect/platform-bun'
+import { Clock, Context, Effect, Layer, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
 import {
   AskChatService,
-  ChatService,
-  MessageService,
-  RunService,
+  UserChatService,
+  UserMessageService,
+  UserRunService,
 } from '@app-template/application/chat'
-import { chatQueues, owner } from '@app-template/application/chat/testing'
+import { owner } from '@app-template/application/chat/testing'
 import { Api } from '@app-template/application/http-api'
-import { IdentityService } from '@app-template/application/identity'
-import { AskChatUseCase } from '@app-template/application/use-cases'
-import { UserService } from '@app-template/application/user'
-import {
-  ChatRepository,
-  MessageRepository,
-  RunRepository,
-  UserRepository,
-} from '@app-template/kernel/data'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { Transaction } from '@app-template/packages/db'
-import { epoch } from '@app-template/packages/testing'
+import { IdentityClaims, IdentityService } from '@app-template/application/identity'
 
 import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
@@ -91,49 +80,39 @@ export class StrangerApiClient extends Context.Service<
     ).pipe(Layer.provide(layerApiClient(baseUrl)))
 }
 
-/** What each repository returns in a case, as `Layer.mock` takes it; a method left out dies. */
-export interface ApiRepositoryMocks {
-  readonly users?: Layer.PartialEffectful<UserRepository['Service']>
-  readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
-  readonly messages?: Layer.PartialEffectful<MessageRepository['Service']>
-  readonly runs?: Layer.PartialEffectful<RunRepository['Service']>
+/** What each service the api's routes read answers in a case, as `Layer.mock` takes it; a method left out dies. */
+export interface ApiServiceMocks {
+  readonly identity?: Layer.PartialEffectful<IdentityService['Service']>
+  readonly userChats?: Layer.PartialEffectful<UserChatService['Service']>
+  readonly userMessages?: Layer.PartialEffectful<UserMessageService['Service']>
+  readonly userRuns?: Layer.PartialEffectful<UserRunService['Service']>
+  readonly asks?: Layer.PartialEffectful<AskChatService['Service']>
 }
 
 /**
- * The api on an ephemeral TCP port, its routes over the services they read, each by its
- * `layerNoDeps`, those over `mocks`, the
- * identity transaction and a queue that only records, its cookie not `Secure` unless
- * `secureCookie`. Its `HttpClient` targets that TCP port.
+ * The api on an ephemeral TCP port, its routes over `Layer.mock` of each service they read, its
+ * cookie not `Secure` unless `secureCookie`. Its `HttpClient` targets that TCP port.
  *
  * A real server, not `HttpApiTest`: its client takes no cookie jar, and a defect is no response
  * there.
  */
 export const layerApiServerTest = (
-  { users = {}, chats = {}, messages = {}, runs = {} }: ApiRepositoryMocks = {},
+  {
+    identity = {},
+    userChats = {},
+    userMessages = {},
+    userRuns = {},
+    asks = {},
+  }: ApiServiceMocks = {},
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
-    Layer.provide(
-      Layer.mergeAll(AskChatUseCase.layerNoDeps, IdentityService.layerNoDeps).pipe(
-        Layer.provideMerge(AskChatService.layerNoDeps),
-        Layer.provideMerge(
-          Layer.mergeAll(
-            ChatService.layerNoDeps,
-            MessageService.layerNoDeps,
-            RunService.layerNoDeps,
-          ),
-        ),
-        Layer.provideMerge(UserService.layerNoDeps),
-      ),
-    ),
     Layer.provide([
-      Layer.mock(UserRepository, users),
-      Layer.mock(ChatRepository, chats),
-      Layer.mock(MessageRepository, messages),
-      Layer.mock(RunRepository, runs),
-      Transaction.layerTest,
-      recordMessages(chatQueues).layer,
-      BunCrypto.layer,
+      Layer.mock(IdentityService, identity),
+      Layer.mock(UserChatService, userChats),
+      Layer.mock(UserMessageService, userMessages),
+      Layer.mock(UserRunService, userRuns),
+      Layer.mock(AskChatService, asks),
     ]),
   )
 
@@ -142,11 +121,11 @@ export const ownerCookie = Cookies.fromSetCookie(
   'user_secret=q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4',
 )
 
-/** A `UserRepository` that finds `owner` by any credential. */
+/** An `IdentityService` that authenticates any secret as `owner`. */
 export const signedIn = {
-  selectOne: () => Effect.succeed(Option.some({ id: owner, createdAt: DateTime.toDateUtc(epoch) })),
-} satisfies ApiRepositoryMocks['users']
+  authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })),
+} satisfies ApiServiceMocks['identity']
 
 /** One browser, starting from `cookies`, on an api of the test's own over `mocks`. */
-export const layerApiTest = (mocks: ApiRepositoryMocks = {}, cookies = Cookies.empty) =>
+export const layerApiTest = (mocks: ApiServiceMocks = {}, cookies = Cookies.empty) =>
   layerApiClient('', cookies).pipe(Layer.provideMerge(layerApiServerTest(mocks)))

@@ -2,14 +2,19 @@ import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { AskChatWhere, Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { Chat, ChatNotFoundError, UserChatWhere } from '#chat/domain/chat.model'
 import { ChatPolicy } from '#chat/domain/chat-policy'
+import { ChatState } from '#chat/domain/chat-state'
 import { Message } from '#chat/domain/message.model'
 import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import { MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
-import { MessageRetriedQueue, UserMessageCreatedQueue } from '#chat/queues/chat.queues'
+import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
+import {
+  ChatInitializedQueue,
+  MessageRetriedQueue,
+  UserMessageCreatedQueue,
+} from '#chat/queues/chat.queues'
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
@@ -23,8 +28,9 @@ export class AskChatService extends Context.Service<
   {
     /**
      * Asks the chat, as its caller read it, for a reply to `text`: stores the message with its
-     * queued Run, then sends the message's event; returns the message with the Run sent, or failed
-     * with the full text of SQS's refusal.
+     * queued Run, then sends the message's event, and a new chat's initialization, whose refusal
+     * the ask ignores; returns the message with the Run sent, or failed with the full text of
+     * SQS's refusal.
      */
     readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, RunActiveError>
     /**
@@ -32,7 +38,7 @@ export class AskChatService extends Context.Service<
      * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
      */
     readonly retry: (
-      where: AskChatWhere,
+      where: UserChatWhere,
     ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
   }
 >()('@app-template/application/chat/services/AskChatService', {
@@ -43,6 +49,7 @@ export class AskChatService extends Context.Service<
     const transaction = yield* Transaction
     const userMessages = yield* UserMessageCreatedQueue
     const retries = yield* MessageRetriedQueue
+    const initializations = yield* ChatInitializedQueue
 
     // Piped on the send of the event the reply listens to, after the commit of `run`, so every
     // delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,
@@ -86,10 +93,21 @@ export class AskChatService extends Context.Service<
         messageId: message.id,
       })
       const sent = yield* userMessages.send(event).pipe(failRunOnRefusal(run))
-      return new Message({ ...message, run: Option.some(sent) })
+      const asked = new Message({ ...message, run: Option.some(sent) })
+      if (!ChatState.isNew(chat)) return asked
+
+      const initialized = new ChatInitialized({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      // Its send logs a refusal, which settles nothing here: the ask goes on, the chat untitled.
+      yield* initializations
+        .send(initialized)
+        .pipe(Effect.catchTag('QueueError', () => Effect.void))
+      return asked
     }, Effect.uninterruptible)
 
-    const retry = Effect.fn('AskChatService.retry')(function* (where: AskChatWhere) {
+    const retry = Effect.fn('AskChatService.retry')(function* (where: UserChatWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const failed = yield* RunPolicy.ensureRetryable(chat.run)
 
