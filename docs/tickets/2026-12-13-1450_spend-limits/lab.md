@@ -115,7 +115,7 @@ as the wrap does.
 | `application/usage/domain/llm-usage-cost.ts`: `LlmUsageCost.build(usage)` over a `Pick` of the model's fields, `estimate(model, { bytes, maxTokens })`, a price table `as const satisfies Record<LlmModel, …>` | new | a value group (`.claude/rules/drizzle/model-rules.md`); `rule-by-key-indexes-a-table` |
 | `application/usage/contract/`: `LlmCaller`, `LlmModel`, by name | new | `application/chat/contract/` |
 | `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(attempt)`, priced, through `RowCodec.makeInsert`; the attempt in the module's words, as a service imports no `kernel/llm` (`.misc/lint/biome.base.json`, services override): answered, `Pick<LlmUsage, 'userId' \| 'purpose' \| 'model' \| 'outcome'` and the four counts`>`; unanswered, `userId`, `purpose`, `model`, `bytes`, `maxTokens` | new | `application/chat/services/message.service.ts` |
-| `ChatAssistant`: `ChatAssistantModels` typed `LlmModel`; each method takes `userId` first and pipes `LlmCall.ask, Effect.provideService(LlmCaller, { userId, purpose })` inside its body, so a body that drops the provide leaves `userId` unused and lint refuses it | edit | `application/chat/adapters/chat-assistant.llm.ts:95,141` |
+| `ChatAssistant`: `ChatAssistantModels` typed `LlmModel`; each method takes `userId` first and passes `LlmCall.ask`, then `(asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose })`, as arguments of `Effect.fn` (`functions.md` › `whole-result-is-an-effect-fn-argument`); the assistant's test catches a dropped provide | edit | `application/chat/adapters/chat-assistant.llm.ts:95,141` |
 | `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold; the comment "writing nothing" (`reply-chat.service.ts:76`) says each attempt is recorded | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
 | `apps/worker/usage/llm-attempts.layer.ts`: `LlmAttemptsLayer`, `LlmAttempts` over `LlmUsageService.layerNoDeps`, reading `LlmCaller` and translating `LlmAttempt` into the service's attempt (the model's string decoded to `LlmModel`, `stopReason` to `outcome`, a `null` one a defect naming the model); `WorkerApp`: the assistant over `layerClientMetered`; `LlmUsageRepository.layer` in `WorkerLeavesLayer` | new, edit | `apps/api/identity/identity.layer.ts:6`; `apps/worker/worker.layer.ts:24,53` |
 | `docs/knowledge/glossary.md`: usage, attempt, caller (Add a module, 5) | edit | — |
@@ -168,7 +168,7 @@ as the wrap does.
   delete that drops usages would reset an allowance.
 - [N:ai] Assumed: an attempt with no `LlmCaller` provided dies in `LlmAttemptsLayer` with a
   `Cause.NoSuchElementError` naming the attempt's model, as a call no user owns breaks the
-  Intent; lint and the assistant's test catch a missing provide, tsc cannot, as the library hides
+  Intent; the assistant's test catches a missing provide, tsc cannot, as the library hides
   the requirement below `createMessage`.
 - [N:ai] Assumed: a model's name is an `LlmModel`, so a model with no price fails `tsc` where
   `WorkerApp` names it. Haiku's 5× rate past a 100 K-token prompt is in Later.
@@ -226,6 +226,18 @@ as the wrap does.
   warning. Its cost, named to the owner: an unreviewed parse reaches users' limits, and one read
   per row written. `make llm-prices` runs on each deploy and by hand, the owner 2026-12-14
   ("okkkkkk"); a daily schedule is in Later.
+- [N:ai] Review of piece 4, `07bffa62f3..b9a7303c8f`: Hunt on Fable high, Rules ×3 on Opus
+  medium. Hunt ran each attempt under its own caller (two users at once, an interrupt, a transport
+  error, an outer caller of another user). Fixed in L1.33, the owner 2026-12-14 ("ok"): the
+  provide piped at the end of each body (`functions.md` › `whole-result-is-an-effect-fn-argument`,
+  hard), now an argument of `Effect.fn`; lint no longer sees a dropped provide, the assistant's
+  test does. Rejected: the commit body's 78-character line and unrun facts (pushed, no amend); the
+  contract export's probe (L1.20's body records it); the three methods' repeated provide (a
+  combinator was rejected in the draft's review, `minimal.md` › `deletion-test`); the comment that
+  usage is written (true once piece 5 lands, in this step); the 529 and `max_tokens` cases
+  (Example 2 names this seam).
+- [N:ai] The owner, 2026-12-14: "I care about speed of development"; the rest of L1 (pieces 5
+  and 6) goes to the implementer as one run, small commits, one review of its range.
 - [N:ai] Assumed, piece 3 (L1.20–L1.21, L1.26): `LlmUsageId` in `domain/llm-usage.util.ts`; the
   counts and the cost non-negative integers in the schema; `outcome`'s literals declared again in
   the model, as `domain/` imports no kernel; `LlmUsage.model` is `LlmModel`; the price table an
@@ -320,7 +332,13 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The owner told when the service's budget trips — L5 — open
 - A weekly limit over the 24 h window, as Claude.ai has — L3 — open
 - A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — done by L1's wrap, which reports before the decode
-- A billed 200 the provider fails to decode leaves no row — `kernel/llm` (`LlmClient.layerClientMetered`) — open
+- A billed 200 the provider fails to decode leaves no row; Hunt of piece 4 showed one uncut and
+  unretried: a `stop_reason` the generated schema does not know fails as `InvalidResponseError`,
+  reported by nobody (`isUnanswered` false); a fix reports every failure after a 2xx — `kernel/llm`
+  (`LlmClient.layerClientMetered`, `llm.client.ts:102`) — open
+- The assistant's test moves the `TestClock` in every case, though only the 529's retry waits
+  (`test-support.md` › `test-clock-stands-at-zero`, judgement) —
+  `application/chat/__tests__/adapters/chat-assistant.llm.test.ts:385` — open
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm` — open
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
 - The list of calls, `GET /usage/calls` — L6 — open
