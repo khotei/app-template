@@ -703,7 +703,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   L2's fallback to the code's price covers a failed read, not only a missing row (Design of the
   recut, shown) — `apps/worker/chat/chat-usage-meter.layer.ts` — L2 — open
 - "Attempt" is still the usage module's word (`LlmUsageCreate`'s doc, `create(attempt)`, its tests),
-  which the glossary now lists under Avoid — `application/usage/services/llm-usage.service.ts:10` — open
+  which the glossary now lists under Avoid — `application/usage/services/llm-usage.service.ts:10` — done by L1.56
 - A host can still build an unmetered client from the library's `AnthropicClient.layer`, and bill
   through the meter with no row written; only the worker's manifest, which lacks
   `@effect/ai-anthropic`, stops it today; a Biome ban on `AnthropicClient` outside `kernel/llm`
@@ -716,6 +716,10 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `LlmUsageService.create`'s `Match`; with L2, so a failed price read and an unstorable request are
   decided in one unit (Design of the recut, worth exploring, shown) —
   `apps/worker/chat/chat-usage-meter.layer.ts`, `application/usage/services/llm-usage.service.ts` — L2 — open
+- `functions.md` › `variable-named-after-the-span` would name the worker meter's `record` after its
+  span `ChatUsageMeter.billTo`, beside the port's own `billTo`; allow a function under a port
+  method's span by another name, or rename (L1.53's `Decision:`) —
+  `apps/worker/chat/chat-usage-meter.layer.ts:18` — open
 - A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L2 — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — done by L1.47: `LlmRequestUsageRecorder`
