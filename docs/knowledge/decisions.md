@@ -1119,7 +1119,9 @@ no app.
 the key of `ANTHROPIC_API_KEY`) and holds the
 app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
 `LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a
-caller piping `ask` or the pieces it needs, with its one final error,
+caller piping `ask` or the pieces it needs
+([parts and a preset](../../.claude/rules/effect/composing.md#policy-is-parts-and-a-preset)),
+with its one final error,
 `LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no client. Over
 it `chat`'s `adapters/` holds one assistant for the chat, `ChatAssistant`, a `Context.Service`
 with its `static layer` and a method per output asked of the language model: `reply`, the chat's

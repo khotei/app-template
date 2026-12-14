@@ -25,7 +25,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Every billed attempt of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | in progress |
+| L1 | Every billed request of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | in progress |
 | L2 | Prices in Postgres: `llm_prices`, insert-only, a row per new price of a model; `LlmUsageService` prices from the model's latest row, else the code's `llmModelPrices` as a default with a warning logged; `make llm-prices` parses Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5 and its tier past 100 000 tokens) and inserts a row only for a price that differs from the latest, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input, output, created_at from llm_prices` | minimal | build | todo |
 | L3 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | todo |
 | L4 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
@@ -33,7 +33,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L6 | `GET /usage`: spent (clamped), limit, renewal, tokens and calls · visible: `curl /usage` | minimal | build | todo |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
-## L1 — Every billed attempt is a priced row
+## L1 — Every billed request is a priced row
 
 Kind: build (the signature can be written now). Pass: minimal.
 
@@ -606,25 +606,25 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   (`LlmClient.layerClientMetered`, `llm.client.ts:102`) — open
 - Nothing keeps the worker on the metered client: without `Layer.provide(LlmClient.layerClientMetered)`
   the layer compiles, replies are answered and no row is written; no test builds `WorkerApp.layer`
-  (Hunt, shown) — `apps/worker/worker.layer.ts:63` — open
+  (Hunt, shown) — `apps/worker/worker.layer.ts:63` — done by L1.48: the metering is inside `layerClientFromKey`
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
-  stops (Hunt, shown) — `apps/worker/usage/llm-attempts.layer.ts:50`,
+  stops (Hunt, shown) — `apps/worker/chat/chat-usage-meter.layer.ts`,
   `apps/worker/queues/chat/chat-initialized.handler.ts:21` — open
 - A `compaction` answer (`BetaStopReason`), billed, dies with no row; `Schema.decodeEffect` in
   place of `decodeUnknownEffect` makes tsc refuse an unknown stop reason (Design, shown) —
-  `apps/worker/usage/llm-attempts.layer.ts:34` — open
+  `apps/worker/chat/chat-usage-meter.layer.ts` — open
 - `WorkerApp.layer` provides the leaves by `Layer.provideMerge`, outside `layers.md` ›
-  `provide-from-the-nearest-dependency`'s two uses — `apps/worker/worker.layer.ts:68` — open
+  `provide-from-the-nearest-dependency`'s two uses — `apps/worker/worker.layer.ts:68` — done by L1.48: `Layer.mergeAll`
 - L2 reshapes `LlmUsageCost.build` and `estimate` to take the price, as they index the code's
   table; the price's read runs inside the wrap's uninterruptible `onExit` (Design, worth
   exploring) — `application/usage/domain/llm-usage-cost.ts:20,42` — L2 — open
 - `ChatAssistant.layer` over the metered wrap, so tsc demands `LlmAttempts` of every host
   (Design, speculative; near the rejected assistant closing its client) —
-  `application/chat/adapters/chat-assistant.llm.ts:186` — open
+  `application/chat/adapters/chat-assistant.llm.ts:186` — dropped by L1.48: no host can build an unmetered client
 - `ai.md` restates the glossary's attempt and caller (a 4xx or 529 billed by no one, required by
   no signature) where a link would do (`claude-md.md` › `one-author-per-fact`, judgement) —
-  `docs/knowledge/ai.md:129,134` — open
+  `docs/knowledge/ai.md:129,134` — done by L1.47
 - An interrupted rebuild of the e2e template leaves `e2e_template` invalid and stops every later
   run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:43` — open
 - The assistant's test moves the `TestClock` in every case, though only the 529's retry waits
@@ -644,8 +644,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `llm.client.ts:102` — open
 - A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
   alone, no row, nobody learns; no app caller times a reply out today — `kernel/llm/llm.client.ts:96` — open
-- `LlmAttempt.stopReason` carries the wire's `null` into code; `Option` per `schemas.md` ›
-  `absence-has-one-spelling` (judgement) — `kernel/llm/llm-attempts.ts:17` — open
+- `LlmRequestUsage.stopReason` carries the wire's `null` into code; `Option` per `schemas.md` ›
+  `absence-has-one-spelling` (judgement) — `kernel/llm/llm-request-usage.ts` — open
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callbacks.md` ›
   `callback-is-a-lambda`), and the clock moved in all five cases where only the interrupt is about
   time (`test-support.md` › `test-clock-stands-at-zero`) — `kernel/llm/__tests__/llm.client.test.ts:111,128` — open
@@ -670,13 +670,18 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `application/usage/__tests__/services/llm-usage.service.test.ts:50,73` — open
 - `services.md`'s widened kind 3 has no example and leaves out its cost, that tsc refuses no
   missing provide (`instruction-patterns.md` › `one-example-per-ambiguous-line`;
-  writing-for-agents, judgement) — `.claude/rules/effect/services.md:22-24` — open
+  writing-for-agents, judgement) — `.claude/rules/effect/services.md:22-24` — done by L1.47
 - A missing `LlmCaller` dies after `Effect.serviceOption`, a branch that dies, which `composing.md`
   › `logic-in-a-generator-plumbing-piped` refuses; settle it in the worker's piece (`yield*` with a
-  declared requirement, or a typed failure) — `application/usage/domain/llm-caller.ts:10` — open
+  declared requirement, or a typed failure) — `application/usage/domain/llm-caller.ts:10` — done by L1.47: `LlmCaller` is gone
+- A price read that fails inside the recorder loses an answered reply's row and fails the Run;
+  L2's fallback to the code's price covers a failed read, not only a missing row (Design of the
+  recut, shown) — `apps/worker/chat/chat-usage-meter.layer.ts` — L2 — open
+- "Attempt" is still the usage module's word (`LlmUsageCreate`'s doc, `create(attempt)`, its tests),
+  which the glossary now lists under Avoid — `application/usage/services/llm-usage.service.ts:10` — open
 - A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L2 — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
-  `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — open
+  `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — done by L1.47: `LlmRequestUsageRecorder`
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
   Research of 2026-12-13: when the owner needs such a change twice, a row in Postgres read through
