@@ -9,9 +9,10 @@ import {
 } from 'effect/http'
 
 import { UserId } from '@app-template/application/user/model'
-import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
+import type { LlmUsageColumns } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import type { UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmUsageService } from '#usage/services/llm-usage.service'

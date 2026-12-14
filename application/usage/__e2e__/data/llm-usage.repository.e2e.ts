@@ -1,13 +1,11 @@
 import { describe, it } from '@effect/vitest'
-import { Effect, Layer, Schema } from 'effect'
+import { DateTime, Effect, Layer, Schema } from 'effect'
 
+import { DatabaseClient, LlmUsageColumns, llmUsages, users } from '@app-template/kernel/data'
+import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { DatabaseClient } from '#kernel/data/database.client'
-import { LlmUsageRepository } from '#kernel/data/llm/llm-usage.repository'
-import { LlmUsageColumns, llmUsages } from '#kernel/data/llm/llm-usage.table'
-import { users } from '#kernel/data/user/user.table'
-import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 
 const RepositoryTest = LlmUsageRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 
@@ -25,7 +23,7 @@ const answered: LlmUsageColumns = {
   cacheWriteTokens: 5,
   costNanousd: 9_007_199_254_740_991,
   costEstimated: false,
-  createdAt: new Date('2026-12-13T00:00:00.123Z'),
+  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-13T00:00:00.123Z')),
 }
 
 const timedOut: LlmUsageColumns = {
@@ -43,7 +41,9 @@ const timedOut: LlmUsageColumns = {
 
 const insertUser = Effect.gen(function* () {
   const db = yield* DatabaseClient
-  yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+  yield* db
+    .insert(users)
+    .values({ id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) })
 })
 
 const selectUsages = Effect.gen(function* () {

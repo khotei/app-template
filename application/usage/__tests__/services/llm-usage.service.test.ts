@@ -2,9 +2,10 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Ref, type Types } from 'effect'
 
 import { UserId } from '@app-template/application/user/model'
-import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
+import type { LlmUsageColumns } from '@app-template/kernel/data'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { type LlmUsageCreate, LlmUsageService } from '#usage/services/llm-usage.service'
 

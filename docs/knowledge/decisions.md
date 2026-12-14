@@ -1246,10 +1246,10 @@ its layer over a recording client.
 `kernel/data` holds every store's tables and relations, one `DatabaseClient` over every table, and
 the bucket's objects with their repository; it imports only `packages/*` and takes its clients from
 the context. The tables stay in `public` with their foreign keys. A table's repository and entity
-live in the module that writes it, `application/<module>/data/` (user's `UserRepository`; usage's
-and chat's move in the next commits of the boundaries), which no other module can import, so one
-writer per table holds by the imports; a repository may read any table through `DatabaseClient`
-(the owner's "Don't care. Allow it.").
+live in the module that writes it, `application/<module>/data/` (user's `UserRepository`, usage's
+`LlmUsageRepository`; chat's move in the next commit of the boundaries), which no other module can
+import, so one writer per table holds by the imports; a repository may read any table through
+`DatabaseClient` (the owner's "Don't care. Allow it.").
 
 - **Why:** the data is the app's source of truth; one place declares every store, joins and
   foreign keys included, and every module's services read what they need; the domain declares

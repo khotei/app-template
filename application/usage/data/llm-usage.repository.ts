@@ -1,9 +1,7 @@
 import { Context, Effect, Layer } from 'effect'
 
+import { DatabaseClient, type LlmUsageColumns, llmUsages } from '@app-template/kernel/data'
 import { DbQuery } from '@app-template/packages/db'
-
-import { DatabaseClient } from '#kernel/data/database.client'
-import { type LlmUsageColumns, llmUsages } from '#kernel/data/llm/llm-usage.table'
 
 export class LlmUsageRepository extends Context.Service<
   LlmUsageRepository,
@@ -14,7 +12,7 @@ export class LlmUsageRepository extends Context.Service<
      */
     readonly insert: (usage: LlmUsageColumns) => Effect.Effect<void>
   }
->()('@app-template/kernel/data/llm/LlmUsageRepository', {
+>()('@app-template/application/usage/data/LlmUsageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

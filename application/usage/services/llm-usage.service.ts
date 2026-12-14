@@ -1,8 +1,8 @@
 import { Context, type Data, Effect, Layer, Match, Struct, type Types } from 'effect'
 
-import { LlmUsageRepository } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage } from '#usage/domain/llm-usage.model'
 import { LlmUsageCost } from '#usage/domain/llm-usage-cost'
 
