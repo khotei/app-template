@@ -113,10 +113,10 @@ as the wrap does.
 | `application/usage/domain/llm-caller.ts`: `LlmCaller`, a `Context.Service` of `Pick<LlmUsage, 'userId' \| 'purpose'>` that no signature requires, read by `Effect.serviceOption`, provided by `Effect.provideService`, no combinator of its own; `.claude/rules/effect/services.md` › `service-is-one-of-five-kinds`, kind 3 widened to a value a caller provides to the calls under it | new, edit | `AnthropicLanguageModel.Config` and `withConfigOverride` (`repos/effect/packages/ai/anthropic/src/AnthropicLanguageModel.ts:72,738,870`); in `domain/` as the contract takes only its files |
 | `application/usage/domain/llm-usage-cost.ts`: `LlmUsageCost.build(usage)` over a `Pick` of the model's fields, `estimate(model, { bytes, maxTokens })`, a price table `as const satisfies Record<LlmModel, …>` | new | a value group (`.claude/rules/drizzle/model-rules.md`); `rule-by-key-indexes-a-table` |
 | `application/usage/contract/`: `LlmCaller`, `LlmModel`, by name | new | `application/chat/contract/` |
-| `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(attempt)`, priced, through `RowCodec.makeInsert` | new | `application/chat/services/message.service.ts` |
+| `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(attempt)`, priced, through `RowCodec.makeInsert`; the attempt in the module's words, as a service imports no `kernel/llm` (`.misc/lint/biome.base.json`, services override): answered, `Pick<LlmUsage, 'userId' \| 'purpose' \| 'model' \| 'outcome'` and the four counts`>`; unanswered, `userId`, `purpose`, `model`, `bytes`, `maxTokens` | new | `application/chat/services/message.service.ts` |
 | `ChatAssistant`: `ChatAssistantModels` typed `LlmModel`; each method takes `userId` first and pipes `LlmCall.ask, Effect.provideService(LlmCaller, { userId, purpose })` inside its body, so a body that drops the provide leaves `userId` unused and lint refuses it | edit | `application/chat/adapters/chat-assistant.llm.ts:95,141` |
 | `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold; the comment "writing nothing" (`reply-chat.service.ts:76`) says each attempt is recorded | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
-| `apps/worker/usage/llm-attempts.layer.ts`: `LlmAttemptsLayer`, `LlmAttempts` over `LlmUsageService.layerNoDeps`, reading `LlmCaller`; `WorkerApp`: the assistant over `layerClientMetered`; `LlmUsageRepository.layer` in `WorkerLeavesLayer` | new, edit | `apps/api/identity/identity.layer.ts:6`; `apps/worker/worker.layer.ts:24,53` |
+| `apps/worker/usage/llm-attempts.layer.ts`: `LlmAttemptsLayer`, `LlmAttempts` over `LlmUsageService.layerNoDeps`, reading `LlmCaller` and translating `LlmAttempt` into the service's attempt (the model's string decoded to `LlmModel`, `stopReason` to `outcome`, a `null` one a defect naming the model); `WorkerApp`: the assistant over `layerClientMetered`; `LlmUsageRepository.layer` in `WorkerLeavesLayer` | new, edit | `apps/api/identity/identity.layer.ts:6`; `apps/worker/worker.layer.ts:24,53` |
 | `docs/knowledge/glossary.md`: usage, attempt, caller (Add a module, 5) | edit | — |
 
 ### Notes
@@ -179,6 +179,12 @@ as the wrap does.
   reply and summary) 2 000 / 2 500 / 100 / 10 000; Haiku 5.5 (`claude-haiku-5-5`, the title,
   `apps/worker/worker.layer.ts:55`) for a prompt up to 100 000 tokens 100 / 125 / 10 / 500. Haiku's
   rate past 100 000 tokens is in Later.
+- [A:ai] The service's attempt, the owner 2026-12-14 ("OK") on the implementer's `BLOCKED:`: the
+  services guard refuses `kernel/llm` even as a type import (`noRestrictedImports`, a probe run
+  by `bunx biome lint`), so `LlmUsageService.create` takes the attempt in the module's words and
+  the worker's join translates; a guard exception was rejected, as it would rewrite two decisions
+  and tie the module to `@effect/ai-anthropic`'s types. My miss: the Shape's row never checked
+  the guard of its folder.
 - [R] The owner, 2026-12-14: "Yes we need some mechanism in order to not change price manually".
   - [A:ai] Two researchers and a synthesis on Opus high, 2026-12-14. No Anthropic API returns a
     price: `GET /v1/models` has none; the Cost Analytics API gives list cost per model and token
