@@ -159,10 +159,10 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
   leaves; then the Rules pass of **Review** on the piece's range, its findings decided as step 4
   says; then show the diff and wait for the word.
-- **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`, given the folder, the step id,
-  its first round's id, the neighbours its Shape names and, in a worktree, the order to read
-  rules from that tree. First tell the owner in a few lines what the step will produce: each
-  file or rule it changes, and how.
+- **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`,
+  given the folder, the step id, its first round's id, the neighbours its Shape names and, in a
+  worktree, the order to read rules from that tree. First tell the owner in a few lines what the
+  step will produce: each file or rule it changes, and how.
   A report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
   tree. After any other, `make check` is green, `git log` since its start lists exactly the
   reported rounds and the tree is clean, else hand it back. An agent's claim that something cannot
