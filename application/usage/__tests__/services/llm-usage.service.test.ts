@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Ref, type Types } from 'effect'
 
 import { UserId } from '@app-template/application/user'
 import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
@@ -23,7 +23,7 @@ const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 const attempts: ReadonlyArray<{
   readonly name: string
   readonly attempt: LlmUsageCreate
-  readonly row: Omit<LlmUsageColumns, 'id' | 'createdAt'>
+  readonly row: Types.Simplify<Omit<LlmUsageColumns, 'id' | 'createdAt'>>
 }> = [
   {
     name: 'an answered attempt at its exact cost',
