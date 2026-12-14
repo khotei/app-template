@@ -1,20 +1,42 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Layer, Ref, Struct, type Types } from 'effect'
+import { Array as Arr, Cause, Effect, Layer, Ref } from 'effect'
 
 import { owner } from '@app-template/application/chat/testing'
-import { LlmCaller } from '@app-template/application/usage'
-import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
+import {
+  LlmCaller,
+  LlmUsage,
+  type LlmUsageCreate,
+  LlmUsageId,
+  LlmUsageService,
+} from '@app-template/application/usage'
 import { type LlmAttempt, LlmAttempts } from '@app-template/kernel/llm'
 import { epoch } from '@app-template/packages/testing'
 
 import { LlmAttemptsLayer } from '#worker/usage/llm-attempts.layer'
 
-/** `LlmAttemptsLayer` over a repository whose `insert` appends each row to `inserts`. */
-const llmAttemptsOver = (inserts: Ref.Ref<ReadonlyArray<LlmUsageColumns>>) =>
+/** What the usage service answers a `create`, which the join does not read. */
+const created = new LlmUsage({
+  id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-000000000050'),
+  userId: owner,
+  purpose: 'reply',
+  model: 'claude-sonnet-5-5',
+  outcome: 'end_turn',
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  costNanousd: 0,
+  costEstimated: false,
+  createdAt: epoch,
+})
+
+/** `LlmAttemptsLayer` over a usage service whose `create` appends each attempt to `creates`. */
+const llmAttemptsOver = (creates: Ref.Ref<ReadonlyArray<LlmUsageCreate>>) =>
   LlmAttemptsLayer.pipe(
     Layer.provide(
-      Layer.mock(LlmUsageRepository, {
-        insert: (usage) => Ref.update(inserts, (all) => Arr.append(all, usage)),
+      Layer.mock(LlmUsageService, {
+        create: (attempt) =>
+          Ref.update(creates, (all) => Arr.append(all, attempt)).pipe(Effect.as(created)),
       }),
     ),
   )
@@ -36,57 +58,53 @@ describe('LlmAttemptsLayer', () => {
     name: string
     attempt: LlmAttempt
     purpose: LlmCaller['Service']['purpose']
-    row: Types.Simplify<Omit<LlmUsageColumns, 'id' | 'userId' | 'purpose' | 'createdAt'>>
+    expected: LlmUsageCreate
   }>([
     {
-      name: 'an answered attempt as its outcome at its exact cost',
+      name: 'an answered attempt with its outcome and counts',
       attempt: answered,
       purpose: 'reply',
-      row: {
+      expected: {
+        _tag: 'Answered',
+        userId: owner,
+        purpose: 'reply',
         model: 'claude-sonnet-5-5',
         outcome: 'end_turn',
         inputTokens: 10,
         outputTokens: 5,
         cacheReadTokens: 100,
         cacheWriteTokens: 20,
-        costNanousd: 130_000,
-        costEstimated: false,
       },
     },
     {
-      name: 'an unanswered attempt as an estimated timeout',
+      name: 'an unanswered attempt with its bytes and max_tokens',
       attempt: { _tag: 'Unanswered', model: 'claude-haiku-5-5', bytes: 40, maxTokens: 8 },
       purpose: 'title',
-      row: {
+      expected: {
+        _tag: 'Unanswered',
+        userId: owner,
+        purpose: 'title',
         model: 'claude-haiku-5-5',
-        outcome: 'timeout',
-        inputTokens: 0,
-        outputTokens: 0,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        costNanousd: 8_000,
-        costEstimated: true,
+        bytes: 40,
+        maxTokens: 8,
       },
     },
   ])(
-    'report records $name, billed to the user and the purpose its LlmCaller names',
-    ({ attempt, purpose, row }) => {
-      const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+    'report hands the usage service $name, billed to the user and the purpose its LlmCaller names',
+    ({ attempt, purpose, expected }) => {
+      const creates = Ref.makeUnsafe<ReadonlyArray<LlmUsageCreate>>([])
       return Effect.gen(function* () {
         yield* report(attempt).pipe(Effect.provideService(LlmCaller, { userId: owner, purpose }))
 
-        assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(inserts), (usage) => Struct.omit(usage, ['id'])),
-          [{ userId: owner, purpose, ...row, createdAt: DateTime.toDateUtc(epoch) }],
-        )
-      }).pipe(Effect.provide(llmAttemptsOver(inserts)))
+        assert.deepStrictEqual(yield* Ref.get(creates), [expected])
+      }).pipe(Effect.provide(llmAttemptsOver(creates)))
     },
   )
 
   it.effect(
     'report of an attempt with no LlmCaller provided dies with NoSuchElementError naming its model, recording nothing',
     () => {
-      const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      const creates = Ref.makeUnsafe<ReadonlyArray<LlmUsageCreate>>([])
       return Effect.gen(function* () {
         const defect = yield* report(answered).pipe(
           Effect.catchDefect((defect) => Effect.succeed(defect)),
@@ -97,15 +115,15 @@ describe('LlmAttemptsLayer', () => {
           defect.message,
           'no LlmCaller provided around an attempt of claude-sonnet-5-5',
         )
-        assert.deepStrictEqual(yield* Ref.get(inserts), [])
-      }).pipe(Effect.provide(llmAttemptsOver(inserts)))
+        assert.deepStrictEqual(yield* Ref.get(creates), [])
+      }).pipe(Effect.provide(llmAttemptsOver(creates)))
     },
   )
 
   it.effect(
     'report of an answer with no stop reason dies naming its model, recording nothing',
     () => {
-      const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      const creates = Ref.makeUnsafe<ReadonlyArray<LlmUsageCreate>>([])
       return Effect.gen(function* () {
         const defect = yield* report({ ...answered, stopReason: null }).pipe(
           Effect.provideService(LlmCaller, { userId: owner, purpose: 'reply' }),
@@ -113,8 +131,8 @@ describe('LlmAttemptsLayer', () => {
         )
 
         assert.include(String(defect), 'an attempt of claude-sonnet-5-5 a usage cannot hold')
-        assert.deepStrictEqual(yield* Ref.get(inserts), [])
-      }).pipe(Effect.provide(llmAttemptsOver(inserts)))
+        assert.deepStrictEqual(yield* Ref.get(creates), [])
+      }).pipe(Effect.provide(llmAttemptsOver(creates)))
     },
   )
 })

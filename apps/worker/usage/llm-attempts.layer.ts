@@ -5,9 +5,9 @@ import { type LlmAttempt, LlmAttempts } from '@app-template/kernel/llm'
 
 /**
  * Each attempt of the language model's client recorded as a usage of the user and the purpose the
- * `LlmCaller` around its call names. An attempt with no caller, or an answer whose model or stop
- * reason the usage cannot hold, dies naming its model, as a call billed to no one breaks every
- * allowance.
+ * `LlmCaller` around its call names, through the `LlmUsageService` its caller provides. An attempt
+ * with no caller, or an answer whose model or stop reason the usage cannot hold, dies naming its
+ * model, as a call billed to no one breaks every allowance.
  */
 export const LlmAttemptsLayer = Layer.effect(
   LlmAttempts,
@@ -58,4 +58,4 @@ export const LlmAttemptsLayer = Layer.effect(
 
     return LlmAttempts.of({ report })
   }),
-).pipe(Layer.provide(LlmUsageService.layerNoDeps))
+)

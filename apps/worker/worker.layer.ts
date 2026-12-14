@@ -3,6 +3,7 @@ import { FetchHttpClient } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
 import { AppQueues } from '@app-template/application/queues'
+import { LlmUsageService } from '@app-template/application/usage'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -62,7 +63,7 @@ export class WorkerApp {
     }).pipe(
       Layer.provide(LlmClient.layerClientMetered),
       Layer.provide([LlmClient.layerClientFromConfig, LlmAttemptsLayer]),
-      Layer.provide(FetchHttpClient.layer),
+      Layer.provide([FetchHttpClient.layer, LlmUsageService.layerNoDeps]),
     ),
     Layer.effect(References.MinimumLogLevel, logLevel),
   ).pipe(Layer.provideMerge(WorkerLeavesLayer))
