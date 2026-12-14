@@ -36,8 +36,11 @@ owner's explicit word lifts one, for one step.
    is never amended or squashed: revert it while it is the branch's last, else fix forward. The
    owner's "don't commit" holds until their next "commit", which covers only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
-   hand it to a `researcher`; ask the owner only to decide. A claim carries its `path:line` or its
-   run, else says "I assume".
+   hand it to a `researcher`; ask the owner only to decide. A claim carries the `path:line` or the
+   run that shows it whole, else says "I assume": what a library decides (a predicate, a default,
+   a retry) is shown at its source in `repos/`, never at our call of it. A claim an owner's
+   decision to delete or reverse work rests on is first checked by a `researcher`, given the claim
+   alone.
 7. **Done is visible:** a command or link the owner can repeat, `make check` green, and the
    step's review settled; a case seen only on a stub is not fixed.
 8. **On the owner's word.** Each move starts on it; a PR and a merge wait for it.
