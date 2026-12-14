@@ -15,6 +15,7 @@ const sonnet: LlmPriceColumns = {
   cacheReadNanousd: 100,
   outputNanousd: 10_000,
   createdAt: new Date('2026-12-14T00:00:00.123Z'),
+  updatedAt: new Date('2026-12-14T00:00:00.123Z'),
 }
 
 const insertPrice = Effect.fnUntraced(function* (row: LlmPriceColumns) {
@@ -42,6 +43,19 @@ describe('llm_prices', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), `llm_prices_${check}_check`)
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect('refuses a second row of a model through its unique index', () =>
+    Effect.gen(function* () {
+      yield* insertPrice(sonnet)
+
+      const error = yield* flipSqlError(
+        insertPrice({ ...sonnet, id: '0192d4e0-7b3a-7c00-8000-0000000000d2' }),
+      )
+
+      assert.strictEqual(error.reason._tag, 'UniqueViolation')
+      assert.include(String(error.reason.cause), 'llm_prices_model_index')
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

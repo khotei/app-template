@@ -14,19 +14,22 @@ export const LlmTokenPrices = Schema.Struct({
 })
 export type LlmTokenPrices = typeof LlmTokenPrices.Type
 
-/**
- * A language model's price as `llm_prices` holds it, a row per price it ever had: the newest is
- * its price, and a new price is a new row, never an update.
- */
+/** A language model's price as `llm_prices` holds it, one row per model, changed in place. */
 export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   id: Model.UuidV7Insert(LlmPriceId),
   // Stored as text, as a usage's model is, so a new model needs no migration; a read decodes it.
   model: Schema.String.pipe(Schema.decodeTo(LlmModel), Model.FieldExcept(['update', 'jsonUpdate'])),
   ...LlmTokenPrices.fields,
   createdAt: Model.DateTimeInsertFromDate,
+  updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-/** A model's price, the newest of its rows. */
+export type LlmPriceFields = Schema.Struct.Type<typeof LlmPrice.fields>
+
+/** Each model's four token prices, a model once. */
+export type LlmModelPrices = Readonly<Record<LlmModel, LlmTokenPrices>>
+
+/** A model's price, its one row. */
 export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
 
 export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{
@@ -54,4 +57,4 @@ export const llmPriceDefaults = {
     cacheReadNanousd: 10,
     outputNanousd: 500,
   },
-} as const satisfies Record<LlmModel, LlmTokenPrices>
+} as const satisfies LlmModelPrices

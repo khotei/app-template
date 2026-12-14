@@ -1,13 +1,10 @@
 import { sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
-import { check, index, integer, snakeCase, text } from 'drizzle-orm/pg-core'
+import { check, integer, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
 import { DbColumn } from '@app-template/packages/db'
 
-/**
- * Each language model's price of a token, in billionths of a dollar, a row per price it ever had:
- * a new price is a new row, never an update, so the newest row of a model is its price.
- */
+/** Each language model's price of a token, in billionths of a dollar: one row per model. */
 export const llmPrices = snakeCase.table(
   'llm_prices',
   {
@@ -19,15 +16,15 @@ export const llmPrices = snakeCase.table(
     cacheReadNanousd: integer().notNull(),
     outputNanousd: integer().notNull(),
     createdAt: DbColumn.createdAt(),
+    updatedAt: DbColumn.updatedAt(),
   },
   (table) => [
     check('llm_prices_input_nanousd_check', sql`${table.inputNanousd} >= 0`),
     check('llm_prices_cache_write_nanousd_check', sql`${table.cacheWriteNanousd} >= 0`),
     check('llm_prices_cache_read_nanousd_check', sql`${table.cacheReadNanousd} >= 0`),
     check('llm_prices_output_nanousd_check', sql`${table.outputNanousd} >= 0`),
-    // A model's price: its newest row. No unique index: two imports at once may both insert one
-    // price, which the newest row still carries, and a price may return to an earlier one.
-    index('llm_prices_model_created_at_index').on(table.model, table.createdAt.desc().nullsFirst()),
+    // One row per model, changed in place: two imports at once cannot both create one.
+    uniqueIndex('llm_prices_model_index').on(table.model),
   ],
 )
 

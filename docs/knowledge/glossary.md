@@ -147,9 +147,9 @@ _Avoid_: Cost row, charge, billing record, spend
 
 **Price**:
 What a token of a language model costs, in billionths of a dollar, by kind (input, 5-minute cache
-write, cache read, output; `LlmPrice`, the `usage` module's): the newest row of `llm_prices` of its
-model, else the code's `llmPriceDefaults`. A new price is a new row, never an update; a usage's
-cost is its token counts at its model's price.
+write, cache read, output; `LlmPrice`, the `usage` module's): its model's one row of
+`llm_prices`, else the code's `llmPriceDefaults`. A new price updates the row in place; a usage's
+cost is its token counts at its model's price, kept on the usage.
 _Avoid_: Rate, tariff, cost (a usage's)
 
 **Request usage**:

@@ -28,7 +28,7 @@ type Respond = (
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
-/** Sonnet's newest row, priced apart from the code's defaults so a cost shows which it took. */
+/** Sonnet's row, priced apart from the code's defaults so a cost shows which it took. */
 const sonnetPrice: LlmPriceColumns = {
   id: '0192d4e0-7b3a-7c00-8000-0000000000e1',
   model: 'claude-sonnet-5-5',
@@ -37,9 +37,10 @@ const sonnetPrice: LlmPriceColumns = {
   cacheReadNanousd: 300,
   outputNanousd: 15_000,
   createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
+  updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
 }
 
-/** Haiku's newest row, priced apart from the code's defaults and from Sonnet's row. */
+/** Haiku's row, priced apart from the code's defaults and from Sonnet's row. */
 const haikuPrice: LlmPriceColumns = {
   ...sonnetPrice,
   id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
@@ -197,7 +198,7 @@ describe('UserLlmUsageMeter', () => {
     { model: 'claude-sonnet-5-5', cost: 210_000 },
     { model: 'claude-haiku-5-5', cost: 14_000 },
   ] as const)(
-    "billTo of an answered request of $model writes its cost at its model's newest row",
+    "billTo of an answered request of $model writes its cost at its model's row",
     ({ model, cost }) => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       const { logs, layer: logger } = recordLogs()

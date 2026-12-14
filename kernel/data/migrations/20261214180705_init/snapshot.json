@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "f5445f87-6d41-4949-b2ed-42bba41ff355",
+  "id": "a3228398-55eb-481a-9ee4-98f763a4f1e4",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -326,19 +326,18 @@
         "index",
         "public",
         "llm_prices",
-        "llm_prices_model_created_at_index"
+        "llm_prices_model_index"
       ],
       "writes": [
-        "s|idx|public.llm_prices_model_created_at_index",
-        "n|idx|public.llm_prices_model_created_at_index",
-        "e|idx|public.llm_prices_model_created_at_index",
-        "n|rel|public.llm_prices_model_created_at_index"
+        "s|idx|public.llm_prices_model_index",
+        "n|idx|public.llm_prices_model_index",
+        "e|idx|public.llm_prices_model_index",
+        "n|rel|public.llm_prices_model_index"
       ],
       "reads": [
         "n|tbl|public.llm_prices",
         "n|sch|public",
-        "n|col|public.llm_prices.model",
-        "n|col|public.llm_prices.created_at"
+        "n|col|public.llm_prices.model"
       ]
     },
     {
@@ -995,6 +994,19 @@
     },
     {
       "schema": "public",
+      "table": "llm_prices",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
       "table": "llm_usages",
       "name": "id",
       "type": "uuid",
@@ -1352,7 +1364,7 @@
     {
       "schema": "public",
       "table": "llm_prices",
-      "name": "llm_prices_model_created_at_index",
+      "name": "llm_prices_model_index",
       "nameExplicit": true,
       "columns": [
         {
@@ -1361,16 +1373,9 @@
           "asc": true,
           "nullsFirst": false,
           "opclass": null
-        },
-        {
-          "value": "created_at",
-          "isExpression": false,
-          "asc": false,
-          "nullsFirst": true,
-          "opclass": null
         }
       ],
-      "isUnique": false,
+      "isUnique": true,
       "where": null,
       "with": "",
       "method": "btree",

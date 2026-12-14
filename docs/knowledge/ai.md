@@ -130,19 +130,20 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
 3. `UserLlmUsageMeter` (`application/usage/services/`) is `LlmUsageMeter.make` of a record which
-   reads the model's price, the newest row of `llm_prices` (`LlmPriceService.getOne`), and has
+   reads the model's price, its one row of `llm_prices` (`LlmPriceService.getOne`), and has
    `LlmUsageService.create` write each row at it: an answer at its exact cost, one with no answer
    as an estimated `timeout`. A model with no row is priced at the code's `llmPriceDefaults`, with
    a warning `usage priced by defaults` that carries the model, so no request goes unbilled. A
    call nested inside, such as the summary inside a reply's flow, pipes its own `billTo`, and the
    nearest wins. An answer whose stop reason the row cannot hold dies naming its model, as a
    request billed with no row would undercount every allowance.
-4. A price changes by a new row, never an update: `ImportLlmPriceService.import` stores, in one
-   transaction and in order, each price whose model has no row or whose four token prices differ
-   from the newest, the rows stored before it included (`LlmPricePolicy.isChanged`), so the next
-   request is billed at it. Only the 5-minute cache write is stored, the one the app asks for; no
-   tier is: a title reads its first message's opening 2 000 characters (`MessageText.buildOpening`),
-   so its prompt stays far below the 100 000 tokens past which Haiku costs more.
+4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
+   cost. `LlmPricePolicy.buildChanges` compares the rows with a list of prices: a model with no
+   row is created, one whose four token prices differ is updated, an equal one is left, and
+   `LlmPriceService.create` and `update` write them, so the next request is billed at it. Only
+   the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads its
+   first message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays
+   far below the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries
 
