@@ -18,9 +18,10 @@ import { Transaction } from '@app-template/packages/db'
 import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 
 /**
- * The leaves in Postgres the services of the worker's handler groups reach, the usage service
- * the chat's meter records through included: the repositories and the transaction, leaving open the database's client, which differs
- * by host. The assistant, which the e2e doubles, is `WorkerApp.layer`'s.
+ * The leaves in Postgres the services of the worker's handler groups reach, the usage repository
+ * the chat's meter writes through included: the repositories and the transaction, leaving open
+ * the database's client, which differs by host. The assistant, which the e2e doubles, is
+ * `WorkerApp.layer`'s.
  */
 export const WorkerLeavesLayer = Layer.mergeAll(
   ChatRepository.layer,
