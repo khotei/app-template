@@ -94,7 +94,7 @@ describe('ContextChatService', () => {
   })
 
   it.effect(
-    'summarise summarises the messages a cut leaves out, with the summary the context had, and returns the summary with the first message kept, writing no chat',
+    "summarise summarises the messages a cut leaves out, with the summary the context had, billed to the chat's user, and returns the summary with the first message kept, writing no chat",
     () => {
       const assistant = recordChatAssistant({
         summary: Effect.succeed('A newer summary.'),
@@ -106,6 +106,9 @@ describe('ContextChatService', () => {
 
         assertEquals(yield* assistant.summarised, [
           [{ author: 'user', text: `${summaryLead}\n\nA summary.` }, long, longReply],
+        ])
+        assertEquals(yield* assistant.callers, [
+          Option.some({ userId: owner, purpose: 'summary' as const }),
         ])
         assert.deepStrictEqual(
           summarised,

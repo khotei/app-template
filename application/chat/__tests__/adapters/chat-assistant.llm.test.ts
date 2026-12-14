@@ -1,18 +1,17 @@
 import type { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Clock, Context, Effect, Fiber, Layer, Option, Redacted, Ref } from 'effect'
+import { Array as Arr, Clock, type Context, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { LlmCaller } from '@app-template/application/usage/contract'
 import { type LlmAttempt, LlmAttempts, LlmClient } from '@app-template/kernel/llm'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatTitle } from '#chat/domain/chat.model'
 import type { ContextMessage } from '#chat/domain/message.model'
-import { assistantMessageAt, owner, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
+import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
 type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded
 
@@ -24,7 +23,7 @@ const readBody = (request: HttpClientRequest.HttpClientRequest): RequestBody =>
 /**
  * The chat's assistant over Anthropic's metered client and an `HttpClient` that keeps each request
  * body and its time, and responds to it by `respond`, given the number of requests sent before
- * it; each attempt the client reported, with the `LlmCaller` it ran under.
+ * it; each attempt the client reported.
  */
 function recordAnthropic(respond: (sentBefore: number) => Response) {
   const requests = Ref.makeUnsafe<
@@ -55,14 +54,7 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   return {
     bodies: Ref.get(requests).pipe(Effect.map(Arr.map(({ body }) => body))),
     sentAt: Ref.get(requests).pipe(Effect.map(Arr.map(({ at }) => at))),
-    attempts: Ref.get(reported).pipe(
-      Effect.map(
-        Arr.map(({ attempt, context }) => ({
-          attempt,
-          caller: Context.getOption(context, LlmCaller),
-        })),
-      ),
-    ),
+    attempts: Ref.get(reported).pipe(Effect.map(Arr.map(({ attempt }) => attempt))),
     layer,
   }
 }
@@ -99,38 +91,35 @@ const apiError = (
 
 const reply = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMessage>) {
   const assistant = yield* ChatAssistant
-  return yield* assistant.reply(owner, messages)
+  return yield* assistant.reply(messages)
 })
 
 const summarise = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMessage>) {
   const assistant = yield* ChatAssistant
-  return yield* assistant.summarise(owner, messages)
+  return yield* assistant.summarise(messages)
 })
 
 const proposeTitle = Effect.fnUntraced(function* (text: string) {
   const assistant = yield* ChatAssistant
-  return yield* assistant.proposeTitle(owner, text)
+  return yield* assistant.proposeTitle(text)
 })
 
 const hi = [userMessageAt(1, 'Hi')]
 
 const lisbon = 'Plan a weekend in Lisbon'
 
-/** An attempt answered with `message`'s usage, under the caller of `owner` asking for `purpose`. */
-const answeredUnder = (
-  purpose: LlmCaller['Service']['purpose'],
-  {
-    model = 'claude-sonnet-5-5',
-    stopReason = 'end_turn',
-  }: { readonly model?: string; readonly stopReason?: Generated.BetaStopReason } = {},
-): { readonly attempt: LlmAttempt; readonly caller: Option.Option<LlmCaller['Service']> } => ({
-  attempt: {
-    _tag: 'Answered',
-    model,
-    usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 100, cacheWriteTokens: 20 },
-    stopReason,
-  },
-  caller: Option.some({ userId: owner, purpose }),
+/** An attempt answered with `message`'s usage. */
+const answered = ({
+  model = 'claude-sonnet-5-5',
+  stopReason = 'end_turn',
+}: {
+  readonly model?: string
+  readonly stopReason?: Generated.BetaStopReason
+} = {}): LlmAttempt => ({
+  _tag: 'Answered',
+  model,
+  usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 100, cacheWriteTokens: 20 },
+  stopReason,
 })
 
 describe('ChatAssistant', () => {
@@ -313,67 +302,27 @@ describe('ChatAssistant', () => {
   it.effect.each<{
     name: string
     ask: Effect.Effect<unknown, LlmError, ChatAssistant>
-    answer: string
-    purpose: LlmCaller['Service']['purpose']
-    model: string
-  }>([
-    {
-      name: 'reply',
-      ask: reply(hi),
-      answer: 'Hello',
-      purpose: 'reply',
-      model: 'claude-sonnet-5-5',
-    },
-    {
-      name: 'summarise',
-      ask: summarise(hi),
-      answer: 'They said hi.',
-      purpose: 'summary',
-      model: 'claude-sonnet-5-5',
-    },
-    {
-      name: 'proposeTitle',
-      ask: proposeTitle(lisbon),
-      answer: '{"title":"Lisbon weekend"}',
-      purpose: 'title',
-      model: 'claude-haiku-5-5',
-    },
-  ])(
-    "$name reports its one answered attempt under the user's LlmCaller for $purpose",
-    ({ ask, answer, purpose, model }) => {
-      const { attempts, layer } = recordAnthropic(() => message(answer))
-      return Effect.gen(function* () {
-        yield* ask
-
-        assertEquals(yield* attempts, [answeredUnder(purpose, { model })])
-      }).pipe(Effect.provide(layer))
-    },
-  )
-
-  it.effect.each<{
-    name: string
-    ask: Effect.Effect<unknown, LlmError, ChatAssistant>
     answer: (sentBefore: number) => Response
-    expected: Array<ReturnType<typeof answeredUnder>>
+    expected: Array<LlmAttempt>
   }>([
     {
       name: 'reply answered 529, then ok, one: the 529 is not billed',
       ask: reply(hi),
       answer: (sentBefore) =>
         sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : message('Hello'),
-      expected: [answeredUnder('reply')],
+      expected: [answered()],
     },
     {
       name: 'proposeTitle whose title fails its schema three times, three, one per answer',
       ask: proposeTitle(lisbon),
       answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
-      expected: Arr.replicate(answeredUnder('title', { model: 'claude-haiku-5-5' }), 3),
+      expected: Arr.replicate(answered({ model: 'claude-haiku-5-5' }), 3),
     },
     {
       name: 'reply cut at max_tokens, one, max_tokens',
       ask: reply(hi),
       answer: () => message('Hel', 'max_tokens'),
-      expected: [answeredUnder('reply', { stopReason: 'max_tokens' })],
+      expected: [answered({ stopReason: 'max_tokens' })],
     },
   ])(
     '$name: reports an answered attempt each time the provider answered',

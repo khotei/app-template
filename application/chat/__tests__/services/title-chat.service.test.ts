@@ -37,6 +37,9 @@ describe('TitleChatService', () => {
         },
       ])
       assertEquals(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+      assertEquals(yield* assistant.callers, [
+        Option.some({ userId: owner, purpose: 'title' as const }),
+      ])
       assert.deepStrictEqual(logs, [])
     }).pipe(
       Effect.provide([

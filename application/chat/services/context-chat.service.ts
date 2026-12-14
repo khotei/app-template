@@ -1,5 +1,7 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
+import { LlmCaller } from '@app-template/application/usage'
+
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
@@ -81,10 +83,9 @@ export class ContextChatService extends Context.Service<
         onNonEmpty: (messages) => messages,
       })
       // Opened by what the context held compacted, so the new summary carries it over.
-      const compacted = yield* assistant.summarise(
-        userId,
-        ChatContextTokenizer.withContext(chat.context, toSummarise),
-      )
+      const compacted = yield* assistant
+        .summarise(ChatContextTokenizer.withContext(chat.context, toSummarise))
+        .pipe(Effect.provideService(LlmCaller, { userId, purpose: 'summary' }))
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
     })
 

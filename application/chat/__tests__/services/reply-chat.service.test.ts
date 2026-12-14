@@ -597,7 +597,7 @@ describe('ReplyChatService', () => {
     },
   )
 
-  it.effect("reply prompts with the chat's messages in order", () => {
+  it.effect("reply prompts with the chat's messages in order, billed to the Run's user", () => {
     const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
     const repositories = replyRepositories({
       runs: { selectOne: encodeRow(Run)(lastRun) },
@@ -608,6 +608,9 @@ describe('ReplyChatService', () => {
       yield* replies.reply(eventOf(lastRun))
 
       assertEquals(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
+      assertEquals(yield* assistant.callers, [
+        Option.some({ userId: owner, purpose: 'reply' as const }),
+      ])
     }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
   })
 

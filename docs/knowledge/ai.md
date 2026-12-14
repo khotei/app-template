@@ -123,9 +123,11 @@ Every request the provider may bill becomes a priced row of `llm_usages`, a usag
 user it is billed to ([glossary.md › Usage](glossary.md#usage)):
 
 1. Each call of the language model runs under an `LlmCaller` (`{ userId, purpose }`, the `usage`
-   module's), provided around the call with its retries, so each attempt is billed to the user
-   it serves and named for what it asked. No signature requires it: the library builds the
-   client's call below `createMessage`, so tsc sees no missing provide.
+   module's), which the chat's services (`ReplyChatService`, `ContextChatService`,
+   `TitleChatService`) provide around their one call to the assistant, its retries included, so
+   each attempt is billed to the user it serves and named for what it asked; the assistant knows
+   no user. No signature requires it: the library builds the client's call below
+   `createMessage`, so tsc sees no missing provide; each service's suite does.
 2. `LlmClient.layerClientMetered` reports each attempt to `LlmAttempts` as it ends, in the
    caller's fiber: answered, with its four token counts and stop reason, or with no answer (a
    transport error, an interrupt), with the request's bytes and `max_tokens`. A failure the

@@ -12,8 +12,7 @@ import {
 } from 'effect'
 import type { Prompt } from 'effect/ai'
 
-import { LlmCaller, type LlmModel } from '@app-template/application/usage/contract'
-import type { UserId } from '@app-template/application/user/contract'
+import type { LlmModel } from '@app-template/application/usage/contract'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
@@ -102,24 +101,17 @@ interface ChatAssistantModels {
 export class ChatAssistant extends Context.Service<
   ChatAssistant,
   {
-    /** The next message of a chat, after `messages`, sent as they are, billed to `userId`. */
+    /** The next message of a chat, after `messages`, sent as they are. */
     readonly reply: (
-      userId: UserId,
       messages: ReadonlyArray<ContextMessage>,
     ) => Effect.Effect<AssistantReply, LlmError>
+    /** A summary of `messages`, sent as one transcript, for a context that leaves them out. */
+    readonly summarise: (messages: ReadonlyArray<ContextMessage>) => Effect.Effect<string, LlmError>
     /**
-     * A summary of `messages`, sent as one transcript, for a context that leaves them out, billed
-     * to `userId`.
+     * Proposes a title for a chat opened by `text`, which is never blank; an answer that fails the
+     * title's schema is asked again, then fails.
      */
-    readonly summarise: (
-      userId: UserId,
-      messages: ReadonlyArray<ContextMessage>,
-    ) => Effect.Effect<string, LlmError>
-    /**
-     * Proposes a title for a chat opened by `text`, which is never blank, billed to `userId`; an
-     * answer that fails the title's schema is asked again, then fails.
-     */
-    readonly proposeTitle: (userId: UserId, text: string) => Effect.Effect<ChatTitle, LlmError>
+    readonly proposeTitle: (text: string) => Effect.Effect<ChatTitle, LlmError>
   }
 >()('@app-template/application/chat/adapters/ChatAssistant', {
   make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
@@ -148,12 +140,11 @@ export class ChatAssistant extends Context.Service<
 
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
     const reply = Effect.fn('ChatAssistant.reply')(
-      (_userId: UserId, messages: ReadonlyArray<ContextMessage>) =>
+      (messages: ReadonlyArray<ContextMessage>) =>
         replyModel.generateText({
           prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
         }),
       LlmCall.ask,
-      (asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose: 'reply' }),
       // The usage as the provider counted it; a count or the name it left out fails the decode.
       Effect.map(({ text, usage, content }) => ({
         text,
@@ -173,10 +164,9 @@ export class ChatAssistant extends Context.Service<
     )
 
     const summarise = Effect.fn('ChatAssistant.summarise')(
-      (_userId: UserId, messages: ReadonlyArray<ContextMessage>) =>
+      (messages: ReadonlyArray<ContextMessage>) =>
         summaryModel.generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] }),
       LlmCall.ask,
-      (asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose: 'summary' }),
       Effect.map(({ text }) => text),
       Effect.filterOrFail(
         (summary) => pipe(summary, Str.trim, Str.isNonEmpty),
@@ -185,10 +175,8 @@ export class ChatAssistant extends Context.Service<
     )
 
     const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
-      (_userId: UserId, text: string) =>
-        titleModel.generateObject({ prompt: text, schema: TitleObject }),
+      (text: string) => titleModel.generateObject({ prompt: text, schema: TitleObject }),
       LlmCall.ask,
-      (asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose: 'title' }),
       Effect.map(({ value }) => value.title),
     )
 
