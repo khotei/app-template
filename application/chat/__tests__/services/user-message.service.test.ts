@@ -6,8 +6,9 @@ import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import { Message } from '#chat/domain/message.model'
 import { UserMessageService } from '#chat/services/user-message.service'
-import { chat, owner } from '#testing/chat/chat.test-fixture'
+import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 describe('UserMessageService', () => {
@@ -43,5 +44,30 @@ describe('UserMessageService', () => {
 
       assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
     }).pipe(Effect.provide(layerChatTest({ chats: { selectOne: () => Effect.succeedNone } }))),
+  )
+
+  it.effect(
+    'getOne with a whole message as its where reads it by its id, chat and owner alone',
+    () => {
+      const wheres: Array<MessageEntityWhere> = []
+      return Effect.gen(function* () {
+        const userMessages = yield* UserMessageService
+
+        yield* userMessages.getOne(firstMessage)
+
+        assert.deepStrictEqual(wheres, [{ id: firstMessage.id, chatId: chat.id, userId: owner }])
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            messages: {
+              selectOne: (where) =>
+                Effect.sync(() => void wheres.push(where)).pipe(
+                  Effect.andThen(encodeRow(Message)(firstMessage)),
+                ),
+            },
+          }),
+        ),
+      )
+    },
   )
 })

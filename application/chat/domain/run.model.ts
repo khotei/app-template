@@ -1,4 +1,4 @@
-import { Data, Effect, Schema } from 'effect'
+import { Data, Effect, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/model'
@@ -112,3 +112,16 @@ export const activeRunStatuses = [
   'queued',
   'generating',
 ] as const satisfies ReadonlyArray<RunStatus>
+
+/**
+ * A Run as a read finds it: a user's by its id in its chat, which a call on a user's behalf
+ * reads, or a user's message's in its chat in one of the statuses `status` lists, which its reply
+ * reads.
+ */
+export type RunWhere =
+  | Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
+  | Types.Simplify<
+      Pick<Run, 'userMessageId' | 'chatId' | 'userId'> & {
+        readonly status: ReadonlyArray<RunStatus>
+      }
+    >

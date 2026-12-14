@@ -26,17 +26,21 @@ export class UserChatService extends Context.Service<
   make: Effect.gen(function* () {
     const chats = yield* ChatService
 
-    const rename = Effect.fn('UserChatService.rename')((where: UserChatWhere, title: ChatTitle) =>
-      chats.update({ title: Option.some(title) }, where),
+    // Each method passes the chat's key and its owner alone: a whole `Chat` given as `where` would
+    // filter by each of its fields.
+    const getOne = Effect.fn('UserChatService.getOne')((where: UserChatWhere) =>
+      chats.getOne({ id: where.id, userId: where.userId }),
     )
 
-    return {
-      create: chats.create,
-      list: chats.list,
-      getOne: chats.getOne,
-      rename,
-      delete: chats.delete,
-    }
+    const rename = Effect.fn('UserChatService.rename')((where: UserChatWhere, title: ChatTitle) =>
+      chats.update({ title: Option.some(title) }, { id: where.id, userId: where.userId }),
+    )
+
+    const remove = Effect.fn('UserChatService.delete')((where: UserChatWhere) =>
+      chats.delete({ id: where.id, userId: where.userId }),
+    )
+
+    return { create: chats.create, list: chats.list, getOne, rename, delete: remove }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

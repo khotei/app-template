@@ -29,7 +29,12 @@ export class UserMessageService extends Context.Service<
       return yield* messages.getMany({ chatId })
     })
 
-    return { getMany, getOne: messages.getOne }
+    // The message's key, its chat and its owner alone: a whole `Message` would filter by each field.
+    const getOne = Effect.fn('UserMessageService.getOne')((where: MessageWhere) =>
+      messages.getOne({ id: where.id, chatId: where.chatId, userId: where.userId }),
+    )
+
+    return { getMany, getOne }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
