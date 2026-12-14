@@ -31,8 +31,8 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 ### domain-service-owns-its-records
 - **Subject:** a domain service, `<Model>Service`.
 - **Requirement:** it owns its model's records for every caller above it: the reads a rule needs
-  and the plain reads and writes a handler asks for (a list, a create, a record by key with its
-  `*NotFoundError`), coding the rows through `RowCodec` over the model
+  and the plain reads and writes a facade's service hands on for a handler (a list, a create, a
+  record by key with its `*NotFoundError`), coding the rows through `RowCodec` over the model
   ([row-codec.md](../drizzle/row-codec.md); no port between,
   [why](../effect/services.md#services)). It sees the repositories, its ports, the clock,
   `SecureRandom`, `Digest` and `Transaction`; never another model's service, its

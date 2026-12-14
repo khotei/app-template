@@ -8,10 +8,11 @@ paths:
 
 ### handler-calls-one-thing
 - **Subject:** what a handler does.
-- **Requirement:** it decodes the input, calls one domain service method or one use case, before it
-  at most the read of the record it acts in for the user (`<Model>Service.getOne` with the owner);
-  an api one returns the model (`Effect.map((order) => buildApiOrder(order))` where the wire adds a
-  field) and fails with the domain's errors as they are
+- **Requirement:** it decodes the input, calls one method of a service its module's facade
+  exports, or one use case; before it at most `User<Model>Service.getOne` with the owner, the read
+  of the record it acts in for the user; an api one returns the model
+  (`Effect.map((order) => buildApiOrder(order))` where the wire adds a field) and fails with the
+  domain's errors as they are
   ([error-classes.md](../effect/error-classes.md#errors-flat-and-declared)). It composes nothing
   else, holds no rule and imports no repository or data layer, which a service's `layer` or the
   app's root provides ([effect/layers.md](../effect/layers.md)).
