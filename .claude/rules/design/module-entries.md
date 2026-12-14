@@ -9,7 +9,7 @@ paths:
 What `make check` cannot see, so review refuses it; the rest: [modules.md](modules.md).
 
 ### model-entry-exports-by-name
-- **Subject:** a module's model entry, `<module>/facade/model.ts`,
+- **Subject:** a module's model entry, `<module>/model.ts`,
   `@app-template/application/<module>/model`.
 - **Requirement:** the one path a `domain/`, the API contract and the web may take, which Biome
   holds. It exports by name, from the module's `domain/` files, only what a reader outside the
@@ -28,7 +28,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 ```
 
 ### facade-exports-top-level-services
-- **Subject:** a module's facade, `<module>/facade/index.ts`, the module's entry,
+- **Subject:** a module's facade, `<module>/index.ts`, the module's entry,
   `@app-template/application/<module>`.
 - **Requirement:** it exports by name, from their own files, the module's last groupings another
   part calls (a `<Verb><Model>Service`, a `User<Model>Service`, a service of one operation, the
@@ -42,7 +42,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 ```diff
 - export * from '#billing/services/index'                     // its inner services too
 + export { ChargeOrderBillingService } from '#billing/services/charge-order-billing.service'
-+ export * from '#billing/facade/model'
++ export * from '#billing/model'
 ```
 
 ### entry-changes-by-addition

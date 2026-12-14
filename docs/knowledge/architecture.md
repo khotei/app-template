@@ -27,8 +27,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   to the queues, a queue's class per event, and its `adapters/` the services a use case or the
   chat's
   worker services call over a client (the chat's assistant) and the adapters of its ports ([A
-  module's layers](decisions.md#a-modules-layers)); its `facade/`, the module's public surface:
-  `index.ts`, its entry, re-exporting its top-level services and its model entry, and `model.ts`,
+  module's layers](decisions.md#a-modules-layers)); at its root, the module's public surface:
+  `index.ts`, its facade, re-exporting its top-level services and its model entry, and `model.ts`,
   the light entry that re-exports what other parts may take of its `domain/`
   ([Module contracts](decisions.md#module-contracts)). Beside the modules,
   `application/app/http-api` holds the API contract, the HTTP groups over the modules' models, ids
@@ -63,7 +63,7 @@ graph TD
     useCases["application/use-cases"]
     queues["application/app, the queues and the API contract"]
     services["a module's services/"]
-    domain["a module's domain/ and facade/model.ts"]
+    domain["a module's domain/ and model.ts"]
   end
   subgraph data["data"]
     db["kernel/data"]
@@ -73,7 +73,7 @@ graph TD
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
 each module, the API contract, the use cases and the app's queues, a folder with one entry, a
-module's entry its `facade/index.ts` and beside it a light model entry, `facade/model.ts`, over
+module's entry its `index.ts`, its facade, and beside it a light model entry, `model.ts`, over
 files of its `domain/`. The
 `apps/e2e` test app runs both app layers in one test process, starts no process of its own, and
 nothing imports it.
@@ -88,8 +88,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
 | a module's `services/` | ✗; another module's facade only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
 | a module's `queues/` and `adapters/` | ✗, its own facade too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
-| a module's `facade/model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/facade/model.ts` |XXct/**` but `facade.ts` |
-| a module's `facade/index.ts` | ✗; of its module only a service's own file (`services/*.service`), its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/facade/index.ts` |
+| a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/model.ts` |
+| a module's `index.ts`, its facade | ✗; of its module only a service's own file (`services/*.service`), its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
 | `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases` | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
@@ -206,8 +206,8 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   (`@app-template/packages/db`), a package's sub-entry by its own
   (`@app-template/packages/aws/queue`, `/aws/s3`),
   a module by its facade (`@app-template/application/<module>` →
-  `application/<module>/facade/index.ts`, its top-level services and its model entry), its model
-  entry by its file (`@app-template/application/<module>/model` → `facade/model.ts`), a module's
+  `application/<module>/index.ts`, its top-level services and its model entry), its model
+  entry by its file (`@app-template/application/<module>/model` → `model.ts`), a module's
   queues by their file
   (`@app-template/application/<module>/queues` →
   `application/<module>/queues/<module>.queues.ts`, which loads no service, so the
@@ -495,8 +495,8 @@ imported as `@app-template/application/<module>`, its facade, and its models as
 `@app-template/application/<module>/model`.
 Decision: [Modules by capability](decisions.md#modules-by-capability).
 
-1. **The entries.** `application/<module>/facade/index.ts` re-exports by name the module's
-   top-level services and `export *` of `facade/model.ts`, which re-exports by name from `domain/`
+1. **The entries.** `application/<module>/index.ts`, its facade, re-exports by name the module's
+   top-level services and `export *` of `model.ts`, which re-exports by name from `domain/`
    each id, model, error, type its facade's methods take or group a wire shape reads that a reader
    outside the module takes; no barrel. In `application/package.json`, `exports` entries
    `./<module>` and `./<module>/model` and the alias `#<module>/*`, and
@@ -511,8 +511,8 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    `<Verb><Model>Service` that sends on its module's queues or asks its `.llm` file gets an
    override of its own, its path excluded from the services' override
    (`.misc/lint/biome.base.json`), as the chat's ask, reply and title services have.
-3. **The guards** already cover both entries: the `application/*/facade/index.ts` and
-   `application/*/facade/model.ts` overrides, and the plugin's dependency list, which gains the
+3. **The guards** already cover both entries: the `application/*/index.ts` and
+   `application/*/model.ts` overrides, and the plugin's dependency list, which gains the
    module's row ([Module dependencies](#module-dependencies)). Decision:
    [Module contracts](decisions.md#module-contracts).
 4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;

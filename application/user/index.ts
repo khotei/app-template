@@ -1,2 +1,2 @@
-export * from '#user/facade/model'
+export * from '#user/model'
 export { UserService } from '#user/services/user.service'

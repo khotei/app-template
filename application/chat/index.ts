@@ -1,5 +1,5 @@
 export { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-export * from '#chat/facade/model'
+export * from '#chat/model'
 export { AskChatService } from '#chat/services/ask-chat.service'
 export { ReplyChatService } from '#chat/services/reply-chat.service'
 export { TitleChatService } from '#chat/services/title-chat.service'

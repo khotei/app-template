@@ -223,13 +223,13 @@ share fields or behaviour and that some caller handles as one, as Effect's `AiEr
 
 ### Module contracts
 
-A module's public surface is its folder `facade/` with two entries. `facade/index.ts` is the
+A module's public surface is two entries at its folder's root. `index.ts`, its facade, is the
 module's entry, `@app-template/application/<module>`: it exports by name the module's top-level
 services, its last groupings (a `<Verb><Model>Service`, a `User<Model>Service`, a service of one
 operation, its assistant), whose input and output are its published types, and `export *` of its
 model entry; another part reaches a rule of the module through such a service (usage's
 `UserLlmUsageMeter`, which the chat's services bill through), and no service is made only to
-forward a call. `facade/model.ts` is its light model entry, `@app-template/application/<module>/model`:
+forward a call. `model.ts` is its light model entry, `@app-template/application/<module>/model`:
 it exports by name, from the module's `domain/` files, what a reader outside takes today: its ids,
 its models with the errors their rules fail with, the types its facade's methods take (`UserChatWhere`,
 `MessageWhere`) and the group a wire shape reads (`ChatState`); a type of an integration is the
@@ -2486,7 +2486,7 @@ A file imports its own part's files through the workspace's `#…` subpaths, nev
 and another part only through that part's entry, even inside one workspace. A part of the
 kernel, of `packages/` or of `application/` is imported by its folder: each of the three folders
 is one workspace with one export per part, its `index.ts`, and its test support, a module its
-facade (`facade/index.ts`) and its model entry (`@app-template/application/<module>/model`), and a package
+facade (`index.ts`) and its model entry (`@app-template/application/<module>/model`), and a package
 with sub-entries one per sub-entry, a folder with its own `index.ts`
 (`@app-template/packages/aws/queue`). The apps keep
 their package names. The forms, with examples:
