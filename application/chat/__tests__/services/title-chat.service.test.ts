@@ -13,6 +13,7 @@ import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixtu
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
+import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
@@ -20,6 +21,7 @@ describe('TitleChatService', () => {
   it.effect("title titles the user's untitled chat from the one message its ids name", () => {
     const lisbonWeekend = ChatTitle.make('Lisbon weekend')
     const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+    const meter = recordBilledCallers()
     const { logs, layer: logger } = recordLogs()
     const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
@@ -37,8 +39,8 @@ describe('TitleChatService', () => {
         },
       ])
       assertEquals(yield* assistant.texts, ['Plan a weekend in Lisbon'])
-      assertEquals(yield* assistant.callers, [
-        Option.some({ userId: owner, purpose: 'title' as const }),
+      assertEquals(yield* meter.billed, [
+        { caller: { userId: owner, purpose: 'title' }, answer: lisbonWeekend },
       ])
       assert.deepStrictEqual(logs, [])
     }).pipe(
@@ -53,7 +55,7 @@ describe('TitleChatService', () => {
             },
             chats: chats.mock,
           },
-          { assistant: assistant.layer },
+          { assistant: assistant.layer, meter: meter.layer },
         ),
         logger,
       ]),

@@ -1,10 +1,9 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { LlmCaller } from '@app-template/application/usage'
-
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
+import { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
@@ -43,6 +42,7 @@ export class ContextChatService extends Context.Service<
     const chats = yield* ChatService
     const messages = yield* MessageService
     const assistant = yield* ChatAssistant
+    const meter = yield* ChatUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     // The messages a reply of `chat` sends: all of an uncompacted chat, those from its context's head.
@@ -85,7 +85,7 @@ export class ContextChatService extends Context.Service<
       // Opened by what the context held compacted, so the new summary carries it over.
       const compacted = yield* assistant
         .summarise(ChatContextTokenizer.withContext(chat.context, toSummarise))
-        .pipe(Effect.provideService(LlmCaller, { userId, purpose: 'summary' }))
+        .pipe(meter.billTo({ userId, purpose: 'summary' }))
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
     })
 

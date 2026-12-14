@@ -15,15 +15,15 @@ import { FetchHttpClient, HttpClient } from 'effect/http'
 
 import { anthropicApiKey } from '@app-template/kernel/config'
 
-import { LlmAttempts } from '#kernel/llm/llm-attempts'
 import { LlmCall } from '#kernel/llm/llm-call'
+import { LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
 
 // WORKAROUND(no issue): Bun's `fetch` cuts a request that receives nothing for 360 s, and an answer
 // of 16 000 tokens arrives whole only at the end, so the idle limit is raised to 10 minutes,
 // Anthropic SDK's own; it goes when the answer streams.
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
-/** Anthropic's client: a layer per source of its key, and a wrap that reports its attempts. */
+/** Anthropic's client: a layer per source of its key, and a wrap that meters its requests. */
 export class LlmClient {
   /** Anthropic's client with `apiKey`, over the `HttpClient` in context. */
   static readonly layerClientFromKey = (
@@ -61,26 +61,30 @@ export class LlmClient {
   )
 
   /**
-   * The Anthropic client below, each attempt of its `createMessage` reported to `LlmAttempts` as it
-   * ends, in the caller's fiber: answered, or unanswered and priced from what it sent. A failure
-   * the provider answered (a 4xx, a 529) is billed by no one and reported by none.
+   * The Anthropic client below, each request of its `createMessage` handed as it ends to the
+   * `LlmRequestUsageRecorder` its caller provides, read in the caller's fiber: answered with its
+   * usage, or unanswered and known by what it sent. A failure the provider answered (a 4xx, a 529)
+   * is billed by no one and recorded by none.
    */
   static readonly layerClientMetered: Layer.Layer<
     AnthropicClient.AnthropicClient,
     never,
-    AnthropicClient.AnthropicClient | LlmAttempts
+    AnthropicClient.AnthropicClient
   > = Layer.effect(
     AnthropicClient.AnthropicClient,
     Effect.gen(function* () {
       const client = yield* AnthropicClient.AnthropicClient
-      const attempts = yield* LlmAttempts
 
-      const createMessage: AnthropicClient.Service['createMessage'] = ({ payload, params }) =>
-        client.createMessage({ payload, params }).pipe(
+      const createMessage: AnthropicClient.Service['createMessage'] = Effect.fnUntraced(function* ({
+        payload,
+        params,
+      }) {
+        const record = yield* LlmRequestUsageRecorder
+        return yield* client.createMessage({ payload, params }).pipe(
           Effect.onExit((exit) =>
             Exit.match(exit, {
               onSuccess: ([message]) =>
-                attempts.report({
+                record({
                   _tag: 'Answered',
                   model: payload.model,
                   usage: {
@@ -93,7 +97,7 @@ export class LlmClient {
                 }),
               onFailure: (cause) =>
                 LlmClient.isUnanswered(cause)
-                  ? attempts.report({
+                  ? record({
                       _tag: 'Unanswered',
                       model: payload.model,
                       bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
@@ -103,12 +107,13 @@ export class LlmClient {
             }),
           ),
         )
+      })
 
       return AnthropicClient.AnthropicClient.of({
         ...client,
         createMessage,
         createMessageStream: () =>
-          Effect.die('LlmClient.layerClientMetered reports no attempt of a streamed message'),
+          Effect.die('LlmClient.layerClientMetered records no request of a streamed message'),
       })
     }),
   )

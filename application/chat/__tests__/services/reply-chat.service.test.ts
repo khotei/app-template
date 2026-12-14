@@ -52,6 +52,7 @@ import {
   recordMessageWrites,
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
+import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
 
@@ -599,6 +600,7 @@ describe('ReplyChatService', () => {
 
   it.effect("reply prompts with the chat's messages in order, billed to the Run's user", () => {
     const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+    const meter = recordBilledCallers()
     const repositories = replyRepositories({
       runs: { selectOne: encodeRow(Run)(lastRun) },
       history: [whatIsThis, aPhoto, andAgain, andNow],
@@ -608,10 +610,14 @@ describe('ReplyChatService', () => {
       yield* replies.reply(eventOf(lastRun))
 
       assertEquals(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
-      assertEquals(yield* assistant.callers, [
-        Option.some({ userId: owner, purpose: 'reply' as const }),
+      assertEquals(yield* meter.billed, [
+        { caller: { userId: owner, purpose: 'reply' }, answer: sure },
       ])
-    }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
+    }).pipe(
+      Effect.provide(
+        layerChatTest(repositories.mocks, { assistant: assistant.layer, meter: meter.layer }),
+      ),
+    )
   })
 
   it.effect(

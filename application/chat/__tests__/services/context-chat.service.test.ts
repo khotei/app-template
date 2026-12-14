@@ -20,6 +20,7 @@ import {
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 const where = { chatId: chat.id, userId: owner }
 
@@ -99,6 +100,7 @@ describe('ContextChatService', () => {
       const assistant = recordChatAssistant({
         summary: Effect.succeed('A newer summary.'),
       })
+      const meter = recordBilledCallers()
       return Effect.gen(function* () {
         const contexts = yield* ContextChatService
 
@@ -107,8 +109,8 @@ describe('ContextChatService', () => {
         assertEquals(yield* assistant.summarised, [
           [{ author: 'user', text: `${summaryLead}\n\nA summary.` }, long, longReply],
         ])
-        assertEquals(yield* assistant.callers, [
-          Option.some({ userId: owner, purpose: 'summary' as const }),
+        assertEquals(yield* meter.billed, [
+          { caller: { userId: owner, purpose: 'summary' }, answer: 'A newer summary.' },
         ])
         assert.deepStrictEqual(
           summarised,
@@ -118,6 +120,7 @@ describe('ContextChatService', () => {
         Effect.provide(
           layerChatTest(holding(cut, [long, longReply, short]), {
             assistant: assistant.layer,
+            meter: meter.layer,
             chatContextTokensLimit: 150,
           }),
         ),

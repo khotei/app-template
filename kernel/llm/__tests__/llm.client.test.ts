@@ -1,7 +1,7 @@
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Context, Effect, Fiber, Layer, Option, Redacted, Ref } from 'effect'
+import { Array as Arr, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
 import type { AiError } from 'effect/ai'
 import {
   HttpClient,
@@ -12,12 +12,7 @@ import {
 import { TestClock } from 'effect/testing'
 
 import { LlmClient } from '#kernel/llm/llm.client'
-import { type LlmAttempt, LlmAttempts } from '#kernel/llm/llm-attempts'
-
-/** Who asks, as a caller of the client provides it around the call. */
-class Caller extends Context.Service<Caller, string>()(
-  '@app-template/kernel/llm/__tests__/Caller',
-) {}
+import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
@@ -73,17 +68,15 @@ const bytesOf = (request: HttpClientRequest.HttpClientRequest) =>
 const createMessage = (client: AnthropicClient.Service) => client.createMessage({ payload })
 
 /**
- * `ask` of the metered client, by the caller `'ada'`, over an `HttpClient` that keeps each
- * request's bytes and responds by `respond`, interrupted after 10 minutes; its exit, each attempt
- * it reported with the caller it was reported under, and the bytes sent.
+ * `ask` of the metered client, under a recorder provided around the call, over an `HttpClient`
+ * that keeps each request's bytes and responds by `respond`, interrupted after 10 minutes; its
+ * exit, each usage the recorder was handed, and the bytes sent.
  */
 const askMetered = Effect.fnUntraced(function* (
   respond: Respond,
   ask: (client: AnthropicClient.Service) => Effect.Effect<unknown, AiError.AiError>,
 ) {
-  const reported = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly attempt: LlmAttempt; readonly context: Context.Context<never> }>
-  >([])
+  const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
   const sentBytes = Ref.makeUnsafe<ReadonlyArray<number>>([])
   const httpClient = HttpClient.make((request) =>
     Ref.update(sentBytes, (all) => Arr.append(all, bytesOf(request))).pipe(
@@ -92,71 +85,62 @@ const askMetered = Effect.fnUntraced(function* (
     ),
   )
   const layer = LlmClient.layerClientMetered.pipe(
-    Layer.provide([
-      LlmClient.layerClientFromKey(Redacted.make('sk-test-key')),
-      LlmAttempts.layerTest(reported),
-    ]),
+    Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   const asking = yield* Effect.gen(function* () {
     const client = yield* AnthropicClient.AnthropicClient
     return yield* ask(client)
   }).pipe(
-    Effect.provideService(Caller, 'ada'),
+    Effect.provideService(LlmRequestUsageRecorder, (usage) =>
+      Ref.update(recorded, (all) => Arr.append(all, usage)),
+    ),
     Effect.provide(layer),
     Effect.timeout('10 minutes'),
     Effect.forkChild,
   )
 
   yield* TestClock.adjust('10 minutes')
-  const exit = yield* Fiber.await(asking)
-  const kept = yield* Ref.get(reported)
 
   return {
-    exit,
-    attempts: Arr.map(kept, ({ attempt, context }) => ({
-      attempt,
-      caller: Context.getOption(context, Caller),
-    })),
+    exit: yield* Fiber.await(asking),
+    usages: yield* Ref.get(recorded),
     sentBytes: yield* Ref.get(sentBytes),
   }
 })
 
 describe('LlmClient.layerClientMetered', () => {
   it.effect(
-    'createMessage answered reports one answered attempt under its caller, with the four token counts and the stop reason',
+    "createMessage answered hands the caller's recorder one answered usage, with the four token counts and the stop reason",
     () =>
       Effect.gen(function* () {
-        const { attempts } = yield* askMetered(() => Effect.succeed(answered()), createMessage)
+        const { usages } = yield* askMetered(() => Effect.succeed(answered()), createMessage)
 
-        assertEquals(attempts, [
+        assertEquals(usages, [
           {
-            attempt: {
-              _tag: 'Answered',
-              model: 'claude-sonnet-5-5',
-              usage: {
-                inputTokens: 10,
-                outputTokens: 5,
-                cacheReadTokens: 100,
-                cacheWriteTokens: 20,
-              },
-              stopReason: 'end_turn',
+            _tag: 'Answered',
+            model: 'claude-sonnet-5-5',
+            usage: {
+              inputTokens: 10,
+              outputTokens: 5,
+              cacheReadTokens: 100,
+              cacheWriteTokens: 20,
             },
-            caller: Option.some('ada'),
+            stopReason: 'end_turn',
           },
         ])
       }),
   )
 
-  it.effect('createMessage answered 529, which is not billed, reports no attempt', () =>
+  it.effect('createMessage answered 529, which is not billed, records no usage', () =>
     Effect.gen(function* () {
-      const { attempts, sentBytes } = yield* askMetered(
+      const { usages, sentBytes } = yield* askMetered(
         () => Effect.succeed(overloaded()),
         createMessage,
       )
 
       assert.strictEqual(sentBytes.length, 1)
-      assertEquals(attempts, [])
+      assertEquals(usages, [])
     }),
   )
 
@@ -164,26 +148,23 @@ describe('LlmClient.layerClientMetered', () => {
     { name: 'cut by a timeout', respond: timedOut },
     { name: 'interrupted while it waits', respond: () => Effect.never },
   ])(
-    "createMessage $name reports one unanswered attempt under its caller, with the request's bytes and max_tokens",
+    "createMessage $name hands the caller's recorder one unanswered usage, with the request's bytes and max_tokens",
     ({ respond }) =>
       Effect.gen(function* () {
-        const { attempts, sentBytes } = yield* askMetered(respond, createMessage)
+        const { usages, sentBytes } = yield* askMetered(respond, createMessage)
 
-        assertEquals(attempts, [
+        assertEquals(usages, [
           {
-            attempt: {
-              _tag: 'Unanswered',
-              model: 'claude-sonnet-5-5',
-              bytes: sentBytes[0] ?? assert.fail('no request sent'),
-              maxTokens: 16_000,
-            },
-            caller: Option.some('ada'),
+            _tag: 'Unanswered',
+            model: 'claude-sonnet-5-5',
+            bytes: sentBytes[0] ?? assert.fail('no request sent'),
+            maxTokens: 16_000,
           },
         ])
       }),
   )
 
-  it.effect('createMessageStream, whose attempts it cannot report, dies saying so', () =>
+  it.effect('createMessageStream, whose requests it cannot meter, dies saying so', () =>
     Effect.gen(function* () {
       const { exit, sentBytes } = yield* askMetered(timedOut, (client) =>
         client.createMessageStream({ payload }),
@@ -192,7 +173,7 @@ describe('LlmClient.layerClientMetered', () => {
       const defect = yield* exit.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
       assert.strictEqual(
         defect,
-        'LlmClient.layerClientMetered reports no attempt of a streamed message',
+        'LlmClient.layerClientMetered records no request of a streamed message',
       )
       assertEquals(sentBytes, [])
     }),

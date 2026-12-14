@@ -3,7 +3,6 @@ import { FetchHttpClient } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
 import { AppQueues } from '@app-template/application/queues'
-import { LlmUsageService } from '@app-template/application/usage'
 import { AppEnv, logLevel } from '@app-template/kernel/config'
 import {
   ChatRepository,
@@ -17,11 +16,10 @@ import { MessageQueue } from '@app-template/packages/aws/queue'
 import { Transaction } from '@app-template/packages/db'
 
 import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
-import { LlmAttemptsLayer } from '#worker/usage/llm-attempts.layer'
 
 /**
- * The leaves in Postgres the services of the worker's handler groups and its assistant's usages
- * reach: the repositories and the transaction, leaving open the database's client, which differs
+ * The leaves in Postgres the services of the worker's handler groups reach, the usage service
+ * the chat's meter records through included: the repositories and the transaction, leaving open the database's client, which differs
  * by host. The assistant, which the e2e doubles, is `WorkerApp.layer`'s.
  */
 export const WorkerLeavesLayer = Layer.mergeAll(
@@ -42,14 +40,11 @@ export class WorkerApp {
    * with the log level `LOG_LEVEL` names, which the handlers' runs read, as each runs in its
    * consumer's fiber; each reads its settings from the environment as it is built. It leaves open
    * the database's client, whose pool a Lambda opens per invocation.
-   *
-   * The leaves are given to the assistant, which records each attempt's usage there, and kept in
-   * the output, as the handlers read them too.
    */
   static readonly layer = Layer.mergeAll(
     // The assistant the worker's handlers ask, over Anthropic's client with the key of
-    // `ANTHROPIC_API_KEY`, read as it is built, metered: each attempt is recorded as a usage, in
-    // the leaves' repository. The title's model must accept `thinking: { type: 'disabled' }`,
+    // `ANTHROPIC_API_KEY`, read as it is built, metered: each request is handed to the recorder
+    // its caller provides, the chat's usage meter in the handlers. The title's model must accept `thinking: { type: 'disabled' }`,
     // which Sonnet 5.5 rejects (`docs/knowledge/ai.md`).
     //
     // WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on
@@ -62,8 +57,8 @@ export class WorkerApp {
       titleModel: 'claude-haiku-5-5',
     }).pipe(
       Layer.provide(LlmClient.layerClientMetered),
-      Layer.provide([LlmClient.layerClientFromConfig, LlmAttemptsLayer]),
-      Layer.provide([FetchHttpClient.layer, LlmUsageService.layerNoDeps]),
+      Layer.provide(LlmClient.layerClientFromConfig),
+      Layer.provide(FetchHttpClient.layer),
     ),
     Layer.effect(References.MinimumLogLevel, logLevel),
   ).pipe(Layer.provideMerge(WorkerLeavesLayer))

@@ -13,9 +13,8 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and `layerClientFromConfig`
 (the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its assistant on, in the process and
 the Lambda alike, metered), and `layerClientMetered`, a wrap of the client below that hands each
-attempt the provider may bill (answered, or cut or interrupted with no answer) to `LlmAttempts`, a
-service the kernel declares and the worker implements (`LlmAttemptsLayer`), in the fiber of the
-call; in `@app-template/kernel/llm/model` its one error, `LlmError`.
+request's usage (`LlmRequestUsage`) to the `LlmRequestUsageRecorder` its caller provides, read in
+the request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -31,7 +30,7 @@ graph LR
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
-  A --> W["LlmClient.layerClientMetered<br/>reports each attempt"]
+  A --> W["LlmClient.layerClientMetered<br/>records each request's usage"]
   W --> K["LlmClient.layerClientFromKey<br/>AnthropicClient · HttpClient"]
 ```
 
@@ -118,27 +117,26 @@ covers these steps.
   `AnthropicClient.layer` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
   360 s, and a non-streamed answer of 16 000 tokens arrives only at the end.
 
-## Each attempt's usage
+## Each request's usage
 
-Every request the provider may bill becomes a priced row of `llm_usages`, a usage, keyed to the
-user it is billed to ([glossary.md › Usage](glossary.md#usage)):
+Every request of a metered call the provider may bill becomes a priced row of `llm_usages`, a
+usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#usage)):
 
-1. Each call of the language model runs under an `LlmCaller` (`{ userId, purpose }`, the `usage`
-   module's), which the chat's services (`ReplyChatService`, `ContextChatService`,
-   `TitleChatService`) provide around their one call to the assistant, its retries included, so
-   each attempt is billed to the user it serves and named for what it asked; the assistant knows
-   no user. No signature requires it: the library builds the client's call below
-   `createMessage`, so tsc sees no missing provide; each service's suite does.
-2. `LlmClient.layerClientMetered` reports each attempt to `LlmAttempts` as it ends, in the
-   caller's fiber: answered, with its four token counts and stop reason, or with no answer (a
-   transport error, an interrupt), with the request's bytes and `max_tokens`. A failure the
-   provider answered (a 4xx, a 529) is billed by no one and reported by none. A streamed message
-   dies, as the wrap cannot report it.
-3. The worker's `LlmAttemptsLayer` (`apps/worker/usage/`) reads the `LlmCaller` the attempt ran
-   under and has `LlmUsageService.create` price and write its row: an answer at its exact cost,
-   one with no answer as an estimated `timeout`. An attempt with no `LlmCaller`, or an answer
-   whose stop reason the row cannot hold, dies naming its model, as a call billed to no one
-   would undercount every allowance.
+1. A chat service that meters a call pipes `ChatUsageMeter.billTo({ userId, purpose })` (the
+   chat's port) onto its one call to the assistant, its retries included, so each request is
+   billed to the user it serves and named for what it asked; the assistant knows no user. A call
+   with no `billTo` piped goes unmetered: the recorder's default does nothing.
+2. `LlmClient.layerClientMetered` reads the `LlmRequestUsageRecorder` at the start of each
+   `createMessage` and hands it the request's usage as it ends: answered, with its four token
+   counts and stop reason, or with no answer (a transport error, an interrupt), with the
+   request's bytes and `max_tokens`. A failure the provider answered (a 4xx, a 529) is billed by
+   no one and recorded by none. A streamed message dies, as the wrap cannot meter it.
+3. The worker's `ChatUsageMeterLayer` (`apps/worker/chat/`) implements `billTo` by providing the
+   recorder around the calls, which has `LlmUsageService.create` price and write each row: an
+   answer at its exact cost, one with no answer as an estimated `timeout`. A call nested inside,
+   such as the summary inside a reply's flow, pipes its own `billTo`, and the nearest wins. An
+   answer whose stop reason the row cannot hold dies naming its model, as a request billed with
+   no row would undercount every allowance.
 
 ## Failures and retries
 

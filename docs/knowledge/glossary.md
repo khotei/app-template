@@ -136,27 +136,32 @@ _Avoid_: Bot, AI (`effect/ai` keeps it), agent (a Claude Code agent of the toolk
 ## Usage
 
 **Usage**:
-One billed attempt of a language model as `llm_usages` holds it (`LlmUsage`, the `usage`
+One billed request of a language model as `llm_usages` holds it (`LlmUsage`, the `usage`
 module's): the user it is billed to, its purpose (`reply`, `summary`, `title`), its language
 model, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its four token
 counts and its cost in billionths of a dollar, estimated from what it sent when no answer came.
-One per attempt, never per Run or chat. Not a Run's usage (`RunUsage`), the last reply's tokens
-that size a chat's context, nor a response's `usage` in `effect/ai`, each written with its owner.
+One per request of a metered call, never per Run or chat. Not a Run's usage (`RunUsage`), the last
+reply's tokens that size a chat's context, nor a response's `usage` in `effect/ai`, each written
+with its owner.
 _Avoid_: Cost row, charge, billing record, spend
 
-**Attempt**:
-One request the language model's client sends, which the provider may bill: answered, or cut or
-interrupted with no answer (`LlmAttempt`, which the client reports to `LlmAttempts`). Each of a
-call's retries is an attempt of its own; a 529 or another answered failure is billed by no one
-and is none. Not a Run, nor a Retry, which the user asks for.
-_Avoid_: Try, call (a call holds its retries), request (an HTTP request keeps the word)
+**Request usage**:
+What one request the language model's client sends used (`LlmRequestUsage`): answered, with its
+token counts and stop reason, or cut or interrupted with no answer, known by its bytes and
+`max_tokens`. Each of a call's retries is a request of its own; a 529 or another answered failure
+is billed by no one and has none.
+_Avoid_: Attempt, try
 
-**Caller**:
-Whom a language model's calls are billed to and what for, `LlmCaller` (`{ userId, purpose }`):
-provided around the calls with `Effect.provideService`, read where each attempt is recorded, and
-required by no signature. Written `LlmCaller`, in code font, as the plain word keeps its sense of
-the code that calls a unit.
-_Avoid_: Payer, billee, owner (the user owns chats; the toolkit's owner is a person)
+**Recorder**:
+Where the client hands each request's usage, `LlmRequestUsageRecorder`, read in the request's
+fiber; by default nowhere, so a call no caller meters records nothing.
+_Avoid_: Reporter, sink
+
+**Meter**:
+The chat's port that bills the requests of its calls to a user for a purpose,
+`ChatUsageMeter.billTo({ userId, purpose })`, piped on a call to the assistant; the worker
+implements it over `LlmUsageService` by providing the recorder.
+_Avoid_: Payer, billee, billing
 
 ## Architecture language
 

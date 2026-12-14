@@ -1,9 +1,8 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
-import { LlmCaller } from '@app-template/application/usage'
-
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
+import { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
 import type { MessageNotFoundError } from '#chat/domain/message.model'
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService, type MessageWhere } from '#chat/services/message.service'
@@ -30,12 +29,13 @@ export class TitleChatService extends Context.Service<
     const chats = yield* ChatService
     const messages = yield* MessageService
     const assistant = yield* ChatAssistant
+    const meter = yield* ChatUsageMeter
 
     const title = Effect.fn('TitleChatService.title')(function* (where: MessageWhere) {
       const first = yield* messages.getOne(where)
       const proposed = yield* assistant
         .proposeTitle(first.text)
-        .pipe(Effect.provideService(LlmCaller, { userId: where.userId, purpose: 'title' }))
+        .pipe(meter.billTo({ userId: where.userId, purpose: 'title' }))
 
       // Only the user's untitled chat takes the title, so a rename by the user always wins.
       yield* chats.update(

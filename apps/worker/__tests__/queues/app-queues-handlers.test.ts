@@ -2,7 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Option } from 'effect'
 
 import { chatId, firstMessage, layerChatTest, owner } from '@app-template/application/chat/testing'
-import type { MessageEntityWhere, RunEntitySelectWhere } from '@app-template/kernel/data'
+import {
+  LlmUsageRepository,
+  type MessageEntityWhere,
+  type RunEntitySelectWhere,
+} from '@app-template/kernel/data'
 import { recordLogs } from '@app-template/packages/testing'
 
 import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
@@ -32,7 +36,7 @@ describe('AppQueueHandlers', () => {
       const reads: Array<readonly [string, MessageEntityWhere | RunEntitySelectWhere]> = []
       const { logs, layer: logger } = recordLogs()
       // Only the first read of each handler returns, empty: any other store call dies, which the
-      // worker logs.
+      // worker logs; the usages' repository, which the chain's meter reaches, is never called.
       const services = layerChatTest({
         messages: {
           selectOne: (read) =>
@@ -46,7 +50,7 @@ describe('AppQueueHandlers', () => {
               reads.push(['runs', read])
             }).pipe(Effect.as(Option.none())),
         },
-      })
+      }).pipe(Layer.merge(Layer.mock(LlmUsageRepository, {})))
       return Effect.gen(function* () {
         const record = buildRecord({ _tag: tag, chatId, userId: owner, messageId: firstMessage.id })
 

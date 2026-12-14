@@ -1,18 +1,17 @@
 import type { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, Clock, Context, Effect, Fiber, Layer, Option, Redacted, Ref } from 'effect'
+import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { LlmCaller } from '@app-template/application/usage/contract'
-import { type LlmAttempt, LlmAttempts, LlmClient } from '@app-template/kernel/llm'
+import { LlmClient, type LlmRequestUsage, LlmRequestUsageRecorder } from '@app-template/kernel/llm'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatTitle } from '#chat/domain/chat.model'
 import type { ContextMessage } from '#chat/domain/message.model'
-import { assistantMessageAt, owner, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
+import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
 type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded
 
@@ -24,15 +23,13 @@ const readBody = (request: HttpClientRequest.HttpClientRequest): RequestBody =>
 /**
  * The chat's assistant over Anthropic's metered client and an `HttpClient` that keeps each request
  * body and its time, and responds to it by `respond`, given the number of requests sent before
- * it; each attempt the client reported, and the `LlmCaller` each ran under.
+ * it; a recorder for a case to provide around a call, and each usage it was handed.
  */
 function recordAnthropic(respond: (sentBefore: number) => Response) {
   const requests = Ref.makeUnsafe<
     ReadonlyArray<{ readonly body: RequestBody; readonly at: number }>
   >([])
-  const reported = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly attempt: LlmAttempt; readonly context: Context.Context<never> }>
-  >([])
+  const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
   const httpClient = HttpClient.make((request) =>
     Clock.currentTimeMillis.pipe(
       Effect.flatMap((at) =>
@@ -46,19 +43,14 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
     titleModel: 'claude-haiku-5-5',
   }).pipe(
     Layer.provide(LlmClient.layerClientMetered),
-    Layer.provide([
-      LlmClient.layerClientFromKey(Redacted.make('sk-test-key')),
-      LlmAttempts.layerTest(reported),
-    ]),
+    Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   return {
     bodies: Ref.get(requests).pipe(Effect.map(Arr.map(({ body }) => body))),
     sentAt: Ref.get(requests).pipe(Effect.map(Arr.map(({ at }) => at))),
-    attempts: Ref.get(reported).pipe(Effect.map(Arr.map(({ attempt }) => attempt))),
-    callers: Ref.get(reported).pipe(
-      Effect.map(Arr.map(({ context }) => Context.getOption(context, LlmCaller))),
-    ),
+    recorder: (usage: LlmRequestUsage) => Ref.update(recorded, (all) => Arr.append(all, usage)),
+    usages: Ref.get(recorded),
     layer,
   }
 }
@@ -112,14 +104,14 @@ const hi = [userMessageAt(1, 'Hi')]
 
 const lisbon = 'Plan a weekend in Lisbon'
 
-/** An attempt answered with `message`'s usage. */
+/** A request answered with `message`'s usage. */
 const answered = ({
   model = 'claude-sonnet-5-5',
   stopReason = 'end_turn',
 }: {
   readonly model?: string
   readonly stopReason?: Generated.BetaStopReason
-} = {}): LlmAttempt => ({
+} = {}): LlmRequestUsage => ({
   _tag: 'Answered',
   model,
   usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 100, cacheWriteTokens: 20 },
@@ -307,39 +299,34 @@ describe('ChatAssistant', () => {
     name: string
     ask: Effect.Effect<unknown, LlmError, ChatAssistant>
     answer: string
-    purpose: LlmCaller['Service']['purpose']
     model: string
   }>([
     {
       name: 'reply',
       ask: reply(hi),
       answer: 'Hello',
-      purpose: 'reply',
       model: 'claude-sonnet-5-5',
     },
     {
       name: 'summarise',
       ask: summarise(hi),
       answer: 'They said hi.',
-      purpose: 'summary',
       model: 'claude-sonnet-5-5',
     },
     {
       name: 'proposeTitle',
       ask: proposeTitle(lisbon),
       answer: '{"title":"Lisbon weekend"}',
-      purpose: 'title',
       model: 'claude-haiku-5-5',
     },
   ])(
-    '$name reports its answered attempt under the LlmCaller provided around it, as a chat service provides it',
-    ({ ask, answer, purpose, model }) => {
-      const { attempts, callers, layer } = recordAnthropic(() => message(answer))
+    '$name hands its answered usage to the recorder provided around it, as a chat service bills it',
+    ({ ask, answer, model }) => {
+      const { recorder, usages, layer } = recordAnthropic(() => message(answer))
       return Effect.gen(function* () {
-        yield* ask.pipe(Effect.provideService(LlmCaller, { userId: owner, purpose }))
+        yield* ask.pipe(Effect.provideService(LlmRequestUsageRecorder, recorder))
 
-        assertEquals(yield* attempts, [answered({ model })])
-        assertEquals(yield* callers, [Option.some({ userId: owner, purpose })])
+        assertEquals(yield* usages, [answered({ model })])
       }).pipe(Effect.provide(layer))
     },
   )
@@ -348,7 +335,7 @@ describe('ChatAssistant', () => {
     name: string
     ask: Effect.Effect<unknown, LlmError, ChatAssistant>
     answer: (sentBefore: number) => Response
-    expected: Array<LlmAttempt>
+    expected: Array<LlmRequestUsage>
   }>([
     {
       name: 'reply answered 529, then ok, one: the 529 is not billed',
@@ -370,16 +357,20 @@ describe('ChatAssistant', () => {
       expected: [answered({ stopReason: 'max_tokens' })],
     },
   ])(
-    '$name: reports an answered attempt each time the provider answered',
+    '$name: hands an answered usage to the recorder each time the provider answered',
     ({ ask, answer, expected }) => {
-      const { attempts, layer } = recordAnthropic(answer)
+      const { recorder, usages, layer } = recordAnthropic(answer)
       return Effect.gen(function* () {
-        const asking = yield* ask.pipe(Effect.exit, Effect.forkChild)
+        const asking = yield* ask.pipe(
+          Effect.provideService(LlmRequestUsageRecorder, recorder),
+          Effect.exit,
+          Effect.forkChild,
+        )
 
         yield* TestClock.adjust('1 minute')
 
         yield* Fiber.join(asking)
-        assertEquals(yield* attempts, expected)
+        assertEquals(yield* usages, expected)
       }).pipe(Effect.provide(layer))
     },
   )

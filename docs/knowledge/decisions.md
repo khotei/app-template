@@ -284,8 +284,10 @@ declares what it sends where, which the chat's ask service (`AskChatService`) se
 ([Events as queue messages](#events-as-queue-messages)), and the SQS layer of `packages/aws/queue`,
 which the entries provide, is the adapter. Its `adapters/` holds the services over a client, the
 language model's for one ([The language model in the kernel](#the-language-model-in-the-kernel)),
-and the adapters of its domain's ports. A repository is no port: a service calls the data layer's
-repository directly.
+and the adapters of its domain's ports. A port whose adapter needs another module's service is
+implemented in the app that runs it, as the API contract's middlewares are (the chat's usage
+meter, `apps/worker/chat/chat-usage-meter.layer.ts`). A repository is no port: a service calls
+the data layer's repository directly.
 
 - **Why:** `domain/` holds the rules as pure functions over values passed in, so what reads the
   data cannot sit there; it imports no part of the kernel, whose data layer would bring the
@@ -321,7 +323,8 @@ repository directly.
   repositories; a value both the domain and a table hold is declared twice, held in step at the
   service that codes the row ([Checks kept in the tables](#checks-kept-in-the-tables)); one entry
   opens the module whole, so another part's ban on a layer matches the names it imports, but
-  the domain's, which admits only a contract's entry. A layer's override covers its tests, save
+  the domain's, which admits only a contract's entry. A port implemented in an app sits outside
+  its module, found by its `.layer.ts` name. A layer's override covers its tests, save
   the services' and the domain's, so what they need passes in its source too. A
   repository's method opens no transaction, and a service commits rows that span tables:
   [One way to open a transaction](#one-way-to-open-a-transaction). What passes every guard:
@@ -580,8 +583,10 @@ failure from the Run's status `failed`.
 ### Records open, rules called
 
 A module reads and writes any record through the data layer's repositories; a rule another
-module owns is called through a use case, never copied, unless it is a rule of its own that only
-looks alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
+module owns is called through a use case, or through a port of the calling module that the app
+implements over the owner's service when the call sits inside the caller's flow (the chat's usage
+meter over `LlmUsageService`), never copied, unless it is a rule of its own that only looks
+alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
 called; no, two rules, each kept by its module.
 
 - **Why:** the data layer is every module's source of truth, its repositories open to all; a rule
@@ -593,7 +598,9 @@ called; no, two rules, each kept by its module.
 - **Rejected:** writes only through the owner's service: the repositories stay open to every
   module, as the data layer's are meant to be.
 - **Cost:** a module may write another module's records past that module's rules (a user inserted
-  without `recognise`), and no tool stops it.
+  without `recognise`), and no tool stops it. A port the app implements is one more way to call
+  another module's rule, chosen where a use case would have to wrap the services whose flow the
+  call sits inside.
 - **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule; nothing refuses a write.
 - **If reversed:** a Biome ban per entity subpath, or a review rule on writes, forces every write
   through its owner, and the flows that write two modules' records move into use cases.
