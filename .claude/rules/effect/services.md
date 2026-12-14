@@ -19,7 +19,9 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
   queue's send (its class, `<Message>Queue`);
 - a client, or a service over a leaf, its layer builds once for every holder: the database, a
   bucket, the API client;
-- a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
+- a value a caller provides to the calls under it: a middleware's to the handlers behind it
+  (`HttpApiMiddleware`'s `provides`), or one `Effect.provideService` gives the calls of a body,
+  read below by `Effect.serviceOption` and required by no signature (a library's request config);
 - a domain service ([layering.md](../design/layering.md)) or a use case
   ([use-cases.md](../design/use-cases.md#use-case-is-a-service)).
 - a value with a default that a test provides lower or higher, a `Context.Reference` (a chat's
