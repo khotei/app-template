@@ -11,7 +11,9 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `LlmCall.ask` (the retries, the finish-reason check and the failure mapping), and
 `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and `layerClientFromConfig`
 (the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its assistant on, in the process and
-the Lambda alike); in
+the Lambda alike), and `layerClientMetered`, a wrap of the client below that hands each attempt the
+provider may bill (answered, or cut or interrupted with no answer) to `LlmAttempts`, a service the
+kernel declares and an app implements, in the fiber of the call; in
 `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.

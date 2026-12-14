@@ -31,7 +31,7 @@ export class LlmCall {
    * A request cut on its way, a timeout among them, may have reached the provider, which bills it
    * whether or not an answer comes back, so a resend may be billed twice.
    */
-  private static readonly isTransportError = ({ reason }: AiError.AiError) =>
+  static readonly isTransportError = ({ reason }: AiError.AiError) =>
     reason._tag === 'NetworkError' && reason.reason === 'TransportError'
 
   private static readonly isWorthRetrying = Predicate.and(
