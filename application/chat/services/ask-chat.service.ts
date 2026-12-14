@@ -100,10 +100,10 @@ export class AskChatService extends Context.Service<
         ...Struct.pick(message, ['chatId', 'userId']),
         messageId: message.id,
       })
-      // Its send logs a refusal, which settles nothing here: the ask goes on, the chat untitled.
+      // A refusal settles nothing here: the ask goes on, the chat untitled.
       yield* initializations
         .send(initialized)
-        .pipe(Effect.catchTag('QueueError', () => Effect.void))
+        .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
       return asked
     }, Effect.uninterruptible)
 

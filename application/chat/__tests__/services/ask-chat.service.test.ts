@@ -4,7 +4,13 @@ import { Array as Arr, DateTime, Effect, Exit, Option, Struct } from 'effect'
 
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
+import {
+  assertSchemaEquals,
+  encodeRow,
+  epoch,
+  isUuidV7,
+  recordLogs,
+} from '@app-template/packages/testing'
 
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
@@ -473,4 +479,27 @@ describe('AskChatService', () => {
       )
     },
   )
+
+  it.effect("a new chat's ask whose initialization SQS refuses logs it skipped at Info", () => {
+    const { logs, layer: logger } = recordLogs()
+    return Effect.gen(function* () {
+      yield* ask('Plan a weekend in Lisbon', chat)
+
+      assert.deepInclude(
+        Arr.map(logs, (line) => Arr.take(line, 2)),
+        ['Info', 'chat initialization skipped'],
+      )
+    }).pipe(
+      Effect.provide([
+        layerChatTest(
+          {
+            messages: { insert: () => Effect.void },
+            runs: { insert: () => Effect.void, update: () => Effect.void },
+          },
+          { queue: layerRefusingQueueTest() },
+        ),
+        logger,
+      ]),
+    )
+  })
 })
