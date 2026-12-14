@@ -141,12 +141,13 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    reason the row cannot hold dies naming its model, as a request billed with no row would
    undercount every allowance.
 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
-   cost. `LlmPricePolicy.buildChanges` compares the rows with a list of prices: a model with no
-   row is created, one whose four token prices differ is updated, an equal one is left, and
-   `LlmPriceService.create` and `update` write them, so the next request is billed at it. Only
-   the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads its
-   first message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays
-   far below the 100 000 tokens past which Haiku costs more.
+   cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceService.list`
+   reads, both of one shape: a model with no row is created, one whose four token prices differ
+   is updated, an equal one is left, and `LlmPriceService.create` and `update` write them, so the
+   next request is billed at it. Only the 5-minute cache write is stored, the one the app asks
+   for; no tier is: a title reads its first message's opening 2 000 characters
+   (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
+   costs more.
 
 ## Failures and retries
 

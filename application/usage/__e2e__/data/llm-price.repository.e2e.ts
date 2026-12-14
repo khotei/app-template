@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Exit, Layer, Option, Schema } from 'effect'
+import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
 
 import { DatabaseClient, LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
@@ -73,14 +73,22 @@ describe('LlmPriceRepository', () => {
     }).pipe(Effect.provide(RepositoryTest)),
   )
 
-  it.effect('selectMany returns the rows of the listed models alone', () =>
+  it.effect('selectMany returns every row', () =>
     Effect.gen(function* () {
       const prices = yield* LlmPriceRepository
       yield* prices.insert([sonnet, haiku])
 
-      const selected = yield* prices.selectMany({ model: { in: ['claude-sonnet-5-5'] } })
+      const selected = yield* prices.selectMany()
 
-      assertSchemaEquals(Schema.Array(LlmPriceColumns), selected, [sonnet])
+      // By model, as the repository leaves the order undefined.
+      assertSchemaEquals(
+        Schema.Array(LlmPriceColumns),
+        Arr.sort(
+          selected,
+          Order.mapInput(Order.String, (row: LlmPriceColumns) => row.model),
+        ),
+        [haiku, sonnet],
+      )
     }).pipe(Effect.provide(RepositoryTest)),
   )
 

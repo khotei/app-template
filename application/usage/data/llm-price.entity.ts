@@ -8,7 +8,7 @@ import type { Keyed } from '@app-template/packages/db'
 /** A price nests nothing, so every read returns its `LlmPriceColumns`. A write finds its row by its model. */
 export type LlmPriceEntityWhere = Keyed<TableFilter<typeof llmPrices>, LlmPriceColumns, 'model'>
 
-/** A read finds the rows of a model, or of any of a list. */
+/** A read finds the row of a model. */
 export type LlmPriceEntitySelectWhere = Types.Simplify<
   SetRequired<TableFilter<typeof llmPrices>, 'model'>
 >

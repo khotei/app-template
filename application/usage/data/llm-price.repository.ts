@@ -20,9 +20,8 @@ export class LlmPriceRepository extends Context.Service<
     readonly selectOne: (
       where: LlmPriceEntitySelectWhere,
     ) => Effect.Effect<Option.Option<LlmPriceColumns>>
-    readonly selectMany: (
-      where: LlmPriceEntitySelectWhere,
-    ) => Effect.Effect<ReadonlyArray<LlmPriceColumns>>
+    /** Every row. */
+    readonly selectMany: () => Effect.Effect<ReadonlyArray<LlmPriceColumns>>
   }
 >()('@app-template/application/usage/data/LlmPriceRepository', {
   make: Effect.gen(function* () {
@@ -49,7 +48,7 @@ export class LlmPriceRepository extends Context.Service<
         DbQuery.orDie,
       ),
       selectMany: Effect.fn('LlmPriceRepository.selectMany')(
-        (where) => db.select().from(llmPrices).where(DbFilter.encode(llmPrices, where)),
+        () => db.select().from(llmPrices),
         DbQuery.orDie,
       ),
     }

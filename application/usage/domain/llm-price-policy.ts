@@ -1,32 +1,32 @@
-import { Array as Arr, pipe, Result, Schema, Struct } from 'effect'
+import { Array as Arr, pipe, Result, Schema } from 'effect'
 
-import type { LlmModelPrices, LlmPriceFields } from '#usage/domain/llm-price.model'
+import type { LlmModelPrice } from '#usage/domain/llm-price.model'
 import { LlmTokenPrices } from '#usage/domain/llm-price.model'
+import { LlmModel } from '#usage/domain/llm-usage.util'
 
-const isSamePrice = Schema.toEquivalence(LlmTokenPrices)
+const isSamePrice = Schema.toEquivalence(
+  Schema.Struct({ model: LlmModel, ...LlmTokenPrices.fields }),
+)
 
 /** The rules of a language model's price. */
 export class LlmPricePolicy {
   /**
-   * What `prices` change of the `current` rows: a model with no row is created, a row whose four
-   * token prices differ is updated to them, an equal one is left as it is.
+   * What the wanted `prices` change of the `current` ones: a model none of them holds is created,
+   * one whose four token prices differ is updated to them, an equal one is left as it is.
    */
-  static readonly buildChanges = (
-    current: ReadonlyArray<LlmPriceFields>,
-    prices: LlmModelPrices,
-  ) => ({
-    create: pipe(
-      Struct.keys(prices),
-      Arr.filterMap((model) =>
-        Arr.some(current, (row) => row.model === model)
-          ? Result.failVoid
-          : Result.succeed({ model, ...prices[model] }),
+  static readonly diff = (
+    prices: ReadonlyArray<LlmModelPrice>,
+    current: ReadonlyArray<LlmModelPrice>,
+  ) => {
+    const [update, create] = pipe(
+      prices,
+      Arr.differenceWith<LlmModelPrice>((price, row) => isSamePrice(price, row))(current),
+      Arr.partition((price) =>
+        Arr.some(current, (row) => row.model === price.model)
+          ? Result.succeed(price)
+          : Result.fail(price),
       ),
-    ),
-    update: Arr.filterMap(current, (row) =>
-      isSamePrice(row, prices[row.model])
-        ? Result.failVoid
-        : Result.succeed({ ...row, ...prices[row.model] }),
-    ),
-  })
+    )
+    return { create, update }
+  }
 }

@@ -5,8 +5,8 @@ import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import {
+  type LlmModelPrice,
   LlmPrice,
-  type LlmPriceFields,
   LlmPriceNotFoundError,
   LlmTokenPrices,
 } from '#usage/domain/llm-price.model'
@@ -14,30 +14,28 @@ import {
 /** A model's price, its one row. */
 export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
 
-/** The prices of the models `model` lists. */
-export type LlmPriceManyWhere = { readonly model: ReadonlyArray<LlmPrice['model']> }
-
 export class LlmPriceService extends Context.Service<
   LlmPriceService,
   {
     /** Stores the prices of models with none yet, in one statement. */
     readonly create: (
-      prices: ReadonlyArray<typeof LlmPrice.jsonCreate.Type>,
+      prices: ReadonlyArray<LlmModelPrice>,
     ) => Effect.Effect<ReadonlyArray<LlmPrice>>
     /** Writes each price's four token prices on its model's row and moves its `updatedAt`. */
     readonly update: (
-      prices: ReadonlyArray<LlmPriceFields>,
-    ) => Effect.Effect<ReadonlyArray<LlmPrice>>
+      prices: ReadonlyArray<LlmModelPrice>,
+    ) => Effect.Effect<ReadonlyArray<LlmPrice>, LlmPriceNotFoundError>
     /** The price of the model `where` names, its one row. */
     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
-    readonly getMany: (where: LlmPriceManyWhere) => Effect.Effect<ReadonlyArray<LlmPrice>>
+    /** Every model's price. */
+    readonly list: () => Effect.Effect<ReadonlyArray<LlmPrice>>
   }
 >()('@app-template/application/usage/services/LlmPriceService', {
   make: Effect.gen(function* () {
     const prices = yield* LlmPriceRepository
 
     const create = Effect.fn('LlmPriceService.create')(function* (
-      created: ReadonlyArray<typeof LlmPrice.jsonCreate.Type>,
+      created: ReadonlyArray<LlmModelPrice>,
     ) {
       const made = yield* Effect.forEach(created, (price) => RowCodec.makeInsert(LlmPrice)(price))
 
@@ -46,18 +44,6 @@ export class LlmPriceService extends Context.Service<
       }
       return Arr.map(made, ({ set }) => new LlmPrice(set))
     })
-
-    const update = Effect.fn('LlmPriceService.update')((updated: ReadonlyArray<LlmPriceFields>) =>
-      Effect.forEach(updated, (price) =>
-        RowCodec.makeUpdate(LlmPrice)({
-          id: price.id,
-          ...Struct.pick(price, Struct.keys(LlmTokenPrices.fields)),
-        }).pipe(
-          Effect.tap(({ row }) => prices.update(row, Where.encode({ model: price.model }))),
-          Effect.map(({ set }) => new LlmPrice({ ...price, ...set })),
-        ),
-      ),
-    )
 
     const getOne = Effect.fn('LlmPriceService.getOne')(
       (where: LlmPriceWhere) => prices.selectOne(Where.encode(where)),
@@ -68,12 +54,27 @@ export class LlmPriceService extends Context.Service<
         ),
     )
 
-    const getMany = Effect.fn('LlmPriceService.getMany')(
-      (where: LlmPriceManyWhere) => prices.selectMany(Where.encode(where)),
+    const update = Effect.fn('LlmPriceService.update')((updated: ReadonlyArray<LlmModelPrice>) =>
+      Effect.forEach(updated, (price) =>
+        Effect.gen(function* () {
+          const stored = yield* getOne({ model: price.model })
+          const { set, row } = yield* RowCodec.makeUpdate(LlmPrice)({
+            id: stored.id,
+            ...Struct.pick(price, Struct.keys(LlmTokenPrices.fields)),
+          })
+
+          yield* prices.update(row, Where.encode({ model: price.model }))
+          return new LlmPrice({ ...stored, ...set })
+        }),
+      ),
+    )
+
+    const list = Effect.fn('LlmPriceService.list')(
+      () => prices.selectMany(),
       Effect.flatMap((rows) => RowCodec.decodeMany(LlmPrice)(rows)),
     )
 
-    return { create, update, getOne, getMany }
+    return { create, update, getOne, list }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

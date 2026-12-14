@@ -1,4 +1,4 @@
-import { Data, Schema } from 'effect'
+import { Data, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { LlmPriceId } from '#usage/domain/llm-price.util'
@@ -24,10 +24,8 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-export type LlmPriceFields = Schema.Struct.Type<typeof LlmPrice.fields>
-
-/** Each model's four token prices, a model once. */
-export type LlmModelPrices = Readonly<Record<LlmModel, LlmTokenPrices>>
+/** A model and its four token prices: a price as its import holds it, or as a row stores it. */
+export type LlmModelPrice = Types.Simplify<Pick<LlmPrice, 'model' | keyof LlmTokenPrices>>
 
 export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{
   readonly model: LlmModel
@@ -54,4 +52,4 @@ export const llmPriceDefaults = {
     cacheReadNanousd: 10,
     outputNanousd: 500,
   },
-} as const satisfies LlmModelPrices
+} as const satisfies Readonly<Record<LlmModel, LlmTokenPrices>>
