@@ -15,18 +15,14 @@ export const LlmAttemptsLayer = Layer.effect(
     const usages = yield* LlmUsageService
 
     const report = Effect.fn('LlmAttempts.report')(function* (attempt: LlmAttempt) {
-      const caller = yield* Effect.serviceOption(LlmCaller).pipe(
-        Effect.flatMap((found) =>
-          Effect.fromOption(
-            found,
-            () =>
-              new Cause.NoSuchElementError(
-                `no LlmCaller provided around an attempt of ${attempt.model}`,
-              ),
+      const found = yield* Effect.serviceOption(LlmCaller)
+      const caller = yield* Effect.fromOption(
+        found,
+        () =>
+          new Cause.NoSuchElementError(
+            `no LlmCaller provided around an attempt of ${attempt.model}`,
           ),
-        ),
-        Effect.orDie,
-      )
+      ).pipe(Effect.orDie)
       const model = yield* Schema.decodeUnknownEffect(LlmModel)(attempt.model).pipe(Effect.orDie)
 
       const billed = yield* Match.valueTags(attempt, {

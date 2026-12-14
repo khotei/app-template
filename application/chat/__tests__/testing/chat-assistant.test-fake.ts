@@ -26,9 +26,10 @@ export function recordChatAssistant({
   const summarised = Ref.makeUnsafe<ReadonlyArray<ReadonlyArray<ContextMessage>>>([])
   const texts = Ref.makeUnsafe<ReadonlyArray<string>>([])
   const callers = Ref.makeUnsafe<ReadonlyArray<Option.Option<LlmCaller['Service']>>>([])
-  const keepCaller = Effect.serviceOption(LlmCaller).pipe(
-    Effect.flatMap((caller) => Ref.update(callers, (all) => Arr.append(all, caller))),
-  )
+  const keepCaller = Effect.gen(function* () {
+    const caller = yield* Effect.serviceOption(LlmCaller)
+    yield* Ref.update(callers, (all) => Arr.append(all, caller))
+  })
   const layer = Layer.mock(ChatAssistant, {
     ...UndefinedOr.map(reply, (answer) => ({
       reply: (context: ReadonlyArray<ContextMessage>) =>
