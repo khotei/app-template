@@ -639,6 +639,17 @@ chat.
   occurrence of the name. And "a migration" for the purpose column, where `database.md` keeps one
   `init`.
 
+- [N:ai] Built L1.68–L1.76, reviewed (Rules ×3 on Opus medium, Hunt on Fable high), fixed in
+  L1.77–L1.87 and L1.90. Hunt showed: a facade forwarding a whole record as its `where` (fixed,
+  the case restored), `drizzle-orm` importable in every module layer, a sibling file escaping the
+  facade's guard (both refused now). The owner chose a service's test mocking another module's
+  facade service (L1.80), the module's entries at its root without a `facade/` folder ("I don't
+  know why we need facade folder if we could just use index.ts?", L1.88) and the empty use cases'
+  folder removed with the concept kept ("and remove use-case they are empty", L1.89).
+- [N:ai] Visible check after the boundaries, 2026-12-14, on the owner's word ("ok" to the reset):
+  `make reset`, `PORT_BASE=3000 make app-start`, three chats, six asks on the real key: 9 rows (6
+  reply, 3 title), every cost equal to counts × price, $0.028626 in all; a cache write of 800
+  tokens at the 5 m rate.
 ## Knowledge
 
 Decided by the owner in the session of 2026-12-13, before this lab:
@@ -806,3 +817,9 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `replyOf`) leaves the kernel — `kernel/data/relations.ts:16-21`; `repos/drizzle/drizzle-orm/src/relations.ts:1878` — open
 - L3's spend check as a read-model query (`SUM(cost_nanousd)` by user and window), not through
   aggregates (Domains › bounded contexts, read side) — L3 — open
+- `kernel/data` still described as holding "a repository per store" though repositories live in
+  each module's `data/` since L1.73 — `docs/knowledge/architecture.md:18`, `glossary.md:210,223` — open
+- The README image's data box lists "tables, entities, repositories" and its modules line lacks
+  `usage`, which needs a layout change — `.misc/readme/build.py:407,412` — open
+- The services overrides' messages still say "no use case" though the pattern went with the
+  folder; the first use case adds its bans back — `.misc/lint/biome.base.json` — open
