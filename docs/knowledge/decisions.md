@@ -231,7 +231,7 @@ model entry; another part reaches a rule of the module through such a service (u
 `UserLlmUsageMeter`, which the chat's services bill through), and no service is made only to
 forward a call. `facade/model.ts` is its light model entry, `@app-template/application/<module>/model`:
 it exports by name, from the module's `domain/` files, what a reader outside takes today: its ids,
-its models with the errors their rules fail with, the types its facade's methods take (`AskChatWhere`,
+its models with the errors their rules fail with, the types its facade's methods take (`UserChatWhere`,
 `MessageWhere`) and the group a wire shape reads (`ChatState`); a type of an integration is the
 module's own, declared in `domain/`, never a `Pick` of an inner model (usage's
 `UserLlmUsageOwner`); never `export *`, a policy or a move group. No barrel (`domain/index.ts`,
