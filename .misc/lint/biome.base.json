@@ -239,7 +239,6 @@
                       "@app-template/**",
                       "!@app-template/application/*/model",
                       "!@app-template/packages/schema",
-                      "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
                     "message": "a module's domain is pure: it imports no workspace but another module's model entry, @app-template/application/<module>/model, never its facade, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
@@ -270,7 +269,6 @@
                       "!@app-template/application/*/model",
                       "!@app-template/application/*/testing",
                       "!@app-template/packages/{schema,testing}",
-                      "@app-template/application/use-cases/**",
                       "@effect/**",
                       "!@effect/vitest",
                       "!@effect/vitest/**"
@@ -343,8 +341,6 @@
                       "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
                       "!@app-template/application/*/model",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
                     "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's facade (@app-template/application/<module>) or model entry (/model), which modules the dependency list in biome-imports.grit names, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
@@ -399,8 +395,6 @@
                       "!@app-template/application/*",
                       "!@app-template/application/*/model",
                       "!@app-template/application/*/testing",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**",
                       "!@effect/vitest",
                       "!@effect/vitest/**",
@@ -450,8 +444,6 @@
                       "!@app-template/application/*",
                       "!@app-template/application/*/model",
                       "!@app-template/application/*/testing",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**",
                       "!@effect/vitest",
                       "!@effect/vitest/**",
@@ -503,8 +495,6 @@
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
                       "!@app-template/application/*/model",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
                     "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
@@ -562,8 +552,6 @@
                       "!@app-template/kernel/config",
                       "!@app-template/application/*",
                       "!@app-template/application/*/model",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
                     "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
@@ -621,8 +609,6 @@
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
                       "!@app-template/application/*/model",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
                     "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
@@ -681,53 +667,6 @@
                   {
                     "group": ["#*/services/**"],
                     "message": "a module's queues (the ports it sends on) and adapters (the services over a client, the implementations of its domain's ports) connect it to the environment and import none of its services (decisions.md › A module's layers)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["application/use-cases/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@app-template/**",
-                      "!@app-template/application/*",
-                      "!@app-template/application/*/model",
-                      "!@app-template/application/*/queues",
-                      "!@app-template/application/*/testing",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
-                      "!@app-template/kernel/data",
-                      "!@app-template/kernel/llm/model",
-                      "!@app-template/packages/*",
-                      "!@app-template/packages/aws/*",
-                      "!@app-template/packages/*/testing",
-                      "!@app-template/packages/aws/*/testing"
-                    ],
-                    "message": "the use cases import no workspace but a module's facade, its /model and its /queues, for the event a fact raises after the call, the data layer (@app-template/kernel/data), the language model's errors (@app-template/kernel/llm/model) and packages/* with their sub-entries (@app-template/packages/aws/queue): no app or runtime above them, no client the processes provide (/config, /llm); their tests add the /testing of those (decisions.md › Use cases above the modules; Clients from the context; The language model in the kernel; Guards are configuration)"
-                  },
-                  {
-                    "group": ["@app-template/kernel/llm/model"],
-                    "importNamePattern": "Llm[A-Za-z0-9]*Error",
-                    "invertImportNamePattern": true,
-                    "message": "of @app-template/kernel/llm/model the use cases take only the language model's errors, named Llm<Problem>Error (decisions.md › The language model in the kernel)"
                   },
                   {
                     "group": [

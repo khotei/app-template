@@ -65,7 +65,8 @@ contract's key `Identity`, and it imports `user`, never the reverse.
 
 ### Use cases above the modules
 
-Every use case lives in `application/use-cases/<module>/`, above the modules: synchronous, an
+Every use case lives in `application/use-cases/<module>/`, a folder the first one creates, above
+the modules: synchronous, an
 order over modules' public services; transactions are local to a module, each module's call
 committing in its own, none spanning two. A module may send an event, a fact its commit made true,
 as a queue message, and any module's handler in the worker may listen to it ([Events as queue
@@ -1219,10 +1220,10 @@ swaps its layer for one fake, and the suite builds its layer over a recording cl
   case leaves out dying on its first call; the guard no longer tells one service's
   assistant from another's, so nothing but review keeps the title service off `reply`. The
   worker's handlers match the assistant's error by its tag (`'LlmError'`) and import
-  nothing of `kernel/llm`. The `application/use-cases/**` override, the layer's guard, covers
-  the use cases; it admits `@app-template/kernel/llm/model`, for names matching
-  `Llm…Error` only, so a use case may name a kernel error; the domain's admits none. A use case
-  that names one imports a class whose file names the provider's package, so loading it loads
+  nothing of `kernel/llm`. The `application/use-cases/**` override, the layer's guard, which
+  the first use case adds, covers the use cases; it admits `@app-template/kernel/llm/model`, for
+  names matching `Llm…Error` only, so a use case may name a kernel error; the domain's admits none.
+  A use case that names one imports a class whose file names the provider's package, so loading it loads
   `@effect/ai-anthropic`; a second provider adds a `layer<Variant>` to the assistant, not a
   second adapter of one port. `@effect/ai-anthropic` is a runtime dependency of the `application`
   workspace and of the kernel. An operator tells a refusal from any other end only by the

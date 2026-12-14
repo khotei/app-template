@@ -73,10 +73,7 @@ or {
         $workspace <: "application",
         or {
           not $source <: r"['\"`]@app-template/application/[a-z0-9-]+['\"`]",
-          $kernelPart <: or {
-            "http-api",
-            "use-cases"
-          }
+          $kernelPart <: "http-api"
         }
       },
       and {
@@ -99,13 +96,11 @@ or {
   },
   // The modules' dependency list (architecture.md › Module dependencies): a module takes another
   // only through its facade (its entry), its /model or, in tests, /testing, and only a module its row
-  // names; a new dependency is a line here. The use cases and the app's lists take any module.
+  // names; a new dependency is a line here. The app's lists take any module; the first use case adds
+  // its folder beside "app" (architecture.md › A use case).
   specifier($source) where {
     $filename <: r".*/application/([a-z0-9-]+)/.*"($module),
-    not $module <: or {
-      "app",
-      "use-cases"
-    },
+    not $module <: "app",
     $source <: r"['\"`]@app-template/application/([a-z0-9-]+)(/?[a-z0-9/-]*)['\"`]"($target, $subpath),
     not $target <: $module,
     or {

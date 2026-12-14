@@ -24,6 +24,13 @@ paths:
   case alone, and a test or a wrap stands in for it by its tag. Decision:
   [Use cases as services](../../../docs/knowledge/decisions.md#use-cases-as-services).
 
+### first-use-case-creates-its-folder
+- **Subject:** the first use case, as none runs today.
+- **Requirement:** it creates `application/use-cases/<module>/` with its export, its Biome
+  override and its entry in the dependency list:
+  [architecture.md › A use case](../../../docs/knowledge/architecture.md#a-use-case).
+- **Purpose:** no empty folder and no guard wait for code, and they return with what they guard.
+
 ### use-case-holds-only-its-flow
 - **Subject:** what a use case holds.
 - **Requirement:** only its flow: the calls' order and its sends. It reads and writes through

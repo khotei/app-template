@@ -17,11 +17,11 @@ Every dependency points inward, from the boundary to the behaviour to the data:
 - **The data**, `kernel/data`, the one source of truth over every store: `DatabaseClient` over every
   table and relation, the migrations, and a repository per store in the data layer's own types, the
   bucket's objects among them. It takes its clients from the context.
-- **The behaviour**, `application/`: the modules and above them every use case in
-  `application/use-cases/<module>/`, and the app's list of queues and the API contract in
-  `application/app/`,
-  whose handlers the worker holds. A module's `domain/` holds its models, pure rules and
-  the utils they share, errors and the ports that reach outside; its `services/` the
+- **The behaviour**, `application/`: the modules and, above them, a use case per flow over
+  modules in `application/use-cases/<module>/`, which the first use case creates
+  ([A use case](#a-use-case)), and the app's list of queues and the API contract in
+  `application/app/`, whose handlers the worker holds. A module's `domain/` holds its models, pure
+  rules and the utils they share, errors and the ports that reach outside; its `services/` the
   domain services, each model's `<Model>Service` over the data layer's repositories and the
   services composed over it; once it reaches the environment, its `queues/` its events and its ports
   to the queues, a queue's class per event, and its `adapters/` the services a use case or the
@@ -60,7 +60,6 @@ graph TD
     clients["the kernel's clients"]
   end
   subgraph behaviour["behaviour"]
-    useCases["application/use-cases"]
     queues["application/app, the queues and the API contract"]
     services["a module's services/"]
     domain["a module's domain/ and model.ts"]
@@ -91,7 +90,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/model.ts` |
 | a module's `index.ts`, its facade | ✗; of its module only a service's own file (`services/*.service`), its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
 | `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
-| `use-cases` | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name; review, `/testing` and `kernel/data` |
+| `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `noImportCycles` on a cycle, else review |
@@ -179,7 +178,8 @@ Usage reads the kernel's language-model calls through an anti-corruption layer o
 and a stop reason as strings) into usage's `LlmUsage`, so no word of the client reaches usage's
 model.
 
-The use cases and the app's lists (`application/app/`) take any module. `biome-imports.grit`
+The app's lists (`application/app/`) take any module, and so will the use cases, whose folder
+and row the first use case adds ([A use case](#a-use-case)). `biome-imports.grit`
 holds the list, reading the module from the file's path; a new dependency is a row here and a
 line there, in one commit, as the graph stays acyclic and each edge is chosen
 ([module-entries.md](../../.claude/rules/design/module-entries.md)). Decision:
@@ -320,8 +320,13 @@ none spanning two. It composes the modules' services and model rules and holds n
 a read or a write stays in its module's models and services, and an order over one module's
 services, with their transaction and their sends, is that module's `<Verb><Model>Service`
 ([composition.md › Where a change
-goes](../../.claude/rules/design/composition.md#where-a-change-goes)); none runs today ([Use cases
-above the modules](decisions.md#use-cases-above-the-modules)). When a flow becomes one and how it
+goes](../../.claude/rules/design/composition.md#where-a-change-goes)) ([Use cases above the
+modules](decisions.md#use-cases-above-the-modules)). None runs today, so the folder does not
+exist: the first use case creates `application/use-cases/<module>/` with its export and alias in
+`application/package.json` (`./use-cases`, `#use-cases/*`), its Biome override
+(`application/use-cases/**`, the row of [Dependency rules](#dependency-rules)), the bans of
+`@app-template/application/use-cases` in the overrides of a module's layers, and its entry beside
+`app` in the plugin's dependency list. When a flow becomes one and how it
 orders its writes: [use-cases.md](../../.claude/rules/design/use-cases.md) and
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md). One that spans modules has
 the same shape as one that does not:
