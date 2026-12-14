@@ -198,6 +198,21 @@ as the wrap does.
     `/api/v1/models`, `@pydantic/genai-prices` (5 days late); Portkey 22 days late; Helicone lacks
     both models. Recommended: a scheduled job reads `pricing.md`, compares it with the code's table
     and opens a PR; no new secret, no network at runtime, a price still changes only by a merge.
+- [R] The owner, 2026-12-14: "Reviewing options what will sugest will fit best? How other teams
+  deal with it." and "Maybe fethc on each deploy and put inside db?"
+  - [A:ai] Three researchers and a fit review on Opus high, 2026-12-14, from the projects' code.
+    Five patterns: prices in code by hand (LibreChat, LobeHub, Dify, Helicone; LibreChat billed
+    Sonnet 5.5 cache reads at the old $0.20 until PR #19908, "the table was never updated for the
+    price cut"); a file in the repo that a scheduled bot updates by PR and a person merges
+    (`@pydantic/genai-prices` parses `pricing.md` hourly, `update-prices.yml:6-9`,
+    `source_anthropic.py:13`; Langfuse daily by a Claude agent, `model-price-audit.yml:4-7`;
+    LiteLLM 157 bot PRs in 30 days, each merged by a person; Phoenix copies LiteLLM's on
+    weekdays); a remote registry fetched at runtime over a bundled copy (LiteLLM proxy, Portkey
+    24 h, Kong 60 s, OpenLIT), its only guard a model count; a DB table seeded from the repo's
+    file on boot and editable (Langfuse, Phoenix, OpenMeter from models.dev); the billing party
+    owns the rates (OpenRouter, Stripe/Metronome, Vercel, Cloudflare). All store the cost on the
+    row as written; none bounds a price change. Recommended: the second, a deterministic parser of
+    `pricing.md` in a daily workflow that regenerates the code's table and opens one PR.
 - [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
   may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
   read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
