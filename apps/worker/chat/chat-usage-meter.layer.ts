@@ -15,7 +15,7 @@ export const ChatUsageMeterLayer = Layer.effect(
   Effect.gen(function* () {
     const usages = yield* LlmUsageService
 
-    const record = Effect.fn('ChatUsageMeter.record')(function* (
+    const record = Effect.fn('ChatUsageMeter.billTo')(function* (
       caller: ChatUsageCaller,
       usage: LlmRequestUsage,
     ) {
