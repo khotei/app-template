@@ -2,7 +2,7 @@ import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { Chat, ChatNotFoundError, UserChatWhere } from '#chat/domain/chat.model'
+import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 import { ChatState } from '#chat/domain/chat-state'
 import { Message } from '#chat/domain/message.model'
@@ -18,6 +18,7 @@ import {
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
+import type { UserChatWhere } from '#chat/services/user-chat.service'
 
 /**
  * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it

@@ -16,11 +16,13 @@ import { recordLogs } from '@app-template/packages/testing'
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmPriceNotFoundError } from '#usage/domain/llm-price.model'
-import type { UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmPriceService } from '#usage/services/llm-price.service'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { UserLlmUsageMeter } from '#usage/services/user-llm-usage-meter.service'
+import {
+  UserLlmUsageMeter,
+  type UserLlmUsageOwner,
+} from '#usage/services/user-llm-usage-meter.service'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,

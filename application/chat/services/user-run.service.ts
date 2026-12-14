@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect'
 
-import type { Run, RunNotFoundError, RunWhere } from '#chat/domain/run.model'
-import { RunService } from '#chat/services/run.service'
+import type { Run, RunNotFoundError } from '#chat/domain/run.model'
+import { RunService, type RunWhere } from '#chat/services/run.service'
 
 /** A user's Runs, as their owner sees them: another user's Run is not found. */
 export class UserRunService extends Context.Service<

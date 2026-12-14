@@ -12,12 +12,6 @@ import { LlmModel, LlmUsageId, Nanousd } from '#usage/domain/llm-usage.util'
 export const LlmUsagePurpose = Schema.NonEmptyString.pipe(Schema.brand('LlmUsagePurpose'))
 export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
 
-/** Whom a language model's calls are billed to, a user, and what for. */
-export interface UserLlmUsageOwner {
-  readonly userId: UserId
-  readonly purpose: LlmUsagePurpose
-}
-
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
 /**

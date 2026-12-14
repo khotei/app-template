@@ -1,12 +1,19 @@
 import { Cause, Effect, Layer, Match, Schema } from 'effect'
 
+import type { UserId } from '@app-template/application/user/model'
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { llmPriceDefaults } from '#usage/domain/llm-price.model'
-import { LlmUsage, type UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
+import { LlmUsage, type LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage.util'
 import { LlmPriceService } from '#usage/services/llm-price.service'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
+
+/** Whom a language model's calls are billed to, a user, and what for. */
+export interface UserLlmUsageOwner {
+  readonly userId: UserId
+  readonly purpose: LlmUsagePurpose
+}
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a

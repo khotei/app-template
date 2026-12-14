@@ -2,13 +2,12 @@ import { Context, Effect, Layer, Option } from 'effect'
 
 import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
 
-import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { MessageNotFoundError, MessageWhere } from '#chat/domain/message.model'
+import type { MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageText } from '#chat/domain/message.util'
-import type { ChatAssistantPurpose } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
-import { MessageService } from '#chat/services/message.service'
+import { MessageService, type MessageWhere } from '#chat/services/message.service'
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['proposeTitle']>>

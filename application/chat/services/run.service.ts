@@ -4,7 +4,20 @@ import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { RunRepository } from '#chat/data/run.repository'
-import { Run, RunNotFoundError, type RunWhere } from '#chat/domain/run.model'
+import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
+
+/**
+ * A Run as a read finds it: a user's by its id in its chat, which a call on a user's behalf
+ * reads, or a user's message's in its chat in one of the statuses `status` lists, which its reply
+ * reads.
+ */
+export type RunWhere =
+  | Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
+  | Types.Simplify<
+      Pick<Run, 'userMessageId' | 'chatId' | 'userId'> & {
+        readonly status: ReadonlyArray<RunStatus>
+      }
+    >
 
 export type RunCreate = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
 

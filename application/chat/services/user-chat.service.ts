@@ -1,9 +1,13 @@
-import { Context, Effect, Layer, Option } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
+import type { SetRequired } from 'type-fest'
 
 import type { UserId } from '@app-template/application/user/model'
 
-import type { Chat, ChatNotFoundError, ChatTitle, UserChatWhere } from '#chat/domain/chat.model'
-import { ChatService } from '#chat/services/chat.service'
+import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
+import { ChatService, type ChatWhere } from '#chat/services/chat.service'
+
+/** A chat by its id, of the user `userId` names, so none reaches another's. */
+export type UserChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>
 
 /** A user's chats, as their owner sees them: another user's chat is not found. */
 export class UserChatService extends Context.Service<

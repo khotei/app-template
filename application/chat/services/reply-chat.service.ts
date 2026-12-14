@@ -3,13 +3,12 @@ import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } 
 import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
 import { Transaction } from '@app-template/packages/db'
 
-import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import {
   activeRunStatuses,
-  type ChatAssistantPurpose,
   type Run,
   type RunNotFoundError,
   type RunStartedError,

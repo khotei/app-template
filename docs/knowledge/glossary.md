@@ -256,15 +256,15 @@ _Avoid_: Tier, level
 **Module facade**:
 The part of a module other parts may depend on: its entry, `@app-template/application/<module>`
 (`<module>/index.ts`), which exports by name the module's top-level services, whose input and output
-are its published types, and everything of its model entry; it loads those services and the data
-layer, so no domain or API contract takes it. Its model entry,
+are its published types, the types their methods take, and everything of its model entry; it
+loads those services and the data layer, so no domain or API contract takes it. Its model entry,
 `@app-template/application/<module>/model` (`<module>/model.ts`), exports by name, from `domain/`,
-the ids, models, errors, the types the facade's methods take and the group a wire shape reads,
+the ids, models, errors and the group a wire shape reads,
 and so loads no service, store or kernel file.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK
 
 **Published language**:
-The types a module's model entry exports for other modules to speak to it in (`<Model>Id`, an
+The types a module's two entries export for other modules to speak to it in (`<Model>Id`, an
 owner's shape, a purpose), DDD's term; a caller couples to these alone, never to the module's
 inner models.
 _Avoid_: Shared model, DTO, schema package

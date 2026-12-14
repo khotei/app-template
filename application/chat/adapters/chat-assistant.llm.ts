@@ -20,6 +20,9 @@ import { AssistantReply } from '#chat/domain/assistant-reply.model'
 import { ChatTitle, maxTitleLength } from '#chat/domain/chat.model'
 import type { ContextMessage } from '#chat/domain/message.model'
 
+/** The output a chat's assistant is asked for: the purpose its usage is billed for. */
+export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'
+
 /** What the chat's assistant tells a language model: each output's system prompt and its messages. */
 class ChatAssistantPrompt {
   /** Fixed for every request: a date or user data here would break the cached prefix. */

@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { Message, MessageNotFoundError, MessageWhere } from '#chat/domain/message.model'
+import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { ChatService } from '#chat/services/chat.service'
-import { MessageService } from '#chat/services/message.service'
+import { MessageService, type MessageWhere } from '#chat/services/message.service'
 
 /** A user's messages, as their owner sees them: another user's chat or message is not found. */
 export class UserMessageService extends Context.Service<

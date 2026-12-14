@@ -1,4 +1,4 @@
-import { Data, Schema, type Types } from 'effect'
+import { Data, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { LlmPriceId } from '#usage/domain/llm-price.util'
@@ -28,9 +28,6 @@ export type LlmPriceFields = Schema.Struct.Type<typeof LlmPrice.fields>
 
 /** Each model's four token prices, a model once. */
 export type LlmModelPrices = Readonly<Record<LlmModel, LlmTokenPrices>>
-
-/** A model's price, its one row. */
-export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
 
 export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{
   readonly model: LlmModel

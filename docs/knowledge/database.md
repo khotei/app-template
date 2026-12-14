@@ -176,14 +176,14 @@ type whose key is a required field, and so is the owner on a type only a call on
 takes (`SetRequired<ChatWhere, 'userId'>` of `type-fest`, `MessageWhere`, each member of
 `RunWhere`); a narrowing a caller may leave out is an absent key, never an `Option` nor an
 `undefined` ([effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values)): `ChatWhere`,
-a model's one where, is the id with `userId?` and `title?`, so `ChatService.update` takes the user's
-rename and the title's alike. What a service hands a repository is Drizzle's filter object, which
-`Where.encode(where)` of `@app-template/kernel/data` makes of any service's where: an `Option` of
-none becomes `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`,
-`{ from, to }`) its bounds `{ gte, lte }` with either left out, any other value stays itself
-(`chats.selectOne(Where.encode(where))`); a field a caller asks any of those three ways is typed
-`WhereValue<T>`. Every field of the value becomes a condition, so a caller writes its where as a
-literal of the type's fields, which the compiler checks, and never hands a record whole.
+the chat service's one where, is the id with `userId?` and `title?`, so `ChatService.update` takes
+the user's rename and the title's alike. What a service hands a repository is Drizzle's filter
+object, which `Where.encode(where)` of `@app-template/kernel/data` makes of any service's where: an
+`Option` of none becomes `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range
+(`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, any other value stays
+itself (`chats.selectOne(Where.encode(where))`); a field a caller asks any of those three ways is
+typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller writes its where as
+a literal of the type's fields, which the compiler checks, and never hands a record whole.
 `RunService.getOne` reads by either of two keys, as `RunEntitySelectWhere` does, so `RunWhere` is a
 union of one member per key, the api's by the id and owner or the worker's by the message, its chat,
 its owner and statuses. So Drizzle's operators appear in that one function, never in a service, a

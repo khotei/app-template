@@ -501,10 +501,11 @@ imported as `@app-template/application/<module>`, its facade, and its models as
 Decision: [Modules by capability](decisions.md#modules-by-capability).
 
 1. **The entries.** `application/<module>/index.ts`, its facade, re-exports by name the module's
-   top-level services and `export *` of `model.ts`, which re-exports by name from `domain/`
-   each id, model, error, type its facade's methods take or group a wire shape reads that a reader
-   outside the module takes; no barrel. In `application/package.json`, `exports` entries
-   `./<module>` and `./<module>/model` and the alias `#<module>/*`, and
+   top-level services with the types their methods take, from the services' files, and
+   `export *` of `model.ts`, which re-exports by name from `domain/` each id, model, error or
+   group a wire shape reads that a reader outside the module takes; no barrel. In
+   `application/package.json`, `exports` entries `./<module>` and `./<module>/model` and the
+   alias `#<module>/*`, and
    once it has test support that support's entry and alias
    ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
    `./<module>/queues` and its group in the app's lists

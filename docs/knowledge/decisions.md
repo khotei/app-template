@@ -228,13 +228,15 @@ A module's public surface is two entries at its folder's root. `index.ts`, its f
 module's entry, `@app-template/application/<module>`: it exports by name the module's top-level
 services, its last groupings (a `<Verb><Model>Service`, a `User<Model>Service`, a service of one
 operation, its assistant), whose input and output are its published types, and `export *` of its
-model entry; another part reaches a rule of the module through such a service (usage's
-`UserLlmUsageMeter`, which the chat's services bill through), and no service is made only to
-forward a call. `model.ts` is its light model entry, `@app-template/application/<module>/model`:
+model entry, with the types those services' methods take, declared beside the service whose
+method takes them (`UserChatWhere`, `MessageWhere`, usage's `UserLlmUsageOwner`); another part
+reaches a rule of the module through such a service (usage's `UserLlmUsageMeter`, which the chat's
+services bill through), and no service is made only to forward a call. `model.ts` is its light
+model entry, `@app-template/application/<module>/model`:
 it exports by name, from the module's `domain/` files, what a reader outside takes today: its ids,
-its models with the errors their rules fail with, the types its facade's methods take (`UserChatWhere`,
-`MessageWhere`) and the group a wire shape reads (`ChatState`); a type of an integration is the
-module's own, declared in `domain/`, never a `Pick` of an inner model (usage's
+its models with the errors their rules fail with and the group a wire shape reads (`ChatState`): a
+model's file says what the concept is, and how a service is called sits with the service; a type
+of an integration is the module's own, never a `Pick` of an inner model (usage's
 `UserLlmUsageOwner`); never `export *`, a policy or a move group. No barrel (`domain/index.ts`,
 `services/index.ts`) and no other entry but `/queues`, which re-exports the module's events by
 name for the wiring, and `/testing`. A module's `domain/`, the API contract and the web take

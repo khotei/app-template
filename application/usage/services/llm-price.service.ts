@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Struct } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
@@ -8,9 +8,11 @@ import {
   LlmPrice,
   type LlmPriceFields,
   LlmPriceNotFoundError,
-  type LlmPriceWhere,
   LlmTokenPrices,
 } from '#usage/domain/llm-price.model'
+
+/** A model's price, its one row. */
+export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
 
 /** The prices of the models `model` lists. */
 export type LlmPriceManyWhere = { readonly model: ReadonlyArray<LlmPrice['model']> }

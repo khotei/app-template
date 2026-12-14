@@ -119,7 +119,7 @@
                       "#*/adapters/**",
                       "#*/data/**"
                     ],
-                    "message": "a module's model entry (<module>/model.ts) re-exports by name its module's domain files, its ids, models with their errors, the types its facade's methods take and the state group a wire shape reads, never a policy or a move group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a top-level service goes in <module>/index.ts (decisions.md › Module contracts)"
+                    "message": "a module's model entry (<module>/model.ts) re-exports by name its module's domain files, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a top-level service goes in <module>/index.ts (decisions.md › Module contracts)"
                   }
                 ]
               }

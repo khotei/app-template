@@ -2,11 +2,10 @@ import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect
 
 import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
 
-import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
-import type { ChatAssistantPurpose } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
 import { MessageService } from '#chat/services/message.service'

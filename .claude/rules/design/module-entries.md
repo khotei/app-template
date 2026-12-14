@@ -13,7 +13,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>/model`.
 - **Requirement:** the one path a `domain/`, the API contract and the web may take, which Biome
   holds. It exports by name, from the module's `domain/` files, only what a reader outside the
-  module takes today (an id, a model, an error, a type its facade's methods take, the group a wire
+  module takes today (an id, a model, an error, the group a wire
   shape reads), never `export *`, a policy or a move group.
 - **Purpose:** a reader of a model loads the domain's files alone, no service and no data layer,
   and couples to the published language only, the lowest integration strength
@@ -32,8 +32,9 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>`.
 - **Requirement:** it exports by name, from their own files, the module's last groupings another
   part calls (a `<Verb><Model>Service`, a `User<Model>Service`, a service of one operation, the
-  module's assistant), whose input and output are the model entry's types, and `export *` of the
-  model entry; never the domain, an inner service, a queue or a barrel. No service is made only to
+  module's assistant), whose input and output are the model entry's types, the types their
+  methods take, from the services' files, and `export *` of the model entry; never the domain, an
+  inner service, a queue or a barrel. No service is made only to
   forward a call ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the facade carries the services and the data layer they load, so the model entry
   stays light for every model's reader, and a caller couples to one operation in the module's

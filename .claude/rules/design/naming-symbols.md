@@ -26,12 +26,15 @@ of functions: [naming-groups.md](naming-groups.md). Whether a name passes:
 
 ### method-argument-types-from-the-model
 - **Subject:** the type of an object a domain service's method takes.
-- **Requirement:** it comes from its model: new or changed fields are a variant
-  (`typeof Order.jsonCreate.Type`, `typeof Order.jsonUpdate.Type`), a where the model's one
-  `<Model>Where`, which a method narrows in place (`SetRequired<OrderWhere, 'customerId'>`, a
-  `Pick`). Only what neither gives is a type of its own, `<Model><Method>` with the argument's
-  role when the method takes two (`OrderCreate`, `OrderUpdateWhere`).
-- **Purpose:** the model's field list stays the one author of every shape a method takes.
+- **Requirement:** it is built from its model's fields: new or changed fields are a variant
+  (`typeof Order.jsonCreate.Type`, `typeof Order.jsonUpdate.Type`), a where the service's one
+  `<Model>Where` (a `Pick` of the model), which a method narrows in place
+  (`SetRequired<OrderWhere, 'customerId'>`, a `Pick`). Only what neither gives is a type of its
+  own, `<Model><Method>` with the argument's role when the method takes two (`OrderCreate`,
+  `OrderUpdateWhere`). Each is declared in the file of the service whose method takes it, never
+  in the model's file, which holds the model, its schemas, values and errors.
+- **Purpose:** the model's field list stays the one author of every shape a method takes, and the
+  model's file says what the concept is, not how a service is called.
 
 ### verb-marks-the-kind-of-work
 - **Subject:** a function's name.
