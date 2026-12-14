@@ -12,8 +12,8 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `ensureFinished`), and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and
 `layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its
 assistant on, in the process and the Lambda alike), each metered: each request's usage
-(`LlmRequestUsage`) handed to the `LlmRequestUsageRecorder` its caller provides, read in the
-request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
+(`LlmRequestUsage`) handed to the record its caller gives `LlmClient.withRequestUsageRecorder`
+around its calls, read in the request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -124,16 +124,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    chat's port) onto its one call to the assistant, its retries included, so each request is
    billed to the user it serves and named for what it asked; the assistant knows no user. A call
    with no `billTo` piped goes unmetered ([glossary.md › Recorder](glossary.md#usage)).
-2. The client `LlmClient.layerClientFromKey` builds reads the `LlmRequestUsageRecorder` at the
-   start of each `createMessage` and hands it the request's usage as it ends
+2. The client `LlmClient.layerClientFromKey` builds reads the record at the start of each
+   `createMessage` and hands it the request's usage as it ends
    ([glossary.md › Request usage](glossary.md#usage): what is billed and what is not). A streamed
    message dies, as the client cannot record it.
-3. The worker's `ChatUsageMeterLayer` (`apps/worker/chat/`) implements `billTo` by providing the
-   recorder around the calls, which has `LlmUsageService.create` price and write each row: an
-   answer at its exact cost, one with no answer as an estimated `timeout`. A call nested inside,
-   such as the summary inside a reply's flow, pipes its own `billTo`, and the nearest wins. An
-   answer whose stop reason the row cannot hold dies naming its model, as a request billed with
-   no row would undercount every allowance.
+3. The worker's `ChatUsageMeterLayer` (`apps/worker/chat/`) implements `billTo` as
+   `LlmClient.withRequestUsageRecorder` of a record which has `LlmUsageService.create` price and
+   write each row: an answer at its exact cost, one with no answer as an estimated `timeout`. A
+   call nested inside, such as the summary inside a reply's flow, pipes its own `billTo`, and the
+   nearest wins. An answer whose stop reason the row cannot hold dies naming its model, as a
+   request billed with no row would undercount every allowance.
 
 ## Failures and retries
 

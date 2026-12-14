@@ -2,12 +2,12 @@ import { Effect, Layer, Match, Schema } from 'effect'
 
 import { type ChatUsageCaller, ChatUsageMeter } from '@app-template/application/chat'
 import { LlmModel, LlmUsage, LlmUsageService } from '@app-template/application/usage'
-import { type LlmRequestUsage, LlmRequestUsageRecorder } from '@app-template/kernel/llm'
+import { LlmClient, type LlmRequestUsage } from '@app-template/kernel/llm'
 
 /**
  * Each request the language model's calls under `billTo` send recorded as a usage of the caller's
- * user and purpose, through the `LlmUsageService` its host provides: the recorder the client reads
- * per request, provided around the calls. A request whose model or stop reason the usage cannot
+ * user and purpose, through the `LlmUsageService` its host provides, by the record the client's
+ * `withRequestUsageRecorder` calls per request around the calls. A request whose model or stop reason the usage cannot
  * hold dies naming its model, as a request billed with no row would undercount every allowance.
  */
 export const ChatUsageMeterLayer = Layer.effect(
@@ -52,10 +52,7 @@ export const ChatUsageMeterLayer = Layer.effect(
     })
 
     return ChatUsageMeter.of({
-      billTo: (caller) => (calls) =>
-        calls.pipe(
-          Effect.provideService(LlmRequestUsageRecorder, (usage) => record(caller, usage)),
-        ),
+      billTo: (caller) => LlmClient.withRequestUsageRecorder((usage) => record(caller, usage)),
     })
   }),
 )

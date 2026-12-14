@@ -153,14 +153,15 @@ is billed by no one and has none.
 _Avoid_: Attempt, try
 
 **Recorder**:
-Where the client hands each request's usage, `LlmRequestUsageRecorder`, read in the request's
-fiber; by default nowhere, so a call no caller meters records nothing.
+Where the client hands each request's usage: the record a caller gives
+`LlmClient.withRequestUsageRecorder` around its calls, read in the request's fiber; by default
+nowhere, so a call no caller meters records nothing.
 _Avoid_: Reporter, sink
 
 **Meter**:
 The chat's port that bills the requests of its calls to a user for a purpose,
 `ChatUsageMeter.billTo({ userId, purpose })`, piped on a call to the assistant; the worker
-implements it over `LlmUsageService` by providing the recorder.
+implements it over `LlmUsageService` with `LlmClient.withRequestUsageRecorder`.
 _Avoid_: Payer, billee, billing
 
 ## Architecture language

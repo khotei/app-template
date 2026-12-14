@@ -12,7 +12,7 @@ import {
 import { TestClock } from 'effect/testing'
 
 import { LlmClient } from '#kernel/llm/llm.client'
-import { type LlmRequestUsage, LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
+import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
@@ -91,7 +91,7 @@ const askMetered = Effect.fnUntraced(function* (
     const client = yield* AnthropicClient.AnthropicClient
     return yield* ask(client)
   }).pipe(
-    Effect.provideService(LlmRequestUsageRecorder, (usage) =>
+    LlmClient.withRequestUsageRecorder((usage) =>
       Ref.update(recorded, (all) => Arr.append(all, usage)),
     ),
     Effect.provide(layer),

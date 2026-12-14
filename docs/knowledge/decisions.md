@@ -1114,9 +1114,11 @@ no app.
 ### The language model in the kernel
 
 `kernel/llm` configures Anthropic's client (`LlmClient.layerClientFromKey`: the key given, a
-10-minute wait for a byte, and metered, each request's usage handed to the
-`LlmRequestUsageRecorder` its caller provides, by default nowhere; `layerClientFromConfig` over it,
-the key of `ANTHROPIC_API_KEY`) and holds the
+10-minute wait for a byte, and metered, each request's usage handed to the record a caller gives
+`LlmClient.withRequestUsageRecorder` around its calls, by default nowhere, the recorder's tag
+internal to the part and the record knowing no user, so any caller (a chat's meter, a script, a
+worker with ids of its own) records with its own; `layerClientFromConfig` over it, the key of
+`ANTHROPIC_API_KEY`) and holds the
 app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
 `LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a
 caller piping `ask` or the pieces it needs
