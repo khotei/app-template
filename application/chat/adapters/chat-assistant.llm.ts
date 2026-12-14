@@ -148,12 +148,12 @@ export class ChatAssistant extends Context.Service<
 
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
     const reply = Effect.fn('ChatAssistant.reply')(
-      (userId: UserId, messages: ReadonlyArray<ContextMessage>) =>
-        replyModel
-          .generateText({
-            prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
-          })
-          .pipe(LlmCall.ask, Effect.provideService(LlmCaller, { userId, purpose: 'reply' })),
+      (_userId: UserId, messages: ReadonlyArray<ContextMessage>) =>
+        replyModel.generateText({
+          prompt: Arr.map(messages, (message) => ChatAssistantPrompt.buildMessage(message)),
+        }),
+      LlmCall.ask,
+      (asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose: 'reply' }),
       // The usage as the provider counted it; a count or the name it left out fails the decode.
       Effect.map(({ text, usage, content }) => ({
         text,
@@ -173,10 +173,10 @@ export class ChatAssistant extends Context.Service<
     )
 
     const summarise = Effect.fn('ChatAssistant.summarise')(
-      (userId: UserId, messages: ReadonlyArray<ContextMessage>) =>
-        summaryModel
-          .generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] })
-          .pipe(LlmCall.ask, Effect.provideService(LlmCaller, { userId, purpose: 'summary' })),
+      (_userId: UserId, messages: ReadonlyArray<ContextMessage>) =>
+        summaryModel.generateText({ prompt: [ChatAssistantPrompt.buildSummaryRequest(messages)] }),
+      LlmCall.ask,
+      (asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose: 'summary' }),
       Effect.map(({ text }) => text),
       Effect.filterOrFail(
         (summary) => pipe(summary, Str.trim, Str.isNonEmpty),
@@ -185,10 +185,10 @@ export class ChatAssistant extends Context.Service<
     )
 
     const proposeTitle = Effect.fn('ChatAssistant.proposeTitle')(
-      (userId: UserId, text: string) =>
-        titleModel
-          .generateObject({ prompt: text, schema: TitleObject })
-          .pipe(LlmCall.ask, Effect.provideService(LlmCaller, { userId, purpose: 'title' })),
+      (_userId: UserId, text: string) =>
+        titleModel.generateObject({ prompt: text, schema: TitleObject }),
+      LlmCall.ask,
+      (asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose: 'title' }),
       Effect.map(({ value }) => value.title),
     )
 
