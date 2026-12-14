@@ -224,7 +224,8 @@ as the wrap does.
   we don't have prices in db." and "maybe store new records for a new prices and get latest". L2
   becomes `llm_prices`, insert-only, read latest per model, the code table the default with a
   warning. Its cost, named to the owner: an unreviewed parse reaches users' limits, and one read
-  per row written. Open: when `make llm-prices` runs (proposed: each deploy and by hand).
+  per row written. `make llm-prices` runs on each deploy and by hand, the owner 2026-12-14
+  ("okkkkkk"); a daily schedule is in Later.
 - [N:ai] Assumed, piece 3 (L1.20–L1.21, L1.26): `LlmUsageId` in `domain/llm-usage.util.ts`; the
   counts and the cost non-negative integers in the schema; `outcome`'s literals declared again in
   the model, as `domain/` imports no kernel; `LlmUsage.model` is `LlmModel`; the price table an
@@ -364,6 +365,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - A missing `LlmCaller` dies after `Effect.serviceOption`, a branch that dies, which `composing.md`
   › `logic-in-a-generator-plumbing-piped` refuses; settle it in the worker's piece (`yield*` with a
   declared requirement, or a typed failure) — `application/usage/domain/llm-caller.ts:10` — open
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L2 — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
