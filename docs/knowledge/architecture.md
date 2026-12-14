@@ -28,8 +28,9 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   chat's
   worker services call over a client (the chat's assistant) and the adapters of its ports ([A
   module's layers](decisions.md#a-modules-layers)); its `contract/`, once another module needs one,
-  an entry of its own that re-exports what other modules may take of its `domain/` and its
-  top-level services ([Module contracts](decisions.md#module-contracts)). Beside the modules,
+  an entry of its own that re-exports what other modules may take of its `domain/`, and its
+  `facade/`, once another module calls one of its services, an entry that re-exports its top-level
+  services ([Module contracts](decisions.md#module-contracts)). Beside the modules,
   `application/app/http-api` holds the API contract, the HTTP groups over the modules' models, ids
   and errors.
 - **The boundary**, everything that touches the world outside the process: the kernel's
@@ -84,9 +85,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a contract | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓, through its own entry only | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗ | ✓, through its entry; the chat's reply, context and title services through the contract too | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
+| a module's `services/` | ✗; another module's top-level service through its facade only | ✓, through its entry | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
 | a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, through its entry | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
-| a contract | ✗; of its module only `domain/` files, never their index, a policy or a move group, and a top-level service's own file (`services/*.service`) | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` |
+| a contract | ✗; of its module only `domain/` files, never their index, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` |
+| a facade | ✗; of its module only a top-level service's own file (`services/*.service`), never the services' index or the domain | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/facade/**` |
 | `application/app/http-api` | ✗, but its contract | ✓, through its own entry only | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases` | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
@@ -215,7 +217,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a resource's wire shapes | `application/app/http-api/chat/api-chat.model.ts`, `request/api-request.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
 | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its snapshot | `application/app/http-api/api.ts`, `identity/identity.middleware.ts`, `request/request.middleware.ts`; `apps/api/openapi.json` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors` |
 | a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
-| a module's top-level service another module takes through its contract, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/usage/services/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageService`, which the chat's services bill through |
+| a module's top-level service another module takes through its facade, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/usage/services/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageService`, which the chat's services bill through |
 | use case: an order over modules, or the owner's `AskChatUseCase` inside the chat module | `application/use-cases/chat/ask-chat.use-case.ts` | `AskChatUseCase`, its `ask` over `ChatService`, `AskChatService` and `ChatInitializedQueue` |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's store), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
@@ -480,11 +482,13 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    (`.misc/lint/biome.base.json`), as the chat's ask, reply and title services have.
 3. **A contract** is a folder `contract/` with an `index.ts` that exports by name, from the
    module's `domain/` files, each id, model, error or group a wire shape reads that a reader
-   outside the module takes, and from `services/` each top-level service another module calls,
-   never `export *`, `domain/index.ts` nor an inner service, exported as its own,
+   outside the module takes, never `export *` nor `domain/index.ts`, exported as its own,
    `./<module>/contract` in `application/package.json`, the one path the other modules' `domain/`
    and the API contract may import; the `application/*/contract/**` override already covers it.
-   Decision:
+   A module whose service another module calls adds a facade, a folder `facade/` with an
+   `index.ts` that exports by name, from `services/<name>.service` files only, each top-level
+   service, exported as `./<module>/facade`, which only the other modules' services import; the
+   `application/*/facade/**` override already covers it. Decision:
    [Module contracts](decisions.md#module-contracts).
 4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the browser is none: the `apps/web/**` override and its manifest refuse the module with no

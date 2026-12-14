@@ -1,0 +1,69 @@
+---
+paths:
+  - "application/**"
+  - "kernel/**"
+---
+
+# Modules: a name past another module's entries
+
+What `make check` cannot see, so review refuses it; the rest: [modules.md](modules.md).
+
+### contract-exports-by-name
+- **Subject:** a module's contract entry, `@app-template/application/<module>/contract`.
+- **Requirement:** it is the one path a `domain/` and the API contract may take, which Biome
+  holds. It exports by name, from the module's `domain/` files, only what a reader outside the
+  module takes today (an id, a model, an error, the group a wire shape reads), never `export *`
+  nor the domain's index: a rule group, a helper or a constant no outside reader takes stays out,
+  and a name a new reader needs is added there first.
+- **Purpose:** a reader of a model loads the domain's files alone, no service and no data layer,
+  and couples to the contract only, the lowest integration strength
+  ([contracts](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/)),
+  kept low where the producer is volatile
+  ([dimensions](https://software-architecture-guild.com/guide/architecture/boundaries/dimensions-of-coupling/),
+  [balance](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/)).
+
+```diff
+- export * from '#billing/domain/billing.model'                 // gives out its helpers too
++ export { Billing, BillingNotFoundError } from '#billing/domain/billing.model'
+```
+
+### facade-exports-top-level-services
+- **Subject:** a module's facade entry, `@app-template/application/<module>/facade`.
+- **Requirement:** it exports by name, from `services/<name>.service` files only, the module's
+  top-level services another module calls, each one operation over the module's own words that
+  hides its inner shape (its models' services, rules and rows); never `export *`, the services'
+  index or an inner service. Another module's services take a module's top-level service only from
+  its facade, its domain only from its contract.
+- **Purpose:** the facade carries the services and the data layer they load, so the contract
+  stays light for every model's reader, and a caller couples to one operation, not to the
+  services behind it.
+
+```diff
+- export * from '#billing/services/index'                     // its inner services too
++ export { ChargeOrderBilling } from '#billing/services/charge-order-billing.service'
+```
+
+### entry-changes-by-addition
+- **Subject:** a change to what `/contract` or `/facade` exports.
+- **Requirement:** an export changes by addition; a removal or a signature change names every
+  reader in its commit.
+- **Purpose:** "Prefer additive evolution of contracts and events"
+  ([modular monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/)):
+  a reader keeps working, and one that must change is listed where the change lands.
+
+### queues-entry-reads-them-alone
+- **Subject:** a module's queues' entry, `@app-template/application/<module>/queues`.
+- **Requirement:** it maps the module's `queues/<module>.queues.ts` alone, and only
+  the app's list of queues (`@app-template/application/queues`) imports it; every
+  other reader takes the module's entry.
+- **Purpose:** the stack's static graph reads the messages without the services and the data
+  layer the module's entry loads.
+
+### other-layers-take-the-contracts-names
+- **Subject:** what another module's layers take of a module.
+- **Requirement:** only the names its contract or its facade exports, through that entry or the
+  module's entry; never an inner service, a rule's group, a mapper or a namespace import
+  (`import * as`).
+- **Purpose:** a change inside a module reaches only the readers of the few names its two entries
+  list. Decision:
+  [Module contracts](../../../docs/knowledge/decisions.md#module-contracts).

@@ -249,7 +249,15 @@ The part of a module other modules may depend on, an entry of its own,
 `@app-template/application/<module>/contract` (`contract/index.ts`), which exports by name, from
 the module's `domain/` files, the ids, models, errors and the group a wire shape reads
 (`ChatState`) that readers outside the module take, and so loads no service, store or kernel file.
+Not its facade.
 _Avoid_: Public API, interface, SDK, client
+
+**Module facade**:
+The part of a module another module's services call, an entry of its own,
+`@app-template/application/<module>/facade` (`facade/index.ts`), which exports by name, from
+`services/<name>.service` files, the module's top-level services, each one operation that hides its
+inner shape; it loads those services and the data layer, so no domain or API contract takes it.
+_Avoid_: Public API, gateway, SDK
 
 **API contract**:
 The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the

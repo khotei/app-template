@@ -112,11 +112,41 @@
                       "#*/domain/*-policy",
                       "#*/domain/*-move",
                       "#*/services/**",
+                      "#*/queues/**",
+                      "#*/adapters/**"
+                    ],
+                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it; a top-level service goes in the module's facade (decisions.md › Module contracts)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/*/facade/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@app-template/**", "@effect/**"],
+                    "message": "a module facade imports no workspace and no @effect/* package: it only re-exports its module's top-level services (decisions.md › Module contracts)"
+                  },
+                  {
+                    "group": [
+                      "#*/index",
+                      "#*/domain/**",
+                      "#*/services/**",
                       "!#*/services/*.service",
                       "#*/queues/**",
                       "#*/adapters/**"
                     ],
-                    "message": "a module contract re-exports by name its module's domain files, its ids, models with their errors and the state group a wire shape reads, and its top-level services from their own files (#<module>/services/<name>.service), each one operation that hides the module's inner shape; never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, the services' index, its queues or adapters (decisions.md › Module contracts)"
+                    "message": "a module facade re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service), each one operation that hides the module's inner shape; never the services' index, an inner service, the domain, which its contract exports, the module's entry, its queues or adapters (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -254,11 +284,12 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry or facade, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -461,12 +492,12 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/config",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do, another module's contract and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do, another module's facade and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -516,12 +547,12 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do and another module's contract: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do and another module's facade: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],

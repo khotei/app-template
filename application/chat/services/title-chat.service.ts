@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage/contract'
+import { UserLlmUsageMeter } from '@app-template/application/usage/facade'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'

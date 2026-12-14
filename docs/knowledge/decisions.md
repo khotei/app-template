@@ -225,13 +225,18 @@ that imports it, `application/<module>/contract/`, behind an entry of its own,
 `domain/` files, what a reader outside the module takes today: its ids, its models with the
 errors their rules fail with, and the group a wire shape reads (`ChatState`); never `export *`,
 which would give out a model's helpers and constants too, nor `domain/index.ts`, which brings the
-rules' other groups and the assistant's output. It also exports, by name, the module's
-top-level services, each one operation in the module's own words that hides its inner shape (its
-models' services, rules and rows): another module's services reach a rule of this one through
-such a service (usage's `UserLlmUsageMeter`, which the chat's services bill through). A module's
-`domain/` takes another module only through that entry; its other layers may take the contract's
-names through it or through the module's entry, which re-exports every layer. A dependency on a
-module's contract counts as one on the module.
+rules' other groups and the assistant's output. A module whose service another module calls
+also exposes a facade, `application/<module>/facade/`, behind
+`@app-template/application/<module>/facade`, whose `index.ts` exports by name, from
+`services/<name>.service` files only, its top-level services, each one operation in the module's
+own words that hides its inner shape (its models' services, rules and rows): another module's
+services reach a rule of this one through such a service (usage's `UserLlmUsageMeter`, which the
+chat's services bill through). A module's `domain/` takes another module only through its
+contract; another module's services take a top-level service only through its facade, and may
+take the contract's names through it or through the module's entry, which re-exports every
+layer. An export of either entry changes by addition; a removal or a signature change names every
+reader in its commit. A dependency on a module's contract or facade counts as one on the
+module.
 
 - **Why:** `chat` needs a few names of `user` and little else; one entry per module is all a
   caller must know, and the kernel's parts work the same way. The domain is the exception: the
@@ -245,7 +250,11 @@ module's contract counts as one on the module.
   its internal shape". Coupling is balanced when "if one dimension is high, at least one of the
   others should be low": modules in one process sit close, so their strength is kept low where
   the producer is volatile, as usage is while its limits land (the owner's word, 2026-12-14:
-  "export only top level high level services").
+  "export only top level high level services"). The service sits in an entry of its own, not in
+  the contract: a service loads the data layer, and the contract stays light for the domain and
+  the API contract, which take its models by value (chat's domain takes `UserId` from user's).
+  The guide: "Prefer additive evolution of contracts and events"
+  ([modular monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/)).
 - **Sources:** the guide's "design contracts around use cases, not around internal entity
   models"
   ([contracts](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/));
@@ -269,27 +278,26 @@ module's contract counts as one on the module.
   domain (the owner's word, 2026-11-25: "we don't want to export everything").
 - **Cost:** two ways in for one module's contract, its entry and the module's. The module's entry
   opens it whole, so which of its names another module's services take is review's
-  (`modules.md`), not Biome's. A name a new reader needs is a line added to the contract's index
+  (`module-entries.md`), not Biome's. A name a new reader needs is a line added to the contract's index
   first, and that the index lists only names a reader takes is review's. A contract holds no
   file but its index, so an id lives in its model's `.util` file in `domain/`, as every other
-  util does ([Utils apart from models](#utils-apart-from-models)). A contract that exports a
-  service loads that service, and through it the data layer, into a reader that imports it as a
-  value: `bun build` of usage's contract now fails where its module's entry does, at Alchemy's
-  `react-devtools-core` import, where chat's contract builds with no Drizzle in it; a domain or
-  the API contract that takes such a contract's model by value pays for it, a type import
-  nothing.
+  util does ([Utils apart from models](#utils-apart-from-models)). A facade loads its services and
+  the data layer into every importer, so only another module's services take it. Three entries per
+  module that has a facade: its entry, its contract and its facade.
 - **Guarded by:** the rows of a module's layers and of a contract in [architecture.md › Dependency
   rules](architecture.md#dependency-rules), the domain's override admitting of `application/` only a
   contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
   the contract's admitting of its module only `domain/` files, never their index, a policy or a move
-  group (`*-policy`, `*-move`), and a service's own file (`services/*.service`), never the entry,
-  the services' index, the queues or the adapters;
-  `.claude/rules/design/modules.md` refuses a name past the contract, `module-imports.md` beside it
+  group (`*-policy`, `*-move`), the entry, the services, the queues or the adapters; the facade's
+  admitting of its module only a service's own file (`services/*.service`), never the domain,
+  the services' index, the entry, the queues or the adapters, and the services' overrides
+  admitting another module's facade (`@app-template/application/*/facade`);
+  `.claude/rules/design/module-entries.md` refuses a name past the two entries, `module-imports.md`
   a module importing one above it and a cycle through contracts.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
-- **Revisit when:** a second module needs more of a module than its contract holds: grow the
-  contract, never import past it.
+- **Revisit when:** a second module needs more of a module than its contract or facade holds:
+  grow the entry, never import past it.
 
 ### A module's layers
 
@@ -598,7 +606,7 @@ failure from the Run's status `failed`.
 ### Records open, rules called
 
 A module reads and writes any record through the data layer's repositories; a rule another
-module owns is called through a use case, or through a top-level service the owner's contract
+module owns is called through a use case, or through a top-level service the owner's facade
 exports when the call sits inside the caller's flow (the chat's services bill through usage's
 `UserLlmUsageMeter`), never copied, unless it is a rule of its own that only looks
 alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
@@ -613,7 +621,7 @@ called; no, two rules, each kept by its module.
 - **Rejected:** writes only through the owner's service: the repositories stay open to every
   module, as the data layer's are meant to be.
 - **Cost:** a module may write another module's records past that module's rules (a user inserted
-  without `recognise`), and no tool stops it. A contract's top-level service is one more way to
+  without `recognise`), and no tool stops it. A facade's top-level service is one more way to
   call another module's rule, chosen where a use case would have to wrap the services whose flow
   the call sits inside.
 - **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule; nothing refuses a write.
@@ -1136,7 +1144,7 @@ internal to the part and the record knowing no user; `layerClientFromConfig` ove
 (`billTo(owner)` piped on the calls it bills), in `@app-template/kernel/llm/model`, which loads
 no client: the module that owns the price and the row extends `LlmUsageMeter.Class` with its
 owner's type and implements it by `LlmUsageMeter.make` over how one owner's request is recorded
-(usage's `UserLlmUsageMeter`, its owner `{ userId, purpose }`, which its contract exports), so a
+(usage's `UserLlmUsageMeter`, its owner `{ userId, purpose }`, which its facade exports), so a
 script or a worker with ids of its own meters with its own owner. It holds the
 app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
 `LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a

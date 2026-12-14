@@ -121,7 +121,7 @@ Every request of a metered call the provider may bill becomes a priced row of `l
 usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#usage)):
 
 1. A chat service that meters a call pipes `UserLlmUsageMeter.billTo({ userId, purpose })` (the
-   `usage` module's meter, which its contract exports, the kernel's `LlmUsageMeter` over a user's
+   `usage` module's meter, which its facade exports, the kernel's `LlmUsageMeter` over a user's
    owner type) onto its one call to the assistant, its retries included, so each request is billed
    to the user it serves and named for what it asked; the assistant knows no user. A call with no
    `billTo` piped goes unmetered ([glossary.md › Recorder](glossary.md#usage)).
