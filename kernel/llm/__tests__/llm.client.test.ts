@@ -68,7 +68,7 @@ const bytesOf = (request: HttpClientRequest.HttpClientRequest) =>
 const createMessage = (client: AnthropicClient.Service) => client.createMessage({ payload })
 
 /**
- * `ask` of the metered client, under a recorder provided around the call, over an `HttpClient`
+ * `ask` of the client a key builds, under a recorder provided around the call, over an `HttpClient`
  * that keeps each request's bytes and responds by `respond`, interrupted after 10 minutes; its
  * exit, each usage the recorder was handed, and the bytes sent.
  */
@@ -84,8 +84,7 @@ const askMetered = Effect.fnUntraced(function* (
       Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
     ),
   )
-  const layer = LlmClient.layerClientMetered.pipe(
-    Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
+  const layer = LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
     Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   const asking = yield* Effect.gen(function* () {
@@ -109,7 +108,7 @@ const askMetered = Effect.fnUntraced(function* (
   }
 })
 
-describe('LlmClient.layerClientMetered', () => {
+describe('LlmClient.layerClientFromKey', () => {
   it.effect(
     "createMessage answered hands the caller's recorder one answered usage, with the four token counts and the stop reason",
     () =>
@@ -171,10 +170,7 @@ describe('LlmClient.layerClientMetered', () => {
       )
 
       const defect = yield* exit.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-      assert.strictEqual(
-        defect,
-        'LlmClient.layerClientMetered records no request of a streamed message',
-      )
+      assert.strictEqual(defect, 'LlmClient.meter records no request of a streamed message')
       assertEquals(sentBytes, [])
     }),
   )

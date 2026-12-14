@@ -21,9 +21,9 @@ const readBody = (request: HttpClientRequest.HttpClientRequest): RequestBody =>
     : assert.fail(`a request body of ${request.body._tag}`)
 
 /**
- * The chat's assistant over Anthropic's metered client and an `HttpClient` that keeps each request
- * body and its time, and responds to it by `respond`, given the number of requests sent before
- * it; a recorder for a case to provide around a call, and each usage it was handed.
+ * The chat's assistant over the metered client a key builds and an `HttpClient` that keeps each
+ * request body and its time, and responds to it by `respond`, given the number of requests sent
+ * before it; a recorder for a case to provide around a call, and each usage it was handed.
  */
 function recordAnthropic(respond: (sentBefore: number) => Response) {
   const requests = Ref.makeUnsafe<
@@ -42,7 +42,6 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
     replyModel: 'claude-sonnet-5-5',
     titleModel: 'claude-haiku-5-5',
   }).pipe(
-    Layer.provide(LlmClient.layerClientMetered),
     Layer.provide(LlmClient.layerClientFromKey(Redacted.make('sk-test-key'))),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )

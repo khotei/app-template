@@ -23,23 +23,29 @@ import { LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
 // Anthropic SDK's own; it goes when the answer streams.
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
-/** Anthropic's client: a layer per source of its key, and a wrap that meters its requests. */
+/** Anthropic's client: a layer per source of its key, each metered. */
 export class LlmClient {
-  /** Anthropic's client with `apiKey`, over the `HttpClient` in context. */
+  /**
+   * Anthropic's client with `apiKey`, over the `HttpClient` in context, each request's usage
+   * handed to the `LlmRequestUsageRecorder` its caller provides.
+   */
   static readonly layerClientFromKey = (
     apiKey: Redacted.Redacted,
   ): Layer.Layer<AnthropicClient.AnthropicClient, never, HttpClient.HttpClient> =>
-    AnthropicClient.layer({
-      apiKey,
-      transformClient: (client) =>
-        HttpClient.transformResponse(client, (response) =>
-          Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
-        ),
-    })
+    Layer.effect(
+      AnthropicClient.AnthropicClient,
+      AnthropicClient.make({
+        apiKey,
+        transformClient: (client) =>
+          HttpClient.transformResponse(client, (response) =>
+            Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
+          ),
+      }).pipe(Effect.map((client) => LlmClient.meter(client))),
+    )
 
   /**
    * Anthropic's client with the key of `ANTHROPIC_API_KEY`, read as it is built, over the
-   * `HttpClient` in context.
+   * `HttpClient` in context, metered as `layerClientFromKey`.
    */
   static readonly layerClientFromConfig: Layer.Layer<
     AnthropicClient.AnthropicClient,
@@ -61,60 +67,44 @@ export class LlmClient {
   )
 
   /**
-   * The Anthropic client below, each request of its `createMessage` handed as it ends to the
-   * `LlmRequestUsageRecorder` its caller provides, read in the caller's fiber: answered with its
-   * usage, or unanswered and known by what it sent. A failure the provider answered (a 4xx, a 529)
-   * is billed by no one and recorded by none.
+   * `client`, each request of its `createMessage` handed as it ends to the
+   * `LlmRequestUsageRecorder` read at its start, in the caller's fiber: answered with its usage, or
+   * unanswered and known by what it sent. A failure the provider answered (a 4xx, a 529) is billed
+   * by no one and recorded by none.
    */
-  static readonly layerClientMetered: Layer.Layer<
-    AnthropicClient.AnthropicClient,
-    never,
-    AnthropicClient.AnthropicClient
-  > = Layer.effect(
-    AnthropicClient.AnthropicClient,
-    Effect.gen(function* () {
-      const client = yield* AnthropicClient.AnthropicClient
-
-      const createMessage: AnthropicClient.Service['createMessage'] = Effect.fnUntraced(function* ({
-        payload,
-        params,
-      }) {
-        const record = yield* LlmRequestUsageRecorder
-        return yield* client.createMessage({ payload, params }).pipe(
-          Effect.onExit((exit) =>
-            Exit.match(exit, {
-              onSuccess: ([message]) =>
-                record({
-                  _tag: 'Answered',
-                  model: payload.model,
-                  usage: {
-                    inputTokens: message.usage.input_tokens,
-                    outputTokens: message.usage.output_tokens,
-                    cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-                    cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
-                  },
-                  stopReason: message.stop_reason,
-                }),
-              onFailure: (cause) =>
-                LlmClient.isUnanswered(cause)
-                  ? record({
-                      _tag: 'Unanswered',
-                      model: payload.model,
-                      bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
-                      maxTokens: payload.max_tokens,
-                    })
-                  : Effect.void,
-            }),
-          ),
-        )
-      })
-
-      return AnthropicClient.AnthropicClient.of({
-        ...client,
-        createMessage,
-        createMessageStream: () =>
-          Effect.die('LlmClient.layerClientMetered records no request of a streamed message'),
-      })
+  private static readonly meter = (client: AnthropicClient.Service): AnthropicClient.Service => ({
+    ...client,
+    createMessage: Effect.fnUntraced(function* ({ payload, params }) {
+      const record = yield* LlmRequestUsageRecorder
+      return yield* client.createMessage({ payload, params }).pipe(
+        Effect.onExit((exit) =>
+          Exit.match(exit, {
+            onSuccess: ([message]) =>
+              record({
+                _tag: 'Answered',
+                model: payload.model,
+                usage: {
+                  inputTokens: message.usage.input_tokens,
+                  outputTokens: message.usage.output_tokens,
+                  cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
+                  cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+                },
+                stopReason: message.stop_reason,
+              }),
+            onFailure: (cause) =>
+              LlmClient.isUnanswered(cause)
+                ? record({
+                    _tag: 'Unanswered',
+                    model: payload.model,
+                    bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
+                    maxTokens: payload.max_tokens,
+                  })
+                : Effect.void,
+          }),
+        ),
+      )
     }),
-  )
+    createMessageStream: () =>
+      Effect.die('LlmClient.meter records no request of a streamed message'),
+  })
 }

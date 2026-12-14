@@ -9,12 +9,11 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `AnthropicLanguageModel` with its settings, and its prompts, the statics of
 `ChatAssistantPrompt`; in `@app-template/kernel/llm` the call policy every method pipes,
 `LlmCall.ask`, the composition of its three pieces (`retry`, `failAsLlmError`,
-`ensureFinished`), and
-`LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and `layerClientFromConfig`
-(the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its assistant on, in the process and
-the Lambda alike, metered), and `layerClientMetered`, a wrap of the client below that hands each
-request's usage (`LlmRequestUsage`) to the `LlmRequestUsageRecorder` its caller provides, read in
-the request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
+`ensureFinished`), and `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and
+`layerClientFromConfig` (the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its
+assistant on, in the process and the Lambda alike), each metered: each request's usage
+(`LlmRequestUsage`) handed to the `LlmRequestUsageRecorder` its caller provides, read in the
+request's fiber; in `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -30,8 +29,7 @@ graph LR
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
-  A --> W["LlmClient.layerClientMetered<br/>records each request's usage"]
-  W --> K["LlmClient.layerClientFromKey<br/>AnthropicClient · HttpClient"]
+  A --> K["LlmClient.layerClientFromKey<br/>AnthropicClient, metered · HttpClient"]
 ```
 
 1. Each language model sends its fixed prompt, a static of `ChatAssistantPrompt`, as the
@@ -126,11 +124,11 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    chat's port) onto its one call to the assistant, its retries included, so each request is
    billed to the user it serves and named for what it asked; the assistant knows no user. A call
    with no `billTo` piped goes unmetered: the recorder's default does nothing.
-2. `LlmClient.layerClientMetered` reads the `LlmRequestUsageRecorder` at the start of each
-   `createMessage` and hands it the request's usage as it ends: answered, with its four token
-   counts and stop reason, or with no answer (a transport error, an interrupt), with the
-   request's bytes and `max_tokens`. A failure the provider answered (a 4xx, a 529) is billed by
-   no one and recorded by none. A streamed message dies, as the wrap cannot meter it.
+2. The client `LlmClient.layerClientFromKey` builds reads the `LlmRequestUsageRecorder` at the
+   start of each `createMessage` and hands it the request's usage as it ends: answered, with its
+   four token counts and stop reason, or with no answer (a transport error, an interrupt), with
+   the request's bytes and `max_tokens`. A failure the provider answered (a 4xx, a 529) is billed
+   by no one and recorded by none. A streamed message dies, as the client cannot meter it.
 3. The worker's `ChatUsageMeterLayer` (`apps/worker/chat/`) implements `billTo` by providing the
    recorder around the calls, which has `LlmUsageService.create` price and write each row: an
    answer at its exact cost, one with no answer as an estimated `timeout`. A call nested inside,
