@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Redacted } from 'effect'
 import { Digest, SecureRandom } from 'effect/crypto'
 import { Base64Url } from 'effect/encoding'
 
-import { User } from '@app-template/application/user'
+import { User } from '@app-template/application/user/contract'
 import {
   type UserEntity,
   type UserEntityCredential,

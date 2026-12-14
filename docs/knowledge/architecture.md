@@ -85,8 +85,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a contract | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓, through its own entry only | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗; another module's top-level service through its facade only | ✓, through its entry | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
-| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, through its entry | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
+| a module's `services/` | ✗; another module's top-level service through its facade only, of a module [Module dependencies](#module-dependencies) names | ✓, through its own entry | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
+| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, through its own entry, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a contract's `index.ts` | ✗; of its module only `domain/` files, never their index, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` but `facade.ts` |
 | a contract's facade | ✗; of its module only a service's own file (`services/*.service`), never the services' index or the domain | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/contract/facade.ts` |
 | `application/app/http-api` | ✗, but its contract | ✓, through its own entry only | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
@@ -151,6 +151,24 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   say, passes Biome unless the two form a cycle, and review alone refuses it
   ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
+
+## Module dependencies
+
+Which module may take which, each only through its contract (`/contract`, and in its services
+`/contract/facade`) or, in its tests, `/testing`, never its entry:
+
+| Module | Takes |
+|---|---|
+| `chat` | `user`, `usage` |
+| `usage` | `user` |
+| `identity` | `user` |
+| `user` | none |
+
+The use cases and the app's lists (`application/app/`) take any module. `biome-imports.grit`
+holds the list, reading the module from the file's path; a new dependency is a row here and a
+line there, in one commit, as the graph stays acyclic and each edge is chosen
+([module-entries.md](../../.claude/rules/design/module-entries.md)). Decision:
+[Module contracts](decisions.md#module-contracts).
 
 ## Imports: `#<workspace>/` vs `@app-template/`
 
@@ -509,7 +527,7 @@ it; what no guard sees, review refuses
 | Guard | Catches | Reports |
 |---|---|---|
 | Biome `noRestrictedImports`, one `overrides` entry per layer in `.misc/lint/biome.base.json`, covering the layer's tests (the services' and the domain's tests: one each) | the ✗ of each row whose *Refused by* names its glob, by part and by imported name, test support aside in the tests; a layer that points outward inside a module; any workspace in an entry of `application/`; the decision named in the message | `make lint`, `pre-commit`, CI |
-| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<module>`, `kernel/<part>`, `packages/<package>`) and the ring (`apps/<app>`, `runtime`) from the file's path | another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
+| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<module>`, `kernel/<part>`, `packages/<package>`) and the ring (`apps/<app>`, `runtime`) from the file's path | a module another module's row of [Module dependencies](#module-dependencies) does not name, or its entry; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
 | Biome `noImportCycles` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |

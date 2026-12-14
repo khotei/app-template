@@ -64,9 +64,11 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 
 ### other-layers-take-the-contracts-names
 - **Subject:** what another module's layers take of a module.
-- **Requirement:** only the names its contract's two entries export, through them or the
-  module's entry; never an inner service, a rule's group, a mapper or a namespace import
-  (`import * as`).
+- **Requirement:** only the names its contract's two entries export, through them; never its
+  entry, an inner service, a rule's group, a mapper or a namespace import (`import * as`); and
+  only a module the dependency list names
+  ([architecture.md › Module dependencies](../../../docs/knowledge/architecture.md#module-dependencies)):
+  a new dependency is a line in that list.
 - **Purpose:** a change inside a module reaches only the readers of the few names its two entries
   list. Decision:
   [Module contracts](../../../docs/knowledge/decisions.md#module-contracts).

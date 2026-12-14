@@ -8,7 +8,7 @@ import {
   HttpClientResponse,
 } from 'effect/http'
 
-import { UserId } from '@app-template/application/user'
+import { UserId } from '@app-template/application/user/contract'
 import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 

@@ -227,23 +227,23 @@ as one, as Effect's `AiError` and `SqlError`:
 A module other modules need exposes a contract, a folder of the module created with the first module
 that imports it, `application/<module>/contract/`, behind an entry of its own,
 `@app-template/application/<module>/contract`. Its `index.ts` exports by name, from the module's
-`domain/` files, what a reader outside the module takes today: its ids, its models with the
-errors their rules fail with, and the group a wire shape reads (`ChatState`); never `export *`,
-which would give out a model's helpers and constants too, nor `domain/index.ts`, which brings the
-rules' other groups and the assistant's output; a type of an integration is the module's own,
-declared in `domain/`, never a `Pick` of an inner model (usage's `UserLlmUsageOwner`). A module
-whose service another module calls also puts a facade in that folder, `contract/facade.ts`, behind
+`domain/` files, what a reader outside the module takes today: its ids, its models with the errors
+their rules fail with, and the group a wire shape reads (`ChatState`); never `export *`, which would
+give out a model's helpers and constants too, nor `domain/index.ts`, which brings the rules' other
+groups and the assistant's output; a type of an integration is the module's own, declared in
+`domain/`, never a `Pick` of an inner model (usage's `UserLlmUsageOwner`). A module whose service
+another module calls also puts a facade in that folder, `contract/facade.ts`, behind
 `@app-template/application/<module>/contract/facade`, which exports by name, from
 `services/<name>.service` files only, its last groupings (a `<Verb><Model>Service` or a service of
-one operation), whose input and output are the contract's types: another module's services reach
-a rule of this one through such a service (usage's `UserLlmUsageMeter`, which the chat's services
-bill through), and no service is made only to forward a call. A module's `domain/` takes another
-module only through its contract's `index.ts`; another module's services take a service only
-through its facade, and may
-take the contract's names through it or through the module's entry, which re-exports every
-layer. An export of either entry changes by addition; a removal or a signature change names every
-reader in its commit. A dependency on a module's contract or facade counts as one on the
-module.
+one operation), whose input and output are the contract's types: another module's services reach a
+rule of this one through such a service (usage's `UserLlmUsageMeter`, which the chat's services bill
+through), and no service is made only to forward a call. A module's `domain/` takes another module
+only through its contract's `index.ts`; another module's services take a service only through its
+facade, and the contract's names through `index.ts`, never through the module's entry, and only from
+a module the dependency list names ([architecture.md › Module
+dependencies](architecture.md#module-dependencies)), which `biome-imports.grit` holds. An export of
+either entry changes by addition; a removal or a signature change names every reader in its commit.
+A dependency on a module's contract or facade counts as one on the module.
 
 - **Why:** `chat` needs a few names of `user` and little else; one entry per module is all a
   caller must know, and the kernel's parts work the same way. The domain is the exception: the

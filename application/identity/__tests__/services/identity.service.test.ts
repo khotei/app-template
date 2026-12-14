@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Option, Redacted, Result } from 'effect'
 import { Base64Url, Hex } from 'effect/encoding'
 
-import { UserId } from '@app-template/application/user'
+import { UserId } from '@app-template/application/user/contract'
 import type { UserEntityWhere } from '@app-template/kernel/data'
 import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 

@@ -284,12 +284,13 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "!@app-template/application/*/contract/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry or its contract's facade (@app-template/application/<module>/contract/facade), and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry, contract or contract's facade (@app-template/application/<module>/contract/facade), which modules the dependency list in biome-imports.grit names, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -339,6 +340,7 @@
                       "!@app-template/packages/aws/queue/testing",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "!@app-template/application/*/testing",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
@@ -389,6 +391,7 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/llm",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "!@app-template/application/*/testing",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
@@ -438,6 +441,7 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
@@ -492,6 +496,7 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/config",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "!@app-template/application/*/contract/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
@@ -547,6 +552,7 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/contract",
                       "!@app-template/application/*/contract/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
