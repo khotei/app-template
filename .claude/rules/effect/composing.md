@@ -57,7 +57,7 @@ Signatures and control flow: [style.md](style.md). Callbacks and composable func
   order the parts: each takes the error or value the one before leaves, so a wrong order fails
   `tsc`. A list two sites share becomes a second preset beside the default; a part takes options
   only when a second site needs another value.
-- **Applicability:** one site, or every site the same set: the combinators in place, no parts.
+- **Applicability:** one site: the combinators in place, no parts.
 - **Purpose:** a site changes its behaviour by the list it writes, never by a flag or an option on
   a shared function, and a part changes in one place for every site that lists it.
 

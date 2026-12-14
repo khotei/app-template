@@ -551,6 +551,28 @@ export const ChatUsageMeterLayer = Layer.effect(ChatUsageMeter, Effect.gen(funct
   metering a function inside the client's build, as a constant wrap layer memoises one key (run:
   two keys in one graph sent `["key-one","key-one"]`); docs per commit.
 
+- [A:ai] The parts-and-preset rule, the owner 2026-12-14: "And write/create this pattern that when we
+  have case like this, we could prepared chain/pipe split on different methods and then
+  combine/extend in place how we want. Think how to rephrase rule." and "ok" to the draft shown:
+  `composing.md` › `policy-is-parts-and-a-preset` (L1.49), whose first instance is `LlmCall`.
+- [N:ai] Review of the recut, `deaf9a1408..4851187197`: Intent and Rules ×3 on Opus medium, Hunt and
+  Design on Fable high. To fix in one round from L1.50: `LlmClient.meter` puns on the glossary's
+  Meter (→ `recordRequests`, hard); the client's members named, not spread, so a member a library
+  adds fails tsc (Design, shown); the chat test layer's meter a `Layer.mock` by default (hard);
+  the worker meter's span `ChatUsageMeter.billTo`; its test over the real assistant and client,
+  not a copy of the client's send, its two-users case dropped as Effect's guarantee (Hunt shown the
+  fake and the real meter diverge); `WorkerLeavesLayer`'s doc; `architecture.md` on a port's
+  adapter in the app; `ai.md` linking the glossary for what is billed and what an unmetered call
+  records; "attempt" out of the usage module; the rule's Applicability narrowed to one site, as
+  the owner asked for parts whose sites differ. Kept on the owner's word: the three parts public
+  though only `ask` calls them (`minimal.md` › `tests-are-no-caller`, a `Decision:` names it).
+  Rejected: `Effect.fn` takes only a generator (the rule's example), refuted by
+  `chat-assistant.llm.ts:142` passing an arrow under a green `make check`; the silent default
+  recorder (the owner's "an unmetered call records nothing"); L1.47's `:recycle:` type and two
+  unnamed counts in pushed bodies (no amend). Later: an unmetered host through the library's
+  layer; a recorder that blocks; the decode beside `create` with L2; the transport error's two
+  defects, added to the insert-dies line.
+
 ## Knowledge
 
 Decided by the owner in the session of 2026-12-13, before this lab:
@@ -603,14 +625,17 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - A billed 200 the provider fails to decode leaves no row; Hunt of piece 4 showed one uncut and
   unretried: a `stop_reason` the generated schema does not know fails as `InvalidResponseError`,
   reported by nobody (`isUnanswered` false); a fix reports every failure after a 2xx — `kernel/llm`
-  (`LlmClient.layerClientMetered`, `llm.client.ts:102`) — open
+  (`LlmClient.recordRequests`, `llm.client.ts`) — open
 - Nothing keeps the worker on the metered client: without `Layer.provide(LlmClient.layerClientMetered)`
   the layer compiles, replies are answered and no row is written; no test builds `WorkerApp.layer`
   (Hunt, shown) — `apps/worker/worker.layer.ts:63` — done by L1.48: the metering is inside `layerClientFromKey`
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `apps/worker/chat/chat-usage-meter.layer.ts`,
-  `apps/worker/queues/chat/chat-initialized.handler.ts:21` — open
+  `apps/worker/queues/chat/chat-initialized.handler.ts:21`; on a transport error the cause holds
+  two defects, the raw `AiError` one of them, so `failAsLlmError` maps nothing, the reply's
+  handler skips its `LlmError` branch and dies, and a title is redelivered (Hunt of the recut,
+  shown) — open
 - A `compaction` answer (`BetaStopReason`), billed, dies with no row; `Schema.decodeEffect` in
   place of `decodeUnknownEffect` makes tsc refuse an unknown stop reason (Design, shown) —
   `apps/worker/chat/chat-usage-meter.layer.ts` — open
@@ -621,7 +646,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   exploring) — `application/usage/domain/llm-usage-cost.ts:20,42` — L2 — open
 - `ChatAssistant.layer` over the metered wrap, so tsc demands `LlmAttempts` of every host
   (Design, speculative; near the rejected assistant closing its client) —
-  `application/chat/adapters/chat-assistant.llm.ts:186` — dropped by L1.48: no host can build an unmetered client
+  `application/chat/adapters/chat-assistant.llm.ts:186` — dropped by L1.48: the kernel's client is always metered; a host that builds the library's own `AnthropicClient.layer` is the open line below
 - `ai.md` restates the glossary's attempt and caller (a 4xx or 529 billed by no one, required by
   no signature) where a link would do (`claude-md.md` › `one-author-per-fact`, judgement) —
   `docs/knowledge/ai.md:129,134` — done by L1.47
@@ -640,10 +665,10 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — open
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask` retries:
   each billed send is resent up to three times and none is reported (Hunt probe: `sends=3
-  reports=[]`); the line above covers only the missing row — `kernel/llm/llm-call.ts:34`,
-  `llm.client.ts:102` — open
+  reports=[]`); the line above covers only the missing row — `kernel/llm/llm-call.ts`,
+  `llm.client.ts` (`LlmClient.recordRequests`) — open
 - A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
-  alone, no row, nobody learns; no app caller times a reply out today — `kernel/llm/llm.client.ts:96` — open
+  alone, no row, nobody learns; no app caller times a reply out today — `kernel/llm/llm.client.ts` (`LlmClient.recordRequests`) — open
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; `Option` per `schemas.md` ›
   `absence-has-one-spelling` (judgement) — `kernel/llm/llm-request-usage.ts` — open
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callbacks.md` ›
@@ -679,6 +704,18 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   recut, shown) — `apps/worker/chat/chat-usage-meter.layer.ts` — L2 — open
 - "Attempt" is still the usage module's word (`LlmUsageCreate`'s doc, `create(attempt)`, its tests),
   which the glossary now lists under Avoid — `application/usage/services/llm-usage.service.ts:10` — open
+- A host can still build an unmetered client from the library's `AnthropicClient.layer`, and bill
+  through the meter with no row written; only the worker's manifest, which lacks
+  `@effect/ai-anthropic`, stops it today; a Biome ban on `AnthropicClient` outside `kernel/llm`
+  would refuse it (Hunt of the recut, shown) — `apps/worker/worker.layer.ts` — open
+- A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
+  answered reply and an interrupt, so the worker's stop waits on Postgres (Hunt of the recut,
+  shown: the interrupt not back after 2 s); a timeout in `record` would bound it, a choice the
+  Intent does not name — `apps/worker/chat/chat-usage-meter.layer.ts` — open
+- What of a request a usage can hold (decode the model and stop reason, die) belongs beside
+  `LlmUsageService.create`'s `Match`; with L2, so a failed price read and an unstorable request are
+  decided in one unit (Design of the recut, worth exploring, shown) —
+  `apps/worker/chat/chat-usage-meter.layer.ts`, `application/usage/services/llm-usage.service.ts` — L2 — open
 - A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L2 — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — done by L1.47: `LlmRequestUsageRecorder`
