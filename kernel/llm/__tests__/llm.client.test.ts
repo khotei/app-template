@@ -109,10 +109,12 @@ const askMetered = Effect.fnUntraced(function* (
   )
 
   yield* TestClock.adjust('10 minutes')
+  const exit = yield* Fiber.await(asking)
+  const kept = yield* Ref.get(reported)
 
   return {
-    exit: yield* Fiber.await(asking),
-    attempts: Arr.map(yield* Ref.get(reported), ({ attempt, context }) => ({
+    exit,
+    attempts: Arr.map(kept, ({ attempt, context }) => ({
       attempt,
       caller: Context.getOption(context, Caller),
     })),
