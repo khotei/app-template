@@ -263,6 +263,16 @@ as the wrap does.
   the row is written outside any transaction and stays when the Run's write rolls back, an
   interrupt mid-insert still writes it, one repository and the metered client in the graph.
   Design's `Strong` candidate, `LlmCaller` in the assistant's `R`, is the `[D:ai]` below.
+- [A:ai] What is metered, the owner 2026-12-14: "Myabe put in place where llm calles? Maybe not
+  all llms need these logic. We should compose it only in places where we care about limits
+  usages...", then "yes" to: only the calls with a user and a limit are metered; any other call
+  goes unmetered, the service's daily budget (L5) included. This narrows the Intent's "every
+  billed model call" to the metered places; how the metering is composed there waits for the
+  research below.
+- [R] The owner, 2026-12-14: "Lets review more how we could handle task like this ... Review
+  others concepts, approaches." (how a call's user and purpose reach its attempts): four
+  researchers on Opus high (Effect's mechanisms, the request's `metadata`, other systems, this
+  repo's architecture), a synthesis and a check on Fable high.
 - [D:ai] Design, `Strong`, shown by a tsc probe: a chat service that drops its provide compiles,
   and the report dies after the call is billed, no row
   (`application/chat/services/reply-chat.service.ts:86`). Typing the assistant's methods
