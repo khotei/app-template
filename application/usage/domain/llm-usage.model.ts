@@ -11,6 +11,16 @@ export const llmModels = ['claude-sonnet-5-5', 'claude-haiku-5-5'] as const
 export const LlmModel = Schema.Literals(llmModels)
 export type LlmModel = typeof LlmModel.Type
 
+/** What a language model's call was asked for. */
+export const LlmUsagePurpose = Schema.Literals(['reply', 'summary', 'title'])
+export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
+
+/** Whom a language model's calls are billed to, a user, and what for. */
+export interface UserLlmUsageOwner {
+  readonly userId: UserId
+  readonly purpose: LlmUsagePurpose
+}
+
 const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
 /**
@@ -21,9 +31,7 @@ const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   id: Model.UuidV7Insert(LlmUsageId),
   userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  purpose: Schema.Literals(['reply', 'summary', 'title']).pipe(
-    Model.FieldExcept(['update', 'jsonUpdate']),
-  ),
+  purpose: LlmUsagePurpose.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   outcome: Schema.Literals([
     'end_turn',
     'max_tokens',

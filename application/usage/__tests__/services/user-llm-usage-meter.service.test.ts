@@ -12,11 +12,9 @@ import { UserId } from '@app-template/application/user'
 import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 
+import type { UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
-import {
-  UserLlmUsageMeter,
-  type UserLlmUsageOwner,
-} from '#usage/services/user-llm-usage-meter.service'
+import { UserLlmUsageMeter } from '#usage/services/user-llm-usage-meter.service'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,

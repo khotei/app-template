@@ -93,7 +93,7 @@
       }
     },
     {
-      "includes": ["application/*/contract/**"],
+      "includes": ["application/*/contract/**", "!application/*/contract/facade.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -115,7 +115,7 @@
                       "#*/queues/**",
                       "#*/adapters/**"
                     ],
-                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it; a top-level service goes in the module's facade (decisions.md › Module contracts)"
+                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it; a top-level service goes in the contract's facade, contract/facade.ts (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -125,7 +125,7 @@
       }
     },
     {
-      "includes": ["application/*/facade/**"],
+      "includes": ["application/*/contract/facade.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -135,7 +135,7 @@
                 "patterns": [
                   {
                     "group": ["@app-template/**", "@effect/**"],
-                    "message": "a module facade imports no workspace and no @effect/* package: it only re-exports its module's top-level services (decisions.md › Module contracts)"
+                    "message": "a module's facade (contract/facade.ts) imports no workspace and no @effect/* package: it only re-exports its module's top-level services (decisions.md › Module contracts)"
                   },
                   {
                     "group": [
@@ -146,7 +146,7 @@
                       "#*/queues/**",
                       "#*/adapters/**"
                     ],
-                    "message": "a module facade re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service), each one operation that hides the module's inner shape; never the services' index, an inner service, the domain, which its contract exports, the module's entry, its queues or adapters (decisions.md › Module contracts)"
+                    "message": "a module's facade (contract/facade.ts) re-exports by name its module's last groupings from their own files (#<module>/services/<name>.service), whose input and output are the contract's types; never the services' index, an inner service, the domain, which contract/index.ts exports, the module's entry, its queues or adapters (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -284,12 +284,12 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/facade",
+                      "!@app-template/application/*/contract/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry or facade, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry or its contract's facade (@app-template/application/<module>/contract/facade), and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -492,7 +492,7 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/config",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/facade",
+                      "!@app-template/application/*/contract/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
@@ -547,7 +547,7 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/facade",
+                      "!@app-template/application/*/contract/facade",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"

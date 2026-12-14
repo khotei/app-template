@@ -1,12 +1,9 @@
-import { Effect, Layer, Match, Schema, type Types } from 'effect'
+import { Effect, Layer, Match, Schema } from 'effect'
 
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
-import { LlmModel, LlmUsage } from '#usage/domain/llm-usage.model'
+import { LlmModel, LlmUsage, type UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
-
-/** Whom a language model's calls are billed to, a user, and what for. */
-export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'userId' | 'purpose'>>
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a

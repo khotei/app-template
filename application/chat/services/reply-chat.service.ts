@@ -1,6 +1,6 @@
 import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage/facade'
+import { UserLlmUsageMeter } from '@app-template/application/usage/contract/facade'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'

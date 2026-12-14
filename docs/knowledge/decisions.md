@@ -225,14 +225,16 @@ that imports it, `application/<module>/contract/`, behind an entry of its own,
 `domain/` files, what a reader outside the module takes today: its ids, its models with the
 errors their rules fail with, and the group a wire shape reads (`ChatState`); never `export *`,
 which would give out a model's helpers and constants too, nor `domain/index.ts`, which brings the
-rules' other groups and the assistant's output. A module whose service another module calls
-also exposes a facade, `application/<module>/facade/`, behind
-`@app-template/application/<module>/facade`, whose `index.ts` exports by name, from
-`services/<name>.service` files only, its top-level services, each one operation in the module's
-own words that hides its inner shape (its models' services, rules and rows): another module's
-services reach a rule of this one through such a service (usage's `UserLlmUsageMeter`, which the
-chat's services bill through). A module's `domain/` takes another module only through its
-contract; another module's services take a top-level service only through its facade, and may
+rules' other groups and the assistant's output; a type of an integration is the module's own,
+declared in `domain/`, never a `Pick` of an inner model (usage's `UserLlmUsageOwner`). A module
+whose service another module calls also puts a facade in that folder, `contract/facade.ts`, behind
+`@app-template/application/<module>/contract/facade`, which exports by name, from
+`services/<name>.service` files only, its last groupings (a `<Verb><Model>Service` or a service of
+one operation), whose input and output are the contract's types: another module's services reach
+a rule of this one through such a service (usage's `UserLlmUsageMeter`, which the chat's services
+bill through), and no service is made only to forward a call. A module's `domain/` takes another
+module only through its contract's `index.ts`; another module's services take a service only
+through its facade, and may
 take the contract's names through it or through the module's entry, which re-exports every
 layer. An export of either entry changes by addition; a removal or a signature change names every
 reader in its commit. A dependency on a module's contract or facade counts as one on the
@@ -282,16 +284,18 @@ module.
   first, and that the index lists only names a reader takes is review's. A contract holds no
   file but its index, so an id lives in its model's `.util` file in `domain/`, as every other
   util does ([Utils apart from models](#utils-apart-from-models)). A facade loads its services and
-  the data layer into every importer, so only another module's services take it. Three entries per
-  module that has a facade: its entry, its contract and its facade.
+  the data layer into every importer, so only another module's services take it. A module that
+  has a facade has three entries: its own, its contract's `index.ts` and `facade.ts`, the last two
+  in one folder, its public surface.
 - **Guarded by:** the rows of a module's layers and of a contract in [architecture.md › Dependency
   rules](architecture.md#dependency-rules), the domain's override admitting of `application/` only a
   contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
   the contract's admitting of its module only `domain/` files, never their index, a policy or a move
   group (`*-policy`, `*-move`), the entry, the services, the queues or the adapters; the facade's
-  admitting of its module only a service's own file (`services/*.service`), never the domain,
-  the services' index, the entry, the queues or the adapters, and the services' overrides
-  admitting another module's facade (`@app-template/application/*/facade`);
+  (`contract/facade.ts`) admitting of its module only a service's own file (`services/*.service`),
+  never the domain, the services' index, the entry, the queues or the adapters; the services'
+  overrides admitting another module's facade (`@app-template/application/*/contract/facade`),
+  which the domain's and the API contract's refuse;
   `.claude/rules/design/module-entries.md` refuses a name past the two entries, `module-imports.md`
   a module importing one above it and a cycle through contracts.
 - **If reversed:** a module that imports another's entry reaches its services and

@@ -6,8 +6,8 @@ paths:
 
 # Modules: what review refuses
 
-What `make check` cannot see, so review refuses it. A module's two entries, its contract and its
-facade: [module-entries.md](module-entries.md); the imports review refuses:
+What `make check` cannot see, so review refuses it. A module's contract and its two entries:
+[module-entries.md](module-entries.md); the imports review refuses:
 [module-imports.md](module-imports.md); a reaction and an ordered flow:
 [module-reactions.md](module-reactions.md).
 

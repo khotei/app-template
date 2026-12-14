@@ -1,6 +1,6 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage/facade'
+import { UserLlmUsageMeter } from '@app-template/application/usage/contract/facade'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'

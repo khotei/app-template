@@ -1,9 +1,7 @@
 import { Array as Arr, Effect, Layer, Ref } from 'effect'
 
-import {
-  UserLlmUsageMeter,
-  type UserLlmUsageOwner,
-} from '#usage/services/user-llm-usage-meter.service'
+import type { UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
+import { UserLlmUsageMeter } from '#usage/services/user-llm-usage-meter.service'
 
 /**
  * A Fake `UserLlmUsageMeter` that keeps each owner a caller billed with the answer of the calls it

@@ -1,1 +1,1 @@
-export { LlmModel } from '#usage/domain/llm-usage.model'
+export { LlmModel, type UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
