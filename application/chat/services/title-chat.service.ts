@@ -4,8 +4,8 @@ import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/us
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { ChatAssistantPurpose } from '#chat/domain/chat-assistant-purpose'
 import type { MessageNotFoundError, MessageWhere } from '#chat/domain/message.model'
+import type { ChatAssistantPurpose } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 

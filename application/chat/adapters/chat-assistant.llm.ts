@@ -16,9 +16,9 @@ import type { LlmModel } from '@app-template/application/usage/model'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
+import { AssistantReply } from '#chat/domain/assistant-reply.model'
 import { ChatTitle, maxTitleLength } from '#chat/domain/chat.model'
-import { type ContextMessage, Message } from '#chat/domain/message.model'
-import { RunUsage } from '#chat/domain/run.model'
+import type { ContextMessage } from '#chat/domain/message.model'
 
 /** What the chat's assistant tells a language model: each output's system prompt and its messages. */
 class ChatAssistantPrompt {
@@ -67,23 +67,6 @@ class ChatAssistantPrompt {
       ].join('\n'),
     })
 }
-
-/**
- * What a reply's call returns. Decoding drops the U+0000 a message's `text` refuses, as a reply
- * is not refused for it.
- */
-export class AssistantReply extends Schema.Class<AssistantReply>('AssistantReply')({
-  text: Schema.String.pipe(
-    Schema.decodeTo(
-      Message.fields.text,
-      SchemaTransformation.transform({
-        decode: (text) => Str.replaceAll(text, '\u0000', ''),
-        encode: (text) => text,
-      }),
-    ),
-  ),
-  usage: RunUsage,
-}) {}
 
 /** A bare `String`: `Schema.Trim` would send the language model its `expected` text as a description. */
 const TitleObject = Schema.Struct({

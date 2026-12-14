@@ -5,11 +5,11 @@ import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { ChatAssistantPurpose } from '#chat/domain/chat-assistant-purpose'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import {
   activeRunStatuses,
+  type ChatAssistantPurpose,
   type Run,
   type RunNotFoundError,
   type RunStartedError,

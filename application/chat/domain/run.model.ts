@@ -125,3 +125,6 @@ export type RunWhere =
         readonly status: ReadonlyArray<RunStatus>
       }
     >
+
+/** The output a chat's assistant is asked for: the purpose its usage is billed for. */
+export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'

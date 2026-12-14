@@ -1178,12 +1178,12 @@ next message from its context, `summarise`, the summary of what a cut leaves out
 named by its layer's argument, each with its request settings; every method pipes `LlmCall.ask` and
 fails with its `LlmError`. The prompts are the statics of a class of their own,
 `ChatAssistantPrompt`, as a service's `make` cannot read a static of its own class: the class sits
-in its own base expression, which `tsc` refuses (TS2506). The domain keeps only what the assistant
-takes (`Message`); what a method returns is declared beside it (`AssistantReply`, the title's
-schema), and a failed Run keeps the error's full text ([A failed Run keeps its
-text](#a-failed-run-keeps-its-text)); no port stands in front of the service. A service of the
-chat's worker yields the assistant, a unit test swaps its layer for one fake, and the suite builds
-its layer over a recording client.
+in its own base expression, which `tsc` refuses (TS2506). The domain keeps what the assistant
+takes (`Message`) and what its reply returns (`AssistantReply`), which the model entry exports to
+the tests' doubles; the title's schema is declared beside the assistant, and a failed Run keeps
+the error's full text ([A failed Run keeps its text](#a-failed-run-keeps-its-text)); no port
+stands in front of the service. A service of the chat's worker yields the assistant, a unit test
+swaps its layer for one fake, and the suite builds its layer over a recording client.
 
 - **Why:** one source for how the chat speaks to a language model: its prompts, its models and
   their request settings read in one file, so a change to one output is made beside the others it

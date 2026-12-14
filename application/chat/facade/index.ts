@@ -1,4 +1,4 @@
-export { AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+export { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 export * from '#chat/facade/model'
 export { AskChatService } from '#chat/services/ask-chat.service'
 export { ReplyChatService } from '#chat/services/reply-chat.service'

@@ -4,9 +4,9 @@ import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/us
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
-import type { ChatAssistantPurpose } from '#chat/domain/chat-assistant-purpose'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
+import type { ChatAssistantPurpose } from '#chat/domain/run.model'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
 import { MessageService } from '#chat/services/message.service'
