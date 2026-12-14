@@ -145,6 +145,13 @@ metered call, never per Run or chat. Not a Run's usage (`RunUsage`), the last re
 size a chat's context, nor a response's `usage` in `effect/ai`, each written with its owner.
 _Avoid_: Cost row, charge, billing record, spend
 
+**Price**:
+What a token of a language model costs, in billionths of a dollar, by kind (input, 5-minute cache
+write, cache read, output; `LlmPrice`, the `usage` module's): the newest row of `llm_prices` of its
+model, else the code's `llmPriceDefaults`. A new price is a new row, never an update; a usage's
+cost is its token counts at its model's price.
+_Avoid_: Rate, tariff, cost (a usage's)
+
 **Request usage**:
 What one request the language model's client sends used (`LlmRequestUsage`): answered, with its
 token counts and stop reason, or cut or interrupted with no answer, known by its bytes and

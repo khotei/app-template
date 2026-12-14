@@ -3,7 +3,7 @@ import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/model'
 
-import { LlmModel, LlmUsageId } from '#usage/domain/llm-usage.util'
+import { LlmModel, LlmUsageId, Nanousd } from '#usage/domain/llm-usage.util'
 
 /**
  * What a language model's call was asked for, in its caller's words: a label usage stores and never
@@ -45,8 +45,7 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   outputTokens: NonNegativeInt,
   cacheReadTokens: NonNegativeInt,
   cacheWriteTokens: NonNegativeInt,
-  /** The price in billionths of a dollar. */
-  costNanousd: NonNegativeInt,
+  costNanousd: Nanousd,
   costEstimated: Schema.Boolean,
   createdAt: Model.DateTimeInsertFromDate,
 }) {}

@@ -1,6 +1,6 @@
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Redacted, Ref, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'
 import {
   HttpClient,
   HttpClientError,
@@ -37,6 +37,17 @@ const sonnetPrice: LlmPriceColumns = {
   cacheReadNanousd: 300,
   outputNanousd: 15_000,
   createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
+}
+
+/** Haiku's newest row, priced apart from the code's defaults and from Sonnet's row. */
+const haikuPrice: LlmPriceColumns = {
+  ...sonnetPrice,
+  id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
+  model: 'claude-haiku-5-5',
+  inputNanousd: 200,
+  cacheWriteNanousd: 250,
+  cacheReadNanousd: 20,
+  outputNanousd: 1_000,
 }
 
 const payload = {
@@ -79,13 +90,13 @@ const timedOut: Respond = (request) =>
 
 /**
  * The meter over the usage and price services, a usage repository whose `insert` appends each row
- * to `rows`, a price repository whose `selectOne` finds `price`, and the language model's client
- * a key builds, whose `HttpClient` responds by `respond`.
+ * to `rows`, a price repository whose `selectOne` finds the row of `prices` of the model its where
+ * names, and the language model's client a key builds, whose `HttpClient` responds by `respond`.
  */
 const userLlmUsageMeterOver = (
   rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>,
   respond: Respond,
-  price: Option.Option<LlmPriceColumns> = Option.some(sonnetPrice),
+  prices: ReadonlyArray<LlmPriceColumns> = [sonnetPrice, haikuPrice],
 ) =>
   Layer.mergeAll(
     UserLlmUsageMeter.layerNoDeps.pipe(
@@ -94,7 +105,10 @@ const userLlmUsageMeterOver = (
         Layer.mock(LlmUsageRepository, {
           insert: (row) => Ref.update(rows, (all) => Arr.append(all, row)),
         }),
-        Layer.mock(LlmPriceRepository, { selectOne: () => Effect.succeed(price) }),
+        Layer.mock(LlmPriceRepository, {
+          selectOne: (where) =>
+            Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
+        }),
       ]),
     ),
     LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
@@ -111,11 +125,14 @@ const userLlmUsageMeterOver = (
     ),
   )
 
-/** One request of the client, billed to `owner` by the meter in context. */
-const sendBilledTo = Effect.fnUntraced(function* (owner: UserLlmUsageOwner) {
+/** One request of the client, `request` or Sonnet's `payload`, billed to `owner` by the meter in context. */
+const sendBilledTo = Effect.fnUntraced(function* (
+  owner: UserLlmUsageOwner,
+  request: typeof Generated.BetaCreateMessageParams.Encoded = payload,
+) {
   const client = yield* AnthropicClient.AnthropicClient
   const meter = yield* UserLlmUsageMeter
-  return yield* client.createMessage({ payload }).pipe(meter.billTo(owner))
+  return yield* client.createMessage({ payload: request }).pipe(meter.billTo(owner))
 })
 
 /** A row as the case reads it: its id, time and cost are the usage service's. */
@@ -176,19 +193,28 @@ describe('UserLlmUsageMeter', () => {
     },
   )
 
-  it.effect("billTo of an answered request writes its cost at its model's newest row", () => {
-    const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-    const { logs, layer: logger } = recordLogs()
-    return Effect.gen(function* () {
-      yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') })
+  it.effect.each([
+    { model: 'claude-sonnet-5-5', cost: 210_000 },
+    { model: 'claude-haiku-5-5', cost: 14_000 },
+  ] as const)(
+    "billTo of an answered request of $model writes its cost at its model's newest row",
+    ({ model, cost }) => {
+      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      const { logs, layer: logger } = recordLogs()
+      return Effect.gen(function* () {
+        yield* sendBilledTo(
+          { userId: user, purpose: LlmUsagePurpose.make('reply') },
+          { ...payload, model },
+        )
 
-      assert.deepStrictEqual(
-        Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
-        [210_000],
-      )
-      assert.deepStrictEqual(logs, [])
-    }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered), logger]))
-  })
+        assert.deepStrictEqual(
+          Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
+          [cost],
+        )
+        assert.deepStrictEqual(logs, [])
+      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered), logger]))
+    },
+  )
 
   it.effect(
     "billTo of an answered request of a model with no row writes its cost at llmPriceDefaults' price and warns, naming the model",
@@ -208,7 +234,7 @@ describe('UserLlmUsageMeter', () => {
         const error = logs[0]?.[3]
         assert.instanceOf(error, LlmPriceNotFoundError)
         assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
-      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, Option.none()), logger]))
+      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, []), logger]))
     },
   )
 

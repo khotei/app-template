@@ -137,12 +137,12 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    call nested inside, such as the summary inside a reply's flow, pipes its own `billTo`, and the
    nearest wins. An answer whose stop reason the row cannot hold dies naming its model, as a
    request billed with no row would undercount every allowance.
-4. A price changes by a new row, never an update: `ImportLlmPriceService.import`, which the
-   `usage` module's facade exports, stores each price whose model has no row or whose four token
-   prices differ from the newest (`LlmPricePolicy.isChanged`), so the next request is billed at
-   it. Only the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads
-   its first message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays
-   far below the 100 000 tokens past which Haiku costs more.
+4. A price changes by a new row, never an update: `ImportLlmPriceService.import` stores, in one
+   transaction and in order, each price whose model has no row or whose four token prices differ
+   from the newest, the rows stored before it included (`LlmPricePolicy.isChanged`), so the next
+   request is billed at it. Only the 5-minute cache write is stored, the one the app asks for; no
+   tier is: a title reads its first message's opening 2 000 characters (`MessageText.buildOpening`),
+   so its prompt stays far below the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries
 

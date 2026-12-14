@@ -10,3 +10,6 @@ export const llmModels = ['claude-sonnet-5-5', 'claude-haiku-5-5'] as const
 
 export const LlmModel = Schema.Literals(llmModels)
 export type LlmModel = typeof LlmModel.Type
+
+/** A sum of money in billionths of a dollar: a usage's cost and a token's price alike. */
+export const Nanousd = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
