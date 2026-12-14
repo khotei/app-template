@@ -23,11 +23,12 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Every billed attempt of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | in progress |
-| L2 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | todo |
-| L3 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
-| L4 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
-| L5 | `GET /usage`: spent (clamped), limit, renewal, tokens and calls · visible: `curl /usage` | minimal | build | todo |
-| L6 | Later: the items of the open list the owner picks | hard | build | todo |
+| L2 | Prices kept current without a hand edit: a daily GitHub Actions job parses Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5 and its tier past 100 000 tokens), regenerates `llmModelPrices` and opens or updates one PR a person merges; a row it cannot read fails the job, nothing partial is written · visible: the workflow run by hand on a changed price opens the PR | minimal | build | todo |
+| L3 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | todo |
+| L4 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
+| L5 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
+| L6 | `GET /usage`: spent (clamped), limit, renewal, tokens and calls · visible: `curl /usage` | minimal | build | todo |
+| L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## L1 — Every billed attempt is a priced row
 
@@ -151,13 +152,13 @@ as the wrap does.
     - A Bun `fetch` cut by its `timeout` fails as `TransportError`, not as an interrupt (a
       `Bun.serve` that never answers), and `NetworkError.isRetryable` is true for it
       (`AiError.ts:122`): `LlmCall.ask` sends it three times today.
-- [N:ai] Assumed: `period_started_at` comes in L2 with the window that reads it; L1 has no reader
+- [N:ai] Assumed: `period_started_at` comes in L3 with the window that reads it; L1 has no reader
   for it (stops, 6).
 - [N:ai] Assumed: no `provider_request_id`: no branch or operator reads it in this lab (stops, 6).
 - [N:ai] Assumed: one `cache_write_tokens` column priced at the 5 m rate, as the app sends only
   `{ type: 'ephemeral' }` (`chat-assistant.llm.ts:122`); the 1 h split stays in Later.
 - [N:ai] Assumed: `LlmUsageRepository` gets `insert` alone; `selectTotal` and `selectMany` come
-  with their readers in L2 and L5 (`tests-are-no-caller`, `.claude/rules/design/minimal.md`).
+  with their readers in L3 and L6 (`tests-are-no-caller`, `.claude/rules/design/minimal.md`).
 - [N:ai] Assumed: `outcome` is Anthropic's `stop_reason` as the response gives it (`end_turn`,
   `max_tokens`, `refusal`, …) or `timeout`; an interrupt mid-call (the worker stopped) is billed
   as a disconnect, so it writes an estimate under `timeout` too.
@@ -213,6 +214,11 @@ as the wrap does.
     owns the rates (OpenRouter, Stripe/Metronome, Vercel, Cloudflare). All store the cost on the
     row as written; none bounds a price change. Recommended: the second, a deterministic parser of
     `pricing.md` in a daily workflow that regenerates the code's table and opens one PR.
+- [A:ai] The price mechanism, the owner 2026-12-14 ("ok"): the scheduled PR of the research above,
+  as a step of its own, L2, right after L1; the steps after it are renumbered by one. Until then
+  `LlmUsageService` reads the price from the table in code. A runtime fetch or a database table
+  was rejected: an unreviewed price would reach users' limits, and the cost is already stored per
+  row, so no reader needs prices in Postgres.
 - [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
   may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
   read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
@@ -251,7 +257,7 @@ as the wrap does.
   `period_started_at` per row reads as before; rewritten as: "`LlmClient.layerClientMetered` in
   `kernel/llm` reports each attempt of the client; the module `usage` prices it and writes one
   row per attempt to `llm_usages`; the worker joins the two. The window's start per row comes
-  with L2."
+  with L3."
 
 ## Knowledge
 
@@ -292,14 +298,14 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 
 ## Later
 
-- The owner told when the service's budget trips — L4 — open
-- A weekly limit over the 24 h window, as Claude.ai has — L2 — open
+- The owner told when the service's budget trips — L5 — open
+- A weekly limit over the 24 h window, as Claude.ai has — L3 — open
 - A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — done by L1's wrap, which reports before the decode
 - A billed 200 the provider fails to decode leaves no row — `kernel/llm` (`LlmClient.layerClientMetered`) — open
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm` — open
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
-- The list of calls, `GET /usage/calls` — L5 — open
-- Cache writes split 5 m / 1 h on the wire — L5 — open
+- The list of calls, `GET /usage/calls` — L6 — open
+- Cache writes split 5 m / 1 h on the wire — L6 — open
 - Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `application/usage` (`LlmUsageCost`) — open
 - The glossary's words for allowance, budget and slot — close — open
 - `naming-symbols.md` › `constant-names` asks a layer read once inline, and the lint (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033 multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in the rule, or the rule's line narrowed — `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts:12`, `run.repository.e2e.ts:15` — open
