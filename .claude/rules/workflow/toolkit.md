@@ -41,3 +41,29 @@ Why the toolkit is cut so: `docs/knowledge/sdd.md`. How a line of it is written:
   naming their cost (hours and millions of tokens), and run them only on the owner's word.
 - **Purpose:** the replays cost more than they told
   ([why](../../../docs/knowledge/decisions.md#toolkit-changes-gated-by-make-check)).
+
+### agent-model-fits-the-task
+- **Subject:** the model and effort of each agent a session spawns: an implementer, a reviewer of
+  any pass (a Rules pass or audit too), a researcher, a workflow's `agent()`.
+- **Requirement:** `opus` or `fable`, never `sonnet`; both passed on every spawn, as a typed
+  agent's frontmatter wins otherwise, and named with a one-line reason at launch. The pick
+  answers three questions of the task: does a check (a test, tsc, lint, `make check`) catch its
+  error; how wide is its context (a file, a module, several modules); is it subtle (interruption,
+  concurrency, a retry, money, security, a loss of data, a contract that cannot change once
+  deployed). Then:
+
+  | Task | Model and effort |
+  |---|---|
+  | A move, rename, config, a doc line, a glossary entry | `opus low` |
+  | Code to a settled Shape that a test catches | `opus medium` |
+  | The same, wide or subtle | `opus high` |
+  | A review against written lines (Rules, Intent), a lookup | `opus medium` |
+  | Research whose answer settles a design | `opus high` |
+  | A Hunt where an error passes the tests | `fable high` |
+  | A Design review or a Shape across modules | `fable high` |
+  | The same, fixing a schema or a deployed contract | `fable xhigh` |
+
+  A run that fails or falls short runs again one notch higher.
+- **Purpose:** a model and effort copied by habit spend tokens where a check already catches the
+  error and save them where nothing does; at medium effort a review against written lines
+  matched high, and fable pays only where a wrong answer passes every later check.

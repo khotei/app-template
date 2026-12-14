@@ -145,8 +145,8 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   in this order: `[!]` by rail 3; `[Q]` as an `[A:ai]` now, or as an `[R]` saying why it needs a
   run or wide reading; `[DO]` as `implement` does; `[D]` as its line in Knowledge, in the commit
   that settles it; `[R]` as `research` does.
-- **`research <q>`:** `[R] <q>` in the step's Notes, and a `researcher` in the background on
-  `opus high`, given the question without the owner's guess and the paths it concerns. At a key
+- **`research <q>`:** `[R] <q>` in the step's Notes, and a `researcher` in the background,
+  given the question without the owner's guess and the paths it concerns. At a key
   fork in an unfamiliar area, a second on the same brief; where they differ, show both and the
   run that would decide. Each answer lands as an `[A:ai]` with its sources.
 - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
@@ -159,8 +159,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
   leaves; then the Rules pass of **Review** on the piece's range, its findings decided as step 4
   says; then show the diff and wait for the word.
-- **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`, on
-  `opus high` (`opus medium` for a move, rename or config step), given the folder, the step id,
+- **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`, given the folder, the step id,
   its first round's id, the neighbours its Shape names and, in a worktree, the order to read
   rules from that tree. First tell the owner in a few lines what the step will produce: each
   file or rule it changes, and how.
@@ -191,10 +190,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
   entry's section, propose the lessons, and commit as the next `L0` round.
 
-The models the moves above name are hints, not the pick. Before each spawn, read the piece (its
-size, its risk, whether a test or `make check` would catch its error) and pick model and effort
-to fit: lower for a move or config piece, `fable` or `xhigh` where a wrong answer passes every
-later check. Name the pick with a one-line reason when you launch it.
+Each spawn's model and effort: `.claude/rules/workflow/toolkit.md` › `agent-model-fits-the-task`.
 
 ## Review
 
@@ -210,19 +206,19 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
    range, and nothing else. A range of docs, config or moves alone gets Intent and Rules, and
    Hunt too when it changes a guard (a lint config or plugin, a manifest's `exports` or
    dependencies, a permission list, a hook).
-   - **Intent**, on `opus high`: the step's goal, Shape and Knowledge (for `all`, the Intent, the
+   - **Intent**: the step's goal, Shape and Knowledge (for `all`, the Intent, the
      Map and Knowledge; for a micro change, the owner's request quoted), the range's files and
      their callers;
-   - **Hunt**, on `opus high`: the range's files, their callers and, for a test fake, the adapter
+   - **Hunt**: the range's files, their callers and, for a test fake, the adapter
      it stands in for;
-   - **Rules**, three reviewers on `opus high`, the output of `make review-rules BASE=<base>`
+   - **Rules**, three reviewers, the output of `make review-rules BASE=<base>`
      split between them by folder: one gets `.claude/rules/design/`; one `effect/`, `alchemy/`
      and `drizzle/`; one `workflow/`, the `CLAUDE.md` of each touched workspace and, on an
      instruction file, `mattpocock-skills:writing-for-agents`. Only the design reviewer alone
      named a body that does not do what its name says, and only the split named a doc that broke
      a `CLAUDE.md` line, at 1.9× one reviewer's cost
      ([sdd.md](../../../docs/knowledge/sdd.md#why-each-part));
-   - **Design**, on a range that changes behaviour and on any given `design`, on `opus high`,
+   - **Design**, on a range that changes behaviour and on any given `design`,
      word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
      `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,
      `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
