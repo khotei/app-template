@@ -23,7 +23,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Every billed attempt of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | in progress |
-| L2 | Prices kept current without a hand edit: a daily GitHub Actions job parses Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5 and its tier past 100 000 tokens), regenerates `llmModelPrices` and opens or updates one PR a person merges; a row it cannot read fails the job, nothing partial is written · visible: the workflow run by hand on a changed price opens the PR | minimal | build | todo |
+| L2 | Prices in Postgres: `llm_prices`, insert-only, a row per new price of a model; `LlmUsageService` prices from the model's latest row, else the code's `llmModelPrices` as a default with a warning logged; `make llm-prices` parses Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5 and its tier past 100 000 tokens) and inserts a row only for a price that differs from the latest, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input, output, created_at from llm_prices` | minimal | build | todo |
 | L3 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | todo |
 | L4 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
 | L5 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
@@ -219,6 +219,18 @@ as the wrap does.
   `LlmUsageService` reads the price from the table in code. A runtime fetch or a database table
   was rejected: an unreviewed price would reach users' limits, and the cost is already stored per
   row, so no reader needs prices in Postgres.
+- [A:ai] Prices in the database, the owner 2026-12-14, reversing L1.25's PR: "I belive we should
+  not care about prices in constants. Maybe defaults, but only when price not in db? and log it if
+  we don't have prices in db." and "maybe store new records for a new prices and get latest". L2
+  becomes `llm_prices`, insert-only, read latest per model, the code table the default with a
+  warning. Its cost, named to the owner: an unreviewed parse reaches users' limits, and one read
+  per row written. Open: when `make llm-prices` runs (proposed: each deploy and by hand).
+- [N:ai] Assumed, piece 3 (L1.20–L1.21, L1.26): `LlmUsageId` in `domain/llm-usage.util.ts`; the
+  counts and the cost non-negative integers in the schema; `outcome`'s literals declared again in
+  the model, as `domain/` imports no kernel; `LlmUsage.model` is `LlmModel`; the price table an
+  unexported constant; the service's attempt `LlmUsageCreate`, a `Data.TaggedEnum` of `Answered`
+  and `Unanswered` matched by `Match.valueTags`; an unanswered row holds zero tokens; the test's
+  recording repository a `Ref` in its file (`test-doubles.md`, first yes 3).
 - [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
   may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
   read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
@@ -324,6 +336,10 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
   calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
   `createMessageStream` only) — `kernel/llm/llm.client.ts:108` — open
+- `LlmUsageService.create` returns the `LlmUsage` it wrote, which the worker's `void` report never
+  reads; return `void` if it stays unread — `application/usage/services/llm-usage.service.ts:35` — open
+- A price's `created_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
+  reconciliation needs the release notes' date — L2 — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
