@@ -51,11 +51,13 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
 ### mock-a-leaf-only
 - **Subject:** what a test mocks, and where the database's behaviour is tested.
 - **Requirement:** mock a leaf only, a repository or a leaf service (an assistant, an event's
-  queue). What the database accepts, refuses, races or rolls back has its case on the
-  repository's e2e or through the api, never a unit test
-  ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
+  queue); a service's test mocks a service of another module's facade it reads
+  (`Layer.mock(<OtherModule>Service, …)`), as a handler's test mocks the service it reads. What the
+  database accepts, refuses, races or rolls back has its case on the repository's e2e or through
+  the api, never a unit test ([database.md › Tests](../../../docs/knowledge/database.md#tests)).
 - **Purpose:** a `layer`, which provides its own dependencies, ignores a double given from
-  outside, and the transaction's test layer takes nothing back.
+  outside, and the transaction's test layer takes nothing back; a test doubles only its neighbour
+  at the boundary, never another module's inside.
 
 ### global-stub-only-where-no-seam-reads
 - **Subject:** a global stub, `vi.stubGlobal` or `vi.stubEnv`.
