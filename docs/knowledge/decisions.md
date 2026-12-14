@@ -503,7 +503,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   may import, as apps import no app, and no override held a group to the modules' models, ids and
   errors. The middlewares' layers beside their definitions: the contract would import
   `IdentityService` and the api's error mapping. A workspace of its own: a second manifest and
-  package name for files that import only `effect` and the modules' contracts. The modules'
+  package name for files that import only `effect` and the modules' model entries. The modules'
   entries with a ban by name (`Service`, `Queue`, `Assistant`, `Repository`): it held the names
   the contract took, not what the entries loaded, so importing the contract loaded every
   module's services and Drizzle, and a namespace import (`import * as`) passed it.
