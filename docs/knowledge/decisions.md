@@ -1109,8 +1109,9 @@ no app.
 `kernel/llm` configures Anthropic's client (`LlmClient.layerClientFromKey`: the key given, a
 10-minute
 wait for a byte; `layerClientFromConfig` over it, the key of `ANTHROPIC_API_KEY`) and holds the
-app's one call policy, `LlmCall.ask`
-(the retries, the failure mapping and the finish-reason check), with its one final error,
+app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
+`LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a
+caller piping `ask` or the pieces it needs, with its one final error,
 `LlmError`, behind an entry of its own, `@app-template/kernel/llm/model`, that loads no client. Over
 it `chat`'s `adapters/` holds one assistant for the chat, `ChatAssistant`, a `Context.Service`
 with its `static layer` and a method per output asked of the language model: `reply`, the chat's
