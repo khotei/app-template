@@ -30,9 +30,13 @@ owner's explicit word lifts one, for one step.
    `Effect.die('todo')` while the body is missing), by `.claude/rules/effect/tests.md` and the
    files it links. A check is first seen failing on the break it
    is meant to catch.
-5. **Small, honest commits.** A piece is what the owner reads at one sitting, about 100 lines of
-   code with its tests apart; a step past ~400 splits. Each unit commits once `make check` is green,
-   before the owner reads it (`.claude/rules/workflow/commit-scope.md`). A commit the owner has seen
+5. **One step, one commit, one author.** A step lands as one commit: its whole functionality,
+   ready to view at once, its tests, docs and `lab.md` lines with it, its body's reading order
+   leading from the model to its callers, once `make check` is green and before the owner reads
+   it (`.claude/rules/workflow/commit-scope.md`). A step past ~400 lines of code, tests apart,
+   splits into steps, never into commits. A later commit holds only something new, each by one
+   author: the owner's edits as `OWNER`, a review's fixes as one `REVIEW`, the step's close; so
+   `git diff` of two rounds shows what one of them changed. A commit the owner has seen
    is never amended or squashed: revert it while it is the branch's last, else fix forward. The
    owner's "don't commit" holds until their next "commit", which covers only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
@@ -65,10 +69,10 @@ When no lab holds the change, size it once and say which in one line; the owner'
   no new table, route or message that another process reads; every choice in it already settled
   by the owner's words or the code; a signature the owner can write now. Moving code within a
   module is micro. No ticket folder: once `git status --short` is empty, cut `<type>/<slug>` from
-  `main`, say the plan in at most five lines (each piece's neighbour, test and visible check) and
-  wait for the go. Then build the pieces through to the end without waiting between them, here or
-  handed to an `implementer` as `run` does; the owner's request stands for Intent and Shape and is
-  quoted in the first commit's body. Then `review all`, and show the diff's stat and the review;
+  `main`, say the plan in at most five lines (each unit's neighbour, test and visible check) and
+  wait for the go. Then build it through to the end as one commit, here or handed to an
+  `implementer` as `run` does; the owner's request stands for Intent and Shape and is quoted in
+  that commit's body. Then `review all`, and show the diff's stat and the review;
   its `Later` lines, `[D:ai]` blocks and stops go into that report, and the PR carries the open
   `Later` lines. A subject carries the area as its scope and, past the first pass, opens with its
   source alone (`(REVIEW) Read the row first`); a fix's body opens
@@ -158,32 +162,32 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   ([decision](../../../docs/knowledge/decisions.md#one-flow-sized-at-intake)). A learn step's
   draft lives in its own worktree (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`,
   then `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
-  answer and proof come back, a command or a snippet of at most 20 lines. A build step goes one
-  piece at a time: its test (rail 4), its body, its rounds, a `Later` line for each issue it
-  leaves; then the Rules pass of **Review** on the piece's range, its findings decided as step 4
-  says; then show the diff and wait for the word.
+  answer and proof come back, a command or a snippet of at most 20 lines. A build step goes whole:
+  each behaviour's test (rail 4), its body, a `Later` line for each issue it leaves, one commit
+  (rail 5); then the Rules pass of **Review** on that commit, its findings decided as step 4 says
+  and fixed in one `REVIEW` commit; then show the diff and wait for the word.
 - **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`,
-  given the folder, the step id, its first round's id, the neighbours its Shape names and, in a
+  given the folder, the step id, its round's id, the neighbours its Shape names and, in a
   worktree, the order to read rules from that tree. First tell the owner in a few lines what the
   step will produce: each file or rule it changes, and how.
   A report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
   tree. After any other, `make check` is green, `git log` since its start lists exactly the
-  reported rounds and the tree is clean, else hand it back. An agent's claim that something cannot
+  reported commit and the tree is clean, else hand it back. An agent's claim that something cannot
   fail, is never reached or contradicts an earlier report or commit is the agent's until a run
   decides it: run it yourself, judging by the command's exit status rather than by one expected
   message, before it reaches the owner or a commit; else relay it as "<agent> claims, not run".
-  Then `review`, its fixes handed to the same `implementer` as one fix pass; then propose the
-  Output and present the step, its rounds, findings and duration, with the diff of the first
-  piece of each `first of its kind` row, which the owner reads whole. Several settled steps run
+  Then `review`, its fixes handed to the same `implementer` as one fix pass, one commit; then
+  propose the Output and present the step, its commits, findings and duration, with the diff of
+  each `first of its kind` row, which the owner reads whole. Several settled steps run
   unattended only on the owner's word, as a workflow that gives each step to an `implementer`
   this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
   Propose its Output, and for each stop whose fix the owner accepted, its before → after pair for
-  [stops.md](stops.md). Name the step's size, and past rail 5's limit propose a split, not a next
-  piece; re-read the next Map row against the code just written and propose to keep, recut or drop
-  it. On the owner's yes, collapse the step to its heading and Output, set its
-  Map row `done`, add its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
+  [stops.md](stops.md). Name the step's size, and past rail 5's limit propose a split into steps;
+  re-read the next Map row against the code just written and propose to keep, recut or drop it.
+  On the owner's yes, collapse the step to its heading and Output, set its Map row `done`, add
+  its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
   the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
   its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
   `make worktree-remove DIR=<its path> YES=1` from the main tree, and `git branch -D wt/<name>`,
@@ -199,7 +203,7 @@ Each spawn's model and effort: `.claude/rules/workflow/toolkit.md` › `agent-mo
 
 One round per step or branch, in fresh contexts; no pass runs again unless the owner asks.
 
-1. Rail 1; commit your own open piece; `make check` green.
+1. Rail 1; commit your own open step; `make check` green.
 2. **The range** is `git diff <base> <end>`: for `L<n>`, from the parent of the step's oldest
    round to its newest, both found by the subject search of **Rounds**; for `all` and a micro
    change, from the Base `lab.md` names, else `git merge-base main HEAD`, to `HEAD`.
@@ -241,9 +245,9 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
    - the feature runs without it: a `Later` line; any other: rejected, with one reason. A
      `claimed` bug is rejected only by a run: its input as a test that stays green, quoted.
 
-   Each fix is its own `REVIEW` round, rail 2 first; a fix that adds a test helper, a fake or a
-   test wrapper is replaced by a plainer test. After `run`, the fixes go to its `implementer`.
-5. **Report:** the `REVIEW` rounds; each `[D:ai]` as one block (what is wrong, what it leads to,
+   The fixes land as one `REVIEW` commit, rail 2 first for each; a fix that adds a test helper,
+   a fake or a test wrapper is replaced by a plainer test. After `run`, the fixes go to its `implementer`.
+5. **Report:** the `REVIEW` commit; each `[D:ai]` as one block (what is wrong, what it leads to,
    the options with their cost, your recommendation, the question); the rejected findings.
 
 ## Rounds

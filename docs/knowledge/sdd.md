@@ -8,10 +8,10 @@ this page explains why it is cut so.
 ```mermaid
 graph LR
   Ask["your request"] --> Size{fits one session?}
-  Size -->|micro| B["branch · plan in 5 lines · your go"] --> P1["pieces through to the end"]
+  Size -->|micro| B["branch · plan in 5 lines · your go"] --> P1["one commit, through to the end"]
   P1 --> RV1["review all"] --> PR["PR on your word"]
   Size -->|macro| I["init: lab.md, Intent"] --> S["step: Shape"]
-  S -->|you pair| P2["piece, diff, your word"]
+  S -->|you pair| P2["the step, its diff, your word"]
   S -->|"run: Shape settled"| IM["implementer"]
   P2 --> RV["review L&lt;n&gt;"]
   IM --> RV
@@ -21,20 +21,20 @@ graph LR
 
 ## Micro or macro
 
-Both build the same way: a failing test first, a piece you can read at one sitting, a green
-commit per unit, fresh reviewers once per range, a check you can repeat. What differs is the
+Both build the same way: a failing test first, one green commit per step that you can view at
+once, fresh reviewers once per range, a check you can repeat. What differs is the
 context around it.
 
 | | Micro | Macro |
 |---|---|---|
 | When | one session, nothing new that another process reads, every choice settled ([the rule](../../.claude/skills/lab/SKILL.md#micro-or-macro)) | everything else |
 | File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
-| You are asked | the plan in five lines, then the result | each Shape, each piece, each `[D:ai]`, each close |
+| You are asked | the plan in five lines, then the result | each Shape, each step's commit, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
 | Review | once, over the branch | once per step, then once over the branch |
 
 A micro change that breaks a condition midway becomes macro on its branch. A macro step goes one
-of two ways: you pair with the main session piece by piece, or, once its Shape is settled, `run`
+of two ways: you pair with the main session on the whole step, or, once its Shape is settled, `run`
 hands it to an `implementer`, which a `make check` hook keeps working until it is green. Several
 settled steps run unattended only on your word, as a workflow.
 
@@ -47,7 +47,7 @@ settled steps run unattended only on your word, as a workflow.
 | `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | the lambda lab's notes hold ten `[Q:ai]` lines, four of them a stop's question put to you; Spec Kit holds itself to "Maximum 3 [NEEDS CLARIFICATION] markers total" and "Make informed guesses" ([`specify.md`](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md)), and its full specs cost one developer 2,577 lines of Markdown and 3.5 hours of review for 689 lines of code ([Scott Logic, 2025](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)); the examples come by [Liz Keogh's two questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/), the no-gos from [*Shape Up*](https://basecamp.com/shapeup), ch. 6 |
 | Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
-| A piece read at one sitting, committed green | a diff you cannot judge alone | your rule since the design audit's unit commits; DORA 2025 on small batches |
+| A step as one green commit, viewed at once; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your word of 2026-12-14, replacing the design audit's unit commits; DORA 2025 on small batches, kept by the step's size |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
 | Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `.claude/rules/workflow/tooling.md` |

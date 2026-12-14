@@ -2829,16 +2829,20 @@ into files of its folder, each with its parent's `paths:`.
 
 ### Rounds by commit
 
-Every round of a lab's step is a commit of one scope
-(`.claude/rules/workflow/commit-scope.md`), named by its step, round and source
-(`.claude/skills/lab/SKILL.md › Rounds`), committed by whoever wrote it, the main session or an
-`implementer`, as soon as `make check` is green and before the user reads it; the user's own edits,
-found between rounds, are a round of their own, and no commit the user has seen is rewritten
-before the PR.
+A lab's step lands as one commit, its whole functionality ready to view at once, its tests, docs
+and `lab.md` lines with it, its body naming the reading order
+(`.claude/rules/workflow/commit-scope.md`). A later round is a commit only for something new, each
+of one author: the user's edits, a review's fixes as one commit, the step's close. Each is named by
+its step, round and source (`.claude/skills/lab/SKILL.md › Rounds`), committed by whoever wrote
+it, the main session or an `implementer`, as soon as `make check` is green and before the user
+reads it, and no commit the user has seen is rewritten before the PR.
 
-- **Why:** the user reviews by commit. A change made over an uncommitted round, by an agent or by
-  hand, cannot be told apart from the round afterwards, so the user re-reads the whole step to
-  find what moved. A subject that opens with the round's id and source, and a fix's body that
+- **Why:** the user reviews by commit, and a step spread over commits of about 100 lines each
+  could not be viewed at once (the user, 2026-12-14: "make each L as single commit … Commit
+  should include single ready to view at once funtionality", and "support ability to diff commit
+  with you and owner"). One author per commit lets `git diff` of two rounds show what the user, an
+  agent or a review changed. A change made over an uncommitted round cannot be told apart from
+  the round afterwards. A subject that opens with the round's id and source, and a fix's body that
   opens with the round it fixes, show in `git log --oneline` where a change belongs, who asked for
   it and what it corrects. Committing before reading costs nothing on `main`, which takes the
   ticket as one squash.
@@ -2846,17 +2850,16 @@ before the PR.
   [the ticket that made this decision](../tickets/2026-11-07-1232_sdd-stages/feature.md).
 - **Rejected:** the kind of change in the brackets (`FIX`): it repeats the gitmoji and type and
   leaves the source unnamed. The fixed commit's hash in a fix's body: it goes stale after a
-  cherry-pick. A review of the uncommitted step: the user's edits over it mix with the round. The
-  user's edits folded into the next agent round: that round's diff is no longer the agent's. One
-  commit per run of the implementer, made by the main session: a step's independent parts land
-  in one diff, which the reader cannot judge part by part.
-- **Cost:** more commits on the branch, a revert of rejected rounds among them; a subject longer
-  by the id, which counts apart from its 50 characters; a commit takes 1.3 s for docs and 2.5 s
-  for code with the pre-commit hook. Every reader of the step's diff reads a committed range
-  (`make review-rules BASE=<base>`, the review's range), and
-  `git revert` is allowed by `.claude/settings.json`. The branch's last rounds revert together
-  in one commit while nothing after them rests on them; a rejection after later work rests on a
-  round fixes forward, since a revert there would pull the base from under that work.
+  cherry-pick. A commit per unit of about 100 lines: a step's functionality spread over several
+  diffs, none of which shows it working. A review of the uncommitted step: the user's edits over
+  it mix with the round. The user's edits folded into the next agent round, or the main
+  session's edits into the implementer's commit: that diff is no longer one author's.
+- **Cost:** a step's diff is large, up to ~400 lines of code with its tests, so a step past that
+  splits into steps; a subject longer by the id, which counts apart from its 50 characters; a
+  commit takes 1.3 s for docs and 2.5 s for code with the pre-commit hook. Every reader of the
+  step's diff reads a committed range (`make review-rules BASE=<base>`, the review's range), and
+  `git revert` is allowed by `.claude/settings.json`. A rejected step reverts as one commit while
+  nothing after it rests on it; else it fixes forward.
 - **Guarded by:** review against `.claude/skills/lab/SKILL.md`; nothing checks a subject's id.
 - **If reversed:** one commit in the skill brings back one commit per reviewed step; a written
   history keeps its names.
