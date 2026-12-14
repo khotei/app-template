@@ -275,6 +275,9 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callbacks.md` ›
   `callback-is-a-lambda`), and the clock moved in all five cases where only the interrupt is about
   time (`test-support.md` › `test-clock-stands-at-zero`) — `kernel/llm/__tests__/llm.client.test.ts:111,128` — open
+- The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
+  calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
+  `createMessageStream` only) — `kernel/llm/llm.client.ts:108` — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — open
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
