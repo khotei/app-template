@@ -7,7 +7,7 @@ import { LlmUsage } from '#usage/domain/llm-usage.model'
 import { LlmUsageCost } from '#usage/domain/llm-usage-cost'
 
 /**
- * One billed attempt of a language model, in the module's words: answered with its outcome and
+ * One billed request of a language model, in the module's words: answered with its outcome and
  * tokens, or unanswered, known only by what it sent.
  */
 export type LlmUsageCreate = Data.TaggedEnum<{
@@ -34,14 +34,14 @@ export type LlmUsageCreate = Data.TaggedEnum<{
 
 export class LlmUsageService extends Context.Service<
   LlmUsageService,
-  { readonly create: (attempt: LlmUsageCreate) => Effect.Effect<LlmUsage> }
+  { readonly create: (usage: LlmUsageCreate) => Effect.Effect<LlmUsage> }
 >()('@app-template/application/usage/services/LlmUsageService', {
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageRepository
 
-    const create = Effect.fn('LlmUsageService.create')(function* (attempt: LlmUsageCreate) {
+    const create = Effect.fn('LlmUsageService.create')(function* (usage: LlmUsageCreate) {
       const { set, row } = yield* RowCodec.makeInsert(LlmUsage)(
-        Match.valueTags(attempt, {
+        Match.valueTags(usage, {
           Answered: (answered) => ({
             ...Struct.pick(answered, [
               'userId',

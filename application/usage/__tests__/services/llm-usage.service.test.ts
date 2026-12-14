@@ -12,22 +12,22 @@ const llmUsageServiceOver = (inserts: Ref.Ref<ReadonlyArray<LlmUsageColumns>>) =
   LlmUsageService.layerNoDeps.pipe(
     Layer.provide(
       Layer.mock(LlmUsageRepository, {
-        insert: (usage) => Ref.update(inserts, (all) => Arr.append(all, usage)),
+        insert: (row) => Ref.update(inserts, (all) => Arr.append(all, row)),
       }),
     ),
   )
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
-/** An attempt, and the row it is stored as but for its id and time. */
-const attempts: ReadonlyArray<{
+/** A request's usage, and the row it is stored as but for its id and time. */
+const usages: ReadonlyArray<{
   readonly name: string
-  readonly attempt: LlmUsageCreate
+  readonly usage: LlmUsageCreate
   readonly row: Types.Simplify<Omit<LlmUsageColumns, 'id' | 'createdAt'>>
 }> = [
   {
-    name: 'an answered attempt at its exact cost',
-    attempt: {
+    name: 'an answered request at its exact cost',
+    usage: {
       _tag: 'Answered',
       userId: user,
       purpose: 'reply',
@@ -52,8 +52,8 @@ const attempts: ReadonlyArray<{
     },
   },
   {
-    name: 'an unanswered attempt as an estimated timeout',
-    attempt: {
+    name: 'an unanswered request as an estimated timeout',
+    usage: {
       _tag: 'Unanswered',
       userId: user,
       purpose: 'title',
@@ -79,12 +79,12 @@ const attempts: ReadonlyArray<{
 describe('LlmUsageService', () => {
   // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
   // so the case asserts its form, not its value.
-  it.effect.each(attempts)('create inserts $name', ({ attempt, row }) => {
+  it.effect.each(usages)('create inserts $name', ({ usage, row }) => {
     const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
     return Effect.gen(function* () {
       const service = yield* LlmUsageService
 
-      const created = yield* service.create(attempt)
+      const created = yield* service.create(usage)
 
       assert.isTrue(isUuidV7(created.id))
       assert.deepStrictEqual(yield* Ref.get(inserts), [
