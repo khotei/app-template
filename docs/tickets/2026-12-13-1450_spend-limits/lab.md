@@ -15,6 +15,9 @@ budget for the day is spent; a user under 100% may end one ask past it, and then
 is refused, in the api and the UI. A user may run several chats (agents) in parallel, up to a
 limit. `GET /usage` shows what is spent, in dollars and tokens, the limit and when it renews.
 
+The owner, 2026-12-14 (L1.44, and "ok" to the recut): the billed calls are those of a metered
+call, each request of it a row; a call no limit applies to goes unmetered.
+
 No-gos (accepted by the owner): the web's page of a usage (`web-app`, 7); signing in and a share
 for users nobody knows (`identity-cost`, 35); payment and credits.
 
@@ -121,6 +124,201 @@ as the wrap does.
 | `ReplyChatService`, `ContextChatService`, `TitleChatService`: each pipes `Effect.provideService(LlmCaller, { userId, purpose })` onto its one call to the assistant; their tests catch a dropped provide; the comment "writing nothing" (`reply-chat.service.ts:76`) says each attempt is recorded | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
 | `apps/worker/usage/llm-attempts.layer.ts`: `LlmAttemptsLayer`, `LlmAttempts` over `LlmUsageService.layerNoDeps`, reading `LlmCaller` and translating `LlmAttempt` into the service's attempt (the model's string decoded to `LlmModel`, `stopReason` to `outcome`, a `null` one a defect naming the model); `WorkerApp`: the assistant over `layerClientMetered`; `LlmUsageRepository.layer` in `WorkerLeavesLayer` | new, edit | `apps/api/identity/identity.layer.ts:6`; `apps/worker/worker.layer.ts:24,53` |
 | `docs/knowledge/glossary.md`: usage, attempt, caller (Add a module, 5) | edit | — |
+
+### Shape, recut 2026-12-14: the call composed of pieces, usage billed where the caller asks
+
+Settled by the owner 2026-12-14 ("Yes" to the four choices, "LlmRequestUsage — yes", "ok" to the reviewed draft). Replaces `LlmAttempts`, `LlmCaller`, `LlmAttemptsLayer` and `layerClientMetered` above; the table, `LlmUsageService` and `LlmUsageCost` stay. Each commit is green and carries the commit-cut item's docs; each commit writes "(commit N of the recut)" in its body.
+
+Already there:
+
+- The metering of `createMessage` in `onExit` (`kernel/llm/llm.client.ts:68-112`): kept, as a pure
+  function over the client.
+- `LlmAttempt` (`kernel/llm/llm-attempts.ts:8`): renamed `LlmRequestUsage`, arms and fields kept.
+- The translation into `LlmUsageCreate` (`apps/worker/usage/llm-attempts.layer.ts:16-50`): moves
+  into the port's layer, its caller an argument.
+- `LlmUsageService`, `LlmUsageCost`, `llm_usages`, `LlmUsageRepository`: unchanged.
+- A `Context.Reference`: `application/chat/services/chat-context-tokens-limit.ts:7`.
+
+Decisions:
+
+- [The language model in the kernel](../../knowledge/decisions.md#the-language-model-in-the-kernel):
+  kept, rewritten: the call policy is three pieces and `ask`, their default composition; the client
+  a key builds is metered, handing each request's usage to the recorder its caller provides.
+- **Reversed in part, to the owner:** [A module's layers](../../knowledge/decisions.md#a-modules-layers)
+  (`:285-287`: "Its `adapters/` holds ... the adapters of its domain's ports"): `ChatUsageMeter`'s
+  adapter needs usage's service, which a module's `adapters/` may not import (`architecture.md:88`),
+  so it lives in the app: `apps/worker/chat/chat-usage-meter.layer.ts`. The decision gains: "A port
+  whose adapter needs another module's service is implemented in the app that runs it, as the API
+  contract's middlewares are." Cost: a chat port's implementation sits outside chat, found by its
+  `.layer.ts` name; its neighbour `apps/api/identity/identity.layer.ts:6`.
+- **Reversed in part, to the owner:** [Records open, rules called](../../knowledge/decisions.md#records-open-rules-called)
+  (`:582`: another module's rule goes "through a use case"): chat reaches usage's price and row
+  through its own port, implemented over `LlmUsageService` in the worker. A use case would have to
+  wrap three chat services and the summary inside the reply's flow. The decision gains: "or through
+  a port of the calling module that the app implements over the owner's service, when the call
+  sits inside the caller's flow." Cost: one more way to call another module's rule.
+- [Module contracts](../../knowledge/decisions.md#module-contracts): chat's `domain/` takes the type
+  `LlmUsage` from usage's contract; no service crosses (today's `LlmCaller` goes).
+- [Composition: wrap or compose](../../knowledge/decisions.md#composition-wrap-or-compose): the
+  metering stays a unit of its own over the client, written as a pure function inside the client's
+  layer rather than a `layer<Variant>` (`Decision:` in the commit): a constant wrap layer is
+  memoised, and two keys in one graph then send one key (Design's run: `["key-one","key-one"]`).
+
+```
+ReplyChatService.answer (holds where.userId)
+  assistant.reply(context).pipe(meter.billTo({ userId, purpose: 'reply' }))
+    billTo (worker, ChatUsageMeterLayer): Effect.provideService(LlmRequestUsageRecorder, (usage) => record(caller, usage))
+    ChatAssistant.reply ─▶ generateText ─▶ LlmCall.ask = retry → failAsLlmError → ensureFinished
+       AnthropicLanguageModel ─createMessage─▶ LlmClient.meter(client)        (kernel/llm, inside layerClientFromKey)
+          createMessage: const record = yield* LlmRequestUsageRecorder   (the caller's fiber; default: nothing)
+          ─▶ AnthropicClient ─HTTP─▶ Anthropic
+          onExit: 200 → Answered | TransportError, interrupt → Unanswered | 4xx/429/529/5xx → nothing ─▶ record(usage)
+  worker record(caller, usage) ─▶ LlmUsageService.create ─▶ LlmUsageCost ─▶ LlmUsageRepository.insert
+Unmetered: no billTo piped → the default recorder does nothing, no row.
+Nested: the summary inside the reply's flow pipes its own billTo; the nearest provide wins (run).
+```
+
+Precedent: `Effect.withExecutionPlan(plan, { onEvent })` (`repos/effect/packages/effect/src/Effect.ts:4751`),
+its per-attempt metadata a `Context.Reference` (`ExecutionPlan.ts:414`); the per-call provide:
+`AnthropicLanguageModel.withConfigOverride` (`AnthropicLanguageModel.ts:870`),
+`AnthropicConfig.withClientTransform` (`AnthropicConfig.ts:78`, read per request,
+`AnthropicClient.ts:287`); a method over an effect: `Transaction.run` (`packages/db/db-transaction.ts:8`);
+the client's own layer form: `AnthropicClient.layer = Layer.effect(AnthropicClient, make(options))`
+(`AnthropicClient.ts:413`). Mechanisms: brands nothing; tsc refuses `retry` after `failAsLlmError`
+and `ensureFinished` before either (probe); the client captured at build, the recorder per
+request; a missing recorder the default no-op, a missing `ChatUsageMeter` layer a tsc error at the
+host; `billTo` provides the recorder. Departure: the request's usage comes from `createMessage`, as
+an `ExecutionPlan` event carries no success value.
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `kernel/llm/llm-call.ts`: `LlmCall.retry`, `LlmCall.failAsLlmError`, `LlmCall.ensureFinished`, each stating its return type; `ask = (request): Effect<A, LlmError, R> => request.pipe(LlmCall.retry, LlmCall.failAsLlmError, LlmCall.ensureFinished)`, the default policy in its one valid order | edit | `kernel/llm/llm-call.ts:56-66` |
+| `kernel/llm/llm-request-usage.ts` (renamed from `llm-attempts.ts`): `LlmRequestUsage`, `Answered { model, usage: { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens }, stopReason }` / `Unanswered { model, bytes, maxTokens }`, the field names `LlmUsage`'s; `LlmRequestUsageRecorder`, a `Context.Reference` whose default does nothing; `LlmAttempts` and its `layerTest` deleted | edit, rename | `application/chat/services/chat-context-tokens-limit.ts:7` |
+| `kernel/llm/llm.client.ts`: `LlmClient.meter(client)`, a private static returning the client whose `createMessage` reads `yield* LlmRequestUsageRecorder` at its start and records in `onExit`; `layerClientFromKey = Layer.effect(AnthropicClient, AnthropicClient.make({…}).pipe(Effect.map((client) => LlmClient.meter(client))))`, its doc saying the client is metered; `layerClientMetered` gone; the stream's die names `LlmClient.meter` | edit | `llm.client.ts:29,68`; `AnthropicClient.ts:413` |
+| `kernel/llm/index.ts`: exports renamed | edit | `kernel/llm/index.ts` |
+| `application/usage/domain/llm-caller.ts` and its line in `domain/index.ts:1` deleted; `contract/index.ts`: `LlmUsage`, `LlmModel` by name | delete, edit | `application/usage/contract/index.ts:1-2` |
+| `application/chat/domain/chat-usage-meter.port.ts`: `ChatUsageMeter { billTo: (caller: ChatUsageCaller) => <A, E, R>(calls: Effect<A, E, R>) => Effect<A, E, R> }`, `ChatUsageCaller = Types.Simplify<Pick<LlmUsage, 'userId' \| 'purpose'>>`, doc: "each request the model's calls under `calls` send is billed to this user for this purpose"; exported from `domain/index.ts` | new, **first of its kind: `git ls-files '*.port.ts'` prints nothing**; `naming.md`'s `.port` row; `application/CLAUDE.md` "Ports live only in `.port.ts` files" | `Transaction.run` (`packages/db/db-transaction.ts:8`); `IdentityMiddleware` (`application/app/http-api/`) |
+| `application/chat/__tests__/testing/chat-usage-meter.test-fake.ts`: `recordBilledCallers()` → `{ billed, layer }`, each caller kept with the answer of the calls it wrapped | new | `test-doubles.md` › `double-chosen-by-first-yes` (3); `chat-assistant.test-fake.ts` |
+| `ReplyChatService`, `ContextChatService`, `TitleChatService`: `const meter = yield* ChatUsageMeter` in `make`; `.pipe(meter.billTo({ userId, purpose }))` on the one assistant call in place of `Effect.provideService(LlmCaller, …)`; tests over `recordBilledCallers()` | edit | `reply-chat.service.ts:84`, `context-chat.service.ts:88`, `title-chat.service.ts:38`; tests `:611`, `:110`, `:40` |
+| `chat-assistant.test-fake.ts`: `callers`, `keepCaller` deleted; `chat-assistant.llm.test.ts`: a recorder provided around a call sees its requests | edit | `chat-assistant.test-fake.ts:29`, `chat-assistant.llm.test.ts:59,337` |
+| `apps/worker/chat/chat-usage-meter.layer.ts` (replaces `apps/worker/usage/llm-attempts.layer.ts`): `ChatUsageMeterLayer: Layer<ChatUsageMeter, never, LlmUsageService>`, `billTo: (caller) => (calls) => calls.pipe(Effect.provideService(LlmRequestUsageRecorder, (usage) => record(caller, usage)))`, `record = Effect.fn('ChatUsageMeter.record')`: today's translation with `...usage` spread | new, delete | `apps/api/identity/identity.layer.ts:6`; `llm-attempts.layer.ts:16-50` |
+| `apps/worker/queues/app-queues-handlers.ts`: `Layer.provide(ChatUsageMeterLayer)`, `Layer.provide(LlmUsageService.layerNoDeps)` | edit | `app-queues-handlers.ts:30` |
+| `apps/worker/worker.layer.ts`: the assistant over `layerClientFromConfig` and `FetchHttpClient.layer`; `Layer.mergeAll(assistant, logLevel, WorkerLeavesLayer)` in place of `provideMerge` | edit | `worker.layer.ts:60-69` |
+| Docs, each in the commit that changes what it describes: `decisions.md` (the three above), `ai.md:11,14-16,29,33,125-138,144,163`, `glossary.md:139-143` (Usage; request usage, recorder, meter; attempt and caller go), `.claude/rules/effect/services.md` › kind 3 (a value a caller provides to the calls under it, a `Context.Reference` with a default when none is provided; `LlmCaller`'s widening goes) | edit | — |
+
+#### Code
+
+```ts
+// kernel/llm/llm-call.ts
+static readonly retry = <A, R>(request: Effect.Effect<A, AiError.AiError, R>): Effect.Effect<A, AiError.AiError, R> =>
+  request.pipe(Effect.retry({ times: 2, while: (error) => LlmCall.isWorthRetrying(error), schedule: LlmCall.retrySchedule }))
+static readonly failAsLlmError = <A, R>(request: Effect.Effect<A, AiError.AiError, R>): Effect.Effect<A, LlmError, R> =>
+  request.pipe(Effect.mapError((error) => LlmCall.toLlmError(error)))
+static readonly ensureFinished = <A extends { readonly finishReason: Response.FinishReason }, E, R>(
+  answer: Effect.Effect<A, E, R>,
+): Effect.Effect<A, E | LlmError, R> =>
+  answer.pipe(Effect.filterOrFail((answer) => LlmCall.isFinished(answer), (answer) => LlmCall.toUnfinishedError(answer)))
+/** The app's default policy for a call, its pieces in their one valid order. */
+static readonly ask = <A extends { readonly finishReason: Response.FinishReason }, R>(
+  request: Effect.Effect<A, AiError.AiError, R>,
+): Effect.Effect<A, LlmError, R> => request.pipe(LlmCall.retry, LlmCall.failAsLlmError, LlmCall.ensureFinished)
+
+// kernel/llm/llm-request-usage.ts
+/** What one request sent to the model used: counted from its answer, or unknown, no answer having come though the provider may bill it. */
+export type LlmRequestUsage = Data.TaggedEnum<{
+  Answered: { readonly model: string; readonly usage: { readonly inputTokens: number; readonly outputTokens: number; readonly cacheReadTokens: number; readonly cacheWriteTokens: number }; readonly stopReason: Generated.BetaStopReason | null }
+  Unanswered: { readonly model: string; readonly bytes: number; readonly maxTokens: number }
+}>
+/** Where the client hands each request's usage, read in the request's fiber; by default nowhere. */
+export const LlmRequestUsageRecorder = Context.Reference<(usage: LlmRequestUsage) => Effect.Effect<void>>(
+  '@app-template/kernel/llm/LlmRequestUsageRecorder', { defaultValue: () => () => Effect.void },
+)
+
+// kernel/llm/llm.client.ts
+/** Anthropic's client with `apiKey`, each request's usage handed to the caller's `LlmRequestUsageRecorder`. */
+static readonly layerClientFromKey = (apiKey: Redacted.Redacted) =>
+  Layer.effect(AnthropicClient.AnthropicClient, AnthropicClient.make({ apiKey, transformClient }).pipe(
+    Effect.map((client) => LlmClient.meter(client))))
+private static readonly meter = (client: AnthropicClient.Service): AnthropicClient.Service => ({
+  ...client,
+  createMessage: Effect.fnUntraced(function* ({ payload, params }) {
+    const record = yield* LlmRequestUsageRecorder
+    return yield* client.createMessage({ payload, params }).pipe(Effect.onExit((exit) => /* today's Exit.match, record(…) */))
+  }),
+  createMessageStream: () => Effect.die('LlmClient.meter records no request of a streamed message'),
+})
+
+// application/chat/domain/chat-usage-meter.port.ts
+export type ChatUsageCaller = Types.Simplify<Pick<LlmUsage, 'userId' | 'purpose'>>
+export class ChatUsageMeter extends Context.Service<ChatUsageMeter, {
+  /** Each request the model's calls under `calls` send is billed to this user for this purpose. */
+  readonly billTo: (caller: ChatUsageCaller) => <A, E, R>(calls: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
+}>()('@app-template/application/chat/domain/ChatUsageMeter') {}
+
+// application/chat/services/reply-chat.service.ts:84
+- const answered = yield* assistant.reply(context).pipe(Effect.provideService(LlmCaller, { userId: where.userId, purpose: 'reply' }))
++ const answered = yield* assistant.reply(context).pipe(meter.billTo({ userId: where.userId, purpose: 'reply' }))
+
+// apps/worker/chat/chat-usage-meter.layer.ts
+export const ChatUsageMeterLayer = Layer.effect(ChatUsageMeter, Effect.gen(function* () {
+  const usages = yield* LlmUsageService
+  const record = Effect.fn('ChatUsageMeter.record')(function* (caller: ChatUsageCaller, usage: LlmRequestUsage) {
+    /* today's LlmAttemptsLayer.report body, `...caller` from the argument */
+  })
+  return ChatUsageMeter.of({
+    billTo: (caller) => (calls) => calls.pipe(Effect.provideService(LlmRequestUsageRecorder, (usage) => record(caller, usage))),
+  })
+}))
+```
+
+#### Examples
+
+- Given a reply answered at once, billed to `{ userId, 'reply' }`, when the worker replies, then
+  one `Answered` usage (`claude-sonnet-5-5`, `end_turn`, the four counts) reaches the recorder; a
+  summary and a title under `'summary'` and `'title'`. Seam: `ChatAssistant` over a recording
+  `HttpClient` and `layerClientFromKey`, a recorder provided around the call
+  (`chat-assistant.llm.test.ts`); each service's caller over `recordBilledCallers()`.
+- Given a reply 529 then ok; a title whose schema fails three times; a reply cut at `max_tokens`:
+  1, 3, 1 `Answered`; the 529 none. Same seam.
+- Given a timeout, an interrupt: sent once, one `Unanswered` with bytes and `max_tokens`. Seam:
+  `llm.client.test.ts` over `layerClientFromKey`, `llm-call.test.ts`.
+- Given a reply and its summary, each billed to its own purpose, then the reply's requests go to
+  `'reply'`, the summary's to `'summary'`; two users at once each to their own. Seam:
+  `apps/worker/__tests__/chat/chat-usage-meter.layer.test.ts` over `LlmUsageService.layerNoDeps`
+  and a recording repository.
+
+#### Commit cut
+
+1. `LlmCall.ask` split into `retry`, `failAsLlmError`, `ensureFinished`; `llm-call.test.ts`;
+   `decisions.md` and `ai.md:11,29,144,163` on the three pieces.
+2. `LlmRequestUsage` and its recorder in place of `LlmAttempts`; `ChatUsageMeter`, its fake and its
+   worker layer in place of `LlmCaller` and `LlmAttemptsLayer`; the three services and their tests;
+   `llm.client.test.ts`, `chat-assistant.llm.test.ts`, the worker's test; `decisions.md` (A module's
+   layers, Records open), glossary, `ai.md:14-16,33,125-138`, `services.md` kind 3.
+3. The metering inside `layerClientFromKey`, `layerClientMetered` gone; the worker's assistant over
+   `layerClientFromConfig`, `Layer.mergeAll` with the leaves; `llm.client.test.ts` and
+   `chat-assistant.llm.test.ts` built over `layerClientFromKey`; `decisions.md` on the client.
+
+#### Lab lines it changes
+
+- Intent "Every billed model call (each attempt and retry, ...)" → [D:ai] "Every billed request of
+  a metered call (each retry, ...)", per L1.44.
+- Knowledge [D] "Every billed model call is a row ..." → [D:ai] "Every request of a metered call is
+  a row ..."; [D] "`LlmMeter` in `kernel/llm` wraps each attempt ... through
+  `Telemetry.CurrentSpanTransformer` ..." → [D:ai] "The client a key builds in `kernel/llm` hands
+  each request's usage to the recorder its caller provides; a chat service pipes
+  `ChatUsageMeter.billTo({ userId, purpose })` onto a call it meters, which the worker implements
+  over `LlmUsageService`, one row per request; an unmetered call records nothing."
+- Superseded in L1 Notes: the `[Q:ai]` on `LlmMeter` (`lab.md:330`), the `[D:ai]` on `LlmCaller` in
+  the assistant's `R` (`:276`, settled: tsc refuses a missing meter at the host), the `[N:ai]` on a
+  missing `LlmCaller` dying (`:171`), the owner's `[A:ai]` on `LlmCaller` (`:320`, kept as history,
+  a new `[A:ai]` beside it). Map row L1 and the heading: "attempt" → "request".
+- Later closed: `LlmAttempts` names a set; a missing `LlmCaller` dies after `serviceOption`;
+  `services.md`'s widened kind 3 without an example; nothing keeps the worker on the metered client;
+  `ChatAssistant.layer` over the metered wrap; `ai.md` restates attempt and caller; `provideMerge`
+  in `WorkerApp.layer`. Re-pointed: `:387`, `:391` to `chat-usage-meter.layer.ts`; `:422-423` to
+  `LlmRequestUsage`. New, L2: a price read that fails inside the recorder loses an answered reply's
+  row and fails the Run, so L2's fallback covers a failed read, not only a missing row (Design, shown).
 
 ### Notes
 
@@ -333,6 +531,26 @@ as the wrap does.
   row per attempt to `llm_usages`; the worker joins the two. The window's start per row comes
   with L3."
 
+- [A:ai] How a call is composed, the owner 2026-12-14: "I think all these logic with attempts and
+  errors handling should be also optional and composable with chain ... functional composable with
+  attempts, errors, usages" and "create specific 'ask' which will fit place". Three designs (pipes,
+  the library's HTTP hook, worker wraps of the services), judged and checked on Fable and Opus high,
+  and a prototype of the worker wraps; compared with the owner in code. The owner chose ("Yes",
+  "ok"): `LlmCall.ask` split into `retry`, `failAsLlmError`, `ensureFinished`, kept as their
+  composition; a chat port `ChatUsageMeter.billTo({ userId, purpose })` piped on the assistant call,
+  implemented by the worker over a kernel `Context.Reference` the client reads per request; every
+  request of a metered call billed; the metering inside `layerClientFromKey`; `LlmRequestUsage`
+  for `LlmAttempt`. Supersedes the `[Q:ai]` on `LlmMeter`, the `[D:ai]` on `LlmCaller` in the
+  assistant's `R` (tsc now refuses a host without the meter), the `[N:ai]` on a missing `LlmCaller`
+  dying, and the `[A:ai]` on `LlmCaller` as the user's carrier.
+- [N:ai] Review of the recut's draft, Rules ×3 on Opus and Design on Fable high, 2026-12-14, all
+  folded in, none rejected: one verb per act (`billTo`, recorder, `record`); `failAsLlmError`, as
+  `mapError` puns on Effect's; the port's adapter in the app and both decisions' lines named to the
+  owner; return types stated; `Answered`/`Unanswered` kept so `LlmUsageCreate` is untouched; the
+  fake `recordBilledCallers()`; the recorder read at `createMessage`'s start; kind 3 widened; the
+  metering a function inside the client's build, as a constant wrap layer memoises one key (run:
+  two keys in one graph sent `["key-one","key-one"]`); docs per commit.
+
 ## Knowledge
 
 Decided by the owner in the session of 2026-12-13, before this lab:
@@ -369,6 +587,13 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   (`USER_ACTIVE_RUNS_LIMIT`, 10), the service's budget in USD per UTC day
   (`SERVICE_BUDGET_PER_DAY_USD`, 5), the service's active Runs (`SERVICE_ACTIVE_RUNS_LIMIT`, 20,
   global slots in `runs` beside the user's).
+
+- [D] (the owner 2026-12-14, "ok", replacing the first line and the `LlmMeter` line above on
+  metering) Every request of a metered call is a row of its own table, keyed to the user, priced
+  exactly: each retry, a cut-off, a refusal, a schema failure, a timeout. The client a key builds
+  in `kernel/llm` hands each request's usage to the recorder its caller provides; a chat service
+  pipes `ChatUsageMeter.billTo({ userId, purpose })` onto a call it meters, which the worker
+  implements over `LlmUsageService`, one row per request; an unmetered call records nothing.
 
 ## Later
 
