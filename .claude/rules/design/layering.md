@@ -57,5 +57,5 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   calls no use case.
 - **Purpose:** each such service holds what one process provides for its module, and no flow
   above it holds the module's rules, transaction or sends; a use case adds only what spans
-  modules: their one transaction, and the event a fact raises for another module after the call
+  modules: their order, and the event a fact raises for another module after the call
   ([decision](../../../docs/knowledge/decisions.md#the-chats-work-in-its-services)).

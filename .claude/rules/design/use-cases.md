@@ -26,12 +26,15 @@ paths:
 
 ### use-case-holds-only-its-flow
 - **Subject:** what a use case holds.
-- **Requirement:** only its flow: the calls' order, their transaction and its sends. It reads and
-  writes through domain services, never a repository: a read, a write or a rule no service offers
-  goes to its service or model, and a step two use cases share is a service's method; it holds no
-  rule and calls no use case.
+- **Requirement:** only its flow: the calls' order and its sends. It reads and writes through
+  domain services, never a repository: a read, a write or a rule no service offers goes to its
+  service or model, and a step two use cases share is a service's method; it holds no rule and
+  calls no use case. It opens no transaction over modules: each module's call commits in that
+  module's own, and a step that must undo another's write is the flow's own compensation.
 - **Purpose:** one path from the request to the last write, each rule kept in the unit that owns
-  it ([decision](../../../docs/knowledge/decisions.md#use-cases-above-the-modules)).
+  it, and "Transactions are local to a module"
+  ([modular monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/),
+  [decision](../../../docs/knowledge/decisions.md#use-cases-above-the-modules)).
 
 ### sets-in-one-batch-call
 - **Subject:** a read or a delete of a set, and the model a use case returns.

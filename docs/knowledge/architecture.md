@@ -282,14 +282,14 @@ What goes where, which support a test may import and what runs on what:
 ## A use case
 
 Every use case lives in `application/use-cases/<module>/<verb>-<object>.use-case.ts`, whichever
-modules it touches: an order over modules, holding the transaction their writes share. It composes
-the modules' services and model rules and holds nothing else: a rule, a read or a write stays in its
-module's models and services, and an order over one module's services, with their transaction and
-their sends, is that module's `<Verb><Model>Service` ([composition.md › Where a change
+modules it touches: an order over modules, each module's call committing in its own transaction,
+none spanning two. It composes the modules' services and model rules and holds nothing else: a rule,
+a read or a write stays in its module's models and services, and an order over one module's
+services, with their transaction and their sends, is that module's `<Verb><Model>Service`
+([composition.md › Where a change
 goes](../../.claude/rules/design/composition.md#where-a-change-goes)), save the owner's
-`AskChatUseCase`,
-which adds an entry's own steps to one service's call: the read of the chat `AskChatService.ask`
-takes, and the event a new chat raises ([Use cases above the
+`AskChatUseCase`, which adds an entry's own steps to one service's call: the read of the chat
+`AskChatService.ask` takes, and the event a new chat raises ([Use cases above the
 modules](decisions.md#use-cases-above-the-modules)). When a flow becomes one and how it orders its
 writes: [use-cases.md](../../.claude/rules/design/use-cases.md) and
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md). One that spans modules has
@@ -345,10 +345,10 @@ export class PlaceOrderUseCase extends Context.Service<
   [modules.md › Another module's rule
   copied](../../.claude/rules/design/modules.md#another-modules-rule-copied).
   Decision: [Records open, rules called](decisions.md#records-open-rules-called).
-- **A module reacts to another's write only by an event.** A flow with an order or one
-  transaction over modules runs synchronously in one use case; an event states a fact any
-  module's handler in the worker may listen to (a user's message, which the reply hears; a chat's
-  first, which the title hears). Decision:
+- **A module reacts to another's write only by an event.** A flow with an order over modules runs
+  synchronously in one use case, each module's writes committing in that module's transaction; an
+  event states a fact any module's handler in the worker may listen to (a user's message, which
+  the reply hears; a chat's first, which the title hears). Decision:
   [Use cases above the modules](decisions.md#use-cases-above-the-modules).
 
 ## Add a new entity

@@ -65,12 +65,13 @@ contract's key `Identity`, and it imports `user`, never the reverse.
 
 ### Use cases above the modules
 
-Every use case lives in `application/use-cases/<module>/`, above the modules: synchronous, one
-transaction whatever modules it touches; no facades between modules. A module may send an event, a
-fact its commit made true, as a queue message, and any module's handler in the worker may listen to
-it ([Events as queue messages](#events-as-queue-messages)); a flow that needs an order or one
-transaction over modules is still a use case. A use case is an order over modules, holding the
-transaction their writes share; it composes the modules' services and model rules and holds nothing
+Every use case lives in `application/use-cases/<module>/`, above the modules: synchronous, an
+order over modules' public services; transactions are local to a module, each module's call
+committing in its own, none spanning two. A module may send an event, a fact its commit made true,
+as a queue message, and any module's handler in the worker may listen to it ([Events as queue
+messages](#events-as-queue-messages)); a flow that needs an order over modules is still a use
+case, and a step that must undo another module's committed write is the flow's own compensation.
+A use case is an order over modules; it composes the modules' services and model rules and holds nothing
 else: a rule, a read or a write stays in its module's models and services, and an order over one
 module's services, a request's checks with the writes that commit together and the events sent after
 them, sits in that module's `<Verb><Model>Service`, the transaction piped on those writes
@@ -84,12 +85,15 @@ that stores the message, and the request, the ask and the chat's event read as o
 [architecture.md › A use case](architecture.md#a-use-case).
 
 - **Why:** one home for every flow, so a flow that grows a second module does not move; one path
-  from the request to the last write, debuggable without following an event; one transaction for
-  free on one database. A reaction needs none of the three: its sender does not wait for it and
+  from the request to the last write, debuggable without following an event; a transaction per
+  module keeps each module's writes its own, so a module can be extracted without unpicking a
+  shared commit (the owner's word, 2026-12-14). No use case opens a transaction today: the ask's
+  commits in `AskChatService`, the reply's in `ReplyChatService`, a registration's in
+  `IdentityService`. A reaction needs none of the three: its sender does not wait for it and
   shares no write with it, so as an event it stays out of the sender's flow, which never names
   its listeners, and a second module listens without a change to the sender.
-- **Sources:** departs from the guide's "Transactions are local to a module", and follows its
-  "cross-module workflows coordinate with events or explicit orchestration" for a reaction alone
+- **Sources:** the guide's "Transactions are local to a module; cross-module workflows coordinate
+  with events or explicit orchestration through public APIs"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
   the guide's "Async messaging does not magically reduce coupling strength"
   ([dimensions](https://software-architecture-guild.com/guide/architecture/boundaries/dimensions-of-coupling/));
@@ -99,14 +103,15 @@ that stores the message, and the request, the ask and the chat's event read as o
 - **Rejected:** a module's own use cases in its `services/`, only the spanning ones above: two
   homes, and a flow moves when it grows a module. A reaction sent as a command its sender addresses:
   the sender would name each listener and change with each new one. A flow with an order
-  or one transaction over modules sent as events: its steps would commit apart, and its path from
-  the request, through the queue, is hard to debug in production. A transaction per module: it
-  guards a data boundary the data layer does not have. A use case that reads or writes a repository
-  itself: a second owner of the record's coding and guard, which the next flow copies (a Run's
-  guarded write was coded twice).
-- **Cost:** a module's flows live outside the module; a shared transaction makes a module harder to
-  extract. One flow, an ask, spans a service and a use case, and the use case reads the chat the
-  service used to read, so an order inside one module has two homes. A read or a write one flow
+  over modules sent as events: its path from the request, through the queue, is hard to debug in
+  production. One transaction over modules, which one database offers for free: it ties the
+  modules' writes together, so neither can be extracted or change its store alone. A use case
+  that reads or writes a repository itself: a second owner of the record's coding and guard,
+  which the next flow copies (a Run's guarded write was coded twice).
+- **Cost:** a module's flows live outside the module; a flow over modules commits in steps, so a
+  failure after the first leaves its write, which the flow compensates or accepts. One flow, an
+  ask, spans a service and a use case, and the use case reads the chat the service used to read,
+  so an order inside one module has two homes. A read or a write one flow
   needs becomes a service method first. An event's listener runs after its sender's commit, in the
   worker, so it sees the fact late, its failure reaches no one but the log, and an event a process
   dies before sending is lost.

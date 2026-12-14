@@ -16,7 +16,8 @@ paths:
 - **Subject:** the writes of a flow.
 - **Requirement:** they commit in one transaction, `Transaction`'s `run` piped on them or their
   function's last argument, never spanning a send or a language-model call, whose answer is
-  stored after it.
+  stored after it, nor another module's writes: a transaction is local to one module, and a flow
+  over modules orders their calls, each committing its own.
 - **Applicability:** an object store joins none: keep the bytes before the row that binds them,
   delete them once rows are gone.
 - **Purpose:** the rows commit or fail together, and no transaction holds rows through a call to
