@@ -102,12 +102,16 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": ["@app-template/**", "!@app-template/packages/schema", "@effect/**"],
                     "message": "a module's model entry (facade/model.ts) imports no workspace but @app-template/packages/schema, for the id schema, and no @effect/* package: every reader of the module's models, a domain and the API contract among them, loads it (decisions.md › Module contracts; Guards are configuration)"
                   },
                   {
                     "group": [
-                      "#*/facade/index",
+                      "#*/facade/**",
                       "#*/domain/*-policy",
                       "#*/domain/*-move",
                       "#*/services/**",
@@ -134,11 +138,17 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": ["@app-template/**", "@effect/**"],
                     "message": "a module's facade (facade/index.ts) imports no workspace and no @effect/* package: it only re-exports its module's top-level services and its model entry (decisions.md › Module contracts)"
                   },
                   {
                     "group": [
+                      "#*/facade/**",
+                      "!#*/facade/model",
                       "#*/domain/**",
                       "#*/services/**",
                       "!#*/services/*.service",
@@ -222,6 +232,10 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": [
                       "@app-template/**",
                       "!@app-template/application/*/model",
@@ -285,6 +299,10 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": [
                       "@app-template/**",
                       "!@app-template/application/*/model",
@@ -314,6 +332,10 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
                   {
                     "group": [
                       "@app-template/**",
@@ -472,6 +494,10 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": [
                       "@app-template/**",
                       "!@app-template/packages/{schema,db}",
@@ -525,6 +551,10 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
                   {
                     "group": [
                       "@app-template/**",
@@ -581,6 +611,10 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
                   {
                     "group": [
                       "@app-template/**",
@@ -641,6 +675,10 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, facade, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
                   {
                     "group": ["#*/services/**"],
                     "message": "a module's queues (the ports it sends on) and adapters (the services over a client, the implementations of its domain's ports) connect it to the environment and import none of its services (decisions.md › A module's layers)"
