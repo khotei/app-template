@@ -26,7 +26,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Every billed request of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | done |
-| L2 | Prices in Postgres: `llm_prices`, insert-only, a row per new price of a model; `LlmUsageService` prices from the model's latest row, else the code's `llmModelPrices` as a default with a warning logged; `make llm-prices` parses Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5 and its tier past 100 000 tokens) and inserts a row only for a price that differs from the latest, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input, output, created_at from llm_prices` | minimal | build | todo |
+| L2 | Prices in Postgres: `llm_prices`, insert-only, a row per new price of a model; `UserLlmUsageMeter` prices from the model's latest row, else the code's `llmModelPrices` as a default with a warning logged; `make llm-prices` parses Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5; a title reads its first 2 000 characters, so no prompt reaches Haiku's tier past 100 000 tokens) and inserts a row only for a price that differs from the latest, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input, output, created_at from llm_prices` | minimal | build | in progress |
 | L3 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | todo |
 | L4 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
 | L5 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
@@ -45,6 +45,120 @@ per module, every service's `layer` closing its module, the root providing the p
 the repositories in their module's `data/`. Visible: `make app-start`, an ask, then
 `select purpose, outcome, cost_nanousd from llm_usages` (2026-12-14: 9 rows, each cost equal to
 counts × price).
+
+## L2 — Prices in Postgres
+
+Kind: build (the signatures below can be written now). Pass: minimal.
+
+- [D] (the owner 2026-12-14, on the scripts importing only `kernel/config` and `packages/*`) "no,
+  it could import application"
+
+Examples:
+
+1. Given no row of `llm_prices` for `claude-sonnet-5-5`, when a reply's request is billed, then
+   its cost is its counts × `llmPriceDefaults`' price and a warning `usage priced by defaults`
+   carries the model · `user-llm-usage-meter.service.test.ts`, over a `LlmPriceService` double
+   failing `LlmPriceNotFoundError`.
+2. Given two rows of Sonnet's price, when a request is billed, then the newer prices it ·
+   `llm-price.repository.e2e.ts` (`selectOne` returns the newest).
+3. Given the newest Sonnet row equal to the page's, when the prices are imported, then no row is
+   inserted and the import returns none for it · `llm-price-policy.test.ts`
+   (`LlmPricePolicy.isChanged`), `import-llm-price.service.test.ts`.
+4. Given today's page (a copy as a fixture: Sonnet's cache read `$0.10 / MTok<sup>2</sup>`, Haiku
+   5.5's row `(for prompts up to 100,000 tokens)`), when it is read, then Sonnet costs 2 000 /
+   2 500 / 100 / 10 000 nanousd a token and Haiku 100 / 125 / 10 / 500; given `$2.01 / MTok`, then
+   2 010, exact · `llm-price-page.test.ts`.
+5. Given a page whose Sonnet 5.5 row reads `$2 / token`, or that lacks Haiku 5.5, when
+   `make llm-prices` runs, then it fails naming the row or the model, and nothing is inserted ·
+   `llm-price-page.test.ts` (the read runs before any insert).
+6. Given a first message of 3 000 characters, when its title is asked, then the assistant reads
+   its first 2 000 · `message.util.test.ts` (`MessageText.buildOpening`),
+   `title-chat.service.test.ts`.
+
+- [N:ai] Assumed: prices in billionths of a dollar per token, columns `input_nanousd`,
+  `cache_write_nanousd`, `cache_read_nanousd`, `output_nanousd`, as `cost_nanousd` (the Map's
+  visible check names them `input`, `output`); a page's `$x / MTok` read as a `BigDecimal` × 1 000,
+  never a `Number` (`Number('2.01') * 1000` is `2009.9999999999998`: Design, shown).
+- [N:ai] Assumed: only the 5-minute cache write is stored, the one the app asks for.
+- [N:ai] Assumed: a failed price read is not caught: the usage's insert goes to the same database
+  next, and a repository dies (`DbQuery.orDie`); its `Later` line stays open.
+- [N:ai] Assumed: the import reads `https://platform.claude.com/docs/en/about-claude/pricing.md`
+  (200, `text/markdown`, 2026-12-14), the first table under `## Model pricing` only (the batch
+  table repeats the names), a name mapped to an id by lower case and `-` once a parenthetical is
+  cut (`Claude Haiku 5.5 (for prompts up to 100,000 tokens)` → `claude-haiku-5-5`), a `<sup>` cut
+  from a cell, only the models of `llmModels`; a status other than 200 dies
+  (`HttpClient.filterStatusOk`, no caller settles it).
+- [N:ai] Assumed: the command writes to the tree's stage, its `DATABASE_URL` read from
+  `.alchemy/app.env` through `AppEnv`, refused by `AppEnvMissingError` when the file is missing;
+  `prod` is a later pass (the deployer reaches Aurora already:
+  `aurora-database.template.ts:100`, migrations over `direct`).
+- [N:ai] Assumed: two imports at once may both insert the same price; the newest row still
+  carries it, so no unique index, which would also refuse a return to an earlier price (a
+  `Decision:` of the table's commit).
+- [N:ai] Rules and Design passes on the draft, 2026-12-14: 13 findings fixed here (the price read
+  moved from `LlmUsageService` to the meter; "unchanged" a value, not an error; the database's
+  layer inside a scripts service; `LlmPriceId`; `Where.encode`; names in `llm-price`; docs the
+  commits rewrite); the tier is the question below.
+
+Shape:
+
+Already there: the code's price table (`llm-usage-cost.ts:10`) and the pricing over it
+(`LlmUsageCost.build`, `estimate`); `DatabaseClient.layerClientFromUrl` (`database.client.ts:46`);
+`AppEnv.DATABASE_URL` (`app-env.ts:30`). Searched: `git grep -i pric -- '*.ts'` — that file and
+comments only.
+
+Decisions: [Scripts as one CLI](../../knowledge/decisions.md#scripts-as-one-cli) imports
+`kernel/config` and `packages/*` only; reversed by the owner's word above: the scripts take
+`@app-template/application/usage` and `@app-template/kernel/data`, loaded by a lazy `import()` in
+the one command that needs them, as the decision's "Revisit when" names (their static load takes
+0.19–0.25 s beside `scripts --help`'s 0.13 s: Design, shown). Rewritten in that commit: the
+decision, [architecture.md](../../knowledge/architecture.md)'s scripts lines (47, 264–266) and
+its Dependency rules row, and `scripts/CLAUDE.md`'s lines on imports, settings (a stage's values
+from `.alchemy/app.env` through `AppEnv`) and test doubles (`HttpClient`, the import's service),
+within its 40 lines; the manifest's guard seen red on probes: `@app-template/runtime`, an app and
+`#usage/…` stay refused by TS2307. [One initial
+migration](../../knowledge/decisions.md#one-initial-migration): the init regenerated, as L1.72
+did. [The data at the centre](../../knowledge/decisions.md#the-data-at-the-centre): the table in
+`kernel/data/llm/`. `ai.md` › Each request's usage rewritten with the meter's price read.
+
+```
+make llm-prices ─▶ scripts/llm-price/import-llm-prices.command.ts
+  └─ LlmPriceScriptService.import ── reads .alchemy/app.env, provides the database
+       ├─ LlmPricePageClient.read ──GET pricing.md──▶ platform.claude.com
+       ├─ LlmPricePage.build(markdown) ──▶ prices of llmModels | LlmPricePageRowError
+       └─ ImportLlmPriceService.import(prices)  (usage's facade)
+            └─ per price: LlmPriceService.getOne → LlmPricePolicy.isChanged → create
+UserLlmUsageMeter.billTo
+  ├─ LlmPriceService.getOne({ model }) ─ LlmPriceNotFoundError → llmPriceDefaults + logWarning
+  └─ LlmUsageService.create(usage, price) ─▶ LlmUsageCost.build / estimate(…, price)
+```
+
+| Unit | What | Neighbour |
+|---|---|---|
+| `kernel/data/llm/llm-price.table.ts` | `llmPrices`: `id`, `model`, four prices, `createdAt`; checks `>= 0`; index (`model`, `created_at`); `LlmPriceColumns`; re-exported by `kernel/data/llm/index.ts` | `llm-usage.table.ts:33` |
+| `application/usage/domain/llm-price.model.ts`, `llm-price.util.ts` | `LlmPrice` (`Model.Class`, `LlmPriceId`), `LlmPriceWhere`, `LlmPriceNotFoundError`, `llmPriceDefaults` (moved from `llm-usage-cost.ts`, `satisfies Record<LlmModel, …>`) | `llm-usage.model.ts:34`, `llm-usage.util.ts:3` |
+| `application/usage/domain/llm-price-policy.ts` | `LlmPricePolicy.isChanged(newest, price)`: the four prices by `Schema.toEquivalence` | `llm-usage-cost.ts:19` |
+| `application/usage/domain/llm-usage-cost.ts` | `build(usage, price)`, `estimate(request, price)`: the price passed, no table read | itself |
+| `application/usage/data/llm-price.repository.ts` | `insert`, `selectOne(where)`: the newest row of a model | `llm-usage.repository.ts:6`, `chat.repository.ts:51` |
+| `application/usage/services/llm-price.service.ts` | `getOne(where)` or `LlmPriceNotFoundError`; `create(price)` | `llm-usage.service.ts:35` |
+| `application/usage/services/import-llm-price.service.ts` | `ImportLlmPriceService.import(prices)`: inserts each changed price, returns those inserted | `ask-chat.service.ts` (a `<Verb><Model>Service`) |
+| `application/usage/services/user-llm-usage-meter.service.ts` | reads the price, falls back with `Effect.logWarning('usage priced by defaults')` annotated by the model, passes it to `create` | itself |
+| `application/usage/services/llm-usage.service.ts` | `create(usage, price)` | itself |
+| `application/usage/index.ts`, `model.ts` | export `ImportLlmPriceService`; `llmModels`, `LlmPrice` | `index.ts:2` |
+| `application/chat/domain/message.util.ts`, `services/title-chat.service.ts` | `MessageText.buildOpening(text)`: the first 2 000 characters; the title reads it · Example 6 | `message.util.ts:13` (`MessageText.isBlank`) |
+| `scripts/llm-price/llm-price-page.ts` | `LlmPricePage.build(markdown)` | `stage/stage-policy.ts` |
+| `scripts/llm-price/llm-price.model.ts` | `LlmPricePageRowError`, `AppEnvMissingError`, each with `CliError.userMessage` | `stage/stage.model.ts:6` |
+| `scripts/llm-price/llm-price.client.ts` | `LlmPricePageClient.read`: the page's text over `HttpClient`, `FetchHttpClient.layer` | `stage/alchemy.client.ts` |
+| `scripts/llm-price/llm-price.service.ts` | `LlmPriceScriptService.import`: the env file, the database's layer, read, build, import | `stage/stage.service.ts:79` |
+| `scripts/llm-price/import-llm-prices.command.ts`, `Makefile`, `scripts/main.ts`, `scripts/package.json` | prints each inserted price, or `unchanged`; target `llm-prices` with its `##` help and `.PHONY`; the subcommand; `@app-template/application` | `stage/reset.command.ts:7`, `Makefile:43` |
+
+Decided:
+
+- [D] (the owner 2026-12-14, "1 ok") A: a title reads its opening text, capped by
+  `MessageText.buildOpening` at 2 000 characters, and `llm_prices` stores no tier; the Map's
+  "and its tier past 100 000 tokens" goes.
+- [D] (the owner 2026-12-14, "2 ok") The page's read lives in `scripts/llm-price/`; the daily
+  schedule moves it.
 
 ## Knowledge
 
@@ -139,7 +253,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
 - The list of calls, `GET /usage/calls` — L6 — open
 - Cache writes split 5 m / 1 h on the wire — L6 — open
-- Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `application/usage` (`LlmUsageCost`) — open
+- Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `application/usage` (`LlmUsageCost`) — L2: the title's text capped at 2 000 characters
 - The glossary's words for allowance, budget and slot — close — open
 - `naming-symbols.md` › `constant-names` asks a layer read once inline, and the lint (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033 multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in the rule, or the rule's line narrowed — `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts:12`, `run.repository.e2e.ts:15` — open
 - Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — open
@@ -201,6 +315,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   method's span by another name, or rename (L1.53's `Decision:`) —
   `apps/worker/chat/chat-usage-meter.layer.ts:18` — open
 - A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L2 — open
+- A deployed stage holds no price until `make llm-prices` runs against it, so each billed request
+  logs `usage priced by defaults` (Design of L2's Shape, shown) — L2 — open
 - `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
   `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — done by L1.47: `LlmRequestUsageRecorder`
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
