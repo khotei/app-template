@@ -29,8 +29,8 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
 - **`app/http-api/` is the API contract,** which the api implements, a folder per resource as the api
   has, the request's own included (`naming.md`), never a folder named as a module's layer: a
   `domain/` or `services/` there would fall under the modules' Biome overrides. A group takes the
-  domain's schemas as they are (ids, checks, models, errors), through the modules' contracts alone:
-  an error's status is on its class (`{ httpApiStatus: 404 }`, the third argument of
+  domain's schemas as they are (ids, checks, models, errors), through the modules' model entries
+  alone: an error's status is on its class (`{ httpApiStatus: 404 }`, the third argument of
   `Schema.TaggedError`), an endpoint or a middleware lists the bare class, and a model goes on the
   wire only as its `<Model>.json` (an unstored `Schema.Class` model as
   `Schema.Struct(<Model>.fields)`), never the class, so what the model keeps off the wire (a

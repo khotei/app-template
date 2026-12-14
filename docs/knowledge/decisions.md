@@ -89,7 +89,7 @@ word (2026-12-14), as both steps sit in the chat module. The shape:
   module keeps each module's writes its own, so a module can be extracted without unpicking a
   shared commit (the owner's word, 2026-12-14). No use case opens a transaction today: the ask's
   commits in `AskChatService`, the reply's in `ReplyChatService`, a registration's in
-  `IdentityService`. A reaction needs none of the three: its sender does not wait for it and
+  `UserService`. A reaction needs none of the three: its sender does not wait for it and
   shares no write with it, so as an event it stays out of the sender's flow, which never names
   its listeners, and a second module listens without a change to the sender.
 - **Sources:** the guide's "Transactions are local to a module; cross-module workflows coordinate
@@ -410,8 +410,8 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
   ([The API contract in the api](#the-api-contract-in-the-api)).
 - **Guarded by:** the `application/app/http-api` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), whose Biome override
-  admits there only the modules' contracts; a module's `domain/`, whose override admits of
-  `application/` only a contract, never imports it; the overrides of a module's `services/`, its
+  admits there only the modules' model entries; a module's `domain/`, whose override admits of
+  `application/` only a model entry, never imports it; the overrides of a module's `services/`, its
   services' tests, its `queues/` and `adapters/` and the use cases refuse
   `@app-template/application/http-api`, so only the apps read it.
 - **If reversed:** a handler inside its module imports the assembled `Api`, which imports the
@@ -1584,11 +1584,9 @@ the open routes or chain over `Layer.mock` of the service it reads; a service's 
   composition in the test. Groups providing the services by their `layerNoDeps` with the root
   providing the repositories, the previous form: every root repeated the modules' graph.
 - **Cost:** where the api's services come from is one list beside the routes, `ApiServicesLayer`,
-  not each group. The api's handler tests still run the services' `layerNoDeps` over repository
-  doubles until chat's facade lands (commit 4 of the boundaries); the worker's run over
-  `Layer.mock` of the service they read. The pool is merged into the worker's host layers
-  (`Layer.provideMerge`), as the handlers' services open their transaction on it outside
-  `WorkerApp.layer`.
+  not each group. Both apps' handler tests run over `Layer.mock` of the service they read. The
+  pool is merged into the worker's host layers (`Layer.provideMerge`), as the handlers' services
+  open their transaction on it outside `WorkerApp.layer`.
 - **Guarded by:** the layers' requirements in `tsc -b`: a service left open fails the app's root.
 - **If reversed:** the groups provide their services by their `layerNoDeps` again and the roots
   the repositories.
