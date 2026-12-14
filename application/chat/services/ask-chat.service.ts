@@ -1,9 +1,8 @@
-import { Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
-import type { SetRequired } from 'type-fest'
+import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { AskChatWhere, Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatPolicy } from '#chat/domain/chat-policy'
 import { Message } from '#chat/domain/message.model'
 import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
@@ -11,12 +10,9 @@ import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
 import { MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import { MessageRetriedQueue, UserMessageCreatedQueue } from '#chat/queues/chat.queues'
-import { ChatService, type ChatWhere } from '#chat/services/chat.service'
+import { ChatService } from '#chat/services/chat.service'
 import { MessageService } from '#chat/services/message.service'
 import { RunService } from '#chat/services/run.service'
-
-/** The chat an ask or a retry acts in, by its id, of the user `userId` names. */
-export type AskChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>
 
 /**
  * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it

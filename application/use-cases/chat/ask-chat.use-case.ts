@@ -3,14 +3,13 @@ import { Context, Effect, Layer, Struct } from 'effect'
 import {
   AskChatService,
   type AskChatWhere,
-  ChatInitialized,
-  ChatInitializedQueue,
   type ChatNotFoundError,
   ChatService,
   ChatState,
   type Message,
   type RunActiveError,
 } from '@app-template/application/chat'
+import { ChatInitialized, ChatInitializedQueue } from '@app-template/application/chat/queues'
 
 export class AskChatUseCase extends Context.Service<
   AskChatUseCase,

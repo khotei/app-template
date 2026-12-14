@@ -3,7 +3,7 @@ import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { UserId } from '@app-template/application/user/contract'
+import { UserId } from '@app-template/application/user/model'
 import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
 

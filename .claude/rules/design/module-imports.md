@@ -15,7 +15,7 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
 ### no-cycle-between-modules
 - **Subject:** two modules that import each other's entries, and a cycle inside a module.
 - **Requirement:** between modules, keep the shared id or error in the module that owns it,
-  exported by its contract, or move the flow into a use case. A cycle inside a module is broken
+  exported by its model entry, or move the flow into a use case. A cycle inside a module is broken
   by widening a type; two models never nest each other: the one read with the other is its
   select-only field ([models.md](../drizzle/models.md#record-of-another-table)) and names it
   back by id.

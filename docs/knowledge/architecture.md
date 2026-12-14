@@ -27,10 +27,10 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   to the queues, a queue's class per event, and its `adapters/` the services a use case or the
   chat's
   worker services call over a client (the chat's assistant) and the adapters of its ports ([A
-  module's layers](decisions.md#a-modules-layers)); its `contract/`, once another module needs one,
-  an entry of its own that re-exports what other modules may take of its `domain/`, and in it
-  `facade.ts`, once another module calls one of its services, an entry that re-exports its last
-  groupings ([Module contracts](decisions.md#module-contracts)). Beside the modules,
+  module's layers](decisions.md#a-modules-layers)); its `facade/`, the module's public surface:
+  `index.ts`, its entry, re-exporting its top-level services and its model entry, and `model.ts`,
+  the light entry that re-exports what other parts may take of its `domain/`
+  ([Module contracts](decisions.md#module-contracts)). Beside the modules,
   `application/app/http-api` holds the API contract, the HTTP groups over the modules' models, ids
   and errors.
 - **The boundary**, everything that touches the world outside the process: the kernel's
@@ -63,7 +63,7 @@ graph TD
     useCases["application/use-cases"]
     queues["application/app, the queues and the API contract"]
     services["a module's services/"]
-    domain["a module's domain/ and contract/"]
+    domain["a module's domain/ and facade/model.ts"]
   end
   subgraph data["data"]
     db["kernel/data"]
@@ -73,7 +73,8 @@ graph TD
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
 each module, the API contract, the use cases and the app's queues, a folder with one entry, a
-module's contract a folder in it with an entry of its own over files of its `domain/`. The
+module's entry its `facade/index.ts` and beside it a light model entry, `facade/model.ts`, over
+files of its `domain/`. The
 `apps/e2e` test app runs both app layers in one test process, starts no process of its own, and
 nothing imports it.
 
@@ -82,14 +83,14 @@ nothing imports it.
 Each row lists what its code may import (✓ allowed, ✗ refused), and the last column the guard
 that refuses the row's ✗, each guard described in [Boundary guards](#boundary-guards):
 
-| From ↓ / may import → | another module | a contract | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
+| From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| a module's `domain/` | ✗; `/testing` in its tests only | ✓, through its own entry only | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗; another module's top-level service through its facade only, of a module [Module dependencies](#module-dependencies) names | ✓, through its own entry | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
-| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, through its own entry, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
-| a contract's `index.ts` | ✗; of its module only `domain/` files, never their index, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/contract/**` but `facade.ts` |
-| a contract's facade | ✗; of its module only a service's own file (`services/*.service`), never the services' index or the domain | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/contract/facade.ts` |
-| `application/app/http-api` | ✗, but its contract | ✓, through its own entry only | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
+| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
+| a module's `services/` | ✗; another module's facade only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts` |
+| a module's `queues/` and `adapters/` | ✗, its own facade too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
+| a module's `facade/model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/facade/model.ts` |XXct/**` but `facade.ts` |
+| a module's `facade/index.ts` | ✗; of its module only a service's own file (`services/*.service`), its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/facade/index.ts` |
+| `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases` | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
@@ -111,10 +112,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   outside world only through a port its `domain/`
   declares, the send of its queue's class (`<Message>Queue`), or, in the worker's services, the
   assistant that does
-  the queues' work, and a module reaches its own files, its contract's too, through `#<module>/…`,
-  never its entry. A module's `domain/` takes another module only through its contract's entry,
-  which Biome holds; of another module's entry its other layers take only the names of its contract,
-  which review holds ([modules.md](../../.claude/rules/design/modules.md)).
+  the queues' work, and a module reaches its own files through `#<module>/…`, never its entry. A
+  module's `domain/` takes another module only through its model entry, which Biome holds; its
+  other layers take the names of another module's facade or model entry, which the plugin holds
+  ([module-entries.md](../../.claude/rules/design/module-entries.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
   apps' entries in its Lambdas' entries alone (`runtime/apps/<app>.app.ts`), which build on
@@ -138,8 +139,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   `effect`, `packages/schema` and its module's `domain/` files**, so it loads no more than the
   domain; none of them nor a module's `services/` import an `@effect/*` package
   ([A module's layers](decisions.md#a-modules-layers)).
-- **A dependency on a module's contract counts as one on the module**, so two modules that import
-  each other's contracts form a cycle, refused by review where no tool sees it
+- **A dependency on a module's model entry counts as one on the module**, so two modules that
+  import each other's entries form a cycle, refused by review where no tool sees it
   ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **A ✓ is permission, not a declaration.** The dependency must also be in the importer's
   `package.json`, or the isolated linker and `tsc -b` refuse it. A package imports only the
@@ -154,8 +155,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 ## Module dependencies
 
-Which module may take which, each only through its contract (`/contract`, and in its services
-`/contract/facade`) or, in its tests, `/testing`, never its entry:
+Which module may take which, each only through its facade (its entry), its model entry (`/model`)
+or, in its tests, `/testing`:
 
 | Module | Takes |
 |---|---|
@@ -190,9 +191,10 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   behind `@app-template/kernel/data/migrations`), a package by its folder
   (`@app-template/packages/db`), a package's sub-entry by its own
   (`@app-template/packages/aws/queue`, `/aws/s3`),
-  a module by its own (`@app-template/application/<module>` →
-  `application/<module>/index.ts`, every layer), a module's contract by its folder
-  (`@app-template/application/<module>/contract`), a module's queues by their file
+  a module by its facade (`@app-template/application/<module>` →
+  `application/<module>/facade/index.ts`, its top-level services and its model entry), its model
+  entry by its file (`@app-template/application/<module>/model` → `facade/model.ts`), a module's
+  queues by their file
   (`@app-template/application/<module>/queues` →
   `application/<module>/queues/<module>.queues.ts`, which loads no service, so the
   app's list of queues and the stack read them without the module's entry), each with its
@@ -480,13 +482,15 @@ static readonly layerProcess =
 ## Add a module
 
 A module is a folder `application/<module>/` of the `@app-template/application` workspace,
-imported as `@app-template/application/<module>`; its contract, once another module needs it,
-the folder `application/<module>/contract/`, behind an entry of its own.
+imported as `@app-template/application/<module>`, its facade, and its models as
+`@app-template/application/<module>/model`.
 Decision: [Modules by capability](decisions.md#modules-by-capability).
 
-1. **The entry.** `application/<module>/index.ts` re-exports each layer's barrel, never the
-   contract's, which re-exports domain files the domain's barrel already gives; in
-   `application/package.json`, an `exports` entry `./<module>` and the alias `#<module>/*`, and
+1. **The entries.** `application/<module>/facade/index.ts` re-exports by name the module's
+   top-level services and `export *` of `facade/model.ts`, which re-exports by name from `domain/`
+   each id, model, error, type its facade's methods take or group a wire shape reads that a reader
+   outside the module takes; no barrel. In `application/package.json`, `exports` entries
+   `./<module>` and `./<module>/model` and the alias `#<module>/*`, and
    once it has test support that support's entry and alias
    ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
    `./<module>/queues` and its group in the app's lists
@@ -498,16 +502,9 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    `<Verb><Model>Service` that sends on its module's queues or asks its `.llm` file gets an
    override of its own, its path excluded from the services' override
    (`.misc/lint/biome.base.json`), as the chat's ask, reply and title services have.
-3. **A contract** is a folder `contract/` with an `index.ts` that exports by name, from the
-   module's `domain/` files, each id, model, error or group a wire shape reads that a reader
-   outside the module takes, never `export *` nor `domain/index.ts`, exported as its own,
-   `./<module>/contract` in `application/package.json`, the one path the other modules' `domain/`
-   and the API contract may import; the `application/*/contract/**` override already covers it.
-   A module whose service another module calls adds a facade beside it, `contract/facade.ts`,
-   that exports by name, from `services/<name>.service` files only, each last grouping whose input
-   and output are the contract's types, exported as `./<module>/contract/facade`, which only the
-   other modules' services import; the `application/*/contract/facade.ts` override already covers
-   it. Decision:
+3. **The guards** already cover both entries: the `application/*/facade/index.ts` and
+   `application/*/facade/model.ts` overrides, and the plugin's dependency list, which gains the
+   module's row ([Module dependencies](#module-dependencies)). Decision:
    [Module contracts](decisions.md#module-contracts).
 4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the browser is none: the `apps/web/**` override and its manifest refuse the module with no

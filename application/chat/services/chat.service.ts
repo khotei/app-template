@@ -1,19 +1,11 @@
 import { Context, Effect, Layer, type Types } from 'effect'
-import type { SetOptional, SetRequired } from 'type-fest'
+import type { SetRequired } from 'type-fest'
 
-import type { UserId } from '@app-template/application/user/contract'
+import type { UserId } from '@app-template/application/user/model'
 import { ChatRepository, Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
-import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
-
-/**
- * A chat by id, narrowed by its owner or by the title it must still hold, none for untitled. A
- * call on a user's behalf requires the owner, so none reaches another's.
- */
-export type ChatWhere = Types.Simplify<
-  SetOptional<Pick<Chat, 'id' | 'userId' | 'title'>, 'userId' | 'title'>
->
+import { Chat, ChatNotFoundError, type ChatWhere } from '#chat/domain/chat.model'
 
 export class ChatService extends Context.Service<
   ChatService,

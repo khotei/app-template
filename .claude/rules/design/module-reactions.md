@@ -26,7 +26,7 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
 
 ### sync-call-or-event
 - **Subject:** how a module reaches another module's work.
-- **Requirement:** a synchronous call of the other's top-level service, through its contract's
+- **Requirement:** a synchronous call of the other's top-level service, through its
   facade, when the caller needs the answer in its own flow and the callee's failure may fail the
   caller (a Run waits on its usage row); otherwise an event the other listens to.
 - **Purpose:** "Use synchronous calls when the SLA is tight and failure coupling is acceptable;

@@ -1,10 +1,7 @@
 import { Cause, Effect } from 'effect'
 
-import {
-  type MessageRetried,
-  ReplyChatService,
-  type UserMessageCreated,
-} from '@app-template/application/chat'
+import { ReplyChatService } from '@app-template/application/chat'
+import type { MessageRetried, UserMessageCreated } from '@app-template/application/chat/queues'
 
 export class ReplyToMessageHandler {
   /**

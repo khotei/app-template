@@ -93,7 +93,7 @@
       }
     },
     {
-      "includes": ["application/*/contract/**", "!application/*/contract/facade.ts"],
+      "includes": ["application/*/facade/model.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -103,19 +103,18 @@
                 "patterns": [
                   {
                     "group": ["@app-template/**", "!@app-template/packages/schema", "@effect/**"],
-                    "message": "a module contract imports no workspace but @app-template/packages/schema, for the id schema, and no @effect/* package: every consumer of the module reads it (decisions.md › Module contracts; Guards are configuration)"
+                    "message": "a module's model entry (facade/model.ts) imports no workspace but @app-template/packages/schema, for the id schema, and no @effect/* package: every reader of the module's models, a domain and the API contract among them, loads it (decisions.md › Module contracts; Guards are configuration)"
                   },
                   {
                     "group": [
-                      "#*/index",
-                      "#*/domain/index",
+                      "#*/facade/index",
                       "#*/domain/*-policy",
                       "#*/domain/*-move",
                       "#*/services/**",
                       "#*/queues/**",
                       "#*/adapters/**"
                     ],
-                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it; a top-level service goes in the contract's facade, contract/facade.ts (decisions.md › Module contracts)"
+                    "message": "a module's model entry (facade/model.ts) re-exports by name its module's domain files, its ids, models with their errors, the types its facade's methods take and the state group a wire shape reads, never a policy or a move group, nor the facade's index, services, queues or adapters, which load the data layer: a top-level service goes in facade/index.ts (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -125,7 +124,7 @@
       }
     },
     {
-      "includes": ["application/*/contract/facade.ts"],
+      "includes": ["application/*/facade/index.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -135,18 +134,18 @@
                 "patterns": [
                   {
                     "group": ["@app-template/**", "@effect/**"],
-                    "message": "a module's facade (contract/facade.ts) imports no workspace and no @effect/* package: it only re-exports its module's top-level services (decisions.md › Module contracts)"
+                    "message": "a module's facade (facade/index.ts) imports no workspace and no @effect/* package: it only re-exports its module's top-level services and its model entry (decisions.md › Module contracts)"
                   },
                   {
                     "group": [
-                      "#*/index",
                       "#*/domain/**",
                       "#*/services/**",
                       "!#*/services/*.service",
                       "#*/queues/**",
-                      "#*/adapters/**"
+                      "#*/adapters/**",
+                      "!#*/adapters/*.llm"
                     ],
-                    "message": "a module's facade (contract/facade.ts) re-exports by name its module's last groupings from their own files (#<module>/services/<name>.service), whose input and output are the contract's types; never the services' index, an inner service, the domain, which contract/index.ts exports, the module's entry, its queues or adapters (decisions.md › Module contracts)"
+                    "message": "a module's facade (facade/index.ts) re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/facade/model); never the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -187,12 +186,12 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/model",
                       "!@app-template/packages/schema",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's domain is pure: it imports no workspace but another module's contract, @app-template/application/<module>/contract, never its entry, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
+                    "message": "a module's domain is pure: it imports no workspace but another module's model entry, @app-template/application/<module>/model, never its facade, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
                   },
                   {
                     "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
@@ -217,7 +216,7 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/model",
                       "!@app-template/application/*/testing",
                       "!@app-template/packages/{schema,testing}",
                       "@app-template/application/use-cases/**",
@@ -250,10 +249,10 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the API contract declares its groups over the modules' contracts: it imports no workspace but a module's contract, @app-template/application/<module>/contract, never a module's entry, which loads its services and the data layer, no use case, no kernel part, no package and no @effect/* package, so whatever imports it loads no client or store (decisions.md › The API contract in the api; Module contracts)"
+                    "message": "the API contract declares its groups over the modules' models: it imports no workspace but a module's model entry, @app-template/application/<module>/model, never a module's facade, which loads its services and the data layer, no use case, no kernel part, no package and no @effect/* package, so whatever imports it loads no client or store (decisions.md › The API contract in the api; Module contracts)"
                   }
                 ]
               }
@@ -284,13 +283,12 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
-                      "!@app-template/application/*/contract/facade",
+                      "!@app-template/application/*/model",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry, contract or contract's facade (@app-template/application/<module>/contract/facade), which modules the dependency list in biome-imports.grit names, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's facade (@app-template/application/<module>) or model entry (/model), which modules the dependency list in biome-imports.grit names, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -340,7 +338,7 @@
                       "!@app-template/packages/aws/queue/testing",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/model",
                       "!@app-template/application/*/testing",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
@@ -391,7 +389,7 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/llm",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/model",
                       "!@app-template/application/*/testing",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
@@ -441,7 +439,7 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/model",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
@@ -496,13 +494,12 @@
                       "!@app-template/kernel/data",
                       "!@app-template/kernel/config",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
-                      "!@app-template/application/*/contract/facade",
+                      "!@app-template/application/*/model",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do, another module's facade and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -552,13 +549,12 @@
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
-                      "!@app-template/application/*/contract",
-                      "!@app-template/application/*/contract/facade",
+                      "!@app-template/application/*/model",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do and another module's facade: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -638,6 +634,8 @@
                     "group": [
                       "@app-template/**",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/model",
+                      "!@app-template/application/*/queues",
                       "!@app-template/application/*/testing",
                       "@app-template/application/use-cases",
                       "@app-template/application/use-cases/**",
@@ -648,7 +646,7 @@
                       "!@app-template/packages/*/testing",
                       "!@app-template/packages/aws/*/testing"
                     ],
-                    "message": "the use cases import no workspace but a module's entry, the data layer (@app-template/kernel/data), the language model's errors (@app-template/kernel/llm/model) and packages/* with their sub-entries (@app-template/packages/aws/queue): no app or runtime above them, no client the processes provide (/config, /llm); their tests add the /testing of those (decisions.md › Use cases above the modules; Clients from the context; The language model in the kernel; Guards are configuration)"
+                    "message": "the use cases import no workspace but a module's facade, its /model and its /queues, for the event a fact raises after the call, the data layer (@app-template/kernel/data), the language model's errors (@app-template/kernel/llm/model) and packages/* with their sub-entries (@app-template/packages/aws/queue): no app or runtime above them, no client the processes provide (/config, /llm); their tests add the /testing of those (decisions.md › Use cases above the modules; Clients from the context; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/kernel/llm/model"],
@@ -671,7 +669,7 @@
       }
     },
     {
-      "includes": ["application/*/index.ts", "application/app/http-api/index.ts"],
+      "includes": ["application/app/http-api/index.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -681,7 +679,7 @@
                 "patterns": [
                   {
                     "group": ["@app-template/**"],
-                    "message": "an entry of application/ re-exports its own files through #<part>/… and imports no workspace (decisions.md › Module contracts; Guards are configuration)"
+                    "message": "the API contract's entry re-exports its own files through #<part>/… and imports no workspace (decisions.md › The API contract in the api; Guards are configuration)"
                   }
                 ]
               }

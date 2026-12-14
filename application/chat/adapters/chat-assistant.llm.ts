@@ -12,7 +12,7 @@ import {
 } from 'effect'
 import type { Prompt } from 'effect/ai'
 
-import type { LlmModel } from '@app-template/application/usage/contract'
+import type { LlmModel } from '@app-template/application/usage/model'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 

@@ -1,16 +1,18 @@
 import { Layer } from 'effect'
 
 import {
-  ChatInitializedQueue,
   ChatService,
   ContextChatService,
-  MessageRetriedQueue,
   MessageService,
   ReplyChatService,
   RunService,
   TitleChatService,
-  UserMessageCreatedQueue,
 } from '@app-template/application/chat'
+import {
+  ChatInitializedQueue,
+  MessageRetriedQueue,
+  UserMessageCreatedQueue,
+} from '@app-template/application/chat/queues'
 import { AppQueues } from '@app-template/application/queues'
 import { LlmUsageService, UserLlmUsageMeter } from '@app-template/application/usage'
 

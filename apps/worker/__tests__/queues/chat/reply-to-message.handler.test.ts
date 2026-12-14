@@ -7,8 +7,8 @@ import {
   Run,
   RunNotFoundError,
   RunStartedError,
-  UserMessageCreated,
 } from '@app-template/application/chat'
+import { UserMessageCreated } from '@app-template/application/chat/queues'
 import {
   buildRunAt,
   chat,

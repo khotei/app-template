@@ -1,7 +1,8 @@
-import { Effect, Schema } from 'effect'
+import { Effect, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
+import type { SetOptional, SetRequired } from 'type-fest'
 
-import { UserId } from '@app-template/application/user/contract'
+import { UserId } from '@app-template/application/user/model'
 
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId, textPattern } from '#chat/domain/message.util'
@@ -59,3 +60,14 @@ export class Chat extends Model.Class<Chat>('Chat')({
     Model.FieldOnly(['select']),
   ),
 }) {}
+
+/**
+ * A chat by id, narrowed by its owner or by the title it must still hold, none for untitled. A
+ * call on a user's behalf requires the owner, so none reaches another's.
+ */
+export type ChatWhere = Types.Simplify<
+  SetOptional<Pick<Chat, 'id' | 'userId' | 'title'>, 'userId' | 'title'>
+>
+
+/** The chat an ask or a retry acts in, by its id, of the user `userId` names. */
+export type AskChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>

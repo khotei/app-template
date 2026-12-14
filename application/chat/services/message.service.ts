@@ -1,12 +1,9 @@
-import { Context, Effect, Layer, type Types } from 'effect'
+import { Context, Effect, Layer } from 'effect'
 
 import { MessageRepository, Where, type WhereValue } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
-import { Message, MessageNotFoundError } from '#chat/domain/message.model'
-
-/** A message by id in its chat, of the user `userId` names, so none reads another's. */
-export type MessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
+import { Message, MessageNotFoundError, type MessageWhere } from '#chat/domain/message.model'
 
 /** A chat's messages, those `id` names when given: one, a list or a range of ids. */
 export type MessageManyWhere = {

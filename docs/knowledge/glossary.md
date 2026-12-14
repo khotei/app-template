@@ -195,7 +195,7 @@ _Avoid_: Part (a folder others import), component, building block
 
 **Contract**:
 What a caller may depend on of a unit or a part: its names, types, errors and wire shapes. A
-module's is its module contract, the api's its API contract.
+module's is its facade with its model entry, the api's its API contract.
 _Avoid_: Interface (TypeScript's `interface` keeps it), API
 
 **Record**:
@@ -244,28 +244,21 @@ a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `doma
 ([A module's layers](decisions.md#a-modules-layers)); the data layer is a ring.
 _Avoid_: Tier, level
 
-**Module contract**:
-The part of a module other modules may depend on, the folder `contract/`; its entry
-`@app-template/application/<module>/contract` (`contract/index.ts`) exports by name, from the
-module's `domain/` files, the ids, models, errors, types of an integration and the group a wire
-shape reads (`ChatState`) that readers outside the module take, and so loads no service, store or
-kernel file.
-Not its facade.
-_Avoid_: Public API, interface, SDK, client
-
 **Module facade**:
-The part of a module's contract another module's services call, an entry of its own,
-`@app-template/application/<module>/contract/facade` (`contract/facade.ts`), which exports by name,
-from `services/<name>.service` files, the module's last groupings, whose input and output are the
-contract's types; it loads those services and the data layer, so no domain or API contract takes
-it.
-_Avoid_: Public API, gateway, SDK
+The part of a module other parts may depend on: its entry, `@app-template/application/<module>`
+(`facade/index.ts`), which exports by name the module's top-level services, whose input and output
+are its published types, and everything of its model entry; it loads those services and the data
+layer, so no domain or API contract takes it. Its model entry,
+`@app-template/application/<module>/model` (`facade/model.ts`), exports by name, from `domain/`,
+the ids, models, errors, the types the facade's methods take and the group a wire shape reads,
+and so loads no service, store or kernel file.
+_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK
 
 **API contract**:
 The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the
 domain's
-schemas, taken through the module contracts, and the OpenAPI document the api writes from it,
-`apps/api/openapi.json`, from which the web's client is generated. Never a module contract.
+schemas, taken through the modules' model entries, and the OpenAPI document the api writes from it,
+`apps/api/openapi.json`, from which the web's client is generated. Never a module's facade.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**:

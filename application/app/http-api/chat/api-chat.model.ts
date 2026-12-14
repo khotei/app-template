@@ -1,6 +1,6 @@
 import { Schema, Struct } from 'effect'
 
-import { Chat, ChatState, Message, Run } from '@app-template/application/chat/contract'
+import { Chat, ChatState, Message, Run } from '@app-template/application/chat/model'
 
 /** A chat with the state its newest Run gives it, in place of that Run. */
 export const ApiChat = Chat.json

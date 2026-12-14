@@ -224,42 +224,44 @@ as one, as Effect's `AiError` and `SqlError`:
 
 ### Module contracts
 
-A module other modules need exposes a contract, a folder of the module created with the first module
-that imports it, `application/<module>/contract/`, behind an entry of its own,
-`@app-template/application/<module>/contract`. Its `index.ts` exports by name, from the module's
-`domain/` files, what a reader outside the module takes today: its ids, its models with the errors
-their rules fail with, and the group a wire shape reads (`ChatState`); never `export *`, which would
-give out a model's helpers and constants too, nor `domain/index.ts`, which brings the rules' other
-groups and the assistant's output; a type of an integration is the module's own, declared in
-`domain/`, never a `Pick` of an inner model (usage's `UserLlmUsageOwner`). A module whose service
-another module calls also puts a facade in that folder, `contract/facade.ts`, behind
-`@app-template/application/<module>/contract/facade`, which exports by name, from
-`services/<name>.service` files only, its last groupings (a `<Verb><Model>Service` or a service of
-one operation), whose input and output are the contract's types: another module's services reach a
-rule of this one through such a service (usage's `UserLlmUsageMeter`, which the chat's services bill
-through), and no service is made only to forward a call. A module's `domain/` takes another module
-only through its contract's `index.ts`; another module's services take a service only through its
-facade, and the contract's names through `index.ts`, never through the module's entry, and only from
-a module the dependency list names ([architecture.md › Module
+A module's public surface is its folder `facade/` with two entries. `facade/index.ts` is the
+module's entry, `@app-template/application/<module>`: it exports by name the module's top-level
+services, its last groupings (a `<Verb><Model>Service`, a `User<Model>Service`, a service of one
+operation, its assistant), whose input and output are its published types, and `export *` of its
+model entry; another part reaches a rule of the module through such a service (usage's
+`UserLlmUsageMeter`, which the chat's services bill through), and no service is made only to
+forward a call. `facade/model.ts` is its light model entry, `@app-template/application/<module>/model`:
+it exports by name, from the module's `domain/` files, what a reader outside takes today: its ids,
+its models with the errors their rules fail with, the types its facade's methods take (`AskChatWhere`,
+`MessageWhere`) and the group a wire shape reads (`ChatState`); a type of an integration is the
+module's own, declared in `domain/`, never a `Pick` of an inner model (usage's
+`UserLlmUsageOwner`); never `export *`, a policy or a move group. No barrel (`domain/index.ts`,
+`services/index.ts`) and no other entry but `/queues`, which re-exports the module's events by
+name for the wiring, and `/testing`. A module's `domain/`, the API contract and the web take
+another module only through its model entry; any other part takes its facade, and only from a
+module the dependency list names ([architecture.md › Module
 dependencies](architecture.md#module-dependencies)), which `biome-imports.grit` holds. An export of
 either entry changes by addition; a removal or a signature change names every reader in its commit.
-A dependency on a module's contract or facade counts as one on the module.
+A dependency on either entry counts as one on the module.
 
 - **Why:** `chat` needs a few names of `user` and little else; one entry per module is all a
   caller must know, and the kernel's parts work the same way. The domain is the exception: the
   module's entry loads its services and, through them, the data layer and Drizzle into whatever
   imports it, so a model would carry them. `bun build` of chat's entry reads 636 files, 123 of
-  them Drizzle's; of its contract's entry, 74 and none. A domain file imports only `effect`, ids
-  and other models, so a contract over its files loads no more than the domain does, and the
+  them Drizzle's; of its contract's entry, as the model entry was then named, 74 and none. A
+  domain file imports only `effect`, ids and other models, so a model entry over its files loads no
+  more than the domain does, and the
   models stay where their module's rules and services import them. A top-level service is
   contract coupling, the lowest integration strength of the guide's four (intrusive, functional,
   model, contract): "the producer exposes an integration-specific model (a contract) that hides
   its internal shape". Coupling is balanced when "if one dimension is high, at least one of the
   others should be low": modules in one process sit close, so their strength is kept low where
   the producer is volatile, as usage is while its limits land (the owner's word, 2026-12-14:
-  "export only top level high level services"). The service sits in an entry of its own, not in
-  the contract: a service loads the data layer, and the contract stays light for the domain and
-  the API contract, which take its models by value (chat's domain takes `UserId` from user's).
+  "export only top level high level services"). The services sit in the facade, the models in an
+  entry of their own: a service loads the data layer, and the model entry stays light for the
+  domain and the API contract, which take its models by value (chat's domain takes `UserId` from
+  user's). The owner, 2026-12-14: "rename contract to facade and hold there everyting and then
+  export via index.ts", after the precedent `@app-template/kernel/llm/model`.
   The guide: "Prefer additive evolution of contracts and events"
   ([modular monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/)).
 - **Sources:** the guide's "design contracts around use cases, not around internal entity
@@ -270,42 +272,41 @@ A dependency on a module's contract or facade counts as one on the module.
   [balancing coupling](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/));
   Spring Modulith's named interfaces and Packwerk's public folder (research); for the
   re-exports, the owner's word (2026-11-25).
-- **Rejected:** the contract as its own workspace: the linker refused the rest of the module,
-  but a nested workspace needed `exclude` and a reference in its module's `tsconfig.json`, and a
-  second package name for one module. The module's entry alone, the domain taking its contract's
-  names from it: a model loads the module's services, the data layer and Drizzle. The contract's
-  entry for every layer: a services' or an app's import of the contract and of a service of one
-  module would need two lines, where the domain alone must not load the services. The models,
-  ids and errors moved from `domain/` into `contract/`: a module's models split across two
-  folders by who may see them, and each of the module's own imports of them renamed. A Biome
-  list of the contract's names (`allowImportNames`) or a ban by name (`importNamePattern`): the
-  contract's index lists its names instead, and `tsc` refuses a name it does not export. Each
-  file re-exported whole (`export *`): every helper and constant beside a model (`MessageText`,
-  `maxTitleLength`) becomes a name others may take, and nothing tells the contract from the
-  domain (the owner's word, 2026-11-25: "we don't want to export everything").
-- **Cost:** two ways in for one module's contract, its entry and the module's. The module's entry
-  opens it whole, so which of its names another module's services take is review's
-  (`module-entries.md`), not Biome's. A name a new reader needs is a line added to the contract's index
-  first, and that the index lists only names a reader takes is review's. A contract holds no
-  file but its index, so an id lives in its model's `.util` file in `domain/`, as every other
-  util does ([Utils apart from models](#utils-apart-from-models)). A facade loads its services and
-  the data layer into every importer, so only another module's services take it. A module that
-  has a facade has three entries: its own, its contract's `index.ts` and `facade.ts`, the last two
-  in one folder, its public surface.
-- **Guarded by:** the rows of a module's layers and of a contract in [architecture.md › Dependency
-  rules](architecture.md#dependency-rules), the domain's override admitting of `application/` only a
-  contract's entry (`@app-template/application/*/contract`), its tests' a module's test support too,
-  the contract's admitting of its module only `domain/` files, never their index, a policy or a move
-  group (`*-policy`, `*-move`), the entry, the services, the queues or the adapters; the facade's
-  (`contract/facade.ts`) admitting of its module only a service's own file (`services/*.service`),
-  never the domain, the services' index, the entry, the queues or the adapters; the services'
-  overrides admitting another module's facade (`@app-template/application/*/contract/facade`),
-  which the domain's and the API contract's refuse;
+- **Rejected:** an open entry re-exporting every layer through barrels: another module takes an
+  inner service past the facade. The surface in a `contract/` folder beside the module's own entry:
+  three entries a reader picks among. The contract as its own workspace: the linker refused the rest
+  of the module, but a nested workspace needed `exclude` and a reference in its module's
+  `tsconfig.json`, and a second package name for one module. The module's entry alone, the domain
+  taking its contract's names from it: a model loads the module's services, the data layer and
+  Drizzle. The contract's entry for every layer: a services' or an app's import of the contract and
+  of a service of one module would need two lines, where the domain alone must not load the
+  services. The models, ids and errors moved from `domain/` into `contract/`: a module's models
+  split across two folders by who may see them, and each of the module's own imports of them
+  renamed. A Biome list of the contract's names (`allowImportNames`) or a ban by name
+  (`importNamePattern`): the contract's index lists its names instead, and `tsc` refuses a name it
+  does not export. Each file re-exported whole (`export *`): every helper and constant beside a
+  model (`MessageText`, `maxTitleLength`) becomes a name others may take, and nothing tells the
+  contract from the domain (the owner's word, 2026-11-25: "we don't want to export everything").
+- **Cost:** a name a new reader needs is a line added to an entry first, and that the entry lists
+  only names a reader takes is review's. An id lives in its model's `.util` file in `domain/`, as
+  every other util does ([Utils apart from models](#utils-apart-from-models)). The facade loads
+  its services and the data layer into every importer, so a domain, the API contract and the web
+  take the model entry. Until chat's facade narrows to its top-level services, it also exports the
+  inner services the apps and the worker read today (`ChatService`, `MessageService`,
+  `RunService`, `ContextChatService`), and usage's `LlmUsageService` (commit 1 of the boundaries).
+- **Guarded by:** the rows of a module's layers and of its two entries in [architecture.md ›
+  Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's
+  overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
+  the domain's tests a module's test support too; the model entry's admitting of its module only
+  `domain/` files, never a policy or a move group, the facade, the services, the queues or the
+  adapters; the facade's admitting of its module only a service's own file (`services/*.service`),
+  its assistant (`adapters/*.llm`) and its model entry; the plugin's dependency list, which refuses
+  another subpath of a module but `/model` and, in tests, `/testing`;
   `.claude/rules/design/module-entries.md` refuses a name past the two entries, `module-imports.md`
-  a module importing one above it and a cycle through contracts.
+  a module importing one above it and a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
-- **Revisit when:** a second module needs more of a module than its contract or facade holds:
+- **Revisit when:** a second module needs more of a module than its facade or model entry holds:
   grow the entry, never import past it.
 
 ### A module's layers
@@ -356,14 +357,14 @@ layer's repository directly.
   repositories; a value both the domain and a table hold is declared twice, held in step at the
   service that codes the row ([Checks kept in the tables](#checks-kept-in-the-tables)); one entry
   opens the module whole, so another part's ban on a layer matches the names it imports, but
-  the domain's, which admits only a contract's entry. A layer's override covers its tests, save
+  the domain's, which admits only a model entry. A layer's override covers its tests, save
   the services' and the domain's, so what they need passes in its source too. A
   repository's method opens no transaction, and a service commits rows that span tables:
   [One way to open a transaction](#one-way-to-open-a-transaction). What passes every guard:
   [architecture.md › Known gaps](architecture.md#known-gaps).
 - **Guarded by:** one Biome override per layer, matching every module by glob and covering the
   layer's tests, save the services' and the domain's, whose tests have one each, the domain's
-  admitting of another module only its contract's entry and refusing every part of the kernel
+  admitting of another module only its model entry and refusing every part of the kernel
   and test support, which its tests' alone admits, the
   services' admitting of `@app-template/packages/db` only `Transaction`, and neither
   `@app-template/packages/aws/queue` nor test support, nor their module's `queues/` or
@@ -428,8 +429,8 @@ assembled into one `Api`, and the definitions of its middlewares with the keys t
 (`<name>.middleware.ts`: `IdentityMiddleware`, which provides identity's `IdentityClaims` under the
 key `Identity`, `SchemaErrors` with its `RequestInvalidError`), whose layers, with the handlers,
 stay in `apps/api`. It takes of a module only its models, ids, errors and `ChatState`, the group a
-wire shape reads, through the module's contract ([Module contracts](#module-contracts)), never its
-entry, and no kernel part, package or use case, so it loads no service, store or client; it is
+wire shape reads, through the module's model entry ([Module contracts](#module-contracts)), never
+its facade, and no kernel part, package or use case, so it loads no service, store or client; it is
 declared over the domain's schemas: ids, payload checks, models and errors are the domain's own; an
 error's status is on its class, the annotation `{ httpApiStatus: <code> }` of `Schema.TaggedError`,
 and an endpoint or a middleware lists the bare class; a wire shape is its model's json variant
@@ -505,47 +506,46 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   entries with a ban by name (`Service`, `Queue`, `Assistant`, `Repository`): it held the names
   the contract took, not what the entries loaded, so importing the contract loaded every
   module's services and Drizzle, and a namespace import (`import * as`) passed it.
-- **Cost:** the web's client knows no brands, `DateTime`, `Option` or error classes (ids and
-  dates are strings, an absent value `null`, an error a struct with `_tag`), and checks only
-  what JSON Schema carries, so it can pass what the api refuses with a `400`: a text measured in
-  code points where the api counts UTF-16 units, a rename's title the snapshot gives as a bare
-  string; a media type's pattern, whose `i` flag JSON Schema lacks, is left out. A model's
-  encoded side is its row's ([Entity names](#entity-names)), and the wire is its json variant's
-  under Effect's JSON codec: but for the times, which that variant encodes as strings, a row form
-  changed for the store changes the wire too, unless the wire shape swaps the field. A field
-  added to a model, a secret included, reaches the wire unless the model declares it
-  `Model.Sensitive`; the snapshot test stops it until `make api-snapshot` writes it into the
-  diff, and only review of that diff refuses it. A domain error names a transport status
-  (`httpApiStatus`), a fact of HTTP in a `domain/` the worker loads too, though as a plain key
-  it imports nothing of `effect/http-api`; an error has one status across every endpoint that
-  lists it, so an endpoint that needs another status needs another class; and a class without
-  the key, or with it misspelled (`httpApiStatsu`), which `tsc` passes as `Annotations` takes
-  any key (a wrong value's type fails `TS2769`), responds with `500`: past `make api-snapshot`,
-  only a handler test that asserts that class's status stops it. A group whose every endpoint
-  needs a user goes in `api.ts`'s first `.add(…)`, before `.middleware(IdentityMiddleware)`, and one
-  that needs it on some endpoints puts the middleware on those: past it, only a handler that reads
-  `Identity` fails `tsc`. The web's endpoints are `<group><Endpoint>`, the components follow
-  the domain's classes (`IdentityUnknownErrorEncoded`) and the wire shapes' identifiers (`ApiChat`),
-  and a schema returned in more than one form, the bare one and each
-  `.pipe(HttpApiSchema.status(…))` counting as one, gets a numbered component (`<Class>Encoded_2`),
-  which a wire shape's `identifier` avoids (`ApiRun` for the Run's three). Two checked-in files move
-  with every wire change, and the web keeps a generator, with its command's peer
-  `@effect/platform-node` pinned. Keeping the cause off the wire takes the Run's `Model.Sensitive`
-  field, a message's wire shape that nests `ApiRun` in place of its select-only Run, and two
-  assertions that it stays off (`listMessages`, `getRun`); a new shape built over the Run itself,
-  not its json variant, or a new listing of an error with a cause, would carry it, which only review
-  of the snapshot diff holds. A wire field the mapper sets is a function per model that has one, and
-  a handler that returns the model without it fails `tsc`. A name a group needs of a module is a
-  line in that module's contract first. `bun build application/app/http-api/index.ts --target bun
-  --metafile` lists 103 input files in its metafile, none of a service, a queue, an adapter, the
-  kernel, `packages/db` or Drizzle; through the modules' entries it read 664, 123 of them Drizzle's.
-  No check repeats that build: a contract that re-exported a service's file would load it again,
-  which the contracts' override refuses and only review of a domain file's imports holds past it; a
-  mechanical check of that bundle is left to the web framework's work (the owner's word,
-  2026-11-25), and so is one of the browser's: the `apps/web/**` override and the web's manifest,
-  which declares no workspace but `packages`, refuse a direct import of the app, but nothing refuses
-  a server import that reaches the bundle through a package they admit (`packages/ui` importing
-  `packages/db`).
+- **Cost:** the web's client knows no brands, `DateTime`, `Option` or error classes (ids and dates
+  are strings, an absent value `null`, an error a struct with `_tag`), and checks only what JSON
+  Schema carries, so it can pass what the api refuses with a `400`: a text measured in code points
+  where the api counts UTF-16 units, a rename's title the snapshot gives as a bare string; a media
+  type's pattern, whose `i` flag JSON Schema lacks, is left out. A model's encoded side is its row's
+  ([Entity names](#entity-names)), and the wire is its json variant's under Effect's JSON codec: but
+  for the times, which that variant encodes as strings, a row form changed for the store changes the
+  wire too, unless the wire shape swaps the field. A field added to a model, a secret included,
+  reaches the wire unless the model declares it `Model.Sensitive`; the snapshot test stops it until
+  `make api-snapshot` writes it into the diff, and only review of that diff refuses it. A domain
+  error names a transport status (`httpApiStatus`), a fact of HTTP in a `domain/` the worker loads
+  too, though as a plain key it imports nothing of `effect/http-api`; an error has one status across
+  every endpoint that lists it, so an endpoint that needs another status needs another class; and a
+  class without the key, or with it misspelled (`httpApiStatsu`), which `tsc` passes as
+  `Annotations` takes any key (a wrong value's type fails `TS2769`), responds with `500`: past `make
+  api-snapshot`, only a handler test that asserts that class's status stops it. A group whose every
+  endpoint needs a user goes in `api.ts`'s first `.add(…)`, before
+  `.middleware(IdentityMiddleware)`, and one that needs it on some endpoints puts the middleware on
+  those: past it, only a handler that reads `Identity` fails `tsc`. The web's endpoints are
+  `<group><Endpoint>`, the components follow the domain's classes (`IdentityUnknownErrorEncoded`)
+  and the wire shapes' identifiers (`ApiChat`), and a schema returned in more than one form, the
+  bare one and each `.pipe(HttpApiSchema.status(…))` counting as one, gets a numbered component
+  (`<Class>Encoded_2`), which a wire shape's `identifier` avoids (`ApiRun` for the Run's three). Two
+  checked-in files move with every wire change, and the web keeps a generator, with its command's
+  peer `@effect/platform-node` pinned. Keeping the cause off the wire takes the Run's
+  `Model.Sensitive` field, a message's wire shape that nests `ApiRun` in place of its select-only
+  Run, and two assertions that it stays off (`listMessages`, `getRun`); a new shape built over the
+  Run itself, not its json variant, or a new listing of an error with a cause, would carry it, which
+  only review of the snapshot diff holds. A wire field the mapper sets is a function per model that
+  has one, and a handler that returns the model without it fails `tsc`. A name a group needs of a
+  module is a line in that module's model entry first. `bun build application/app/http-api/index.ts
+  --target bun --metafile` lists 103 input files in its metafile, none of a service, a queue, an
+  adapter, the kernel, `packages/db` or Drizzle; through the modules' entries it read 664, 123 of
+  them Drizzle's. No check repeats that build: a model entry that re-exported a service's file would
+  load it again, which the model entries' override refuses and only review of a domain file's
+  imports holds past it; a mechanical check of that bundle is left to the web framework's work (the
+  owner's word, 2026-11-25), and so is one of the browser's: the `apps/web/**` override and the
+  web's manifest, which declares no workspace but `packages`, refuse a direct import of the app, but
+  nothing refuses a server import that reaches the bundle through a package they admit
+  (`packages/ui` importing `packages/db`).
 - **Guarded by:** `HttpApiBuilder` and `Identity` under `tsc` (a field the wire adds that the
   handler's result lacks fails `TS2322` at each handler that returns it unmapped, and a group past
   `.middleware(IdentityMiddleware)` whose handler reads `Identity`, `TS377004`); the api's
@@ -554,8 +554,8 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   from the snapshot (`make api-snapshot` rewrites both); the web's manifest, which declares
   `packages` alone, so an import of the app fails `TS2307`; the `apps/web/**` override; the
   `application/app/http-api/**` override, which admits of the workspaces only
-  a module's contract (`@app-template/application/*/contract`), and `tsc`, which refuses a name
-  the contract does not export (`TS2305`).
+  a module's model entry (`@app-template/application/*/model`), and `tsc`, which refuses a name
+  the model entry does not export (`TS2305`).
 - **If reversed:** a workspace again restates the domain's ids, checks, models and errors with a
   test to compare them, and the web imports it instead of the generated client. The status
   alone reversed: each error class loses its `httpApiStatus` and every listing pipes
@@ -2100,7 +2100,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
   (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
-  queues' entry, `./<module>/queues`, a third kind of module entry beside `/contract` and
+  queues' entry, `./<module>/queues`, a third kind of module entry beside its facade, `/model` and
   `/testing`, as the grit part rule keeps `application/app/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
@@ -2477,8 +2477,8 @@ what:
 A file imports its own part's files through the workspace's `#…` subpaths, never a relative path,
 and another part only through that part's entry, even inside one workspace. A part of the
 kernel, of `packages/` or of `application/` is imported by its folder: each of the three folders
-is one workspace with one export per part, its `index.ts`, and its test support, a module with
-a contract one more, the contract's (`@app-template/application/<module>/contract`), and a package
+is one workspace with one export per part, its `index.ts`, and its test support, a module its
+facade (`facade/index.ts`) and its model entry (`@app-template/application/<module>/model`), and a package
 with sub-entries one per sub-entry, a folder with its own `index.ts`
 (`@app-template/packages/aws/queue`). The apps keep
 their package names. The forms, with examples:
@@ -2497,8 +2497,8 @@ their package names. The forms, with examples:
   pattern tells a layer's own folder from the next. A workspace per part with `paths` aliases
   in `tsconfig.base.json`: an alias bypasses the linker entirely and needs a setting in every
   tool. A subpath per store or per layer (`/data/<store>`, `/chat/domain`): a caller must know
-  the part's inside. Two subpaths pass an entry: a module's contract, the part another module
-  may take, so a domain imports it without the module's services
+  the part's inside. Two subpaths pass an entry: a module's model entry, the part a domain
+  may take, so it imports models without the module's services
   ([Module contracts](#module-contracts)); and a package's sub-entry, a client of its own whose
   callers take it without the package's others (the worker's queue loads no S3 client), while
   the clients over one provider share its package. A package per client (a queue's, a
@@ -2508,7 +2508,7 @@ their package names. The forms, with examples:
 - **Cost:** every workspace declares its `imports`; one manifest declares every part's
   dependencies, so the linker tells the folders apart but not one part from another; a part's
   one entry opens it whole, so a layer that may take only some of it (the stores of `/data`) is
-  held by the names it imports, and only a module's contract by a path; `application/` and
+  held by the names it imports, and only a module's model entry by a path; `application/` and
   `packages/` are one `tsconfig.json` project each, as the kernel is, so `tsc -b` no longer
   refuses an import between their parts ([Guards are configuration](#guards-are-configuration)
   says what does). `biome-imports.grit` names a part by the folder after the last `packages/`,

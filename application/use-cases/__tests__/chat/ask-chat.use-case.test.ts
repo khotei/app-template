@@ -2,13 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, Effect, Layer, Option } from 'effect'
 
-import {
-  Chat,
-  ChatInitialized,
-  ChatNotFoundError,
-  type Message,
-  UserMessageCreated,
-} from '@app-template/application/chat'
+import { Chat, ChatNotFoundError, type Message } from '@app-template/application/chat'
+import { ChatInitialized, UserMessageCreated } from '@app-template/application/chat/queues'
 import {
   buildRunAt,
   type ChatRepositoryMocks,

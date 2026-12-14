@@ -3,12 +3,12 @@ import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, Effect } from 'effect'
 
 import {
-  ChatInitialized,
   ChatNotFoundError,
   ChatTitle,
   Message,
   MessageNotFoundError,
 } from '@app-template/application/chat'
+import { ChatInitialized } from '@app-template/application/chat/queues'
 import {
   chatId,
   firstMessage,

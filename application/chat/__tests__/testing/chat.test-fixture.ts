@@ -1,6 +1,6 @@
 import { DateTime, Option } from 'effect'
 
-import { UserId } from '@app-template/application/user/contract'
+import { UserId } from '@app-template/application/user/model'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { epoch } from '@app-template/packages/testing'
 

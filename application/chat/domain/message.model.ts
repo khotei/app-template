@@ -1,7 +1,7 @@
 import { Effect, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
-import { UserId } from '@app-template/application/user/contract'
+import { UserId } from '@app-template/application/user/model'
 
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId, MessageText, textPattern } from '#chat/domain/message.util'
@@ -44,3 +44,6 @@ export class Message extends Model.Class<Message>('Message')({
 
 /** A message as a language model is sent it: who wrote it and its text. */
 export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>
+
+/** A message by id in its chat, of the user `userId` names, so none reads another's. */
+export type MessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>

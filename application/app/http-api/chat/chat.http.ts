@@ -12,7 +12,7 @@ import {
   RunId,
   RunNotFoundError,
   RunNotRetryableError,
-} from '@app-template/application/chat/contract'
+} from '@app-template/application/chat/model'
 
 import { ApiChat, ApiMessage, ApiRun } from '#app/http-api/chat/api-chat.model'
 

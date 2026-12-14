@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage/contract/facade'
+import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'

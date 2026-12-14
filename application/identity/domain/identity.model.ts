@@ -1,6 +1,6 @@
 import { type Redacted, Schema } from 'effect'
 
-import { UserId } from '@app-template/application/user/contract'
+import { UserId } from '@app-template/application/user/model'
 
 /**
  * What a request's credential claims: today the user's id, later a token's claims; the user's whole
