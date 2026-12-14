@@ -173,6 +173,12 @@ as the wrap does.
   `WorkerApp` names it. Haiku's 5× rate past a 100 K-token prompt is in Later.
 - [N:ai] Assumed: an insert that fails in the report dies, failing the Run with its text, as a
   billed call with no row would undercount the allowance.
+- [N:ai] Prices per token in nanousd, from the pricing page read 2026-12-14
+  (platform.claude.com/docs/en/about-claude/pricing, Model pricing; $1 / MTok is 1 000 nanousd a
+  token), input / 5 m cache write / cache read / output: Sonnet 5.5 (`claude-sonnet-5-5`, the
+  reply and summary) 2 000 / 2 500 / 100 / 10 000; Haiku 5.5 (`claude-haiku-5-5`, the title,
+  `apps/worker/worker.layer.ts:55`) for a prompt up to 100 000 tokens 100 / 125 / 10 / 500. Haiku's
+  rate past 100 000 tokens is in Later.
 - [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
   may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
   read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
