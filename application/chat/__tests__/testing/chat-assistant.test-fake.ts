@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Layer, Ref, UndefinedOr } from 'effect'
 
+import type { UserId } from '@app-template/application/user'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { type AssistantReply, ChatAssistant } from '#chat/adapters/chat-assistant.llm'
@@ -25,15 +26,15 @@ export function recordChatAssistant({
   const texts = Ref.makeUnsafe<ReadonlyArray<string>>([])
   const layer = Layer.mock(ChatAssistant, {
     ...UndefinedOr.map(reply, (answer) => ({
-      reply: (context: ReadonlyArray<ContextMessage>) =>
+      reply: (_userId: UserId, context: ReadonlyArray<ContextMessage>) =>
         Ref.update(contexts, (all) => Arr.append(all, context)).pipe(Effect.andThen(answer)),
     })),
     ...UndefinedOr.map(summary, (answer) => ({
-      summarise: (context: ReadonlyArray<ContextMessage>) =>
+      summarise: (_userId: UserId, context: ReadonlyArray<ContextMessage>) =>
         Ref.update(summarised, (all) => Arr.append(all, context)).pipe(Effect.andThen(answer)),
     })),
     ...UndefinedOr.map(title, (answer) => ({
-      proposeTitle: (text: string) =>
+      proposeTitle: (_userId: UserId, text: string) =>
         Ref.update(texts, (all) => Arr.append(all, text)).pipe(Effect.andThen(answer)),
     })),
   })

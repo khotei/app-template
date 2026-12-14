@@ -11,6 +11,7 @@
     "./user": "./user/index.ts",
     "./user/contract": "./user/contract/index.ts",
     "./usage": "./usage/index.ts",
+    "./usage/contract": "./usage/contract/index.ts",
     "./http-api": "./app/http-api/index.ts",
     "./use-cases": "./use-cases/index.ts",
     "./queues": "./app/app-queues.ts",

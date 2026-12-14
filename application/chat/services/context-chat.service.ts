@@ -82,6 +82,7 @@ export class ContextChatService extends Context.Service<
       })
       // Opened by what the context held compacted, so the new summary carries it over.
       const compacted = yield* assistant.summarise(
+        userId,
         ChatContextTokenizer.withContext(chat.context, toSummarise),
       )
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })

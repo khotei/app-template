@@ -31,7 +31,7 @@ export class TitleChatService extends Context.Service<
 
     const title = Effect.fn('TitleChatService.title')(function* (where: MessageWhere) {
       const first = yield* messages.getOne(where)
-      const proposed = yield* assistant.proposeTitle(first.text)
+      const proposed = yield* assistant.proposeTitle(where.userId, first.text)
 
       // Only the user's untitled chat takes the title, so a rename by the user always wins.
       yield* chats.update(

@@ -73,13 +73,14 @@ export class ReplyChatService extends Context.Service<
       return yield* runs.update(queued, yield* RunMove.start(queued))
     })
 
-    // The model's calls, writing nothing, so no transaction is open while they run: the reply,
-    // then the cut of its chat's context, as a Run is done only with its context cut.
+    // The model's calls, which write only each attempt's usage, as its client records it, so no
+    // transaction is open while they run: the reply, then the cut of its chat's context, as a Run
+    // is done only with its context cut.
     // Interruptible, so the worker can still stop during them.
     const answer = Effect.fnUntraced(function* (started: Run) {
       const where = Struct.pick(started, ['chatId', 'userId'])
       const context = yield* contexts.getMessages(where)
-      const answered = yield* assistant.reply(context)
+      const answered = yield* assistant.reply(where.userId, context)
 
       const tokensSize = ChatContextTokenizer.usageTokensSize(answered.usage)
       if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit))
