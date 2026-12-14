@@ -33,8 +33,9 @@ What `make check` cannot see, so review refuses it. A module's facade and its mo
 ### rule-called-never-copied
 - **Subject:** a rule another module owns.
 - **Requirement:** it is called through a use case or the top-level service its module's facade
-  exports, never repeated, though a module may read and write any record. The test: if the
-  owner changes the rule, must this module change too? Yes: one rule, call it. No: two rules that
-  only look alike, each kept by its module.
+  exports, never repeated; a module may read any record, but writes another module's table only
+  through that module's facade (one writer per table). The test: if the owner changes the rule,
+  must this module change too? Yes: one rule, call it. No: two rules that only look alike, each
+  kept by its module.
 - **Purpose:** a rule kept in one place changes in one place. Decision:
   [Records open, rules called](../../../docs/knowledge/decisions.md#records-open-rules-called).

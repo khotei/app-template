@@ -614,29 +614,37 @@ failure from the Run's status `failed`.
 
 ### Records open, rules called
 
-A module reads and writes any record through the data layer's repositories; a rule another
-module owns is called through a use case, or through a top-level service the owner's facade
-exports when the call sits inside the caller's flow (the chat's services bill through usage's
-`UserLlmUsageMeter`), never copied, unless it is a rule of its own that only looks
-alike. The test: if the owner changes the rule, must this module change too? Yes, one rule,
-called; no, two rules, each kept by its module.
+Each table has one writer: the module that owns it, through its services; another module writes
+it only through that module's facade (identity registers a user through user's `UserService`,
+which writes `users` and `credentials` in one transaction of its own). A module may read any
+record (the owner's word on reads across stores: "Don't care. Allow it."). A rule another module
+owns is called through a use case, or through a top-level service the owner's facade exports when
+the call sits inside the caller's flow (the chat's services bill through usage's
+`UserLlmUsageMeter`), never copied, unless it is a rule of its own that only looks alike. The
+test: if the owner changes the rule, must this module change too? Yes, one rule, called; no, two
+rules, each kept by its module.
 
-- **Why:** the data layer is every module's source of truth, its repositories open to all; a rule
-  kept in one place changes in one place.
-- **Sources:** departs from the guide's "one writer per dataset"
+- **Why:** the guide's "There is no cross-module data write—one writer per dataset": a table's
+  guard and coding live in one module, so a write past its rules (a user stored without its
+  credential) has no path; a rule kept in one place changes in one place.
+- **Sources:** the guide's modular monolith page
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
   the guide's "Duplication is sometimes the cheapest way to stay decoupled"
-  ([sharing](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/)).
-- **Rejected:** writes only through the owner's service: the repositories stay open to every
-  module, as the data layer's are meant to be.
-- **Cost:** a module may write another module's records past that module's rules (a user inserted
-  without `recognise`), and no tool stops it. A facade's top-level service is one more way to
-  call another module's rule, chosen where a use case would have to wrap the services whose flow
-  the call sits inside.
-- **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule; nothing refuses a write.
-- **If reversed:** a Biome ban per entity subpath, or a review rule on writes, forces every write
-  through its owner, and the flows that write two modules' records move into use cases.
-- **Revisit when:** a write past an owner's rule causes a bug, or a module is to be extracted.
+  ([sharing](https://software-architecture-guild.com/guide/architecture/boundaries/sharing/));
+  the owner's word, 2026-12-14 (L1.63, option A: a client's secret is never stored, so identity
+  keeps hashing and the fresh secret and user stores the credential it is given).
+- **Rejected:** the repositories open to every module for writes, as before: identity wrote
+  `users` and `credentials` itself. A `RecogniseUserService.recognise(credential)` that creates
+  the user with the credential it is given: it would store the secret a client sent.
+- **Cost:** the repositories still live in `kernel/data`, so until each moves into its module's
+  `data/` only review holds that another module writes no table (`modules.md`); a facade's
+  top-level service is one more way to call another module's rule, chosen where a use case would
+  have to wrap the services whose flow the call sits inside.
+- **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule and a write past the
+  owner's facade.
+- **If reversed:** a module writes another's tables again, and the owner's guards and coding
+  repeat in each writer.
+- **Revisit when:** a read across stores needs the owner's rule, or a module is to be extracted.
 
 ### Composition: wrap or compose
 

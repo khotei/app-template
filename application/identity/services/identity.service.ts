@@ -2,15 +2,7 @@ import { Context, Effect, Layer, Redacted } from 'effect'
 import { Digest, SecureRandom } from 'effect/crypto'
 import { Base64Url } from 'effect/encoding'
 
-import { User } from '@app-template/application/user/model'
-import {
-  type UserEntity,
-  type UserEntityCredential,
-  UserRepository,
-  Where,
-} from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
-import { RowCodec } from '@app-template/packages/schema'
+import { UserService } from '@app-template/application/user'
 
 import {
   IdentityClaims,
@@ -36,10 +28,9 @@ export class IdentityService extends Context.Service<
   }
 >()('@app-template/application/identity/services/IdentityService', {
   make: Effect.gen(function* () {
-    const users = yield* UserRepository
+    const users = yield* UserService
     const digest = yield* Digest.Digest
     const random = yield* SecureRandom.SecureRandom
-    const transaction = yield* Transaction
 
     const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
       const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
@@ -48,29 +39,19 @@ export class IdentityService extends Context.Service<
 
     const authenticate = Effect.fn('IdentityService.authenticate')(
       (secret: UserSecret) => hashSecret(secret),
-      Effect.flatMap((credentials) => users.selectOne(Where.encode({ credentials }))),
-      Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
-      Effect.flatMap((found) => Effect.fromOption(found, () => new IdentityUnknownError())),
+      Effect.flatMap((credential) => users.getOne({ credential })),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
+      Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
     )
 
-    // The user and its credential commit together: a user is never stored without its secret.
-    const createUser = Effect.fnUntraced(function* (
-      user: UserEntity,
-      credential: UserEntityCredential,
-    ) {
-      yield* users.insert(user)
-      yield* users.insertCredential({ ...credential, userId: user.id })
-    }, transaction.run)
-
+    // A secret the client sent and no user holds is never stored: a new user gets a fresh one.
     const register = Effect.fnUntraced(function* () {
       const bytes = yield* random.randomBytes(randomBytesPerSecret)
       const fresh = Redacted.make(Base64Url.encode(bytes))
 
-      const { set, row } = yield* RowCodec.makeInsert(User)({})
       const credential = yield* hashSecret(fresh)
-      yield* createUser(row, credential)
-      return { claims: new IdentityClaims({ userId: set.id }), secret: fresh }
+      const user = yield* users.create(credential)
+      return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
     })
 
     const recognise = Effect.fn('IdentityService.recognise')(
@@ -85,7 +66,5 @@ export class IdentityService extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([UserRepository.layer, Transaction.layer]),
-  )
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserService.layer))
 }

@@ -27,7 +27,8 @@
     "#use-cases/*": "./use-cases/*.ts",
     "#testing/chat/*": "./chat/__tests__/testing/*.ts",
     "#testing/identity/*": "./identity/__tests__/testing/*.ts",
-    "#testing/usage/*": "./usage/__tests__/testing/*.ts"
+    "#testing/usage/*": "./usage/__tests__/testing/*.ts",
+    "#testing/user/*": "./user/__tests__/testing/*.ts"
   },
   "dependencies": {
     "@app-template/kernel": "workspace:*",

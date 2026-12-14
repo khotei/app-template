@@ -1,10 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Option, Redacted, Result } from 'effect'
+import { Effect, Redacted, Result } from 'effect'
 import { Base64Url, Hex } from 'effect/encoding'
 
-import { UserId } from '@app-template/application/user/model'
-import type { UserEntityWhere } from '@app-template/kernel/data'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import {
+  User,
+  type UserCredential,
+  UserId,
+  UserNotFoundError,
+  type UserWhere,
+} from '@app-template/application/user/model'
+import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import {
   IdentityClaims,
@@ -14,10 +19,10 @@ import {
 import { IdentityService } from '#identity/services/identity.service'
 import { layerIdentityTest } from '#testing/identity/identity.test-layer'
 
-const storedUser = {
+const storedUser = new User({
   id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
-  createdAt: DateTime.toDateUtc(epoch),
-}
+  createdAt: epoch,
+})
 
 const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
 
@@ -31,20 +36,19 @@ describe('IdentityService', () => {
   it.effect(
     'authenticate reads the user by the hex SHA-256 of the secret and answers its claims',
     () => {
-      const wheres: Array<UserEntityWhere> = []
+      const wheres: Array<UserWhere> = []
       return Effect.gen(function* () {
         const service = yield* IdentityService
 
         const claims = yield* service.authenticate(unknownSecret)
 
         const hash = yield* hashWithWebCrypto(unknownSecret)
-        assert.deepStrictEqual(wheres, [{ credentials: { kind: 'secret', hash } }])
+        assert.deepStrictEqual(wheres, [{ credential: { kind: 'secret', hash } }])
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       }).pipe(
         Effect.provide(
           layerIdentityTest({
-            selectOne: (where) =>
-              Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
+            getOne: (where) => Effect.sync(() => wheres.push(where)).pipe(Effect.as(storedUser)),
           }),
         ),
       )
@@ -59,41 +63,32 @@ describe('IdentityService', () => {
 
       assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       assert.strictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
-    }).pipe(
-      Effect.provide(
-        layerIdentityTest({ selectOne: () => Effect.succeed(Option.some(storedUser)) }),
-      ),
-    ),
+    }).pipe(Effect.provide(layerIdentityTest({ getOne: () => Effect.succeed(storedUser) }))),
   )
 
   it.effect(
-    'recognise of an unknown secret creates a user with a UUIDv7 id at the clock time and answers its claims and a new secret, storing only its hex SHA-256',
+    'recognise of an unknown secret creates a user holding only the hex SHA-256 of a new secret and answers its claims and that secret',
     () => {
-      const writes: Array<readonly [string, unknown]> = []
+      const creates: Array<UserCredential> = []
       return Effect.gen(function* () {
         const service = yield* IdentityService
 
         const { claims, secret } = yield* service.recognise(unknownSecret)
 
         const hash = yield* hashWithWebCrypto(secret)
-        assert.instanceOf(claims, IdentityClaims)
-        assert.isTrue(isUuidV7(claims.userId))
+        assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
         assert.notStrictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
         assert.deepStrictEqual(
           Result.map(Base64Url.decode(Redacted.value(secret)), (bytes) => bytes.length),
           Result.succeed(32),
         )
-        assert.deepStrictEqual(writes, [
-          ['insert', { id: claims.userId, createdAt: DateTime.toDateUtc(epoch) }],
-          ['insertCredential', { kind: 'secret', hash, userId: claims.userId }],
-        ])
+        assert.deepStrictEqual(creates, [{ kind: 'secret', hash }])
       }).pipe(
         Effect.provide(
           layerIdentityTest({
-            selectOne: () => Effect.succeed(Option.none()),
-            insert: (row) => Effect.sync(() => void writes.push(['insert', row])),
-            insertCredential: (row) =>
-              Effect.sync(() => void writes.push(['insertCredential', row])),
+            getOne: () => Effect.fail(new UserNotFoundError()),
+            create: (credential) =>
+              Effect.sync(() => creates.push(credential)).pipe(Effect.as(storedUser)),
           }),
         ),
       )
@@ -107,6 +102,8 @@ describe('IdentityService', () => {
       const error = yield* service.authenticate(unknownSecret).pipe(Effect.flip)
 
       assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
-    }).pipe(Effect.provide(layerIdentityTest({ selectOne: () => Effect.succeed(Option.none()) }))),
+    }).pipe(
+      Effect.provide(layerIdentityTest({ getOne: () => Effect.fail(new UserNotFoundError()) })),
+    ),
   )
 })

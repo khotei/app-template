@@ -1,0 +1,75 @@
+import { assert, describe, it } from '@effect/vitest'
+import { assertEquals } from '@effect/vitest/utils'
+import { DateTime, Effect, Option } from 'effect'
+
+import type { UserEntityWhere } from '@app-template/kernel/data'
+import { epoch, isUuidV7 } from '@app-template/packages/testing'
+
+import { layerUserTest } from '#testing/user/user.test-layer'
+import { User, type UserCredential, UserNotFoundError } from '#user/domain/user.model'
+import { UserId } from '#user/domain/user.util'
+import { UserService } from '#user/services/user.service'
+
+const storedUser = {
+  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+  createdAt: DateTime.toDateUtc(epoch),
+}
+
+const credential: UserCredential = { kind: 'secret', hash: 'a'.repeat(64) }
+
+describe('UserService', () => {
+  it.effect('getOne reads the user by the credential it holds and answers it', () => {
+    const wheres: Array<UserEntityWhere> = []
+    return Effect.gen(function* () {
+      const users = yield* UserService
+
+      const user = yield* users.getOne({ credential })
+
+      assert.deepStrictEqual(wheres, [{ credentials: credential }])
+      assertEquals(user, new User({ id: storedUser.id, createdAt: epoch }))
+    }).pipe(
+      Effect.provide(
+        layerUserTest({
+          selectOne: (where) =>
+            Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
+        }),
+      ),
+    )
+  })
+
+  it.effect('getOne of a credential no user holds fails UserNotFoundError', () =>
+    Effect.gen(function* () {
+      const users = yield* UserService
+
+      const error = yield* users.getOne({ credential }).pipe(Effect.flip)
+
+      assert.instanceOf(error, UserNotFoundError)
+    }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),
+  )
+
+  it.effect(
+    'create stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user',
+    () => {
+      const writes: Array<readonly [string, unknown]> = []
+      return Effect.gen(function* () {
+        const users = yield* UserService
+
+        const user = yield* users.create(credential)
+
+        assert.isTrue(isUuidV7(user.id))
+        assert.deepStrictEqual(writes, [
+          ['insert', { id: user.id, createdAt: DateTime.toDateUtc(epoch) }],
+          ['insertCredential', { ...credential, userId: user.id }],
+        ])
+      }).pipe(
+        Effect.provide(
+          layerUserTest({
+            insert: (row) => Effect.sync(() => void writes.push(['insert', row])),
+            insertCredential: (row) =>
+              Effect.sync(() => void writes.push(['insertCredential', row])),
+          }),
+        ),
+      )
+    },
+  )
+})
