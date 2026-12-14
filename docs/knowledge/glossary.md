@@ -133,6 +133,31 @@ The language-model side of a chat, as the user sees it. The language model behin
 provider's artefact and is named only at the boundary.
 _Avoid_: Bot, AI (`effect/ai` keeps it), agent (a Claude Code agent of the toolkit), model
 
+## Usage
+
+**Usage**:
+One billed attempt of a language model as `llm_usages` holds it (`LlmUsage`, the `usage`
+module's): the user it is billed to, its purpose (`reply`, `summary`, `title`), its language
+model, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its four token
+counts and its cost in billionths of a dollar, estimated from what it sent when no answer came.
+One per attempt, never per Run or chat. Not a Run's usage (`RunUsage`), the last reply's tokens
+that size a chat's context, nor a response's `usage` in `effect/ai`, each written with its owner.
+_Avoid_: Cost row, charge, billing record, spend
+
+**Attempt**:
+One request the language model's client sends, which the provider may bill: answered, or cut or
+interrupted with no answer (`LlmAttempt`, which the client reports to `LlmAttempts`). Each of a
+call's retries is an attempt of its own; a 529 or another answered failure is billed by no one
+and is none. Not a Run, nor a Retry, which the user asks for.
+_Avoid_: Try, call (a call holds its retries), request (an HTTP request keeps the word)
+
+**Caller**:
+Whom a language model's calls are billed to and what for, `LlmCaller` (`{ userId, purpose }`):
+provided around the calls with `Effect.provideService`, read where each attempt is recorded, and
+required by no signature. Written `LlmCaller`, in code font, as the plain word keeps its sense of
+the code that calls a unit.
+_Avoid_: Payer, billee, owner (the user owns chats; the toolkit's owner is a person)
+
 ## Architecture language
 
 The words the rings, layers, rules and tickets use for the shape of the code. The rings and which

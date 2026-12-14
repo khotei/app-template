@@ -11,10 +11,10 @@ and `proposeTitle` (with the title's schema) on the title's, both named by the a
 `LlmCall.ask` (the retries, the finish-reason check and the failure mapping), and
 `LlmClient`, Anthropic's client: `layerClientFromKey` (the key given) and `layerClientFromConfig`
 (the same on `ANTHROPIC_API_KEY`, which `WorkerApp.layer` builds its assistant on, in the process and
-the Lambda alike), and `layerClientMetered`, a wrap of the client below that hands each attempt the
-provider may bill (answered, or cut or interrupted with no answer) to `LlmAttempts`, a service the
-kernel declares and an app implements, in the fiber of the call; in
-`@app-template/kernel/llm/model` its one error, `LlmError`.
+the Lambda alike, metered), and `layerClientMetered`, a wrap of the client below that hands each
+attempt the provider may bill (answered, or cut or interrupted with no answer) to `LlmAttempts`, a
+service the kernel declares and the worker implements (`LlmAttemptsLayer`), in the fiber of the
+call; in `@app-template/kernel/llm/model` its one error, `LlmError`.
 The assistant's suite runs over a fake `HttpClient` that returns canned Anthropic bodies, so no
 test needs a key or the network.
 
@@ -30,7 +30,8 @@ graph LR
   S["ChatAssistant.summarise<br/>generateText"] --> R
   T["ChatAssistant.proposeTitle<br/>generateObject"] --> R
   R --> A["AnthropicLanguageModel<br/>model, prompt as system, settings"]
-  A --> K["LlmClient.layerClientFromKey<br/>AnthropicClient · HttpClient"]
+  A --> W["LlmClient.layerClientMetered<br/>reports each attempt"]
+  W --> K["LlmClient.layerClientFromKey<br/>AnthropicClient · HttpClient"]
 ```
 
 1. Each language model sends its fixed prompt, a static of `ChatAssistantPrompt`, as the
@@ -115,6 +116,26 @@ covers these steps.
 - Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on
   `AnthropicClient.layer` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
   360 s, and a non-streamed answer of 16 000 tokens arrives only at the end.
+
+## Each attempt's usage
+
+Every request the provider may bill becomes a priced row of `llm_usages`, a usage, keyed to the
+user it is billed to ([glossary.md › Usage](glossary.md#usage)):
+
+1. Each call of the language model runs under an `LlmCaller` (`{ userId, purpose }`, the `usage`
+   module's), provided around the call with its retries, so each attempt is billed to the user
+   it serves and named for what it asked. No signature requires it: the library builds the
+   client's call below `createMessage`, so tsc sees no missing provide.
+2. `LlmClient.layerClientMetered` reports each attempt to `LlmAttempts` as it ends, in the
+   caller's fiber: answered, with its four token counts and stop reason, or with no answer (a
+   transport error, an interrupt), with the request's bytes and `max_tokens`. A failure the
+   provider answered (a 4xx, a 529) is billed by no one and reported by none. A streamed message
+   dies, as the wrap cannot report it.
+3. The worker's `LlmAttemptsLayer` (`apps/worker/usage/`) reads the `LlmCaller` the attempt ran
+   under and has `LlmUsageService.create` price and write its row: an answer at its exact cost,
+   one with no answer as an estimated `timeout`. An attempt with no `LlmCaller`, or an answer
+   whose stop reason the row cannot hold, dies naming its model, as a call billed to no one
+   would undercount every allowance.
 
 ## Failures and retries
 
