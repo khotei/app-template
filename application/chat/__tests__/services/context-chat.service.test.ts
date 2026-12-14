@@ -142,6 +142,7 @@ describe('ContextChatService', () => {
       Effect.provide(
         layerChatTest(holding(chat, [long, longReply, short]), {
           assistant: assistant.layer,
+          meter: recordBilledCallers().layer,
           chatContextTokensLimit: 150,
         }),
       ),
@@ -167,6 +168,7 @@ describe('ContextChatService', () => {
         Effect.provide(
           layerChatTest(holding(chat, [long, answered]), {
             assistant: assistant.layer,
+            meter: recordBilledCallers().layer,
             chatContextTokensLimit: 1000,
           }),
         ),

@@ -203,7 +203,13 @@ describe('ReplyChatService', () => {
         assert.deepStrictEqual(yield* repositories.chats.updates, [])
         assert.deepStrictEqual(logs, [])
       }).pipe(
-        Effect.provide([layerChatTest(repositories.mocks, { assistant: assistant.layer }), logger]),
+        Effect.provide([
+          layerChatTest(repositories.mocks, {
+            assistant: assistant.layer,
+            meter: recordBilledCallers().layer,
+          }),
+          logger,
+        ]),
       )
     },
   )
@@ -218,7 +224,14 @@ describe('ReplyChatService', () => {
       assert.isTrue(Exit.hasDies(exit))
       assert.deepStrictEqual(runMoves(updates), ['queued → generating', 'generating → failed'])
       assert.include(lastRunWrite(updates).cause, 'provider exploded')
-    }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
+    }).pipe(
+      Effect.provide(
+        layerChatTest(repositories.mocks, {
+          assistant: assistant.layer,
+          meter: recordBilledCallers().layer,
+        }),
+      ),
+    )
   })
 
   it.effect('reply interrupted while the assistant answers fails the Run it started', () => {
@@ -231,7 +244,14 @@ describe('ReplyChatService', () => {
       yield* Fiber.interrupt(running)
 
       assert.strictEqual(lastRunWrite(yield* repositories.runs.updates).move, 'generating → failed')
-    }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
+    }).pipe(
+      Effect.provide(
+        layerChatTest(repositories.mocks, {
+          assistant: assistant.layer,
+          meter: recordBilledCallers().layer,
+        }),
+      ),
+    )
   })
 
   it.effect('reply interrupted while it reads its Run still starts it, then fails it', () => {
@@ -271,7 +291,10 @@ describe('ReplyChatService', () => {
       Effect.provide(
         layerChatTest(
           { ...repositories.mocks, messages },
-          { assistant: recordChatAssistant({ reply: Effect.succeed(sure) }).layer },
+          {
+            assistant: recordChatAssistant({ reply: Effect.succeed(sure) }).layer,
+            meter: recordBilledCallers().layer,
+          },
         ),
       ),
     )
@@ -357,6 +380,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
+            meter: recordBilledCallers().layer,
             chatContextTokensLimit: 150,
           }),
         ),
@@ -402,6 +426,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
+            meter: recordBilledCallers().layer,
             chatContextTokensLimit: 150,
             transaction: Transaction.layerTestAround(count),
           }),
@@ -446,6 +471,7 @@ describe('ReplyChatService', () => {
             { ...repositories.mocks, runs: rival.runs },
             {
               assistant: assistant.layer,
+              meter: recordBilledCallers().layer,
               chatContextTokensLimit: 150,
               transaction: Transaction.layerTestAround(count),
             },
@@ -495,6 +521,7 @@ describe('ReplyChatService', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
+            meter: recordBilledCallers().layer,
             chatContextTokensLimit: 150,
           }),
         ),
@@ -529,6 +556,7 @@ describe('ReplyChatService', () => {
       Effect.provide(
         layerChatTest(repositories.mocks, {
           assistant: assistant.layer,
+          meter: recordBilledCallers().layer,
           chatContextTokensLimit: 150,
         }),
       ),
@@ -592,7 +620,11 @@ describe('ReplyChatService', () => {
         ])
       }).pipe(
         Effect.provide(
-          layerChatTest(store, { assistant: assistant.layer, chatContextTokensLimit: 150 }),
+          layerChatTest(store, {
+            assistant: assistant.layer,
+            meter: recordBilledCallers().layer,
+            chatContextTokensLimit: 150,
+          }),
         ),
       )
     },
@@ -642,7 +674,7 @@ describe('ReplyChatService', () => {
         Effect.provide([
           layerChatTest(
             { ...repositories.mocks, runs: rival.runs },
-            { assistant: assistant.layer },
+            { assistant: assistant.layer, meter: recordBilledCallers().layer },
           ),
           logger,
         ]),
@@ -725,7 +757,10 @@ describe('ReplyChatService', () => {
         )
       }).pipe(
         Effect.provide(
-          layerChatTest({ ...repositories.mocks, runs: own.runs }, { assistant: assistant.layer }),
+          layerChatTest(
+            { ...repositories.mocks, runs: own.runs },
+            { assistant: assistant.layer, meter: recordBilledCallers().layer },
+          ),
         ),
       )
     },
@@ -749,7 +784,10 @@ describe('ReplyChatService', () => {
       assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → generating'])
     }).pipe(
       Effect.provide(
-        layerChatTest({ ...repositories.mocks, runs: rival.runs }, { assistant: assistant.layer }),
+        layerChatTest(
+          { ...repositories.mocks, runs: rival.runs },
+          { assistant: assistant.layer, meter: recordBilledCallers().layer },
+        ),
       ),
     )
   })

@@ -5,7 +5,7 @@ import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import type { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
+import { ChatUsageMeter } from '#chat/domain/chat-usage-meter.port'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
@@ -15,7 +15,6 @@ import { ReplyChatService } from '#chat/services/reply-chat.service'
 import { RunService } from '#chat/services/run.service'
 import { TitleChatService } from '#chat/services/title-chat.service'
 import { type ChatQueueServices, chatQueues } from '#testing/chat/chat-queue.test-fake'
-import { recordBilledCallers } from '#testing/chat/chat-usage-meter.test-fake'
 
 /**
  * For a case that reads what a transaction holds (`Transaction.layerTestAround`): a service's test
@@ -32,8 +31,7 @@ export interface ChatRepositoryMocks {
 
 /**
  * The leaves the services take in their `make`, each a case's double: `recordMessages(chatQueues)`,
- * `recordChatAssistant()`, `recordBilledCallers()`; a queue or an assistant a case leaves out dies
- * on its first call, a meter left out bills nothing a case reads.
+ * `recordChatAssistant()`, `recordBilledCallers()`; one a case leaves out dies on its first call.
  */
 export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatQueueServices>
@@ -55,7 +53,10 @@ export const layerChatTest = (
       Effect.die(new Error('the case sends no event')),
     ),
     assistant = Layer.mock(ChatAssistant, {}),
-    meter = recordBilledCallers().layer,
+    // `billTo` returns a function, not an effect, so `Layer.mock` asks for it.
+    meter = Layer.mock(ChatUsageMeter, {
+      billTo: () => () => Effect.die(new Error('the case bills no call')),
+    }),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
