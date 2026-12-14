@@ -112,7 +112,7 @@ describe('LlmAttemptsLayer', () => {
           Effect.catchDefect((defect) => Effect.succeed(defect)),
         )
 
-        assert.include(String(defect), 'an answer of claude-sonnet-5-5 with no outcome')
+        assert.include(String(defect), 'an attempt of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(inserts), [])
       }).pipe(Effect.provide(llmAttemptsOver(inserts)))
     },

@@ -23,25 +23,35 @@ export const LlmAttemptsLayer = Layer.effect(
             `no LlmCaller provided around an attempt of ${attempt.model}`,
           ),
       ).pipe(Effect.orDie)
-      const model = yield* Schema.decodeUnknownEffect(LlmModel)(attempt.model).pipe(Effect.orDie)
 
       const billed = yield* Match.valueTags(attempt, {
-        Answered: ({ usage, stopReason }) =>
-          Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason).pipe(
-            Effect.map((outcome) => ({
+        Answered: ({ model, usage, stopReason }) =>
+          Effect.all({
+            model: Schema.decodeUnknownEffect(LlmModel)(model),
+            outcome: Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason),
+          }).pipe(
+            Effect.map((decoded) => ({
               _tag: 'Answered' as const,
               ...caller,
-              model,
-              outcome,
+              ...decoded,
               ...usage,
             })),
-            Effect.catchTag('SchemaError', ({ message }) =>
-              Effect.die(`an answer of ${model} with no outcome a usage holds: ${message}`),
-            ),
           ),
-        Unanswered: ({ bytes, maxTokens }) =>
-          Effect.succeed({ _tag: 'Unanswered' as const, ...caller, model, bytes, maxTokens }),
-      })
+        Unanswered: ({ model, bytes, maxTokens }) =>
+          Schema.decodeUnknownEffect(LlmModel)(model).pipe(
+            Effect.map((decoded) => ({
+              _tag: 'Unanswered' as const,
+              ...caller,
+              model: decoded,
+              bytes,
+              maxTokens,
+            })),
+          ),
+      }).pipe(
+        Effect.catchTag('SchemaError', ({ message }) =>
+          Effect.die(`an attempt of ${attempt.model} a usage cannot hold: ${message}`),
+        ),
+      )
 
       yield* usages.create(billed)
     })
