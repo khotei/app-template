@@ -40,8 +40,10 @@ Kind: build (the signature can be written now). Pass: minimal.
   one answered attempt under `LlmCaller` `{ userId, purpose: 'reply' }`, `claude-sonnet-5-5`,
   `end_turn` and the four token counts of the response; a summary and a title, under `'summary'`
   and `'title'`. Seam: `ChatAssistant` over a recording `HttpClient`, the metered client and
-  `LlmAttempts.layerTest`, which keeps each attempt with the context it ran in
-  (`application/chat/__tests__/adapters/chat-assistant.llm.test.ts`).
+  `LlmAttempts.layerTest`, which keeps each attempt with the context it ran in, the caller
+  provided around the call as a chat service does
+  (`application/chat/__tests__/adapters/chat-assistant.llm.test.ts`); each chat service provides
+  its caller, asserted over the assistant's fake (`application/chat/__tests__/services/`).
 - Given a reply answered 529, then ok; a title whose schema fails three times; a reply cut at
   `max_tokens`, when each is asked, then an answered attempt each time the provider answered: 1,
   3, 1 (`max_tokens`); the 529 none. Same seam.
@@ -115,8 +117,8 @@ as the wrap does.
 | `application/usage/domain/llm-usage-cost.ts`: `LlmUsageCost.build(usage)` over a `Pick` of the model's fields, `estimate(model, { bytes, maxTokens })`, a price table `as const satisfies Record<LlmModel, …>` | new | a value group (`.claude/rules/drizzle/model-rules.md`); `rule-by-key-indexes-a-table` |
 | `application/usage/contract/`: `LlmCaller`, `LlmModel`, by name | new | `application/chat/contract/` |
 | `application/usage/services/llm-usage.service.ts`: `LlmUsageService.create(attempt)`, priced, through `RowCodec.makeInsert`; the attempt in the module's words, as a service imports no `kernel/llm` (`.misc/lint/biome.base.json`, services override): answered, `Pick<LlmUsage, 'userId' \| 'purpose' \| 'model' \| 'outcome'` and the four counts`>`; unanswered, `userId`, `purpose`, `model`, `bytes`, `maxTokens` | new | `application/chat/services/message.service.ts` |
-| `ChatAssistant`: `ChatAssistantModels` typed `LlmModel`; each method takes `userId` first and passes `LlmCall.ask`, then `(asked, userId) => Effect.provideService(asked, LlmCaller, { userId, purpose })`, as arguments of `Effect.fn` (`functions.md` › `whole-result-is-an-effect-fn-argument`); the assistant's test catches a dropped provide | edit | `application/chat/adapters/chat-assistant.llm.ts:95,141` |
-| `ReplyChatService`, `ContextChatService`, `TitleChatService`: pass the `userId` they hold; the comment "writing nothing" (`reply-chat.service.ts:76`) says each attempt is recorded | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
+| `ChatAssistant`: `ChatAssistantModels` typed `LlmModel`; it knows no user and no usage (the owner, 2026-12-14), `LlmCall.ask` an argument of `Effect.fn` | edit | `application/chat/adapters/chat-assistant.llm.ts:95,141` |
+| `ReplyChatService`, `ContextChatService`, `TitleChatService`: each pipes `Effect.provideService(LlmCaller, { userId, purpose })` onto its one call to the assistant; their tests catch a dropped provide; the comment "writing nothing" (`reply-chat.service.ts:76`) says each attempt is recorded | edit | `reply-chat.service.ts:82`, `context-chat.service.ts:84`, `title-chat.service.ts:34` |
 | `apps/worker/usage/llm-attempts.layer.ts`: `LlmAttemptsLayer`, `LlmAttempts` over `LlmUsageService.layerNoDeps`, reading `LlmCaller` and translating `LlmAttempt` into the service's attempt (the model's string decoded to `LlmModel`, `stopReason` to `outcome`, a `null` one a defect naming the model); `WorkerApp`: the assistant over `layerClientMetered`; `LlmUsageRepository.layer` in `WorkerLeavesLayer` | new, edit | `apps/api/identity/identity.layer.ts:6`; `apps/worker/worker.layer.ts:24,53` |
 | `docs/knowledge/glossary.md`: usage, attempt, caller (Add a module, 5) | edit | — |
 
@@ -238,6 +240,37 @@ as the wrap does.
   (Example 2 names this seam).
 - [N:ai] The owner, 2026-12-14: "I care about speed of development"; the rest of L1 (pieces 5
   and 6) goes to the implementer as one run, small commits, one review of its range.
+- [A:ai] Where the caller is provided, the owner 2026-12-14: "I don't like to pass userId to
+  assistant, it should be agnostic to domain", then "yes" to the chat services providing
+  `LlmCaller` around their one call to the assistant (L1.37); the assistant's test keeps the
+  attempts, the services' tests the caller. My miss: the draft's review proposed it and I rejected
+  it as "no check sees a dropped provide", which the services' tests over the fake do see.
+- [N:ai] Assumed, pieces 5 and 6 (L1.34–L1.36): a missing `LlmCaller` dies with
+  `Cause.NoSuchElementError` naming the model, piped on the read (settles that Later line); an
+  answer whose `stopReason` the row cannot hold dies naming the model and the schema's message;
+  `WorkerApp.layer` the assistant over `Layer.provideMerge(WorkerLeavesLayer)` (L1.35's
+  `Decision:`). The visible check is not run by an agent: `MODE=local` calls Anthropic with the
+  key of `.env` (`docs/knowledge/tooling.md:425`).
+- [N:ai] Review of the rest of L1, `f4e30798e9..75f1cee0fe`: Intent and Rules ×3 on Opus medium,
+  Hunt and Design on Fable high. To fix in one round from L1.39: `LlmCaller` back in the usage
+  contract, which the chat services take through the entry (`modules.md` ›
+  `other-layers-take-the-contracts-names`, hard; L1.37's `Decision:` read
+  `contract-exports-by-name` the wrong way round); a case of the assistant's test with the caller
+  provided around the call reaching the report (Example 1, Intent); the fake and the join read
+  `LlmCaller` with `yield*` (`composing.md` › `service-read-with-yield`, hard); the second
+  repository double replaced by a plainer test (`test-doubles.md` › `double-chosen-by-first-yes`,
+  hard; rail: no new fake); the join's two decodes die one way (Design, the neighbour). Hunt held:
+  the row is written outside any transaction and stays when the Run's write rolls back, an
+  interrupt mid-insert still writes it, one repository and the metered client in the graph.
+  Design's `Strong` candidate, `LlmCaller` in the assistant's `R`, is the `[D:ai]` below.
+- [D:ai] Design, `Strong`, shown by a tsc probe: a chat service that drops its provide compiles,
+  and the report dies after the call is billed, no row
+  (`application/chat/services/reply-chat.service.ts:86`). Typing the assistant's methods
+  `Effect.Effect<…, LlmError, LlmCaller>` makes tsc refuse it. Against: the assistant's type names
+  the usage's tag again (the owner's "agnostic to domain"), and `services.md` ›
+  `service-method-requires-nothing` asks `R = never` ("a requirement on a method leaks the
+  service's dependencies to every caller"). Without it the services' tests catch a dropped
+  provide. My recommendation: no.
 - [N:ai] Assumed, piece 3 (L1.20–L1.21, L1.26): `LlmUsageId` in `domain/llm-usage.util.ts`; the
   counts and the cost non-negative integers in the schema; `outcome`'s literals declared again in
   the model, as `domain/` imports no kernel; `LlmUsage.model` is `LlmModel`; the price table an
@@ -336,6 +369,29 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   unretried: a `stop_reason` the generated schema does not know fails as `InvalidResponseError`,
   reported by nobody (`isUnanswered` false); a fix reports every failure after a 2xx — `kernel/llm`
   (`LlmClient.layerClientMetered`, `llm.client.ts:102`) — open
+- Nothing keeps the worker on the metered client: without `Layer.provide(LlmClient.layerClientMetered)`
+  the layer compiles, replies are answered and no row is written; no test builds `WorkerApp.layer`
+  (Hunt, shown) — `apps/worker/worker.layer.ts:63` — open
+- A usage insert that dies after a title was answered dies the title's handler, so the queue
+  delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
+  stops (Hunt, shown) — `apps/worker/usage/llm-attempts.layer.ts:50`,
+  `apps/worker/queues/chat/chat-initialized.handler.ts:21` — open
+- A `compaction` answer (`BetaStopReason`), billed, dies with no row; `Schema.decodeEffect` in
+  place of `decodeUnknownEffect` makes tsc refuse an unknown stop reason (Design, shown) —
+  `apps/worker/usage/llm-attempts.layer.ts:34` — open
+- `WorkerApp.layer` provides the leaves by `Layer.provideMerge`, outside `layers.md` ›
+  `provide-from-the-nearest-dependency`'s two uses — `apps/worker/worker.layer.ts:68` — open
+- L2 reshapes `LlmUsageCost.build` and `estimate` to take the price, as they index the code's
+  table; the price's read runs inside the wrap's uninterruptible `onExit` (Design, worth
+  exploring) — `application/usage/domain/llm-usage-cost.ts:20,42` — L2 — open
+- `ChatAssistant.layer` over the metered wrap, so tsc demands `LlmAttempts` of every host
+  (Design, speculative; near the rejected assistant closing its client) —
+  `application/chat/adapters/chat-assistant.llm.ts:186` — open
+- `ai.md` restates the glossary's attempt and caller (a 4xx or 529 billed by no one, required by
+  no signature) where a link would do (`claude-md.md` › `one-author-per-fact`, judgement) —
+  `docs/knowledge/ai.md:129,134` — open
+- An interrupted rebuild of the e2e template leaves `e2e_template` invalid and stops every later
+  run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:43` — open
 - The assistant's test moves the `TestClock` in every case, though only the 529's retry waits
   (`test-support.md` › `test-clock-stands-at-zero`, judgement) —
   `application/chat/__tests__/adapters/chat-assistant.llm.test.ts:385` — open
