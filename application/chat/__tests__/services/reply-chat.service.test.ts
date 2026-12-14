@@ -16,6 +16,7 @@ import {
 import { Model } from 'effect/schema'
 import { TestClock } from 'effect/testing'
 
+import { LlmUsagePurpose } from '@app-template/application/usage/model'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import type {
   ChatEntitySet,
@@ -643,7 +644,7 @@ describe('ReplyChatService', () => {
 
       assertEquals(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
       assertEquals(yield* meter.billed, [
-        { owner: { userId: owner, purpose: 'reply' }, answer: sure },
+        { owner: { userId: owner, purpose: LlmUsagePurpose.make('reply') }, answer: sure },
       ])
     }).pipe(
       Effect.provide(

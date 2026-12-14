@@ -16,10 +16,6 @@ import { DbColumn } from '@app-template/packages/db'
 
 import { users } from '#kernel/data/user/user.table'
 
-export const llmUsagePurposes = ['reply', 'summary', 'title'] as const
-
-export const llmUsagePurpose = pgEnum('llm_usage_purpose', llmUsagePurposes)
-
 /** Anthropic's `stop_reason` of an answered call, or `timeout` for one that got no answer. */
 export const llmUsageOutcomes = [
   'end_turn',
@@ -42,7 +38,8 @@ export const llmUsages = snakeCase.table(
     userId: uuid()
       .notNull()
       .references(() => users.id),
-    purpose: llmUsagePurpose().notNull(),
+    /** What the caller asked the language model for, in its own words; usage never reads it. */
+    purpose: text().notNull(),
     outcome: llmUsageOutcome().notNull(),
     model: text().notNull(),
     /** The prompt's uncached tokens, as Anthropic's `input_tokens`; the cached ones are apart. */
@@ -57,6 +54,7 @@ export const llmUsages = snakeCase.table(
     createdAt: DbColumn.createdAt(),
   },
   (table) => [
+    check('llm_usages_purpose_check', sql`${table.purpose} <> ''`),
     check('llm_usages_input_tokens_check', sql`${table.inputTokens} >= 0`),
     check('llm_usages_output_tokens_check', sql`${table.outputTokens} >= 0`),
     check('llm_usages_cache_read_tokens_check', sql`${table.cacheReadTokens} >= 0`),

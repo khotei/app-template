@@ -56,6 +56,7 @@ describe('llm_usages', () => {
       check: 'cost_estimated',
     },
     { name: 'a timeout priced exactly', row: { outcome: 'timeout' }, check: 'cost_estimated' },
+    { name: 'an empty purpose', row: { purpose: '' }, check: 'purpose' },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       yield* insertUser
@@ -72,6 +73,17 @@ describe('llm_usages', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'llm_usages_user_id_users_id_fkey')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect('takes a purpose its caller names, which no list of the store holds', () =>
+    Effect.gen(function* () {
+      yield* insertUser
+      yield* insertUsage({ ...answered, purpose: 'translation' })
+
+      const db = yield* DatabaseClient
+      const [stored] = yield* db.select({ purpose: llmUsages.purpose }).from(llmUsages)
+      assert.strictEqual(stored?.purpose, 'translation')
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

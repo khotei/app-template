@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
+import { LlmUsagePurpose } from '@app-template/application/usage/model'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { UserId } from '@app-template/application/user/model'
 import type { MessageEntityWhere } from '@app-template/kernel/data'
@@ -40,7 +41,7 @@ describe('TitleChatService', () => {
       ])
       assertEquals(yield* assistant.texts, ['Plan a weekend in Lisbon'])
       assertEquals(yield* meter.billed, [
-        { owner: { userId: owner, purpose: 'title' }, answer: lisbonWeekend },
+        { owner: { userId: owner, purpose: LlmUsagePurpose.make('title') }, answer: lisbonWeekend },
       ])
       assert.deepStrictEqual(logs, [])
     }).pipe(

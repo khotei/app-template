@@ -5,6 +5,7 @@ import { UserId } from '@app-template/application/user/model'
 import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/data'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
+import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { type LlmUsageCreate, LlmUsageService } from '#usage/services/llm-usage.service'
 
 /** The service over a repository whose `insert` appends each row to `inserts`. */
@@ -30,7 +31,7 @@ const usages: ReadonlyArray<{
     usage: {
       _tag: 'Answered',
       userId: user,
-      purpose: 'reply',
+      purpose: LlmUsagePurpose.make('reply'),
       model: 'claude-sonnet-5-5',
       outcome: 'end_turn',
       inputTokens: 10,
@@ -40,7 +41,7 @@ const usages: ReadonlyArray<{
     },
     row: {
       userId: user,
-      purpose: 'reply',
+      purpose: LlmUsagePurpose.make('reply'),
       model: 'claude-sonnet-5-5',
       outcome: 'end_turn',
       inputTokens: 10,
@@ -56,14 +57,14 @@ const usages: ReadonlyArray<{
     usage: {
       _tag: 'Unanswered',
       userId: user,
-      purpose: 'title',
+      purpose: LlmUsagePurpose.make('title'),
       model: 'claude-haiku-5-5',
       bytes: 40,
       maxTokens: 8,
     },
     row: {
       userId: user,
-      purpose: 'title',
+      purpose: LlmUsagePurpose.make('title'),
       model: 'claude-haiku-5-5',
       outcome: 'timeout',
       inputTokens: 0,

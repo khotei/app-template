@@ -1,10 +1,11 @@
 import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage'
+import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
+import type { ChatAssistantPurpose } from '#chat/domain/chat-assistant-purpose'
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import {
@@ -82,9 +83,12 @@ export class ReplyChatService extends Context.Service<
     const answer = Effect.fnUntraced(function* (started: Run) {
       const where = Struct.pick(started, ['chatId', 'userId'])
       const context = yield* contexts.getMessages(where)
-      const answered = yield* assistant
-        .reply(context)
-        .pipe(meter.billTo({ userId: where.userId, purpose: 'reply' }))
+      const answered = yield* assistant.reply(context).pipe(
+        meter.billTo({
+          userId: where.userId,
+          purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
+        }),
+      )
 
       const tokensSize = ChatContextTokenizer.usageTokensSize(answered.usage)
       if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit))

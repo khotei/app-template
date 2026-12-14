@@ -1,7 +1,6 @@
 CREATE TYPE "message_author" AS ENUM('user', 'assistant');--> statement-breakpoint
 CREATE TYPE "run_status" AS ENUM('queued', 'generating', 'done', 'failed');--> statement-breakpoint
 CREATE TYPE "llm_usage_outcome" AS ENUM('end_turn', 'max_tokens', 'stop_sequence', 'tool_use', 'pause_turn', 'refusal', 'model_context_window_exceeded', 'timeout');--> statement-breakpoint
-CREATE TYPE "llm_usage_purpose" AS ENUM('reply', 'summary', 'title');--> statement-breakpoint
 CREATE TYPE "credential_kind" AS ENUM('secret');--> statement-breakpoint
 CREATE TABLE "chats" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -43,7 +42,7 @@ CREATE TABLE "runs" (
 CREATE TABLE "llm_usages" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
 	"user_id" uuid NOT NULL,
-	"purpose" "llm_usage_purpose" NOT NULL,
+	"purpose" text NOT NULL,
 	"outcome" "llm_usage_outcome" NOT NULL,
 	"model" text NOT NULL,
 	"input_tokens" integer NOT NULL,
@@ -53,6 +52,7 @@ CREATE TABLE "llm_usages" (
 	"cost_nanousd" bigint NOT NULL,
 	"cost_estimated" boolean NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "llm_usages_purpose_check" CHECK ("purpose" <> ''),
 	CONSTRAINT "llm_usages_input_tokens_check" CHECK ("input_tokens" >= 0),
 	CONSTRAINT "llm_usages_output_tokens_check" CHECK ("output_tokens" >= 0),
 	CONSTRAINT "llm_usages_cache_read_tokens_check" CHECK ("cache_read_tokens" >= 0),

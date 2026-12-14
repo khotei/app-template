@@ -13,6 +13,7 @@ import { type LlmUsageColumns, LlmUsageRepository } from '@app-template/kernel/d
 import { LlmClient } from '@app-template/kernel/llm'
 
 import type { UserLlmUsageOwner } from '#usage/domain/llm-usage.model'
+import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
 import { UserLlmUsageMeter } from '#usage/services/user-llm-usage-meter.service'
 
@@ -111,7 +112,7 @@ describe('UserLlmUsageMeter', () => {
       expected: [
         {
           userId: user,
-          purpose: 'reply',
+          purpose: LlmUsagePurpose.make('reply'),
           model: 'claude-sonnet-5-5',
           outcome: 'end_turn',
           inputTokens: 10,
@@ -128,7 +129,7 @@ describe('UserLlmUsageMeter', () => {
       expected: [
         {
           userId: user,
-          purpose: 'reply',
+          purpose: LlmUsagePurpose.make('reply'),
           model: 'claude-sonnet-5-5',
           outcome: 'timeout',
           inputTokens: 0,
@@ -144,7 +145,9 @@ describe('UserLlmUsageMeter', () => {
     ({ respond, expected }) => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
-        yield* sendBilledTo({ userId: user, purpose: 'reply' }).pipe(Effect.exit)
+        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }).pipe(
+          Effect.exit,
+        )
 
         assert.deepStrictEqual(billedOf(yield* Ref.get(rows)), expected)
       }).pipe(Effect.provide(userLlmUsageMeterOver(rows, respond)))
@@ -161,8 +164,8 @@ describe('UserLlmUsageMeter', () => {
         yield* Effect.gen(function* () {
           const client = yield* AnthropicClient.AnthropicClient
           yield* client.createMessage({ payload })
-          yield* sendBilledTo({ userId: user, purpose: 'summary' })
-        }).pipe(meter.billTo({ userId: user, purpose: 'reply' }))
+          yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('summary') })
+        }).pipe(meter.billTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }))
 
         assert.deepStrictEqual(
           Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
@@ -177,9 +180,10 @@ describe('UserLlmUsageMeter', () => {
     () => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
-        const defect = yield* sendBilledTo({ userId: user, purpose: 'reply' }).pipe(
-          Effect.catchDefect((defect) => Effect.succeed(defect)),
-        )
+        const defect = yield* sendBilledTo({
+          userId: user,
+          purpose: LlmUsagePurpose.make('reply'),
+        }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(rows), [])

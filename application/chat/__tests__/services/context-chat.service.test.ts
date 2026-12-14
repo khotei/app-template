@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Effect, Option } from 'effect'
 
+import { LlmUsagePurpose } from '@app-template/application/usage/model'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import type { ChatEntitySelectWhere, MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -110,7 +111,10 @@ describe('ContextChatService', () => {
           [{ author: 'user', text: `${summaryLead}\n\nA summary.` }, long, longReply],
         ])
         assertEquals(yield* meter.billed, [
-          { owner: { userId: owner, purpose: 'summary' }, answer: 'A newer summary.' },
+          {
+            owner: { userId: owner, purpose: LlmUsagePurpose.make('summary') },
+            answer: 'A newer summary.',
+          },
         ])
         assert.deepStrictEqual(
           summarised,

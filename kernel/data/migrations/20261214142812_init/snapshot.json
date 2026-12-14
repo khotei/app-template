@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "26029e27-25ea-4905-80e9-0411995bba7b",
+  "id": "6bfb7b64-620e-4b39-aa20-b676d73fc52c",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -53,23 +53,6 @@
         "n|enum|public.llm_usage_outcome",
         "e|enum|public.llm_usage_outcome",
         "n|type|public.llm_usage_outcome"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "llm_usage_purpose"
-      ],
-      "writes": [
-        "s|enum|public.llm_usage_purpose",
-        "n|enum|public.llm_usage_purpose",
-        "e|enum|public.llm_usage_purpose",
-        "n|type|public.llm_usage_purpose"
       ],
       "reads": [
         "n|sch|public"
@@ -171,7 +154,6 @@
       ],
       "reads": [
         "n|sch|public",
-        "n|enum|public.llm_usage_purpose",
         "n|enum|public.llm_usage_outcome"
       ]
     },
@@ -582,16 +564,6 @@
     },
     {
       "schema": "public",
-      "name": "llm_usage_purpose",
-      "values": [
-        "reply",
-        "summary",
-        "title"
-      ],
-      "entityType": "enums"
-    },
-    {
-      "schema": "public",
       "name": "credential_kind",
       "values": [
         "secret"
@@ -914,8 +886,8 @@
       "schema": "public",
       "table": "llm_usages",
       "name": "purpose",
-      "type": "llm_usage_purpose",
-      "typeSchema": "public",
+      "type": "text",
+      "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
@@ -1513,6 +1485,13 @@
       "table": "runs",
       "name": "runs_usage_check",
       "value": "(\"status\" = 'done') = (\"usage\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_purpose_check",
+      "value": "\"purpose\" <> ''",
       "entityType": "checks"
     },
     {

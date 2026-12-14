@@ -1,9 +1,10 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage'
+import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
+import type { ChatAssistantPurpose } from '#chat/domain/chat-assistant-purpose'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import { ChatService } from '#chat/services/chat.service'
@@ -86,7 +87,12 @@ export class ContextChatService extends Context.Service<
       // Opened by what the context held compacted, so the new summary carries it over.
       const compacted = yield* assistant
         .summarise(ChatContextTokenizer.withContext(chat.context, toSummarise))
-        .pipe(meter.billTo({ userId, purpose: 'summary' }))
+        .pipe(
+          meter.billTo({
+            userId,
+            purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
+          }),
+        )
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
     })
 

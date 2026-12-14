@@ -11,8 +11,13 @@ export const llmModels = ['claude-sonnet-5-5', 'claude-haiku-5-5'] as const
 export const LlmModel = Schema.Literals(llmModels)
 export type LlmModel = typeof LlmModel.Type
 
-/** What a language model's call was asked for. */
-export const LlmUsagePurpose = Schema.Literals(['reply', 'summary', 'title'])
+/**
+ * What a language model's call was asked for, in its caller's words: a label usage stores and never
+ * reads, so a new caller adds a purpose with no change here.
+ */
+export const LlmUsagePurpose = Schema.String.check(Schema.isNonEmpty()).pipe(
+  Schema.brand('LlmUsagePurpose'),
+)
 export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
 
 /** Whom a language model's calls are billed to, a user, and what for. */

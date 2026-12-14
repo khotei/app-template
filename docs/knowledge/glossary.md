@@ -136,13 +136,13 @@ _Avoid_: Bot, AI (`effect/ai` keeps it), agent (a Claude Code agent of the toolk
 ## Usage
 
 **Usage**:
-One billed request of a language model as `llm_usages` holds it (`LlmUsage`, the `usage`
-module's): the user it is billed to, its purpose (`reply`, `summary`, `title`), its language
-model, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its four token
-counts and its cost in billionths of a dollar, estimated from what it sent when no answer came.
-One per request of a metered call, never per Run or chat. Not a Run's usage (`RunUsage`), the last
-reply's tokens that size a chat's context, nor a response's `usage` in `effect/ai`, each written
-with its owner.
+One billed request of a language model as `llm_usages` holds it (`LlmUsage`, the `usage` module's):
+the user it is billed to, its purpose, its caller's word that usage stores and never reads (the
+chat's `reply`, `summary`, `title`, `ChatAssistantPurpose`), its language model, how it ended
+(Anthropic's `stop_reason`, or `timeout` when no answer came), its four token counts and its cost in
+billionths of a dollar, estimated from what it sent when no answer came. One per request of a
+metered call, never per Run or chat. Not a Run's usage (`RunUsage`), the last reply's tokens that
+size a chat's context, nor a response's `usage` in `effect/ai`, each written with its owner.
 _Avoid_: Cost row, charge, billing record, spend
 
 **Request usage**:
