@@ -179,6 +179,19 @@ as the wrap does.
   reply and summary) 2 000 / 2 500 / 100 / 10 000; Haiku 5.5 (`claude-haiku-5-5`, the title,
   `apps/worker/worker.layer.ts:55`) for a prompt up to 100 000 tokens 100 / 125 / 10 / 500. Haiku's
   rate past 100 000 tokens is in Later.
+- [R] The owner, 2026-12-14: "Yes we need some mechanism in order to not change price manually".
+  - [A:ai] Two researchers and a synthesis on Opus high, 2026-12-14. No Anthropic API returns a
+    price: `GET /v1/models` has none; the Cost Analytics API gives list cost per model and token
+    type to an Admin key, 4–24 h late, no rows for an unused model, and only `0-200k` /
+    `200k-1M` context tiers, so it cannot price a row as it is written. Anthropic's pricing page is
+    served as Markdown (`platform.claude.com/docs/en/about-claude/pricing.md`, no auth) with both
+    Haiku 5.5 tiers and both cache writes; claude.com/pricing embeds a price map in an undocumented
+    page payload. Registries with today's prices of both models and Haiku's tier: LiteLLM's
+    `model_prices_and_context_window.json` (followed the 2026-10-07 Sonnet 5.5 cache-read cut
+    within hours), models.dev (an automated sync put the old price back for about 2 h), OpenRouter
+    `/api/v1/models`, `@pydantic/genai-prices` (5 days late); Portkey 22 days late; Helicone lacks
+    both models. Recommended: a scheduled job reads `pricing.md`, compares it with the code's table
+    and opens a PR; no new secret, no network at runtime, a price still changes only by a merge.
 - [N:ai] Assumed, piece 2 (L1.14–L1.15): an attempt names the request's `model`, as a response
   may carry a dated id no price row names; `usage` takes the table's names, a `null` cache count
   read as 0; `stopReason` is `BetaStopReason | null` as the response gives it; `bytes` is the
