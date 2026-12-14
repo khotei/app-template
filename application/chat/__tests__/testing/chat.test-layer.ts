@@ -1,11 +1,13 @@
 import { Effect, Layer } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
-import { ChatRepository, MessageRepository, RunRepository } from '@app-template/kernel/data'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+import { ChatRepository } from '#chat/data/chat.repository'
+import { MessageRepository } from '#chat/data/message.repository'
+import { RunRepository } from '#chat/data/run.repository'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'

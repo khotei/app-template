@@ -2,9 +2,8 @@ import type { TableFilter } from 'drizzle-orm'
 import type { Types } from 'effect'
 import type { RequireAtLeastOne } from 'type-fest'
 
+import type { RunColumns, runs } from '@app-template/kernel/data'
 import type { Keyed } from '@app-template/packages/db'
-
-import type { RunColumns, runs } from '#kernel/data/chat/run.table'
 
 /** A Run nests nothing, so every read returns its `RunColumns`. A write finds its Run by the key. */
 export type RunEntityWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'id'>

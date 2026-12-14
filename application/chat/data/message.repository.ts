@@ -1,15 +1,18 @@
 import { Array as Arr, Context, Effect, Layer, Option, pipe } from 'effect'
 
+import {
+  DatabaseClient,
+  EntityOrder,
+  type MessageColumns,
+  messages,
+} from '@app-template/kernel/data'
 import { DbQuery } from '@app-template/packages/db'
 
 import {
   type MessageEntity,
   type MessageEntityWhere,
   MessageStatement,
-} from '#kernel/data/chat/message.entity'
-import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
-import { EntityOrder } from '#kernel/data/data-entity-order'
-import { DatabaseClient } from '#kernel/data/database.client'
+} from '#chat/data/message.entity'
 
 /** Every read is in creation order and nests the Runs `MessageStatement.buildEntity` picks from. */
 const read = {
@@ -27,7 +30,7 @@ export class MessageRepository extends Context.Service<
     /** Returns the rows where `where` holds, in creation order, a tie broken by id. */
     readonly selectMany: (where: MessageEntityWhere) => Effect.Effect<ReadonlyArray<MessageEntity>>
   }
->()('@app-template/kernel/data/chat/MessageRepository', {
+>()('@app-template/application/chat/data/MessageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

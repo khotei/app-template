@@ -1,22 +1,25 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Exit, Layer, Option, Schema, type Types } from 'effect'
+import { DateTime, Effect, Exit, Layer, Option, Schema, type Types } from 'effect'
 
+import {
+  chats,
+  DatabaseClient,
+  type MessageColumns,
+  messages,
+  RunColumns,
+  users,
+} from '@app-template/kernel/data'
+import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { chats } from '#kernel/data/chat/chat.table'
-import { MessageRepository } from '#kernel/data/chat/message.repository'
-import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
-import { RunRepository } from '#kernel/data/chat/run.repository'
-import { RunColumns } from '#kernel/data/chat/run.table'
-import { DatabaseClient } from '#kernel/data/database.client'
-import { users } from '#kernel/data/user/user.table'
-import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+import { MessageRepository } from '#chat/data/message.repository'
+import { RunRepository } from '#chat/data/run.repository'
 
 const RepositoryTest = Layer.mergeAll(RunRepository.layer, MessageRepository.layer).pipe(
   Layer.provideMerge(DatabaseClientTest),
 )
 
-const createdAt = new Date('2026-11-09T00:00:00.123Z')
+const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123Z'))
 const updatedAt = createdAt
 
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000a0'
@@ -58,7 +61,9 @@ const SelectedRun = Schema.Option(RunColumns)
 const insertUserMessage = Effect.gen(function* () {
   const db = yield* DatabaseClient
 
-  yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+  yield* db
+    .insert(users)
+    .values({ id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) })
   yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
   yield* db.insert(messages).values(userMessage)
 })

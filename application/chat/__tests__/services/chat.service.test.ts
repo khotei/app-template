@@ -3,15 +3,11 @@ import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user/model'
-import {
-  type ChatEntitySelectWhere,
-  type ChatEntitySet,
-  type ChatEntityWhere,
-  ChatRepository,
-} from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 
+import type { ChatEntitySelectWhere, ChatEntitySet, ChatEntityWhere } from '#chat/data/chat.entity'
+import { ChatRepository } from '#chat/data/chat.repository'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
 import { ChatService } from '#chat/services/chat.service'

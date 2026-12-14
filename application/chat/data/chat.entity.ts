@@ -2,11 +2,9 @@ import type { TableFilter } from 'drizzle-orm'
 import { Schema, type Types } from 'effect'
 import type { RequireAtLeastOne } from 'type-fest'
 
+import type { FilterOf } from '@app-template/kernel/data'
+import { ChatColumns, type chats, RunColumns } from '@app-template/kernel/data'
 import type { Keyed } from '@app-template/packages/db'
-
-import { ChatColumns, type chats } from '#kernel/data/chat/chat.table'
-import { RunColumns } from '#kernel/data/chat/run.table'
-import type { FilterOf } from '#kernel/data/relations'
 
 /** A chat with its newest Run, flat, none before its first ask: every read nests it. */
 export const ChatEntity = Schema.Struct({

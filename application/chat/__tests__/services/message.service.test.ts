@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Ref } from 'effect'
 
-import type { MessageEntityWhere } from '@app-template/kernel/data'
 import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
+import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageService } from '#chat/services/message.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'

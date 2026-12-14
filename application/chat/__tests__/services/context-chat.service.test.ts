@@ -4,10 +4,11 @@ import { Effect, Option } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/model'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import type { ChatEntitySelectWhere, MessageEntityWhere } from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
+import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
+import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { ContextChatService } from '#chat/services/context-chat.service'

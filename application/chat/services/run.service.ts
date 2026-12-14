@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 
-import { RunRepository, Where } from '@app-template/kernel/data'
+import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
+import { RunRepository } from '#chat/data/run.repository'
 import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 
 export type RunCreate = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>

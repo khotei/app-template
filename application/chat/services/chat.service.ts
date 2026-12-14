@@ -2,9 +2,10 @@ import { Context, Effect, Layer, type Types } from 'effect'
 import type { SetRequired } from 'type-fest'
 
 import type { UserId } from '@app-template/application/user/model'
-import { ChatRepository, Where } from '@app-template/kernel/data'
+import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
+import { ChatRepository } from '#chat/data/chat.repository'
 import { Chat, ChatNotFoundError, type ChatWhere } from '#chat/domain/chat.model'
 
 export class ChatService extends Context.Service<

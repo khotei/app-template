@@ -1,5 +1,6 @@
 import { Array as Arr, Context, Effect, Layer, Option, Struct } from 'effect'
 
+import { type ChatColumns, chats, DatabaseClient, EntityOrder } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 
 import {
@@ -8,10 +9,7 @@ import {
   type ChatEntitySet,
   type ChatEntityWhere,
   ChatStatement,
-} from '#kernel/data/chat/chat.entity'
-import { type ChatColumns, chats } from '#kernel/data/chat/chat.table'
-import { EntityOrder } from '#kernel/data/data-entity-order'
-import { DatabaseClient } from '#kernel/data/database.client'
+} from '#chat/data/chat.entity'
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
@@ -31,7 +29,7 @@ export class ChatRepository extends Context.Service<
      */
     readonly delete: (where: ChatEntityWhere) => Effect.Effect<void>
   }
->()('@app-template/kernel/data/chat/ChatRepository', {
+>()('@app-template/application/chat/data/ChatRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

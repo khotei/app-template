@@ -1,17 +1,12 @@
 import { Array as Arr, type Layer, Ref } from 'effect'
 
-import type {
-  ChatColumns,
-  ChatEntitySet,
-  ChatEntityWhere,
-  ChatRepository,
-  MessageColumns,
-  MessageRepository,
-  RunColumns,
-  RunEntitySet,
-  RunEntityWhere,
-  RunRepository,
-} from '@app-template/kernel/data'
+import type { ChatColumns, MessageColumns, RunColumns } from '@app-template/kernel/data'
+
+import type { ChatEntitySet, ChatEntityWhere } from '#chat/data/chat.entity'
+import type { ChatRepository } from '#chat/data/chat.repository'
+import type { MessageRepository } from '#chat/data/message.repository'
+import type { RunEntitySet, RunEntityWhere } from '#chat/data/run.entity'
+import type { RunRepository } from '#chat/data/run.repository'
 
 /**
  * A `ChatRepository` mock whose reads are `reads`, keeping the row of each insert, the set and

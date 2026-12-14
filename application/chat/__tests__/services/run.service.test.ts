@@ -1,12 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Option, Ref, Struct } from 'effect'
 
-import {
-  activeRunStatuses as indexedRunStatuses,
-  type RunEntitySelectWhere,
-} from '@app-template/kernel/data'
+import { activeRunStatuses as indexedRunStatuses } from '@app-template/kernel/data'
 import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
 
+import type { RunEntitySelectWhere } from '#chat/data/run.entity'
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunService, type RunWhere } from '#chat/services/run.service'

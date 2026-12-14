@@ -636,12 +636,13 @@ rules, each kept by its module.
 - **Rejected:** the repositories open to every module for writes, as before: identity wrote
   `users` and `credentials` itself. A `RecogniseUserService.recognise(credential)` that creates
   the user with the credential it is given: it would store the secret a client sent.
-- **Cost:** the repositories still live in `kernel/data`, so until each moves into its module's
-  `data/` only review holds that another module writes no table (`modules.md`); a facade's
+- **Cost:** a table's writes sit behind its module's facade, so a flow that writes two modules'
+  tables makes two calls, each committing its own transaction; a facade's
   top-level service is one more way to call another module's rule, chosen where a use case would
   have to wrap the services whose flow the call sits inside.
-- **Guarded by:** `.claude/rules/design/modules.md` refuses a copied rule and a write past the
-  owner's facade.
+- **Guarded by:** the repositories in their module's `data/`, which another module cannot import
+  (`biome-imports.grit`, a part reaches another only through its entries); `.claude/rules/design/
+  modules.md` refuses a copied rule.
 - **If reversed:** a module writes another's tables again, and the owner's guards and coding
   repeat in each writer.
 - **Revisit when:** a read across stores needs the owner's rule, or a module is to be extracted.
@@ -1247,9 +1248,9 @@ its layer over a recording client.
 the bucket's objects with their repository; it imports only `packages/*` and takes its clients from
 the context. The tables stay in `public` with their foreign keys. A table's repository and entity
 live in the module that writes it, `application/<module>/data/` (user's `UserRepository`, usage's
-`LlmUsageRepository`; chat's move in the next commit of the boundaries), which no other module can
-import, so one writer per table holds by the imports; a repository may read any table through
-`DatabaseClient` (the owner's "Don't care. Allow it.").
+`LlmUsageRepository`, chat's `ChatRepository`, `MessageRepository` and `RunRepository`), which no
+other module can import, so one writer per table holds by the imports; a repository may read any
+table through `DatabaseClient` (the owner's "Don't care. Allow it.").
 
 - **Why:** the data is the app's source of truth; one place declares every store, joins and
   foreign keys included, and every module's services read what they need; the domain declares

@@ -18,15 +18,11 @@ import { TestClock } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/model'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import type {
-  ChatEntitySet,
-  RunEntitySelectWhere,
-  RunEntitySet,
-  RunEntityWhere,
-} from '@app-template/kernel/data'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'
 
+import type { ChatEntitySet } from '#chat/data/chat.entity'
+import type { RunEntitySelectWhere, RunEntitySet, RunEntityWhere } from '#chat/data/run.entity'
 import { Chat } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'

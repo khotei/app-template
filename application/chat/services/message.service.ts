@@ -1,8 +1,9 @@
 import { Context, Effect, Layer } from 'effect'
 
-import { MessageRepository, Where, type WhereValue } from '@app-template/kernel/data'
+import { Where, type WhereValue } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
+import { MessageRepository } from '#chat/data/message.repository'
 import { Message, MessageNotFoundError, type MessageWhere } from '#chat/domain/message.model'
 
 /** A chat's messages, those `id` names when given: one, a list or a range of ids. */

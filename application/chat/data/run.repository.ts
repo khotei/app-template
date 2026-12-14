@@ -1,5 +1,6 @@
 import { Array as Arr, Context, Effect, Layer, type Option, Struct } from 'effect'
 
+import { DatabaseClient, type RunColumns, runs } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 
 import {
@@ -7,9 +8,7 @@ import {
   type RunEntitySet,
   type RunEntityWhere,
   RunStatement,
-} from '#kernel/data/chat/run.entity'
-import { type RunColumns, runs } from '#kernel/data/chat/run.table'
-import { DatabaseClient } from '#kernel/data/database.client'
+} from '#chat/data/run.entity'
 
 export class RunRepository extends Context.Service<
   RunRepository,
@@ -21,7 +20,7 @@ export class RunRepository extends Context.Service<
     /** Returns the Run where `where` holds, its row alone. */
     readonly selectOne: (where: RunEntitySelectWhere) => Effect.Effect<Option.Option<RunColumns>>
   }
->()('@app-template/kernel/data/chat/RunRepository', {
+>()('@app-template/application/chat/data/RunRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

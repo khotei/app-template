@@ -1,16 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer, Option, Schema, Struct } from 'effect'
+import { DateTime, Effect, Layer, Option, Schema, Struct } from 'effect'
 
+import type { RunColumns } from '@app-template/kernel/data'
+import { DatabaseClient, users } from '@app-template/kernel/data'
+import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { ChatRepository } from '#kernel/data/chat/chat.repository'
-import { MessageEntity } from '#kernel/data/chat/message.entity'
-import { MessageRepository } from '#kernel/data/chat/message.repository'
-import { RunRepository } from '#kernel/data/chat/run.repository'
-import type { RunColumns } from '#kernel/data/chat/run.table'
-import { DatabaseClient } from '#kernel/data/database.client'
-import { users } from '#kernel/data/user/user.table'
-import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+import { ChatRepository } from '#chat/data/chat.repository'
+import { MessageEntity } from '#chat/data/message.entity'
+import { MessageRepository } from '#chat/data/message.repository'
+import { RunRepository } from '#chat/data/run.repository'
 
 const RepositoriesTest = Layer.mergeAll(
   ChatRepository.layer,
@@ -18,9 +17,10 @@ const RepositoriesTest = Layer.mergeAll(
   RunRepository.layer,
 ).pipe(Layer.provideMerge(DatabaseClientTest))
 
-const createdAt = new Date('2026-10-18T00:00:00.123Z')
+const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'))
 
-const at = (seconds: number) => new Date(createdAt.getTime() + seconds * 1000)
+const at = (seconds: number) =>
+  DateTime.toDateUtc(DateTime.makeUnsafe(createdAt.getTime() + seconds * 1000))
 
 const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
 
@@ -69,7 +69,9 @@ const insertOwnedChats = (chatIds: ReadonlyArray<string>) =>
     const db = yield* DatabaseClient
     const chats = yield* ChatRepository
 
-    yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+    yield* db
+      .insert(users)
+      .values({ id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) })
     yield* Effect.forEach(
       chatIds,
       (id) =>
@@ -78,8 +80,8 @@ const insertOwnedChats = (chatIds: ReadonlyArray<string>) =>
           userId,
           title: null,
           context: null,
-          createdAt: new Date(0),
-          updatedAt: new Date(0),
+          createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+          updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
         }),
       { discard: true },
     )

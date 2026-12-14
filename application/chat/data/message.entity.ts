@@ -1,10 +1,8 @@
 import { Schema } from 'effect'
 
+import type { FilterOf } from '@app-template/kernel/data'
+import { MessageColumns, RunColumns } from '@app-template/kernel/data'
 import type { Keyed } from '@app-template/packages/db'
-
-import { MessageColumns } from '#kernel/data/chat/message.table'
-import { RunColumns } from '#kernel/data/chat/run.table'
-import type { FilterOf } from '#kernel/data/relations'
 
 /**
  * A message with its Run, flat: a user's the newest that answers it, an assistant's the one that
