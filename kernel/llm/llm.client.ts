@@ -40,7 +40,7 @@ export class LlmClient {
           HttpClient.transformResponse(client, (response) =>
             Effect.provideService(response, FetchHttpClient.RequestInit, answerIdleLimit),
           ),
-      }).pipe(Effect.map((client) => LlmClient.meter(client))),
+      }).pipe(Effect.map((client) => LlmClient.recordRequests(client))),
     )
 
   /**
@@ -70,10 +70,14 @@ export class LlmClient {
    * `client`, each request of its `createMessage` handed as it ends to the
    * `LlmRequestUsageRecorder` read at its start, in the caller's fiber: answered with its usage, or
    * unanswered and known by what it sent. A failure the provider answered (a 4xx, a 529) is billed
-   * by no one and recorded by none.
+   * by no one and recorded by none. Each member is named, so one a library upgrade adds fails tsc
+   * here until it is recorded or forwarded.
    */
-  private static readonly meter = (client: AnthropicClient.Service): AnthropicClient.Service => ({
-    ...client,
+  private static readonly recordRequests = (
+    client: AnthropicClient.Service,
+  ): AnthropicClient.Service => ({
+    client: client.client,
+    streamRequest: client.streamRequest,
     createMessage: Effect.fnUntraced(function* ({ payload, params }) {
       const record = yield* LlmRequestUsageRecorder
       return yield* client.createMessage({ payload, params }).pipe(
@@ -105,6 +109,6 @@ export class LlmClient {
       )
     }),
     createMessageStream: () =>
-      Effect.die('LlmClient.meter records no request of a streamed message'),
+      Effect.die('LlmClient.recordRequests records no request of a streamed message'),
   })
 }

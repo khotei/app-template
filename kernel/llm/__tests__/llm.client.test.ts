@@ -163,14 +163,17 @@ describe('LlmClient.layerClientFromKey', () => {
       }),
   )
 
-  it.effect('createMessageStream, whose requests it cannot meter, dies saying so', () =>
+  it.effect('createMessageStream, whose requests it cannot record, dies saying so', () =>
     Effect.gen(function* () {
       const { exit, sentBytes } = yield* askMetered(timedOut, (client) =>
         client.createMessageStream({ payload }),
       )
 
       const defect = yield* exit.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-      assert.strictEqual(defect, 'LlmClient.meter records no request of a streamed message')
+      assert.strictEqual(
+        defect,
+        'LlmClient.recordRequests records no request of a streamed message',
+      )
       assertEquals(sentBytes, [])
     }),
   )
