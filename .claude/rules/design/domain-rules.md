@@ -24,8 +24,10 @@ The services that call them: [layering.md](layering.md). The groups that hold th
 ### rule-is-a-pure-function
 - **Subject:** a business rule.
 - **Requirement:** a pure function, a static of its model's group of its kind, over values passed
-  in (time, ids), combined from small pieces of one condition or step each; a service, use case
-  or repository only reads, calls it and writes (`yield* OrderPolicy.ensure<Rule>(order, at)`).
+  in (time, ids), combined from small pieces of one condition or step each; a service composed
+  over a `<Model>Service`, or a use case, only reads, calls it and writes
+  (`yield* OrderPolicy.ensure<Rule>(order, at)`); a `<Model>Service` holds none
+  ([layering.md](layering.md#domain-service-owns-its-records)).
   Pieces are tested alone, a combination only for what it adds.
 - **Purpose:** a pure piece is tested with plain values and no layer, and a new rule combines
   tested pieces

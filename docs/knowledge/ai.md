@@ -130,13 +130,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
 3. `UserLlmUsageMeter` (`application/usage/services/`) is `LlmUsageMeter.make` of a record which
-   reads the model's price, its one row of `llm_prices` (`LlmPriceService.getOne`), and has
-   `LlmUsageService.create` write each row at it: an answer at its exact cost, one with no answer
-   as an estimated `timeout`. A model with no row is priced at the code's `llmPriceDefaults`, with
-   a warning `usage priced by defaults` that carries the model, so no request goes unbilled. A
-   call nested inside, such as the summary inside a reply's flow, pipes its own `billTo`, and the
-   nearest wins. An answer whose stop reason the row cannot hold dies naming its model, as a
-   request billed with no row would undercount every allowance.
+   reads the model's price, its one row of `llm_prices` (`LlmPriceService.getOne`), prices each
+   request at it, `LlmUsagePricing.build` (an answer at its exact cost, one with no answer as an
+   estimated `timeout`), and has `LlmUsageService.create` write the usage as priced, as a
+   `<Model>Service` holds no rule ([layering.md › Domain
+   service](../../.claude/rules/design/layering.md#domain-service-owns-its-records)). A model with
+   no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by defaults`
+   that carries the model, so no request goes unbilled. A call nested inside, such as the summary
+   inside a reply's flow, pipes its own `billTo`, and the nearest wins. An answer whose stop
+   reason the row cannot hold dies naming its model, as a request billed with no row would
+   undercount every allowance.
 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
    cost. `LlmPricePolicy.buildChanges` compares the rows with a list of prices: a model with no
    row is created, one whose four token prices differ is updated, an equal one is left, and

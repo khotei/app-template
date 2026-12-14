@@ -138,7 +138,7 @@ const sendBilledTo = Effect.fnUntraced(function* (
   return yield* client.createMessage({ payload: request }).pipe(meter.billTo(owner))
 })
 
-/** A row as the case reads it: its id, time and cost are the usage service's. */
+/** A row as the case reads it: its id and time are the usage service's, its cost the pricing's. */
 const billedOf = (rows: ReadonlyArray<LlmUsageColumns>) =>
   Arr.map(rows, (row) => Struct.omit(row, ['id', 'createdAt', 'costNanousd']))
 

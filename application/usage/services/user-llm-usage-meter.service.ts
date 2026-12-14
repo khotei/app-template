@@ -6,6 +6,7 @@ import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/mo
 import { llmPriceDefaults } from '#usage/domain/llm-price.model'
 import { LlmUsage, type LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage.util'
+import { LlmUsagePricing } from '#usage/domain/llm-usage-pricing'
 import { LlmPriceService } from '#usage/services/llm-price.service'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
 
@@ -17,9 +18,9 @@ export interface UserLlmUsageOwner {
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a
- * usage `LlmUsageService` writes at its model's price; a call nested inside, billed to another
- * owner, goes to its own. A request whose model or stop reason the usage cannot hold dies naming
- * its model, as a request billed with no row would undercount every allowance.
+ * usage priced at its model's price, which `LlmUsageService` writes; a call nested inside, billed
+ * to another owner, goes to its own. A request whose model or stop reason the usage cannot hold
+ * dies naming its model, as a request billed with no row would undercount every allowance.
  */
 export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, UserLlmUsageOwner>()(
   '@app-template/application/usage/services/UserLlmUsageMeter',
@@ -73,7 +74,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
           ),
         )
 
-        yield* usages.create(billed, price)
+        yield* usages.create(LlmUsagePricing.build(billed, price))
       })
 
       return UserLlmUsageMeter.of(LlmUsageMeter.make(record))

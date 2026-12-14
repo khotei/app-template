@@ -781,11 +781,12 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
 ### Rules as pure functions
 
 A business rule is a pure function over the values passed in (the time, the ids), built from small
-pieces of one condition or step each; a service, a use case or a repository only reads, calls it
-and writes. The rules of a model are statics of a class per kind, one file each beside the model
-(`run-policy.ts`): `<Model>Policy` the checks (`RunPolicy.ensureUnstarted`), `<Model>Move` the
-status moves (`RunMove.start`), `<Model>State` what the record's values say of it
-(`RunState.isActive`). The model holds no member and imports no group; a caller names the group
+pieces of one condition or step each; a service composed over a `<Model>Service`, or a use case,
+only reads, calls it and writes, and the `<Model>Service` below holds none, writing the record's
+fields as they are derived there. The rules of a model are statics of a class per kind, one file
+each beside the model (`run-policy.ts`): `<Model>Policy` the checks (`RunPolicy.ensureUnstarted`),
+`<Model>Move` the status moves (`RunMove.start`), `<Model>State` what the record's values say of
+it (`RunState.isActive`). The model holds no member and imports no group; a caller names the group
 and passes the record (`RunMove.start(run)`). A rule is typed over what it reads, never over the
 class: a check or a derived value takes a `Pick` of the fields it reads, a check that hands its
 record back is generic over it, and a move takes the model's fields (`RunFields`, the struct type
@@ -815,7 +816,8 @@ elsewhere stays a constant ([naming-groups.md](../../.claude/rules/design/naming
   the data layer and the packages (issues #79 and #80, 2026-11-27): "we should have group logic into
   classes with static methods and fields. Group it by meaning"; and the owner's decision on this
   change's review (2026-11-27): a lone function too becomes a static of a small class, so every call
-  that is no service's reads `<Group>.<verb>`.
+  that is no service's reads `<Group>.<verb>`; and the owner's word (2026-12-14): "Business logic
+  (policies, etc) should not be used inside base service (which wrap repositories)".
 - **Rejected:** the check written inline in the service's body: only a layer over fakes tests it,
   and the next service that needs it copies it. The rule's body moved into the class: it would
   apply to the class's instances alone, never to a variant or another shape. Members over the

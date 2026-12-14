@@ -38,9 +38,11 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   `SecureRandom`, `Digest` and `Transaction`; never another model's service, its
   module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)),
   save a facade's `User<Model>Service`, which reads another model's service for the owner's check
-  (a message's chat).
+  (a message's chat). It holds no rule: a policy, a cost or a move is called by the services
+  composed over it (`<Verb><Model>Service`, a facade's, a meter), and its write takes the
+  record's fields as they are derived there.
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
-  row lands in one service.
+  row lands in one service, and a change of a rule in the service that calls it.
 
 ### composed-service-reaches-records-through-the-plain-one
 - **Subject:** a service composed over `<Model>Service`.
