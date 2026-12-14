@@ -116,14 +116,15 @@ covers these steps.
 
 ## Failures and retries
 
-`LlmCall.ask` asks again in place only what the provider marks retryable, and lets out of either
-assistant only a final failure, as one `LlmError`; the chat's services turn it into a failed Run,
-which keeps the error's full text, or an untitled chat. A
-queue message is never retried ([aws.md › Queues](aws.md#queues)).
+`LlmCall.ask` asks again in place only what the provider marks retryable but a transport error,
+and lets out of either assistant only a final failure, as one `LlmError`; the chat's services turn
+it into a failed Run, which keeps the error's full text, or an untitled chat. A queue message is
+never retried ([aws.md › Queues](aws.md#queues)).
 
 | Failure | Asked again |
 |---|---|
-| an `AiError` whose `isRetryable` holds (5xx, 529, a rate limit, a transport error, a title that fails its schema) and whose `retryAfter` is at most 30 s | twice, 1 s then 2 s apart, never before `retryAfter` |
+| an `AiError` whose `isRetryable` holds (5xx, 529, a rate limit, a title that fails its schema) and whose `retryAfter` is at most 30 s | twice, 1 s then 2 s apart, never before `retryAfter` |
+| a transport error (a timeout, a connection cut or refused) | no: the request may have reached the provider, which bills it with no answer, so a resend may be billed twice |
 | a rate limit asking a longer wait, such as a daily token limit | no |
 | any other `AiError` (401/403, 400/404/422, an overlong prompt, no credit) | no |
 | an answer that finished any other way than `stop` (`content-filter` for Anthropic's `refusal`, `length` at `max_tokens`, `unknown` for a stop reason the package does not map), or a blank reply | no: `LlmError`, its partial text dropped |

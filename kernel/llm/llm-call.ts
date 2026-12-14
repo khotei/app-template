@@ -1,4 +1,4 @@
-import { Duration, Effect, Schedule } from 'effect'
+import { Duration, Effect, Predicate, Schedule } from 'effect'
 import type { AiError, Response } from 'effect/ai'
 
 import { LlmError } from '#kernel/llm/llm.model'
@@ -23,9 +23,21 @@ export class LlmCall {
     retryAfter ?? Duration.zero
 
   /** A `retryAfter` over 30 s, such as a daily token limit's, would outlast the handling. */
-  private static readonly isWorthRetrying = (error: AiError.AiError) =>
+  private static readonly isRetryableSoon = (error: AiError.AiError) =>
     error.isRetryable &&
     Duration.isLessThanOrEqualTo(LlmCall.retryAfterOf(error), Duration.seconds(30))
+
+  /**
+   * A request cut on its way, a timeout among them, may have reached the provider, which bills it
+   * whether or not an answer comes back, so a resend may be billed twice.
+   */
+  private static readonly isTransportError = ({ reason }: AiError.AiError) =>
+    reason._tag === 'NetworkError' && reason.reason === 'TransportError'
+
+  private static readonly isWorthRetrying = Predicate.and(
+    (error: AiError.AiError) => LlmCall.isRetryableSoon(error),
+    (error: AiError.AiError) => !LlmCall.isTransportError(error),
+  )
 
   /** 1, 2 … s apart, each wait at least the provider's `retryAfter`. */
   private static readonly retrySchedule = Schedule.exponential('1 second').pipe(

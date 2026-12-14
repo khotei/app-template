@@ -19,6 +19,15 @@ const limitedFor = (seconds: number) =>
 
 const unauthorised = failWith(new AiError.AuthenticationError({ kind: 'InvalidKey' }))
 
+const cut = failWith(
+  new AiError.NetworkError({
+    reason: 'TransportError',
+    method: 'POST',
+    url: 'https://api.anthropic.com/v1/messages',
+    description: 'The operation timed out.',
+  }),
+)
+
 const finishedFor = (finishReason: Response.FinishReason): Reply => Effect.succeed({ finishReason })
 
 const finished = finishedFor('stop')
@@ -79,6 +88,13 @@ describe('LlmCall.ask', () => {
       replies: [unauthorised],
       sentAt: [0],
       message: 'Test.ask: InvalidKey: Verify your API key is correct',
+    },
+    {
+      name: 'a transport error, which the provider may have billed, is not asked again',
+      replies: [cut],
+      sentAt: [0],
+      message:
+        'Test.ask: TransportError: The operation timed out. (POST https://api.anthropic.com/v1/messages)\n\nCheck your network connection and verify that the requested URL is accessible.',
     },
     {
       name: 'a third failure ends the call',
