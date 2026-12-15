@@ -1,8 +1,7 @@
 import { Array as Arr, Effect, Predicate, SchemaIssue } from 'effect'
 import { type HttpApiError, HttpApiMiddleware } from 'effect/http-api'
 
-import { SchemaErrors } from '#api/request/request.middleware'
-import { RequestInvalidError } from '#api/request/request-api.model'
+import { RequestInvalidError, SchemaErrors } from '@app-template/rest-api'
 
 /** Request parts become a `400`; a response that fails to encode stays the built-in `500`. */
 const isRequestPart = {

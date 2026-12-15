@@ -10,6 +10,8 @@
     "@app-template/application": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
+    "@app-template/queues": "workspace:*",
+    "@app-template/rest-api": "workspace:*",
     "@app-template/worker": "workspace:*",
     "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/sql-pg": "catalog:effect",

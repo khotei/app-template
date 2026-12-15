@@ -3,8 +3,8 @@ import { Array as Arr, Effect, Option, Order, Schedule } from 'effect'
 import type { HttpClientError } from 'effect/http'
 import { SqlClient } from 'effect/sql'
 
-import { ApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { type ChatId, type RunId, RunState } from '@app-template/application/chat/domain'
+import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 
 import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
 

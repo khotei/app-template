@@ -1,8 +1,8 @@
 import { Effect, Layer } from 'effect'
 
-import type { AppQueues } from '@app-template/application/queues'
 import { DatabaseClient } from '@app-template/kernel/data'
 import type { ByQueue } from '@app-template/packages/aws/queue'
+import type { AppQueues } from '@app-template/queues'
 
 import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 

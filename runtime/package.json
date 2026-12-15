@@ -13,6 +13,7 @@
     "@app-template/application": "workspace:*",
     "@app-template/kernel": "workspace:*",
     "@app-template/packages": "workspace:*",
+    "@app-template/queues": "workspace:*",
     "@app-template/worker": "workspace:*",
     "@distilled.cloud/aws": "catalog:alchemy",
     "@effect/sql-pg": "catalog:effect",

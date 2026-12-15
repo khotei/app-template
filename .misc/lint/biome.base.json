@@ -13,7 +13,7 @@
       "!bun.lock",
       "!repos",
       "!kernel/data/migrations",
-      "!apps/api/openapi.json",
+      "!apps/rest-api/openapi.json",
       "!apps/web/shared/api.generated.ts"
     ]
   },
@@ -83,7 +83,7 @@
                 "patterns": [
                   {
                     "group": ["@app-template/**", "!@app-template/packages/ui"],
-                    "message": "web client code may import only @app-template/packages/ui and its generated client: it ships to the browser (decisions.md › The API contract in the api; Guards are configuration)"
+                    "message": "web client code may import only @app-template/packages/ui and its generated client: it ships to the browser (decisions.md › The API contract in rest-api; Guards are configuration)"
                   }
                 ]
               }
@@ -288,12 +288,7 @@
       }
     },
     {
-      "includes": [
-        "apps/api/api.http.ts",
-        "apps/api/*/*.http.ts",
-        "apps/api/*/*-api.model.ts",
-        "apps/api/*/*.middleware.ts"
-      ],
+      "includes": ["apps/rest-api/**", "!apps/rest-api/__tests__/**"],
       "linter": {
         "rules": {
           "style": {
@@ -307,12 +302,9 @@
                       "!effect",
                       "!effect/**",
                       "!@app-template/application/*/domain",
-                      "!#api/api.http",
-                      "!#api/*/*.http",
-                      "!#api/*/*-api.model",
-                      "!#api/*/*.middleware"
+                      "!#rest-api/**"
                     ],
-                    "message": "the API contract (api.http.ts, a folder's <folder>.http.ts, <folder>-api.model.ts and <folder>.middleware.ts) declares its groups over the modules' models: it imports only effect, a module's model entry, @app-template/application/<module>/domain, and the contract's other files; never a handler, mapper or layer of the api, a module's entry, which loads its services and the data layer, a kernel part, a package or any other library, so the snapshot and a reader of a group load no client, database or bucket (decisions.md › The API contract in the api; Module contracts)"
+                    "message": "the API contract, apps/rest-api, declares its groups over the modules' models: it imports only effect, a module's model entry, @app-template/application/<module>/domain, and its own files; never the api, a module's entry, which loads its services and the data layer, a kernel part, a package or any other library, so the snapshot and a reader of a group load no client, database or bucket (decisions.md › The API contract in rest-api; Module contracts)"
                   }
                 ]
               }

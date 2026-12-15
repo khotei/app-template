@@ -58,7 +58,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 - **Subject:** a module's queues' entry, `@app-template/application/<module>/queues`.
 - **Requirement:** it maps `<module>/queues/index.ts`, which exports by name the module's events and
   queues from their files, and only the wiring imports it: the app's list of queues
-  (`@app-template/application/queues`), the worker's handlers and a use case's send.
+  (`@app-template/queues`), the worker's handlers and a use case's send.
 - **Purpose:** the stack's static graph reads the messages without the services and the data
   layer the entry loads.
 

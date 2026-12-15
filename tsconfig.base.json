@@ -35,8 +35,7 @@
     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
     // round, sums). The last override holds the ban on ambient time, ids, fetch and the
-    // environment of application/CLAUDE.md and, for the API contract's files, apps/CLAUDE.md; its
-    // four apps/api globs are the contract override's of .misc/lint/biome.base.json: change both
+    // environment of application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -53,13 +52,7 @@
             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
           },
           {
-            "include": [
-              "application/**/*.ts",
-              "apps/api/api.http.ts",
-              "apps/api/*/*.http.ts",
-              "apps/api/*/*-api.model.ts",
-              "apps/api/*/*.middleware.ts"
-            ],
+            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "error",

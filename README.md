@@ -129,7 +129,7 @@ changes it.
 
 | Folder | What it holds |
 |---|---|
-| `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
+| `apps/` | the three processes, thin entry points that assemble the layers; the app's contracts, `rest-api` (HTTP) and `queues`; `apps/e2e` tests them assembled |
 | `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |

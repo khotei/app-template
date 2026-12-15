@@ -4,9 +4,9 @@ import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp, SecureCookie } from '@app-template/api'
-import { AppQueues } from '@app-template/application/queues'
 import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
+import { AppQueues } from '@app-template/queues'
 
 import { CurrentStage } from '#runtime/common/current-stage'
 import { Database } from '#runtime/resources/database.resource'

@@ -37,6 +37,8 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@app-template/rest-api": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
         "effect": "catalog:effect",
@@ -53,11 +55,30 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@app-template/rest-api": "workspace:*",
         "@app-template/worker": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
         "effect": "catalog:effect",
+      },
+    },
+    "apps/queues": {
+      "name": "@app-template/queues",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "@app-template/packages": "workspace:*",
+      },
+    },
+    "apps/rest-api": {
+      "name": "@app-template/rest-api",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
       },
     },
     "apps/web": {
@@ -79,6 +100,7 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
         "effect": "catalog:effect",
@@ -134,6 +156,7 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
         "@app-template/worker": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
         "@effect/sql-pg": "catalog:effect",
@@ -233,6 +256,10 @@
     "@app-template/kernel": ["@app-template/kernel@workspace:kernel"],
 
     "@app-template/packages": ["@app-template/packages@workspace:packages"],
+
+    "@app-template/queues": ["@app-template/queues@workspace:apps/queues"],
+
+    "@app-template/rest-api": ["@app-template/rest-api@workspace:apps/rest-api"],
 
     "@app-template/runtime": ["@app-template/runtime@workspace:runtime"],
 

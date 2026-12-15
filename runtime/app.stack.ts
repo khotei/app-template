@@ -4,8 +4,8 @@ import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
 import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted } from 'effect'
 
-import { AppQueues } from '@app-template/application/queues'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
+import { AppQueues } from '@app-template/queues'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'

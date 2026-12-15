@@ -6,7 +6,7 @@ import {
   MessageRetriedQueue,
   UserMessageCreatedQueue,
 } from '@app-template/application/chat/queues'
-import { AppQueues } from '@app-template/application/queues'
+import { AppQueues } from '@app-template/queues'
 
 import { ChatInitializedHandler } from '#worker/queues/chat/chat-initialized.handler'
 import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'

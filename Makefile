@@ -78,15 +78,15 @@ migration-check: ## Fail when an entity changed without a migration
 		exit 1; \
 	}
 
-# The web's client, as @effect/openapi-generator's installed command writes it from the api's
-# snapshot; --no-install stops bunx from fetching a registry package of that name instead.
-API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../api/openapi.json -n Api -f httpapi
+# The web's client, as @effect/openapi-generator's installed command writes it from the API
+# contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
+API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi
 
-api-snapshot: ## Rewrite the api's OpenAPI snapshot from its code, then the web's client from it
-	bun --bun vitest run --project unit apps/api/__tests__/openapi.test.ts -u
+api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then the web's client from it
+	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
 	$(API_CLIENT) > shared/api.generated.ts
 
-api-client-check: ## Fail when the web's client differs from what the api's snapshot generates
+api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates
 	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 

@@ -1,0 +1,12 @@
+{
+  "name": "@app-template/queues",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@app-template/application": "workspace:*",
+    "@app-template/packages": "workspace:*"
+  }
+}

@@ -189,7 +189,7 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`application/app/app-queues.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
+(`apps/queues/index.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
@@ -256,7 +256,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 
 `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
 `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`application/app/app-queues.ts`), and derives every other piece from that list, so no code
+(`apps/queues/index.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
@@ -291,16 +291,15 @@ app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name
 A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueues.decodeUrls`, a
 `ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE` by
 them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another value). A module's
-`queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts`
-their queues; the
+`queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their queues; the
 worker's `apps/worker/queues/<module>/` holds their handlers, and `AppQueueHandlers`
 (`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
 runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses another app's files in
-the api and any but the worker's entry and its handlers' in `runtime`, so the stack's static graph
-loads no handler. tsc refuses a send of a message of another queue, a send with no host's service,
-two queues of one name in the list, a queue not in the list (`notInTheList`), handled twice
-(`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs missing
-a queue, and a handler that takes another message or fails.
+the api, but the contracts', and any but the worker's entry and its handlers' in `runtime`, so the
+stack's static graph loads no handler. tsc refuses a send of a message of another queue, a send with
+no host's service, two queues of one name in the list, a queue not in the list (`notInTheList`),
+handled twice (`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of
+URLs missing a queue, and a handler that takes another message or fails.
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
   queue of `AppQueues` (`WorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout

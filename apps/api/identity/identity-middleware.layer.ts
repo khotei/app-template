@@ -1,8 +1,7 @@
 import { Effect, Layer } from 'effect'
 
 import { IdentityAuthenticator } from '@app-template/application/identity'
-
-import { Identity, IdentityMiddleware } from '#api/identity/identity.middleware'
+import { Identity, IdentityMiddleware } from '@app-template/rest-api'
 
 export const IdentityMiddlewareLayer = Layer.effect(
   IdentityMiddleware,

@@ -1,12 +1,13 @@
 import { Config, Effect, Layer, Option, Record, References } from 'effect'
 
-import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
+import { ApiServerTest } from '@app-template/api/testing'
 import { ChatAssistant } from '@app-template/application/chat'
 import { AssistantReply, ChatTitle } from '@app-template/application/chat/domain'
-import { AppQueues } from '@app-template/application/queues'
 import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
+import { AppQueues } from '@app-template/queues'
+import { layerApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 import { layerWorkerTest } from '@app-template/worker/testing'
 
 /** What the worker's assistant answers every reply and title in the stand. */

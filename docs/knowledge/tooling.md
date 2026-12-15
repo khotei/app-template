@@ -86,7 +86,8 @@ never import each other; `packages/testing` holds what several parts share. Why:
   the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
   imports e2e support. The `apps/e2e` test app holds e2e alone, the suites through the api in
   `apps/e2e/api/`, aliases its own support `#testing/*` (`apps/e2e/testing/`) and is the one
-  workspace that imports the apps' `./testing`, so an app has no `__e2e__/` of its own.
+  workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of its own; the
+  API contract's, the client (`@app-template/rest-api/testing`), the api's unit tests take too.
 
 Which suite runs where:
 
@@ -531,7 +532,7 @@ its package symlink and checks its sources either way.
 
 Code the browser imports is a package, a folder of `packages/`, never a workspace of its own,
 since the web declares no workspace of the app but `packages`
-([decisions.md › The API contract in the api](decisions.md#the-api-contract-in-the-api)): the
+([decisions.md › The API contract in rest-api](decisions.md#the-api-contract-in-rest-api)): the
 package joins the `apps/web/**` override's allowed imports, so it imports only `effect` and the
 browser's other packages; a new module, kernel part or other package adds nothing there
 ([decisions.md › Guards are configuration](decisions.md#guards-are-configuration)).
@@ -553,7 +554,7 @@ are reached by the package's alias, `#<name>/<sub>/…`, its test support by
 1. `make outdated` lists what is behind.
 2. Edit the version in the root `catalogs`. It is the only place a version lives.
 3. Run `bun install`, then `make check`, and commit `package.json` with `bun.lock`; after an
-   `effect` bump, run `make api-snapshot` before `make check`: the api's snapshot and the web's
+   `effect` bump, run `make api-snapshot` before `make check`: the contract's snapshot and the web's
    client both come from effect's code.
 4. After an `effect`, `drizzle` or `alchemy` catalog bump, run `make vendor-effect`,
    `make vendor-drizzle` or `make vendor-alchemy` on the now clean tree. `git subtree` refuses

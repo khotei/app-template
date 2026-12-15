@@ -12,7 +12,6 @@
     "./user/domain": "./generic/user/domain/index.ts",
     "./usage": "./supporting/usage/index.ts",
     "./usage/domain": "./supporting/usage/domain/index.ts",
-    "./queues": "./app/app-queues.ts",
     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
     "./usage/testing": "./supporting/usage/__tests__/testing/index.ts"
   },

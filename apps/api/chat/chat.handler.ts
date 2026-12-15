@@ -2,10 +2,9 @@ import { Array as Arr, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatController } from '@app-template/application/chat'
+import { Api, Identity } from '@app-template/rest-api'
 
-import { Api } from '#api/api.http'
 import { ChatMapper } from '#api/chat/chat.mapper'
-import { Identity } from '#api/identity/identity.middleware'
 
 export const ChatHandler = HttpApiBuilder.group(
   Api,

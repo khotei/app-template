@@ -4,14 +4,9 @@ import { Cookies, HttpClient, type HttpClientResponse } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
+import { ApiClient, layerApiClient } from '@app-template/rest-api/testing'
 
-import {
-  ApiClient,
-  layerApiClient,
-  layerApiServerTest,
-  layerApiTest,
-  ownerCookie,
-} from '#testing/api.test-layer'
+import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
 
 const issuedCookie: Cookies.Cookie['options'] = {
   maxAge: Duration.seconds(31_536_000),

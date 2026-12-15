@@ -15,7 +15,7 @@ import {
 } from '@app-template/application/chat/domain'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 
-import { ApiChat, ApiMessage, ApiRun } from '#api/chat/chat-api.model'
+import { ApiChat, ApiMessage, ApiRun } from '#rest-api/chat/chat-api.model'
 
 const chatPath = { chatId: ChatId }
 
