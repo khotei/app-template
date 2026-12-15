@@ -74,18 +74,35 @@ describe('LlmPricePage.decode', () => {
       name: 'a price per token',
       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2 / token |'),
       defect:
-        'no price per million tokens in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
+        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
     },
     {
       name: 'a blank price',
       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $ / MTok |'),
       defect:
-        'no price per million tokens in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
+        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
+    },
+    {
+      name: 'a price finer than a nanousd a token',
+      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $0.0001 / MTok |'),
+      defect:
+        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$0.0001 / MTok" of the pricing page',
     },
     {
       name: 'a model the first table lacks, though the batch table lists it',
       markdown: Str.replace(page, /\| Claude Haiku 5\.5 \(for prompts [^\n]*\n/g, ''),
-      defect: "no row of claude-haiku-5-5 in the pricing page's model table",
+      defect:
+        'no row of claude-haiku-5-5 in the first table under "## Model pricing" of the pricing page',
+    },
+    {
+      name: 'a pricing section of prose alone, though a later section holds a model table',
+      markdown: Str.replace(
+        page,
+        /(\| Model \| Base Input.*?\n)\n/s,
+        '\n## Long context pricing\n\n$1\n',
+      ),
+      defect:
+        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
     },
   ])('dies naming what it cannot read: $name', ({ markdown, defect }) =>
     Effect.gen(function* () {

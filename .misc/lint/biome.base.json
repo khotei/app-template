@@ -168,7 +168,7 @@
       "includes": [
         "application/*/domain/**",
         "application/*/adapters/*.llm.ts",
-        "application/*/adapters/*.client.ts",
+        "application/usage/adapters/llm-price-page.client.ts",
         "application/*/data/**",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
@@ -560,6 +560,12 @@
                       "!@effect/platform-bun"
                     ],
                     "message": "the refresh's test imports what a module's services' tests do and, of @app-template/packages/db, the transaction's double: no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
+                  },
+                  {
+                    "group": ["@app-template/packages/db"],
+                    "importNamePattern": "Transaction",
+                    "invertImportNamePattern": true,
+                    "message": "of @app-template/packages/db the refresh's test takes only Transaction, the double of the transaction its service commits in (decisions.md › A module's layers)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],

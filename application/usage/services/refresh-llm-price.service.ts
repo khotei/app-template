@@ -36,10 +36,13 @@ export class RefreshLlmPriceService extends Context.Service<
 
       return yield* Effect.gen(function* () {
         const current = yield* prices.list()
+
         const { create, update } = LlmPricePolicy.diff(listed, current)
+
         const created = yield* prices.create(create)
         // A row gone between the list and its update is a lost race, which no caller settles.
         const updated = yield* prices.update(update).pipe(Effect.orDie)
+
         return { created, updated }
       }).pipe(transaction.run)
     })

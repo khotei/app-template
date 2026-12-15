@@ -830,7 +830,8 @@ elsewhere stays a constant ([naming-groups.md](../../.claude/rules/design/naming
   `<owner>-<what>.ts` names.
 - **Cost:** a class per kind, which Biome's `complexity/noStaticOnlyClass` refuses, so one
   override turns it off for the domain, `packages/`, `kernel/`, `runtime/`, `scripts/`, a
-  module's `.llm` files, whose prompts are a class of statics, the worker's event handlers, an
+  module's `.llm` files, whose prompts are a class of statics, usage's pricing page's client,
+  whose parse is one, the worker's event handlers, an
   `<Event>Handler` or `<Work>Handler` of one `handle` each, and an app's `<app>.layer.ts`, its
   `<App>App` class of layers, and a static-only class anywhere else
   stays refused; a static declared after one that reads it at load is `undefined`, so a group

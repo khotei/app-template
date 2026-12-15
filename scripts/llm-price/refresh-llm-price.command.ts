@@ -5,6 +5,8 @@ import { FetchHttpClient } from 'effect/http'
 import type { LlmPrice } from '@app-template/application/usage/model'
 import { AppEnv } from '@app-template/kernel/config'
 
+import { ScriptsAppEnv } from '#scripts/scripts-app-env'
+
 const describePrice = (price: LlmPrice) =>
   `${price.model}: input ${price.inputNanousd}, cache write ${price.cacheWriteNanousd}, cache read ${price.cacheReadNanousd}, output ${price.outputNanousd} nanousd a token`
 
@@ -19,9 +21,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
     const RefreshLlmPriceProcess = RefreshLlmPriceService.layer.pipe(
       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
-      Layer.provide(
-        ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: `.alchemy/${AppEnv.fileName}` })),
-      ),
+      Layer.provide(ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }))),
     )
 
     const { created, updated } = yield* Effect.gen(function* () {

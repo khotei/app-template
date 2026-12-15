@@ -1,8 +1,5 @@
 export * from '#usage/model'
-export {
-  type LlmPriceRefresh,
-  RefreshLlmPriceService,
-} from '#usage/services/refresh-llm-price.service'
+export { RefreshLlmPriceService } from '#usage/services/refresh-llm-price.service'
 export {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,

@@ -27,12 +27,19 @@ const dollarsPerMTok = /^\$(\d+(?:\.\d+)?) \/ MTok$/
 /** A dollar per million tokens is a thousand nanousd a token. */
 const nanousdPerDollarPerMTok = BigDecimal.fromBigInt(1_000n)
 
-/** The cells of each row of the first table under `## Model pricing`, its header and rule dropped. */
+const pricingSection = '## Model pricing'
+
+/**
+ * The cells of each row of the first table under `## Model pricing`, before the next heading, its
+ * header and rule dropped.
+ */
 const readModelRows = (markdown: string) =>
   pipe(
     markdown,
     Str.split('\n'),
-    Arr.dropWhile((line) => line !== '## Model pricing'),
+    Arr.dropWhile((line) => line !== pricingSection),
+    Arr.drop(1),
+    Arr.takeWhile((line) => !Str.startsWith('#')(line)),
     Arr.dropWhile((line) => !Str.startsWith('|')(line)),
     Arr.takeWhile((line) => Str.startsWith('|')(line)),
     Arr.drop(2),
@@ -51,7 +58,10 @@ const readModelRows = (markdown: string) =>
 const readModelId = (name: string) =>
   pipe(name, Str.replace(/\s*\(.*\)$/, ''), Str.toLowerCase, Str.replace(/[ .]/g, '-'))
 
-/** A cell's dollars per million tokens, a footnote's `<sup>` cut, as nanousd a token, exactly. */
+/**
+ * A cell's dollars per million tokens, a footnote's `<sup>` cut, as whole nanousd a token, exactly;
+ * none for a finer price, which `llm_prices`' integer columns cannot hold.
+ */
 const readNanousd = (cell: string) =>
   pipe(
     cell,
@@ -59,9 +69,9 @@ const readNanousd = (cell: string) =>
     Str.match(dollarsPerMTok),
     Option.flatMapNullishOr((match) => match[1]),
     Option.flatMap((dollars) => BigDecimal.fromString(dollars)),
-    Option.map((dollars) =>
-      pipe(dollars, BigDecimal.multiply(nanousdPerDollarPerMTok), BigDecimal.toNumberUnsafe),
-    ),
+    Option.map((dollars) => BigDecimal.multiply(dollars, nanousdPerDollarPerMTok)),
+    Option.filter((nanousd) => BigDecimal.isInteger(nanousd)),
+    Option.map((nanousd) => BigDecimal.toNumberUnsafe(nanousd)),
   )
 
 const readPrice = (model: LlmModel, cells: ReadonlyArray<string>) =>
@@ -71,7 +81,8 @@ const readPrice = (model: LlmModel, cells: ReadonlyArray<string>) =>
       const nanousd = readNanousd(cell)
       return Effect.fromOption(
         nanousd,
-        () => `no price per million tokens in ${model}'s cell "${cell}" of the pricing page`,
+        () =>
+          `no price per million tokens in whole nanousd a token in ${model}'s cell "${cell}" of the pricing page`,
       )
     }),
   ).pipe(Effect.map((prices) => ({ model, ...prices })))
@@ -81,10 +92,10 @@ export class LlmPricePage {
   static readonly url = 'https://platform.claude.com/docs/en/about-claude/pricing.md'
 
   /**
-   * The price of each of the app's models in the first table under `## Model pricing`, its first
-   * row of the model, which for Haiku is its price up to 100 000 tokens; dies naming a model the
-   * table lacks or a cell that holds no `$<dollars> / MTok`, so no price is stored from a page
-   * it misreads.
+   * The price of each of the app's models in the first table under `## Model pricing`, before the
+   * next heading, its first row of the model, which for Haiku is its price up to 100 000 tokens;
+   * dies naming a model the table lacks or a cell that holds no `$<dollars> / MTok` of whole
+   * nanousd a token, so no price is stored from a page it misreads.
    */
   static readonly decode = Effect.fnUntraced(function* (markdown: string) {
     const rows = readModelRows(markdown)
@@ -96,7 +107,8 @@ export class LlmPricePage {
         )
         const cells = yield* Effect.fromOption(
           row,
-          () => `no row of ${model} in the pricing page's model table`,
+          () =>
+            `no row of ${model} in the first table under "${pricingSection}" of the pricing page`,
         )
         return yield* readPrice(model, cells)
       }),
