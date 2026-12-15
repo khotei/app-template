@@ -37,10 +37,11 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   [why](../effect/services.md#services)). It sees the repositories, its ports, the clock,
   `SecureRandom`, `Digest` and `Transaction`; never another model's store, its
   module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)),
-  save a `Controller`, which reads the root's store for the owner's check (a message's chat)
-  and forwards its owner's acts. It holds no rule: a policy, a cost or a move is called by the
-  services composed over it (an `Aggregator`, a `Dispatcher`, a `Limiter`, a `Meter`), and its
-  write takes the record's fields as they are derived there.
+  save a `Controller`, which reads its aggregate's stores as
+  [one-controller-per-aggregate](service-roles.md#one-controller-per-aggregate) says. It holds
+  no rule: a policy, a cost or a move is called by the services composed over it (an
+  `Aggregator`, a `Dispatcher`, a `Limiter`, a `Meter`), and its write takes the record's fields
+  as they are derived there.
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
   row lands in one service, and a change of a rule in the service that calls it.
 
