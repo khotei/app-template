@@ -464,7 +464,7 @@ left.
   totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
-    (`application/core/chat/services/chat-ask-dispatcher.service.ts`); a user's chats are unbounded,
+    (`application/core/chat/services/chat/chat-ask-dispatcher.service.ts`); a user's chats are unbounded,
     one active Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201
     within a second.
   - **A deleted chat takes its spend with it.** A Run's key to its chat cascades and the usage
@@ -475,8 +475,8 @@ left.
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
     (`application/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
-    1 000 000 by default (`application/core/chat/services/chat-context-tokens-limit.ts`). Run
-    locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
+    1 000 000 by default (`application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`).
+    Run locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
     41 901.
   - **The cache.** Run locally: a turn 17 s after the last read 41 897 tokens from the cache, a
     turn 5 min 41 s after read none and wrote them all again; the summary's model sets no cache.
@@ -677,7 +677,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-27) A database unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`ChatAggregator.fail` in `application/core/chat/services/chat-aggregator.service.ts`), and
+  (`ChatAggregator.fail` in `application/core/chat/services/chat/chat-aggregator.service.ts`), and
   after three deliveries the record whose handler died goes to the dead-letter queue, which
   nothing reads. Left on the owner's word. Ways out to weigh: a retry of the failure's write
   inside the process, the owner's; a sweep of active Runs
@@ -707,7 +707,7 @@ moves it into its own `Later` and deletes it here.
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `ChatTitleGenerator.title` reads the message and asks
-  `assistant.proposeTitle` (`application/core/chat/services/chat-title-generator.service.ts:41`)
+  `assistant.proposeTitle` (`application/core/chat/services/facade/chat-title-generator.service.ts:41`)
   before the update guarded by `title: Option.none()` refuses the titled chat, which the worker logs
   as `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
@@ -727,7 +727,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
   and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
-  `application/core/chat/services/chat-ask-dispatcher.service.ts`, the last step of `ask` and
+  `application/core/chat/services/chat/chat-ask-dispatcher.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
   a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
@@ -748,7 +748,7 @@ moves it into its own `Later` and deletes it here.
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
   only the newest user message gets one (`ChatAskDispatcher.retry`'s chat read and its `runs.create`,
-  `application/core/chat/services/chat-ask-dispatcher.service.ts`).
+  `application/core/chat/services/chat/chat-ask-dispatcher.service.ts`).
   Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
   milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
   chat's newest, or a row lock on the chat before the check.
@@ -760,8 +760,8 @@ moves it into its own `Later` and deletes it here.
   gives each statement its own snapshot.
 - (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
   Run first, where the update matches no row
-  (`application/core/chat/services/chat-replier.service.ts`, `ChatReplier.reply`); an e2e holds the
-  case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
+  (`application/core/chat/services/facade/chat-replier.service.ts`, `ChatReplier.reply`); an e2e holds
+  the case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
   only `error.message`
@@ -857,7 +857,7 @@ moves it into its own `Later` and deletes it here.
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
 - (2026-11-21) The reply's start (`ChatAggregator.start` in
-  `application/core/chat/services/chat-aggregator.service.ts`) cannot tell a Run left `generating`
+  `application/core/chat/services/chat/chat-aggregator.service.ts`) cannot tell a Run left `generating`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
@@ -985,15 +985,15 @@ moves it into its own `Later` and deletes it here.
 ### From `rules-traits`
 
 - A failed Run stores `ChatNotFoundError: ` without the chat's id
-  (`application/core/chat/services/chat-aggregator.service.ts`, `fail`), so an operator cannot tell
-  which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
+  (`application/core/chat/services/chat/chat-aggregator.service.ts`, `fail`), so an operator cannot
+  tell which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
   text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
   as `RunStartedError` has.
 - `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/*/` and
   `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
   Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
-- `reply`'s doc (`application/core/chat/services/chat-replier.service.ts`) promises an interrupt in
-  the stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc,
+- `reply`'s doc (`application/core/chat/services/facade/chat-replier.service.ts`) promises an interrupt
+  in the stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc,
   or build the text from the cause's reasons.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
@@ -1107,9 +1107,9 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
 Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
 
 - reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
-  `application/core/chat/__tests__/services/chat-replier.service.test.ts:543`
+  `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:543`
 - identity has no `record<Entity>Writes`; users' writes pushed by hand —
-  `application/generic/identity/__tests__/services/identity-authenticator.service.test.ts:94`,
+  `application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts:94`,
   `apps/api/__tests__/identity/identity.handler.test.ts:134`
 - `selectMany` rows encoded by hand; `encodeRow` covers one row — `chat-context-builder.service.test.ts:38`,
   `chat.handler.test.ts:209`

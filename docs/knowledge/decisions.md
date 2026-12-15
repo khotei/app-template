@@ -409,11 +409,10 @@ A dependency on either entry counts as one on the module.
   admitting of `application/` only a model entry (`@app-template/application/*/model`), the domain's
   tests a module's test support too; the model entry's admitting of its module only `domain/` files,
   never a policy or a move group, the entry, the services, the queues or the adapters; the entry's
-  admitting of its module only a file of `services/facade/`, or of a module without that folder a
-  file of `services/` by its name, its assistant (`adapters/*.llm`) and its model entry; the
-  plugin's rule of a module's entries, which refuses another module's subpath but `/model` and, in
-  tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the two entries,
-  `module-imports.md` a cycle through the entries.
+  admitting of its module only a file of `services/facade/`, its assistant (`adapters/*.llm`) and
+  its model entry; the plugin's rule of a module's entries, which refuses another module's subpath
+  but `/model` and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name
+  past the two entries, `module-imports.md` a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its entry or model entry holds:
@@ -1003,7 +1002,7 @@ A business rule is a pure function over the values passed in (the time, the ids)
 pieces of one condition or step each; a service composed over a `<Model>Store`, or a use case,
 only reads, calls it and writes, and the `<Model>Store` below holds none, writing the record's
 fields as they are derived there. The rules of a model are statics of a class per kind, one file
-each beside the model (`run-policy.ts`): `<Model>Policy` the checks (`RunPolicy.ensureUnstarted`),
+each in `domain/run/` (`run-policy.ts`): `<Model>Policy` the checks (`RunPolicy.ensureUnstarted`),
 `<Model>Move` the status moves (`RunMove.start`), `<Model>State` what the record's values say of
 it (`RunState.isActive`). The model holds no member and imports no group; a caller names the group
 and passes the record (`RunMove.start(run)`). A rule is typed over what it reads, never over the

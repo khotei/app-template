@@ -150,17 +150,12 @@
                       "#*/domain/**",
                       "#*/services/**",
                       "!#*/services/facade/**",
-                      "!#chat/services/chat-replier.service",
-                      "!#chat/services/chat-title-generator.service",
-                      "!#chat/services/user-chat-controller.service",
-                      "!#identity/services/identity-authenticator.service",
-                      "!#user/services/user-store.service",
                       "#*/queues/**",
                       "#*/adapters/**",
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls or a setting its caller provides, a file of services/facade/ (#<module>/services/facade/…), or, until its module has that folder, a services/ file admitted here by its path; its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls or a setting its caller provides, a file of services/facade/ (#<module>/services/facade/…); its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -329,10 +324,10 @@
     {
       "includes": [
         "application/*/*/services/**",
-        "!application/core/chat/services/chat-ask-dispatcher.service.ts",
-        "!application/core/chat/services/chat-context-builder.service.ts",
-        "!application/core/chat/services/chat-replier.service.ts",
-        "!application/core/chat/services/chat-title-generator.service.ts",
+        "!application/core/chat/services/chat/chat-ask-dispatcher.service.ts",
+        "!application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts",
+        "!application/core/chat/services/facade/chat-replier.service.ts",
+        "!application/core/chat/services/facade/chat-title-generator.service.ts",
         "!application/supporting/usage/services/facade/llm-price-refresher.service.ts"
       ],
       "linter": {
@@ -571,7 +566,7 @@
       }
     },
     {
-      "includes": ["application/core/chat/services/chat-ask-dispatcher.service.ts"],
+      "includes": ["application/core/chat/services/chat/chat-ask-dispatcher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -618,8 +613,8 @@
     },
     {
       "includes": [
-        "application/core/chat/services/chat-context-builder.service.ts",
-        "application/core/chat/services/chat-replier.service.ts"
+        "application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts",
+        "application/core/chat/services/facade/chat-replier.service.ts"
       ],
       "linter": {
         "rules": {
@@ -671,7 +666,7 @@
       }
     },
     {
-      "includes": ["application/core/chat/services/chat-title-generator.service.ts"],
+      "includes": ["application/core/chat/services/facade/chat-title-generator.service.ts"],
       "linter": {
         "rules": {
           "style": {

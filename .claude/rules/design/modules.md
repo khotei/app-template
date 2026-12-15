@@ -35,11 +35,11 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 - **Requirement:** `services/` holds only folders: `services/facade/`, the module's open
   contract, holds what its entry exports, the services and the settings their callers provide;
   any other service sits in `services/<model>/`, named for the longest model name its own name
-  starts with. Units of one intent, a service and the setting it shares that intent with, sit
-  together in a folder named for the service (`services/facade/<service>/`). `domain/`'s root
-  holds the files its model entry exports from, any other file `domain/<model>/`. No folder has
-  an `index.ts`; a test mirrors its file's folder under `__tests__/`. A setting (a
-  `Context.Service` with its `layerFromConfig`) is never in `domain/`, which stays pure.
+  starts with. A service and the setting it shares an intent with sit in one folder named for
+  the service, under `facade/` or its model's folder. `domain/`'s root holds the files its
+  model entry exports from, any other file `domain/<model>/`. No folder has an `index.ts`; a
+  test mirrors its file's folder under `__tests__/`. A setting (a `Context.Service` with
+  `layerFromConfig`, a `Context.Reference` with a default) is never in `domain/`, which stays pure.
 - **Purpose:** the facade lists what the module publishes, the rest of a model sits in one folder
   found by the model's name, and what changes for one reason changes in one folder. Decision:
   [Layers by model folder](../../../docs/knowledge/decisions.md#layers-by-model-folder).

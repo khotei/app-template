@@ -404,7 +404,7 @@ _Avoid_: Entity, DTO, row
 
 **Rule**:
 A business rule: a pure function over values passed in, a static of its model's group of its
-kind (a Policy, a Move, a State), in a file of its own beside the model (`run-policy.ts`); a
+kind (a Policy, a Move, a State), in a file of its own in `domain/<model>/` (`run-policy.ts`); a
 service composed over a `<Model>Store`, or a use case, reads, calls it and writes. Not a lint
 rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic

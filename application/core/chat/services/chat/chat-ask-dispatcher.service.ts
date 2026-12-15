@@ -1,0 +1,101 @@
+import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
+
+import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import { ChatState } from '#chat/domain/chat-state'
+import { Message } from '#chat/domain/message.model'
+import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
+import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
+import {
+  ChatInitializedQueue,
+  MessageRetriedQueue,
+  UserMessageCreatedQueue,
+} from '#chat/queues/chat.queues'
+import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
+import { ChatStore } from '#chat/services/chat/chat-store.service'
+import type { UserChatWhere } from '#chat/services/facade/user-chat-controller.service'
+
+/**
+ * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it
+ * sends its events.
+ */
+export class ChatAskDispatcher extends Context.Service<
+  ChatAskDispatcher,
+  {
+    /**
+     * Asks the chat, as its caller read it, for a reply to `text`: stores the message with its
+     * queued Run, then sends the message's event, and a new chat's initialization, whose refusal
+     * the ask ignores; returns the message with the Run sent, or failed with the full text of
+     * SQS's refusal.
+     */
+    readonly ask: (chat: Chat, text: string) => Effect.Effect<Message, RunActiveError>
+    /**
+     * Retries the failed newest Run of the user's chat `where` names: stores a new queued Run of
+     * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
+     */
+    readonly retry: (
+      where: UserChatWhere,
+    ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
+  }
+>()('@app-template/application/core/chat/services/chat/ChatAskDispatcher', {
+  make: Effect.gen(function* () {
+    const chats = yield* ChatStore
+    const aggregates = yield* ChatAggregator
+    const userMessages = yield* UserMessageCreatedQueue
+    const retries = yield* MessageRetriedQueue
+    const initializations = yield* ChatInitializedQueue
+
+    // Piped on the send of the event the reply listens to, after the commit of `run`, so every
+    // delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,
+    // by its id; one a worker settled meanwhile, as SQS took the event after all, dies on the
+    // write's guard.
+    const failRunOnRefusal =
+      (run: Run) =>
+      <E>(sent: Effect.Effect<void, E>) =>
+        sent.pipe(
+          Effect.as(run),
+          Effect.catch((error) => aggregates.fail(run, Cause.fail(error))),
+        )
+
+    // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
+    // event, its chat busy and its retry refused.
+    const ask = Effect.fn('ChatAskDispatcher.ask')(function* (chat: Chat, text: string) {
+      const { message, run } = yield* aggregates.createMessage(chat, text)
+
+      const event = new UserMessageCreated({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      const sent = yield* userMessages.send(event).pipe(failRunOnRefusal(run))
+      const asked = new Message({ ...message, run: Option.some(sent) })
+      if (!ChatState.isNew(chat)) return asked
+
+      const initialized = new ChatInitialized({
+        ...Struct.pick(message, ['chatId', 'userId']),
+        messageId: message.id,
+      })
+      // A refusal settles nothing here: the ask goes on, the chat untitled.
+      yield* initializations
+        .send(initialized)
+        .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
+      return asked
+    }, Effect.uninterruptible)
+
+    const retry = Effect.fn('ChatAskDispatcher.retry')(function* (where: UserChatWhere) {
+      const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+      const run = yield* aggregates.retry(chat)
+
+      const event = new MessageRetried({
+        ...Struct.pick(run, ['chatId', 'userId']),
+        messageId: run.userMessageId,
+      })
+      return yield* retries.send(event).pipe(failRunOnRefusal(run))
+    }, Effect.uninterruptible)
+
+    return { ask, retry }
+  }),
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make)
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([ChatStore.layer, ChatAggregator.layer]),
+  )
+}
