@@ -153,6 +153,7 @@
                       "#*/services/*.service",
                       "!#chat/services/chat-replier.service",
                       "!#chat/services/chat-title-generator.service",
+                      "!#chat/services/user-chat-controller.service",
                       "!#identity/services/identity-authenticator.service",
                       "!#usage/services/llm-price-refresher.service",
                       "!#usage/services/user-llm-usage-limiter.service",
@@ -163,7 +164,7 @@
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's entry (<module>/index.ts) re-exports by name, from their own files, the services another part calls (#<module>/services/<name>.service, admitted here by name, and a #<module>/services/<name>.facade, which passes by its suffix until its services join into their Controller), a setting its caller provides (#<module>/services/<name>), its assistant (#<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never another service, which stays inside its module, the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) re-exports by name, from their own files, the services another part calls (#<module>/services/<name>.service, admitted here by name), a setting its caller provides (#<module>/services/<name>), its assistant (#<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never another service, which stays inside its module, the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
                   }
                 ]
               }

@@ -50,6 +50,10 @@ aggregate to what it covers, and refer to another aggregate by its id.
 [layering.md › aggregator-writes-its-models](../../.claude/rules/design/layering.md#aggregator-writes-its-models);
 until then the root's `<Model>Store` is the way in, as `UserStore` is.
 
+**A controller** holds one actor's reads and acts on an aggregate, its children's included, for
+the handlers: one per actor and aggregate, as chat's `UserChatController`
+([service-roles.md › one-controller-per-aggregate](../../.claude/rules/design/service-roles.md#one-controller-per-aggregate)).
+
 **A rule across aggregates** (a user's active Runs over all their chats, a user's spend over a
 period) is no invariant of either: it is a check over a read before the flow, and a brief
 overshoot by a concurrent flow is accepted

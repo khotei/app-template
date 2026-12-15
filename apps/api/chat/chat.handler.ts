@@ -1,7 +1,7 @@
 import { Array as Arr, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
+import { UserChatController } from '@app-template/application/chat'
 
 import { Api } from '#api/api.http'
 import { ChatMapper } from '#api/chat/chat.mapper'
@@ -11,9 +11,7 @@ export const ChatHandler = HttpApiBuilder.group(
   Api,
   'chats',
   Effect.fnUntraced(function* (handlers) {
-    const userChats = yield* UserChatFacade
-    const userMessages = yield* UserMessageFacade
-    const userRuns = yield* UserRunFacade
+    const userChats = yield* UserChatController
 
     return handlers.handleAll({
       create: Effect.fn('ChatHandler.create')(
@@ -53,7 +51,7 @@ export const ChatHandler = HttpApiBuilder.group(
       }),
       listMessages: Effect.fn('ChatHandler.listMessages')(function* ({ params }) {
         const identity = yield* Identity
-        return yield* userMessages.getMany({ chatId: params.chatId, userId: identity.userId })
+        return yield* userChats.getMessages({ chatId: params.chatId, userId: identity.userId })
       }),
       ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
         const identity = yield* Identity
@@ -65,7 +63,7 @@ export const ChatHandler = HttpApiBuilder.group(
       }),
       getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
         const identity = yield* Identity
-        return yield* userMessages.getOne({
+        return yield* userChats.getMessage({
           id: params.messageId,
           chatId: params.chatId,
           userId: identity.userId,
@@ -73,7 +71,7 @@ export const ChatHandler = HttpApiBuilder.group(
       }),
       getRun: Effect.fn('ChatHandler.getRun')(function* ({ params }) {
         const identity = yield* Identity
-        return yield* userRuns.getOne({
+        return yield* userChats.getRun({
           id: params.runId,
           chatId: params.chatId,
           userId: identity.userId,

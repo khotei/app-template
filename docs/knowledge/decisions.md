@@ -107,12 +107,12 @@ the events sent after them, sits in that module's `Dispatcher`, the transaction 
 those writes (`ChatAskDispatcher`, [Composition: wrap or compose](#composition-wrap-or-compose), [The
 chat's work in its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
-the ask's handler calls the `ask` of chat's `User<Model>Facade`, which reads the user's chat,
+the ask's handler calls the `ask` of chat's `UserChatController`, which reads the user's chat,
 checks the user's allowance through usage's `UserLlmUsageLimiter` (`ensureBelowAllowance`), then
 calls `ChatAskDispatcher.ask`, which checks the chat, stores the message with its Run, sends the
 message's event and a new chat's `ChatInitialized`; `AskChatUseCase`, which sent that event after
 the ask, was deleted on the owner's word (2026-12-14), as both steps sit in the chat module, and the
-allowance's check went to chat's `UserChatFacade` on the owner's word (2026-12-15), as it writes
+allowance's check went to chat's `UserChatController` on the owner's word (2026-12-15), as it writes
 nothing of usage's. The shape:
 [architecture.md › A use case](architecture.md#a-use-case).
 
@@ -169,7 +169,7 @@ message's handling over one method of a service its entry exports is no use case
 handler of the
 message: [The chat's work in its services](#the-chats-work-in-its-services). A flow inside the
 module is that service's, so `ChatAskDispatcher.retry` takes `{ id, userId }` and reads the user's chat
-itself, save the ask, whose chat `UserChatFacade.ask` reads for `ChatAskDispatcher.ask` ([Use cases
+itself, save the ask, whose chat `UserChatController.ask` reads for `ChatAskDispatcher.ask` ([Use cases
 above the modules](#use-cases-above-the-modules)), and a read of the user's record before one call
 is its handler's: the list of a chat's messages reads the user's chat (`ChatStore.getOne`), then
 lists
@@ -326,10 +326,10 @@ A dependency on either entry counts as one on the module.
   only names a reader takes is review's. An id lives in its model's `.util` file in `domain/`, as
   every other util does ([Utils apart from models](#utils-apart-from-models)). The entry loads
   its services and the data layer into every importer, so a domain, the API contract and the web
-  take the model entry. Chat's entry exports its `User<Model>Facade`s, for the api, and the
-  worker's `ChatReplier` and `ChatTitleGenerator`; the user's chats' facade runs the ask and the
-  retry over `ChatAskDispatcher`, which stays inner, and it and the Runs' facade forward to its
-  inner services, a seam kept on the owner's word that keeps `ChatStore` and `RunStore` inner.
+  take the model entry. Chat's entry exports one `UserChatController`, for the api, and the
+  worker's `ChatReplier` and `ChatTitleGenerator`; the controller runs the ask and the retry over
+  `ChatAskDispatcher`, which stays inner, and forwards its reads to the inner stores, a seam kept
+  on the owner's word that keeps `ChatStore`, `MessageStore` and `RunStore` inner.
 - **Guarded by:** the rows of a module's layers and of its two entries in [architecture.md ›
   Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's
   overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
@@ -731,7 +731,7 @@ model's service stays a use case's, save in the last grouping of a module's logi
 or use case, a service named for its role ([Services named by role](#services-named-by-role)),
 which they share: the chat's services of its events ([The chat's work in its
 services](#the-chats-work-in-its-services)). `ChatAskDispatcher`, the api's, checks a request to the
-user's chat, which the ask's handler reads through chat's `User<Model>Facade` and `retry` reads
+user's chat, which the ask's handler reads through chat's `UserChatController` and `retry` reads
 itself (an ask of a busy chat; a retry of a newest Run that is not failed, one in work included),
 stores what the events read, the user's message with its queued Run in one transaction, or a retry's
 new Run of the failed Run's message, and sends the reply's events after the commit; the worker's,
@@ -848,12 +848,17 @@ its verb in `naming-verbs.md`, added in the commit of the unit that needs it. A 
 creating a model sits in the one unit that creates it, its Aggregator, else the caller of its
 Store's `create`, a read it makes inside the creating transaction; a concurrent create may still
 overshoot it ([writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md#no-lock-in-the-process)).
+One actor's reads and acts on one aggregate are one `<Actor><Root>Controller`, its children's
+reads its methods (`UserChatController.getMessages`, `getRun`), not a service per child model
+([service-roles.md › one-controller-per-aggregate](../../.claude/rules/design/service-roles.md#one-controller-per-aggregate)).
 
 - **Why:** the owner, 2026-12-15: "Read meanings of these services and add suffex, like Chat is
   more live store … Reade them as SOLID/GRASP and give them name." A role says what a caller
   holds and may do (GRASP's Controller, Information Expert, Creator, Pure Fabrication; one reason
   to change each), so a reader and a reviewer judge a unit by its name, where `<Model>Service`
-  said nothing and `<Verb><Model>Service` only the method.
+  said nothing and `<Verb><Model>Service` only the method. One controller per aggregate and actor,
+  the owner on joining the user's chats, messages and Runs: "ok, lets it be for now"; a handler
+  group then depends on one unit per resource, and the owner's check is written once.
 - **Sources:** Craig Larman, *Applying UML and Patterns*, GRASP; Robert C. Martin,
   [The Single Responsibility
   Principle](https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html);
@@ -862,8 +867,10 @@ overshoot it ([writes-and-sends.md](../../.claude/rules/design/writes-and-sends.
   suffix for what the entry exports: the owner's reversal the same day; which services the entry
   exports is the entry's, not the name's. A lint of the role suffix (a grit pattern over class
   names): the owner, "Skip it". `Guard` as a role: the glossary's Guard is a check by
-  configuration. A Limiter for a check of the module's own records before a create: the check
-  leaves the transaction that writes what it counts.
+  configuration. One controller per child model (a user's chats, messages and Runs each their
+  own): the chat's handler group took three units for one resource. A Limiter for a check of the
+  module's own records before a create: the check leaves the transaction that writes what it
+  counts.
 - **Cost:** fifteen classes, their files, keys, spans, tests and the docs that name them renamed
   at once; a new kind of service is a table row and a verb before its file; the first-yes order is
   a judgement a reviewer checks. Until the services sit in folders by what the entry exports, the
@@ -873,7 +880,8 @@ overshoot it ([writes-and-sends.md](../../.claude/rules/design/writes-and-sends.
 - **If reversed:** the `Service` suffix returns and the role table goes; a reader learns a
   service's purpose from its methods again.
 - **Revisit when:** a role keeps one unit for long and another role could absorb it, or a unit
-  fits two rows.
+  fits two rows; a controller grows past its aggregate's children, when joining or splitting it
+  is the owner's call ("ok, lets it be for now").
 
 ### Rules as pure functions
 

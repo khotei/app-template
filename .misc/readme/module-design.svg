@@ -43,7 +43,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="167" class="m" xml:space="preserve">logs</text>
 <rect x="28" y="218" width="400" height="101" rx="8" class="box k-beh"/>
 <text x="40" y="242" class="b a-beh" xml:space="preserve">a service by its role · <tspan class="code">services/</tspan></text>
-<text x="40" y="262" xml:space="preserve"><tspan class="code">UserChatFacade.ask</tspan> over <tspan class="code">ChatAskDispatcher</tspan></text>
+<text x="40" y="262" xml:space="preserve"><tspan class="code">UserChatController.ask</tspan> over <tspan class="code">ChatAskDispatcher</tspan></text>
 <text x="40" y="282" xml:space="preserve"><tspan class="code">ChatReplier.reply</tspan></text>
 <text x="40" y="302" xml:space="preserve"><tspan class="code">ChatTitleGenerator.title</tspan></text>
 <rect x="28" y="353" width="400" height="101" rx="8" class="box k-beh"/>

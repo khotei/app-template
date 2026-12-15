@@ -306,8 +306,10 @@ _Avoid_: Facade, `Service` alone, manager, handler (an app's)
 **Controller**:
 `<Actor><Root>Controller`: one actor's operations on an aggregate root and its children, for a
 handler, with the owner's check by the root's Store; GRASP's controller, the first role of
-[service-roles.md](../../.claude/rules/design/service-roles.md). Not a web framework's controller,
-which the api's handler is.
+[service-roles.md](../../.claude/rules/design/service-roles.md). One per actor and aggregate, a
+child's read its method (`UserChatController.getMessages`), never a service per child model
+([one-controller-per-aggregate](../../.claude/rules/design/service-roles.md#one-controller-per-aggregate)).
+Not a web framework's controller, which the api's handler is.
 _Avoid_: Facade, user service, application service
 
 **Published language**:

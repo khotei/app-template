@@ -53,7 +53,8 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
   `create`, `update`, `delete`);
 - an `Aggregator`: the aggregate's acts, `create<Child>`, a move's verb (`ship`, `cancel`) or
   the command's it writes (`reorder`);
-- a `Controller`: the actor's operations, a read (`getOne`, `getMany`) or the act it forwards;
+- a `Controller`: the actor's operations, a read of the root (`getOne`, `list`) or of a child
+  (`get<Child>s`, `get<Child>`), or the act it forwards;
 - a `Dispatcher`: the command's verb (`place`, `reorder`); a `Replier`: `reply`;
 - a `Generator`: the output it stores, as a verb (`label`); a `Refresher`: `refresh`;
 - a `Limiter`: `ensureBelow<Quota>`; a `Meter`: `<verb>To(<owner>)`, the owner it charges;

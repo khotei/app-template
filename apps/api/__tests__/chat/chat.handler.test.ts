@@ -216,8 +216,8 @@ describe('chats', () => {
       }).pipe(
         Effect.provide(
           asOwner({
-            userMessages: {
-              getMany: (where) =>
+            userChats: {
+              getMessages: (where) =>
                 Effect.sync(() => void wheres.push(where)).pipe(
                   Effect.as([new Message({ ...firstMessage, run: Option.some(refusedRun) })]),
                 ),
@@ -291,8 +291,10 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: { getOne: () => Effect.fail(new ChatNotFoundError({ id: chat.id })) },
-          userMessages: { getMany: () => Effect.fail(new ChatNotFoundError({ id: chat.id })) },
+          userChats: {
+            getOne: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+            getMessages: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+          },
         }),
       ),
     ),
@@ -330,14 +332,12 @@ describe('chats', () => {
       }).pipe(
         Effect.provide(
           asOwner({
-            userMessages: {
-              getOne: (where) =>
+            userChats: {
+              getMessage: (where) =>
                 Effect.sync(() => void wheres.push(where)).pipe(
                   Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
                 ),
-            },
-            userRuns: {
-              getOne: (where) =>
+              getRun: (where) =>
                 Effect.sync(() => void wheres.push(where)).pipe(
                   Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
                 ),
@@ -363,8 +363,10 @@ describe('chats', () => {
     }).pipe(
       Effect.provide(
         asOwner({
-          userChats: { getOne: () => Effect.succeed(failedChat) },
-          userRuns: { getOne: () => Effect.succeed(refusedRun) },
+          userChats: {
+            getOne: () => Effect.succeed(failedChat),
+            getRun: () => Effect.succeed(refusedRun),
+          },
         }),
       ),
     ),

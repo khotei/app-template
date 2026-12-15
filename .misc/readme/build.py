@@ -453,7 +453,7 @@ def module_design():
     side_x, side_w = 478, 172
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
-        ("beh", "a service by its role · `services/`", ["`UserChatFacade.ask` over `ChatAskDispatcher`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
+        ("beh", "a service by its role · `services/`", ["`UserChatController.ask` over `ChatAskDispatcher`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
         ("beh", "`<Model>Store` · `services/`", ["`ChatStore` `MessageStore` `RunStore`", "`create` `getOne(where)` `update(to, where)`", "`RunStore.update(from, to)`: under the status read"]),
         ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, beside the model")]),
     ]

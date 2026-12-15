@@ -5,13 +5,16 @@ import { LlmUsageLimitReachedError, UserLlmUsageLimiter } from '@app-template/ap
 import type { UserId } from '@app-template/application/user/model'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
-import { encodeRow, epoch } from '@app-template/packages/testing'
+import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
 
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
-import { Chat, ChatTitle } from '#chat/domain/chat.model'
+import type { MessageEntityWhere } from '#chat/data/message.entity'
+import type { RunEntitySelectWhere } from '#chat/data/run.entity'
+import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
+import { Message } from '#chat/domain/message.model'
 import { Run } from '#chat/domain/run.model'
-import { UserChatFacade } from '#chat/services/user-chat.facade'
-import { chat, owner, queuedRun } from '#testing/chat/chat.test-fixture'
+import { UserChatController } from '#chat/services/user-chat-controller.service'
+import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
 import {
@@ -32,11 +35,11 @@ const failedChat = new Chat({
   run: Option.some(new Run({ ...queuedRun, status: 'failed' })),
 })
 
-describe('UserChatFacade', () => {
+describe('UserChatController', () => {
   it.effect("rename writes the title of the user's chat alone, under its id and owner", () => {
     const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
     return Effect.gen(function* () {
-      const userChats = yield* UserChatFacade
+      const userChats = yield* UserChatController
 
       const renamed = yield* userChats.rename({ id: chat.id, userId: owner }, lisbonWeekend)
 
@@ -57,15 +60,16 @@ describe('UserChatFacade', () => {
   it.effect.each([
     {
       name: 'getOne',
-      call: (users: UserChatFacade['Service'], where: Chat) => users.getOne(where),
+      call: (users: UserChatController['Service'], where: Chat) => users.getOne(where),
     },
     {
       name: 'rename',
-      call: (users: UserChatFacade['Service'], where: Chat) => users.rename(where, lisbonWeekend),
+      call: (users: UserChatController['Service'], where: Chat) =>
+        users.rename(where, lisbonWeekend),
     },
     {
       name: 'delete',
-      call: (users: UserChatFacade['Service'], where: Chat) => users.delete(where),
+      call: (users: UserChatController['Service'], where: Chat) => users.delete(where),
     },
   ])(
     '$name with a whole chat as its where reads the chat by its id and owner alone',
@@ -73,7 +77,7 @@ describe('UserChatFacade', () => {
       const wheres: Array<ChatEntitySelectWhere> = []
       const titled = new Chat({ ...chat, title: Option.some(lisbonWeekend) })
       return Effect.gen(function* () {
-        const userChats = yield* UserChatFacade
+        const userChats = yield* UserChatController
 
         yield* call(userChats, titled)
 
@@ -103,7 +107,7 @@ describe('UserChatFacade', () => {
       const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
-        const userChats = yield* UserChatFacade
+        const userChats = yield* UserChatController
 
         const asked = yield* userChats.ask({ id: chat.id, userId: owner }, 'Hello')
 
@@ -133,7 +137,7 @@ describe('UserChatFacade', () => {
 
   it.effect.each<{
     readonly name: string
-    readonly call: (users: UserChatFacade['Service']) => Effect.Effect<unknown, unknown>
+    readonly call: (users: UserChatController['Service']) => Effect.Effect<unknown, unknown>
   }>([
     {
       name: 'ask',
@@ -147,7 +151,7 @@ describe('UserChatFacade', () => {
     '$name of a user past their allowance fails with LlmUsageLimitReachedError, storing nothing',
     ({ call }) =>
       Effect.gen(function* () {
-        const userChats = yield* UserChatFacade
+        const userChats = yield* UserChatController
 
         const error = yield* call(userChats).pipe(Effect.flip)
 
@@ -165,4 +169,85 @@ describe('UserChatFacade', () => {
         ),
       ),
   )
+
+  it.effect("getMessages reads the user's chat for its owner, then the chat's messages", () => {
+    const wheres: Array<ChatEntitySelectWhere | MessageEntityWhere> = []
+    const record = (where: ChatEntitySelectWhere | MessageEntityWhere) =>
+      Effect.sync(() => void wheres.push(where))
+    return Effect.gen(function* () {
+      const userChats = yield* UserChatController
+
+      yield* userChats.getMessages({ chatId: chat.id, userId: owner })
+
+      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }, { chatId: chat.id }])
+    }).pipe(
+      Effect.provide(
+        layerChatTest({
+          chats: {
+            selectOne: (where) => record(where).pipe(Effect.andThen(encodeRow(Chat)(chat))),
+          },
+          messages: { selectMany: (where) => record(where).pipe(Effect.as([])) },
+        }),
+      ),
+    )
+  })
+
+  it.effect("getMessages of another user's chat is ChatNotFoundError, reading no message", () =>
+    Effect.gen(function* () {
+      const userChats = yield* UserChatController
+
+      const error = yield* userChats
+        .getMessages({ chatId: chat.id, userId: owner })
+        .pipe(Effect.flip)
+
+      assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+    }).pipe(Effect.provide(layerChatTest({ chats: { selectOne: () => Effect.succeedNone } }))),
+  )
+
+  it.effect(
+    'getMessage with a whole message as its where reads it by its id, chat and owner alone',
+    () => {
+      const wheres: Array<MessageEntityWhere> = []
+      return Effect.gen(function* () {
+        const userChats = yield* UserChatController
+
+        yield* userChats.getMessage(firstMessage)
+
+        assert.deepStrictEqual(wheres, [{ id: firstMessage.id, chatId: chat.id, userId: owner }])
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            messages: {
+              selectOne: (where) =>
+                Effect.sync(() => void wheres.push(where)).pipe(
+                  Effect.andThen(encodeRow(Message)(firstMessage)),
+                ),
+            },
+          }),
+        ),
+      )
+    },
+  )
+
+  it.effect('getRun with a whole Run as its where reads it by its id, chat and owner alone', () => {
+    const wheres: Array<RunEntitySelectWhere> = []
+    return Effect.gen(function* () {
+      const userChats = yield* UserChatController
+
+      yield* userChats.getRun(queuedRun)
+
+      assert.deepStrictEqual(wheres, [{ id: queuedRun.id, chatId: chat.id, userId: owner }])
+    }).pipe(
+      Effect.provide(
+        layerChatTest({
+          runs: {
+            selectOne: (where) =>
+              Effect.sync(() => void wheres.push(where)).pipe(
+                Effect.andThen(encodeRow(Run)(queuedRun)),
+              ),
+          },
+        }),
+      ),
+    )
+  })
 })

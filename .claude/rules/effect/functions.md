@@ -50,7 +50,8 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 - **Requirement:** named after the span's last segment, a reserved word its plain synonym
   (`remove` for `'<Model>Store.delete'`), never with a model suffix.
 - **Applicability:** a `<Root>Aggregator`'s method names the child model it creates
-  (`create<Child>`), since creating it is the aggregate's own work, not a neighbouring service's.
+  (`create<Child>`), and an `<Actor><Root>Controller`'s the child it reads (`get<Child>s`,
+  `get<Child>`), since the aggregate's children are its own work, not a neighbouring service's.
 - **Purpose:** a method that needs the model in its name is often doing a neighbouring service's
   work.
 

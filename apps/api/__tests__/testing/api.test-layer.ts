@@ -3,7 +3,7 @@ import { Clock, Context, Effect, Layer, Ref } from 'effect'
 import { Cookies, HttpClient, HttpRouter } from 'effect/http'
 import { HttpApiClient } from 'effect/http-api'
 
-import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
+import { UserChatController } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityAuthenticator, IdentityClaims } from '@app-template/application/identity'
 
@@ -78,9 +78,7 @@ export class StrangerApiClient extends Context.Service<
 /** What each service the api's routes read answers in a case, as `Layer.mock` takes it; a method left out dies. */
 export interface ApiServiceMocks {
   readonly identity?: Layer.PartialEffectful<IdentityAuthenticator['Service']>
-  readonly userChats?: Layer.PartialEffectful<UserChatFacade['Service']>
-  readonly userMessages?: Layer.PartialEffectful<UserMessageFacade['Service']>
-  readonly userRuns?: Layer.PartialEffectful<UserRunFacade['Service']>
+  readonly userChats?: Layer.PartialEffectful<UserChatController['Service']>
 }
 
 /**
@@ -91,15 +89,13 @@ export interface ApiServiceMocks {
  * there.
  */
 export const layerApiServerTest = (
-  { identity = {}, userChats = {}, userMessages = {}, userRuns = {} }: ApiServiceMocks = {},
+  { identity = {}, userChats = {} }: ApiServiceMocks = {},
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
     Layer.provide([
       Layer.mock(IdentityAuthenticator, identity),
-      Layer.mock(UserChatFacade, userChats),
-      Layer.mock(UserMessageFacade, userMessages),
-      Layer.mock(UserRunFacade, userRuns),
+      Layer.mock(UserChatController, userChats),
     ]),
   )
 

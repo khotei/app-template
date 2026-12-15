@@ -17,9 +17,7 @@ import { ChatStore } from '#chat/services/chat-store.service'
 import { ChatTitleGenerator } from '#chat/services/chat-title-generator.service'
 import { MessageStore } from '#chat/services/message-store.service'
 import { RunStore } from '#chat/services/run-store.service'
-import { UserChatFacade } from '#chat/services/user-chat.facade'
-import { UserMessageFacade } from '#chat/services/user-message.facade'
-import { UserRunFacade } from '#chat/services/user-run.facade'
+import { UserChatController } from '#chat/services/user-chat-controller.service'
 import { type ChatQueueServices, chatQueues } from '#testing/chat/chat-queue.test-fake'
 
 /**
@@ -70,14 +68,12 @@ export const layerChatTest = (
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
 ) =>
-  UserChatFacade.layerNoDeps.pipe(
+  UserChatController.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         ChatAskDispatcher.layerNoDeps,
         ChatReplier.layerNoDeps,
         ChatTitleGenerator.layerNoDeps,
-        UserMessageFacade.layerNoDeps,
-        UserRunFacade.layerNoDeps,
       ),
     ),
     Layer.provideMerge(Layer.mergeAll(ChatAggregator.layerNoDeps, ChatContextBuilder.layerNoDeps)),

@@ -2,7 +2,7 @@ import { BunCrypto } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
+import { UserChatController } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import { AppQueues } from '@app-template/application/queues'
 import { UserLlmUsageAllowance } from '@app-template/application/usage'
@@ -31,9 +31,7 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
  * repositories and the services of other modules it reads; a layer two of them hold builds once.
  */
 export const ApiServicesLayer = Layer.mergeAll(
-  UserChatFacade.layer,
-  UserMessageFacade.layer,
-  UserRunFacade.layer,
+  UserChatController.layer,
   IdentityAuthenticator.layer,
 )
 

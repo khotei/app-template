@@ -18,9 +18,8 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
   noun by default the agent noun of its main method's verb (`notify` → `Notifier`).
 - **Applicability:** the first "Picked when" answered yes decides. A package's or kernel part's
   service keeps its own suffix (`.client`), a script's `<topic>.service.ts`; a setting
-  (`layerFromConfig`, an allowance) keeps its name and takes no role; a `.facade` keeps its name
-  until its services join into their `Controller`, and no new one is made. Guard names no role:
-  the glossary's Guard is a check by configuration.
+  (`layerFromConfig`, an allowance) keeps its name and takes no role. Guard names no role: the
+  glossary's Guard is a check by configuration.
 - **Purpose:** the role says what a caller holds and what it may do, so a reader and a reviewer
   judge a unit by its name (GRASP: each role one responsibility; SRP: one reason to change).
 
@@ -43,6 +42,22 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 - export class OrderService extends Context.Service<OrderService, …>()(…)  // "Service" says no role
 + export class OrderStore …            // order-store.service.ts
 + export class OrderShipDispatcher …   // order-ship-dispatcher.service.ts
+```
+
+### one-controller-per-aggregate
+- **Subject:** the services a handler calls for one actor's reads and acts on an aggregate.
+- **Requirement:** one `<Actor><Root>Controller` per actor and aggregate root, its methods the
+  actor's operations on the root and its children, a child's read named for the child
+  (`get<Child>s`, `get<Child>`), a new operation a method of it, never a service per child
+  model. It reads the root's `Store` for the owner's check, runs another module's check before a
+  flow, and forwards each act to one service of its module, whatever its role (a `Store`'s read,
+  an `Aggregator`'s write, a `Dispatcher`'s command); its module's entry exports it.
+- **Purpose:** a handler group depends on one unit per resource, and the owner's check is
+  written once.
+
+```diff
+- yield* UserOrderLineReader   // a service per child model: the handler takes one per model
++ yield* UserOrderController   // getOne, cancel, getLines, getLine
 ```
 
 ### creating-check-in-its-creator
