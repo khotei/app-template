@@ -2,10 +2,10 @@
 
 How the code is cut and how to extend it: the three rings, what may import what and the guard
 that refuses the rest, where tests live, the shape of a use case, and the checklists to add an
-entity, a database's or bucket's client or a module. **Why each boundary holds, what it costs and
-what breaks if it is reversed live in [decisions.md](decisions.md),** the living decisions, one
-entry each; read the decision before changing a boundary. Which box a new piece of logic goes in, by
-DDD's terms: [domain-map.md](domain-map.md). Decisions older than those live in
+entity, a database's, bucket's or queue's client or a module. **Why each boundary holds, what it
+costs and what breaks if it is reversed live in [decisions.md](decisions.md),** the living
+decisions, one entry each; read the decision before changing a boundary. Which box a new piece of
+logic goes in, by DDD's terms: [domain-map.md](domain-map.md). Decisions older than those live in
 [architecture.md › Decisions](../tickets/2026-10-16-1433_monorepo-setup/architecture.md#decisions)
 of the scaffold ticket and of the architecture audit
 (`docs/tickets/2026-10-27-1433_architecture-audit/`). Each layer's binding rules live in its
@@ -465,7 +465,7 @@ imports need.
 A new entity in existing workspaces usually needs no new dependency; an undeclared one fails
 `make typecheck` with TS2307 ([tooling.md › Add a dependency](tooling.md#add-a-dependency)).
 
-## Add a database or bucket client
+## Add a database, bucket or queue client
 
 The data layer names the client it needs; an app's layer builds it on the settings it reads from
 `Config`, or leaves it to the host where only the host knows it, as the database's pool, which a
@@ -489,8 +489,8 @@ static readonly layerProcess =
    imports nothing of the rest of the kernel ([Dependency rules](#dependency-rules)).
 3. **The settings** the app's `layerProcess` reads from `Config` where it builds the client, a
    value two places read a `Config` of `kernel/config`.
-4. **A Lambda's entry provides the client** over Alchemy's binding to the database or bucket, the
-   binding's layer a static of the client's class beside the process's
+4. **A Lambda's entry provides the client** over Alchemy's binding to the database, bucket or
+   queue, the binding's layer a static of the client's class beside the process's
    (`DatabaseClient.layerClientFromAurora` over `RDS.Connect`, `AppQueues.layerSendFromBinding` over
    `SQS.SendMessage`), the resource declared in `runtime/` and passed as an argument: the binding
    grants the Lambda the resource and hands it the address where it runs, and the client connects on

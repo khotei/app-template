@@ -233,7 +233,7 @@ calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
 
 **Database**:
-Postgres and its tables, where the records of every module live, reached through
+Postgres and its tables, where every table's records live, reached through
 `DatabaseClient`; each table's records through one repository, in the module that writes it
 (`ChatRepository`). Not the bucket.
 _Avoid_: Store (a module's service), storage, persistence
@@ -245,9 +245,9 @@ database.
 _Avoid_: Store (a module's service), storage, object store, database (for the bucket)
 
 **Store**:
-A module's service over one model's records, their only owner, over the model's repository:
-`<Model>Store`. Until the services are renamed by their role, the classes keep `<Model>Service`
-(`ChatService`). Not where the records live, which is the database or the bucket.
+The domain service over one model's records, their only owner, over the model's repository:
+`<Model>Store`, the domain service a model starts with, which the services of a purpose past it
+compose (see Domain service). Not where the records live, which is the database or the bucket.
 _Avoid_: Repository (the data layer's access), DAO, manager
 
 **Entity**:
@@ -440,15 +440,15 @@ _Avoid_: Implementation, provider, store, DAO (a repository)
 
 **Domain service**:
 The owner of one model's rules, or of one operation that belongs to no model: every write a rule
-guards goes through it. A model starts with `<Model>Service` over its repository; a purpose past it
-is a service composed over it, named for what it adds (`File<Model>Service`). The last grouping
-of a module's logic before a handler or use case is a `<Verb><Model>Service` (the chat's ask), or
-a facade, which may also run its owner's flow over one after the checks another module answers
-(the ask of a user's chat): its role in
+guards goes through it. A model starts with a Store over its repository (see Store; the class
+`<Model>Service`); a purpose past it is a service composed over it, named for what it adds
+(`File<Model>Service`). The last grouping of a module's logic before a handler or use case is a
+`<Verb><Model>Service` (the chat's ask), or a facade, which may also run its owner's flow over
+one after the checks another module answers (the ask of a user's chat): its role in
 [layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
-A `<Model>Service` is what DDD calls its model's repository: callers get and store records
-through it as models.
+A Store is what DDD calls its model's repository: callers get and store records through it as
+models.
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Repository**:

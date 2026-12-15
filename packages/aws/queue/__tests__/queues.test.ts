@@ -61,19 +61,19 @@ class Replies extends Context.Service<Replies, { readonly label: string }>()(
 ) {}
 
 /** A leaf `Replies` reaches, which the host provides, as the database's client. */
-class Store extends Context.Service<Store, { readonly builds: Ref.Ref<number> }>()(
-  '@app-template/packages/aws/queue/Store',
+class Database extends Context.Service<Database, { readonly builds: Ref.Ref<number> }>()(
+  '@app-template/packages/aws/queue/Database',
 ) {}
 
-class StoreError extends Data.TaggedError('StoreError')<{ readonly reason: string }> {}
+class DatabaseError extends Data.TaggedError('DatabaseError')<{ readonly reason: string }> {}
 
-/** `Replies` over `Store`, counting its builds, failing as `Store` may. */
+/** `Replies` over `Database`, counting its builds, failing as `Database` may. */
 const RepliesLayer = Layer.effect(
   Replies,
   Effect.gen(function* () {
-    const { builds } = yield* Store
+    const { builds } = yield* Database
     const n = yield* Ref.updateAndGet(builds, (count) => Num.increment(count))
-    if (n < 0) return yield* new StoreError({ reason: 'never' })
+    if (n < 0) return yield* new DatabaseError({ reason: 'never' })
     return { label: `build ${n}` }
   }),
 )
@@ -145,7 +145,7 @@ describe('QueueHandlers.poll', () => {
         const polling = yield* handlers
           .poll(urls)
           .pipe(
-            Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Store, { builds })]),
+            Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
             Effect.forkChild,
           )
         yield* Deferred.await(handled)
@@ -169,10 +169,10 @@ describe('QueueHandlers.poll', () => {
       )
       .provide(RepliesLayer)
       .poll(urls)
-    const typed: Effect.Effect<void, StoreError, Store | SQSService> = poll
+    const typed: Effect.Effect<void, DatabaseError, Database | SQSService> = poll
     // @effect-diagnostics missingEffectError:off
-    // @ts-expect-error the poll's error is `StoreError` alone: SQS's are defects
-    const unsettled: Effect.Effect<void, never, Store | SQSService> = poll
+    // @ts-expect-error the poll's error is `DatabaseError` alone: SQS's are defects
+    const unsettled: Effect.Effect<void, never, Database | SQSService> = poll
     // @effect-diagnostics missingEffectError:on
     void [typed, unsettled]
 

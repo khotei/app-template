@@ -205,8 +205,8 @@ lifecycle rule, as none would run in a test's life.
 
 1. A bucket: declare it in `runtime/resources/`, named for its role, with a rule that aborts
    incomplete multipart uploads, and yield it in the stack's resources; a module that stores files
-   adds its client ([architecture.md › Add a database or bucket
-   client](architecture.md#add-a-database-or-bucket-client)).
+   adds its client ([architecture.md › Add a database, bucket or queue
+   client](architecture.md#add-a-database-bucket-or-queue-client)).
 2. A queue message: add its class to its module's `queues/<module>.events.ts` and its queue's
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `queues/<module>.queues.ts`, and the queue

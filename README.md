@@ -244,8 +244,8 @@ Each addition has a checklist, written from the data outward and test first:
 
 - an entity and its model: [architecture.md › Add a new entity](docs/knowledge/architecture.md#add-a-new-entity);
 - a module: [architecture.md › Add a module](docs/knowledge/architecture.md#add-a-module);
-- a database's or bucket's client:
-  [architecture.md › Add a database or bucket client](docs/knowledge/architecture.md#add-a-database-or-bucket-client);
+- a database's, bucket's or queue's client:
+  [architecture.md › Add a database, bucket or queue client](docs/knowledge/architecture.md#add-a-database-bucket-or-queue-client);
 - an AWS resource, local and deployed alike:
   [aws.md › Adding a resource](docs/knowledge/aws.md#adding-a-resource);
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).

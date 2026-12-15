@@ -37,7 +37,7 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
 - **Subject:** the fix of a bug.
 - **Requirement:** it lands with a test that fails without it, at the lowest seam that owns the
   broken rule ([rule-once-at-its-lowest-seam](#rule-once-at-its-lowest-seam)); an e2e case only
-  for atomicity, a race or the code over a database, a bucket or a queue.
+  for atomicity, a race or the code over a database or a bucket.
 - **Purpose:** the failing test proves the fix, and the bug's return breaks the unit that holds
   the rule.
 

@@ -43,8 +43,9 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
   case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its test layer
   ([naming-symbols.md](../design/naming-symbols.md#test-layer-is-a-layer-test-static)); a case
   passes another double by [double-chosen-by-first-yes](#double-chosen-by-first-yes). It reaches
-  no database and asserts the row or the `set` and `where` a write was handed, never a read back. A
-  use case's unit test checks the order of its steps and the events it sends, not the rules.
+  no database or bucket and asserts the row or the `set` and `where` a write was handed, never a
+  read back. A use case's unit test checks the order of its steps and the events it sends, not the
+  rules.
 - **Purpose:** the behaviour runs over mocks of the repositories, and a call the flow should not
   make dies in the test.
 

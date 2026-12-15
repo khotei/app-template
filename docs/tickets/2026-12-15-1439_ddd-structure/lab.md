@@ -55,6 +55,7 @@ Parameter Store and Avoid lists stay. No class or file is renamed. Visible:
 - Glossary: Database and Bucket new, beside Record; Store rewritten to the service's meaning;
   Repository's Avoid names Store as the service; neighbour: Record (`glossary.md` › Record).
   The block `store-names-a-service` of the draft waits for `service-roles.md`, which L3 creates.
+  Until L3 renames them, the classes keep `<Model>Service` (`ChatService`).
 - Rules: each line's noun to database, bucket, table or repository, by what it means; ids
   `e2e-proves-a-backend-or-a-flow` (tests.md) and `bucket-derived-value-and-payload`
   (repositories.md), inbound links fixed; neighbour: the same file's sibling blocks.
