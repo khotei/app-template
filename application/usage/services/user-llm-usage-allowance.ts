@@ -1,6 +1,6 @@
 import { Context, Option } from 'effect'
 
-import type { LlmUsageLimit } from '#usage/domain/llm-usage-totals.model'
+import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit.model'
 
 /**
  * How much a user may spend in their period before an ask is refused: none, the default, bounds

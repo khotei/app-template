@@ -43,21 +43,6 @@ export const ApiServicesLayer = Layer.mergeAll(
  */
 export const ApiLeavesLayer = Layer.mergeAll(DatabaseClient.layer, BunCrypto.layer)
 
-/**
- * The user's allowance the owner sets: none unless `USER_ALLOWANCE_ENABLED`, then
- * `USER_ALLOWANCE_USD` in dollars, both read as it is built, so a Lambda's init reads them at the
- * plan and Alchemy's config hook binds the deployer's into it.
- */
-export const UserLlmUsageAllowanceFromConfig = Layer.effect(
-  UserLlmUsageAllowance,
-  Effect.gen(function* () {
-    const enabled = yield* Config.Boolean('USER_ALLOWANCE_ENABLED').pipe(Config.withDefault(false))
-    if (!enabled) return Option.none()
-
-    return Option.some(yield* Config.schema(LlmUsageLimitFromUsd, 'USER_ALLOWANCE_USD'))
-  }),
-)
-
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
 export class ApiApp {
   /**
@@ -69,7 +54,23 @@ export class ApiApp {
   static readonly layer = ApiRoutesLayer.pipe(
     Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
-    Layer.provide(UserLlmUsageAllowanceFromConfig),
+    // The user's allowance the owner sets: none unless `USER_ALLOWANCE_ENABLED`, then
+    // `USER_ALLOWANCE_USD` in dollars, both read as it is built, so a Lambda's init reads them at
+    // the plan and Alchemy's config hook binds the deployer's into it.
+    Layer.provide(
+      Layer.effect(
+        UserLlmUsageAllowance,
+        Effect.gen(function* () {
+          const enabled = yield* Config.Boolean('USER_ALLOWANCE_ENABLED').pipe(
+            Config.withDefault(false),
+          )
+          if (!enabled) return Option.none()
+
+          const limit = yield* Config.schema(LlmUsageLimitFromUsd, 'USER_ALLOWANCE_USD')
+          return Option.some(limit)
+        }),
+      ),
+    ),
     Layer.provide(Layer.effect(References.MinimumLogLevel, logLevel)),
   )
 

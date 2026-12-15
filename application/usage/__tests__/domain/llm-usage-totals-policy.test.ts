@@ -1,31 +1,20 @@
-import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Exit, Option, Schema } from 'effect'
+import { describe, it } from '@effect/vitest'
+import { DateTime, Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import {
-  LlmUsageLimit,
-  LlmUsageLimitFromUsd,
-  LlmUsageLimitReachedError,
-} from '#usage/domain/llm-usage-totals.model'
+import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals-policy'
 
 /** One dollar, in nanousd. */
-const oneUsd = LlmUsageLimit.make(1_000_000_000)
+const limit = LlmUsageLimit.make(1_000_000_000)
 
 const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
 
 describe('LlmUsageTotalsPolicy.ensureBelow', () => {
-  it.effect.each([
-    {
-      name: 'any spend under no limit',
-      costNanousd: 10_000_000_000,
-      limit: Option.none<LlmUsageLimit>(),
-    },
-    { name: 'a spend under the limit', costNanousd: 990_000_000, limit: Option.some(oneUsd) },
-  ])('passes $name', ({ costNanousd, limit }) =>
+  it.effect('passes a spend under the limit', () =>
     Effect.gen(function* () {
-      yield* LlmUsageTotalsPolicy.ensureBelow({ costNanousd }, { limit, period })
+      yield* LlmUsageTotalsPolicy.ensureBelow({ costNanousd: 990_000_000 }, { limit, period })
     }),
   )
 
@@ -38,7 +27,7 @@ describe('LlmUsageTotalsPolicy.ensureBelow', () => {
       Effect.gen(function* () {
         const error = yield* LlmUsageTotalsPolicy.ensureBelow(
           { costNanousd },
-          { limit: Option.some(oneUsd), period },
+          { limit, period },
         ).pipe(Effect.flip)
 
         assertSchemaEquals(
@@ -47,26 +36,5 @@ describe('LlmUsageTotalsPolicy.ensureBelow', () => {
           new LlmUsageLimitReachedError({ renewsAt: period.endsAt }),
         )
       }),
-  )
-})
-
-describe('LlmUsageLimitFromUsd', () => {
-  it.effect('decodes dollars as whole nanousd', () =>
-    Effect.gen(function* () {
-      const limit = yield* Schema.decodeUnknownEffect(LlmUsageLimitFromUsd)('0.05')
-
-      assert.strictEqual(limit, 50_000_000)
-    }),
-  )
-
-  it.effect.each([
-    { name: 'zero', usd: '0' },
-    { name: 'a price finer than a nanousd', usd: '0.0000000001' },
-  ])('refuses $name', ({ usd }) =>
-    Effect.gen(function* () {
-      const exit = yield* Schema.decodeUnknownEffect(LlmUsageLimitFromUsd)(usd).pipe(Effect.exit)
-
-      assert.isTrue(Exit.isFailure(exit))
-    }),
   )
 })

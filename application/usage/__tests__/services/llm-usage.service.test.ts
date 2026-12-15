@@ -123,6 +123,18 @@ describe('LlmUsageService', () => {
         }),
       ),
     },
+    {
+      name: 'a usage of a model the app no longer calls, its model as stored',
+      row: Option.some({ ...usageRow, model: 'claude-sonnet-4-5' }),
+      first: Option.some(
+        new LlmUsage({
+          ...usage,
+          model: 'claude-sonnet-4-5',
+          id: LlmUsageId.make(usageRow.id),
+          createdAt: periodStartedAt,
+        }),
+      ),
+    },
     { name: 'none where it selects none', row: Option.none(), first: Option.none() },
   ])('getFirst returns $name', ({ row, first }) =>
     Effect.gen(function* () {

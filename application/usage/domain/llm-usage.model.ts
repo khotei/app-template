@@ -3,7 +3,7 @@ import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/model'
 
-import { LlmModel, LlmUsageId, Nanousd, NonNegativeInt } from '#usage/domain/llm-usage.util'
+import { LlmUsageId, Nanousd, NonNegativeInt } from '#usage/domain/llm-usage.util'
 
 /**
  * What a language model's call was asked for, in its caller's words: a label usage stores and never
@@ -32,8 +32,9 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
     'model_context_window_exceeded',
     'timeout',
   ]),
-  // Stored as text, as a price's model is, so a new model needs no migration; a read decodes it.
-  model: Schema.String.pipe(Schema.decodeTo(LlmModel)),
+  // Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
+  // a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
+  model: Schema.String,
   /** The prompt's uncached tokens; the cached ones are apart. */
   inputTokens: NonNegativeInt,
   outputTokens: NonNegativeInt,

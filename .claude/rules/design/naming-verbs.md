@@ -25,8 +25,9 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
 - `diff`: a pure comparison of the wanted records with the stored ones, `diff(wanted, stored)`,
   returning what to create and what to update;
 - `generate`: an impure function that makes a fresh value; `is` / `has`: a predicate;
-- `ensure<State>` on a service: a read of what its model's pure `ensure` needs, then that check
-  (`stocks.ensureInStock(orderId)`), failing as the check does;
+- `ensure<State>` on a service: it reads what its model's pure `ensure` needs, then calls that
+  `ensure` (`stocks.ensureInStock(orderId)`), failing as it does and writing nothing: the verb
+  names the pure check it ends in, and its holder, a service, not a model's group, says it reads;
 - `getOne` / `getMany`: a domain service's read over a `where`, returning the records or their
   `*NotFoundError`; `get<Payload>` a payload a record's store holds (its bytes), or its
   `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;

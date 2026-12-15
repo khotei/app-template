@@ -2,6 +2,7 @@ import { type Data, Match, Struct, type Types } from 'effect'
 
 import type { LlmTokenPrices } from '#usage/domain/llm-price.model'
 import type { LlmUsage } from '#usage/domain/llm-usage.model'
+import type { LlmModel } from '#usage/domain/llm-usage.util'
 import { LlmUsageCost } from '#usage/domain/llm-usage-cost'
 
 /**
@@ -15,16 +16,16 @@ export type LlmBilledRequest = Data.TaggedEnum<{
       | 'userId'
       | 'periodStartedAt'
       | 'purpose'
-      | 'model'
       | 'outcome'
       | 'inputTokens'
       | 'outputTokens'
       | 'cacheReadTokens'
       | 'cacheWriteTokens'
-    >
+    > & { readonly model: LlmModel }
   >
   Unanswered: Types.Simplify<
-    Pick<LlmUsage, 'userId' | 'periodStartedAt' | 'purpose' | 'model'> & {
+    Pick<LlmUsage, 'userId' | 'periodStartedAt' | 'purpose'> & {
+      readonly model: LlmModel
       readonly bytes: number
       readonly maxTokens: number
     }

@@ -317,10 +317,10 @@ What goes where, which support a test may import and what runs on what:
 ## A use case
 
 Every use case lives in `application/use-cases/<module>/<verb>-<object>.use-case.ts`, whichever
-modules it touches: an order over modules, each module's call committing in its own transaction,
-none spanning two. It composes the modules' services and model rules and holds nothing else: a rule,
-a read or a write stays in its module's models and services, and an order over one module's
-services, with their transaction and their sends, is that module's `<Verb><Model>Service`
+modules it touches: an order of two modules' writes, each module's call committing in its own
+transaction, none spanning two. It composes the modules' services and model rules and holds
+nothing else: a rule, a read or a write stays in its module's models and services, and an order
+over one module's services, with their transaction and their sends, is that module's `<Verb><Model>Service`
 ([composition.md › Where a change
 goes](../../.claude/rules/design/composition.md#where-a-change-goes)) ([Use cases above the
 modules](decisions.md#use-cases-above-the-modules)). None runs today, so the folder does not
@@ -433,7 +433,7 @@ imports need.
    never as an edit of it ([Composition: wrap or
    compose](decisions.md#composition-wrap-or-compose)).
 4. **The flows.** An order over the module's services, their transaction or their sends is its
-   `<Verb><Model>Service`; an order over modules is a [use case](#a-use-case); a queue
+   `<Verb><Model>Service`; an order of two modules' writes is a [use case](#a-use-case); a queue
    message's handling is ended by its handler, which the worker runs.
    An event joins its module's `queues/<module>.events.ts`, its queue `queues/<module>.queues.ts`
    and `AppQueues`

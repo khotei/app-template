@@ -2,9 +2,9 @@ import { Context, DateTime, Effect, Layer, Option } from 'effect'
 
 import type { UserId } from '@app-template/application/user/model'
 
+import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
 import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
 import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period-state'
-import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-totals.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals-policy'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
 import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
@@ -18,8 +18,13 @@ export class UserLlmUsageService extends Context.Service<
      * it, so a caller takes the period it returns.
      */
     readonly getCurrentPeriod: (userId: UserId) => Effect.Effect<LlmUsagePeriod>
-    /** Passes a user whose spend in their current period is below their allowance. */
-    readonly ensureUnspent: (userId: UserId) => Effect.Effect<void, LlmUsageLimitReachedError>
+    /**
+     * Passes a user whose spend in their current period is below their allowance, and any user
+     * while no allowance is set, reading nothing.
+     */
+    readonly ensureBelowAllowance: (
+      userId: UserId,
+    ) => Effect.Effect<void, LlmUsageLimitReachedError>
   }
 >()('@app-template/application/usage/services/UserLlmUsageService', {
   make: Effect.gen(function* () {
@@ -38,16 +43,18 @@ export class UserLlmUsageService extends Context.Service<
         createdAt: { from: openFrom },
         periodStartedAt: { from: openFrom },
       })
+
       return LlmUsagePeriodState.buildCurrent(
         Option.map(first, (usage) => usage.periodStartedAt),
         now,
       )
     })
 
-    const ensureUnspent = Effect.fn('UserLlmUsageService.ensureUnspent')(function* (
+    const ensureBelowAllowance = Effect.fn('UserLlmUsageService.ensureBelowAllowance')(function* (
       userId: UserId,
     ) {
       yield* Effect.annotateCurrentSpan({ userId })
+      if (Option.isNone(allowance)) return
 
       const period = yield* getCurrentPeriod(userId)
       const totals = yield* usages.aggregate({
@@ -55,10 +62,10 @@ export class UserLlmUsageService extends Context.Service<
         createdAt: { from: period.startedAt, to: period.endsAt },
       })
 
-      yield* LlmUsageTotalsPolicy.ensureBelow(totals, { limit: allowance, period })
+      yield* LlmUsageTotalsPolicy.ensureBelow(totals, { limit: allowance.value, period })
     })
 
-    return { getCurrentPeriod, ensureUnspent }
+    return { getCurrentPeriod, ensureBelowAllowance }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

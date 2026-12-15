@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Layer, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { LlmUsageLimitReachedError, UserLlmUsageService } from '@app-template/application/usage'
+import type { UserId } from '@app-template/application/user/model'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { encodeRow, epoch } from '@app-template/packages/testing'
@@ -97,7 +98,7 @@ describe('UserChatService', () => {
   it.effect(
     "ask checks the user's allowance, then asks the user's chat, storing the message",
     () => {
-      const checked: Array<unknown> = []
+      const checked = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
       const messages = recordMessageWrites()
       const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
@@ -106,7 +107,7 @@ describe('UserChatService', () => {
 
         const asked = yield* userChats.ask({ id: chat.id, userId: owner }, 'Hello')
 
-        assert.deepStrictEqual(checked, [owner])
+        assert.deepStrictEqual(yield* Ref.get(checked), [owner])
         assert.strictEqual(asked.text, 'Hello')
         assert.strictEqual((yield* messages.inserts).length, 1)
       }).pipe(
@@ -120,7 +121,8 @@ describe('UserChatService', () => {
             {
               queue: events.layer,
               usages: Layer.mock(UserLlmUsageService, {
-                ensureUnspent: (userId) => Effect.sync(() => void checked.push(userId)),
+                ensureBelowAllowance: (userId) =>
+                  Ref.update(checked, (all) => Arr.append(all, userId)),
               }),
             },
           ),
@@ -156,7 +158,7 @@ describe('UserChatService', () => {
             { chats: { selectOne: encodeRow(Chat)(failedChat) } },
             {
               usages: Layer.mock(UserLlmUsageService, {
-                ensureUnspent: () => Effect.fail(limitReached),
+                ensureBelowAllowance: () => Effect.fail(limitReached),
               }),
             },
           ),

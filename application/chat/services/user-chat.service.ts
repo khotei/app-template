@@ -65,17 +65,18 @@ export class UserChatService extends Context.Service<
       chats.delete({ id: where.id, userId: where.userId }),
     )
 
-    // The allowance is checked after the chat's read and before any write, so a refused ask stores
-    // no message and no Run.
+    // The allowance is checked before any write, so a refused ask stores no message and no Run:
+    // `ask` reads the chat, then checks; `retry` checks, then `AskChatService.retry` reads the
+    // chat, so a retry past the allowance is refused before a chat not found.
     const ask = Effect.fn('UserChatService.ask')(function* (where: UserChatWhere, text: string) {
       const chat = yield* getOne(where)
-      yield* usages.ensureUnspent(where.userId)
+      yield* usages.ensureBelowAllowance(where.userId)
 
       return yield* asks.ask(chat, text)
     })
 
     const retry = Effect.fn('UserChatService.retry')(function* (where: UserChatWhere) {
-      yield* usages.ensureUnspent(where.userId)
+      yield* usages.ensureBelowAllowance(where.userId)
 
       return yield* asks.retry(where)
     })

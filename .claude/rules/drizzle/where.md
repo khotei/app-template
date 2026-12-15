@@ -31,11 +31,11 @@ Decision: [A where's two forms](../../../docs/knowledge/decisions.md#a-wheres-tw
 - **Subject:** how a method hands its repository a `where`.
 - **Requirement:** as `Where.encode(where)`, the service form's encoder as `DbFilter.encode` is
   the repository form's: an `Option` of none is `{ isNull: true }`, a list `{ in: […] }`, a range
-  `{ from, to }` its bounds (`{ gte, lte }`, either left out), any other value itself. Every
-  field becomes a condition, so a caller writes a where as a literal of its type's fields, never
-  a record whole. No method writes a Drizzle operator, copies a field, picks a where's fields or
-  tests which it holds. A read by either of two keys, as its repository's `Keyed` names them,
-  takes a where per key.
+  `{ from, to }` its bounds (`{ gte, lte }`, either left out), a `DateTime` its `Date`, alone or
+  as a range's bound, any other value itself. Every field becomes a condition, so a caller writes
+  a where as a literal of its type's fields, never a record whole. No method writes a Drizzle
+  operator, copies a field, picks a where's fields or tests which it holds. A read by either of
+  two keys, as its repository's `Keyed` names them, takes a where per key.
 - **Purpose:** one function turns the model's values into the filter, and the compiler checks a
   where written as a literal.
 

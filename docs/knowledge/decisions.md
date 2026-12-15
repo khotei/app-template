@@ -75,19 +75,20 @@ case, and a step that must undo another module's committed write is the flow's o
 A check another module answers before one module's flow is no use case: that module's facade
 service calls the other's top-level service synchronously, then its own flow
 ([module-reactions.md › sync-call-or-event](../../.claude/rules/design/module-reactions.md#sync-call-or-event)).
-A use case is an order over modules; it composes the modules' services and model rules and holds nothing
-else: a rule, a read or a write stays in its module's models and services, and an order over one
-module's services, a request's checks with the writes that commit together and the events sent after
-them, sits in that module's `<Verb><Model>Service`, the transaction piped on those writes
-(`AskChatService`, [Composition: wrap or compose](#composition-wrap-or-compose), [The chat's work in
-its services](#the-chats-work-in-its-services),
+A use case is an order of two modules' writes; it composes the modules' services and model rules
+and holds nothing else: a rule, a read or a write stays in its module's models and services, and
+an order over one module's services, a request's checks with the writes that commit together and
+the events sent after them, sits in that module's `<Verb><Model>Service`, the transaction piped on
+those writes (`AskChatService`, [Composition: wrap or compose](#composition-wrap-or-compose), [The
+chat's work in its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
 the ask's handler calls `UserChatService.ask`, which reads the user's chat, checks the user's
-allowance through usage's `UserLlmUsageService.ensureUnspent`, then calls `AskChatService.ask`,
-which checks the chat, stores the message with its Run, sends the message's event and a new chat's
-`ChatInitialized`; `AskChatUseCase`, which sent that event after the ask, was deleted on the owner's
-word (2026-12-14), as both steps sit in the chat module, and the allowance's check went to chat's
-facade service on the owner's word (2026-12-15), as it writes nothing of usage's. The shape:
+allowance through usage's `UserLlmUsageService.ensureBelowAllowance`, then calls
+`AskChatService.ask`, which checks the chat, stores the message with its Run, sends the message's
+event and a new chat's `ChatInitialized`; `AskChatUseCase`, which sent that event after the ask, was
+deleted on the owner's word (2026-12-14), as both steps sit in the chat module, and the allowance's
+check went to chat's facade service on the owner's word (2026-12-15), as it writes nothing of
+usage's. The shape:
 [architecture.md › A use case](architecture.md#a-use-case).
 
 - **Why:** one home for every flow, so a flow that grows a second module does not move; one path
