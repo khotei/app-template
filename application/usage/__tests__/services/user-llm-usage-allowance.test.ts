@@ -16,7 +16,7 @@ const readAllowance = (env: Record<string, string>) => {
 describe('UserLlmUsageAllowance.layerFromConfig', () => {
   it.effect.each([
     { name: 'unset', env: {} },
-    { name: 'off', env: { USER_ALLOWANCE_ENABLED: 'false', USER_ALLOWANCE_USD: 'unread' } },
+    { name: 'off', env: { USER_ALLOWANCE_ENABLED: 'false', USER_ALLOWANCE_USD: 'abc' } },
   ])('gives none while the toggle is $name, reading no dollars', ({ env }) =>
     Effect.gen(function* () {
       const allowance = yield* readAllowance(env)
@@ -36,9 +36,15 @@ describe('UserLlmUsageAllowance.layerFromConfig', () => {
     }),
   )
 
-  it.effect('fails enabled without the dollars', () =>
+  it.effect.each([
+    { name: 'enabled without the dollars', env: { USER_ALLOWANCE_ENABLED: 'true' } },
+    {
+      name: 'on a toggle neither true nor false',
+      env: { USER_ALLOWANCE_ENABLED: 'yes', USER_ALLOWANCE_USD: '5' },
+    },
+  ])('fails $name', ({ env }) =>
     Effect.gen(function* () {
-      const error = yield* readAllowance({ USER_ALLOWANCE_ENABLED: 'true' }).pipe(Effect.flip)
+      const error = yield* readAllowance(env).pipe(Effect.flip)
 
       assert.instanceOf(error, Config.ConfigError)
     }),
