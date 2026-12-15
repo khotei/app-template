@@ -102,7 +102,7 @@ describe('UserChatController', () => {
   )
 
   describe('ask', () => {
-    it.effect("checks the user's allowance, then asks the user's chat, storing the message", () => {
+    it.effect("checks the user's limit, then asks the user's chat, storing the message", () => {
       const checked = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
       const messages = recordMessageWrites()
       const runs = recordRunWrites()
@@ -126,8 +126,7 @@ describe('UserChatController', () => {
             {
               queue: events.layer,
               usages: Layer.mock(UserLlmUsageLimiter, {
-                ensureBelowAllowance: (userId) =>
-                  Ref.update(checked, (all) => Arr.append(all, userId)),
+                ensureBelowLimit: (userId) => Ref.update(checked, (all) => Arr.append(all, userId)),
               }),
             },
           ),
@@ -149,7 +148,7 @@ describe('UserChatController', () => {
       call: (users) => users.retry({ id: chat.id, userId: owner }),
     },
   ])(
-    '$name of a user past their allowance fails with LlmUsageLimitReachedError, storing nothing',
+    '$name of a user past their limit fails with LlmUsageLimitReachedError, storing nothing',
     ({ call }) =>
       Effect.gen(function* () {
         const userChats = yield* UserChatController
@@ -163,7 +162,7 @@ describe('UserChatController', () => {
             { chats: { selectOne: encodeRow(Chat)(failedChat) } },
             {
               usages: Layer.mock(UserLlmUsageLimiter, {
-                ensureBelowAllowance: () => Effect.fail(limitReached),
+                ensureBelowLimit: () => Effect.fail(limitReached),
               }),
             },
           ),

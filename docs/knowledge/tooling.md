@@ -388,7 +388,7 @@ Alchemy installed has no image to compare.
   address, the database's URL, the queues' URLs, the ports), as a process reaches no binding; and
   a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
-  config hook copies (Anthropic's key, `LOG_LEVEL`, the user's allowance).
+  config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
   queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
   (`runtime/common/app-env.ts`), which builds the record of every `AppEnvKey` (`QUEUE_URLS`, the

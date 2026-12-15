@@ -3,7 +3,7 @@ import { Config, Effect, Layer, Option, Record, References } from 'effect'
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
 import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
 import { AppQueues } from '@app-template/application/queues'
-import { UserLlmUsageAllowance } from '@app-template/application/usage'
+import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { layerWorkerTest } from '@app-template/worker/testing'
@@ -30,7 +30,7 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
 
 /**
  * The api sending to the chat's messages' queues, of the test's own, and the worker polling them,
- * no allowance bounding a user. Fresh, so the apps share no layer with the test but the database's
+ * no limit bounding a user. Fresh, so the apps share no layer with the test but the database's
  * client and the SDK's.
  */
 const Apps = Layer.unwrap(
@@ -50,7 +50,7 @@ const Apps = Layer.unwrap(
 ).pipe(
   Layer.provide([
     ChatAssistantTest,
-    Layer.succeed(UserLlmUsageAllowance, Option.none()),
+    Layer.succeed(UserLlmUsageLimit, Option.none()),
     Layer.succeed(References.MinimumLogLevel, 'Warn'),
   ]),
   Layer.fresh,

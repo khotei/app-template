@@ -30,7 +30,7 @@ export type UserRunWhere = Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
 
 /**
  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message
- * or Run is not found, and an ask past the user's allowance is refused.
+ * or Run is not found, and an ask past the user's limit is refused.
  */
 export class UserChatController extends Context.Service<
   UserChatController,
@@ -91,17 +91,17 @@ export class UserChatController extends Context.Service<
       chats.delete({ id: where.id, userId: where.userId }),
     )
 
-    // The allowance is checked before any write, so a refused ask stores no message and no Run:
+    // The limit is checked before any write, so a refused ask stores no message and no Run:
     // `ask` reads the chat, then checks; `retry` checks, then `ChatAskDispatcher.retry` reads the
-    // chat, so a retry past the allowance is refused before a chat not found.
+    // chat, so a retry past the limit is refused before a chat not found.
     const ask = Effect.fn('UserChatController.ask')(function* (where: UserChatWhere, text: string) {
       const chat = yield* getOne(where)
-      yield* usages.ensureBelowAllowance(where.userId)
+      yield* usages.ensureBelowLimit(where.userId)
       return yield* asks.ask(chat, text)
     })
 
     const retry = Effect.fn('UserChatController.retry')(function* (where: UserChatWhere) {
-      yield* usages.ensureBelowAllowance(where.userId)
+      yield* usages.ensureBelowLimit(where.userId)
       return yield* asks.retry(where)
     })
 

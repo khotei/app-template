@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Layer, Ref } from 'effect'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
-} from '#usage/services/user-llm-usage-meter.service'
+} from '#usage/services/facade/user-llm-usage-meter.service'
 
 /**
  * A Fake `UserLlmUsageMeter` that keeps each owner a caller billed with the answer of the calls it

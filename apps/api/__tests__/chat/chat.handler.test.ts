@@ -159,7 +159,7 @@ describe('chats', () => {
       error: new RunNotRetryableError(),
     },
     {
-      name: 'an ask past the allowance is 429 LlmUsageLimitReachedError',
+      name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
       path: `/chats/${chat.id}/messages`,
       options: { body: HttpBody.jsonUnsafe(hello) },
       mocks: { userChats: { ask: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
@@ -167,7 +167,7 @@ describe('chats', () => {
       error: limitReached,
     },
     {
-      name: 'a retry past the allowance is 429 LlmUsageLimitReachedError',
+      name: 'a retry past the limit is 429 LlmUsageLimitReachedError',
       path: `/chats/${chat.id}/runs`,
       options: {},
       mocks: { userChats: { retry: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
@@ -185,7 +185,7 @@ describe('chats', () => {
     }).pipe(Effect.provide(asOwner(mocks))),
   )
 
-  it.effect("an ask past the allowance reaches the api's client with the time it renews", () =>
+  it.effect("an ask past the limit reaches the api's client with the time it renews", () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
 

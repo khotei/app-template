@@ -6,7 +6,7 @@ import { type LlmUsageLimit, LlmUsageLimitFromUsd } from '#usage/domain/llm-usag
  * The owner's two keys, one of two shapes: off (`false` or unset, the dollars never read) or on
  * (`true`), whose dollars are then required, so a toggle on without them fails at start.
  */
-const UserLlmUsageAllowanceEnv = Schema.Union([
+const UserLlmUsageLimitEnv = Schema.Union([
   Schema.Struct({ USER_ALLOWANCE_ENABLED: Schema.optional(Schema.Literal(false)) }),
   Schema.Struct({
     USER_ALLOWANCE_ENABLED: Schema.Literal(true),
@@ -15,10 +15,12 @@ const UserLlmUsageAllowanceEnv = Schema.Union([
 ])
 
 /** How much a user may spend in their period before an ask is refused: none bounds nothing. */
-export class UserLlmUsageAllowance extends Context.Service<
-  UserLlmUsageAllowance,
+export class UserLlmUsageLimit extends Context.Service<
+  UserLlmUsageLimit,
   Option.Option<LlmUsageLimit>
->()('@app-template/application/supporting/usage/services/UserLlmUsageAllowance') {
+>()(
+  '@app-template/application/supporting/usage/services/facade/user-llm-usage-limiter/UserLlmUsageLimit',
+) {
   /**
    * The owner's setting: none unless `USER_ALLOWANCE_ENABLED` is `true`, then
    * `USER_ALLOWANCE_USD` in dollars, read as it is built, so a Lambda's init reads them at the
@@ -26,7 +28,7 @@ export class UserLlmUsageAllowance extends Context.Service<
    */
   static readonly layerFromConfig = Layer.effect(
     this,
-    Config.schema(UserLlmUsageAllowanceEnv).pipe(
+    Config.schema(UserLlmUsageLimitEnv).pipe(
       Config.map((env) =>
         'USER_ALLOWANCE_USD' in env ? Option.some(env.USER_ALLOWANCE_USD) : Option.none(),
       ),

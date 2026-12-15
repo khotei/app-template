@@ -24,7 +24,7 @@ export class LlmPriceRefresher extends Context.Service<
      */
     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
   }
->()('@app-template/application/supporting/usage/services/LlmPriceRefresher', {
+>()('@app-template/application/supporting/usage/services/facade/LlmPriceRefresher', {
   make: Effect.gen(function* () {
     const prices = yield* LlmPriceStore
     const page = yield* LlmPricePageClient

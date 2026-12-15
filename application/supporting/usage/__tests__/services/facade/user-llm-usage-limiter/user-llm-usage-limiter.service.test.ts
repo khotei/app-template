@@ -7,10 +7,10 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
+import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limit'
+import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limiter.service'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
-import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
-import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter.service'
 
 /** The totals of a period with no usage. */
 const noTotals = {
@@ -28,25 +28,25 @@ const oneUsd = LlmUsageLimit.make(1_000_000_000)
 /** The service over the period and usages' services and a repository that implements only what the case gives. */
 const userLlmUsageLimiterOver = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
-  allowance: Option.Option<LlmUsageLimit> = Option.none(),
+  limit: Option.Option<LlmUsageLimit> = Option.none(),
 ) =>
   UserLlmUsageLimiter.layerNoDeps.pipe(
     Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
     Layer.provide(LlmUsageStore.layerNoDeps),
     Layer.provide([
       Layer.mock(LlmUsageRepository, usages),
-      Layer.succeed(UserLlmUsageAllowance, allowance),
+      Layer.succeed(UserLlmUsageLimit, limit),
     ]),
   )
 
 describe('UserLlmUsageLimiter', () => {
-  describe('ensureBelowAllowance', () => {
+  describe('ensureBelowLimit', () => {
     // The repository's mock implements nothing, so a read would die.
-    it.effect('of a user under no allowance passes, reading no usage', () =>
+    it.effect('of a user under no limit passes, reading no usage', () =>
       Effect.gen(function* () {
         const userUsages = yield* UserLlmUsageLimiter
 
-        yield* userUsages.ensureBelowAllowance(user)
+        yield* userUsages.ensureBelowLimit(user)
       }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
     )
 
@@ -55,7 +55,7 @@ describe('UserLlmUsageLimiter', () => {
       return Effect.gen(function* () {
         const userUsages = yield* UserLlmUsageLimiter
 
-        yield* userUsages.ensureBelowAllowance(user)
+        yield* userUsages.ensureBelowLimit(user)
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           {
@@ -81,13 +81,13 @@ describe('UserLlmUsageLimiter', () => {
     })
 
     it.effect(
-      "of a user who spent their allowance in their period fails, renewing at the period's end",
+      "of a user who spent their limit in their period fails, renewing at the period's end",
       () => {
         const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
         return Effect.gen(function* () {
           const userUsages = yield* UserLlmUsageLimiter
 
-          const error = yield* userUsages.ensureBelowAllowance(user).pipe(Effect.flip)
+          const error = yield* userUsages.ensureBelowLimit(user).pipe(Effect.flip)
 
           assertSchemaEquals(
             LlmUsageLimitReachedError,

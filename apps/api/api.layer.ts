@@ -5,7 +5,7 @@ import { HttpApiBuilder } from 'effect/http-api'
 import { UserChatController } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import { AppQueues } from '@app-template/application/queues'
-import { UserLlmUsageAllowance } from '@app-template/application/usage'
+import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
@@ -44,7 +44,7 @@ export const ApiLeavesLayer = Layer.mergeAll(DatabaseClient.layer, BunCrypto.lay
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
 export class ApiApp {
   /**
-   * The api's routes over their services, the platform, the user's allowance and the log level
+   * The api's routes over their services, the platform, the user's limit and the log level
    * `LOG_LEVEL` names, each read as it is built. It leaves open the leaves that differ by host: the
    * queues' sends, the database's client, the HTTP platform, and `SecureCookie` where the page is
    * served over http.
@@ -52,7 +52,7 @@ export class ApiApp {
   static readonly layer = ApiRoutesLayer.pipe(
     Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
-    Layer.provide(UserLlmUsageAllowance.layerFromConfig),
+    Layer.provide(UserLlmUsageLimit.layerFromConfig),
     Layer.provide(MinimumLogLevelFromConfig),
   )
 

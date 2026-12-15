@@ -35,7 +35,7 @@ export const llmUsages = snakeCase.table(
   'llm_usages',
   {
     id: DbColumn.id(),
-    // No action on delete: a usage dropped with its user would give the allowance back.
+    // No action on delete: a usage dropped with its user would give the limit back.
     userId: uuid()
       .notNull()
       .references(() => users.id),

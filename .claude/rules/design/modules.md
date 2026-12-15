@@ -30,24 +30,27 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 
 ## A file's folder in `services/` and `domain/`
 
-### layer-root-holds-what-an-entry-exports
+### layer-folders-by-entry-and-model
 - **Subject:** a file of a module's `services/` or `domain/`, and its test.
-- **Requirement:** a layer's root holds only what an entry exports: `services/`, the services and
-  settings the module's entry exports; `domain/`, the files its model entry exports from. Any
-  other file sits in `<layer>/<model>/`, named for the longest model name its own name starts
-  with, a folder with no `index.ts`; its test mirrors it in `__tests__/<layer>/<model>/`. A
-  setting (a `Context.Service` with its `layerFromConfig`) sits in `services/` with the unit whose
-  intent it shares, one reason to change for both: at the root when the entry exports it, else
-  in that unit's model folder; never in `domain/`, which stays pure.
-- **Purpose:** a layer's root lists what the module publishes, and the rest of a model sits in
-  one folder, found by the model's name. Decision:
+- **Requirement:** `services/` holds only folders: `services/facade/`, the module's open
+  contract, holds what its entry exports, the services and the settings their callers provide;
+  any other service sits in `services/<model>/`, named for the longest model name its own name
+  starts with. Units of one intent, a service and the setting it shares that intent with, sit
+  together in a folder named for the service (`services/facade/<service>/`). `domain/`'s root
+  holds the files its model entry exports from, any other file `domain/<model>/`. No folder has
+  an `index.ts`; a test mirrors its file's folder under `__tests__/`. A setting (a
+  `Context.Service` with its `layerFromConfig`) is never in `domain/`, which stays pure.
+- **Purpose:** the facade lists what the module publishes, the rest of a model sits in one folder
+  found by the model's name, and what changes for one reason changes in one folder. Decision:
   [Layers by model folder](../../../docs/knowledge/decisions.md#layers-by-model-folder).
 
 ```
-services/<model>-<role>.service.ts                 the entry exports it
+services/facade/<model>-<role>.service.ts              the entry exports it
+services/facade/<actor>-<model>-<role>/                one intent: a service and its setting
+  <actor>-<model>-<role>.service.ts
+  <actor>-<model>-<setting>.ts
 services/<model>/<model>-store.service.ts
-services/<actor>-<model>-<setting>.ts             a setting the entry exports
-domain/<model>.model.ts                            the model entry exports from it
+domain/<model>.model.ts                                the model entry exports from it
 domain/<model>/<model>-policy.ts
 __tests__/domain/<model>/<model>-policy.test.ts
 ```

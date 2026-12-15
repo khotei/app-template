@@ -14,7 +14,7 @@ Decision: [Rules as pure functions](../../../docs/knowledge/decisions.md#rules-a
 - **Requirement:** a model holds no member: its rules are statics of a class per kind, one file each
   (`order-policy.ts`), in the model's folder, `domain/<model>/`, or at the domain's root when the
   model entry exports it
-  ([modules.md](../design/modules.md#layer-root-holds-what-an-entry-exports)): `<Model>Policy` the
+  ([modules.md](../design/modules.md#layer-folders-by-entry-and-model)): `<Model>Policy` the
   checks (`ensure<Rule>`, failing or passing, writing nothing, `Effect.fnUntraced`, no span;
   `is<Rule>` where a flow only branches on it), `<Model>Move` the status moves (`<verb>`, returning
   the record's next state, `Effect.fn('<Model>Move.<verb>')`), `<Model>State` what the record's

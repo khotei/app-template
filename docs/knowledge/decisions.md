@@ -68,7 +68,7 @@ gets ([domain-map.md › Problem space](domain-map.md#problem-space-subdomains))
 | Subdomain | Module | Subdomain type |
 |---|---|---|
 | A conversation: the ask, the reply and its Run, the context, the title | `chat` | core |
-| A user's spend on the language model and its allowance | `usage` | supporting |
+| A user's spend on the language model and its limit | `usage` | supporting |
 | The price catalogue, read from the vendor's page | `usage` | supporting |
 | The user directory | `user` | generic |
 | Recognising a user by a credential | `identity` | generic |
@@ -90,7 +90,7 @@ gets ([domain-map.md › Problem space](domain-map.md#problem-space-subdomains))
 - **Guarded by:** review, against this table.
 - **If reversed:** every "how much structure?" question is argued again from nothing.
 - **Revisit when:** the product competes on a supporting area (plans or tiers sold on the
-  allowance move `usage` toward core), or a generic area gets a vendor.
+  limit move `usage` toward core), or a generic area gets a vendor.
 
 ### Modules by subdomain type
 
@@ -175,11 +175,11 @@ those writes (`ChatAskDispatcher`, [Composition: wrap or compose](#composition-w
 chat's work in its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
 the ask's handler calls the `ask` of chat's controller, which reads the user's chat,
-checks the user's allowance through usage's `UserLlmUsageLimiter` (`ensureBelowAllowance`), then
+checks the user's limit through usage's `UserLlmUsageLimiter` (`ensureBelowLimit`), then
 calls `ChatAskDispatcher.ask`, which checks the chat, stores the message with its Run, sends the
 message's event and a new chat's `ChatInitialized`; `AskChatUseCase`, which sent that event after
 the ask, was deleted on the owner's word (2026-12-14), as both steps sit in the chat module, and the
-allowance's check went to chat's `UserChatController` on the owner's word (2026-12-15), as it writes
+limit's check went to chat's `UserChatController` on the owner's word (2026-12-15), as it writes
 nothing of usage's. The shape:
 [architecture.md › A use case](architecture.md#a-use-case).
 
@@ -405,15 +405,15 @@ A dependency on either entry counts as one on the module.
   `ChatAskDispatcher`, which stays inner, and forwards its reads to the inner stores, a seam kept
   on the owner's word that keeps `ChatStore`, `MessageStore` and `RunStore` inner.
 - **Guarded by:** the rows of a module's layers and of its two entries in [architecture.md ›
-  Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's
-  overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
-  the domain's tests a module's test support too; the model entry's admitting of its module only
-  `domain/` files, never a policy or a move group, the entry, the services, the queues or the
-  adapters; the entry's admitting of its module only a file of `services/`, a service's or a
-  setting's, each by its name, its assistant (`adapters/*.llm`) and its model entry; the
-  plugin's rule of a module's entries, which refuses another module's subpath but `/model` and,
-  in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the two
-  entries, `module-imports.md` a cycle through the entries.
+  Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's overrides
+  admitting of `application/` only a model entry (`@app-template/application/*/model`), the domain's
+  tests a module's test support too; the model entry's admitting of its module only `domain/` files,
+  never a policy or a move group, the entry, the services, the queues or the adapters; the entry's
+  admitting of its module only a file of `services/facade/`, or of a module without that folder a
+  file of `services/` by its name, its assistant (`adapters/*.llm`) and its model entry; the
+  plugin's rule of a module's entries, which refuses another module's subpath but `/model` and, in
+  tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the two entries,
+  `module-imports.md` a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its entry or model entry holds:
@@ -493,32 +493,38 @@ layer's repository directly.
 
 ### Layers by model folder
 
-A module's `services/` and `domain/` hold at their root only what an entry exports: the services
-and settings of the module's entry, the files its model entry exports from. Every other file sits
-in `<layer>/<model>/`, named for the longest model name its own name starts with, a folder with no
-`index.ts`; `__tests__/` mirrors the folders. A setting sits in `services/` with the unit whose
-intent it shares, never in `domain/`
-([modules.md › layer-root-holds-what-an-entry-exports](../../.claude/rules/design/modules.md#layer-root-holds-what-an-entry-exports)).
+A module's `services/` holds only folders: `services/facade/`, its open contract, holds the
+services and settings its entry exports, and any other service sits in `services/<model>/`, named
+for the longest model name its own name starts with. A service and the setting it shares an intent
+with sit in one folder named for the service. `domain/`'s root holds the files the model entry
+exports from, any other file `domain/<model>/`. No folder has an `index.ts`; `__tests__/` mirrors
+the folders. A setting sits in `services/`, never in `domain/`
+([modules.md › layer-folders-by-entry-and-model](../../.claude/rules/design/modules.md#layer-folders-by-entry-and-model)).
 
-- **Why:** a layer's root lists what the module publishes, and the rest of one model sits in one
-  folder, found by the model's name. A setting changes for the same reason as the unit whose
+- **Why:** the facade lists what the module publishes, and the rest of one model sits in one
+  folder, found by the model's name; the owner: "maybe put them in single folder? And in services
+  create folder facade and put "high" level services into it", then "yes but move allowance and
+  service in own folder" (2026-12-15). A setting changes for the same reason as the unit whose
   intent it serves, the owner: "I'm tell no read but has cohesion with it. Like they reflect
   same intention." (2026-12-15); the domain stays pure, so it holds no `Context.Service` with a
   layer.
 - **Sources:** the owner's word on the ddd-structure lab
   (`docs/tickets/2026-12-15-1439_ddd-structure/`).
-- **Rejected:** a setting in `domain/`: a layer in the pure domain.
-  A folder per role (`stores/`, `policies/`): a model's files would scatter over several
-  folders. The shortest model name: a part that is itself a model (`<model>-<part>.model.ts`)
-  would share its parent's folder.
+- **Rejected:** a setting in `domain/`: a layer in the pure domain. The entry's services at the root
+  of `services/` beside the model folders: the root mixes the published with folders. Facade as a
+  class name or a role: a folder holds the contract, a service keeps its role's name ([Services
+  named by role](#services-named-by-role)). A folder per role (`stores/`, `policies/`): a model's
+  files would scatter over several folders. The shortest model name: a part that is itself a model
+  (`<model>-<part>.model.ts`) would share its parent's folder.
 - **Cost:** a folder of one file where a model has one inner file; a rename of a model moves its
-  folder too.
+  folder too, and a service moving in or out of the entry moves in or out of `facade/`.
 - **Guarded by:** review, against modules.md; Biome's layer overrides match
-  `application/*/*/<layer>/**`, so a file keeps its layer's bans in a model folder.
+  `application/*/*/<layer>/**`, so a file keeps its layer's bans in a model folder; the entry's
+  override admits `#*/services/facade/**`.
 - **If reversed:** the layers are flat again, and a reader tells a published file from an inner
   one by the entries alone.
-- **Revisit when:** a model folder grows sub-folders of its own, or a layer's root holds more
-  than a screen of files.
+- **Revisit when:** a model folder grows sub-folders of its own, or `facade/` holds more than a
+  screen of files.
 
 ### HTTP outside the modules
 
@@ -1722,7 +1728,7 @@ clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app'
 (`ApiApp`, `WorkerApp`) holds its `layer`, which closes the leaves that are the same on every host:
 the chat's message queue over the `Queue` tag, the assistant on `ANTHROPIC_API_KEY` over the
 runtime's `fetch` (undici's client fails every call under Bun, where a process and a Lambda's init
-at the plan run), the user's allowance (the api's) by `UserLlmUsageAllowance.layerFromConfig`, the
+at the plan run), the user's limit (the api's) by `UserLlmUsageLimit.layerFromConfig`, the
 log level on `LOG_LEVEL`. It leaves open what only the host knows: the
 queues' sends, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference`
 whose

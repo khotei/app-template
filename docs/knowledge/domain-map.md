@@ -23,7 +23,7 @@ the industry and is bought or wrapped. The subdomain types of this app and their
 | Supporting | value objects where a value has rules, a plain record, a read model; a transaction script in one service is enough |
 | Generic | a thin service or a vendor behind an anti-corruption layer; no model of its own beyond what it hands over |
 
-Revisit a subdomain type when the product starts to compete on it (a plan or tier sold on the allowance
+Revisit a subdomain type when the product starts to compete on it (a plan or tier sold on the limit
 moves usage toward core): then ask whether the modules still line up with it.
 
 ## Solution space: modules
@@ -73,12 +73,12 @@ overshoot by a concurrent flow is accepted
 | Domain service, one that reads to decide | an inner service composed over `<Model>Store`s (a `Calculator`, a `Builder`) | `services/`, not exported |
 | Repository | `<Model>Store` (our `Repository` is a DAO of one table) | `services/`, over `data/` |
 | Factory | a `build` static of a rule group, or the model's insert variant | `domain/` |
-| Application service | a service of a role its entry exports (a `Controller`, a `Replier`), and the `Dispatcher` under it | `services/` |
+| Application service | a service of a role its entry exports (a `Controller`, a `Replier`), and the `Dispatcher` under it | `services/facade/`, the `Dispatcher` in `services/<model>/` |
 | Aggregate service (ours) | `<Root>Aggregator`, the one way in for an aggregate's writes | `services/`, not exported |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's `aggregate` builds | `domain/` |
 | Anti-corruption layer | an adapter that calls out, or a service that decodes what a client hands over | `adapters/`, `services/` |
-| Setting | a `Context.Service` with `layerFromConfig` | `services/`, with the unit whose intent it shares |
+| Setting | a `Context.Service` with `layerFromConfig` | `services/`, in the folder of the unit whose intent it shares |
 
 ## Where a new piece goes
 

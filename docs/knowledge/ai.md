@@ -139,7 +139,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    that carries the model, so no request goes unbilled. A call nested inside, such as the summary
    inside a reply's flow, pipes its own `billTo`, and the nearest wins. An answer whose stop
    reason the row cannot hold dies naming its model, as a request billed with no row would
-   undercount every allowance.
+   undercount every limit.
 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
    cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceStore.list`
    reads, both of one shape: a model with no row is created, one whose four token prices differ

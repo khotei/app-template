@@ -149,21 +149,18 @@
                     "group": [
                       "#*/domain/**",
                       "#*/services/**",
-                      "!#usage/services/user-llm-usage-allowance",
+                      "!#*/services/facade/**",
                       "!#chat/services/chat-replier.service",
                       "!#chat/services/chat-title-generator.service",
                       "!#chat/services/user-chat-controller.service",
                       "!#identity/services/identity-authenticator.service",
-                      "!#usage/services/llm-price-refresher.service",
-                      "!#usage/services/user-llm-usage-limiter.service",
-                      "!#usage/services/user-llm-usage-meter.service",
                       "!#user/services/user-store.service",
                       "#*/queues/**",
                       "#*/adapters/**",
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls, each admitted here by its path; a setting its caller provides, a services/ file admitted here by its path; its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls or a setting its caller provides, a file of services/facade/ (#<module>/services/facade/…), or, until its module has that folder, a services/ file admitted here by its path; its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -336,7 +333,7 @@
         "!application/core/chat/services/chat-context-builder.service.ts",
         "!application/core/chat/services/chat-replier.service.ts",
         "!application/core/chat/services/chat-title-generator.service.ts",
-        "!application/supporting/usage/services/llm-price-refresher.service.ts"
+        "!application/supporting/usage/services/facade/llm-price-refresher.service.ts"
       ],
       "linter": {
         "rules": {
@@ -386,8 +383,8 @@
     {
       "includes": [
         "application/*/*/__tests__/services/**",
-        "!application/supporting/usage/__tests__/services/user-llm-usage-meter.service.test.ts",
-        "!application/supporting/usage/__tests__/services/llm-price-refresher.service.test.ts"
+        "!application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts",
+        "!application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts"
       ],
       "linter": {
         "rules": {
@@ -430,7 +427,7 @@
     },
     {
       "includes": [
-        "application/supporting/usage/__tests__/services/user-llm-usage-meter.service.test.ts"
+        "application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts"
       ],
       "linter": {
         "rules": {
@@ -474,7 +471,7 @@
       }
     },
     {
-      "includes": ["application/supporting/usage/services/llm-price-refresher.service.ts"],
+      "includes": ["application/supporting/usage/services/facade/llm-price-refresher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -526,7 +523,7 @@
     },
     {
       "includes": [
-        "application/supporting/usage/__tests__/services/llm-price-refresher.service.test.ts"
+        "application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts"
       ],
       "linter": {
         "rules": {

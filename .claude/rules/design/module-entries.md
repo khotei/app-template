@@ -30,12 +30,12 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 ### entry-exports-the-services-others-call
 - **Subject:** a module's entry, `<module>/index.ts`,
   `@app-template/application/<module>`.
-- **Requirement:** it exports by name, from their own files, the services another module, an
-  app or a script calls, whatever their role ([naming.md › `.service`](naming.md#files)), its
-  assistant, a setting its caller provides (a `Context.Service` in `services/` with its
-  `layerFromConfig`), the types their methods take, and `export *` of the model entry; never the
-  domain, an inner service, a queue or a barrel; a supporting module's `<Model>Store` only when
-  it is all other parts call. No service is made only to forward a call
+- **Requirement:** it exports by name, from their own files in `services/facade/`, the services
+  another module, an app or a script calls, whatever their role ([naming.md ›
+  `.service`](naming.md#files)), and a setting its caller provides (a `Context.Service` with its
+  `layerFromConfig`); its assistant, the types their methods take, and `export *` of the model
+  entry; never the domain, an inner service, a queue or a barrel; a supporting module's
+  `<Model>Store` only when it is all other parts call. No service is made only to forward a call
   ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the entry carries the services and the data layer they load, so the model entry
   stays light for every model's reader, and a caller couples to one operation in the module's
@@ -43,7 +43,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 
 ```diff
 - export * from '#billing/services/index'                     // its inner services too
-+ export { ChargeCaptureDispatcher } from '#billing/services/charge-capture-dispatcher.service'
++ export { ChargeCaptureDispatcher } from '#billing/services/facade/charge-capture-dispatcher.service'
 + export * from '#billing/model'
 ```
 

@@ -180,12 +180,12 @@ open and ends 24 hours later; each usage keeps its start, the earliest of those 
 `LlmUsagePeriodCalculator.getCurrent` decides the current one for every caller.
 _Avoid_: Window (the roadmap's word), day, cycle
 
-**Allowance**:
-What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageAllowance`, a
+**Limit** (a user's):
+What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, a
 `LlmUsageLimit` in nanousd, none unless the owner enables it); an ask under it may end past it,
 and the next is refused with `LlmUsageLimitReachedError` until the period renews. Not the
 service's daily budget, which bounds every user at once.
-_Avoid_: Quota, credit, budget (the service's)
+_Avoid_: Allowance, quota, credit, budget (the service's)
 
 **Aggregate** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
@@ -302,7 +302,15 @@ everything of its model entry; it loads those services and the data layer, so no
 contract takes it. Its model entry, `@app-template/application/<module>/model`
 (`<module>/model.ts`), exports by name, from `domain/`, the ids, models, errors and the group a wire
 shape reads, and so loads no service, table or kernel file.
-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
+_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (the
+folder its services sit in)
+
+**Facade**:
+A module's `services/facade/` folder, its open contract: the services and settings its entry
+exports, each with the units that share its intent
+([layer-folders-by-entry-and-model](../../.claude/rules/design/modules.md#layer-folders-by-entry-and-model)).
+A folder only, never a role or a class's suffix: a service in it keeps its role's name.
+_Avoid_: Public folder, api folder
 
 **Service role**:
 The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`, one of a closed

@@ -17,13 +17,13 @@ import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmPriceNotFoundError } from '#usage/domain/llm-price.model'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
-} from '#usage/services/user-llm-usage-meter.service'
+} from '#usage/services/facade/user-llm-usage-meter.service'
+import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,

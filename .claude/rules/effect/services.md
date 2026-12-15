@@ -33,7 +33,7 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 ### setting-by-who-knows-it
 - **Subject:** a value code reads that is not its argument: a limit, a timeout, an address, a key.
 - **Requirement:** the first that fits: ours (a limit, a model's name) → an argument, or a
-  `Context.Reference` with its default; one the owner sets per stage (an allowance) → a
+  `Context.Reference` with its default; one the owner sets per stage (a limit) → a
   `Context.Service` whose static `layerFromConfig` reads its `Config`, beside it; the stack's (an
   address, a queue's URL) → a binding in a Lambda, `AppEnv` in a process; neither's (a secret, a
   log level) → a `Config`. How each is read, with its example:
