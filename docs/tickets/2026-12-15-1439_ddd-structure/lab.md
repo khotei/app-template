@@ -33,8 +33,8 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | done |
 | L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | done |
 | L6 | Modules under `core/`, `supporting/` and `generic/` by subdomain type; a module takes another only through its entries · visible: a probe import past chat's entry from `generic/` is refused | minimal | build | done |
-| L7 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
-| L8 | chat's services and domain in per-model folders; the context limit in `domain/` · visible: `make check` | minimal | build | todo |
+| L7 | usage's open services in `services/facade/`, the rest in per-model folders; the limit beside its limiter · visible: `ls application/supporting/usage/services` lists only folders | minimal | build | done |
+| L8 | chat's open services in `services/facade/`, the rest and `domain/` in per-model folders; `ChatContextTokensLimit` with the unit whose intent it shares; the entry guard admits `facade/**` instead of chat's paths · visible: `ls application/core/chat/services` lists only folders | minimal | build | todo |
 
 Each step carries the rules, decisions and guards it changes, drafted in the session's
 `structure-rules-draft.md` and moved into its step's Shape.
@@ -110,12 +110,27 @@ reader. `naming-symbols.md › class-fixed-value-is-a-static` holds the rule rep
 Modules sit in `application/core/chat`, `application/supporting/usage` and
 `application/generic/{user,identity}`; the folder is the module's subdomain type, picked by the
 guide's lenses (`modules.md › module-sits-in-its-subdomain-type`, `architecture.md › Add a
-module`). The type sets the folder and the modelling depth, never an import's direction. A module
+module`). The type sets the folder, the modelling depth and, after L6.6, the stable direction as a
+review alert (`module-imports.md › depend-toward-stability`), never a lint ban. A module
 takes another only through its entry, its `/model`, or `/testing` in tests; no cycles
 (`noImportCycles`, review for `import type`). The per-module dependency list is rejected
 (`decisions.md › Module contracts`). Visible: `make check`; a probe import of
 `@app-template/application/chat/services/x` from `generic/user` is refused, of `…/chat/model`
 passes.
+
+## L7 — usage's layers by facade and model
+
+### Output
+
+usage's `services/` holds only folders: `facade/`, what the entry exports (a service and its
+setting of one intent share a folder named for the service: `facade/user-llm-usage-limiter/`), and
+a folder per model for the rest; `domain/`'s root holds what `model.ts` exports, the rest in model
+folders; tests mirror. A setting sits with the unit whose intent it shares, never in `domain/`.
+Every key in `application/` names its file's folder from the repository root.
+`UserLlmUsageAllowance` → `UserLlmUsageLimit`, `ensureBelowAllowance` → `ensureBelowLimit`
+(glossary: Limit; Facade is the folder). The entry guard admits `#*/services/facade/**`. Rules:
+`modules.md › layer-folders-by-entry-and-model`; `decisions.md › Layers by model folder`. Visible:
+`make check`; `ls application/supporting/usage/services` lists only folders.
 
 ## Knowledge
 
@@ -123,9 +138,12 @@ Settled by the owner on 2026-12-15:
 
 - Tiers by the guide's subdomain types: `application/core/chat`; `application/supporting/usage`
   (our own spend rules, needed but not why users come; owner "OK", 2026-12-15);
-  `application/generic/{user,identity}`. The type sets the folder and the modelling depth, never an
-  import's direction (owner: "maybe even core could be, but we should care about cyclic imports"):
-  a module takes another only through its entry, `/model` or `/testing`, with no cycle; the
+  `application/generic/{user,identity}`. The type sets the folder and the modelling depth, and no
+  lint ban on direction (owner: "maybe even core could be, but we should care about cyclic imports"):
+  a module takes another only through its "facade", its entry, `/model` or `/testing`, with no
+  cycle; an edge against stability (generic ← supporting ← core) is a critical review finding,
+  kept only with a decision (owner: "this is "unstable" critical alret if high level depends on
+  low level"); the
   per-module dependency list goes ("remove these restrictions"). Import specifiers carry no
   subdomain type (`@app-template/application/chat`).
 - Architecture rules live in `.claude/rules`, held by review; no new architecture guard in Biome
@@ -141,8 +159,14 @@ Settled by the owner on 2026-12-15:
   2026-12-15: deriving them "will depend on low level … or even expose more then we require").
 - Tests: one `describe` per method, as `test-file-reads-top-down` asks (owner chose rewriting the
   tests over changing the rule, 2026-12-15).
-- `services/` holds at its root only what the entry exports; the rest sits in a folder named for
-  the model its name starts with; `domain/` likewise. A value a process sets lives in `domain/`.
+- `services/facade/` holds what the entry exports ("in services create folder facade and put
+  "high" level services into it"); the rest sits in a folder named for the longest model its name
+  starts with; `domain/`'s root holds what `model.ts` exports, the rest likewise; tests mirror.
+- A setting sits with the unit whose intent it shares ("no read but has cohesion with it"), in a
+  folder named for that unit (`facade/user-llm-usage-limiter/`), never in `domain/`, which stays pure.
+- The user's limit is `UserLlmUsageLimit` (glossary: Limit; allowance avoided); Facade is the
+  folder of a module's open contract, never a role or a class suffix.
+- A service's key names its file's folder from the repository root, subdomain type included.
 - The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
   generated from `openapi.json`. The tree: `apps/api/{api.http.ts, api.layer.ts, api.main.ts}`;
   `apps/api/<module>/` holds `<module>.http.ts`, `<module>-api.model.ts`, `<module>.handler.ts`,
@@ -178,14 +202,14 @@ Settled by the owner on 2026-12-15:
 - `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction
   (`application/core/chat/services/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
   L5 moves the check inside — L3 — open
-- `application/supporting/usage/services/user-llm-usage-meter.service.ts:37` holds span
+- `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:37` holds span
   `'UserLlmUsageMeter.billTo'` in a variable named `record` (`variable-named-after-the-span`),
   older than L3 — L3 — open
 - 18 test files outside `application/` (`apps/`, `kernel/`, `packages/`, `scripts/`) hold their
   cases under one `describe`, not one per method (`test-file-reads-top-down`) — L4 — open
 - 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
   for (five have one: `chat-assistant.llm`, `chat-ask-dispatcher`, `chat-replier`,
-  `user-llm-usage-allowance`, `user-llm-usage-meter`) — L4 — open
+  `user-llm-usage-limit`, `user-llm-usage-meter`) — L4 — open
 - Move Biome's architecture guards (17 `noRestrictedImports` overrides in
   `.misc/lint/biome.base.json`, `.misc/lint/biome-imports.grit`) into `.claude/rules` and switch
   to Bun's linter and formatter; reverses `decisions.md › Guards are configuration` — L6 — open
