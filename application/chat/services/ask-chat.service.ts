@@ -12,7 +12,7 @@ import {
 } from '#chat/queues/chat.queues'
 import { AggregateChatService } from '#chat/services/aggregate-chat.service'
 import { ChatService } from '#chat/services/chat.service'
-import type { UserChatWhere } from '#chat/services/user-chat.service'
+import type { UserChatWhere } from '#chat/services/user-chat.facade'
 
 /**
  * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it

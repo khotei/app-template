@@ -36,10 +36,10 @@ Ask in order; the first yes decides:
    the module's `<Verb><Model>Service` ([its role](layering.md#ports-and-domain-services)), but
    an order of writes to one aggregate's models in their transaction → its `Aggregate<Root>Service`
    when it has one ([layering.md](layering.md#aggregate-service-writes-its-models)), the command's
-   order (another module's check, the sends, interruption) staying the `<Verb><Model>Service`'s; an
+   order (another module's check, the sends, interruption) staying that service's or facade's; an
    order of two modules' writes, or what an entry adds to one service's call (the event a module's
    fact raises after it), → a use case; a check another module answers before one module's flow
-   → that module's facade service, calling the other's
+   → that module's `<Name>Facade`, calling the other's
    ([decision](../../../docs/knowledge/decisions.md#use-cases-above-the-modules)).
 
 ```ts

@@ -122,7 +122,7 @@ const found = yield* chats
   takes, the table's full row, so a column the model lacks fails typecheck at that insert; a
   read drops it. A value already in the data layer's types (brands, literals) is passed as is:
   `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
-  codec, `IdentityService` setting `userId` from the user's row.
+  codec, its caller setting `userId` from the user's row.
 - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
   declared as a schema beside the table, so the row Drizzle returns fits the entity.
 
@@ -173,9 +173,9 @@ A `where` has two forms, one on each side of a service. What a caller hands a se
 values alone: a branded id, an `Option` for a field that may be null (`{ id, title: Option.none() }`
 is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is one plain
 type whose key is a required field, and so is the owner on a type only a call on a user's behalf
-takes (`SetRequired<ChatWhere, 'userId'>` of `type-fest`, `MessageWhere`, each member of
-`RunWhere`); a narrowing a caller may leave out is an absent key, never an `Option` nor an
-`undefined` ([effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values)): `ChatWhere`,
+takes (`SetRequired<ChatWhere, 'userId'>` of `type-fest`, a `Pick` of the model's key and owner,
+each member of `RunWhere`); a narrowing a caller may leave out is an absent key, never an `Option`
+nor an `undefined` ([effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values)): `ChatWhere`,
 the chat service's one where, is the id with `userId?` and `title?`, so `ChatService.update` takes
 the user's rename and the title's alike. What a service hands a repository is Drizzle's filter
 object, which `Where.encode(where)` of `@app-template/kernel/data` makes of any service's where: an
@@ -288,7 +288,7 @@ on the connection `DatabaseClient` uses), the one way to open a transaction. A `
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
-inside a longer flow: `IdentityService`'s new user and its credential, `AggregateChatService.ask`'s
+inside a longer flow: a new user and its credential, `AggregateChatService.ask`'s
 the user's message and its queued Run, `AggregateChatService.complete`'s the cut of the chat's
 context and the reply with the Run's `done`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
@@ -309,10 +309,10 @@ read ([Guards](#guards)).
 ```mermaid
 stateDiagram-v2
   [*] --> queued: RunService.create (AskChatService.ask, AskChatService.retry)
-  queued --> generating: RunMove.start (ReplyChatService.reply)
+  queued --> generating: RunMove.start (the reply)
   queued --> failed: RunMove.fail (AskChatService on a refused send)
-  generating --> done: RunMove.complete (ReplyChatService.reply)
-  generating --> failed: RunMove.fail (ReplyChatService.reply's tail; its start, on a Run some
+  generating --> done: RunMove.complete (the reply)
+  generating --> failed: RunMove.fail (the reply's tail; its start, on a Run some
   worker started)
   done --> [*]
   failed --> [*]

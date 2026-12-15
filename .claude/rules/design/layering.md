@@ -31,16 +31,16 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 ### domain-service-owns-its-records
 - **Subject:** a domain service, `<Model>Service`.
 - **Requirement:** it owns its model's records for every caller above it: the reads a rule needs
-  and the plain reads and writes a facade's service hands on for a handler (a list, a create, a
+  and the plain reads and writes a facade hands on for a handler (a list, a create, a
   record by key with its `*NotFoundError`), coding the rows through `RowCodec` over the model
   ([row-codec.md](../drizzle/row-codec.md); no port between,
   [why](../effect/services.md#services)). It sees the repositories, its ports, the clock,
   `SecureRandom`, `Digest` and `Transaction`; never another model's service, its
   module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)),
-  save a facade's `User<Model>Service`, which reads another model's service for the owner's check
+  save a `User<Model>Facade`, which reads another model's service for the owner's check
   (a message's chat) and runs its owner's flow over a `<Verb><Model>Service`. It holds no rule: a
   policy, a cost or a move is called by the services composed over it (`<Verb><Model>Service`, a
-  facade's, a meter), and its write takes the record's fields as they are derived there.
+  facade, a meter), and its write takes the record's fields as they are derived there.
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
   row lands in one service, and a change of a rule in the service that calls it.
 
@@ -66,8 +66,8 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 
 ### verb-model-service-is-the-last-grouping
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.
-- **Requirement:** a `<Verb><Model>Service` or a facade's `User<Model>Service`
-  ([its form](naming-symbols.md#type-names)): it composes
+- **Requirement:** a `<Verb><Model>Service` or a `<Name>Facade`
+  ([their forms](naming-symbols.md#type-names)): it composes
   the module's services, rules, `Transaction` and what one process provides, the api's its queues'
   classes (`<Message>Queue`), the worker's its `.llm` file, each admitted by an override of its own
   file, its path excluded from the services' override
@@ -76,5 +76,5 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 - **Purpose:** each such service holds what one process provides for its module, and no flow
   above it holds the module's rules, transaction or sends; a use case adds only what spans
   modules' writes: their order, and the event a fact raises for another module after the call,
-  a check of another module before the flow staying the facade service's
+  a check of another module before the flow staying the facade's
   ([decision](../../../docs/knowledge/decisions.md#the-chats-work-in-its-services)).

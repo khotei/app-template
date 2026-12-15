@@ -4,7 +4,7 @@ import { Array as Arr, Effect, Layer } from 'effect'
 import {
   ChatNotFoundError,
   MessageNotFoundError,
-  TitleChatService,
+  TitleChatFacade,
 } from '@app-template/application/chat'
 import { ChatInitialized } from '@app-template/application/chat/queues'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
@@ -20,7 +20,7 @@ const title = ChatInitializedHandler.handle(chatInitialized)
 /** The title service answering every title with `answer`. */
 const titlingWith = (
   answer: Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | LlmError>,
-) => Layer.mock(TitleChatService, { title: () => answer })
+) => Layer.mock(TitleChatFacade, { title: () => answer })
 
 describe('ChatInitializedHandler.handle', () => {
   it.effect("asks the title of the event's message, its chat and its user", () => {
@@ -31,7 +31,7 @@ describe('ChatInitializedHandler.handle', () => {
       assert.deepStrictEqual(asked, [{ id: firstMessage.id, chatId, userId: owner }])
     }).pipe(
       Effect.provide(
-        Layer.mock(TitleChatService, {
+        Layer.mock(TitleChatFacade, {
           title: (where) => Effect.sync(() => void asked.push(where)),
         }),
       ),

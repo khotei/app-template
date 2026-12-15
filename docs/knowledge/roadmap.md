@@ -355,7 +355,7 @@ left.
   each with a test that fails before its fix: none waits for the AWS stack, and
   [sdd.md](./sdd.md) defers no security hole.
 - **Scope.**
-  - **A title is asked for an untitled chat alone.** `TitleChatService.title` asks the model
+  - **A title is asked for an untitled chat alone.** `TitleChatFacade.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
   - **A batch runs bounded.** A `MessageQueue` consumer runs a batch's records with
@@ -706,8 +706,8 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Events as queue
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
-  delivered again or late: `TitleChatService.title` reads the message and asks
-  `assistant.proposeTitle` (`application/chat/services/title-chat.service.ts:34`) before the
+  delivered again or late: `TitleChatFacade.title` reads the message and asks
+  `assistant.proposeTitle` (`application/chat/services/title-chat.facade.ts:41`) before the
   update guarded by `title: Option.none()` refuses the titled chat, which the worker logs as
   `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
@@ -760,7 +760,7 @@ moves it into its own `Later` and deletes it here.
   gives each statement its own snapshot.
 - (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
   Run first, where the update matches no row
-  (`application/chat/services/reply-chat.service.ts`, `ReplyChatService.reply`); an e2e holds the
+  (`application/chat/services/reply-chat.facade.ts`, `ReplyChatFacade.reply`); an e2e holds the
   case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
@@ -873,7 +873,7 @@ moves it into its own `Later` and deletes it here.
   in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
-- (2026-11-22) `ReplyChatService` and `TitleChatService` (`application/chat/services/`) each have
+- (2026-11-22) `ReplyChatFacade` and `TitleChatFacade` (`application/chat/services/`) each have
   one method, one implementation, no state across calls and one caller, its event's handler; no
   test replaces them, as the unit suites mock the leaves (the repositories, the queue sender, the
   assistant). Effect's guidance leaves the choice open: `repos/effect/LLMS.md` says to prefer
@@ -992,7 +992,7 @@ moves it into its own `Later` and deletes it here.
 - `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/` and
   `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
   Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
-- `reply`'s doc (`application/chat/services/reply-chat.service.ts`) promises an interrupt in the
+- `reply`'s doc (`application/chat/services/reply-chat.facade.ts`) promises an interrupt in the
   stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc, or
   build the text from the cause's reasons.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
@@ -1107,9 +1107,9 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
 Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
 
 - reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` —
-  `application/chat/__tests__/services/reply-chat.service.test.ts:543`
+  `application/chat/__tests__/services/reply-chat.facade.test.ts:543`
 - identity has no `record<Entity>Writes`; users' writes pushed by hand —
-  `application/identity/__tests__/services/identity.service.test.ts:94`,
+  `application/identity/__tests__/services/identity.facade.test.ts:94`,
   `apps/api/__tests__/identity/identity.handler.test.ts:134`
 - `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`,
   `chat.handler.test.ts:209`
@@ -1251,7 +1251,7 @@ For a future ticket on durable workflows.
 
 No ticket yet; `chat-core` decided that today's user later merges into an account.
 
-- **Today.** `identity`'s `IdentityService` issues 32 random bytes as a base64url secret in an
+- **Today.** `identity`'s `IdentityFacade` issues 32 random bytes as a base64url secret in an
   `HttpOnly` cookie, stores only its SHA-256, and resolves the user by that hash on every request
   through `IdentityMiddleware`. A session is revoked by deleting its row. No JWT exists.
 - **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.2.0`,

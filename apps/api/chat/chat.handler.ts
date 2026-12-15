@@ -1,7 +1,7 @@
 import { Array as Arr, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { UserChatService, UserMessageService, UserRunService } from '@app-template/application/chat'
+import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
 import { Api, Identity } from '@app-template/application/http-api'
 
 import { ChatMapper } from '#api/chat/chat.mapper'
@@ -10,9 +10,9 @@ export const ChatHandler = HttpApiBuilder.group(
   Api,
   'chats',
   Effect.fnUntraced(function* (handlers) {
-    const userChats = yield* UserChatService
-    const userMessages = yield* UserMessageService
-    const userRuns = yield* UserRunService
+    const userChats = yield* UserChatFacade
+    const userMessages = yield* UserMessageFacade
+    const userRuns = yield* UserRunFacade
 
     return handlers.handleAll({
       create: Effect.fn('ChatHandler.create')(

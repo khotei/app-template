@@ -9,7 +9,7 @@ paths:
 ### handler-calls-one-thing
 - **Subject:** what a handler does.
 - **Requirement:** it decodes the input, calls one method of a service its module's facade
-  exports, or one use case; before it at most `User<Model>Service.getOne` with the owner, the read
+  exports, or one use case; before it at most `User<Model>Facade.getOne` with the owner, the read
   of the record it acts in for the user; an api one returns the model
   (`Effect.map((order) => buildApiOrder(order))` where the wire adds a field) and fails with the
   domain's errors as they are
@@ -21,7 +21,7 @@ paths:
 ### message-handled-once
 - **Subject:** the handling of a queue message.
 - **Requirement:** once, unretried, each handler safe to run twice
-  ([why](../../../docs/knowledge/aws.md#queues)). The worker's `<Verb><Model>Service` ends its
+  ([why](../../../docs/knowledge/aws.md#queues)). The worker's `<Verb><Model>Facade` ends its
   work on any outcome but success, an interrupt included, and work a dead handling left started.
   Each handler ends its work in one tail: what it skips and logs. Its service reads the work's
   record and writes under the status it read, never a table of handled message ids; an outside

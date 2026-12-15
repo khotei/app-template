@@ -354,7 +354,9 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The toggle-to-`Option` layer becomes three copies at L5 and L6 (Design) — `apps/api/api.layer.ts` — L5, L6 — open
 - `UserLlmUsageService` holds the period and the allowance; the worker's meter, which needs the
   period alone, builds the allowance too; with AppConfig the worker would gain its client (Design,
-  speculative) — `application/usage/services/user-llm-usage.service.ts` — open
+  speculative) — `application/usage/services/user-llm-usage.service.ts` — done by the micro's
+  "Read the current period in its own service": the period is `PeriodLlmUsageService`'s, which the
+  meter reads, and the allowance alone is the facade's (now `UserLlmUsageFacade`)
 - `getCurrentPeriod`'s one caller is the meter inside usage, so the facade exports
   `LlmUsagePeriod`, which no outside module reads (`layering.md` ›
   `verb-model-service-is-the-last-grouping`, `module-entries.md`, judgement) — `application/usage/model.ts:4` — done by

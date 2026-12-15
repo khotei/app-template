@@ -63,10 +63,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="360" xml:space="preserve">message and runs its event's</text>
 <text x="40" y="380" xml:space="preserve">handlers</text>
 <text x="40" y="399" class="m" xml:space="preserve"><tspan class="code">ChatInitialized</tspan> goes to</text>
-<text x="40" y="418" class="m" xml:space="preserve"><tspan class="code">TitleChatService</tspan></text>
+<text x="40" y="418" class="m" xml:space="preserve"><tspan class="code">TitleChatFacade</tspan></text>
 <rect x="344" y="296" width="272" height="140" rx="8" class="box k-bnd"/>
 <text x="356" y="320" class="b a-bnd" xml:space="preserve">5 · Start, then ask</text>
-<text x="356" y="340" xml:space="preserve"><tspan class="code">ReplyChatService.reply</tspan> moves</text>
+<text x="356" y="340" xml:space="preserve"><tspan class="code">ReplyChatFacade.reply</tspan> moves</text>
 <text x="356" y="360" xml:space="preserve">the Run to <tspan class="code">generating</tspan>, then asks</text>
 <text x="356" y="380" xml:space="preserve">the language model with the</text>
 <text x="356" y="400" xml:space="preserve">chat's history</text>

@@ -150,12 +150,15 @@
                       "#*/domain/**",
                       "#*/services/**",
                       "!#*/services/*",
+                      "#*/services/*.service",
+                      "!#user/services/user.service",
+                      "!#usage/services/user-llm-usage-meter.service",
                       "#*/queues/**",
                       "#*/adapters/**",
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's facade (<module>/index.ts) re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service, a setting its caller provides from #<module>/services/<name>, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
+                    "message": "a module's facade (<module>/index.ts) re-exports by name its module's facades from their own files (#<module>/services/<name>.facade, a setting its caller provides from #<module>/services/<name>, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never a <Name>Service, which stays inside its module (the user module's <Model>Service and the usage's meter, admitted by name, aside), the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -320,9 +323,9 @@
         "application/*/services/**",
         "!application/chat/services/ask-chat.service.ts",
         "!application/chat/services/context-chat.service.ts",
-        "!application/chat/services/reply-chat.service.ts",
-        "!application/chat/services/title-chat.service.ts",
-        "!application/usage/services/refresh-llm-price.service.ts"
+        "!application/chat/services/reply-chat.facade.ts",
+        "!application/chat/services/title-chat.facade.ts",
+        "!application/usage/services/refresh-llm-price.facade.ts"
       ],
       "linter": {
         "rules": {
@@ -360,7 +363,7 @@
                   },
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service or a <Name>Facade that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask service and its reply and title facades have (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": [
@@ -380,7 +383,7 @@
       "includes": [
         "application/*/__tests__/services/**",
         "!application/usage/__tests__/services/user-llm-usage-meter.service.test.ts",
-        "!application/usage/__tests__/services/refresh-llm-price.service.test.ts"
+        "!application/usage/__tests__/services/refresh-llm-price.facade.test.ts"
       ],
       "linter": {
         "rules": {
@@ -479,7 +482,7 @@
       }
     },
     {
-      "includes": ["application/usage/services/refresh-llm-price.service.ts"],
+      "includes": ["application/usage/services/refresh-llm-price.facade.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -501,7 +504,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the usage's refresh of the prices (RefreshLlmPriceService) imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
+                    "message": "the usage's refresh of the prices (RefreshLlmPriceFacade) imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -537,7 +540,7 @@
       }
     },
     {
-      "includes": ["application/usage/__tests__/services/refresh-llm-price.service.test.ts"],
+      "includes": ["application/usage/__tests__/services/refresh-llm-price.facade.test.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -646,7 +649,7 @@
     {
       "includes": [
         "application/chat/services/context-chat.service.ts",
-        "application/chat/services/reply-chat.service.ts"
+        "application/chat/services/reply-chat.facade.ts"
       ],
       "linter": {
         "rules": {
@@ -669,7 +672,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply facade (ReplyChatFacade), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -705,7 +708,7 @@
       }
     },
     {
-      "includes": ["application/chat/services/title-chat.service.ts"],
+      "includes": ["application/chat/services/title-chat.facade.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -726,7 +729,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title facade (TitleChatFacade), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],

@@ -12,8 +12,8 @@ import {
 } from '#identity/domain/identity.model'
 import { UserSecretBytes } from '#identity/domain/user-secret-bytes'
 
-export class IdentityService extends Context.Service<
-  IdentityService,
+export class IdentityFacade extends Context.Service<
+  IdentityFacade,
   {
     /**
      * The claims of the user a valid secret names, with that secret; any other secret registers a
@@ -26,7 +26,7 @@ export class IdentityService extends Context.Service<
       secret: UserSecret,
     ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
   }
->()('@app-template/application/identity/services/IdentityService', {
+>()('@app-template/application/identity/services/IdentityFacade', {
   make: Effect.gen(function* () {
     const users = yield* UserService
     const digest = yield* Digest.Digest
@@ -37,7 +37,7 @@ export class IdentityService extends Context.Service<
       return { kind: 'secret', hash } as const
     })
 
-    const authenticate = Effect.fn('IdentityService.authenticate')(
+    const authenticate = Effect.fn('IdentityFacade.authenticate')(
       (secret: UserSecret) => hashSecret(secret),
       Effect.flatMap((credential) => users.getOne({ credentials: credential })),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
@@ -54,7 +54,7 @@ export class IdentityService extends Context.Service<
       return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
     })
 
-    const recognise = Effect.fn('IdentityService.recognise')(
+    const recognise = Effect.fn('IdentityFacade.recognise')(
       function* (secret: UserSecret) {
         const claims = yield* authenticate(secret)
         return { claims, secret }

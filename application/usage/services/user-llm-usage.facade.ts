@@ -9,8 +9,8 @@ import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
 import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
 
 /** A user's usages, as their allowance counts them. */
-export class UserLlmUsageService extends Context.Service<
-  UserLlmUsageService,
+export class UserLlmUsageFacade extends Context.Service<
+  UserLlmUsageFacade,
   {
     /**
      * Passes a user whose spend in their current period is below their allowance, and any user
@@ -20,13 +20,13 @@ export class UserLlmUsageService extends Context.Service<
       userId: UserId,
     ) => Effect.Effect<void, LlmUsageLimitReachedError>
   }
->()('@app-template/application/usage/services/UserLlmUsageService', {
+>()('@app-template/application/usage/services/UserLlmUsageFacade', {
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageService
     const periods = yield* PeriodLlmUsageService
     const allowance = yield* UserLlmUsageAllowance
 
-    const ensureBelowAllowance = Effect.fn('UserLlmUsageService.ensureBelowAllowance')(function* (
+    const ensureBelowAllowance = Effect.fn('UserLlmUsageFacade.ensureBelowAllowance')(function* (
       userId: UserId,
     ) {
       yield* Effect.annotateCurrentSpan({ userId })

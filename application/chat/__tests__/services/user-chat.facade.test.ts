@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
-import { LlmUsageLimitReachedError, UserLlmUsageService } from '@app-template/application/usage'
+import { LlmUsageLimitReachedError, UserLlmUsageFacade } from '@app-template/application/usage'
 import type { UserId } from '@app-template/application/user/model'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -10,7 +10,7 @@ import { encodeRow, epoch } from '@app-template/packages/testing'
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import { Chat, ChatTitle } from '#chat/domain/chat.model'
 import { Run } from '#chat/domain/run.model'
-import { UserChatService } from '#chat/services/user-chat.service'
+import { UserChatFacade } from '#chat/services/user-chat.facade'
 import { chat, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { chatQueues } from '#testing/chat/chat-queue.test-fake'
@@ -32,11 +32,11 @@ const failedChat = new Chat({
   run: Option.some(new Run({ ...queuedRun, status: 'failed' })),
 })
 
-describe('UserChatService', () => {
+describe('UserChatFacade', () => {
   it.effect("rename writes the title of the user's chat alone, under its id and owner", () => {
     const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
     return Effect.gen(function* () {
-      const userChats = yield* UserChatService
+      const userChats = yield* UserChatFacade
 
       const renamed = yield* userChats.rename({ id: chat.id, userId: owner }, lisbonWeekend)
 
@@ -57,15 +57,15 @@ describe('UserChatService', () => {
   it.effect.each([
     {
       name: 'getOne',
-      call: (users: UserChatService['Service'], where: Chat) => users.getOne(where),
+      call: (users: UserChatFacade['Service'], where: Chat) => users.getOne(where),
     },
     {
       name: 'rename',
-      call: (users: UserChatService['Service'], where: Chat) => users.rename(where, lisbonWeekend),
+      call: (users: UserChatFacade['Service'], where: Chat) => users.rename(where, lisbonWeekend),
     },
     {
       name: 'delete',
-      call: (users: UserChatService['Service'], where: Chat) => users.delete(where),
+      call: (users: UserChatFacade['Service'], where: Chat) => users.delete(where),
     },
   ])(
     '$name with a whole chat as its where reads the chat by its id and owner alone',
@@ -73,7 +73,7 @@ describe('UserChatService', () => {
       const wheres: Array<ChatEntitySelectWhere> = []
       const titled = new Chat({ ...chat, title: Option.some(lisbonWeekend) })
       return Effect.gen(function* () {
-        const userChats = yield* UserChatService
+        const userChats = yield* UserChatFacade
 
         yield* call(userChats, titled)
 
@@ -103,7 +103,7 @@ describe('UserChatService', () => {
       const runs = recordRunWrites()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
-        const userChats = yield* UserChatService
+        const userChats = yield* UserChatFacade
 
         const asked = yield* userChats.ask({ id: chat.id, userId: owner }, 'Hello')
 
@@ -120,7 +120,7 @@ describe('UserChatService', () => {
             },
             {
               queue: events.layer,
-              usages: Layer.mock(UserLlmUsageService, {
+              usages: Layer.mock(UserLlmUsageFacade, {
                 ensureBelowAllowance: (userId) =>
                   Ref.update(checked, (all) => Arr.append(all, userId)),
               }),
@@ -133,7 +133,7 @@ describe('UserChatService', () => {
 
   it.effect.each<{
     readonly name: string
-    readonly call: (users: UserChatService['Service']) => Effect.Effect<unknown, unknown>
+    readonly call: (users: UserChatFacade['Service']) => Effect.Effect<unknown, unknown>
   }>([
     {
       name: 'ask',
@@ -147,7 +147,7 @@ describe('UserChatService', () => {
     '$name of a user past their allowance fails with LlmUsageLimitReachedError, storing nothing',
     ({ call }) =>
       Effect.gen(function* () {
-        const userChats = yield* UserChatService
+        const userChats = yield* UserChatFacade
 
         const error = yield* call(userChats).pipe(Effect.flip)
 
@@ -157,7 +157,7 @@ describe('UserChatService', () => {
           layerChatTest(
             { chats: { selectOne: encodeRow(Chat)(failedChat) } },
             {
-              usages: Layer.mock(UserLlmUsageService, {
+              usages: Layer.mock(UserLlmUsageFacade, {
                 ensureBelowAllowance: () => Effect.fail(limitReached),
               }),
             },

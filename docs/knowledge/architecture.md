@@ -85,10 +85,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗; another module's facade only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts`; the usage's refresh of the prices, `application/usage/services/refresh-llm-price.service.ts` |
+| a module's `services/` | ✗; another module's facade only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply facade, `application/chat/services/reply-chat.facade.ts`; its title facade, `application/chat/services/title-chat.facade.ts`; the usage's refresh of the prices, `application/usage/services/refresh-llm-price.facade.ts` |
 | a module's `queues/` and `adapters/` | ✗, its own facade too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/model.ts` |
-| a module's `index.ts`, its facade | ✗; of its module only a file of `services/`, a service's or a setting's, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
+| a module's `index.ts`, its facade | ✗; of its module only a file of `services/`, a facade's (`*.facade`) or a setting's, and by name `user`'s `<Model>Service` and usage's meter, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
 | `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
@@ -236,6 +236,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/chat/domain/chat-policy.ts`, `run-move.ts`, `chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
 | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
 | domain service | `application/chat/services/chat.service.ts` | `ChatService`, over its module's `ChatRepository` |
+| facade: a service another module, an app or a script calls ([naming.md › Files](../../.claude/rules/design/naming.md#files)) | `application/chat/services/user-chat.facade.ts` | `UserChatFacade`, a user's chats as their owner sees them, its ask over `AskChatService` |
 | a module's events | `application/chat/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/chat/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
 | a module's queue messages' handlers | `apps/worker/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
@@ -505,7 +506,7 @@ imported as `@app-template/application/<module>`, its facade, and its models as
 Decision: [Modules by capability](decisions.md#modules-by-capability).
 
 1. **The entries.** `application/<module>/index.ts`, its facade, re-exports by name the module's
-   top-level services with the types their methods take, from the services' files, and
+   facades (`services/<name>.facade.ts`) with the types their methods take, from their files, and
    `export *` of `model.ts`, which re-exports by name from `domain/` each id, model, error or
    group a wire shape reads that a reader outside the module takes; no barrel. In
    `application/package.json`, `exports` entries `./<module>` and `./<module>/model` and the
@@ -518,9 +519,9 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
 2. **No Biome override.** The overrides and the plugin already match a new module; a layer of a
    new name passes every ban but the plugin's
    ([Guards are configuration](decisions.md#guards-are-configuration)). One exception: a
-   `<Verb><Model>Service` that sends on its module's queues or asks its `.llm` file gets an
-   override of its own, its path excluded from the services' override
-   (`.misc/lint/biome.base.json`), as the chat's ask, reply and title services have.
+   `<Verb><Model>Service` or a facade that sends on its module's queues or asks its `.llm` file
+   gets an override of its own, its path excluded from the services' override
+   (`.misc/lint/biome.base.json`), as the chat's ask service and its reply and title facades have.
 3. **The guards** already cover both entries: the `application/*/index.ts` and
    `application/*/model.ts` overrides, and the plugin's dependency list, which gains the
    module's row ([Module dependencies](#module-dependencies)). Decision:

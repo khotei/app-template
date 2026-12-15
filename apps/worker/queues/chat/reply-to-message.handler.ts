@@ -1,6 +1,6 @@
 import { Cause, Effect } from 'effect'
 
-import { ReplyChatService } from '@app-template/application/chat'
+import { ReplyChatFacade } from '@app-template/application/chat'
 import type { MessageRetried, UserMessageCreated } from '@app-template/application/chat/queues'
 
 export class ReplyToMessageHandler {
@@ -10,7 +10,7 @@ export class ReplyToMessageHandler {
    */
   static readonly handle = Effect.fn('ReplyToMessageHandler.handle')(
     function* (event: UserMessageCreated | MessageRetried) {
-      const replies = yield* ReplyChatService
+      const replies = yield* ReplyChatFacade
       return yield* replies.reply({
         userMessageId: event.messageId,
         chatId: event.chatId,

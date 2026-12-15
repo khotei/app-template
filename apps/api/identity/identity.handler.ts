@@ -2,7 +2,7 @@ import { Context, Duration, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { Api, Identity, IdentityMiddleware } from '@app-template/application/http-api'
-import { IdentityService } from '@app-template/application/identity'
+import { IdentityFacade } from '@app-template/application/identity'
 
 const cookieMaxAge = Duration.days(365)
 
@@ -20,13 +20,13 @@ export const IdentityHandler = HttpApiBuilder.group(
   Api,
   'identity',
   Effect.fnUntraced(function* (handlers) {
-    const identityService = yield* IdentityService
+    const identityFacade = yield* IdentityFacade
     const secureCookie = yield* SecureCookie
 
     return handlers.handleAll({
       recognise: Effect.fn('IdentityHandler.recognise')(function* () {
         const presented = yield* HttpApiBuilder.securityDecode(IdentityMiddleware.security.cookie)
-        const { claims, secret } = yield* identityService.recognise(presented)
+        const { claims, secret } = yield* identityFacade.recognise(presented)
 
         yield* HttpApiBuilder.securitySetCookie(IdentityMiddleware.security.cookie, secret, {
           httpOnly: true,

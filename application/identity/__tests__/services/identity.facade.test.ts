@@ -11,7 +11,7 @@ import {
   IdentityUnknownError,
   type UserSecret,
 } from '#identity/domain/identity.model'
-import { IdentityService } from '#identity/services/identity.service'
+import { IdentityFacade } from '#identity/services/identity.facade'
 import { layerIdentityTest } from '#testing/identity/identity.test-layer'
 
 const storedUser = new User({
@@ -27,13 +27,13 @@ const hashWithWebCrypto = (secret: UserSecret) =>
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
   ).pipe(Effect.map((digest) => Hex.encode(new Uint8Array(digest))))
 
-describe('IdentityService', () => {
+describe('IdentityFacade', () => {
   it.effect(
     'authenticate reads the user by the hex SHA-256 of the secret and answers its claims',
     () => {
       const wheres: Array<UserWhere> = []
       return Effect.gen(function* () {
-        const service = yield* IdentityService
+        const service = yield* IdentityFacade
 
         const claims = yield* service.authenticate(unknownSecret)
 
@@ -52,7 +52,7 @@ describe('IdentityService', () => {
 
   it.effect('recognise of a stored user answers its claims and the secret, inserting none', () =>
     Effect.gen(function* () {
-      const service = yield* IdentityService
+      const service = yield* IdentityFacade
 
       const { claims, secret } = yield* service.recognise(unknownSecret)
 
@@ -66,7 +66,7 @@ describe('IdentityService', () => {
     () => {
       const creates: Array<UserCredential> = []
       return Effect.gen(function* () {
-        const service = yield* IdentityService
+        const service = yield* IdentityFacade
 
         const { claims, secret } = yield* service.recognise(unknownSecret)
 
@@ -92,7 +92,7 @@ describe('IdentityService', () => {
 
   it.effect('authenticate of an unknown secret is IdentityUnknownError', () =>
     Effect.gen(function* () {
-      const service = yield* IdentityService
+      const service = yield* IdentityFacade
 
       const error = yield* service.authenticate(unknownSecret).pipe(Effect.flip)
 

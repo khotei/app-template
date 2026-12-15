@@ -20,8 +20,8 @@ export type ReplyChatWhere = Types.Simplify<Pick<Run, 'userMessageId' | 'chatId'
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['reply']>>
 
 /** Replies to a user's message through its active Run. */
-export class ReplyChatService extends Context.Service<
-  ReplyChatService,
+export class ReplyChatFacade extends Context.Service<
+  ReplyChatFacade,
   {
     /**
      * Replies to the user's message `where` names through its active Run, which ends `done`
@@ -34,7 +34,7 @@ export class ReplyChatService extends Context.Service<
       where: ReplyChatWhere,
     ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/ReplyChatService', {
+>()('@app-template/application/chat/services/ReplyChatFacade', {
   make: Effect.gen(function* () {
     const aggregates = yield* AggregateChatService
     const contexts = yield* ContextChatService
@@ -66,7 +66,7 @@ export class ReplyChatService extends Context.Service<
     // Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
     // for it, so the Run it started is always there to fail and never stays `generating`, and one
     // that lands while the Run's end is written waits for the commit.
-    const reply = Effect.fn('ReplyChatService.reply')(
+    const reply = Effect.fn('ReplyChatFacade.reply')(
       function* (where: ReplyChatWhere) {
         const started = yield* aggregates.start(where)
 

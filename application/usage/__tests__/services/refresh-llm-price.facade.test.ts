@@ -12,7 +12,7 @@ import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { type LlmModelPrice, LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price.util'
 import { LlmPriceService } from '#usage/services/llm-price.service'
-import { RefreshLlmPriceService } from '#usage/services/refresh-llm-price.service'
+import { RefreshLlmPriceFacade } from '#usage/services/refresh-llm-price.facade'
 
 /** Sonnet's price, the page's. */
 const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const
@@ -45,7 +45,7 @@ const refreshOver = (
   prices: Layer.PartialEffectful<LlmPriceRepository['Service']>,
   page: Layer.PartialEffectful<LlmPricePageClient['Service']>,
 ) =>
-  RefreshLlmPriceService.layerNoDeps.pipe(
+  RefreshLlmPriceFacade.layerNoDeps.pipe(
     Layer.provide([
       LlmPriceService.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices))),
       Layer.mock(LlmPricePageClient, page),
@@ -53,13 +53,13 @@ const refreshOver = (
     ]),
   )
 
-describe('RefreshLlmPriceService.refresh', () => {
+describe('RefreshLlmPriceFacade.refresh', () => {
   it.effect("updates only the model whose stored prices differ from the page's", () => {
     const updates = Ref.makeUnsafe<
       ReadonlyArray<{ readonly set: LlmPriceEntitySet; readonly where: object }>
     >([])
     return Effect.gen(function* () {
-      const service = yield* RefreshLlmPriceService
+      const service = yield* RefreshLlmPriceFacade
 
       const refreshed = yield* service.refresh()
 
@@ -102,7 +102,7 @@ describe('RefreshLlmPriceService.refresh', () => {
   it.effect('writes nothing when the page cannot be read', () => {
     const writes = Ref.makeUnsafe(0)
     return Effect.gen(function* () {
-      const service = yield* RefreshLlmPriceService
+      const service = yield* RefreshLlmPriceFacade
 
       const exit = yield* service.refresh().pipe(Effect.exit)
 

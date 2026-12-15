@@ -57,7 +57,7 @@ A chat's context is what its reply sends the language model, read by
 (`messages.getMany` with `id: { from }`), opened by the latest summary of those before it, which
 `ChatContextTokenizer.withContext` puts first as a user message. The assistant takes that list ready
 and only encode it. The history, every message of the chat, stays in the database and in the chat's
-list. Inside each reply's Run, after the answer and before it is stored, `ReplyChatService` asks
+list. Inside each reply's Run, after the answer and before it is stored, the reply's facade asks
 `ChatContextPolicy.isOverLimit` whether the context is due a cut, by the answer's usage:
 
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
@@ -144,7 +144,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceService.list`
    reads, both of one shape: a model with no row is created, one whose four token prices differ
    is updated, an equal one is left, and `LlmPriceService.create` and `update` write them, so the
-   next request is billed at it. `make llm-prices` runs `RefreshLlmPriceService.refresh` on the
+   next request is billed at it. `make llm-prices` runs the prices' refresh on the
    tree's stage: it reads Anthropic's pricing page as Markdown (`LlmPricePageClient`), the first
    table under `## Model pricing`, outside the transaction, and writes the diff in one; a cell or
    a model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,

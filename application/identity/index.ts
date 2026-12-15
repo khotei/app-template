@@ -1,2 +1,2 @@
 export * from '#identity/model'
-export { IdentityService } from '#identity/services/identity.service'
+export { IdentityFacade } from '#identity/services/identity.facade'

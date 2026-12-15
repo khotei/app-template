@@ -7,17 +7,17 @@ import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
-import { UserMessageService } from '#chat/services/user-message.service'
+import { UserMessageFacade } from '#chat/services/user-message.facade'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
-describe('UserMessageService', () => {
+describe('UserMessageFacade', () => {
   it.effect("getMany reads the user's chat for its owner, then the chat's messages", () => {
     const wheres: Array<ChatEntitySelectWhere | MessageEntityWhere> = []
     const record = (where: ChatEntitySelectWhere | MessageEntityWhere) =>
       Effect.sync(() => void wheres.push(where))
     return Effect.gen(function* () {
-      const userMessages = yield* UserMessageService
+      const userMessages = yield* UserMessageFacade
 
       yield* userMessages.getMany({ chatId: chat.id, userId: owner })
 
@@ -36,7 +36,7 @@ describe('UserMessageService', () => {
 
   it.effect("getMany of another user's chat is ChatNotFoundError, reading no message", () =>
     Effect.gen(function* () {
-      const userMessages = yield* UserMessageService
+      const userMessages = yield* UserMessageFacade
 
       const error = yield* userMessages
         .getMany({ chatId: chat.id, userId: owner })
@@ -51,7 +51,7 @@ describe('UserMessageService', () => {
     () => {
       const wheres: Array<MessageEntityWhere> = []
       return Effect.gen(function* () {
-        const userMessages = yield* UserMessageService
+        const userMessages = yield* UserMessageFacade
 
         yield* userMessages.getOne(firstMessage)
 

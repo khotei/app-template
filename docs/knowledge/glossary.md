@@ -29,11 +29,11 @@ _Avoid_: Token, session id, api key, cookie (the cookie carries it; it is not th
 **Identity**:
 Who a request's credential says its sender is, in two names. `IdentityClaims` is the value, a
 schema of the identity module (`{ userId }`): what the credential claims, today a user's id, later
-a token's claims; `IdentityService` answers it, `POST /identity` responds with it and
+a token's claims; identity's facade answers it, `POST /identity` responds with it and
 `GET /identity` reads it. `Identity` is the API contract's key under which `IdentityMiddleware`
 provides the request's claims to the handlers (`yield* Identity`). Not the `User`, the user's whole
 record, which extends the claims. The `identity` module recognises a user by their user secret:
-`IdentityService.recognise` answers the claims of the user a known secret names, or of a new user
+its facade's `recognise` answers the claims of the user a known secret names, or of a new user
 with a new secret; `authenticate` answers the claims or fails `IdentityUnknownError` on a secret
 it does not know.
 _Avoid_: Current user, principal, login, session, auth (the api's middleware is
@@ -275,13 +275,22 @@ _Avoid_: Tier, level
 
 **Module facade**:
 The part of a module other parts may depend on: its entry, `@app-template/application/<module>`
-(`<module>/index.ts`), which exports by name the module's top-level services, whose input and output
-are its published types, the types their methods take, and everything of its model entry; it
-loads those services and the data layer, so no domain or API contract takes it. Its model entry,
-`@app-template/application/<module>/model` (`<module>/model.ts`), exports by name, from `domain/`,
-the ids, models, errors and the group a wire shape reads,
-and so loads no service, store or kernel file.
+(`<module>/index.ts`), which exports by name the module's facades, its adapters and settings, whose
+input and output are its published types, the types their methods take, and everything of its model
+entry; it loads those services and the data layer, so no domain or API contract takes it. Its
+model entry, `@app-template/application/<module>/model` (`<module>/model.ts`), exports by name,
+from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
+store or kernel file.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK
+
+**Facade**:
+A service another module, an app or a script calls, `<Name>Facade` in `services/<name>.facade.ts`,
+which the module facade exports; DDD's application service. It orders the module's services and
+holds no rule: each condition in it is a model's predicate or `ensure`, a domain answer's tag or
+`Option`, or a setting. `User<Model>Facade` is a model's records as their owner sees them;
+`<Verb><Model>Facade` one operation. A `<Model>Service`, an adapter, a meter over a client and a
+setting keep their own names ([naming.md](../../.claude/rules/design/naming.md#files)).
+_Avoid_: Application service, API, gateway, the module facade (the entry)
 
 **Published language**:
 The types a module's two entries export for other modules to speak to it in (`<Model>Id`, an
@@ -323,7 +332,7 @@ transaction; what a handler calls when a flow is more than one service method an
 no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
 flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records
 and events stay in its models and services, and an order over one module's services is that
-module's `<Verb><Model>Service`.
+module's `<Verb><Model>Service` or facade.
 _Avoid_: Interactor, orchestrator, workflow, application service, job
 
 **Boundary**:
@@ -422,9 +431,9 @@ _Avoid_: Implementation, provider, store, DAO (a repository)
 The owner of one model's rules, or of one operation that belongs to no model: every write a rule
 guards goes through it. A model starts with `<Model>Service` over its repository; a purpose past it
 is a service composed over it, named for what it adds (`File<Model>Service`). The last grouping
-of a module's logic before a handler or use case is a `<Verb><Model>Service` (`AskChatService`,
-`ReplyChatService`, `TitleChatService`), or a facade's `User<Model>Service`, which also runs its
-owner's flow over one after the checks another module answers (`UserChatService.ask`): its role in
+of a module's logic before a handler or use case is a `<Verb><Model>Service` (the chat's ask), or
+a facade, which may also run its owner's flow over one after the checks another module answers
+(the ask of a user's chat): its role in
 [layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
 A `<Model>Service` is what DDD calls its model's repository: callers get and store records

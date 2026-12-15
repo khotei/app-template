@@ -1,20 +1,23 @@
-import { Context, Effect, Layer, Option } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
 
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { MessageNotFoundError } from '#chat/domain/message.model'
+import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageText } from '#chat/domain/message.util'
 import { ChatService } from '#chat/services/chat.service'
-import { MessageService, type MessageWhere } from '#chat/services/message.service'
+import { MessageService } from '#chat/services/message.service'
+
+/** The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names. */
+export type TitleChatWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['proposeTitle']>>
 
 /** Titles an untitled chat from its first message. */
-export class TitleChatService extends Context.Service<
-  TitleChatService,
+export class TitleChatFacade extends Context.Service<
+  TitleChatFacade,
   {
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
@@ -23,17 +26,17 @@ export class TitleChatService extends Context.Service<
      * `ChatNotFoundError`.
      */
     readonly title: (
-      where: MessageWhere,
+      where: TitleChatWhere,
     ) => Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/TitleChatService', {
+>()('@app-template/application/chat/services/TitleChatFacade', {
   make: Effect.gen(function* () {
     const chats = yield* ChatService
     const messages = yield* MessageService
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
 
-    const title = Effect.fn('TitleChatService.title')(function* (where: MessageWhere) {
+    const title = Effect.fn('TitleChatFacade.title')(function* (where: TitleChatWhere) {
       const first = yield* messages.getOne(where)
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({

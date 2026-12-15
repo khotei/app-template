@@ -268,9 +268,9 @@ def how_it_works():
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
+          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatFacade`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
-          ["`ReplyChatService.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
+          ["`ReplyChatFacade.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
           ["the assistant's message and the Run `done`;", "on any other end, the Run `failed`",
            ("m", "its text stays in the row, off the wire")], h=140)
@@ -445,7 +445,7 @@ def architecture():
 # ==========================================================================================
 def module_design():
     f = Fig("module-design", "How a module is cut",
-            "From a handler down: the module's <Verb><Model>Service, its <Model>Service "
+            "From a handler down: the module's <Name>Facade, its <Model>Service "
             "over the data layer's repositories, and its models' rules and moves; a change that "
             "is no fix wraps or composes a unit instead of editing it.")
     f.text(28, 42, "How a module is cut, in `chat`", "h")
@@ -453,7 +453,7 @@ def module_design():
     side_x, side_w = 478, 172
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
-        ("beh", "`<Verb><Model>Service` · `services/`", ["`AskChatService.ask`, `.retry`", "`ReplyChatService.reply`", "`TitleChatService.title`"]),
+        ("beh", "`<Name>Facade` · `services/`", ["`UserChatFacade.ask` over `AskChatService`", "`ReplyChatFacade.reply`", "`TitleChatFacade.title`"]),
         ("beh", "`<Model>Service` · `services/`", ["`ChatService` `MessageService` `RunService`", "`create` `getOne(where)` `update(to, where)`", "`RunService.update(from, to)`: under the status read"]),
         ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, beside the model")]),
     ]
@@ -586,7 +586,7 @@ def patterns():
             "  Effect.onErrorIf(Cause.hasInterrupts, log))",
         ], "the main path reads as if nothing fails"),
         ("Uninterruptible but for the answer", [
-            "Effect.fn('ReplyChatService.reply')(",
+            "Effect.fn('ReplyChatFacade.reply')(",
             "  function* (where) {",
             "    …",
             "    const started =",

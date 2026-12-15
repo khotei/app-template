@@ -1,6 +1,6 @@
 export * from '#usage/model'
-export { RefreshLlmPriceService } from '#usage/services/refresh-llm-price.service'
-export { UserLlmUsageService } from '#usage/services/user-llm-usage.service'
+export { RefreshLlmPriceFacade } from '#usage/services/refresh-llm-price.facade'
+export { UserLlmUsageFacade } from '#usage/services/user-llm-usage.facade'
 export { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
 export {
   UserLlmUsageMeter,

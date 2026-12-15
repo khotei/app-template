@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect'
 
-import { UserLlmUsageMeter, UserLlmUsageService } from '@app-template/application/usage'
+import { UserLlmUsageFacade, UserLlmUsageMeter } from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
@@ -14,12 +14,12 @@ import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
 import { ContextChatService } from '#chat/services/context-chat.service'
 import { MessageService } from '#chat/services/message.service'
-import { ReplyChatService } from '#chat/services/reply-chat.service'
+import { ReplyChatFacade } from '#chat/services/reply-chat.facade'
 import { RunService } from '#chat/services/run.service'
-import { TitleChatService } from '#chat/services/title-chat.service'
-import { UserChatService } from '#chat/services/user-chat.service'
-import { UserMessageService } from '#chat/services/user-message.service'
-import { UserRunService } from '#chat/services/user-run.service'
+import { TitleChatFacade } from '#chat/services/title-chat.facade'
+import { UserChatFacade } from '#chat/services/user-chat.facade'
+import { UserMessageFacade } from '#chat/services/user-message.facade'
+import { UserRunFacade } from '#chat/services/user-run.facade'
 import { type ChatQueueServices, chatQueues } from '#testing/chat/chat-queue.test-fake'
 
 /**
@@ -44,7 +44,7 @@ export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatQueueServices>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly meter?: Layer.Layer<UserLlmUsageMeter>
-  readonly usages?: Layer.Layer<UserLlmUsageService>
+  readonly usages?: Layer.Layer<UserLlmUsageFacade>
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
@@ -65,19 +65,19 @@ export const layerChatTest = (
     meter = Layer.mock(UserLlmUsageMeter, {
       billTo: () => () => Effect.die(new Error('the case bills no call')),
     }),
-    usages = Layer.mock(UserLlmUsageService, {}),
+    usages = Layer.mock(UserLlmUsageFacade, {}),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
 ) =>
-  UserChatService.layerNoDeps.pipe(
+  UserChatFacade.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         AskChatService.layerNoDeps,
-        ReplyChatService.layerNoDeps,
-        TitleChatService.layerNoDeps,
-        UserMessageService.layerNoDeps,
-        UserRunService.layerNoDeps,
+        ReplyChatFacade.layerNoDeps,
+        TitleChatFacade.layerNoDeps,
+        UserMessageFacade.layerNoDeps,
+        UserRunFacade.layerNoDeps,
       ),
     ),
     Layer.provideMerge(
