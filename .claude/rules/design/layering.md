@@ -15,11 +15,11 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 ## Ports and domain services
 
 ### model-imports-only-utils
-- **Subject:** what a model imports of another aggregate.
+- **Subject:** what a model imports of another model.
 - **Requirement:** only its `.util` file, save a model it holds as a field it never writes; a
-  port may `import type` another aggregate's model.
-- **Purpose:** a `.util` file is a leaf that imports only `effect`, so an aggregate takes
-  another's id without its model and its rules.
+  port may `import type` another model.
+- **Purpose:** a `.util` file is a leaf that imports only `effect`, so a model takes another's
+  id without its class and its rules.
 
 ### port-speaks-the-domain
 - **Subject:** the values and errors of a port, or of a service over a client that has none.
@@ -50,6 +50,19 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   `<Model>Service`, a repository only for what it adds: a model that stores bytes with its
   records → `File<Model>Service`, holding the bytes' store.
 - **Purpose:** each row has one owner.
+
+### aggregate-service-writes-its-models
+- **Subject:** an aggregate of two models or more, each with its `<Model>Service`, that more than
+  one service above them writes (Aggregate in
+  [the glossary](../../../docs/knowledge/glossary.md#architecture-language)).
+- **Requirement:** an `Aggregate<Root>Service` over those services and `Transaction` writes the
+  records of the models under the root, with a root's write that commits with them, and no other
+  service does; a write of the root alone stays its `<Model>Service`'s. Each method is an act of
+  the aggregate, [applies its rules](domain-rules.md#method-applies-its-own-rules) and commits its
+  writes in one transaction. The services above it read through the `<Model>Service`s and keep
+  the command's order: another module's check, the sends, interruption.
+- **Purpose:** every write to the aggregate is listed in one file, so its invariant holds
+  whichever command writes it.
 
 ### verb-model-service-is-the-last-grouping
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.

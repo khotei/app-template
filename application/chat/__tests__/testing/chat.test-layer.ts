@@ -8,6 +8,7 @@ import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/data/chat.repository'
 import { MessageRepository } from '#chat/data/message.repository'
 import { RunRepository } from '#chat/data/run.repository'
+import { AggregateChatService } from '#chat/services/aggregate-chat.service'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
@@ -79,7 +80,9 @@ export const layerChatTest = (
         UserRunService.layerNoDeps,
       ),
     ),
-    Layer.provideMerge(ContextChatService.layerNoDeps),
+    Layer.provideMerge(
+      Layer.mergeAll(AggregateChatService.layerNoDeps, ContextChatService.layerNoDeps),
+    ),
     Layer.provideMerge(
       Layer.mergeAll(ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps),
     ),

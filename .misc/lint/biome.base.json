@@ -618,7 +618,7 @@
                     "group": ["@app-template/packages/db"],
                     "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's ask service takes only Transaction, to store the message and its Run in one transaction (decisions.md › Events as queue messages)"
+                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (decisions.md › A module's layers)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -675,7 +675,7 @@
                     "group": ["@app-template/packages/db"],
                     "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's reply service takes only Transaction, to write a reply with its Run's end in one transaction (decisions.md › The chat's work in its services)"
+                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (decisions.md › A module's layers)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],

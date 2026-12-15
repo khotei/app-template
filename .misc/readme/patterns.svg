@@ -73,17 +73,17 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="489" width="444" height="287" rx="8" class="box k-neu"/>
 <text x="40" y="513" class="b" xml:space="preserve">Uninterruptible but for the answer</text>
 <text x="40" y="533" xml:space="preserve"><tspan class="code">Effect.fn('ReplyChatService.reply')(</tspan></text>
-<text x="40" y="553" xml:space="preserve"><tspan class="code">  function* (userMessageId) {</tspan></text>
+<text x="40" y="553" xml:space="preserve"><tspan class="code">  function* (where) {</tspan></text>
 <text x="40" y="573" xml:space="preserve"><tspan class="code">    …</tspan></text>
-<text x="40" y="593" xml:space="preserve"><tspan class="code">    const started = yield* runs.update(queued,</tspan></text>
-<text x="40" y="613" xml:space="preserve"><tspan class="code">      yield* RunMove.start(queued))</tspan></text>
+<text x="40" y="593" xml:space="preserve"><tspan class="code">    const started =</tspan></text>
+<text x="40" y="613" xml:space="preserve"><tspan class="code">      yield* aggregates.start(where)</tspan></text>
 <text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* Effect.interruptible(answer(started))</tspan></text>
-<text x="40" y="653" xml:space="preserve"><tspan class="code">      .pipe(Effect.onError(</tspan></text>
-<text x="40" y="673" xml:space="preserve"><tspan class="code">        failUnanswered(started)))</tspan></text>
+<text x="40" y="653" xml:space="preserve"><tspan class="code">      .pipe(Effect.onError((cause) =&gt;</tspan></text>
+<text x="40" y="673" xml:space="preserve"><tspan class="code">        aggregates.fail(started, cause)))</tspan></text>
 <text x="40" y="693" xml:space="preserve"><tspan class="code">  },</tspan></text>
 <text x="40" y="713" xml:space="preserve"><tspan class="code">  Effect.uninterruptible)</tspan></text>
 <text x="40" y="740" class="m" xml:space="preserve">an interrupt waits for the Run to start; the answer alone can</text>
-<text x="40" y="759" class="m" xml:space="preserve">stop, and <tspan class="code">failUnanswered</tspan> fails the Run it started</text>
+<text x="40" y="759" class="m" xml:space="preserve">stop, and <tspan class="code">aggregates.fail</tspan> fails the Run it started</text>
 <rect x="488" y="489" width="444" height="287" rx="8" class="box k-neu"/>
 <text x="500" y="513" class="b" xml:space="preserve">Real services over mocked leaves</text>
 <text x="500" y="533" xml:space="preserve"><tspan class="code">Layer.mock(ChatRepository, chats),</tspan></text>

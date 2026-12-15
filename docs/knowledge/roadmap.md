@@ -677,10 +677,11 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-27) A store unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`failUnanswered` in `application/chat/services/reply-chat.service.ts`), and after three
-  deliveries the record whose handler died goes to the dead-letter queue, which nothing reads.
-  Left on the owner's word. Ways out to weigh: a retry of the failure's write inside the process,
-  the owner's; a sweep of active Runs ([database.md › Stuck Runs](database.md#stuck-runs)).
+  (`AggregateChatService.fail` in `application/chat/services/aggregate-chat.service.ts`), and
+  after three deliveries the record whose handler died goes to the dead-letter queue, which
+  nothing reads. Left on the owner's word. Ways out to weigh: a retry of the failure's write
+  inside the process, the owner's; a sweep of active Runs
+  ([database.md › Stuck Runs](database.md#stuck-runs)).
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
   `AskChatUseCase`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
   precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
@@ -855,8 +856,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`ReplyChatService.reply` in
-  `application/chat/services/reply-chat.service.ts`) cannot tell a Run left `generating` by a dead
+- (2026-11-21) The reply's start (`AggregateChatService.start` in
+  `application/chat/services/aggregate-chat.service.ts`) cannot tell a Run left `generating` by a dead
   worker from one a live worker still answers, so it fails every Run it finds started: a failed
   Run's event delivered again after a retry fails the retry's Run, and a copy delivered while the
   first is still handled fails a live Run. A Run's age would tell them apart: a started Run older
@@ -984,7 +985,7 @@ moves it into its own `Later` and deletes it here.
 ### From `rules-traits`
 
 - A failed Run stores `ChatNotFoundError: ` without the chat's id
-  (`application/chat/services/reply-chat.service.ts`, `failUnanswered`), so an operator cannot tell
+  (`application/chat/services/aggregate-chat.service.ts`, `fail`), so an operator cannot tell
   which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
   text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
   as `RunStartedError` has.

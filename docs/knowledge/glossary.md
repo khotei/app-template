@@ -331,10 +331,14 @@ The outer ring, everything that touches the world outside the process.
 _Avoid_: Edge, shell, outer layer, infrastructure layer
 
 **Aggregate** (DDD's):
-The models whose records change together under one invariant: a chat with its messages, a
-user. Each model of it has its own domain services: `<Model>Service` and those composed over it.
-DDD's aggregate; its records are got and stored through its models' `<Model>Service`s.
-_Avoid_: Entity group, root, aggregate root
+The models whose records change together under one invariant: a chat with its messages and
+Runs, a user. Its root is the model whose id each of its records carries (the chat). Each model of
+it has its own domain services: `<Model>Service` and those composed over it. DDD's aggregate; its
+records are read through its models' `<Model>Service`s and written through them, or, where the
+aggregate has an `Aggregate<Root>Service` (`AggregateChatService`), the models' under the root
+through that service alone, each of its methods one of the aggregate's acts with its rules
+([layering.md](../../.claude/rules/design/layering.md#aggregate-service-writes-its-models)).
+_Avoid_: Entity group, aggregate root
 
 **Model**:
 The class of a domain concept as its module sees it, with its pure operations (`Chat`,

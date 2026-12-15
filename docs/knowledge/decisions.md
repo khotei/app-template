@@ -95,10 +95,10 @@ usage's. The shape:
   from the request to the last write, debuggable without following an event; a transaction per
   module keeps each module's writes its own, so a module can be extracted without unpicking a
   shared commit (the owner's word, 2026-12-14). No use case opens a transaction today: the ask's
-  commits in `AskChatService`, the reply's in `ReplyChatService`, a registration's in
-  `UserService`. A reaction needs none of the three: its sender does not wait for it and
-  shares no write with it, so as an event it stays out of the sender's flow, which never names
-  its listeners, and a second module listens without a change to the sender.
+  and the reply's commit in `AggregateChatService`, a registration's in `UserService`. A reaction
+  needs none of the three: its sender does not wait for it and shares no write with it, so as an
+  event it stays out of the sender's flow, which never names its listeners, and a second module
+  listens without a change to the sender.
 - **Sources:** the guide's "Transactions are local to a module; cross-module workflows coordinate
   with events or explicit orchestration through public APIs"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/));
@@ -2277,13 +2277,13 @@ message not found fails `MessageNotFoundError`, and a chat found titled or gone 
 started Run and on the assistant's error, which the Run already holds, logging each end once with
 its cause, an interrupt included; the title's skips a message not found, a chat gone or titled and
 the assistant's error, each logged with its cause; a defect, a refused move's included, is
-the queue's `MessageQueue` consumer's to log. `ReplyChatService` takes `Transaction`, the chat's
-assistant and the services of the module's other models, for the records the reply writes, and reads
+the queue's `MessageQueue` consumer's to log. `ReplyChatService` takes the chat's assistant and
+`AggregateChatService`, which writes the records the reply writes in one transaction, and reads
 from the config the tokens limit of a chat's context, as `ContextChatService` does, each where it
-uses it, so no instance carries a setting; `TitleChatService` the chat's assistant and those
-services, as its one write needs no transaction; `AskChatService` takes `Transaction`, the queue's
-sender, its queue file and those services, `ChatService` reading the user's chat each retry names,
-for the request and its sends ([Composition: wrap or compose](#composition-wrap-or-compose)).
+uses it, so no instance carries a setting; `TitleChatService` the chat's assistant and the
+services of the module's models, as its one write needs no transaction; `AskChatService` takes
+`AggregateChatService`, the queue's sender, its queue file and `ChatService`, reading the user's
+chat each retry names, for the request and its sends ([Composition: wrap or compose](#composition-wrap-or-compose)).
 
 - **Why:** each piece of work runs in one service: the rule a reply keeps (an unstarted Run only),
   the

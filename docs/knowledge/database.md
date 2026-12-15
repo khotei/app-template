@@ -288,18 +288,16 @@ on the connection `DatabaseClient` uses), the one way to open a transaction. A `
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
-inside a longer flow: `IdentityService`'s
-new user and its credential, `AskChatService.ask`'s the user's message and its queued Run,
-`ReplyChatService.reply`'s the cut of the chat's context and the reply with the Run's `done`,
-written once the language model's calls end, so no transaction or pooled connection waits on
-them. Every
-repository call inside joins the transaction through the connection `@effect/sql` keeps in the
-fiber's context, so no repository takes a transaction parameter. The guards above decide every
-race inside Postgres, with no lock in the process, and two api processes behave as two fibers. S3
-stays outside the transaction: the bytes are kept before the row that binds them and deleted once
-the rows are gone, so no row names bytes that are gone; a failure between the two leaves only
-bytes no row names. SQS joins none either: the sends follow the
-commit ([The sends](#the-sends)).
+inside a longer flow: `IdentityService`'s new user and its credential, `AggregateChatService.ask`'s
+the user's message and its queued Run, `AggregateChatService.complete`'s the cut of the chat's
+context and the reply with the Run's `done`, written once the language model's calls end, so no
+transaction or pooled connection waits on them. Every repository call inside joins the transaction
+through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
+transaction parameter. The guards above decide every race inside Postgres, with no lock in the
+process, and two api processes behave as two fibers. S3 stays outside the transaction: the bytes are
+kept before the row that binds them and deleted once the rows are gone, so no row names bytes that
+are gone; a failure between the two leaves only bytes no row names. SQS joins none either: the sends
+follow the commit ([The sends](#the-sends)).
 
 ## A Run's life
 

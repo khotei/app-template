@@ -27,8 +27,10 @@ Signatures and control flow: [style.md](style.md). Callbacks and composable func
 - **Requirement:** used once, it stays in its flow: statements in a generator, or a named
   function expression in the `pipe` or combinator that orders the steps, when its name says what
   a lambda would not (`pipe(rows, function dropStale(rows) { … })`); so do a transaction's
-  writes, piped on its `run`. Used twice: a declaration or an arrow constant, as is a tail's
-  recovery.
+  writes, piped on its `run`, but a write its aggregate's `Aggregate<Root>Service` owns, a method
+  there however few its callers
+  ([layering.md](../design/layering.md#aggregate-service-writes-its-models)). Used twice: a
+  declaration or an arrow constant, as is a tail's recovery.
 - **Purpose:** the flow reads whole.
 
 ### service-read-with-yield

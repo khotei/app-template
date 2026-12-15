@@ -1,23 +1,17 @@
 import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
 
-import { Transaction } from '@app-template/packages/db'
-
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
-import { ChatPolicy } from '#chat/domain/chat-policy'
 import { ChatState } from '#chat/domain/chat-state'
 import { Message } from '#chat/domain/message.model'
 import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
-import { RunMove } from '#chat/domain/run-move'
-import { RunPolicy } from '#chat/domain/run-policy'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import {
   ChatInitializedQueue,
   MessageRetriedQueue,
   UserMessageCreatedQueue,
 } from '#chat/queues/chat.queues'
+import { AggregateChatService } from '#chat/services/aggregate-chat.service'
 import { ChatService } from '#chat/services/chat.service'
-import { MessageService } from '#chat/services/message.service'
-import { RunService } from '#chat/services/run.service'
 import type { UserChatWhere } from '#chat/services/user-chat.service'
 
 /**
@@ -45,9 +39,7 @@ export class AskChatService extends Context.Service<
 >()('@app-template/application/chat/services/AskChatService', {
   make: Effect.gen(function* () {
     const chats = yield* ChatService
-    const messages = yield* MessageService
-    const runs = yield* RunService
-    const transaction = yield* Transaction
+    const aggregates = yield* AggregateChatService
     const userMessages = yield* UserMessageCreatedQueue
     const retries = yield* MessageRetriedQueue
     const initializations = yield* ChatInitializedQueue
@@ -61,33 +53,13 @@ export class AskChatService extends Context.Service<
       <E>(sent: Effect.Effect<void, E>) =>
         sent.pipe(
           Effect.as(run),
-          Effect.catch(
-            Effect.fnUntraced(function* (error) {
-              return yield* runs.update(run, yield* RunMove.fail(run, Cause.fail(error)))
-            }),
-          ),
+          Effect.catch((error) => aggregates.fail(run, Cause.fail(error))),
         )
 
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
     const ask = Effect.fn('AskChatService.ask')(function* (chat: Chat, text: string) {
-      yield* ChatPolicy.ensureNoActiveRun(chat.run)
-
-      // The message and its Run commit together, and alone: a Run that loses the race keeps no
-      // message, and a send inside the transaction could be delivered before its Run commits.
-      const { message, run } = yield* Effect.gen(function* () {
-        const message = yield* messages.create({
-          chatId: chat.id,
-          userId: chat.userId,
-          text,
-          author: 'user',
-        })
-        const run = yield* runs.create({
-          ...Struct.pick(message, ['chatId', 'userId']),
-          userMessageId: message.id,
-        })
-        return { message, run }
-      }).pipe(transaction.run)
+      const { message, run } = yield* aggregates.ask(chat, text)
 
       const event = new UserMessageCreated({
         ...Struct.pick(message, ['chatId', 'userId']),
@@ -110,12 +82,11 @@ export class AskChatService extends Context.Service<
 
     const retry = Effect.fn('AskChatService.retry')(function* (where: UserChatWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const failed = yield* RunPolicy.ensureRetryable(chat.run)
+      const run = yield* aggregates.retry(chat)
 
-      const run = yield* runs.create(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
       const event = new MessageRetried({
-        ...Struct.pick(failed, ['chatId', 'userId']),
-        messageId: failed.userMessageId,
+        ...Struct.pick(run, ['chatId', 'userId']),
+        messageId: run.userMessageId,
       })
       return yield* retries.send(event).pipe(failRunOnRefusal(run))
     }, Effect.uninterruptible)
@@ -125,6 +96,6 @@ export class AskChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer, RunService.layer, Transaction.layer]),
+    Layer.provide([ChatService.layer, AggregateChatService.layer]),
   )
 }
