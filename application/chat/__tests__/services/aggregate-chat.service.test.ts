@@ -38,12 +38,12 @@ const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['up
   Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
 
 describe('AggregateChatService', () => {
-  it.effect('ask while a Run is in work is RunActiveError before any write', () =>
+  it.effect('createMessage while a Run is in work is RunActiveError before any write', () =>
     Effect.gen(function* () {
       const aggregates = yield* AggregateChatService
 
       const refused = yield* aggregates
-        .ask(withNewest(queuedRun), 'And in Porto?')
+        .createMessage(withNewest(queuedRun), 'And in Porto?')
         .pipe(Effect.flip)
 
       assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: queuedRun.id }))

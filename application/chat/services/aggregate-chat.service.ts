@@ -37,7 +37,7 @@ export class AggregateChatService extends Context.Service<
   AggregateChatService,
   {
     /** Stores the user's message `text` in `chat`, as its caller read it, with its queued Run. */
-    readonly ask: (
+    readonly createMessage: (
       chat: Chat,
       text: string,
     ) => Effect.Effect<{ readonly message: Message; readonly run: Run }, RunActiveError>
@@ -70,7 +70,10 @@ export class AggregateChatService extends Context.Service<
       return yield* runs.update(run, yield* RunMove.fail(run, cause))
     })
 
-    const ask = Effect.fn('AggregateChatService.ask')(function* (chat: Chat, text: string) {
+    const createMessage = Effect.fn('AggregateChatService.createMessage')(function* (
+      chat: Chat,
+      text: string,
+    ) {
       yield* ChatPolicy.ensureNoActiveRun(chat.run)
 
       // The message and its Run commit together, and alone: a Run that loses the race keeps no
@@ -85,6 +88,7 @@ export class AggregateChatService extends Context.Service<
         const run = yield* runs.create({
           ...Struct.pick(message, ['chatId', 'userId']),
           userMessageId: message.id,
+          status: 'queued',
         })
         return { message, run }
       }).pipe(transaction.run)
@@ -93,7 +97,10 @@ export class AggregateChatService extends Context.Service<
     const retry = Effect.fn('AggregateChatService.retry')(function* (chat: Chat) {
       const failed = yield* RunPolicy.ensureRetryable(chat.run)
 
-      return yield* runs.create(Struct.pick(failed, ['chatId', 'userId', 'userMessageId']))
+      return yield* runs.create({
+        ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
+        status: 'queued',
+      })
     })
 
     // A Run some worker started was left by a worker that died, so it fails as it is read.
@@ -131,7 +138,7 @@ export class AggregateChatService extends Context.Service<
       yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
     }, transaction.run)
 
-    return { ask, retry, start, complete, fail }
+    return { createMessage, retry, start, complete, fail }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

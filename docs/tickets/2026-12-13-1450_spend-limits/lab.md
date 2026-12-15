@@ -392,7 +392,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   (`tests.md` › `rule-once-at-its-lowest-seam`), and the same `startedAt`/`firstUsage` fixture is
   copied in two usage tests; awaits the owner's word —
   `application/usage/__tests__/services/period-llm-usage.service.test.ts:17-36`,
-  `application/usage/__tests__/services/user-llm-usage.facade.test.ts:19-36` — open
+  `application/usage/__tests__/services/user-llm-usage.facade.test.ts:19-36` — done by
+  edd1bc9777
 - `UserChatFacade` holds two sets of methods that do not overlap: ask and retry, over the ask
   service and usage, and the other five over `ChatService` (`name-and-body.md`, question 5) —
   `application/chat/services/user-chat.facade.ts:20` — open

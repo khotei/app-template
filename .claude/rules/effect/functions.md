@@ -49,6 +49,9 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 - **Subject:** the variable holding a method.
 - **Requirement:** named after the span's last segment, a reserved word its plain synonym
   (`remove` for `'<Model>Service.delete'`), never with a model suffix.
+- **Applicability:** a method of an aggregate's service names the child model it creates
+  (`create<Child>` on `Aggregate<Name>Service`), since creating it is the aggregate's own work,
+  not a neighbouring service's.
 - **Purpose:** a method that needs the model in its name is often doing a neighbouring service's
   work.
 

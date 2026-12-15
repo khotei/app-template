@@ -290,7 +290,7 @@ on the connection `DatabaseClient` uses), the one way to open a transaction. A `
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
-inside a longer flow: a new user and its credential, `AggregateChatService.ask`'s
+inside a longer flow: a new user and its credential, `AggregateChatService.createMessage`'s
 the user's message and its queued Run, `AggregateChatService.complete`'s the cut of the chat's
 context and the reply with the Run's `done`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction

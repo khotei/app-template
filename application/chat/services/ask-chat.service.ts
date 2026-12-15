@@ -59,7 +59,7 @@ export class AskChatService extends Context.Service<
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
     const ask = Effect.fn('AskChatService.ask')(function* (chat: Chat, text: string) {
-      const { message, run } = yield* aggregates.ask(chat, text)
+      const { message, run } = yield* aggregates.createMessage(chat, text)
 
       const event = new UserMessageCreated({
         ...Struct.pick(message, ['chatId', 'userId']),

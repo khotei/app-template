@@ -19,7 +19,12 @@ export type RunWhere =
       }
     >
 
-export type RunCreate = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
+/** A new Run's fields: it starts `queued`. */
+export type RunCreate = Types.Simplify<
+  Pick<Run, 'chatId' | 'userId' | 'userMessageId'> & {
+    readonly status: Extract<RunStatus, 'queued'>
+  }
+>
 
 export class RunService extends Context.Service<
   RunService,
