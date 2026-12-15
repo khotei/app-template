@@ -1,6 +1,6 @@
 import { DateTime } from 'effect'
 
-import { UserId } from '@app-template/application/user/model'
+import { UserId } from '@app-template/application/user/domain'
 import type { LlmUsageColumns } from '@app-template/kernel/data'
 
 /** A fixture: the user whose usages `firstUsage` opens. */

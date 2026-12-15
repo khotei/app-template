@@ -11,7 +11,7 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   (`.claude/rules/drizzle/models.md`). An adapter in `adapters/` does the
   I/O, over the clients the process provides (`HttpClient`) and the values its layer takes as
   arguments or as a `Config` its caller names, never a key of its own nor `Bun.env`.
-- **A module's `domain/` is pure:** it imports `effect`, another module's model entry (`/model`) and
+- **A module's `domain/` is pure:** it imports `effect`, another module's model entry (`/domain`) and
   `@app-template/packages/schema` (the id schema), and no other workspace, Bun API or Node
   built-in. It never imports the kernel: a value its table declares too (a limit, an enum's
   values) the model declares again. Ports live only in `.port.ts` files and domain services only

@@ -1,4 +1,4 @@
-import { type Chat, ChatState } from '@app-template/application/chat'
+import { type Chat, ChatState } from '@app-template/application/chat/domain'
 
 import type { ApiChat } from '#api/chat/chat-api.model'
 

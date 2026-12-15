@@ -1,5 +1,4 @@
 export { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-export * from '#chat/model'
 export { ChatReplier, type ReplyChatWhere } from '#chat/services/facade/chat-replier.service'
 export {
   ChatTitleGenerator,

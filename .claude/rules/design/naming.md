@@ -15,7 +15,7 @@ name passes: [name-and-body.md](name-and-body.md).
 - **Subject:** a file's name.
 - **Requirement:** `kebab-case`, `<name>.<role>.ts` with one suffix of the table, `<name>`
   singular like its folder; a new suffix is a row added here first.
-- **Applicability:** entries (`index.ts`, `main.ts`, a module's `<module>/model.ts`, an app's
+- **Applicability:** entries (`index.ts`, `main.ts`, an app's
   `<app>.layer.ts` and `<app>.main.ts`), `<tool>.config.ts` and `*.generated.ts` keep theirs.
 - **Purpose:** the suffix says what a file holds and may import, with this app's files of each:
   [architecture.md › Where things live](../../../docs/knowledge/architecture.md#where-things-live).

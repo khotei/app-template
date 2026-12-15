@@ -32,14 +32,14 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 
 ### layer-folders-by-entry-and-model
 - **Subject:** a file of a module's `services/` or `domain/`, and its test.
-- **Requirement:** `services/` holds only folders: `services/facade/`, the module's open
-  contract, holds what its entry exports, the services and the settings their callers provide;
-  any other service sits in `services/<model>/`, named for the longest model name its own name
-  starts with. A service and the setting it shares an intent with sit in one folder named for
-  the service, under `facade/` or its model's folder. `domain/`'s root holds the files its
-  model entry exports from, any other file `domain/<model>/`. No folder has an `index.ts`; a
+- **Requirement:** `services/` holds only folders: `services/facade/`, the module's open contract,
+  holds the services and settings its entry exports; any other service sits in `services/<model>/`,
+  named for the longest model name its own name starts with. A service and the setting it shares an
+  intent with sit in one folder named for the service, under `facade/` or its model's folder.
+  `domain/`'s root holds the files its model entry exports from, any other file `domain/<model>/`.
+  Only an entry is an `index.ts` (of `<module>/`, `domain/`, `queues/`, `__tests__/testing/`); a
   test mirrors its file's folder under `__tests__/`. A setting (a `Context.Service` with
-  `layerFromConfig`, a `Context.Reference` with a default) is never in `domain/`, which stays pure.
+  `layerFromConfig`, a `Context.Reference` with a default) stays out of the pure `domain/`.
 - **Purpose:** the facade lists what the module publishes, the rest of a model sits in one folder
   found by the model's name, and what changes for one reason changes in one folder. Decision:
   [Layers by model folder](../../../docs/knowledge/decisions.md#layers-by-model-folder).

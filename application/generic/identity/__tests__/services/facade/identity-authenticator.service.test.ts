@@ -3,7 +3,7 @@ import { Effect, Redacted, Result } from 'effect'
 import { Base64Url, Hex } from 'effect/encoding'
 
 import type { UserCredential, UserWhere } from '@app-template/application/user'
-import { User, UserId, UserNotFoundError } from '@app-template/application/user/model'
+import { User, UserId, UserNotFoundError } from '@app-template/application/user/domain'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import {

@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Fiber, Layer } from 'effect'
 
-import { ChatReplier, RunNotFoundError, RunStartedError } from '@app-template/application/chat'
+import { ChatReplier } from '@app-template/application/chat'
+import { RunNotFoundError, RunStartedError } from '@app-template/application/chat/domain'
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'

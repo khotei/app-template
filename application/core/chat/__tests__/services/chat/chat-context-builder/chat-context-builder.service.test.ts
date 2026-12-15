@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Effect, Option } from 'effect'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/model'
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'

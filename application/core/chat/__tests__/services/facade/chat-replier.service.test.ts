@@ -16,7 +16,7 @@ import {
 import { Model } from 'effect/schema'
 import { TestClock } from 'effect/testing'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/model'
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/packages/testing'

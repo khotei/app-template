@@ -1,4 +1,3 @@
-export * from '#usage/model'
 export { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
 export { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limit'
 export { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limiter.service'

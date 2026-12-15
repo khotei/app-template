@@ -403,7 +403,7 @@ def architecture():
     f.text(82, 220, "behaviour", "b", accent="beh")
     f.text(82, 248, "a module's `index.ts`, its entry")
     f.text(82, 272, "a module's `services/`")
-    f.text(82, 296, "a module's `domain/` and `model.ts`")
+    f.text(82, 296, "a module's `domain/` and its `index.ts`")
     f.text(82, 320, "modules: `chat`, `user`, `identity`", "m")
 
     f.rect(100, 346, 416, 158, "box k-dat")
@@ -455,7 +455,7 @@ def module_design():
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a service by its role · `services/`", ["`UserChatController.ask` over `ChatAskDispatcher`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
         ("beh", "`<Model>Store` · `services/`", ["`ChatStore` `MessageStore` `RunStore`", "`create` `getOne(where)` `update(to, where)`", "`RunStore.update(from, to)`: under the status read"]),
-        ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, beside the model")]),
+        ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
     tops = []

@@ -1,6 +1,6 @@
 import { Cause, Effect, Layer, Match, Schema } from 'effect'
 
-import type { UserId } from '@app-template/application/user/model'
+import type { UserId } from '@app-template/application/user/domain'
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { llmPriceDefaults } from '#usage/domain/llm-price.model'

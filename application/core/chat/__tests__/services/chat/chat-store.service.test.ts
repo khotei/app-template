@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
-import type { UserId } from '@app-template/application/user/model'
+import type { UserId } from '@app-template/application/user/domain'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 

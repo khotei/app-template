@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime } from 'effect'
 
-import { UserId } from '@app-template/application/user/model'
+import { UserId } from '@app-template/application/user/domain'
 
 import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { type LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'

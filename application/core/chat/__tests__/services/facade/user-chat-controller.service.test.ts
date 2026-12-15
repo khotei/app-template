@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
-import { LlmUsageLimitReachedError, UserLlmUsageLimiter } from '@app-template/application/usage'
-import type { UserId } from '@app-template/application/user/model'
+import { UserLlmUsageLimiter } from '@app-template/application/usage'
+import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import type { UserId } from '@app-template/application/user/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'

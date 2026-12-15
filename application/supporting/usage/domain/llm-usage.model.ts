@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { UserId } from '@app-template/application/user/model'
+import { UserId } from '@app-template/application/user/domain'
 
 import { LlmUsageId, Nanousd, NonNegativeInt } from '#usage/domain/llm-usage.util'
 

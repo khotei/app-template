@@ -1,6 +1,7 @@
 import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { LlmUsagePurpose, UserLlmUsageMeter } from '@app-template/application/usage'
+import { UserLlmUsageMeter } from '@app-template/application/usage'
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
 import { ChatContextTokenizer } from '#chat/domain/chat/chat-context-tokenizer'

@@ -12,10 +12,10 @@ import {
   RunActiveError,
   RunNotFoundError,
   RunNotRetryableError,
-} from '@app-template/application/chat'
+} from '@app-template/application/chat/domain'
 import { chat, firstMessage, owner, queuedRun } from '@app-template/application/chat/testing'
-import { IdentityUnknownError } from '@app-template/application/identity'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage'
+import { IdentityUnknownError } from '@app-template/application/identity/domain'
+import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RequestInvalidError } from '#api/request/request-api.model'

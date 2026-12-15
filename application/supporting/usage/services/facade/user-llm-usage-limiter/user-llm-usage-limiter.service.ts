@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
-import type { UserId } from '@app-template/application/user/model'
+import type { UserId } from '@app-template/application/user/domain'
 
 import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'

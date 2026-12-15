@@ -5,7 +5,8 @@ import { HttpApiClient } from 'effect/http-api'
 
 import { UserChatController } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
-import { IdentityAuthenticator, IdentityClaims } from '@app-template/application/identity'
+import { IdentityAuthenticator } from '@app-template/application/identity'
+import { IdentityClaims } from '@app-template/application/identity/domain'
 
 import { Api } from '#api/api.http'
 import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'

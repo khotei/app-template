@@ -23,7 +23,7 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
   `import type`, so review alone refuses that one.
 
 ### depend-toward-stability
-- **Subject:** an edge between two modules: a module importing another's entry, `/model` or
+- **Subject:** an edge between two modules: a module importing another's entry, `/domain` or
   `/testing`.
 - **Requirement:** a module depends on one of a subdomain type at least as stable as its own:
   `generic/` the most stable, then `supporting/`, then `core/`, the most volatile. An edge

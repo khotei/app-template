@@ -55,7 +55,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="512" class="b a-beh" xml:space="preserve">rules and moves · <tspan class="code">domain/</tspan></text>
 <text x="40" y="532" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunMove</tspan></text>
 <text x="40" y="552" xml:space="preserve"><tspan class="code">ChatState</tspan> <tspan class="code">RunState</tspan></text>
-<text x="40" y="571" class="m" xml:space="preserve">a class of statics per kind, beside the model</text>
+<text x="40" y="571" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
 <polyline points="88,184 88,209" class="ln"/>
 <polygon points="88,218 83,208 93,208" class="hd"/>
 <rect x="93" y="194.1" width="36.24" height="16.1" class="lbg"/>

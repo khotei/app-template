@@ -209,7 +209,7 @@ lifecycle rule, as none would run in a test's life.
    client](architecture.md#add-a-database-bucket-or-queue-client)).
 2. A queue message: add its class to its module's `queues/<module>.events.ts` and its queue's
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
-   `queues/<module>.queues.ts`, and the queue
+   `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler in `AppQueueHandlers`
    (`apps/worker/queues/app-queues-handlers.ts`, the handler in `apps/worker/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`

@@ -4,7 +4,7 @@ import type { HttpClientError } from 'effect/http'
 import { SqlClient } from 'effect/sql'
 
 import { ApiClient, StrangerApiClient } from '@app-template/api/testing'
-import { type ChatId, type RunId, RunState } from '@app-template/application/chat'
+import { type ChatId, type RunId, RunState } from '@app-template/application/chat/domain'
 
 import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
 

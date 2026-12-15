@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-import { UserId } from '@app-template/application/user/model'
+import { UserId } from '@app-template/application/user/domain'
 
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId } from '#chat/domain/message.util'

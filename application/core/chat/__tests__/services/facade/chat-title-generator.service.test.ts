@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
-import { LlmUsagePurpose } from '@app-template/application/usage/model'
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { UserId } from '@app-template/application/user/model'
+import { UserId } from '@app-template/application/user/domain'
 import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
 
 import type { MessageEntityWhere } from '#chat/data/message.entity'

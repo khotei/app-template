@@ -9,8 +9,8 @@ paths:
 What `make check` cannot see, so review refuses it; the rest: [modules.md](modules.md).
 
 ### model-entry-exports-by-name
-- **Subject:** a module's model entry, `<module>/model.ts`,
-  `@app-template/application/<module>/model`.
+- **Subject:** a module's model entry, `<module>/domain/index.ts`,
+  `@app-template/application/<module>/domain`.
 - **Requirement:** the one path a `domain/`, the API contract and the web may take, which Biome
   holds. It exports by name, from the module's `domain/` files, only what a reader outside the
   module takes today (an id, a model, an error, the group a wire
@@ -33,8 +33,8 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 - **Requirement:** it exports by name, from their own files in `services/facade/`, the services
   another module, an app or a script calls, whatever their role ([naming.md ›
   `.service`](naming.md#files)), and a setting its caller provides (a `Context.Service` with its
-  `layerFromConfig`); its assistant, the types their methods take, and `export *` of the model
-  entry; never the domain, an inner service, a queue or a barrel; a supporting module's
+  `layerFromConfig`); its assistant and the types their methods take; never the domain, which the
+  model entry exports, an inner service, a queue or a barrel; a supporting module's
   `<Model>Store` only when it is all other parts call. No service is made only to forward a call
   ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the entry carries the services and the data layer they load, so the model entry
@@ -44,7 +44,6 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 ```diff
 - export * from '#billing/services/index'                     // its inner services too
 + export { ChargeCaptureDispatcher } from '#billing/services/facade/charge-capture-dispatcher.service'
-+ export * from '#billing/model'
 ```
 
 ### entry-changes-by-addition
@@ -57,16 +56,16 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 
 ### queues-entry-reads-them-alone
 - **Subject:** a module's queues' entry, `@app-template/application/<module>/queues`.
-- **Requirement:** it maps the module's `queues/<module>.queues.ts`, which re-exports its events
-  by name, and only the wiring imports it: the app's list of queues
+- **Requirement:** it maps `<module>/queues/index.ts`, which exports by name the module's events and
+  queues from their files, and only the wiring imports it: the app's list of queues
   (`@app-template/application/queues`), the worker's handlers and a use case's send.
 - **Purpose:** the stack's static graph reads the messages without the services and the data
   layer the entry loads.
 
 ### other-layers-take-the-entries-names
 - **Subject:** what another module's layers take of a module.
-- **Requirement:** only the names its entry or its model entry exports; never one of its files,
+- **Requirement:** only the names its entries export: the entry, the model entry, the queues'
+  entry and, in tests, `/testing` (`<module>/__tests__/testing/index.ts`); never one of its files,
   a rule's group, a mapper or a namespace import (`import * as`).
-- **Purpose:** a change inside a module reaches only the readers of the few names its two entries
-  list. Decision:
-  [Module contracts](../../../docs/knowledge/decisions.md#module-contracts).
+- **Purpose:** a change inside a module reaches only the readers of the few names its entries list.
+  Decision: [Module contracts](../../../docs/knowledge/decisions.md#module-contracts).

@@ -1,6 +1,6 @@
 import { Context, DateTime, Effect, Layer, Option } from 'effect'
 
-import type { UserId } from '@app-template/application/user/model'
+import type { UserId } from '@app-template/application/user/domain'
 
 import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period/llm-usage-period-state'

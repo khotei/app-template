@@ -1,7 +1,7 @@
 import { Effect, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
-import { UserId } from '@app-template/application/user/model'
+import { UserId } from '@app-template/application/user/domain'
 
 import { ChatId } from '#chat/domain/chat.util'
 import { MessageId, MessageText, textPattern } from '#chat/domain/message.util'

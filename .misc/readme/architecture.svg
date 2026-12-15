@@ -46,7 +46,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="82" y="220" class="b a-beh" xml:space="preserve">behaviour</text>
 <text x="82" y="248" xml:space="preserve">a module's <tspan class="code">index.ts</tspan>, its entry</text>
 <text x="82" y="272" xml:space="preserve">a module's <tspan class="code">services/</tspan></text>
-<text x="82" y="296" xml:space="preserve">a module's <tspan class="code">domain/</tspan> and <tspan class="code">model.ts</tspan></text>
+<text x="82" y="296" xml:space="preserve">a module's <tspan class="code">domain/</tspan> and its <tspan class="code">index.ts</tspan></text>
 <text x="82" y="320" class="m" xml:space="preserve">modules: <tspan class="code">chat</tspan>, <tspan class="code">user</tspan>, <tspan class="code">identity</tspan></text>
 <rect x="100" y="346" width="416" height="158" rx="8" class="box k-dat"/>
 <text x="118" y="372" class="b a-dat" xml:space="preserve">data</text>

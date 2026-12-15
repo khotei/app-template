@@ -3,7 +3,7 @@ import { Duration, Effect, Layer, Option, Redacted } from 'effect'
 import { Cookies, HttpClient, type HttpClientResponse } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
-import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity'
+import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
 
 import {
   ApiClient,

@@ -323,27 +323,28 @@ share fields or behaviour and that some caller handles as one, as Effect's `AiEr
 
 ### Module contracts
 
-A module's public surface is two entries at its folder's root. `index.ts` is the
-module's entry, `@app-template/application/<module>`: it exports by name the services another
-module, an app or a script calls, whatever their role ([Services named by role](#services-named-by-role)),
-its assistant and its settings, whose input and output are its published types, and `export *` of
-its model entry, with the types those services' methods take, declared beside the service whose
-method takes them (`<Name>Where`, usage's `UserLlmUsageOwner`); an entry may export its
-`<Model>Store` when it is all other parts call, as `user`'s `UserStore`, its one writer of the user
-aggregate; another part reaches a rule of the module through such a service (usage's
-`UserLlmUsageMeter`, which the chat's services bill through), and no service is made only to forward
-a call. `model.ts` is its light model entry, `@app-template/application/<module>/model`:
-it exports by name, from the module's `domain/` files, what a reader outside takes today: its ids,
-its models with the errors their rules fail with and the group a wire shape reads (`ChatState`): a
-model's file says what the concept is, and how a service is called sits with the service; a type
-of an integration is the module's own, never a `Pick` of an inner model (usage's
-`UserLlmUsageOwner`); never `export *`, a policy or a move group. No barrel (`domain/index.ts`,
-`services/index.ts`) and no other entry but `/queues`, which re-exports the module's events by
-name for the wiring, and `/testing`. A module's `domain/`, the API contract and the web take
-another module only through its model entry; any other part takes its entry, from any module,
-never in a cycle, which `biome-imports.grit` holds for the entries. An export of
-either entry changes by addition; a removal or a signature change names every reader in its commit.
-A dependency on either entry counts as one on the module.
+A module's public surface is its entries, each the `index.ts` of a folder that its specifier names.
+`<module>/index.ts` is the module's entry, `@app-template/application/<module>`: it exports by name
+the services of `services/facade/` another module, an app or a script calls, whatever their role
+([Services named by role](#services-named-by-role)), its assistant and its settings, whose input and
+output are its published types, with the types those services' methods take, declared beside the
+service whose method takes them (`<Name>Where`, usage's `UserLlmUsageOwner`), and no model; an entry
+may export its `<Model>Store` when it is all other parts call, as `user`'s `UserStore`, its one
+writer of the user aggregate; another part reaches a rule of the module through such a service
+(usage's `UserLlmUsageMeter`, which the chat's services bill through), and no service is made only
+to forward a call. `domain/index.ts` is its light model entry,
+`@app-template/application/<module>/domain`: it exports by name, from the module's `domain/` files,
+what a reader outside takes today: its ids, its models with the errors their rules fail with and the
+group a wire shape reads (`ChatState`): a model's file says what the concept is, and how a service
+is called sits with the service; a type of an integration is the module's own, never a `Pick` of an
+inner model (usage's `UserLlmUsageOwner`); never `export *`, a policy or a move group. The other
+entries are `/queues` (`queues/index.ts`), which exports the module's events and queues by name for
+the wiring, and `/testing` (`__tests__/testing/index.ts`); no other folder has an `index.ts`. A
+caller that takes a service and a model imports two entries. A module's `domain/`, the API contract
+and the web take another module only through its model entry; any other part takes its entries, from
+any module, never in a cycle, which `biome-imports.grit` holds for the entries. An export of an
+entry changes by addition; a removal or a signature change names every reader in its commit. A
+dependency on any entry counts as one on the module.
 
 - **Why:** `chat` needs a few names of `user` and little else; one entry per module is all a
   caller must know, and the kernel's parts work the same way. The domain is the exception: the
@@ -363,6 +364,9 @@ A dependency on either entry counts as one on the module.
   domain and the API contract, which take its models by value (chat's domain takes `UserId` from
   user's). The owner, 2026-12-14: "rename contract to facade and hold there everyting and then
   export via index.ts", after the precedent `@app-template/kernel/llm/model`.
+  Each entry the `index.ts` of the folder it names, the entry exporting no model, the owner,
+  2026-12-15: "Maybe we could ./chat/index.ts -> @...chat and don't export domain there, export it
+  via ./chat/domain/index.ts -> @...chat/domain??", then "same for queues and testing".
   The guide: "Prefer additive evolution of contracts and events"
   ([modular monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/)).
 - **Sources:** the guide's "design contracts around use cases, not around internal entity
@@ -379,24 +383,25 @@ A dependency on either entry counts as one on the module.
   of the module, but a nested workspace needed `exclude` and a reference in its module's
   `tsconfig.json`, and a second package name for one module. The module's entry alone, the domain
   taking its contract's names from it: a model loads the module's services, the data layer and
-  Drizzle. The contract's entry for every layer: a services' or an app's import of the contract and
-  of a service of one module would need two lines, where the domain alone must not load the
-  services. The models, ids and errors moved from `domain/` into `contract/`: a module's models
-  split across two folders by who may see them, and each of the module's own imports of them
-  renamed. A Biome list of the contract's names (`allowImportNames`) or a ban by name
-  (`importNamePattern`): the contract's index lists its names instead, and `tsc` refuses a name it
-  does not export. Each file re-exported whole (`export *`): every helper and constant beside a
-  model (`MessageText`, `maxTitleLength`) becomes a name others may take, and nothing tells the
-  contract from the domain (the owner's word, 2026-11-25: "we don't want to export everything").
-  A list of which module may take which, held by `biome-imports.grit`, a new edge a line of it:
-  the owner, 2026-12-15, "remove these restrictions", after "most case we should work via
-  "facade" as open contracts for others moduels"; the entries hold the coupling low, and the
-  context map records the edges ([architecture.md › The context map](architecture.md#the-context-map)).
+  Drizzle. The models, ids and errors moved from `domain/` into `contract/`: a module's models split
+  across two folders by who may see them, and each of the module's own imports of them renamed. A
+  Biome list of the contract's names (`allowImportNames`) or a ban by name (`importNamePattern`):
+  the contract's index lists its names instead, and `tsc` refuses a name it does not export. Each
+  file re-exported whole (`export *`): every helper and constant beside a model (`MessageText`,
+  `maxTitleLength`) becomes a name others may take, and nothing tells the contract from the domain
+  (the owner's word, 2026-11-25: "we don't want to export everything"). A list of which module may
+  take which, held by `biome-imports.grit`, a new edge a line of it: the owner, 2026-12-15, "remove
+  these restrictions", after "most case we should work via "facade" as open contracts for others
+  moduels"; the entries hold the coupling low, and the context map records the edges
+  ([architecture.md › The context map](architecture.md#the-context-map)). The entry re-exporting the
+  model entry (`export *`) and the model entry a file `model.ts`: a model had two paths, and the
+  entry's name told nothing of the folder it opens.
 - **Cost:** a new edge between modules is no longer a visible line of a reviewed list; a cycle
   stays refused, by `noImportCycles` for value imports and by review for one through
   `import type`
   ([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)).
-  A name a new reader needs is a line added to an entry first, and that the entry lists
+  A caller of a service and of a model imports two entries. A name a new reader needs is a line
+  added to an entry first, and that the entry lists
   only names a reader takes is review's. An id lives in its model's `.util` file in `domain/`, as
   every other util does ([Utils apart from models](#utils-apart-from-models)). The entry loads
   its services and the data layer into every importer, so a domain, the API contract and the web
@@ -404,15 +409,15 @@ A dependency on either entry counts as one on the module.
   worker's `ChatReplier` and `ChatTitleGenerator`; the controller runs the ask and the retry over
   `ChatAskDispatcher`, which stays inner, and forwards its reads to the inner stores, a seam kept
   on the owner's word that keeps `ChatStore`, `MessageStore` and `RunStore` inner.
-- **Guarded by:** the rows of a module's layers and of its two entries in [architecture.md ›
+- **Guarded by:** the rows of a module's layers and of its entries in [architecture.md ›
   Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's overrides
-  admitting of `application/` only a model entry (`@app-template/application/*/model`), the domain's
+  admitting of `application/` only a model entry (`@app-template/application/*/domain`), the domain's
   tests a module's test support too; the model entry's admitting of its module only `domain/` files,
   never a policy or a move group, the entry, the services, the queues or the adapters; the entry's
-  admitting of its module only a file of `services/facade/`, its assistant (`adapters/*.llm`) and
-  its model entry; the plugin's rule of a module's entries, which refuses another module's subpath
-  but `/model` and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name
-  past the two entries, `module-imports.md` a cycle through the entries.
+  admitting of its module only a file of `services/facade/` and its assistant (`adapters/*.llm`);
+  the plugin's rule of a module's entries, which refuses another module's subpath but `/domain`
+  and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the
+  entries, `module-imports.md` a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its entry or model entry holds:
@@ -421,7 +426,7 @@ A dependency on either entry counts as one on the module.
 ### A module's layers
 
 A module holds `domain/`, `services/` and, once it reaches the environment, `queues/` and
-`adapters/`, behind one entry, its `index.ts`, which re-exports every layer; its files reach each
+`adapters/`, behind its entries ([Module contracts](#module-contracts)); its files reach each
 other through aliases that name the module (`#<module>/domain/*`). Its `queues/` holds its events,
 each a `Schema.TaggedClass` of ids (`<module>.events.ts`), and beside them its ports to the queues,
 a `MessageQueue.Class` per event (`<module>.queues.ts`): the module
@@ -495,9 +500,11 @@ layer's repository directly.
 A module's `services/` holds only folders: `services/facade/`, its open contract, holds the
 services and settings its entry exports, and any other service sits in `services/<model>/`, named
 for the longest model name its own name starts with. A service and the setting it shares an intent
-with sit in one folder named for the service. `domain/`'s root holds the files the model entry
-exports from, any other file `domain/<model>/`. No folder has an `index.ts`; `__tests__/` mirrors
-the folders. A setting sits in `services/`, never in `domain/`
+with sit in one folder named for the service, under `facade/` or its model's folder (chat's
+`services/chat/chat-context-builder/`). `domain/`'s root holds the files the model entry,
+`domain/index.ts`, exports from, any other file `domain/<model>/`. Only an entry's folder has an
+`index.ts` ([Module contracts](#module-contracts)); `__tests__/` mirrors the folders. A setting sits
+in `services/`, never in `domain/`
 ([modules.md › layer-folders-by-entry-and-model](../../.claude/rules/design/modules.md#layer-folders-by-entry-and-model)).
 
 - **Why:** the facade lists what the module publishes, and the rest of one model sits in one
@@ -518,12 +525,14 @@ the folders. A setting sits in `services/`, never in `domain/`
 - **Cost:** a folder of one file where a model has one inner file; a rename of a model moves its
   folder too, and a service moving in or out of the entry moves in or out of `facade/`.
 - **Guarded by:** review, against modules.md; Biome's layer overrides match
-  `application/*/*/<layer>/**`, so a file keeps its layer's bans in a model folder; the entry's
-  override admits `#*/services/facade/**`.
+  `application/*/*/<layer>/**`, so a file keeps its layer's bans in a model folder, the domain's
+  but its `index.ts`, which the model entry's override holds; the entry's override admits
+  `#*/services/facade/**`.
 - **If reversed:** the layers are flat again, and a reader tells a published file from an inner
   one by the entries alone.
-- **Revisit when:** a model folder grows sub-folders of its own, or `facade/` holds more than a
-  screen of files.
+- **Revisit when:** a folder of one intent (a service and its setting) inside a model folder or
+  `facade/`, which is the layout, nests another folder; or `facade/` holds more than a screen of
+  files.
 
 ### HTTP outside the modules
 
@@ -712,7 +721,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `packages` alone, so an import of the app fails `TS2307`; the `apps/web/**` override; the
   contract's override (`apps/api/api.http.ts`, `apps/api/*/*.http.ts`, `*-api.model.ts`,
   `*.middleware.ts`), which admits only `effect`, a module's model entry
-  (`@app-template/application/*/model`) and the contract's other files, so a group loads no
+  (`@app-template/application/*/domain`) and the contract's other files, so a group loads no
   handler, mapper, layer or module entry, and `tsc`, which refuses a name the model entry does
   not export (`TS2305`) and, by the Effect plugin's override of `tsconfig.base.json`, the clock,
   `fetch` and `process.env` in a contract file, as in `application/`; the api folders' clause of
@@ -2334,7 +2343,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   of their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
   (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
-  queues' entry, `./<module>/queues`, a third kind of module entry beside `index.ts`, `/model` and
+  queues' entry, `./<module>/queues`, a third kind of module entry beside `index.ts`, `/domain` and
   `/testing`, as the grit part rule keeps `application/app/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
@@ -2715,7 +2724,7 @@ A file imports its own part's files through the workspace's `#…` subpaths, nev
 and another part only through that part's entry, even inside one workspace. A part of the
 kernel, of `packages/` or of `application/` is imported by its folder: each of the three folders
 is one workspace with one export per part, its `index.ts`, and its test support, a module its
-entry (`index.ts`) and its model entry (`@app-template/application/<module>/model`), and a package
+entry (`index.ts`) and its model entry (`@app-template/application/<module>/domain`), and a package
 with sub-entries one per sub-entry, a folder with its own `index.ts`
 (`@app-template/packages/aws/queue`). The apps keep
 their package names. The forms, with examples:
@@ -2733,7 +2742,7 @@ their package names. The forms, with examples:
 - **Rejected:** relative paths inside a layer only: one more rule for a reader to apply, and no
   pattern tells a layer's own folder from the next. A workspace per part with `paths` aliases
   in `tsconfig.base.json`: an alias bypasses the linker entirely and needs a setting in every
-  tool. A subpath per topic or per layer (`/data/<topic>`, `/chat/domain`): a caller must know
+  tool. A subpath per topic or per layer (`/data/<topic>`, `/chat/services`): a caller must know
   the part's inside. Two subpaths pass an entry: a module's model entry, the part a domain
   may take, so it imports models without the module's services
   ([Module contracts](#module-contracts)); and a package's sub-entry, a client of its own whose

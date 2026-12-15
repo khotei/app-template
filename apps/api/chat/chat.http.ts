@@ -12,8 +12,8 @@ import {
   RunId,
   RunNotFoundError,
   RunNotRetryableError,
-} from '@app-template/application/chat/model'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage/model'
+} from '@app-template/application/chat/domain'
+import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 
 import { ApiChat, ApiMessage, ApiRun } from '#api/chat/chat-api.model'
 

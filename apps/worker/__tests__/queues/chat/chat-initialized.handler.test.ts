@@ -1,11 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer } from 'effect'
 
-import {
-  ChatNotFoundError,
-  ChatTitleGenerator,
-  MessageNotFoundError,
-} from '@app-template/application/chat'
+import { ChatTitleGenerator } from '@app-template/application/chat'
+import { ChatNotFoundError, MessageNotFoundError } from '@app-template/application/chat/domain'
 import { ChatInitialized } from '@app-template/application/chat/queues'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'

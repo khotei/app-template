@@ -35,7 +35,7 @@ or {
     $filename <: r".*/(?:application/(?:core|supporting|generic)|application|kernel|packages)/([a-z0-9-]+)/.*"($part),
     $source <: r"['\"`]#(?:kernel/|testing/)?([a-z0-9-]+)/.*['\"`]"($target),
     not $target <: $part,
-    register_diagnostic(span=$source, message="a part reaches its own files through #<part>/… and another part only through its entry, @app-template/<folder>/<part>, a module's /model or /queues, or its /testing, never one of its files (decisions.md › Imports through subpaths)")
+    register_diagnostic(span=$source, message="a part reaches its own files through #<part>/… and another part only through its entry, @app-template/<folder>/<part>, a module's /domain or /queues, or its /testing, never one of its files (decisions.md › Imports through subpaths)")
   },
   specifier($source) where {
     $filename <: ring($ring),
@@ -95,7 +95,7 @@ or {
   },
   // An api folder, apps/api/<folder>/ (a module's; request/ and health/, which are none), reads
   // of the api its own files, the root's Api and identity's middleware, the caller's key; of the
-  // modules its own module's entry and /model, a contract file any /model. The first use case a
+  // modules its own module's entry and /domain, a contract file any /domain. The first use case a
   // handler calls admits its entry here.
   specifier($source) where {
     $filename <: r".*/apps/api/([a-z0-9-]+)/.*"($folder),
@@ -114,20 +114,20 @@ or {
         or {
           not $subpath <: or {
             "",
-            "/model"
+            "/domain"
           },
           and { $subpath <: "", not $module <: $folder },
           and {
-            $subpath <: "/model",
+            $subpath <: "/domain",
             not $module <: $folder,
             not $filename <: r".*/apps/api/[a-z0-9-]+/[a-z0-9-]+(?:\.http|-api\.model|\.middleware)\.ts"
           }
         }
       }
     },
-    register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, the root's Api (#api/api.http) and identity's middleware (#api/identity/identity.middleware), never another root file; of the modules only its own module's entry and /model, @app-template/application/<folder>[/model], and a contract file (<folder>.http.ts, <folder>-api.model.ts, <folder>.middleware.ts) any module's /model; request/ is read by the root's files alone (decisions.md › The API contract in the api)")
+    register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, the root's Api (#api/api.http) and identity's middleware (#api/identity/identity.middleware), never another root file; of the modules only its own module's entry and /domain, @app-template/application/<folder>[/domain], and a contract file (<folder>.http.ts, <folder>-api.model.ts, <folder>.middleware.ts) any module's /domain; request/ is read by the root's files alone (decisions.md › The API contract in the api)")
   },
-  // A module takes another only through its entry, its /model or, in tests, /testing
+  // A module takes another only through its entry, its /domain or, in tests, /testing
   // (module-entries.md). The app's lists take a module's /queues too; the first use case adds its
   // folder beside "app" (architecture.md › A use case).
   specifier($source) where {
@@ -137,10 +137,10 @@ or {
     not $target <: $module,
     not $subpath <: or {
       "",
-      "/model",
+      "/domain",
       "/testing"
     },
-    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /model or, in tests, /testing, never a file past them (module-entries.md › other-layers-take-the-entries-names; decisions.md › Module contracts)")
+    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /domain or, in tests, /testing, never a file past them (module-entries.md › other-layers-take-the-entries-names; decisions.md › Module contracts)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",

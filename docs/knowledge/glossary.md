@@ -297,11 +297,12 @@ _Avoid_: Tier, level
 **Module entry**:
 The part of a module other parts may depend on, `@app-template/application/<module>`
 (`<module>/index.ts`), which exports by name the services another part calls, its adapters and
-settings, whose input and output are its published types, the types their methods take, and
-everything of its model entry; it loads those services and the data layer, so no domain or API
-contract takes it. Its model entry, `@app-template/application/<module>/model`
-(`<module>/model.ts`), exports by name, from `domain/`, the ids, models, errors and the group a wire
-shape reads, and so loads no service, table or kernel file.
+settings, whose input and output are its published types, and the types their methods take, and no
+model; it loads those services and the data layer, so no domain or API contract takes it. Its model
+entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`), exports by name,
+from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
+table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
+`/testing` too.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (the
 folder its services sit in)
 

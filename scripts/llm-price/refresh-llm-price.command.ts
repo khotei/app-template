@@ -2,7 +2,7 @@ import { ConfigProvider, Console, Effect, Layer } from 'effect'
 import { Command } from 'effect/cli'
 import { FetchHttpClient } from 'effect/http'
 
-import type { LlmPrice } from '@app-template/application/usage/model'
+import type { LlmPrice } from '@app-template/application/usage/domain'
 import { AppEnv } from '@app-template/kernel/config'
 
 import { ScriptsAppEnv } from '#scripts/scripts-app-env'

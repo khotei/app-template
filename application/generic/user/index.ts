@@ -1,4 +1,3 @@
-export * from '#user/model'
 export {
   type UserCredential,
   UserStore,

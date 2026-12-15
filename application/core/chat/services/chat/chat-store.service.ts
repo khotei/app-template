@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 import type { SetOptional, SetRequired } from 'type-fest'
 
-import type { UserId } from '@app-template/application/user/model'
+import type { UserId } from '@app-template/application/user/domain'
 import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 

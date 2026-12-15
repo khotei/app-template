@@ -1,10 +1,8 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
-import {
-  type LlmUsageLimitReachedError,
-  UserLlmUsageLimiter,
-} from '@app-template/application/usage'
-import type { UserId } from '@app-template/application/user/model'
+import { UserLlmUsageLimiter } from '@app-template/application/usage'
+import type { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import type { UserId } from '@app-template/application/user/domain'
 
 import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message.model'

@@ -1,7 +1,8 @@
 import { Config, Effect, Layer, Option, Record, References } from 'effect'
 
 import { ApiServerTest, layerApiClient, StrangerApiClient } from '@app-template/api/testing'
-import { AssistantReply, ChatAssistant, ChatTitle } from '@app-template/application/chat'
+import { ChatAssistant } from '@app-template/application/chat'
+import { AssistantReply, ChatTitle } from '@app-template/application/chat/domain'
 import { AppQueues } from '@app-template/application/queues'
 import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
