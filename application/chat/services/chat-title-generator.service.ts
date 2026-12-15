@@ -6,8 +6,8 @@ import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-as
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
 import { MessageText } from '#chat/domain/message.util'
-import { ChatService } from '#chat/services/chat.service'
-import { MessageService } from '#chat/services/message.service'
+import { ChatStore } from '#chat/services/chat-store.service'
+import { MessageStore } from '#chat/services/message-store.service'
 
 /** The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names. */
 export type TitleChatWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
@@ -16,27 +16,27 @@ export type TitleChatWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'use
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['proposeTitle']>>
 
 /** Titles an untitled chat from its first message. */
-export class TitleChatFacade extends Context.Service<
-  TitleChatFacade,
+export class ChatTitleGenerator extends Context.Service<
+  ChatTitleGenerator,
   {
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
      * as the event does, while the chat is untitled; a message not found fails
-     * `MessageNotFoundError`, and a chat found titled or gone when `ChatService.update` reads it
+     * `MessageNotFoundError`, and a chat found titled or gone when `ChatStore.update` reads it
      * `ChatNotFoundError`.
      */
     readonly title: (
       where: TitleChatWhere,
     ) => Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/TitleChatFacade', {
+>()('@app-template/application/chat/services/ChatTitleGenerator', {
   make: Effect.gen(function* () {
-    const chats = yield* ChatService
-    const messages = yield* MessageService
+    const chats = yield* ChatStore
+    const messages = yield* MessageStore
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
 
-    const title = Effect.fn('TitleChatFacade.title')(function* (where: TitleChatWhere) {
+    const title = Effect.fn('ChatTitleGenerator.title')(function* (where: TitleChatWhere) {
       const first = yield* messages.getOne(where)
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
@@ -57,6 +57,6 @@ export class TitleChatFacade extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer, UserLlmUsageMeter.layer]),
+    Layer.provide([ChatStore.layer, MessageStore.layer, UserLlmUsageMeter.layer]),
   )
 }

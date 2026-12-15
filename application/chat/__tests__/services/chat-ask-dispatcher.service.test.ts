@@ -17,7 +17,7 @@ import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run } from '#chat/domain/run.model'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
-import { AskChatService } from '#chat/services/ask-chat.service'
+import { ChatAskDispatcher } from '#chat/services/chat-ask-dispatcher.service'
 import {
   assistantMessageAt,
   chat,
@@ -59,7 +59,7 @@ const idsOf = (run: Run) => ({
 })
 
 const ask = Effect.fnUntraced(function* (text: string, read: Chat = answeredChat) {
-  const asks = yield* AskChatService
+  const asks = yield* ChatAskDispatcher
   return yield* asks.ask(read, text)
 })
 
@@ -67,11 +67,11 @@ const ask = Effect.fnUntraced(function* (text: string, read: Chat = answeredChat
 const inChat = { id: chat.id, userId: owner }
 
 const retry = Effect.fnUntraced(function* (where = inChat) {
-  const asks = yield* AskChatService
+  const asks = yield* ChatAskDispatcher
   return yield* asks.retry(where)
 })
 
-describe('AskChatService', () => {
+describe('ChatAskDispatcher', () => {
   it.live(
     "ask inserts the user message and its queued Run, writing no chat, then sends the message's event, returning the message with its Run",
     () => {

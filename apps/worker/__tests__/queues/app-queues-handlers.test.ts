@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer } from 'effect'
 
-import { ReplyChatFacade, TitleChatFacade } from '@app-template/application/chat'
+import { ChatReplier, ChatTitleGenerator } from '@app-template/application/chat'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -32,10 +32,10 @@ describe('AppQueueRoutes', () => {
       const calls: Array<readonly [string, unknown]> = []
       const { logs, layer: logger } = recordLogs()
       const services = Layer.mergeAll(
-        Layer.mock(ReplyChatFacade, {
+        Layer.mock(ChatReplier, {
           reply: (asked) => Effect.sync(() => void calls.push(['reply', asked])),
         }),
-        Layer.mock(TitleChatFacade, {
+        Layer.mock(ChatTitleGenerator, {
           title: (asked) => Effect.sync(() => void calls.push(['title', asked])),
         }),
       )

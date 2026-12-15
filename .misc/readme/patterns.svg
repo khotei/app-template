@@ -38,7 +38,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="66" width="444" height="207" rx="8" class="box k-neu"/>
 <text x="40" y="90" class="b" xml:space="preserve">A guarded move</text>
 <text x="40" y="110" xml:space="preserve"><tspan class="code">runs.update(run, yield* RunMove.start(run))</tspan></text>
-<text x="40" y="130" xml:space="preserve"><tspan class="code">// RunService.update(from, to):</tspan></text>
+<text x="40" y="130" xml:space="preserve"><tspan class="code">// RunStore.update(from, to):</tspan></text>
 <text x="40" y="150" xml:space="preserve"><tspan class="code">const { row } =</tspan></text>
 <text x="40" y="170" xml:space="preserve"><tspan class="code">  yield* RowCodec.makeUpdate(Run)(to)</tspan></text>
 <text x="40" y="190" xml:space="preserve"><tspan class="code">runs.update(row, Where.encode(</tspan></text>
@@ -72,7 +72,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="500" y="438" class="m" xml:space="preserve">the main path reads as if nothing fails</text>
 <rect x="28" y="489" width="444" height="287" rx="8" class="box k-neu"/>
 <text x="40" y="513" class="b" xml:space="preserve">Uninterruptible but for the answer</text>
-<text x="40" y="533" xml:space="preserve"><tspan class="code">Effect.fn('ReplyChatFacade.reply')(</tspan></text>
+<text x="40" y="533" xml:space="preserve"><tspan class="code">Effect.fn('ChatReplier.reply')(</tspan></text>
 <text x="40" y="553" xml:space="preserve"><tspan class="code">  function* (where) {</tspan></text>
 <text x="40" y="573" xml:space="preserve"><tspan class="code">    …</tspan></text>
 <text x="40" y="593" xml:space="preserve"><tspan class="code">    const started =</tspan></text>

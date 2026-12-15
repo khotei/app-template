@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 
 import type { Run, RunNotFoundError } from '#chat/domain/run.model'
-import { RunService } from '#chat/services/run.service'
+import { RunStore } from '#chat/services/run-store.service'
 
 /** A Run by its id in its chat, of the user `userId` names, so none reads another's. */
 export type UserRunWhere = Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
@@ -15,7 +15,7 @@ export class UserRunFacade extends Context.Service<
   }
 >()('@app-template/application/chat/services/UserRunFacade', {
   make: Effect.gen(function* () {
-    const runs = yield* RunService
+    const runs = yield* RunStore
 
     // The Run's key, its chat and its owner alone: a whole `Run` would filter by each field.
     const getOne = Effect.fn('UserRunFacade.getOne')((where: UserRunWhere) =>
@@ -26,5 +26,5 @@ export class UserRunFacade extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(RunService.layer))
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(RunStore.layer))
 }

@@ -17,9 +17,9 @@ import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmPriceNotFoundError } from '#usage/domain/llm-price.model'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
-import { LlmPriceService } from '#usage/services/llm-price.service'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
+import { LlmPriceStore } from '#usage/services/llm-price-store.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
@@ -128,8 +128,8 @@ const userLlmUsageMeterOver = (
 ) =>
   Layer.mergeAll(
     UserLlmUsageMeter.layerNoDeps.pipe(
-      Layer.provide(PeriodLlmUsageService.layerNoDeps),
-      Layer.provide([LlmUsageService.layerNoDeps, LlmPriceService.layerNoDeps]),
+      Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
+      Layer.provide([LlmUsageStore.layerNoDeps, LlmPriceStore.layerNoDeps]),
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
           insert: (row) => Ref.update(rows, (all) => Arr.append(all, row)),

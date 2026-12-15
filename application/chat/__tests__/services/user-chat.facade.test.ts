@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
-import { LlmUsageLimitReachedError, UserLlmUsageFacade } from '@app-template/application/usage'
+import { LlmUsageLimitReachedError, UserLlmUsageLimiter } from '@app-template/application/usage'
 import type { UserId } from '@app-template/application/user/model'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -120,7 +120,7 @@ describe('UserChatFacade', () => {
             },
             {
               queue: events.layer,
-              usages: Layer.mock(UserLlmUsageFacade, {
+              usages: Layer.mock(UserLlmUsageLimiter, {
                 ensureBelowAllowance: (userId) =>
                   Ref.update(checked, (all) => Arr.append(all, userId)),
               }),
@@ -157,7 +157,7 @@ describe('UserChatFacade', () => {
           layerChatTest(
             { chats: { selectOne: encodeRow(Chat)(failedChat) } },
             {
-              usages: Layer.mock(UserLlmUsageFacade, {
+              usages: Layer.mock(UserLlmUsageLimiter, {
                 ensureBelowAllowance: () => Effect.fail(limitReached),
               }),
             },

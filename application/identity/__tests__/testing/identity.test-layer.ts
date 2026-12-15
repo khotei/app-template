@@ -1,10 +1,12 @@
 import { BunCrypto } from '@effect/platform-bun'
 import { Layer } from 'effect'
 
-import { UserService } from '@app-template/application/user'
+import { UserStore } from '@app-template/application/user'
 
-import { IdentityFacade } from '#identity/services/identity.facade'
+import { IdentityAuthenticator } from '#identity/services/identity-authenticator.service'
 
-/** `IdentityFacade` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
-export const layerIdentityTest = (users: Layer.PartialEffectful<UserService['Service']>) =>
-  IdentityFacade.layerNoDeps.pipe(Layer.provide([Layer.mock(UserService, users), BunCrypto.layer]))
+/** `IdentityAuthenticator` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
+export const layerIdentityTest = (users: Layer.PartialEffectful<UserStore['Service']>) =>
+  IdentityAuthenticator.layerNoDeps.pipe(
+    Layer.provide([Layer.mock(UserStore, users), BunCrypto.layer]),
+  )

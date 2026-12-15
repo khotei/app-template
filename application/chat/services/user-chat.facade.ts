@@ -1,14 +1,17 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 import type { SetRequired } from 'type-fest'
 
-import { type LlmUsageLimitReachedError, UserLlmUsageFacade } from '@app-template/application/usage'
+import {
+  type LlmUsageLimitReachedError,
+  UserLlmUsageLimiter,
+} from '@app-template/application/usage'
 import type { UserId } from '@app-template/application/user/model'
 
 import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { Message } from '#chat/domain/message.model'
 import type { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
-import { AskChatService } from '#chat/services/ask-chat.service'
-import { ChatService, type ChatWhere } from '#chat/services/chat.service'
+import { ChatAskDispatcher } from '#chat/services/chat-ask-dispatcher.service'
+import { ChatStore, type ChatWhere } from '#chat/services/chat-store.service'
 
 /** A chat by its id, of the user `userId` names, so none reaches another's. */
 export type UserChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>
@@ -32,21 +35,21 @@ export class UserChatFacade extends Context.Service<
     ) => Effect.Effect<Chat, ChatNotFoundError>
     /** Removes the user's chat `where` names, with its messages and Runs. */
     readonly delete: (where: UserChatWhere) => Effect.Effect<void, ChatNotFoundError>
-    /** Asks the user's chat `where` names for a reply to `text`, as `AskChatService.ask` does. */
+    /** Asks the user's chat `where` names for a reply to `text`, as `ChatAskDispatcher.ask` does. */
     readonly ask: (
       where: UserChatWhere,
       text: string,
     ) => Effect.Effect<Message, ChatNotFoundError | LlmUsageLimitReachedError | RunActiveError>
-    /** Retries the failed newest Run of the user's chat `where` names, as `AskChatService.retry` does. */
+    /** Retries the failed newest Run of the user's chat `where` names, as `ChatAskDispatcher.retry` does. */
     readonly retry: (
       where: UserChatWhere,
     ) => Effect.Effect<Run, ChatNotFoundError | LlmUsageLimitReachedError | RunNotRetryableError>
   }
 >()('@app-template/application/chat/services/UserChatFacade', {
   make: Effect.gen(function* () {
-    const chats = yield* ChatService
-    const asks = yield* AskChatService
-    const usages = yield* UserLlmUsageFacade
+    const chats = yield* ChatStore
+    const asks = yield* ChatAskDispatcher
+    const usages = yield* UserLlmUsageLimiter
 
     // Each method passes the chat's key and its owner alone: a whole `Chat` given as `where` would
     // filter by each of its fields.
@@ -63,7 +66,7 @@ export class UserChatFacade extends Context.Service<
     )
 
     // The allowance is checked before any write, so a refused ask stores no message and no Run:
-    // `ask` reads the chat, then checks; `retry` checks, then `AskChatService.retry` reads the
+    // `ask` reads the chat, then checks; `retry` checks, then `ChatAskDispatcher.retry` reads the
     // chat, so a retry past the allowance is refused before a chat not found.
     const ask = Effect.fn('UserChatFacade.ask')(function* (where: UserChatWhere, text: string) {
       const chat = yield* getOne(where)
@@ -83,6 +86,6 @@ export class UserChatFacade extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, AskChatService.layer, UserLlmUsageFacade.layer]),
+    Layer.provide([ChatStore.layer, ChatAskDispatcher.layer, UserLlmUsageLimiter.layer]),
   )
 }

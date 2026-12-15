@@ -7,10 +7,10 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
-import { UserLlmUsageFacade } from '#usage/services/user-llm-usage.facade'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
+import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter.service'
 
 /** The totals of a period with no usage. */
 const noTotals = {
@@ -26,27 +26,27 @@ const noTotals = {
 const oneUsd = LlmUsageLimit.make(1_000_000_000)
 
 /** The service over the period and usages' services and a repository that implements only what the case gives. */
-const userLlmUsageFacadeOver = (
+const userLlmUsageLimiterOver = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   allowance: Option.Option<LlmUsageLimit> = Option.none(),
 ) =>
-  UserLlmUsageFacade.layerNoDeps.pipe(
-    Layer.provide(PeriodLlmUsageService.layerNoDeps),
-    Layer.provide(LlmUsageService.layerNoDeps),
+  UserLlmUsageLimiter.layerNoDeps.pipe(
+    Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
+    Layer.provide(LlmUsageStore.layerNoDeps),
     Layer.provide([
       Layer.mock(LlmUsageRepository, usages),
       Layer.succeed(UserLlmUsageAllowance, allowance),
     ]),
   )
 
-describe('UserLlmUsageFacade', () => {
+describe('UserLlmUsageLimiter', () => {
   // The repository's mock implements nothing, so a read would die.
   it.effect('ensureBelowAllowance of a user under no allowance passes, reading no usage', () =>
     Effect.gen(function* () {
-      const userUsages = yield* UserLlmUsageFacade
+      const userUsages = yield* UserLlmUsageLimiter
 
       yield* userUsages.ensureBelowAllowance(user)
-    }).pipe(Effect.provide(userLlmUsageFacadeOver({}))),
+    }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
   )
 
   it.effect(
@@ -54,7 +54,7 @@ describe('UserLlmUsageFacade', () => {
     () => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
       return Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageFacade
+        const userUsages = yield* UserLlmUsageLimiter
 
         yield* userUsages.ensureBelowAllowance(user)
 
@@ -69,7 +69,7 @@ describe('UserLlmUsageFacade', () => {
         ])
       }).pipe(
         Effect.provide(
-          userLlmUsageFacadeOver(
+          userLlmUsageLimiterOver(
             {
               selectFirst: () => Effect.succeedNone,
               aggregate: (where) =>
@@ -87,7 +87,7 @@ describe('UserLlmUsageFacade', () => {
     () => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
       return Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageFacade
+        const userUsages = yield* UserLlmUsageLimiter
 
         const error = yield* userUsages.ensureBelowAllowance(user).pipe(Effect.flip)
 
@@ -109,7 +109,7 @@ describe('UserLlmUsageFacade', () => {
         ])
       }).pipe(
         Effect.provide(
-          userLlmUsageFacadeOver(
+          userLlmUsageLimiterOver(
             {
               selectFirst: () => Effect.succeedSome(firstUsage),
               aggregate: (where) =>

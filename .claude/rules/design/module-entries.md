@@ -27,23 +27,23 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 + export { Billing, BillingNotFoundError } from '#billing/domain/billing.model'
 ```
 
-### entry-exports-facades
+### entry-exports-the-services-others-call
 - **Subject:** a module's entry, `<module>/index.ts`,
   `@app-template/application/<module>`.
-- **Requirement:** it exports by name, from their own files, the module's facades
-  (`<Name>Facade`, [naming.md › `.facade`](naming.md#files)), its assistant, a meter over a
-  client, a setting its caller provides (a `Context.Service` in `services/` with its
+- **Requirement:** it exports by name, from their own files, the services another module, an
+  app or a script calls, whatever their role ([naming.md › `.service`](naming.md#files)), its
+  assistant, a setting its caller provides (a `Context.Service` in `services/` with its
   `layerFromConfig`), the types their methods take, and `export *` of the model entry; never the
-  domain, an inner service, a queue or a barrel. A supporting module's entry may export its
-  `<Model>Service`, when its one writer of the aggregate is all other parts call. No service is
-  made only to forward a call ([minimal.md › deletion-test](minimal.md#deletion-test)).
+  domain, an inner service, a queue or a barrel; a `<Model>Store` only when it is all other parts
+  call. No service is made only to forward a call
+  ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the entry carries the services and the data layer they load, so the model entry
   stays light for every model's reader, and a caller couples to one operation in the module's
   published types, not to its inner shape.
 
 ```diff
 - export * from '#billing/services/index'                     // its inner services too
-+ export { ChargeOrderBillingFacade } from '#billing/services/charge-order-billing.facade'
++ export { ChargeCaptureDispatcher } from '#billing/services/charge-capture-dispatcher.service'
 + export * from '#billing/model'
 ```
 

@@ -11,7 +11,7 @@ import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
-import { ContextChatService } from '#chat/services/context-chat.service'
+import { ChatContextBuilder } from '#chat/services/chat-context-builder.service'
 import {
   answeredBy,
   assistantMessageAt,
@@ -48,7 +48,7 @@ const long = userMessageAt(1, 'x'.repeat(300))
 const longReply = assistantMessageAt(2, 'x'.repeat(100))
 const short = answeredBy(userMessageAt(3, 'x'.repeat(100)))
 
-describe('ContextChatService', () => {
+describe('ChatContextBuilder', () => {
   it.effect.each([
     {
       name: 'an uncut chat, every message',
@@ -66,7 +66,7 @@ describe('ContextChatService', () => {
     const chatWheres: Array<ChatEntitySelectWhere> = []
     const messageWheres: Array<MessageEntityWhere> = []
     return Effect.gen(function* () {
-      const contexts = yield* ContextChatService
+      const contexts = yield* ChatContextBuilder
 
       const found = yield* contexts.getMessages(where)
 
@@ -104,7 +104,7 @@ describe('ContextChatService', () => {
       })
       const meter = recordBilledOwners()
       return Effect.gen(function* () {
-        const contexts = yield* ContextChatService
+        const contexts = yield* ChatContextBuilder
 
         const summarised = yield* contexts.summarise(where)
 
@@ -138,7 +138,7 @@ describe('ContextChatService', () => {
       summary: Effect.fail(assistantOverloaded),
     })
     return Effect.gen(function* () {
-      const contexts = yield* ContextChatService
+      const contexts = yield* ChatContextBuilder
 
       const error = yield* contexts.summarise(where).pipe(Effect.flip)
 
@@ -160,7 +160,7 @@ describe('ContextChatService', () => {
       const assistant = recordChatAssistant({ summary: Effect.succeed('A summary.') })
       const answered = answeredBy(longReply)
       return Effect.gen(function* () {
-        const contexts = yield* ContextChatService
+        const contexts = yield* ChatContextBuilder
 
         const summarised = yield* contexts.summarise(where)
 
@@ -184,7 +184,7 @@ describe('ContextChatService', () => {
   it.effect('summarise of a chat with no message asks for no summary and returns none', () => {
     const assistant = recordChatAssistant()
     return Effect.gen(function* () {
-      const contexts = yield* ContextChatService
+      const contexts = yield* ChatContextBuilder
 
       const summarised = yield* contexts.summarise(where)
 

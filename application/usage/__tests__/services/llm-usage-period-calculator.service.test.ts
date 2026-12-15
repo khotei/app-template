@@ -7,17 +7,19 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 
 /** The service over the usages' service and a repository that implements only what the case gives. */
-const periodLlmUsageServiceOver = (usages: Layer.PartialEffectful<LlmUsageRepository['Service']>) =>
-  PeriodLlmUsageService.layerNoDeps.pipe(
-    Layer.provide(LlmUsageService.layerNoDeps),
+const llmUsagePeriodCalculatorOver = (
+  usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+) =>
+  LlmUsagePeriodCalculator.layerNoDeps.pipe(
+    Layer.provide(LlmUsageStore.layerNoDeps),
     Layer.provide(Layer.mock(LlmUsageRepository, usages)),
   )
 
-describe('PeriodLlmUsageService', () => {
+describe('LlmUsagePeriodCalculator', () => {
   it.effect.each([
     {
       name: 'the open period of its first usage',
@@ -41,7 +43,7 @@ describe('PeriodLlmUsageService', () => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
       const openFrom = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T00:00:00.000Z'))
       return Effect.gen(function* () {
-        const periods = yield* PeriodLlmUsageService
+        const periods = yield* LlmUsagePeriodCalculator
 
         const current = yield* periods.getCurrent(user)
 
@@ -51,7 +53,7 @@ describe('PeriodLlmUsageService', () => {
         ])
       }).pipe(
         Effect.provide(
-          periodLlmUsageServiceOver({
+          llmUsagePeriodCalculatorOver({
             selectFirst: (where) =>
               Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(first)),
           }),

@@ -119,7 +119,7 @@
                       "#*/adapters/**",
                       "#*/data/**"
                     ],
-                    "message": "a module's model entry (<module>/model.ts) re-exports by name its module's domain files, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a facade goes in <module>/index.ts, the module's entry (decisions.md › Module contracts)"
+                    "message": "a module's model entry (<module>/model.ts) re-exports by name its module's domain files, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a service another part calls goes in <module>/index.ts, the module's entry (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -143,7 +143,7 @@
                   },
                   {
                     "group": ["@app-template/**", "@effect/**"],
-                    "message": "a module's entry (<module>/index.ts) imports no workspace and no @effect/* package: it only re-exports its module's facades, assistant and settings and its model entry (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) imports no workspace and no @effect/* package: it only re-exports the services its module exports, its assistant and settings and its model entry (decisions.md › Module contracts)"
                   },
                   {
                     "group": [
@@ -151,14 +151,19 @@
                       "#*/services/**",
                       "!#*/services/*",
                       "#*/services/*.service",
-                      "!#user/services/user.service",
+                      "!#chat/services/chat-replier.service",
+                      "!#chat/services/chat-title-generator.service",
+                      "!#identity/services/identity-authenticator.service",
+                      "!#usage/services/llm-price-refresher.service",
+                      "!#usage/services/user-llm-usage-limiter.service",
                       "!#usage/services/user-llm-usage-meter.service",
+                      "!#user/services/user-store.service",
                       "#*/queues/**",
                       "#*/adapters/**",
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's entry (<module>/index.ts) re-exports by name its module's facades from their own files (#<module>/services/<name>.facade, a setting its caller provides from #<module>/services/<name>, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never a <Name>Service, which stays inside its module (the user module's <Model>Service and the usage's meter, admitted by name, aside), the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) re-exports by name, from their own files, the services another part calls (#<module>/services/<name>.service, admitted here by name), a setting its caller provides (#<module>/services/<name>), its assistant (#<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never another service, which stays inside its module, the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -327,11 +332,11 @@
     {
       "includes": [
         "application/*/services/**",
-        "!application/chat/services/ask-chat.service.ts",
-        "!application/chat/services/context-chat.service.ts",
-        "!application/chat/services/reply-chat.facade.ts",
-        "!application/chat/services/title-chat.facade.ts",
-        "!application/usage/services/refresh-llm-price.facade.ts"
+        "!application/chat/services/chat-ask-dispatcher.service.ts",
+        "!application/chat/services/chat-context-builder.service.ts",
+        "!application/chat/services/chat-replier.service.ts",
+        "!application/chat/services/chat-title-generator.service.ts",
+        "!application/usage/services/llm-price-refresher.service.ts"
       ],
       "linter": {
         "rules": {
@@ -369,7 +374,7 @@
                   },
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service or a <Name>Facade that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask service and its reply and title facades have (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services reach its queues and adapters only through a port; a service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's dispatcher, replier, context builder and title generator have (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -382,7 +387,7 @@
       "includes": [
         "application/*/__tests__/services/**",
         "!application/usage/__tests__/services/user-llm-usage-meter.service.test.ts",
-        "!application/usage/__tests__/services/refresh-llm-price.facade.test.ts"
+        "!application/usage/__tests__/services/llm-price-refresher.service.test.ts"
       ],
       "linter": {
         "rules": {
@@ -414,7 +419,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask dispatcher sends on them (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -457,7 +462,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask dispatcher sends on them (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -467,7 +472,7 @@
       }
     },
     {
-      "includes": ["application/usage/services/refresh-llm-price.facade.ts"],
+      "includes": ["application/usage/services/llm-price-refresher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -489,7 +494,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the usage's refresh of the prices (RefreshLlmPriceFacade) imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
+                    "message": "the usage's refresher of the prices (LlmPriceRefresher) imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -518,7 +523,7 @@
       }
     },
     {
-      "includes": ["application/usage/__tests__/services/refresh-llm-price.facade.test.ts"],
+      "includes": ["application/usage/__tests__/services/llm-price-refresher.service.test.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -565,7 +570,7 @@
       }
     },
     {
-      "includes": ["application/chat/services/ask-chat.service.ts"],
+      "includes": ["application/chat/services/chat-ask-dispatcher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -586,7 +591,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "the chat's ask dispatcher (ChatAskDispatcher), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -601,7 +606,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "the chat's ask service reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "the chat's ask dispatcher reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -612,8 +617,8 @@
     },
     {
       "includes": [
-        "application/chat/services/context-chat.service.ts",
-        "application/chat/services/reply-chat.facade.ts"
+        "application/chat/services/chat-context-builder.service.ts",
+        "application/chat/services/chat-replier.service.ts"
       ],
       "linter": {
         "rules": {
@@ -636,7 +641,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply facade (ReplyChatFacade), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's replier (ChatReplier), the worker's work on the reply's events, and its context builder (ChatContextBuilder) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -655,7 +660,7 @@
                       "#*/adapters/**",
                       "!#chat/adapters/chat-assistant.llm"
                     ],
-                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's replier and its context builder reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
                   }
                 ]
               }
@@ -665,7 +670,7 @@
       }
     },
     {
-      "includes": ["application/chat/services/title-chat.facade.ts"],
+      "includes": ["application/chat/services/chat-title-generator.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -686,7 +691,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's title facade (TitleChatFacade), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title generator (ChatTitleGenerator), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -705,7 +710,7 @@
                       "#*/adapters/**",
                       "!#chat/adapters/chat-assistant.llm"
                     ],
-                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title generator reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
                   }
                 ]
               }

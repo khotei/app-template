@@ -37,7 +37,7 @@ The services they build: [services.md](services.md); a client's settings:
 ```ts
 static readonly layerNoDeps = Layer.effect(this, this.make)
 static readonly layer = this.layerNoDeps.pipe(
-  Layer.provide([OrderRepository.layer, StockService.layer, Transaction.layer]),
+  Layer.provide([OrderRepository.layer, StockStore.layer, Transaction.layer]),
 )
 ```
 

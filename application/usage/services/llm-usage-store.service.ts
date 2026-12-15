@@ -15,8 +15,8 @@ export type LlmUsageWhere = Types.Simplify<
   }
 >
 
-export class LlmUsageService extends Context.Service<
-  LlmUsageService,
+export class LlmUsageStore extends Context.Service<
+  LlmUsageStore,
   {
     readonly create: (usage: typeof LlmUsage.jsonCreate.Type) => Effect.Effect<LlmUsage>
     /** The totals of the usages `where` selects, zero of each where it selects none. */
@@ -24,11 +24,11 @@ export class LlmUsageService extends Context.Service<
     /** The earliest usage `where` selects, none where it selects none. */
     readonly getFirst: (where: LlmUsageWhere) => Effect.Effect<Option.Option<LlmUsage>>
   }
->()('@app-template/application/usage/services/LlmUsageService', {
+>()('@app-template/application/usage/services/LlmUsageStore', {
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageRepository
 
-    const create = Effect.fn('LlmUsageService.create')(function* (
+    const create = Effect.fn('LlmUsageStore.create')(function* (
       usage: typeof LlmUsage.jsonCreate.Type,
     ) {
       const { set, row } = yield* RowCodec.makeInsert(LlmUsage)(usage)
@@ -37,12 +37,12 @@ export class LlmUsageService extends Context.Service<
       return new LlmUsage(set)
     })
 
-    const aggregate = Effect.fn('LlmUsageService.aggregate')(
+    const aggregate = Effect.fn('LlmUsageStore.aggregate')(
       (where: LlmUsageWhere) => usages.aggregate(Where.encode(where)),
       Effect.map((totals) => new LlmUsageTotals(totals)),
     )
 
-    const getFirst = Effect.fn('LlmUsageService.getFirst')(
+    const getFirst = Effect.fn('LlmUsageStore.getFirst')(
       (where: LlmUsageWhere) => usages.selectFirst(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(LlmUsage)(row)),
     )

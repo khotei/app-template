@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect'
 
-import { UserLlmUsageFacade, UserLlmUsageMeter } from '@app-template/application/usage'
+import { UserLlmUsageLimiter, UserLlmUsageMeter } from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
@@ -8,15 +8,15 @@ import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/data/chat.repository'
 import { MessageRepository } from '#chat/data/message.repository'
 import { RunRepository } from '#chat/data/run.repository'
-import { AggregateChatService } from '#chat/services/aggregate-chat.service'
-import { AskChatService } from '#chat/services/ask-chat.service'
-import { ChatService } from '#chat/services/chat.service'
+import { ChatAggregator } from '#chat/services/chat-aggregator.service'
+import { ChatAskDispatcher } from '#chat/services/chat-ask-dispatcher.service'
+import { ChatContextBuilder } from '#chat/services/chat-context-builder.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
-import { ContextChatService } from '#chat/services/context-chat.service'
-import { MessageService } from '#chat/services/message.service'
-import { ReplyChatFacade } from '#chat/services/reply-chat.facade'
-import { RunService } from '#chat/services/run.service'
-import { TitleChatFacade } from '#chat/services/title-chat.facade'
+import { ChatReplier } from '#chat/services/chat-replier.service'
+import { ChatStore } from '#chat/services/chat-store.service'
+import { ChatTitleGenerator } from '#chat/services/chat-title-generator.service'
+import { MessageStore } from '#chat/services/message-store.service'
+import { RunStore } from '#chat/services/run-store.service'
 import { UserChatFacade } from '#chat/services/user-chat.facade'
 import { UserMessageFacade } from '#chat/services/user-message.facade'
 import { UserRunFacade } from '#chat/services/user-run.facade'
@@ -44,7 +44,7 @@ export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatQueueServices>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly meter?: Layer.Layer<UserLlmUsageMeter>
-  readonly usages?: Layer.Layer<UserLlmUsageFacade>
+  readonly usages?: Layer.Layer<UserLlmUsageLimiter>
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
@@ -65,7 +65,7 @@ export const layerChatTest = (
     meter = Layer.mock(UserLlmUsageMeter, {
       billTo: () => () => Effect.die(new Error('the case bills no call')),
     }),
-    usages = Layer.mock(UserLlmUsageFacade, {}),
+    usages = Layer.mock(UserLlmUsageLimiter, {}),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
@@ -73,18 +73,16 @@ export const layerChatTest = (
   UserChatFacade.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        AskChatService.layerNoDeps,
-        ReplyChatFacade.layerNoDeps,
-        TitleChatFacade.layerNoDeps,
+        ChatAskDispatcher.layerNoDeps,
+        ChatReplier.layerNoDeps,
+        ChatTitleGenerator.layerNoDeps,
         UserMessageFacade.layerNoDeps,
         UserRunFacade.layerNoDeps,
       ),
     ),
+    Layer.provideMerge(Layer.mergeAll(ChatAggregator.layerNoDeps, ChatContextBuilder.layerNoDeps)),
     Layer.provideMerge(
-      Layer.mergeAll(AggregateChatService.layerNoDeps, ContextChatService.layerNoDeps),
-    ),
-    Layer.provideMerge(
-      Layer.mergeAll(ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps),
+      Layer.mergeAll(ChatStore.layerNoDeps, MessageStore.layerNoDeps, RunStore.layerNoDeps),
     ),
     Layer.provideMerge(
       Layer.mergeAll(

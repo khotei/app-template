@@ -4,13 +4,13 @@ import type { UserId } from '@app-template/application/user/model'
 
 import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals-policy'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
 
 /** A user's usages, as their allowance counts them. */
-export class UserLlmUsageFacade extends Context.Service<
-  UserLlmUsageFacade,
+export class UserLlmUsageLimiter extends Context.Service<
+  UserLlmUsageLimiter,
   {
     /**
      * Passes a user whose spend in their current period is below their allowance, and any user
@@ -20,13 +20,13 @@ export class UserLlmUsageFacade extends Context.Service<
       userId: UserId,
     ) => Effect.Effect<void, LlmUsageLimitReachedError>
   }
->()('@app-template/application/usage/services/UserLlmUsageFacade', {
+>()('@app-template/application/usage/services/UserLlmUsageLimiter', {
   make: Effect.gen(function* () {
-    const usages = yield* LlmUsageService
-    const periods = yield* PeriodLlmUsageService
+    const usages = yield* LlmUsageStore
+    const periods = yield* LlmUsagePeriodCalculator
     const allowance = yield* UserLlmUsageAllowance
 
-    const ensureBelowAllowance = Effect.fn('UserLlmUsageFacade.ensureBelowAllowance')(function* (
+    const ensureBelowAllowance = Effect.fn('UserLlmUsageLimiter.ensureBelowAllowance')(function* (
       userId: UserId,
     ) {
       yield* Effect.annotateCurrentSpan({ userId })
@@ -46,6 +46,6 @@ export class UserLlmUsageFacade extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([PeriodLlmUsageService.layer, LlmUsageService.layer]),
+    Layer.provide([LlmUsagePeriodCalculator.layer, LlmUsageStore.layer]),
   )
 }

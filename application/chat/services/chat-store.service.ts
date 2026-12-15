@@ -16,8 +16,8 @@ export type ChatWhere = Types.Simplify<
   SetOptional<Pick<Chat, 'id' | 'userId' | 'title'>, 'userId' | 'title'>
 >
 
-export class ChatService extends Context.Service<
-  ChatService,
+export class ChatStore extends Context.Service<
+  ChatStore,
   {
     readonly create: (userId: UserId) => Effect.Effect<Chat>
     /** The user's chats, the newest created first. */
@@ -39,23 +39,23 @@ export class ChatService extends Context.Service<
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
     ) => Effect.Effect<void, ChatNotFoundError>
   }
->()('@app-template/application/chat/services/ChatService', {
+>()('@app-template/application/chat/services/ChatStore', {
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
 
-    const create = Effect.fn('ChatService.create')(function* (userId: UserId) {
+    const create = Effect.fn('ChatStore.create')(function* (userId: UserId) {
       const { set, row } = yield* RowCodec.makeInsert(Chat)({ userId })
 
       yield* chats.insert(row)
       return new Chat(set)
     })
 
-    const list = Effect.fn('ChatService.list')(
+    const list = Effect.fn('ChatStore.list')(
       (userId: UserId) => chats.selectMany(Where.encode({ userId })),
       Effect.flatMap((rows) => RowCodec.decodeMany(Chat)(rows)),
     )
 
-    const getOne = Effect.fn('ChatService.getOne')(
+    const getOne = Effect.fn('ChatStore.getOne')(
       (where: ChatWhere) => chats.selectOne(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
       (found, where) =>
@@ -64,7 +64,7 @@ export class ChatService extends Context.Service<
         ),
     )
 
-    const update = Effect.fn('ChatService.update')(function* (
+    const update = Effect.fn('ChatStore.update')(function* (
       fields: Partial<Pick<Chat, 'title' | 'context'>>,
       where: ChatWhere,
     ) {
@@ -76,7 +76,7 @@ export class ChatService extends Context.Service<
       return new Chat({ ...chat, ...set })
     })
 
-    const remove = Effect.fn('ChatService.delete')(function* (
+    const remove = Effect.fn('ChatStore.delete')(function* (
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
     ) {
       yield* getOne(where)

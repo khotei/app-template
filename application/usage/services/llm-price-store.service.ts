@@ -14,8 +14,8 @@ import {
 /** A model's price, its one row. */
 export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
 
-export class LlmPriceService extends Context.Service<
-  LlmPriceService,
+export class LlmPriceStore extends Context.Service<
+  LlmPriceStore,
   {
     /** Stores the prices of models with none yet, in one statement. */
     readonly create: (
@@ -30,11 +30,11 @@ export class LlmPriceService extends Context.Service<
     /** Every model's price. */
     readonly list: () => Effect.Effect<ReadonlyArray<LlmPrice>>
   }
->()('@app-template/application/usage/services/LlmPriceService', {
+>()('@app-template/application/usage/services/LlmPriceStore', {
   make: Effect.gen(function* () {
     const prices = yield* LlmPriceRepository
 
-    const create = Effect.fn('LlmPriceService.create')(function* (
+    const create = Effect.fn('LlmPriceStore.create')(function* (
       created: ReadonlyArray<LlmModelPrice>,
     ) {
       const made = yield* Effect.forEach(created, (price) => RowCodec.makeInsert(LlmPrice)(price))
@@ -45,7 +45,7 @@ export class LlmPriceService extends Context.Service<
       return Arr.map(made, ({ set }) => new LlmPrice(set))
     })
 
-    const getOne = Effect.fn('LlmPriceService.getOne')(
+    const getOne = Effect.fn('LlmPriceStore.getOne')(
       (where: LlmPriceWhere) => prices.selectOne(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(LlmPrice)(row)),
       (found, where) =>
@@ -54,7 +54,7 @@ export class LlmPriceService extends Context.Service<
         ),
     )
 
-    const update = Effect.fn('LlmPriceService.update')((updated: ReadonlyArray<LlmModelPrice>) =>
+    const update = Effect.fn('LlmPriceStore.update')((updated: ReadonlyArray<LlmModelPrice>) =>
       Effect.forEach(updated, (price) =>
         Effect.gen(function* () {
           const stored = yield* getOne({ model: price.model })
@@ -69,7 +69,7 @@ export class LlmPriceService extends Context.Service<
       ),
     )
 
-    const list = Effect.fn('LlmPriceService.list')(
+    const list = Effect.fn('LlmPriceStore.list')(
       () => prices.selectMany(),
       Effect.flatMap((rows) => RowCodec.decodeMany(LlmPrice)(rows)),
     )

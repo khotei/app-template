@@ -27,7 +27,7 @@ import { Chat } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'
 import { RunId } from '#chat/domain/run.util'
-import { ReplyChatFacade } from '#chat/services/reply-chat.facade'
+import { ChatReplier } from '#chat/services/chat-replier.service'
 import {
   answeredBy,
   assistantMessageAt,
@@ -137,11 +137,11 @@ const lastRunWrite = (updates: Effect.Success<ReturnType<typeof recordRunWrites>
 const eventOf = (run: Run) => Struct.pick(run, ['userMessageId', 'chatId', 'userId'])
 
 const reply = Effect.gen(function* () {
-  const replies = yield* ReplyChatFacade
+  const replies = yield* ChatReplier
   return yield* replies.reply(eventOf(queuedRun))
 })
 
-describe('ReplyChatFacade', () => {
+describe('ChatReplier', () => {
   it.effect(
     "reply moves the Run to generating, then writes the assistant's message and done with the reply's usage",
     () => {
@@ -347,7 +347,7 @@ describe('ReplyChatFacade', () => {
       const short = userMessageAt(3, 'x'.repeat(100))
       const repositories = replyRepositories({ history: [long, longReply, short] })
       return Effect.gen(function* () {
-        const replies = yield* ReplyChatFacade
+        const replies = yield* ChatReplier
         yield* replies.reply(eventOf(queuedRun))
 
         assert.deepStrictEqual(
@@ -393,7 +393,7 @@ describe('ReplyChatFacade', () => {
         counted.push({ answers, summaries })
       })
       return Effect.gen(function* () {
-        const replies = yield* ReplyChatFacade
+        const replies = yield* ChatReplier
         yield* replies.reply(eventOf(queuedRun))
 
         assert.deepStrictEqual(counted, [
@@ -434,7 +434,7 @@ describe('ReplyChatFacade', () => {
         }),
       })
       return Effect.gen(function* () {
-        const replies = yield* ReplyChatFacade
+        const replies = yield* ChatReplier
         const error = yield* replies.reply(eventOf(queuedRun)).pipe(Effect.flip)
 
         const updates = yield* repositories.runs.updates
@@ -478,7 +478,7 @@ describe('ReplyChatFacade', () => {
       ],
     })
     return Effect.gen(function* () {
-      const replies = yield* ReplyChatFacade
+      const replies = yield* ChatReplier
       const exit = yield* replies.reply(eventOf(queuedRun)).pipe(Effect.exit)
 
       assert.isTrue(Exit.hasDies(exit))
@@ -539,7 +539,7 @@ describe('ReplyChatFacade', () => {
         },
       }
       return Effect.gen(function* () {
-        const replies = yield* ReplyChatFacade
+        const replies = yield* ChatReplier
         yield* replies.reply(eventOf(queuedRun))
 
         yield* replies.reply(eventOf(queuedRun))
@@ -574,7 +574,7 @@ describe('ReplyChatFacade', () => {
       history: [whatIsThis, aPhoto, andAgain, andNow],
     })
     return Effect.gen(function* () {
-      const replies = yield* ReplyChatFacade
+      const replies = yield* ChatReplier
       yield* replies.reply(eventOf(lastRun))
 
       assertEquals(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
@@ -661,7 +661,7 @@ describe('ReplyChatFacade', () => {
       // The retry's own delivery, which fails the Run the first one started.
       const own = rivalWriter(repositories.runs)
       return Effect.gen(function* () {
-        const replies = yield* ReplyChatFacade
+        const replies = yield* ChatReplier
 
         const again = yield* replies.reply(eventOf(queuedRun)).pipe(Effect.exit, Effect.forkChild)
         yield* held.reached

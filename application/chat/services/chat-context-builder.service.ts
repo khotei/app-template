@@ -6,9 +6,9 @@ import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-as
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
-import { ChatService } from '#chat/services/chat.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
-import { MessageService } from '#chat/services/message.service'
+import { ChatStore } from '#chat/services/chat-store.service'
+import { MessageStore } from '#chat/services/message-store.service'
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summarise']>>
@@ -17,8 +17,8 @@ type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summ
 export type ContextChatWhere = Types.Simplify<Pick<Message, 'chatId'> & Pick<Chat, 'userId'>>
 
 /** Reads a chat's context, what its reply sends the model, and summarises one for its cut. */
-export class ContextChatService extends Context.Service<
-  ContextChatService,
+export class ChatContextBuilder extends Context.Service<
+  ChatContextBuilder,
   {
     /**
      * The context of the chat `where` names, as a reply sends it: every message of an uncut
@@ -38,10 +38,10 @@ export class ContextChatService extends Context.Service<
       where: ContextChatWhere,
     ) => Effect.Effect<Option.Option<ChatContext>, ChatNotFoundError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/ContextChatService', {
+>()('@app-template/application/chat/services/ChatContextBuilder', {
   make: Effect.gen(function* () {
-    const chats = yield* ChatService
-    const messages = yield* MessageService
+    const chats = yield* ChatStore
+    const messages = yield* MessageStore
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
@@ -56,7 +56,7 @@ export class ContextChatService extends Context.Service<
         }),
       })
 
-    const getMessages = Effect.fn('ContextChatService.getMessages')(function* ({
+    const getMessages = Effect.fn('ChatContextBuilder.getMessages')(function* ({
       chatId,
       userId,
     }: ContextChatWhere) {
@@ -66,7 +66,7 @@ export class ContextChatService extends Context.Service<
       return ChatContextTokenizer.withContext(chat.context, stored)
     })
 
-    const summarise = Effect.fn('ContextChatService.summarise')(function* ({
+    const summarise = Effect.fn('ChatContextBuilder.summarise')(function* ({
       chatId,
       userId,
     }: ContextChatWhere) {
@@ -100,6 +100,6 @@ export class ContextChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer, UserLlmUsageMeter.layer]),
+    Layer.provide([ChatStore.layer, MessageStore.layer, UserLlmUsageMeter.layer]),
   )
 }

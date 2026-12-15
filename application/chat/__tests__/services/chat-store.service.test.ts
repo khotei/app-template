@@ -10,7 +10,7 @@ import type { ChatEntitySelectWhere, ChatEntitySet, ChatEntityWhere } from '#cha
 import { ChatRepository } from '#chat/data/chat.repository'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { ChatId } from '#chat/domain/chat.util'
-import { ChatService } from '#chat/services/chat.service'
+import { ChatStore } from '#chat/services/chat-store.service'
 import { chat, firstMessage, owner, unknownChatId } from '#testing/chat/chat.test-fixture'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
@@ -19,7 +19,7 @@ const chatServiceOver = ({
   chats = {},
 }: {
   readonly chats?: Layer.PartialEffectful<ChatRepository['Service']>
-}) => ChatService.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
+}) => ChatStore.layerNoDeps.pipe(Layer.provide(Layer.mock(ChatRepository, chats)))
 
 const trip = ChatTitle.make('Trip')
 
@@ -42,7 +42,7 @@ const updateFields: ReadonlyArray<{
 ]
 
 type ChatCall = (
-  service: ChatService['Service'],
+  service: ChatStore['Service'],
   userId: UserId,
   chatId: ChatId,
 ) => Effect.Effect<unknown, ChatNotFoundError>
@@ -67,7 +67,7 @@ const titleWheres: ReadonlyArray<{
   { name: 'some', title: Option.some(trip), stored: 'Trip' },
 ]
 
-describe('ChatService', () => {
+describe('ChatStore', () => {
   // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
   // so the case asserts its form, not its value.
   it.effect(
@@ -75,7 +75,7 @@ describe('ChatService', () => {
     () => {
       const chats = recordChatWrites()
       return Effect.gen(function* () {
-        const service = yield* ChatService
+        const service = yield* ChatStore
 
         const created = yield* service.create(owner)
 
@@ -103,7 +103,7 @@ describe('ChatService', () => {
     ({ fields, row }) => {
       const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
       return Effect.gen(function* () {
-        const service = yield* ChatService
+        const service = yield* ChatStore
 
         const updated = yield* service.update(fields, { id: chat.id, userId: owner })
 
@@ -130,7 +130,7 @@ describe('ChatService', () => {
           ),
       })
       return Effect.gen(function* () {
-        const service = yield* ChatService
+        const service = yield* ChatStore
 
         const updated = yield* service.update(
           { title: Option.some(lisbonWeekend) },
@@ -150,7 +150,7 @@ describe('ChatService', () => {
   it.effect("list reads the user's chats", () => {
     const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
     return Effect.gen(function* () {
-      const service = yield* ChatService
+      const service = yield* ChatStore
 
       assertEquals(yield* service.list(owner), [chat])
       assert.deepStrictEqual(yield* Ref.get(wheres), [{ userId: owner }])
@@ -178,7 +178,7 @@ describe('ChatService', () => {
         ),
     })
     return Effect.gen(function* () {
-      const service = yield* ChatService
+      const service = yield* ChatStore
 
       yield* service.delete({ id: chat.id, userId: owner })
 
@@ -191,7 +191,7 @@ describe('ChatService', () => {
     '$name of a chat the database finds none of is ChatNotFoundError, writing nothing',
     ({ call }) =>
       Effect.gen(function* () {
-        const service = yield* ChatService
+        const service = yield* ChatStore
 
         const missing = yield* call(service, owner, unknownChatId).pipe(Effect.flip)
 

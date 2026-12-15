@@ -26,12 +26,12 @@ const claims = new IdentityClaims({ userId: owner })
 
 const freshSecret = 'n3Wk8V0m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jQ7'
 
-/** An `IdentityFacade` that recognises any secret as a new user's, with `freshSecret`. */
+/** An `IdentityAuthenticator` that recognises any secret as a new user's, with `freshSecret`. */
 const newcomer = {
   recognise: () => Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
 }
 
-/** An `IdentityFacade` that recognises and authenticates any secret as `owner`'s. */
+/** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
 const known = {
   recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
   authenticate: () => Effect.succeed(claims),

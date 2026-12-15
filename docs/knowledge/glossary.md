@@ -29,11 +29,11 @@ _Avoid_: Token, session id, api key, cookie (the cookie carries it; it is not th
 **Identity**:
 Who a request's credential says its sender is, in two names. `IdentityClaims` is the value, a
 schema of the identity module (`{ userId }`): what the credential claims, today a user's id, later
-a token's claims; identity's facade answers it, `POST /identity` responds with it and
+a token's claims; identity's `IdentityAuthenticator` answers it, `POST /identity` responds with it and
 `GET /identity` reads it. `Identity` is the API contract's key under which `IdentityMiddleware`
 provides the request's claims to the handlers (`yield* Identity`). Not the `User`, the user's whole
 record, which extends the claims. The `identity` module recognises a user by their user secret:
-its facade's `recognise` answers the claims of the user a known secret names, or of a new user
+its authenticator's `recognise` answers the claims of the user a known secret names, or of a new user
 with a new secret; `authenticate` answers the claims or fails `IdentityUnknownError` on a secret
 it does not know.
 _Avoid_: Current user, principal, login, session, auth (the api's middleware is
@@ -70,7 +70,7 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `AskChatService.ask`). A chat no ask has
+(`POST /chats/:chatId/messages`, `ChatAskDispatcher.ask`). A chat no ask has
 reached is new and `idle`; an ask is refused while the chat's newest Run is active
 (`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
@@ -89,7 +89,7 @@ _Avoid_: Job, task, attempt
 
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
-/chats/:chatId/runs`, `AskChatService.retry`), its event `MessageRetried`; only a chat's newest
+/chats/:chatId/runs`, `ChatAskDispatcher.retry`), its event `MessageRetried`; only a chat's newest
 Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
 is written with the call it repeats (*the model call's retries*) and never alone.
@@ -170,14 +170,14 @@ _Avoid_: Reporter, sink
 What bills the language model's requests of the calls it wraps to an owner, `billTo(owner)`: the
 kernel's `LlmUsageMeter`, generic over the owner, which a module extends with its own, as the
 `usage` module's `UserLlmUsageMeter.billTo({ userId, purpose })`, implemented over
-`LlmUsageService` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
+`LlmUsageStore` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
 assistant.
 _Avoid_: Payer, billee, billing
 
 **Period**:
 A user's window of spend (`LlmUsagePeriod`): it opens at the first usage billed while none is
 open and ends 24 hours later; each usage keeps its start, the earliest of those open, and
-`PeriodLlmUsageService.getCurrent` decides the current one for every caller.
+`LlmUsagePeriodCalculator.getCurrent` decides the current one for every caller.
 _Avoid_: Window (the roadmap's word), day, cycle
 
 **Allowance**:
@@ -189,7 +189,7 @@ _Avoid_: Quota, credit, budget (the service's)
 
 **Aggregate** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
-(`LlmUsageService.aggregate`, totals of usage); a grouping is `aggregate<By>` of its own. Not
+(`LlmUsageStore.aggregate`, totals of usage); a grouping is `aggregate<By>` of its own. Not
 DDD's aggregate, a noun.
 _Avoid_: Sum, total, summarise
 
@@ -287,21 +287,28 @@ _Avoid_: Tier, level
 
 **Module entry**:
 The part of a module other parts may depend on, `@app-template/application/<module>`
-(`<module>/index.ts`), which exports by name the module's facades, its adapters and settings, whose
-input and output are its published types, the types their methods take, and everything of its model
-entry; it loads those services and the data layer, so no domain or API contract takes it. Its
-model entry, `@app-template/application/<module>/model` (`<module>/model.ts`), exports by name,
-from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
-table or kernel file.
-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (a
-`<Name>Facade` keeps the word)
+(`<module>/index.ts`), which exports by name the services another part calls, its adapters and
+settings, whose input and output are its published types, the types their methods take, and
+everything of its model entry; it loads those services and the data layer, so no domain or API
+contract takes it. Its model entry, `@app-template/application/<module>/model`
+(`<module>/model.ts`), exports by name, from `domain/`, the ids, models, errors and the group a wire
+shape reads, and so loads no service, table or kernel file.
+_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
 
-**Facade**:
-A service another module, an app or a script calls, `<Name>Facade` in `services/<name>.facade.ts`,
-which the module entry exports; DDD's application service: it orders the module's services and
-holds no rule. Which service is one, and the conditions it may hold:
-[naming.md › Files](../../.claude/rules/design/naming.md#files).
-_Avoid_: Application service, API, gateway, the module's `index.ts` (its entry)
+**Service role**:
+The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`, one of a closed
+list (`Controller`, `Aggregator`, `Store`, `Dispatcher`, `Replier`, `Generator`, `Refresher`,
+`Limiter`, `Meter`, `Authenticator`, `Calculator`, `Builder`), each picked by the first question
+its row answers yes: [service-roles.md](../../.claude/rules/design/service-roles.md). A new role
+is a row there and its verb in `naming-verbs.md`. Guard names no role (a check by configuration).
+_Avoid_: Facade, `Service` alone, manager, handler (an app's)
+
+**Controller**:
+`<Actor><Root>Controller`: one actor's operations on an aggregate root and its children, for a
+handler, with the owner's check by the root's Store; GRASP's controller, the first role of
+[service-roles.md](../../.claude/rules/design/service-roles.md). Not a web framework's controller,
+which the api's handler is.
+_Avoid_: Facade, user service, application service
 
 **Published language**:
 The types a module's two entries export for other modules to speak to it in (`<Model>Id`, an
@@ -343,7 +350,7 @@ committing in its own transaction; what a handler calls when a flow is more than
 method and no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It
 holds only its flow, the order of the calls, what it skips and logs; each module's rules, records
 and events stay in its models and services, and an order over one module's services is that
-module's `<Verb><Model>Service` or facade.
+module's service named for its role (see Service role).
 _Avoid_: Interactor, orchestrator, workflow, application service, job
 
 **Boundary**:
@@ -353,12 +360,17 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 **Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages and
 Runs, a user. Its root is the model whose id each of its records carries (the chat). Each model of
-it has its own domain services: `<Model>Service` and those composed over it. DDD's aggregate; its
-records are read through its models' `<Model>Service`s and written through them, or, where the
-aggregate has an `Aggregate<Root>Service` (`AggregateChatService`), the models' under the root
-through that service alone, each of its methods one of the aggregate's acts with its rules
-([layering.md](../../.claude/rules/design/layering.md#aggregate-service-writes-its-models)).
+it has its own domain services: `<Model>Store` and those composed over it. DDD's aggregate; its
+records are read through its models' `<Model>Store`s and written through them, or, where the
+aggregate has an Aggregator, the models' under the root through it alone.
 _Avoid_: Entity group, aggregate root
+
+**Aggregator**:
+`<Root>Aggregator` (`ChatAggregator`): the one writer of an aggregate's models under its root,
+each method one of the aggregate's acts with its rules, committed in one transaction
+([layering.md](../../.claude/rules/design/layering.md#aggregator-writes-its-models)). Not a log
+or metrics aggregator, nor the verb aggregate, a read of totals.
+_Avoid_: Aggregate service, `Aggregate<Root>Service`
 
 **Model**:
 The class of a domain concept as its module sees it, with its pure operations (`Chat`,
@@ -376,7 +388,7 @@ _Avoid_: Entity, DTO, row
 **Rule**:
 A business rule: a pure function over values passed in, a static of its model's group of its
 kind (a Policy, a Move, a State), in a file of its own beside the model (`run-policy.ts`); a
-service composed over a `<Model>Service`, or a use case, reads, calls it and writes. Not a lint
+service composed over a `<Model>Store`, or a use case, reads, calls it and writes. Not a lint
 rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
@@ -398,7 +410,7 @@ _Avoid_: Guard (a check by configuration), validator
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
 `<Model>Move` named for the act (`RunMove.start`, `RunMove.complete`, `RunMove.fail`), which
-`<Model>Service.update` writes under the status the record was read in
+`<Model>Store.update` writes under the status the record was read in
 (`runs.update(run, yield* RunMove.start(run))`). A move the table of `<Model>Move` refuses dies
 (`RunStatusInvalidError`).
 _Avoid_: Transition (the move's pure half), state change
@@ -440,13 +452,13 @@ _Avoid_: Implementation, provider, store, DAO (a repository)
 
 **Domain service**:
 The owner of one model's rules, or of one operation that belongs to no model: every write a rule
-guards goes through it. A model starts with a Store over its repository (see Store; the class
-`<Model>Service`); a purpose past it is a service composed over it, named for what it adds
-(`File<Model>Service`). The last grouping of a module's logic before a handler or use case is a
-`<Verb><Model>Service` (the chat's ask), or a facade, which may also run its owner's flow over
-one after the checks another module answers (the ask of a user's chat): its role in
-[layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
-[naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
+guards goes through it. A model starts with a Store over its repository (see Store); a purpose
+past it is a service composed over it, named for its role (see Service role). The last grouping of
+a module's logic before a handler or use case is a service of a role over the Stores (the chat's
+`ChatAskDispatcher`), or a Controller, which may also run its owner's acts over one after the
+checks another module answers (the ask of a user's chat): its place in
+[layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its name in
+[service-roles.md](../../.claude/rules/design/service-roles.md).
 A Store is what DDD calls its model's repository: callers get and store records through it as
 models.
 _Avoid_: Manager, helper, application service, business logic, service layer
@@ -454,7 +466,7 @@ _Avoid_: Manager, helper, application service, business logic, service layer
 **Repository**:
 `<Name>Repository`, one table's or the bucket's access to one kind of record, in entities, a
 method per verb, in the module's `data/` (the bucket's in `kernel/data/file/`): DDD's data access
-object (DAO), never DDD's repository, which is a `<Model>Service`.
+object (DAO), never DDD's repository, which is a `<Model>Store`.
 _Avoid_: DAO, gateway, Store (a module's service over it)
 
 **Read model**:
@@ -478,8 +490,8 @@ messages that ask the same work), in `apps/worker/queues/<module>/`, which ends 
 tail. Each queue message has one, given to its queue in `AppQueueHandlers`
 (`AppQueues.handle(<Queue>, <handler>)`); the worker runs them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
-_Avoid_: Controller, consumer, listener (an event's reader, the work a handler runs), processor,
-endpoint, queue worker ("worker" names the app alone)
+_Avoid_: Controller (a module's service role), consumer, listener (an event's reader, the work a
+handler runs), processor, endpoint, queue worker ("worker" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`

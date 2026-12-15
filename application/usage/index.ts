@@ -1,7 +1,7 @@
 export * from '#usage/model'
-export { RefreshLlmPriceFacade } from '#usage/services/refresh-llm-price.facade'
-export { UserLlmUsageFacade } from '#usage/services/user-llm-usage.facade'
+export { LlmPriceRefresher } from '#usage/services/llm-price-refresher.service'
 export { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
+export { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter.service'
 export {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,

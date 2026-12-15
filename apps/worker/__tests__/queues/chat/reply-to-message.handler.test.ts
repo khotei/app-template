@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Fiber, Layer } from 'effect'
 
-import { ReplyChatFacade, RunNotFoundError, RunStartedError } from '@app-template/application/chat'
+import { ChatReplier, RunNotFoundError, RunStartedError } from '@app-template/application/chat'
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
@@ -21,9 +21,9 @@ const reply = ReplyToMessageHandler.handle(
 const levels = (logs: ReadonlyArray<ReadonlyArray<unknown>>) =>
   Arr.map(logs, (line) => Arr.take(line, 2))
 
-/** The reply service answering every reply with `answer`. */
+/** The replier answering every reply with `answer`. */
 const replyingWith = (answer: Effect.Effect<void, RunNotFoundError | RunStartedError | LlmError>) =>
-  Layer.mock(ReplyChatFacade, { reply: () => answer })
+  Layer.mock(ChatReplier, { reply: () => answer })
 
 describe('ReplyToMessageHandler.handle', () => {
   it.effect("asks the reply of the event's message, its chat and its user", () => {
@@ -36,7 +36,7 @@ describe('ReplyToMessageHandler.handle', () => {
       ])
     }).pipe(
       Effect.provide(
-        Layer.mock(ReplyChatFacade, {
+        Layer.mock(ChatReplier, {
           reply: (where) => Effect.sync(() => void asked.push(where)),
         }),
       ),

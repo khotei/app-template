@@ -5,7 +5,7 @@ import { Transaction } from '@app-template/packages/db'
 import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
 import type { LlmPrice } from '#usage/domain/llm-price.model'
 import { LlmPricePolicy } from '#usage/domain/llm-price-policy'
-import { LlmPriceService } from '#usage/services/llm-price.service'
+import { LlmPriceStore } from '#usage/services/llm-price-store.service'
 
 /** What a refresh of the prices wrote: the rows it created and those it updated. */
 export interface LlmPriceRefresh {
@@ -14,8 +14,8 @@ export interface LlmPriceRefresh {
 }
 
 /** Keeps `llm_prices` at the prices Anthropic's pricing page lists. */
-export class RefreshLlmPriceFacade extends Context.Service<
-  RefreshLlmPriceFacade,
+export class LlmPriceRefresher extends Context.Service<
+  LlmPriceRefresher,
   {
     /**
      * Stores the prices the pricing page lists today: creates the row of a model with none,
@@ -24,14 +24,14 @@ export class RefreshLlmPriceFacade extends Context.Service<
      */
     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
   }
->()('@app-template/application/usage/services/RefreshLlmPriceFacade', {
+>()('@app-template/application/usage/services/LlmPriceRefresher', {
   make: Effect.gen(function* () {
-    const prices = yield* LlmPriceService
+    const prices = yield* LlmPriceStore
     const page = yield* LlmPricePageClient
     const transaction = yield* Transaction
 
     // The page is read before the transaction opens, so no transaction waits on the network.
-    const refresh = Effect.fn('RefreshLlmPriceFacade.refresh')(function* () {
+    const refresh = Effect.fn('LlmPriceRefresher.refresh')(function* () {
       const listed = yield* page.read()
 
       return yield* Effect.gen(function* () {
@@ -52,6 +52,6 @@ export class RefreshLlmPriceFacade extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmPriceService.layer, Transaction.layer, LlmPricePageClient.layer]),
+    Layer.provide([LlmPriceStore.layer, Transaction.layer, LlmPricePageClient.layer]),
   )
 }

@@ -157,9 +157,9 @@ that writes its table (`UserRepository` in `application/user/data/`), or in `ker
 `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)). They speak entities:
 they take a table's row (a bucket a `<Name>EntityInsert`), a `<Name>EntitySet` and a
 `<Name>EntityWhere` and return `<Name>Entity`. A module's service calls one directly, with no port
-in front, and codes its rows through its models (`UserService` over `UserRepository`). Rows of
+in front, and codes its rows through its models (`UserStore` over `UserRepository`). Rows of
 several tables that commit together are a method each, which their service commits in one
-transaction ([Transactions](#transactions)), as `UserService` does a user and its credential
+transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
 ([why](decisions.md#one-way-to-open-a-transaction)). Every method ends with `DbQuery.orDie` from
 `@app-template/packages/db`.
 
@@ -176,7 +176,7 @@ type whose key is a required field, and so is the owner on a type only a call on
 takes (`SetRequired<ChatWhere, 'userId'>` of `type-fest`, a `Pick` of the model's key and owner,
 each member of `RunWhere`); a narrowing a caller may leave out is an absent key, never an `Option`
 nor an `undefined` ([effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values)): `ChatWhere`,
-the chat service's one where, is the id with `userId?` and `title?`, so `ChatService.update` takes
+the chat service's one where, is the id with `userId?` and `title?`, so `ChatStore.update` takes
 the user's rename and the title's alike. What a service hands a repository is Drizzle's filter
 object, which `Where.encode(where)` of `@app-template/kernel/data` makes of any service's where: an
 `Option` of none becomes `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range
@@ -184,7 +184,7 @@ object, which `Where.encode(where)` of `@app-template/kernel/data` makes of any 
 itself (`chats.selectOne(Where.encode(where))`); a field a caller asks any of those three ways is
 typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller writes its where as
 a literal of the type's fields, which the compiler checks, and never hands a record whole.
-`RunService.getOne` reads by either of two keys, as `RunEntitySelectWhere` does, so `RunWhere` is a
+`RunStore.getOne` reads by either of two keys, as `RunEntitySelectWhere` does, so `RunWhere` is a
 union of one member per key, the api's by the id and owner or the worker's by the message, its chat,
 its owner and statuses. So Drizzle's operators appear in that one function, never in a service, a
 handler or a use case. Neither an `undefined` field, which `exactOptionalPropertyTypes` ([tooling.md
@@ -232,14 +232,14 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. The ask's handler reads the chat with its
-  newest Run and `AskChatService.ask` refuses a chat whose Run is active
+  newest Run and `ChatAskDispatcher.ask` refuses a chat whose Run is active
   (`ChatPolicy.ensureNoActiveRun`, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message and binds: a lost race of that narrow window responds
   with
   500.
 - **Update under a `where`.** `RunRepository.update(set, where)` writes the columns of
-  `RunStatement.setColumns` `WHERE id = … AND status = …`: `RunService.update(from, to)` takes
+  `RunStatement.setColumns` `WHERE id = … AND status = …`: `RunStore.update(from, to)` takes
   the Run a caller read and the Run its move made, stamps the second with the current time and
   passes it, encoded, as the set, with the first's id under the status it was read in as the
   `where`, where
@@ -272,7 +272,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
   alone, [row-codec.md](../../.claude/rules/drizzle/row-codec.md)).
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
-`ChatService.delete` is all the api's delete calls. It takes the chat's id with its owner, both
+`ChatStore.delete` is all the api's delete calls. It takes the chat's id with its owner, both
 required (`SetRequired<ChatWhere, 'userId'>`), reads the chat under them to name the refusal and
 deletes under them again, so a call that names no user fails typecheck and another user's chat is
 `ChatNotFoundError`.
@@ -290,8 +290,8 @@ on the connection `DatabaseClient` uses), the one way to open a transaction. A `
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
 ([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
-inside a longer flow: a new user and its credential, `AggregateChatService.createMessage`'s
-the user's message and its queued Run, `AggregateChatService.complete`'s the cut of the chat's
+inside a longer flow: a new user and its credential, `ChatAggregator.createMessage`'s
+the user's message and its queued Run, `ChatAggregator.complete`'s the cut of the chat's
 context and the reply with the Run's `done`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
@@ -305,14 +305,14 @@ follow the commit ([The sends](#the-sends)).
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
 `generating` are active, `done` and `failed` end it. Each arrow is the model's transition that
-`RunService.update` writes, and in brackets its caller; every move is written under the status
+`RunStore.update` writes, and in brackets its caller; every move is written under the status
 read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunService.create (AskChatService.ask, AskChatService.retry)
+  [*] --> queued: RunStore.create (ChatAskDispatcher.ask, ChatAskDispatcher.retry)
   queued --> generating: RunMove.start (the reply)
-  queued --> failed: RunMove.fail (AskChatService on a refused send)
+  queued --> failed: RunMove.fail (ChatAskDispatcher on a refused send)
   generating --> done: RunMove.complete (the reply)
   generating --> failed: RunMove.fail (the reply's tail; its start, on a Run some
   worker started)
@@ -342,12 +342,12 @@ chat's title) is the one the worker reads
 - **`send(message)`** of a queue's service (`yield* <Message>Queue`, `packages/aws/queue`)
   encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
   that queue ([aws.md › Queues](aws.md#queues)). A
-  `<Verb><Model>Service`, or the use case over it, sends its events after the commit of what they
+  `Dispatcher`, or the use case over it, sends its events after the commit of what they
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
-  For the reply's two, `UserMessageCreated` and `MessageRetried`, `AskChatService` also fails the
-  Run it sent through `RunService.update` and the Run's `fail`, by its id, with the queue's error's
+  For the reply's two, `UserMessageCreated` and `MessageRetried`, `ChatAskDispatcher` also fails the
+  Run it sent through `RunStore.update` and the Run's `fail`, by its id, with the queue's error's
   full text as its failure, and the request responds with `202` and that failed Run, a retry's
   alone, an ask's inside its message; the message is stored and shown failed with its retry, `POST
   /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never happens after the

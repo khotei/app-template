@@ -15,19 +15,19 @@ export type MessageManyWhere = {
   readonly id?: WhereValue<Message['id']>
 }
 
-export class MessageService extends Context.Service<
-  MessageService,
+export class MessageStore extends Context.Service<
+  MessageStore,
   {
     readonly create: (fields: typeof Message.jsonCreate.Type) => Effect.Effect<Message>
     readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
     /** The chat's messages `where` finds, in creation order. */
     readonly getMany: (where: MessageManyWhere) => Effect.Effect<ReadonlyArray<Message>>
   }
->()('@app-template/application/chat/services/MessageService', {
+>()('@app-template/application/chat/services/MessageStore', {
   make: Effect.gen(function* () {
     const messages = yield* MessageRepository
 
-    const create = Effect.fn('MessageService.create')(function* (
+    const create = Effect.fn('MessageStore.create')(function* (
       fields: typeof Message.jsonCreate.Type,
     ) {
       const { set, row } = yield* RowCodec.makeInsert(Message)(fields)
@@ -36,7 +36,7 @@ export class MessageService extends Context.Service<
       return new Message(set)
     })
 
-    const getOne = Effect.fn('MessageService.getOne')(
+    const getOne = Effect.fn('MessageStore.getOne')(
       (where: MessageWhere) => messages.selectOne(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
       (found, where) =>
@@ -45,7 +45,7 @@ export class MessageService extends Context.Service<
         ),
     )
 
-    const getMany = Effect.fn('MessageService.getMany')(
+    const getMany = Effect.fn('MessageStore.getMany')(
       (where: MessageManyWhere) => messages.selectMany(Where.encode(where)),
       Effect.flatMap((rows) => RowCodec.decodeMany(Message)(rows)),
     )

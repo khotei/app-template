@@ -9,11 +9,11 @@ import type { LlmPriceEntitySet } from '#usage/data/llm-price.entity'
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price.util'
-import { LlmPriceService } from '#usage/services/llm-price.service'
+import { LlmPriceStore } from '#usage/services/llm-price-store.service'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const llmPriceServiceOver = (prices: Layer.PartialEffectful<LlmPriceRepository['Service']>) =>
-  LlmPriceService.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices)))
+  LlmPriceStore.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices)))
 
 const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const
 
@@ -37,14 +37,14 @@ const sonnetEntity: LlmPriceColumns = {
   updatedAt: DateTime.toDateUtc(createdAt),
 }
 
-describe('LlmPriceService', () => {
+describe('LlmPriceStore', () => {
   // The id's random bits come from `globalThis.crypto`, so the case asserts its form.
   it.effect(
     'create inserts the prices in one call, each with a UUIDv7 id at the clock time',
     () => {
       const inserts = Ref.makeUnsafe<ReadonlyArray<ReadonlyArray<LlmPriceColumns>>>([])
       return Effect.gen(function* () {
-        const service = yield* LlmPriceService
+        const service = yield* LlmPriceStore
 
         const created = yield* service.create([sonnet, haiku])
 
@@ -81,7 +81,7 @@ describe('LlmPriceService', () => {
 
   it.effect('create of no price inserts nothing', () =>
     Effect.gen(function* () {
-      const service = yield* LlmPriceService
+      const service = yield* LlmPriceStore
 
       const created = yield* service.create([])
 
@@ -97,7 +97,7 @@ describe('LlmPriceService', () => {
       >([])
       const changed = { ...sonnet, outputNanousd: 12_000 }
       return Effect.gen(function* () {
-        const service = yield* LlmPriceService
+        const service = yield* LlmPriceStore
 
         const updated = yield* service.update([changed])
 
@@ -134,7 +134,7 @@ describe('LlmPriceService', () => {
 
   it.effect('list reads every row', () =>
     Effect.gen(function* () {
-      const service = yield* LlmPriceService
+      const service = yield* LlmPriceStore
 
       const found = yield* service.list()
 

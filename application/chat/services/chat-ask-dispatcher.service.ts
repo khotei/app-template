@@ -10,16 +10,16 @@ import {
   MessageRetriedQueue,
   UserMessageCreatedQueue,
 } from '#chat/queues/chat.queues'
-import { AggregateChatService } from '#chat/services/aggregate-chat.service'
-import { ChatService } from '#chat/services/chat.service'
+import { ChatAggregator } from '#chat/services/chat-aggregator.service'
+import { ChatStore } from '#chat/services/chat-store.service'
 import type { UserChatWhere } from '#chat/services/user-chat.facade'
 
 /**
  * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it
  * sends its events.
  */
-export class AskChatService extends Context.Service<
-  AskChatService,
+export class ChatAskDispatcher extends Context.Service<
+  ChatAskDispatcher,
   {
     /**
      * Asks the chat, as its caller read it, for a reply to `text`: stores the message with its
@@ -36,10 +36,10 @@ export class AskChatService extends Context.Service<
       where: UserChatWhere,
     ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
   }
->()('@app-template/application/chat/services/AskChatService', {
+>()('@app-template/application/chat/services/ChatAskDispatcher', {
   make: Effect.gen(function* () {
-    const chats = yield* ChatService
-    const aggregates = yield* AggregateChatService
+    const chats = yield* ChatStore
+    const aggregates = yield* ChatAggregator
     const userMessages = yield* UserMessageCreatedQueue
     const retries = yield* MessageRetriedQueue
     const initializations = yield* ChatInitializedQueue
@@ -58,7 +58,7 @@ export class AskChatService extends Context.Service<
 
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
-    const ask = Effect.fn('AskChatService.ask')(function* (chat: Chat, text: string) {
+    const ask = Effect.fn('ChatAskDispatcher.ask')(function* (chat: Chat, text: string) {
       const { message, run } = yield* aggregates.createMessage(chat, text)
 
       const event = new UserMessageCreated({
@@ -80,7 +80,7 @@ export class AskChatService extends Context.Service<
       return asked
     }, Effect.uninterruptible)
 
-    const retry = Effect.fn('AskChatService.retry')(function* (where: UserChatWhere) {
+    const retry = Effect.fn('ChatAskDispatcher.retry')(function* (where: UserChatWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const run = yield* aggregates.retry(chat)
 
@@ -96,6 +96,6 @@ export class AskChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, AggregateChatService.layer]),
+    Layer.provide([ChatStore.layer, ChatAggregator.layer]),
   )
 }

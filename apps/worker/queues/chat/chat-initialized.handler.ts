@@ -1,6 +1,6 @@
 import { Cause, Effect } from 'effect'
 
-import { TitleChatFacade } from '@app-template/application/chat'
+import { ChatTitleGenerator } from '@app-template/application/chat'
 import type { ChatInitialized } from '@app-template/application/chat/queues'
 
 export class ChatInitializedHandler {
@@ -10,7 +10,7 @@ export class ChatInitializedHandler {
    */
   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
     function* (event: ChatInitialized) {
-      const titles = yield* TitleChatFacade
+      const titles = yield* ChatTitleGenerator
       return yield* titles.title({
         id: event.messageId,
         chatId: event.chatId,

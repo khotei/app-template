@@ -15,7 +15,7 @@ The services that call them: [layering.md](layering.md). The groups that hold th
   moves and dies with `<Model>StatusInvalidError { id, from, to }`; a refusal the user can reach
   is a check of its own before it, failing its own error, named for the model whose state refuses
   (`<Model><State>Error`, as `OrderShippedError`). A status move is
-  written as `<Model>Service.update(<record>, yield* <Model>Move.<move>(<record>, …))`, under the
+  written as `<Model>Store.update(<record>, yield* <Model>Move.<move>(<record>, …))`, under the
   status the record was read in.
 - **Purpose:** its callers move a record just read or moved, so a refused move is a defect; the
   guard on the status read is the service's, which a caller can neither forget nor name
@@ -25,9 +25,9 @@ The services that call them: [layering.md](layering.md). The groups that hold th
 - **Subject:** a business rule.
 - **Requirement:** a pure function, a static of its model's group of its kind, over values passed
   in (time, ids), combined from small pieces of one condition or step each; a service composed
-  over a `<Model>Service`, or a use case, only reads, calls it and writes
-  (`yield* OrderPolicy.ensure<Rule>(order, at)`); a `<Model>Service` holds none
-  ([layering.md](layering.md#domain-service-owns-its-records)).
+  over a `<Model>Store`, or a use case, only reads, calls it and writes
+  (`yield* OrderPolicy.ensure<Rule>(order, at)`); a `<Model>Store` holds none
+  ([layering.md](layering.md#store-owns-its-records)).
   Pieces are tested alone, a combination only for what it adds.
 - **Purpose:** a pure piece is tested with plain values and no layer, and a new rule combines
   tested pieces

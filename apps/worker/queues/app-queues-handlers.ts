@@ -1,6 +1,6 @@
 import { Layer } from 'effect'
 
-import { ReplyChatFacade, TitleChatFacade } from '@app-template/application/chat'
+import { ChatReplier, ChatTitleGenerator } from '@app-template/application/chat'
 import {
   ChatInitializedQueue,
   MessageRetriedQueue,
@@ -28,5 +28,5 @@ export const AppQueueRoutes = AppQueues.handle(UserMessageCreatedQueue, (event) 
  * host gives the platform: the database's client and the assistant.
  */
 export const AppQueueHandlers = AppQueueRoutes.provide(
-  Layer.mergeAll(ReplyChatFacade.layer, TitleChatFacade.layer),
+  Layer.mergeAll(ChatReplier.layer, ChatTitleGenerator.layer),
 )

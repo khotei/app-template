@@ -16,9 +16,9 @@ import {
 } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
 import { RunPolicy } from '#chat/domain/run-policy'
-import { ChatService } from '#chat/services/chat.service'
-import { MessageService } from '#chat/services/message.service'
-import { RunService } from '#chat/services/run.service'
+import { ChatStore } from '#chat/services/chat-store.service'
+import { MessageStore } from '#chat/services/message-store.service'
+import { RunStore } from '#chat/services/run-store.service'
 
 /** The user message a Run answers, by its id, in the chat `chatId` names, of the user `userId` names. */
 export type AggregateChatWhere = Types.Simplify<Pick<Run, 'userMessageId' | 'chatId' | 'userId'>>
@@ -33,8 +33,8 @@ export type AggregateChatComplete = {
  * The chat's aggregate, its messages and Runs, as its acts write them: each act checks its own rule
  * and commits its writes together, so no caller writes a message or a Run apart from it.
  */
-export class AggregateChatService extends Context.Service<
-  AggregateChatService,
+export class ChatAggregator extends Context.Service<
+  ChatAggregator,
   {
     /** Stores the user's message `text` in `chat`, as its caller read it, with its queued Run. */
     readonly createMessage: (
@@ -55,22 +55,22 @@ export class AggregateChatService extends Context.Service<
     /** Ends `run` `failed` with the full text of `cause`. */
     readonly fail: (run: Run, cause: Cause.Cause<unknown>) => Effect.Effect<Run>
   }
->()('@app-template/application/chat/services/AggregateChatService', {
+>()('@app-template/application/chat/services/ChatAggregator', {
   make: Effect.gen(function* () {
-    const chats = yield* ChatService
-    const messages = yield* MessageService
-    const runs = yield* RunService
+    const chats = yield* ChatStore
+    const messages = yield* MessageStore
+    const runs = yield* RunStore
     const transaction = yield* Transaction
 
     // A Run settled meanwhile makes this write die.
-    const fail = Effect.fn('AggregateChatService.fail')(function* (
+    const fail = Effect.fn('ChatAggregator.fail')(function* (
       run: Run,
       cause: Cause.Cause<unknown>,
     ) {
       return yield* runs.update(run, yield* RunMove.fail(run, cause))
     })
 
-    const createMessage = Effect.fn('AggregateChatService.createMessage')(function* (
+    const createMessage = Effect.fn('ChatAggregator.createMessage')(function* (
       chat: Chat,
       text: string,
     ) {
@@ -94,7 +94,7 @@ export class AggregateChatService extends Context.Service<
       }).pipe(transaction.run)
     })
 
-    const retry = Effect.fn('AggregateChatService.retry')(function* (chat: Chat) {
+    const retry = Effect.fn('ChatAggregator.retry')(function* (chat: Chat) {
       const failed = yield* RunPolicy.ensureRetryable(chat.run)
 
       return yield* runs.create({
@@ -104,7 +104,7 @@ export class AggregateChatService extends Context.Service<
     })
 
     // A Run some worker started was left by a worker that died, so it fails as it is read.
-    const start = Effect.fn('AggregateChatService.start')(function* (where: AggregateChatWhere) {
+    const start = Effect.fn('ChatAggregator.start')(function* (where: AggregateChatWhere) {
       const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
       const queued = yield* RunPolicy.ensureUnstarted(active).pipe(
         Effect.onError((cause) => fail(active, cause)),
@@ -116,7 +116,7 @@ export class AggregateChatService extends Context.Service<
     // One short transaction once the model has answered: the cut context and the reply are
     // written together or not at all, the reply first, as the Run names it; a Run another worker
     // settled meanwhile dies on its update, and the transaction takes the cut and the reply back.
-    const complete = Effect.fn('AggregateChatService.complete')(function* (
+    const complete = Effect.fn('ChatAggregator.complete')(function* (
       started: Run,
       { answered: { text, usage }, cut }: AggregateChatComplete,
     ) {
@@ -143,6 +143,6 @@ export class AggregateChatService extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer, RunService.layer, Transaction.layer]),
+    Layer.provide([ChatStore.layer, MessageStore.layer, RunStore.layer, Transaction.layer]),
   )
 }

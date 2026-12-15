@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Redacted } from 'effect'
 import { Digest, SecureRandom } from 'effect/crypto'
 import { Base64Url } from 'effect/encoding'
 
-import { UserService } from '@app-template/application/user'
+import { UserStore } from '@app-template/application/user'
 
 import {
   IdentityClaims,
@@ -12,8 +12,8 @@ import {
 } from '#identity/domain/identity.model'
 import { UserSecretBytes } from '#identity/domain/user-secret-bytes'
 
-export class IdentityFacade extends Context.Service<
-  IdentityFacade,
+export class IdentityAuthenticator extends Context.Service<
+  IdentityAuthenticator,
   {
     /**
      * The claims of the user a valid secret names, with that secret; any other secret registers a
@@ -26,9 +26,9 @@ export class IdentityFacade extends Context.Service<
       secret: UserSecret,
     ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
   }
->()('@app-template/application/identity/services/IdentityFacade', {
+>()('@app-template/application/identity/services/IdentityAuthenticator', {
   make: Effect.gen(function* () {
-    const users = yield* UserService
+    const users = yield* UserStore
     const digest = yield* Digest.Digest
     const random = yield* SecureRandom.SecureRandom
 
@@ -37,7 +37,7 @@ export class IdentityFacade extends Context.Service<
       return { kind: 'secret', hash } as const
     })
 
-    const authenticate = Effect.fn('IdentityFacade.authenticate')(
+    const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
       (secret: UserSecret) => hashSecret(secret),
       Effect.flatMap((credential) => users.getOne({ credentials: credential })),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
@@ -54,7 +54,7 @@ export class IdentityFacade extends Context.Service<
       return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
     })
 
-    const recognise = Effect.fn('IdentityFacade.recognise')(
+    const recognise = Effect.fn('IdentityAuthenticator.recognise')(
       function* (secret: UserSecret) {
         const claims = yield* authenticate(secret)
         return { claims, secret }
@@ -66,5 +66,5 @@ export class IdentityFacade extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserService.layer))
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserStore.layer))
 }

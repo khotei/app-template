@@ -54,7 +54,8 @@ fix pass for either. You take it to ready for review and stop.
   and leaves the red scope uncommitted.
 - **Rules arrive by path:** a rule loads when you read, edit or write a file its `paths:` filter
   matches, and after a `Write`, too late; before the first test, read each neighbour the Shape
-  names, and before a new file in a folder, one of its files.
+  names, before a new file in a folder, one of its files, and before naming a module's service,
+  `.claude/rules/design/service-roles.md`.
 
 ## Report
 

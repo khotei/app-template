@@ -16,14 +16,10 @@ Whether a name passes: [name-and-body.md](name-and-body.md).
 - **Subject:** a type's name.
 - **Requirement:** `PascalCase` `<Name><Role>`: `<Model><Problem>Error`, a port's
   `<Port><Problem>Error` ([error-classes.md](../effect/error-classes.md#errors-flat-and-declared)),
-  `<Model>Service` (`<Aspect><Model>Service` composed over it) or, for one operation of no model,
-  that operation; the last grouping before a handler or use case is `<Verb><Model>Service`, its
-  main method `<verb>`, the verb it names, any other named for its own act in the model's words,
-  `<Verb><Model>Facade` when another part calls it, or `User<Model>Facade`, a model's records as
-  their owner sees them, which also runs its owner's flow over a `<Verb><Model>Service`, or
-  `<Module>Facade`, a module's one operation that has no model
-  ([naming.md › `.facade`](naming.md#files)); a use case is `<Verb><Object>UseCase`, its main
-  method `<verb>` ([use-cases.md](use-cases.md#use-case-is-a-service)).
+  a module's service `[<Actor>]<Model>[<Aspect>]<Role>`, its role a row of
+  [service-roles.md](service-roles.md#service-named-by-its-role), never the bare `Service`; a use
+  case is `<Verb><Object>UseCase`, its main method `<verb>`
+  ([use-cases.md](use-cases.md#use-case-is-a-service)).
 - **Purpose:** the role in a name says what kind of unit a caller holds.
 
 ### method-argument-types-from-the-model

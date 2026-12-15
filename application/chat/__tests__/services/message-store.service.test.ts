@@ -5,17 +5,17 @@ import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import { MessageService } from '#chat/services/message.service'
+import { MessageStore } from '#chat/services/message-store.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const where = { id: firstMessage.id, chatId: chat.id, userId: owner }
 
-describe('MessageService', () => {
+describe('MessageStore', () => {
   it.effect('getOne reads a message only under the user its where names', () => {
     const filters = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     return Effect.gen(function* () {
-      const service = yield* MessageService
+      const service = yield* MessageStore
 
       yield* service.getOne(where)
 
@@ -39,7 +39,7 @@ describe('MessageService', () => {
 
   it.effect('getOne of a message the database finds none of is MessageNotFoundError', () =>
     Effect.gen(function* () {
-      const service = yield* MessageService
+      const service = yield* MessageStore
 
       const error = yield* service.getOne(where).pipe(Effect.flip)
 

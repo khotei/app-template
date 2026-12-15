@@ -10,7 +10,7 @@ paths:
 - **Subject:** which flow is a use case.
 - **Requirement:** what a handler calls, and only a handler: an order of two modules' writes, or
   one service's call with the event its fact raises after it, never a read alone, a check of
-  another module before one module's flow (its facade's), or a handling's end.
+  another module before one module's flow (the service its entry exports), or a handling's end.
 - **Purpose:** a flow over modules has one home, and a unit of no purpose of its own is not made.
 
 ### use-case-is-a-service

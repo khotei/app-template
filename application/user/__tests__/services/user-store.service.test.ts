@@ -8,7 +8,7 @@ import { layerUserTest } from '#testing/user/user.test-layer'
 import type { UserEntityWhere } from '#user/data/user.entity'
 import { User, UserNotFoundError } from '#user/domain/user.model'
 import { UserId } from '#user/domain/user.util'
-import { type UserCredential, UserService } from '#user/services/user.service'
+import { type UserCredential, UserStore } from '#user/services/user-store.service'
 
 const storedUser = {
   id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
@@ -17,11 +17,11 @@ const storedUser = {
 
 const credential: UserCredential = { kind: 'secret', hash: 'a'.repeat(64) }
 
-describe('UserService', () => {
+describe('UserStore', () => {
   it.effect('getOne reads the user by the credential it holds and answers it', () => {
     const wheres: Array<UserEntityWhere> = []
     return Effect.gen(function* () {
-      const users = yield* UserService
+      const users = yield* UserStore
 
       const user = yield* users.getOne({ credentials: credential })
 
@@ -39,7 +39,7 @@ describe('UserService', () => {
 
   it.effect('getOne of a credential no user holds fails UserNotFoundError', () =>
     Effect.gen(function* () {
-      const users = yield* UserService
+      const users = yield* UserStore
 
       const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
 
@@ -52,7 +52,7 @@ describe('UserService', () => {
     () => {
       const writes: Array<readonly [string, unknown]> = []
       return Effect.gen(function* () {
-        const users = yield* UserService
+        const users = yield* UserStore
 
         const user = yield* users.create(credential)
 

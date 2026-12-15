@@ -11,7 +11,7 @@ import {
   IdentityUnknownError,
   type UserSecret,
 } from '#identity/domain/identity.model'
-import { IdentityFacade } from '#identity/services/identity.facade'
+import { IdentityAuthenticator } from '#identity/services/identity-authenticator.service'
 import { layerIdentityTest } from '#testing/identity/identity.test-layer'
 
 const storedUser = new User({
@@ -27,13 +27,13 @@ const hashWithWebCrypto = (secret: UserSecret) =>
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
   ).pipe(Effect.map((digest) => Hex.encode(new Uint8Array(digest))))
 
-describe('IdentityFacade', () => {
+describe('IdentityAuthenticator', () => {
   it.effect(
     'authenticate reads the user by the hex SHA-256 of the secret and answers its claims',
     () => {
       const wheres: Array<UserWhere> = []
       return Effect.gen(function* () {
-        const service = yield* IdentityFacade
+        const service = yield* IdentityAuthenticator
 
         const claims = yield* service.authenticate(unknownSecret)
 
@@ -52,7 +52,7 @@ describe('IdentityFacade', () => {
 
   it.effect('recognise of a stored user answers its claims and the secret, inserting none', () =>
     Effect.gen(function* () {
-      const service = yield* IdentityFacade
+      const service = yield* IdentityAuthenticator
 
       const { claims, secret } = yield* service.recognise(unknownSecret)
 
@@ -66,7 +66,7 @@ describe('IdentityFacade', () => {
     () => {
       const creates: Array<UserCredential> = []
       return Effect.gen(function* () {
-        const service = yield* IdentityFacade
+        const service = yield* IdentityAuthenticator
 
         const { claims, secret } = yield* service.recognise(unknownSecret)
 
@@ -92,7 +92,7 @@ describe('IdentityFacade', () => {
 
   it.effect('authenticate of an unknown secret is IdentityUnknownError', () =>
     Effect.gen(function* () {
-      const service = yield* IdentityFacade
+      const service = yield* IdentityAuthenticator
 
       const error = yield* service.authenticate(unknownSecret).pipe(Effect.flip)
 

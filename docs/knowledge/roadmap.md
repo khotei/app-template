@@ -355,7 +355,7 @@ left.
   each with a test that fails before its fix: none waits for the AWS stack, and
   [sdd.md](./sdd.md) defers no security hole.
 - **Scope.**
-  - **A title is asked for an untitled chat alone.** `TitleChatFacade.title` asks the model
+  - **A title is asked for an untitled chat alone.** `ChatTitleGenerator.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
   - **A batch runs bounded.** A `MessageQueue` consumer runs a batch's records with
@@ -464,9 +464,9 @@ left.
   totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
-    (`application/chat/services/ask-chat.service.ts`); a user's chats are unbounded, one active
-    Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201 within a
-    second.
+    (`application/chat/services/chat-ask-dispatcher.service.ts`); a user's chats are unbounded, one
+    active Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201
+    within a second.
   - **A deleted chat takes its spend with it.** A Run's key to its chat cascades and the usage
     is the Run's (`kernel/data/chat/run.table.ts`). Run locally: a chat deleted while its Run
     generated answered 204, the model's call ran on and failed on the foreign key, and no usage
@@ -677,7 +677,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-27) A database unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`AggregateChatService.fail` in `application/chat/services/aggregate-chat.service.ts`), and
+  (`ChatAggregator.fail` in `application/chat/services/chat-aggregator.service.ts`), and
   after three deliveries the record whose handler died goes to the dead-letter queue, which
   nothing reads. Left on the owner's word. Ways out to weigh: a retry of the failure's write
   inside the process, the owner's; a sweep of active Runs
@@ -687,7 +687,7 @@ moves it into its own `Later` and deletes it here.
   precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
   which titles the chat if the first title is not written yet. Left: the window is a whole reply
   wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
-- (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskChatService.ask` dies
+- (2026-11-27) A new chat's `ChatInitialized` is lost for good when `ChatAskDispatcher.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a database error on that write.
   `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's
@@ -706,8 +706,8 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) `aws.md` › Queues does not point to the database-outage cost that Events as queue
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
-  delivered again or late: `TitleChatFacade.title` reads the message and asks
-  `assistant.proposeTitle` (`application/chat/services/title-chat.facade.ts:41`) before the
+  delivered again or late: `ChatTitleGenerator.title` reads the message and asks
+  `assistant.proposeTitle` (`application/chat/services/chat-title-generator.service.ts:41`) before the
   update guarded by `title: Option.none()` refuses the titled chat, which the worker logs as
   `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
@@ -727,7 +727,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
   and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
-  `application/chat/services/ask-chat.service.ts`, the last step of `ask` and
+  `application/chat/services/chat-ask-dispatcher.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
   a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
@@ -739,16 +739,16 @@ moves it into its own `Later` and deletes it here.
   (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
-  (`RunRepository.insert`, `RunService.create`). Left: a lost race dies by [database.md ›
+  (`RunRepository.insert`, `RunStore.create`). Left: a lost race dies by [database.md ›
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
-  insert fails a typed error that `RunService.create` maps to `RunActiveError` (an
+  insert fails a typed error that `RunStore.create` maps to `RunActiveError` (an
   exception to `repositories.md`'s "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
   the chat before the check.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
-  only the newest user message gets one (`AskChatService.retry`'s chat read and its `runs.create`,
-  `application/chat/services/ask-chat.service.ts`).
+  only the newest user message gets one (`ChatAskDispatcher.retry`'s chat read and its `runs.create`,
+  `application/chat/services/chat-ask-dispatcher.service.ts`).
   Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
   milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
   chat's newest, or a row lock on the chat before the check.
@@ -760,7 +760,7 @@ moves it into its own `Later` and deletes it here.
   gives each statement its own snapshot.
 - (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
   Run first, where the update matches no row
-  (`application/chat/services/reply-chat.facade.ts`, `ReplyChatFacade.reply`); an e2e holds the
+  (`application/chat/services/chat-replier.service.ts`, `ChatReplier.reply`); an e2e holds the
   case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
@@ -838,7 +838,7 @@ moves it into its own `Later` and deletes it here.
   Ways out to weigh: wait for a Bun with the call, or move every test run to threads on the owner's
   word.
 - (2026-11-21) A service that holds its own transaction and sends its events after it
-  (`AskChatService.ask`) cannot join a caller's transaction: wrapped in an outer
+  (`ChatAskDispatcher.ask`) cannot join a caller's transaction: wrapped in an outer
   `transaction.run`, its transaction becomes a savepoint (`makeWithTransaction` "uses savepoints
   for nested transactions", `repos/effect/packages/effect/src/sql/SqlClient.ts:620-621`, effect
   4.1.5), and its events are sent before the outer `COMMIT`, against the send after the commit. The
@@ -856,8 +856,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`AggregateChatService.start` in
-  `application/chat/services/aggregate-chat.service.ts`) cannot tell a Run left `generating` by a dead
+- (2026-11-21) The reply's start (`ChatAggregator.start` in
+  `application/chat/services/chat-aggregator.service.ts`) cannot tell a Run left `generating` by a dead
   worker from one a live worker still answers, so it fails every Run it finds started: a failed
   Run's event delivered again after a retry fails the retry's Run, and a copy delivered while the
   first is still handled fails a live Run. A Run's age would tell them apart: a started Run older
@@ -873,7 +873,7 @@ moves it into its own `Later` and deletes it here.
   in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
-- (2026-11-22) `ReplyChatFacade` and `TitleChatFacade` (`application/chat/services/`) each have
+- (2026-11-22) `ChatReplier` and `ChatTitleGenerator` (`application/chat/services/`) each have
   one method, one implementation, no state across calls and one caller, its event's handler; no
   test replaces them, as the unit suites mock the leaves (the repositories, the queue sender, the
   assistant). Effect's guidance leaves the choice open: `repos/effect/LLMS.md` says to prefer
@@ -913,8 +913,8 @@ moves it into its own `Later` and deletes it here.
   definition object, the form the message classes left for a `queue` static. It is a package test
   with no message class, so it was left. Way out: a message class of its own in the test, if the two
   forms come to confuse a reader.
-- (2026-11-25) The README picture's `<Model>Service` row (`.misc/readme/build.py`) names an
-  update's first parameter `to`, while `ChatService.update` calls it `fields`. Older than the
+- (2026-11-25) The README picture's `<Model>Store` row (`.misc/readme/build.py`) names an
+  update's first parameter `to`, while `ChatStore.update` calls it `fields`. Older than the
   ticket, noticed in its review. Way out: rename it in the picture and rebuild.
 - (2026-11-25) The api's and the worker's lifecycle log layer is built beside the server layer by
   `Layer.merge`, which builds both concurrently (`apps/api/layer.ts:48-53`,
@@ -985,14 +985,14 @@ moves it into its own `Later` and deletes it here.
 ### From `rules-traits`
 
 - A failed Run stores `ChatNotFoundError: ` without the chat's id
-  (`application/chat/services/aggregate-chat.service.ts`, `fail`), so an operator cannot tell
+  (`application/chat/services/chat-aggregator.service.ts`, `fail`), so an operator cannot tell
   which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
   text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
   as `RunStartedError` has.
 - `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/` and
   `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
   Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
-- `reply`'s doc (`application/chat/services/reply-chat.facade.ts`) promises an interrupt in the
+- `reply`'s doc (`application/chat/services/chat-replier.service.ts`) promises an interrupt in the
   stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc, or
   build the text from the cause's reasons.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
@@ -1107,14 +1107,14 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
 Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
 
 - reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
-  `application/chat/__tests__/services/reply-chat.facade.test.ts:543`
+  `application/chat/__tests__/services/chat-replier.service.test.ts:543`
 - identity has no `record<Entity>Writes`; users' writes pushed by hand —
-  `application/identity/__tests__/services/identity.facade.test.ts:94`,
+  `application/identity/__tests__/services/identity-authenticator.service.test.ts:94`,
   `apps/api/__tests__/identity/identity.handler.test.ts:134`
-- `selectMany` rows encoded by hand; `encodeRow` covers one row — `context-chat.service.test.ts:38`,
+- `selectMany` rows encoded by hand; `encodeRow` covers one row — `chat-context-builder.service.test.ts:38`,
   `chat.handler.test.ts:209`
 - a read's `where` pushed into an array by hand, no shared read recorder —
-  `ask-chat.service.test.ts:357`, `chat.service.test.ts:141`
+  `chat-ask-dispatcher.service.test.ts:357`, `chat-store.service.test.ts:141`
 - two worker cases check one behaviour (a defect passes unlogged) —
   `reply-to-message.handler.test.ts:72,140`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
@@ -1135,7 +1135,7 @@ Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `chat.service.test.ts:129`
+  [D:ai] in L2 — `chat-store.service.test.ts:129`
 - commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as
   seen commits are not amended
 
@@ -1251,7 +1251,7 @@ For a future ticket on durable workflows.
 
 No ticket yet; `chat-core` decided that today's user later merges into an account.
 
-- **Today.** `identity`'s `IdentityFacade` issues 32 random bytes as a base64url secret in an
+- **Today.** `identity`'s `IdentityAuthenticator` issues 32 random bytes as a base64url secret in an
   `HttpOnly` cookie, stores only its SHA-256, and resolves the user by that hash on every request
   through `IdentityMiddleware`. A session is revoked by deleting its row. No JWT exists.
 - **What Jose is.** `effect/jose`, from `effect@4.1.1` and in the catalog's `4.2.0`,

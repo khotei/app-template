@@ -1,16 +1,16 @@
 import { Effect, Layer } from 'effect'
 
-import { IdentityFacade } from '@app-template/application/identity'
+import { IdentityAuthenticator } from '@app-template/application/identity'
 
 import { Identity, IdentityMiddleware } from '#api/identity/identity.middleware'
 
 export const IdentityMiddlewareLayer = Layer.effect(
   IdentityMiddleware,
   Effect.gen(function* () {
-    const identityFacade = yield* IdentityFacade
+    const authenticator = yield* IdentityAuthenticator
     return IdentityMiddleware.of({
       cookie: (httpEffect, { credential }) =>
-        Effect.provideServiceEffect(httpEffect, Identity, identityFacade.authenticate(credential)),
+        Effect.provideServiceEffect(httpEffect, Identity, authenticator.authenticate(credential)),
     })
   }),
 )

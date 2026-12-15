@@ -257,7 +257,7 @@ def how_it_works():
         f.box(xs[0], y1, bw, "neu", "1 · The browser asks",
               ["`POST /chats/:chatId/messages`", "with `{ \"text\": \"Hello\" }`", ("m", "the cookie names the user")], h=126),
         f.box(xs[1], y1, bw, "bnd", "2 · One transaction",
-              ["`AskChatService.ask` stores the user's message and its `queued` Run together"], h=126),
+              ["`ChatAskDispatcher.ask` stores the user's message and its `queued` Run together"], h=126),
         f.box(xs[2], y1, bw, "bnd", "3 · After the commit",
               ["sends `UserMessageCreated` to SQS, and `ChatInitialized` on a chat's first message",
                "responds `202` with the message"], h=126),
@@ -268,9 +268,9 @@ def how_it_works():
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatFacade`")], h=140)
+          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `ChatTitleGenerator`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
-          ["`ReplyChatFacade.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
+          ["`ChatReplier.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
           ["the assistant's message and the Run `done`;", "on any other end, the Run `failed`",
            ("m", "its text stays in the row, off the wire")], h=140)
@@ -445,7 +445,7 @@ def architecture():
 # ==========================================================================================
 def module_design():
     f = Fig("module-design", "How a module is cut",
-            "From a handler down: the module's <Name>Facade, its <Model>Service "
+            "From a handler down: the module's role-named services, its <Model>Store "
             "over the data layer's repositories, and its models' rules and moves; a change that "
             "is no fix wraps or composes a unit instead of editing it.")
     f.text(28, 42, "How a module is cut, in `chat`", "h")
@@ -453,8 +453,8 @@ def module_design():
     side_x, side_w = 478, 172
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
-        ("beh", "`<Name>Facade` · `services/`", ["`UserChatFacade.ask` over `AskChatService`", "`ReplyChatFacade.reply`", "`TitleChatFacade.title`"]),
-        ("beh", "`<Model>Service` · `services/`", ["`ChatService` `MessageService` `RunService`", "`create` `getOne(where)` `update(to, where)`", "`RunService.update(from, to)`: under the status read"]),
+        ("beh", "a service by its role · `services/`", ["`UserChatFacade.ask` over `ChatAskDispatcher`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
+        ("beh", "`<Model>Store` · `services/`", ["`ChatStore` `MessageStore` `RunStore`", "`create` `getOne(where)` `update(to, where)`", "`RunStore.update(from, to)`: under the status read"]),
         ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, beside the model")]),
     ]
     y = 66
@@ -486,8 +486,8 @@ def module_design():
     steps = [
         ("1 · A fix, or its own purpose", "edit the unit"),
         ("2 · Every holder needs it", "wrap: a `layer<Variant>` of the same interface"),
-        ("3 · Only some callers need it", "compose: `<Aspect><Model>Service`, `ensure<Combined>`"),
-        ("4 · An order of calls", "over models of one module: `<Verb><Model>Service`; over modules: a use case"),
+        ("3 · Only some callers need it", "compose: `<Model><Aspect><Role>`, `ensure<Combined>`"),
+        ("4 · An order of calls", "over models of one module: a role-named service; over modules: a use case"),
     ]
     y = 128
     for q, a in steps:
@@ -531,7 +531,7 @@ def rules_and_style():
         "6  One sentence, no \"and\"",
     ], title_accent=False) + 12
     y += f.box(rx, y, rw, "neu", "File names: `naming.md`", [
-        "`<name>.<role>.ts`: `run.model.ts` `ask-chat.service.ts` `chat.http.ts`",
+        "`<name>.<role>.ts`: `run.model.ts` `chat-ask-dispatcher.service.ts` `chat.http.ts`",
         "`<owner>-<what>.ts`: `llm-call.ts` `schema-codec.ts`",
     ], title_accent=False) + 12
     cw = (rw - 16) / 2
@@ -557,7 +557,7 @@ def patterns():
     tiles = [
         ("A guarded move", [
             "runs.update(run, yield* RunMove.start(run))",
-            "// RunService.update(from, to):",
+            "// RunStore.update(from, to):",
             "const { row } =",
             "  yield* RowCodec.makeUpdate(Run)(to)",
             "runs.update(row, Where.encode(",
@@ -586,7 +586,7 @@ def patterns():
             "  Effect.onErrorIf(Cause.hasInterrupts, log))",
         ], "the main path reads as if nothing fails"),
         ("Uninterruptible but for the answer", [
-            "Effect.fn('ReplyChatFacade.reply')(",
+            "Effect.fn('ChatReplier.reply')(",
             "  function* (where) {",
             "    …",
             "    const started =",

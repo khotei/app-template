@@ -130,7 +130,7 @@ changes it.
 | Folder | What it holds |
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with its facade and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
@@ -164,12 +164,12 @@ the build, so a wrong import fails before a review. The rules a change most ofte
 From a model's rules up to a handler, each kind of code is built on the ones before it:
 
 <img src=".misc/readme/module-design.svg"
-  alt="The cut of chat: handler, Verb-Model service, Model service over the data
+  alt="The cut of chat: handler, a service by its role, a Model store over the data
   layer's repositories, and the models' rules and moves; beside it, where a change goes:
-  edit, wrap, compose or a Verb-Model service"
+  edit, wrap, compose or a role-named service"
   width="830">
 
-Rules and moves are plain functions, `<Model>Service` owns one model's records, and a purpose a
+Rules and moves are plain functions, `<Model>Store` owns one model's records, and a purpose a
 unit was not made for is a new unit that wraps or composes it, never an edit of it:
 [composition.md](.claude/rules/design/composition.md), [layering.md](.claude/rules/design/layering.md).
 
@@ -251,7 +251,7 @@ Each addition has a checklist, written from the data outward and test first:
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunService.update, a rule keyed by a table, the
+  alt="Six shapes from chat: a guarded move through RunStore.update, a rule keyed by a table, the
   writes in one transaction with the sends after it, errors handled once at a flow's end,
   a method uninterruptible but for its answer, and Layer.mock of the repositories in unit
   suites"

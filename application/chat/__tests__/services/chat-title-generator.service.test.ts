@@ -10,7 +10,7 @@ import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/
 import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat, ChatTitle } from '#chat/domain/chat.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import { TitleChatFacade } from '#chat/services/title-chat.facade'
+import { ChatTitleGenerator } from '#chat/services/chat-title-generator.service'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
@@ -18,7 +18,7 @@ import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
-describe('TitleChatFacade', () => {
+describe('ChatTitleGenerator', () => {
   it.effect("title titles the user's untitled chat from the one message its ids name", () => {
     const lisbonWeekend = ChatTitle.make('Lisbon weekend')
     const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
@@ -27,8 +27,8 @@ describe('TitleChatFacade', () => {
     const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
     return Effect.gen(function* () {
-      const titleChat = yield* TitleChatFacade
-      yield* titleChat.title({ id: firstMessage.id, chatId, userId: owner })
+      const titles = yield* ChatTitleGenerator
+      yield* titles.title({ id: firstMessage.id, chatId, userId: owner })
 
       assert.deepStrictEqual(yield* Ref.get(reads), [
         { id: firstMessage.id, chatId, userId: owner },
@@ -67,9 +67,9 @@ describe('TitleChatFacade', () => {
     const long = new Message({ ...firstMessage, text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}` })
     const assistant = recordChatAssistant({ title: Effect.succeed(ChatTitle.make('Lisbon')) })
     return Effect.gen(function* () {
-      const titleChat = yield* TitleChatFacade
+      const titles = yield* ChatTitleGenerator
 
-      yield* titleChat.title({ id: long.id, chatId, userId: owner })
+      yield* titles.title({ id: long.id, chatId, userId: owner })
 
       assertEquals(yield* assistant.texts, ['a'.repeat(2_000)])
     }).pipe(
@@ -93,8 +93,8 @@ describe('TitleChatFacade', () => {
       })
       const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
       return Effect.gen(function* () {
-        const titleChat = yield* TitleChatFacade
-        const error = yield* titleChat
+        const titles = yield* ChatTitleGenerator
+        const error = yield* titles
           .title({ id: firstMessage.id, chatId, userId: stranger })
           .pipe(Effect.flip)
 

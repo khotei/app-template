@@ -5,7 +5,7 @@ import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
 import { Run, RunActiveError, RunNotRetryableError, RunStartedError } from '#chat/domain/run.model'
-import { AggregateChatService } from '#chat/services/aggregate-chat.service'
+import { ChatAggregator } from '#chat/services/chat-aggregator.service'
 import {
   buildRunAt,
   chat,
@@ -37,10 +37,10 @@ const completion = {
 const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
   Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
 
-describe('AggregateChatService', () => {
+describe('ChatAggregator', () => {
   it.effect('createMessage while a Run is in work is RunActiveError before any write', () =>
     Effect.gen(function* () {
-      const aggregates = yield* AggregateChatService
+      const aggregates = yield* ChatAggregator
 
       const refused = yield* aggregates
         .createMessage(withNewest(queuedRun), 'And in Porto?')
@@ -55,7 +55,7 @@ describe('AggregateChatService', () => {
     { name: "when the chat's newest Run is done", read: withNewest(doneRun) },
   ])('retry $name is RunNotRetryableError before any write', ({ read }) =>
     Effect.gen(function* () {
-      const aggregates = yield* AggregateChatService
+      const aggregates = yield* ChatAggregator
 
       const refused = yield* aggregates.retry(read).pipe(Effect.flip)
 
@@ -68,7 +68,7 @@ describe('AggregateChatService', () => {
     () => {
       const runs = recordRunWrites({ selectOne: encodeRow(Run)(generating) })
       return Effect.gen(function* () {
-        const aggregates = yield* AggregateChatService
+        const aggregates = yield* ChatAggregator
 
         const error = yield* aggregates
           .start(Struct.pick(generating, ['userMessageId', 'chatId', 'userId']))
@@ -102,7 +102,7 @@ describe('AggregateChatService', () => {
         counted.push({ chatWrites, messageWrites, runWrites })
       })
       return Effect.gen(function* () {
-        const aggregates = yield* AggregateChatService
+        const aggregates = yield* ChatAggregator
 
         yield* aggregates.complete(generating, completion)
 
@@ -135,7 +135,7 @@ describe('AggregateChatService', () => {
         counted.push({ chatWrites, messageWrites })
       })
       return Effect.gen(function* () {
-        const aggregates = yield* AggregateChatService
+        const aggregates = yield* ChatAggregator
 
         const exit = yield* aggregates.complete(generating, completion).pipe(Effect.exit)
 
@@ -164,7 +164,7 @@ describe('AggregateChatService', () => {
     () => {
       const runs = recordRunWrites()
       return Effect.gen(function* () {
-        const aggregates = yield* AggregateChatService
+        const aggregates = yield* ChatAggregator
 
         const failed = yield* aggregates.fail(
           queuedRun,

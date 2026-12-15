@@ -2,8 +2,8 @@ import { Context, Effect, Layer, type Types } from 'effect'
 
 import type { ChatNotFoundError } from '#chat/domain/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import { ChatService } from '#chat/services/chat.service'
-import { MessageService } from '#chat/services/message.service'
+import { ChatStore } from '#chat/services/chat-store.service'
+import { MessageStore } from '#chat/services/message-store.service'
 
 /** A message by its id in its chat, of the user `userId` names, so none reads another's. */
 export type UserMessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
@@ -20,8 +20,8 @@ export class UserMessageFacade extends Context.Service<
   }
 >()('@app-template/application/chat/services/UserMessageFacade', {
   make: Effect.gen(function* () {
-    const chats = yield* ChatService
-    const messages = yield* MessageService
+    const chats = yield* ChatStore
+    const messages = yield* MessageStore
 
     // A message holds its chat's id, not its owner, so the chat is read for the owner first.
     const getMany = Effect.fn('UserMessageFacade.getMany')(function* ({
@@ -42,6 +42,6 @@ export class UserMessageFacade extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatService.layer, MessageService.layer]),
+    Layer.provide([ChatStore.layer, MessageStore.layer]),
   )
 }

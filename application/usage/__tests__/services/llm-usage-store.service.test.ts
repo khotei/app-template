@@ -11,11 +11,11 @@ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage.util'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals.model'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const llmUsageServiceOver = (usages: Layer.PartialEffectful<LlmUsageRepository['Service']>) =>
-  LlmUsageService.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmUsageRepository, usages)))
+  LlmUsageStore.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmUsageRepository, usages)))
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
@@ -46,13 +46,13 @@ const usageRow: LlmUsageColumns = {
   createdAt: DateTime.toDateUtc(periodStartedAt),
 }
 
-describe('LlmUsageService', () => {
+describe('LlmUsageStore', () => {
   // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
   // so the case asserts its form, not its value.
   it.effect('create inserts the usage as its row', () => {
     const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
     return Effect.gen(function* () {
-      const service = yield* LlmUsageService
+      const service = yield* LlmUsageStore
 
       const created = yield* service.create(usage)
 
@@ -85,7 +85,7 @@ describe('LlmUsageService', () => {
       costNanousd: 260_000,
     }
     return Effect.gen(function* () {
-      const service = yield* LlmUsageService
+      const service = yield* LlmUsageStore
 
       const aggregated = yield* service.aggregate({
         userId: user,
@@ -138,7 +138,7 @@ describe('LlmUsageService', () => {
     { name: 'none where it selects none', row: Option.none(), first: Option.none() },
   ])('getFirst returns $name', ({ row, first }) =>
     Effect.gen(function* () {
-      const service = yield* LlmUsageService
+      const service = yield* LlmUsageStore
 
       const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
 

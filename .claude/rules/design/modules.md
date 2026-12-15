@@ -32,7 +32,7 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 
 ### rule-called-never-copied
 - **Subject:** a rule another module owns.
-- **Requirement:** it is called through a use case or the facade its module's entry exports, never
+- **Requirement:** it is called through a use case or a service its module's entry exports, never
   repeated; a module may read any record, but writes another module's table only through what
   that module's entry exports (one writer per table). The test: if the owner changes the rule,
   must this module change too? Yes: one rule, call it. No: two rules that only look alike, each

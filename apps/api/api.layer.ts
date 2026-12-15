@@ -3,7 +3,7 @@ import { Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
-import { IdentityFacade } from '@app-template/application/identity'
+import { IdentityAuthenticator } from '@app-template/application/identity'
 import { AppQueues } from '@app-template/application/queues'
 import { UserLlmUsageAllowance } from '@app-template/application/usage'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
@@ -34,7 +34,7 @@ export const ApiServicesLayer = Layer.mergeAll(
   UserChatFacade.layer,
   UserMessageFacade.layer,
   UserRunFacade.layer,
-  IdentityFacade.layer,
+  IdentityAuthenticator.layer,
 )
 
 /**

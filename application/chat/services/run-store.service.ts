@@ -26,8 +26,8 @@ export type RunCreate = Types.Simplify<
   }
 >
 
-export class RunService extends Context.Service<
-  RunService,
+export class RunStore extends Context.Service<
+  RunStore,
   {
     readonly create: (fields: RunCreate) => Effect.Effect<Run>
     readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
@@ -37,18 +37,18 @@ export class RunService extends Context.Service<
      */
     readonly update: (from: Run, to: Run) => Effect.Effect<Run>
   }
->()('@app-template/application/chat/services/RunService', {
+>()('@app-template/application/chat/services/RunStore', {
   make: Effect.gen(function* () {
     const runs = yield* RunRepository
 
-    const create = Effect.fn('RunService.create')(function* (fields: RunCreate) {
+    const create = Effect.fn('RunStore.create')(function* (fields: RunCreate) {
       const { set, row } = yield* RowCodec.makeInsert(Run)(fields)
 
       yield* runs.insert(row)
       return new Run(set)
     })
 
-    const getOne = Effect.fn('RunService.getOne')(
+    const getOne = Effect.fn('RunStore.getOne')(
       (where: RunWhere) => runs.selectOne(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(Run)(row)),
       // The error's schema keeps the key of `where` alone, dropping what narrowed it.
@@ -58,7 +58,7 @@ export class RunService extends Context.Service<
         ),
     )
 
-    const update = Effect.fn('RunService.update')(function* (from: Run, to: Run) {
+    const update = Effect.fn('RunStore.update')(function* (from: Run, to: Run) {
       const { set, row } = yield* RowCodec.makeUpdate(Run)(to)
 
       yield* runs.update(row, Where.encode({ id: from.id, status: from.status }))

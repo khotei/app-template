@@ -4,11 +4,11 @@ import type { UserId } from '@app-template/application/user/model'
 
 import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
 import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period-state'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 
 /** A user's periods, as their usages open them. */
-export class PeriodLlmUsageService extends Context.Service<
-  PeriodLlmUsageService,
+export class LlmUsagePeriodCalculator extends Context.Service<
+  LlmUsagePeriodCalculator,
   {
     /**
      * The user's period open now, or the one a usage billed now starts: the one place that decides
@@ -16,11 +16,11 @@ export class PeriodLlmUsageService extends Context.Service<
      */
     readonly getCurrent: (userId: UserId) => Effect.Effect<LlmUsagePeriod>
   }
->()('@app-template/application/usage/services/PeriodLlmUsageService', {
+>()('@app-template/application/usage/services/LlmUsagePeriodCalculator', {
   make: Effect.gen(function* () {
-    const usages = yield* LlmUsageService
+    const usages = yield* LlmUsageStore
 
-    const getCurrent = Effect.fn('PeriodLlmUsageService.getCurrent')(function* (userId: UserId) {
+    const getCurrent = Effect.fn('LlmUsagePeriodCalculator.getCurrent')(function* (userId: UserId) {
       const now = yield* DateTime.now
       const openFrom = LlmUsagePeriodState.buildOpenFrom(now)
 
@@ -41,5 +41,5 @@ export class PeriodLlmUsageService extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageService.layer))
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageStore.layer))
 }

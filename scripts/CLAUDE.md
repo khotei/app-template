@@ -12,9 +12,9 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
   behind a service whose layer `main.ts` provides
   ([architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live)).
 - **It imports `@app-template/kernel/config`, `packages/*` and, in a command that runs a
-  module's service, by a lazy `import()`, that module's facade; nothing imports it.** That
-  command imports the facade and `@app-template/kernel/data` in its handler, so no other command
-  loads the data layer, and provides their layers there, the database's client on the
+  module's service, by a lazy `import()`, that service from its entry; nothing imports it.** That
+  command imports it and `@app-template/kernel/data` in its handler, so no other command loads
+  the data layer, and provides their layers there, the database's client on the
   `DATABASE_URL` of `.alchemy/app.env`. Never `runtime`, which loads every app's layer: a script
   runs Alchemy's CLI as a child process. Its manifest and TS2307 refuse another workspace; review
   alone keeps the rest to these, as any part of a listed workspace resolves; no Biome override.

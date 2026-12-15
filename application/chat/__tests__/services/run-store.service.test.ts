@@ -7,7 +7,7 @@ import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/tes
 import type { RunEntitySelectWhere } from '#chat/data/run.entity'
 import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunMove } from '#chat/domain/run-move'
-import { RunService, type RunWhere } from '#chat/services/run.service'
+import { RunStore, type RunWhere } from '#chat/services/run-store.service'
 import {
   assistantMessageAt,
   buildRunAt,
@@ -63,7 +63,7 @@ const reads: ReadonlyArray<{
   },
 ]
 
-describe('RunService', () => {
+describe('RunStore', () => {
   // The model and the table each declare the active statuses and no call hands one to the other,
   // so no type compares them: diverged, the busy rule lets through an ask the partial unique
   // index refuses, or the index stores two active Runs of a chat.
@@ -77,7 +77,7 @@ describe('RunService', () => {
       const run = buildRunAt(from)
       const runs = recordRunWrites()
       return Effect.gen(function* () {
-        const service = yield* RunService
+        const service = yield* RunStore
 
         const moved = yield* service.update(run, yield* move(run))
 
@@ -99,7 +99,7 @@ describe('RunService', () => {
       },
     })
     return Effect.gen(function* () {
-      const service = yield* RunService
+      const service = yield* RunStore
       const started = yield* RunMove.start(queuedRun)
 
       const defect = yield* service
@@ -117,7 +117,7 @@ describe('RunService', () => {
   it.effect('update writes a Run as read with its updatedAt moved to now', () => {
     const runs = recordRunWrites()
     return Effect.gen(function* () {
-      const service = yield* RunService
+      const service = yield* RunStore
       const read = new Run({ ...queuedRun, updatedAt: DateTime.makeUnsafe('2026-11-09T00:00Z') })
       const failed = yield* RunMove.fail(read, Cause.fail('529 overloaded'))
 
@@ -150,7 +150,7 @@ describe('RunService', () => {
       },
     })
     return Effect.gen(function* () {
-      const service = yield* RunService
+      const service = yield* RunStore
 
       yield* service.getOne({ id: queuedRun.id, chatId: queuedRun.chatId, userId: owner })
 
@@ -165,7 +165,7 @@ describe('RunService', () => {
     'getOne by $name the database finds none of fails RunNotFoundError by its key alone',
     ({ where, key }) =>
       Effect.gen(function* () {
-        const service = yield* RunService
+        const service = yield* RunStore
 
         const error = yield* service.getOne(where).pipe(Effect.flip)
 

@@ -19,27 +19,27 @@ export interface UserWhere {
 }
 
 /** The users and the credentials they sign in with; their one writer. */
-export class UserService extends Context.Service<
-  UserService,
+export class UserStore extends Context.Service<
+  UserStore,
   {
     /** The user that holds the credential `where` names. */
     readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
     /** A new user holding `credential`, both stored in one transaction. */
     readonly create: (credential: UserCredential) => Effect.Effect<User>
   }
->()('@app-template/application/user/services/UserService', {
+>()('@app-template/application/user/services/UserStore', {
   make: Effect.gen(function* () {
     const users = yield* UserRepository
     const transaction = yield* Transaction
 
-    const getOne = Effect.fn('UserService.getOne')(
+    const getOne = Effect.fn('UserStore.getOne')(
       (where: UserWhere) => users.selectOne(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
       Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
     )
 
     // A user is never stored without its credential, so both commit together.
-    const create = Effect.fn('UserService.create')(function* (credential: UserCredential) {
+    const create = Effect.fn('UserStore.create')(function* (credential: UserCredential) {
       const { set, row } = yield* RowCodec.makeInsert(User)({})
 
       yield* users.insert(row)

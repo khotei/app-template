@@ -15,7 +15,7 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
 - **Purpose:** a reader tells a pure function, a write and a read apart by the verb alone.
 
 - `create<Thing>`: a factory that takes dependencies and assembles them, or a write that takes
-  a new record's fields and stores it (a domain service's `create`, a use case's step over it);
+  a new record's fields and stores it (a store's `create`, a use case's step over it);
 - `layer<Variant>`: a static building one variant of a service's `Layer`; a `Layer` that runs
   work is named for it, and so is a program a variant's host runs (`<work><Variant>`), never
   `run`, the word of the runners that take it (`runMain`, Alchemy's `runProcess`);
@@ -28,15 +28,35 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
 - `ensure<State>` on a service: it reads what its model's pure `ensure` needs, then calls that
   `ensure` (`stocks.ensureInStock(orderId)`), failing as it does and writing nothing: the verb
   names the pure check it ends in, and its holder, a service, not a model's group, says it reads;
-- `getOne` / `getMany`: a domain service's read over a `where`, returning the records or their
+- `getOne` / `getMany`: a store's read over a `where`, returning the records or their
   `*NotFoundError`; `get<Payload>` a payload a record's bucket holds (its bytes), or its
   `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;
   `get<Value>` a value a service derives from its records (`getCurrentWindow(customerId)`), the one
   place that decides it;
-- `getFirst` / `selectFirst`: a domain service's or a repository's earliest record a `where`
+- `getFirst` / `selectFirst`: a store's or a repository's earliest record a `where`
   selects, an `Option`, its absence an answer, not a failure;
 - `aggregate`: a read of the totals of the records a `where` selects, returning their read model;
   a grouping is `aggregate<By>` (`aggregateByDay`) of its own;
-- `list`: a domain service's read with no `where`, of every record or of those a user browses;
+- `list`: a store's read with no `where`, of every record or of those a user browses;
 - `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates;
 - `rename`: a write of one field named for its intent, as a move is named for the move.
+
+### role-has-its-verbs
+- **Subject:** the methods of a module's service, by its role
+  ([service-roles.md](service-roles.md#service-named-by-its-role)).
+- **Requirement:** the verbs of its role below; a new role's verb is a line here, added in the
+  commit of the role's row.
+- **Purpose:** the role and the verb say the same thing, so a method outside its role's verbs
+  shows a unit doing another role's work.
+
+- a `Store`: the reads and writes above (`getOne`, `getMany`, `getFirst`, `list`, `aggregate`,
+  `create`, `update`, `delete`);
+- an `Aggregator`: the aggregate's acts, `create<Child>`, a move's verb (`start`, `fail`) or
+  the command's it writes (`retry`);
+- a `Controller`: the actor's operations, a read (`getOne`, `getMany`) or the act it forwards;
+- a `Dispatcher`: the command's verb (`place`, `retry`); a `Replier`: `reply`;
+- a `Generator`: the output it stores, as a verb (`label`); a `Refresher`: `refresh`;
+- a `Limiter`: `ensureBelow<Quota>`; a `Meter`: `billTo(<owner>)`;
+- an `Authenticator`: `authenticate`, and `recognise` for a credential first presented;
+- a `Calculator`: `get<Value>`; a `Builder`: `get<Value>`, or the verb of the value it derives
+  (`summarise`).

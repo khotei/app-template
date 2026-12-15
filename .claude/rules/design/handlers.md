@@ -9,8 +9,8 @@ paths:
 ### handler-calls-one-thing
 - **Subject:** what a handler does.
 - **Requirement:** it decodes the input, calls one method of a service its module's entry
-  exports, or one use case; before it at most `User<Model>Facade.getOne` with the owner, the read
-  of the record it acts in for the user; an api one returns the model
+  exports, or one use case; before it at most the `<Actor><Root>Controller`'s `getOne` with the
+  owner, the read of the record it acts in for the user; an api one returns the model
   (`Effect.map((order) => buildApiOrder(order))` where the wire adds a field) and fails with the
   domain's errors as they are
   ([error-classes.md](../effect/error-classes.md#errors-flat-and-declared)). It composes nothing
@@ -21,15 +21,15 @@ paths:
 ### message-handled-once
 - **Subject:** the handling of a queue message.
 - **Requirement:** once, unretried, each handler safe to run twice
-  ([why](../../../docs/knowledge/aws.md#queues)). The worker's `<Verb><Model>Facade` ends its
-  work on any outcome but success, an interrupt included, and work a dead handling left started.
-  Each handler ends its work in one tail: what it skips and logs. Its service reads the work's
-  record and writes under the status it read, never a table of handled message ids; an outside
-  call whose repeat harms (a charge, a mail) runs after the guarded write that claims the work
-  (`pending → charging`); one whose repeat only costs is named in the change as paid again per
-  delivery. The tail ends each expected error by its tag (`Effect.catchTags`) and lets a defect
-  through, which returns the record; never `Effect.catchCause`, `catchDefect`, a catch of every
-  error or `Effect.ignore`.
+  ([why](../../../docs/knowledge/aws.md#queues)). The service a worker's handler calls
+  (a `<Model>Replier`) ends its work on any outcome but success, an interrupt included, and work
+  a dead handling left started. Each handler ends its work in one tail: what it skips and logs.
+  Its service reads the work's record and writes under the status it read, never a table of
+  handled message ids; an outside call whose repeat harms (a charge, a mail) runs after the
+  guarded write that claims the work (`pending → charging`); one whose repeat only costs is named
+  in the change as paid again per delivery. The tail ends each expected error by its tag
+  (`Effect.catchTags`) and lets a defect through, which returns the record; never
+  `Effect.catchCause`, `catchDefect`, a catch of every error or `Effect.ignore`.
 - **Purpose:** no failure or interrupt leaves work started for the next delivery, and a handling's
   end
   is its transport's policy, as a status is the api's

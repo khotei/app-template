@@ -6,9 +6,9 @@ import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-as
 import { ChatContextPolicy } from '#chat/domain/chat-context-policy'
 import { ChatContextTokenizer } from '#chat/domain/chat-context-tokenizer'
 import type { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'
-import { AggregateChatService } from '#chat/services/aggregate-chat.service'
+import { ChatAggregator } from '#chat/services/chat-aggregator.service'
+import { ChatContextBuilder } from '#chat/services/chat-context-builder.service'
 import { ChatContextTokensLimit } from '#chat/services/chat-context-tokens-limit'
-import { ContextChatService } from '#chat/services/context-chat.service'
 
 /**
  * The user message a reply answers, by its id, in the chat `chatId` names, of the user `userId`
@@ -20,8 +20,8 @@ export type ReplyChatWhere = Types.Simplify<Pick<Run, 'userMessageId' | 'chatId'
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['reply']>>
 
 /** Replies to a user's message through its active Run. */
-export class ReplyChatFacade extends Context.Service<
-  ReplyChatFacade,
+export class ChatReplier extends Context.Service<
+  ChatReplier,
   {
     /**
      * Replies to the user's message `where` names through its active Run, which ends `done`
@@ -34,10 +34,10 @@ export class ReplyChatFacade extends Context.Service<
       where: ReplyChatWhere,
     ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/ReplyChatFacade', {
+>()('@app-template/application/chat/services/ChatReplier', {
   make: Effect.gen(function* () {
-    const aggregates = yield* AggregateChatService
-    const contexts = yield* ContextChatService
+    const aggregates = yield* ChatAggregator
+    const contexts = yield* ChatContextBuilder
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
@@ -66,7 +66,7 @@ export class ReplyChatFacade extends Context.Service<
     // Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
     // for it, so the Run it started is always there to fail and never stays `generating`, and one
     // that lands while the Run's end is written waits for the commit.
-    const reply = Effect.fn('ReplyChatFacade.reply')(
+    const reply = Effect.fn('ChatReplier.reply')(
       function* (where: ReplyChatWhere) {
         const started = yield* aggregates.start(where)
 
@@ -85,6 +85,6 @@ export class ReplyChatFacade extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([AggregateChatService.layer, ContextChatService.layer, UserLlmUsageMeter.layer]),
+    Layer.provide([ChatAggregator.layer, ChatContextBuilder.layer, UserLlmUsageMeter.layer]),
   )
 }

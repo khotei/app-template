@@ -7,9 +7,9 @@ import { llmPriceDefaults } from '#usage/domain/llm-price.model'
 import { LlmUsage, type LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage.util'
 import { LlmUsagePricing } from '#usage/domain/llm-usage-pricing'
-import { LlmPriceService } from '#usage/services/llm-price.service'
-import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
+import { LlmPriceStore } from '#usage/services/llm-price-store.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
 export interface UserLlmUsageOwner {
@@ -19,7 +19,7 @@ export interface UserLlmUsageOwner {
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a
- * usage priced at its model's price in the user's current period, which `LlmUsageService` writes;
+ * usage priced at its model's price in the user's current period, which `LlmUsageStore` writes;
  * it never refuses one past the allowance. A call nested inside, billed to another owner, goes to
  * its own. A request whose model or stop reason the usage cannot hold
  * dies naming its model, as a request billed with no row would undercount every allowance.
@@ -30,9 +30,9 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
   static readonly layerNoDeps = Layer.effect(
     this,
     Effect.gen(function* () {
-      const usages = yield* LlmUsageService
-      const prices = yield* LlmPriceService
-      const periods = yield* PeriodLlmUsageService
+      const usages = yield* LlmUsageStore
+      const prices = yield* LlmPriceStore
+      const periods = yield* LlmUsagePeriodCalculator
 
       const record = Effect.fn('UserLlmUsageMeter.billTo')(function* (
         owner: UserLlmUsageOwner,
@@ -88,6 +88,6 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
   )
 
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmUsageService.layer, LlmPriceService.layer, PeriodLlmUsageService.layer]),
+    Layer.provide([LlmUsageStore.layer, LlmPriceStore.layer, LlmUsagePeriodCalculator.layer]),
   )
 }
