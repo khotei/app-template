@@ -12,7 +12,7 @@ How a failure is raised and crossed: [failures.md](failures.md).
 - **Requirement:** one that reaches the wire is a `Schema.TaggedError` tagged with its class
   name; one that never reaches the wire is a `Data.TaggedError`.
 - **Purpose:** the api serves a wire error as it is, with the status its class carries
-  (`application/CLAUDE.md`).
+  (`apps/CLAUDE.md`).
 
 ### class-per-failure-a-caller-settles
 - **Subject:** the failures of a client call.

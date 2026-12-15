@@ -58,5 +58,5 @@ export class Order extends Model.Class<Order>('Order')({
 - **Subject:** a record another table holds, read with the model.
 - **Requirement:** a field of the select variant alone (`Model.FieldOnly(['select'])`, defaulted
   so a new record builds without it); the API contract adds its wire shape
-  (`application/CLAUDE.md`).
+  (`apps/CLAUDE.md`).
 - **Purpose:** no write encodes it and no json variant carries it.

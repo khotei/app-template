@@ -66,7 +66,9 @@ static readonly layer = this.layerNoDeps.pipe(
   layer is a constant `<App>AppLambda` beside its function in the stack, as an app cannot resolve
   Alchemy's tags, built on `layer`, never a host variant: Alchemy runs its init at the plan, on
   Bun, so it opens nothing and reads no `Config` the stack owns, bound from the deployer's shell
-  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)).
+  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A middleware's
+  layer is a constant `<Service>Layer` in `<folder>-middleware.layer.ts`, as the guard of the
+  contract file declaring it refuses the module's entry the layer reads.
 - **Purpose:** a separate file would import the class while the class referenced it, a cycle.
 
 ### provide-from-the-nearest-dependency

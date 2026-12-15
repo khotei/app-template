@@ -461,8 +461,9 @@ The API contract lives in the api, each group beside its handlers: a module's fo
 the key `Identity`) and, apart from the contract, the middleware's layer
 (`<module>-middleware.layer.ts`), its handlers and its mapper; `apps/api/request/` holds the
 request's errors with their middleware, `SchemaErrors` with its `RequestInvalidError`, and its
-layer; `apps/api/api.http.ts` assembles the groups and middlewares into one `Api`. No entry
-exports it: the api reads its files as `#api/<folder>/<file>`. It takes of a module only its
+layer; a group of no module has a folder of its own too (`apps/api/health/`);
+`apps/api/api.http.ts` assembles the groups and middlewares into one `Api`. No entry exports it:
+the api reads its files as `#api/<folder>/<file>`. It takes of a module only its
 models, ids, errors and `ChatState`, the group a
 wire shape reads, through the module's model entry ([Module contracts](#module-contracts)), never
 its entry, and no kernel part, package or use case, so it loads no service, table or client; it is
@@ -483,10 +484,10 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
 - **Why:** a group, its wire shapes, its handlers and its mapper change together, as one
   endpoint's change touches each, so they share a folder named for their module; a folder
   reaches the rest of the api only through the root's `Api` and identity's middleware, its
-  caller's key, and of the modules only its own entry and the model entries (the owner,
-  2026-12-15: "think how join http-api with api in DDD way with high cohesion and low
-  coupuling"). The
-  contract has one reader, the api: the web reads `openapi.json` by path. A contract of its own
+  caller's key, and of the modules only its own, a contract file any model entry, so a change
+  of one module's HTTP stays in one folder. The contract has one reader, the api: the web reads
+  `openapi.json` by path. A contract
+  of its own
   declared each id, constrained string, status list and error a
   second time (23 twins of the domain's, 5 ids among them, with the tables' limits, patterns
   and enums' values copied into them), held in step by a test that compared only exports of one
@@ -609,7 +610,8 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `fetch` and `process.env` in a contract file, as in `application/`; the api folders' clause of
   `biome-imports.grit`, which admits in `apps/api/<folder>/` of the api only that folder's files,
   `#api/api.http` and `#api/identity/identity.middleware`, and of the modules only the folder's
-  own module's entry and the model entries; and `TS2307` for any other workspace, which no entry
+  own module's entry and model entry, a contract file any model entry; and `TS2307` for any
+  other workspace, which no entry
   of the api's manifest reaches the contract through.
 - **If reversed:** the contract back in `application/` takes an entry of its own and a ban of it
   in each override of a module's layers, and each handler imports it across workspaces. A

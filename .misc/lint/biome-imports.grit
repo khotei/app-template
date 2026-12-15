@@ -91,9 +91,10 @@ or {
     },
     register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry or the app's queues, @app-template/application/<module|queues>, and the entries of the api and the worker, @app-template/api and @app-template/worker, with the worker's queue handlers, @app-template/worker/app-queues-handlers, never another subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
-  // An api folder, apps/api/<folder>/ (a module's, or request/), reads of the api its own files,
-  // the root's Api and identity's middleware, the caller's key; of the modules its own module's
-  // entry and any model entry. The first use case a handler calls admits its entry here.
+  // An api folder, apps/api/<folder>/ (a module's; request/ and health/, which are none), reads
+  // of the api its own files, the root's Api and identity's middleware, the caller's key; of the
+  // modules its own module's entry and /model, a contract file any /model. The first use case a
+  // handler calls admits its entry here.
   specifier($source) where {
     $filename <: r".*/apps/api/([a-z0-9-]+)/.*"($folder),
     or {
@@ -103,17 +104,26 @@ or {
         not $source <: r"['\"`]#api/identity/identity\.middleware['\"`]"
       },
       and {
+        $source <: r"['\"`]#api/[^/'\"`]+['\"`]",
+        not $source <: r"['\"`]#api/api\.http['\"`]"
+      },
+      and {
         $source <: r"['\"`]@app-template/application/([a-z0-9-]+)(/?[a-z0-9/-]*)['\"`]"($module, $subpath),
         or {
           not $subpath <: or {
             "",
             "/model"
           },
-          and { $subpath <: "", not $module <: $folder }
+          and { $subpath <: "", not $module <: $folder },
+          and {
+            $subpath <: "/model",
+            not $module <: $folder,
+            not $filename <: r".*/apps/api/[a-z0-9-]+/[a-z0-9-]+(?:\.http|-api\.model|\.middleware)\.ts"
+          }
         }
       }
     },
-    register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, the root's Api (#api/api.http) and identity's middleware (#api/identity/identity.middleware), and of the modules only its own module's entry, @app-template/application/<folder>, and a module's model entry, /model; the request's folder is the root's alone (decisions.md › The API contract in the api)")
+    register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, the root's Api (#api/api.http) and identity's middleware (#api/identity/identity.middleware), never another root file; of the modules only its own module's entry and /model, @app-template/application/<folder>[/model], and a contract file (<folder>.http.ts, <folder>-api.model.ts, <folder>.middleware.ts) any module's /model; request/ is read by the root's files alone (decisions.md › The API contract in the api)")
   },
   // The modules' dependency list (architecture.md › Module dependencies): a module takes another
   // only through its entry, its /model or, in tests, /testing, and only a module its row

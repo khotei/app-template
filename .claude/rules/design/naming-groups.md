@@ -18,9 +18,10 @@ Symbols: [naming-symbols.md](naming-symbols.md). A model's rules:
   (`<Client>.layerClientFrom<Source>`); an app's layers are statics of `<App>App`.
 - **Applicability:** a helper one flow uses stays unexported beside it; test support stays
   functions; a factory returning the class a caller extends (`class <Name> extends
-  <Template>(id, …)`) stays a function; a layer for a port declared elsewhere and a Lambda's
-  `<App>AppLambda` stay constants ([layers.md](../effect/layers.md#layer-variant-is-a-static)); a
-  model's rules sit in its kind's group, never on the model.
+  <Template>(id, …)`) stays a function; a layer for a port declared elsewhere, a middleware's
+  layer and a Lambda's `<App>AppLambda` stay constants
+  ([layers.md](../effect/layers.md#layer-variant-is-a-static)); a model's rules sit in its
+  kind's group, never on the model.
 - **Purpose:** a reader finds every operation of one meaning under one name, in any folder, and
   `scripts/` and `runtime/` read as `application/` does.
 

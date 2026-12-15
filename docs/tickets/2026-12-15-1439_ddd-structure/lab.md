@@ -50,6 +50,9 @@ Alchemy's state store, SSM Parameter Store and the new meaning.
 
 ## L2 — The api by module
 
+The owner, 2026-12-15: "think how join http-api with api in DDD way with high cohesion and low
+coupuling" — the reason the contract's groups sit beside their handlers, one folder per module.
+
 ### Shape
 
 Already there: the handlers and the mapper by module (`apps/api/{chat,health,identity}/`), the
@@ -57,9 +60,10 @@ api's `#api/*` map (`apps/api/package.json:13`), the snapshot test (`apps/api/__
 
 Decisions: the Rejected line "The contract in `apps/api`, each group beside its handler" of
 decisions.md › The API contract in the api becomes the decision; the contract in
-`application/app/http-api` behind its entry becomes the Rejected one. A folder of a module takes
-of `application/` its own module's entry and any module's `/model` (the chat's group lists
-usage's `LlmUsageLimitReachedError`).
+`application/app/http-api` behind its entry becomes the Rejected one. A folder takes of
+`application/` its own module's entry and `/model`; only its contract files take any module's
+`/model` (the chat's group lists usage's `LlmUsageLimitReachedError`). `health/` and `request/`
+are folders of no module.
 
 | Unit | Change | Neighbour |
 |---|---|---|

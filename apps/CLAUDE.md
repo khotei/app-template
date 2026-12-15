@@ -19,17 +19,16 @@ server renders and the browser hydrates).
   API contract's OpenAPI snapshot, which it reads by path, and checked in; `make api-snapshot`
   rewrites both, never by hand. A folder of `packages` it starts to import joins the `memo` of
   the web's build in `runtime`, or a deploy keeps the old web.
-- **The API contract is the api's own, a folder per module, `apps/api/<module>/`:** its group
-  (`<module>.http.ts`), wire shapes (`<module>-api.model.ts`) and middleware's definition
-  (`<module>.middleware.ts`) sit beside its handlers, mapper and middleware's layer
-  (`<module>-middleware.layer.ts`); the request's own in `request/`; `api.http.ts` joins them. A
-  contract file takes of `application/` only model entries; a folder reads of the api only its
-  own files, `api.http.ts` and identity's middleware. A group takes the domain's schemas as they
-  are: an error's status is on its class (`{ httpApiStatus: 404 }`, the third argument of
-  `Schema.TaggedError`), an endpoint or a middleware lists the bare class, and a model goes on
-  the wire only as its `<Model>.json` (an unstored `Schema.Class` model as
-  `Schema.Struct(<Model>.fields)`), never the class, with `.mapFields(…)` where the wire adds or
-  swaps a field, named by an `identifier` (`Api<Model>`). Decision:
+- **The API contract is the api's own, each group beside its handlers in its folder:** files
+  by [naming.md](../.claude/rules/design/naming.md#files), imports by the guards of
+  [architecture.md › Dependency rules](../docs/knowledge/architecture.md#dependency-rules). A
+  group takes the domain's schemas as they are: an error's status is on its class
+  (`{ httpApiStatus: 404 }`, the third argument of `Schema.TaggedError`), an endpoint or a
+  middleware lists the bare class, and a model goes on the wire only as its `<Model>.json` (an
+  unstored `Schema.Class` model as `Schema.Struct(<Model>.fields)`), never the class, with
+  `.mapFields(…)` where the wire adds or swaps a field, named by an `identifier` (`Api<Model>`).
+  `make typecheck` refuses the clock, `crypto.randomUUID()`, `fetch` and `process.env` in a
+  contract file, as in `application/`. Decision:
   [The API contract in the api](../docs/knowledge/decisions.md#the-api-contract-in-the-api).
 - **`apps/e2e` is a test app, not a fourth process:** it starts nothing of its own, and its
   suites run the apps' layers in the test's runtime; what it may import:
