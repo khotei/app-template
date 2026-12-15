@@ -504,8 +504,8 @@ _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, 
 **Handler**:
 The function that serves one request or one queue message: an HTTP group's (`<Name>Handler`), in
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
-messages that ask the same work), in `apps/workers/queues/<module>/`, which ends its work in one
-tail. Each queue message has one, given to its queue in `AppQueueHandlers`
+messages that ask the same work), in `apps/queues/<module>/`, which ends its work in one
+tail. Each queue message has one, given to its queue in `AppQueues`
 (`AppQueues.handle(<Queue>, <handler>)`); the workers run them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
 _Avoid_: Controller (a module's service role), consumer, listener (an event's reader, the work a

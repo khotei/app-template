@@ -72,6 +72,9 @@
         "@app-template/packages": "workspace:*",
         "effect": "catalog:effect",
       },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
     },
     "apps/rest-api": {
       "name": "@app-template/rest-api",

@@ -8,7 +8,7 @@ import { chatId, firstMessage, owner } from '@app-template/application/chat/test
 import { LlmError } from '@app-template/kernel/llm/model'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
-import { ChatInitializedHandler } from '#workers/queues/chat/chat-initialized.handler'
+import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 
 const chatInitialized = new ChatInitialized({ messageId: firstMessage.id, chatId, userId: owner })
 

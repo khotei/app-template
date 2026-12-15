@@ -2,7 +2,8 @@
 
 The processes' code: `api` (HTTP), `workers` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates); and the app's contracts, `rest-api` (HTTP) and
-`queues` (`AppQueues`), which run as no process.
+`queues` (`AppQueues`, one chain: the queues, their handlers in `queues/<module>/` and the
+services those read), which run as no process.
 
 - **An app's layers are one class, `<App>App` in `<app>.layer.ts`:** `layer`, the same on every
   host, leaves open what only the host knows (the queue's sender, the database's client, the

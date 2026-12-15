@@ -1,8 +1,8 @@
 import { Effect, Layer } from 'effect'
 
 import { DatabaseClient } from '@app-template/kernel/data'
+import { AppQueues } from '@app-template/queues'
 import { WorkersApp } from '@app-template/workers'
-import { AppQueueHandlers } from '@app-template/workers/app-queues-handlers'
 
 import { Database } from '#runtime/resources/database.resource'
 import { LambdaWorker, workerQueueKey } from '#runtime/templates/lambda-worker.template'
@@ -26,8 +26,8 @@ const workerProps = {
   }),
 }
 
-/** A worker Lambda per queue of `AppQueueHandlers`, each with its handler. */
-export const workerFunctions = AppQueueHandlers.map((handled) => LambdaWorker(handled, workerProps))
+/** A worker Lambda per queue of `AppQueues`, each with its handler. */
+export const workerFunctions = AppQueues.map((handled) => LambdaWorker(handled, workerProps))
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default
@@ -35,6 +35,6 @@ export const workerFunctions = AppQueueHandlers.map((handled) => LambdaWorker(ha
  * this file, each building its own for the queue its variable names.
  */
 export default Effect.gen(function* () {
-  const handled = yield* AppQueueHandlers.fromConfig(workerQueueKey)
+  const handled = yield* AppQueues.fromConfig(workerQueueKey)
   return yield* LambdaWorker(handled, workerProps)
 })

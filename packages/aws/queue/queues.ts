@@ -200,7 +200,12 @@ const asComplete = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R,
  */
 export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S> {
   constructor(
-    readonly queues: Q,
+    /**
+     * The list the handlers were made from, its queues without their handlers: what a stack
+     * creates, a sender sends to and a process reads the URLs of (`list.map`, `list.decodeUrls`,
+     * `list.layerSendFromUrls`).
+     */
+    readonly list: Queues<Q>,
     readonly handled: ReadonlyArray<HandledQueue<Q[number], E, R, S>>,
     readonly services: Layer.Layer<S, E, R>,
   ) {}
@@ -212,7 +217,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   ): QueueHandlers<Q, H | K['queueName'], E, R | RH, S> {
     const added = new HandledQueue<K, E, R | RH, S>(queue, handle, this.services)
     return new QueueHandlers<Q, H | K['queueName'], E, R | RH, S>(
-      this.queues,
+      this.list,
       // WORKAROUND(no issue): `K` is a queue of `Q` whenever the call typechecks (`Admitted`), which
       // tsc cannot see while `K` is open, so the pair is typed as the list's by a cast.
       Arr.append(this.handled, added as unknown as HandledQueue<Q[number], E, R | RH, S>),
@@ -227,7 +232,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
     const services = this.services.pipe(Layer.provideMerge(layer))
     return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, S | ROut>(
-      this.queues,
+      this.list,
       Arr.map(
         this.handled,
         (handled) =>
@@ -291,7 +296,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
     queue: K & Admitted<Q, never, K>,
     handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, RH>,
   ): QueueHandlers<Q, K['queueName'], never, RH, never> {
-    return new QueueHandlers<Q, never, never, never, never>(this.queues, [], Layer.empty).handle(
+    return new QueueHandlers<Q, never, never, never, never>(this, [], Layer.empty).handle(
       queue,
       handle,
     )

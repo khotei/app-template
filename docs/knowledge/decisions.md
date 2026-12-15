@@ -1735,29 +1735,26 @@ transactions that change it move (`.claude/rules/drizzle/entities.md › What is
 
 ### Clients from the context
 
-The data layer takes its clients from the context:
-`DatabaseClient` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
-provides its repositories, and a repository's `layer` what it is built over, each leaving the
-clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in `apps/`
-(`ApiApp`, `WorkersApp`) holds its `layer`, which closes the leaves that are the same on every host:
-the chat's message queue over the `Queue` tag, the assistant on `ANTHROPIC_API_KEY` over the
-runtime's `fetch` (undici's client fails every call under Bun, where a process and a Lambda's init
-at the plan run), the user's limit (the api's) by `UserLlmUsageLimit.layerFromConfig`, the
-log level on `LOG_LEVEL`. It leaves open what only the host knows: the
-queues' sends, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference`
-whose
-default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
-through `Config` (`AppQueues.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
-`DatabaseClient.layerClientFromUrl`); the api's process
-entry (`apps/api/api.main.ts`) serves it with Bun's server, and the workers' entry
-(`apps/workers/workers.main.ts`) runs `WorkersApp.pollProcess` of every queue over it, built once,
-in a scope. Each
-Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
-`<App>AppLambda` over `<App>App.layer`, the queues' sends over `SQS.SendMessage`
-(`AppQueues.layerSendFromBinding`), the client over `RDS.Connect`
-(`DatabaseClient.layerClientFromAurora`),
-which open a pool per invocation, each a static of the client's class ([One class per client, every
-host's layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
+The data layer takes its clients from the context: `DatabaseClient` needs `PgClient` and
+`FileRepository` needs `S3Bucket`. A service's `layer` provides its repositories, and a repository's
+`layer` what it is built over, each leaving the clients open
+([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in `apps/` (`ApiApp`,
+`WorkersApp`) holds its `layer`, which closes the leaves that are the same on every host: the chat's
+message queue over the `Queue` tag, the assistant on `ANTHROPIC_API_KEY` over the runtime's `fetch`
+(undici's client fails every call under Bun, where a process and a Lambda's init at the plan run),
+the user's limit (the api's) by `UserLlmUsageLimit.layerFromConfig`, the log level on `LOG_LEVEL`.
+It leaves open what only the host knows: the queues' sends, the database's client, the HTTP
+platform, and `SecureCookie`, a `Context.Reference` whose default is `true`. The class's
+`layerProcess` provides them over the settings the stack writes, read through `Config`
+(`AppQueues.list.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
+`DatabaseClient.layerClientFromUrl`); the api's process entry (`apps/api/api.main.ts`) serves it
+with Bun's server, and the workers' entry (`apps/workers/workers.main.ts`) runs
+`WorkersApp.pollProcess` of every queue over it, built once, in a scope. Each Lambda's entry
+(`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings, `<App>AppLambda` over
+`<App>App.layer`, the queues' sends over `SQS.SendMessage` (`AppQueues.list.layerSendFromBinding`),
+the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`), which open a pool per
+invocation, each a static of the client's class ([One class per client, every host's
+layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
 certificate check. Alchemy runs each init at the plan too, where every binding the layer yields
 registers its IAM statement and the environment its runtime half reads, so no stack binds an
 environment by hand. `<App>App.layer` is therefore safe to build at a plan: it reads no `Config` of
@@ -1765,8 +1762,8 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 (the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2e
-`AppQueues.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest` and
-`SqsClientTest`, over the api's services and platform (`ApiServicesLayer`, `ApiLeavesLayer`) and
+`AppQueues.list.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest`
+and `SqsClientTest`, over the api's services and platform (`ApiServicesLayer`, `ApiLeavesLayer`) and
 the database's client the worker's handlers read (`DatabaseClient.layer`).
 
 - **Why:** the resource and its use are declared in one place, the binding, which grants the
@@ -1786,13 +1783,13 @@ the database's client the worker's handlers read (`DatabaseClient.layer`).
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); no test builds
   `<App>AppLambda`, which `make app-start MODE=stack` alone runs; `layerProcess` and
-  `WorkersApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
+  `WorkerApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
 - **Guarded by:** the layers' requirements in `tsc -b`, which today also refuse a Lambda's init over
   `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError` where
-  an init admits `ConfigError` alone) or one that yields `WorkersApp.pollProcess` (TS2379, a probe:
+  an init admits `ConfigError` alone) or one that yields `WorkerApp.pollProcess` (TS2379, a probe:
   its error is `unknown`), refusals that last only while those errors do; `effect/layers.md` and
   review, naming `.layer`; `MessageQueue`'s and `Queues`' unit tests; the e2e over
-  `AppQueues.layerSendFromUrls`; `make
+  `AppQueues.list.layerSendFromUrls`; `make
   app-start`'s chat flow in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
@@ -1803,9 +1800,11 @@ the database's client the worker's handlers read (`DatabaseClient.layer`).
 Every service is an Effect service class whose `layer` closes its module: its services, its
 repositories, the transaction and the services of other modules it reads, each by its `layer`
 (`ChatReplier`'s `layer` provides usage's meter's); its `layerNoDeps` leaves them open.
-The api's routes, `ApiRoutesLayer`, and the worker's chain, `AppQueueRoutes`, stay open over the
-services their handlers read; beside each, the app provides those services by their `layer`, the
-api in `ApiServicesLayer`, the worker in `AppQueueHandlers` (`AppQueueRoutes.provide(…)`). The
+The api's routes, `ApiRoutesLayer`, stay open over the services their handlers read; beside them,
+the app provides those services by their `layer` in `ApiServicesLayer`. The app's queues,
+`AppQueues`, are one chain that provides its handlers' services in place (`.provide(…)`), as the
+owner asked ("Why not chain it to single const?"); a queue handler's test runs the handler over
+`Layer.mock` of its service, and the chain's routing is proved by the e2e journey. The
 root provides the platform only: the database's client over the pool, the queues' sends, Bun's
 crypto, the assistant over the language model's client, and the log level. One layer value builds
 once in one graph, so a service two layers close is one instance (a probe, 2026-12-14: a counter
@@ -1870,8 +1869,8 @@ client's class in `kernel/` or `packages/`, or a method of a queue list's class 
 `QueueHandlers`), a resource as its argument: never a barrel, a resource's constructor, a provider,
 `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name `runtime/` declares, and never in `apps/`
 or `application/`. In `runtime/`, the stack's static graph imports no process's app, only the
-app's queues (`@app-template/queues`), and only a Lambda's entry imports an app's entry, the
-worker's Lambda also its handlers (`@app-template/workers/app-queues-handlers`)
+app's queues with their handlers (`@app-template/queues`), and only a Lambda's entry imports an
+app's entry
 ([architecture.md › Dependency rules](architecture.md#dependency-rules)).
 
 - **Why:** one concept, one class: a reader finds every way the app gets a database's client or
@@ -1905,12 +1904,12 @@ worker's Lambda also its handlers (`@app-template/workers/app-queues-handlers`)
   services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
   The apps' classes add one file to each Lambda's graph, `kernel/config/app-env.ts`, which
   `layerProcess` reads (a `Bun.build` census of each app's entry), and `layerProcess` and
-  `WorkersApp.pollProcess` sit where a Lambda's init can name them
+  `WorkerApp.pollProcess` sit where a Lambda's init can name them
   ([Clients from the context](#clients-from-the-context)); measured
   ([research › The apps' classes](../research/alchemy-native-apps.md#the-apps-classes)): the
   bundles api 1,397,419 to 1,398,954 bytes, worker 1,549,173 to 1,550,534; a save of an api file
   to the new answer 367 ms before, 353 to 360 ms after; `make check` from an empty tsc cache
-  28.6 to 30.9 s. `WorkersApp.pollProcess` on the class grew the worker's bundle from 1,550,534 to
+  28.6 to 30.9 s. `WorkerApp.pollProcess` on the class grew the worker's bundle from 1,550,534 to
   1,550,761 bytes, the api's unchanged at 1,398,954.
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
   `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import); the check
@@ -2202,12 +2201,11 @@ deliveries](#a-runs-work-on-interrupt-and-on-two-deliveries). `ChatAskDispatcher
 has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each event: [The chat's work in its services](#the-chats-work-in-its-services). The
-handlers live in the worker, `apps/workers/queues/<module>/`, the one app that runs them, and
-reach the module through its entry; `AppQueues` (`apps/queues/queues.ts`) lists
-every module's queues, each through the module's light `/queues` entry, which loads none of
-its services, and the stack creates the queues, their URLs and the worker Lambdas from it; the
-worker's `AppQueueHandlers` (`apps/workers/queues/app-queues-handlers.ts`) gives each queue its one
-handler and each module's services, and runs them by a poll or on a Lambda's event source
+handlers live with the queues, `apps/queues/<module>/`, and reach the module through its entry;
+`AppQueues` (`apps/queues/queues.ts`), one chain, lists every module's queues, each through the
+module's light `/queues` entry, gives each queue its one handler and the services the handlers
+read; the stack creates the queues, their URLs and the workers' Lambdas from its list
+(`AppQueues.list`), and the workers run each pair by a poll or on a Lambda's event source
 ([Queues as classes, after Context.Service and
 Rpc](#queues-as-classes-after-contextservice-and-rpc)). A consumer runs its message's
 handler, which fails with nothing (`listen` takes `never`): one that dies is logged once
@@ -2236,8 +2234,8 @@ is a body that does not decode; every other record is acknowledged; what a redel
   and `QUEUE_URLS` are derived from `AppQueues`, so a new message touches its module alone
   (its class, its queue, its handler), tsc asking for the handler. Each queue
   takes its own visibility and `maxReceiveCount` and its own throughput, and a module's messages
-  share no dead-letter queue. The handlers sit in the worker, the one app that runs them, above
-  the module's services, as a use case does, and not in `queues/`, which imports no
+  share no dead-letter queue. The handlers sit with the queues in `apps/queues`, above
+  the module's services, as a use case does, and not in a module's `queues/`, which imports no
   service; the api, which imports no other app, and the stack's graph load none. An event's name
   is its sender's fact, so a listener added later renames nothing, and the sender names no work
   of a listener's. A handler's defect is a bug, which recurs on each delivery, or a
@@ -2322,44 +2320,51 @@ is a body that does not decode; every other record is acknowledged; what a redel
 - **Cost:** a process that dies between the commit and the send leaves the Run queued and its chat
   busy ([roadmap.md › Later](roadmap.md#later)). `UserMessageCreated` and `MessageRetried` are
   events whose sender depends on their being heard: it fails the Run on a refused send, and with no
-  listener the Run stays queued; a listener added to
-  either hears every user message or retry, beside the reply. A refused send responds with `202`, so
-  a client reads the failure from the Run's status, not the response's. A domain service now reaches
-  its module's `queues/`, so the ask dispatcher's guard admits that folder, whose
-  queues' classes it takes in its `make`, services the api's roots provide (the SQS client in a
-  process and the e2e, the queues' bindings in the api's Lambda); a send inside its transaction
-  would send
-  before the commit, which no check refuses: the rule in `.claude/rules/design/writes-and-sends.md`
-  and review hold it. A queue's name changes only as a new queue, as SQS renames none: each stack's
-  next deploy replaces it, and what the old one held is lost. The class's tag rides on the wire, so
-  renaming an event strands the messages in flight under the old tag: they no longer decode and are
-  dead-lettered after three deliveries. Each message costs a queue, a dead-letter queue, a Lambda
-  with its event source mapping, its IAM statements and its own cold starts, three of each for the
-  chat (the stack's apply went from one worker Lambda to three; on floci a reply's and a title's
-  Lambda each start cold), and the stack's static graph now loads the messages' files: 21 to 39
-  project files that a save re-plans on (a trace of `runtime/app.stack.ts`, dynamic imports left
-  out), none a service or a handler. Every worker Lambda's bundle holds every handler, as they share
-  one file. A second listener of a message runs inside its one handler, which composes both and ends
-  each alone, and a failure of either delivers the message to both again, until it becomes a queue
-  of its own. A handler's failure runs it again on the next delivery, so it is safe to run twice,
-  and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
-  database error, so while the database is unavailable through three deliveries a reply's handler
-  can neither run nor write the Run's failure: its record is dead-lettered and the Run stays active,
-  its chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out
-  of their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
-  (2026-12-11), so a module's handlers no
-  longer sit in its folder: a new module adds them under `apps/workers/queues/<module>/` and its
-  queues' entry, `./<module>/queues`, a third kind of module entry beside `index.ts`, `/domain` and
-  `/testing`, as the app's list of queues, `apps/queues`, reaches a module only through an entry
-  `application/package.json` exports, and the module's whole entry would load its services into
-  the stack's static graph.
+  listener the Run stays queued; a listener added to either hears every user message or retry,
+  beside the reply. A refused send responds with `202`, so a client reads the failure from the Run's
+  status, not the response's. A domain service now reaches its module's `queues/`, so the ask
+  dispatcher's guard admits that folder, whose queues' classes it takes in its `make`, services the
+  api's roots provide (the SQS client in a process and the e2e, the queues' bindings in the api's
+  Lambda); a send inside its transaction would send before the commit, which no check refuses: the
+  rule in `.claude/rules/design/writes-and-sends.md` and review hold it. A queue's name changes only
+  as a new queue, as SQS renames none: each stack's next deploy replaces it, and what the old one
+  held is lost. The class's tag rides on the wire, so renaming an event strands the messages in
+  flight under the old tag: they no longer decode and are dead-lettered after three deliveries. Each
+  message costs a queue, a dead-letter queue, a Lambda with its event source mapping, its IAM
+  statements and its own cold starts, three of each for the chat (the stack's apply went from one
+  worker Lambda to three; on floci a reply's and a title's Lambda each start cold), and the stack's
+  static graph now loads the messages' files: 21 to 39 project files that a save re-plans on (a
+  trace of `runtime/app.stack.ts`, dynamic imports left out), none a service or a handler, until the
+  handlers joined the queues (below). Every worker Lambda's bundle holds every handler, as they
+  share one file. A second listener of a message runs inside its one handler, which composes both
+  and ends each alone, and a failure of either delivers the message to both again, until it becomes
+  a queue of its own. A handler's failure runs it again on the next delivery, so it is safe to run
+  twice, and a bug's record waits in the dead-letter queue, which nothing reads. Every repository
+  dies on a database error, so while the database is unavailable through three deliveries a reply's
+  handler can neither run nor write the Run's failure: its record is dead-lettered and the Run stays
+  active, its chat refusing every ask, until the Run is repaired by hand. The owner moved the
+  handlers out of their module's `queue-handlers/` beside the app's lists (2026-12-10), into the
+  worker (2026-12-11), then beside the queues in one chain, `AppQueues` ("for queues should be
+  different. it should be sinlge module. And I belive with chain we don't need AppQueueHandlers,
+  just AppQueues?"), so a module's handlers no longer sit in its folder: a new module adds them
+  under `apps/queues/<module>/` and its queues' entry, `./<module>/queues`, a third kind of module
+  entry beside `index.ts`, `/domain` and `/testing`, as the app's list of queues, `apps/queues`,
+  reaches a module only through an entry `application/package.json` exports, and the module's whole
+  entry would load its services into the stack's static graph.
+- **Cost of the one chain:** whatever imports the queues loads their handlers and the services
+  they read: the stack's static graph, and the api, which sends; `bun --eval "await
+  import('@app-template/queues')"` in `runtime/` took 0.15 to 0.17 s for the list alone and 0.24
+  to 0.26 s with the handlers (5 runs each, after a first), and a save of a chat service's file
+  now re-plans `alchemy dev`, which loads it. The handlers' routing has no unit test, as the
+  chain's services cannot be doubled without the database's client and `SqlClient`, whose
+  members `Layer.mock` asks for; the e2e journey runs each queue's handler.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
   missing, a queue unhandled or handled twice); the unit tests of `MessageQueue`, `Queues` and
-  `QueuePoll.poll` and `AppQueueHandlers`' dispatch test; the unit tests of
+  `QueuePoll.poll`; the unit tests of
   `ChatAskDispatcher` and of the create flow; the stand's e2e journey over real queues; the ask
   service's Biome override, which admits its module's `queues/` and none of its `adapters/`, and
   nothing of `@app-template/packages/aws/queue`; `biome-imports.grit`, which refuses another app in
-  the api but the contracts and any subpath of the worker in `runtime` but its handlers';
+  the api but the contracts and any subpath of the workers in `runtime`;
   `TS2307` for a module's file in `apps/queues`, which `application/package.json` does not export;
   the `queues/` and `use-cases` rows of [architecture.md › Dependency
   rules](architecture.md#dependency-rules).
@@ -2383,16 +2388,18 @@ class is the `Context.Service` of its send: a module's service yields it in its 
 read top to bottom:
 
 ```ts
-// apps/workers: who handles each queue, over which services
-AppQueueHandlers = AppQueues.handle(<Queue>, (message) => <Handler>.handle(message))
+// apps/queues: the queues, who handles each, over which services
+AppQueues = Queues.make(<Queue>, …)
+  .handle(<Queue>, (message) => <Handler>.handle(message))
   .handle(…)
   .provide(<the services the handlers read, each by its layer>)
-AppQueueHandlers.map((handled) => handled.poll(urls[handled.queue.queueName]))  // a process: a long poll per queue
-AppQueueHandlers.map((handled) => LambdaWorker(handled, { main, leaves, env }))  // a Lambda per queue
+// apps/workers and runtime: a long poll or a Lambda per queue
+AppQueues.map((handled) => WorkersApp.pollProcess(handled))
+AppQueues.map((handled) => LambdaWorker(handled, { main, leaves, env }))
 // runtime/templates: LambdaWorker runs handled.consume((queue) => SQSQueue(queue), leaves)
 // runtime: where each queue is, and the api's sends
-AppQueues.map((queue) => SQSQueue(queue))                  // the stack's queues, in every shape
-AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))  // a Lambda; layerSendFromUrls a process
+AppQueues.list.map((queue) => SQSQueue(queue))                  // the stack's queues, in every shape
+AppQueues.list.layerSendFromBinding((queue) => SQSQueue(queue))  // a Lambda; layerSendFromUrls a process
 ```
 
 The handlers are a list of pairs, each a queue with its handler (`HandledQueue`), in the list's
@@ -2411,8 +2418,8 @@ batch; what a missing piece says, its key, or the requirement left open as Effec
 provides itself, each queue's run of its handler on a batch, never the services its handlers read
 nor the leaves they reach, which each host provides. SQS's failures in a poll are defects, so a
 poll's error is its services' alone. The URLs a process reads from `QUEUE_URLS` are decoded once at
-its entry by the list's names (`AppQueues.decodeUrls`), and a worker Lambda's pair from
-`WORKER_QUEUE` by them (`AppQueueHandlers.fromConfig`), so no code reads a queue by a string. The
+its entry by the list's names (`AppQueues.list.decodeUrls`), and a worker Lambda's pair from
+`WORKER_QUEUE` by them (`AppQueues.fromConfig`), so no code reads a queue by a string. The
 SQS queue with its dead-letter queue is declared by one template, `SQSQueue(queue)` in
 `runtime/templates/`, which every site calls, as Alchemy keeps a logical id's first props and passes
 over a later one's without a word (`repos/alchemy/packages/alchemy/src/Resource.ts:515`).
@@ -2445,18 +2452,17 @@ over a later one's without a word (`repos/alchemy/packages/alchemy/src/Resource.
   (`Effect.provide` is `scopedWith`, `repos/effect/packages/effect/src/internal/layer.ts:15`),
   where `consume` builds its Layer on the init's scope, which lives as long as the Lambda.
 - **Cost:** two names per message, its class and its queue's class, and the queue's class named
-  again in `AppQueues` and in `AppQueueHandlers`. `Queues` and `QueueHandlers` hold casts, each a
-  `WORKAROUND(no issue)` naming what tsc cannot see while a type is open: the shared-name check,
-  a pair added as the list's, a pair given back as its own queue's,
-  a handler typed again over the services `provide` adds, and a complete set of handlers. A worker
-  Lambda's pair is found by `Arr.findFirst` over the pairs, its miss a `ConfigError` that the
-  decoded name cannot reach.
+  again in `AppQueues`, in its list and its `.handle(…)`. `Queues` and `QueueHandlers` hold casts,
+  each a `WORKAROUND(no issue)` naming what tsc cannot see while a type is open: the shared-name
+  check, a pair added as the list's, a pair given back as its own queue's, a handler typed again
+  over the services `provide` adds, and a complete set of handlers. A worker Lambda's pair is found
+  by `Arr.findFirst` over the pairs, its miss a `ConfigError` that the decoded name cannot reach.
   The host's layer of the sends types its context once through `Context.makeUnsafe`, as
   `RpcGroup.toHandlers` does. Every worker Lambda builds every handler's services, though it runs
   one queue.
 - **Guarded by:** `tsc`, by the type tests of `packages/aws/queue/__tests__/queues.test.ts` and
-  `message-queue.test.ts` (each refusal seen red with its check removed); `AppQueueHandlers`'
-  dispatch test; the stand's e2e journey; `make app-start MODE=stack`, by hand, for the Lambdas.
+  `message-queue.test.ts` (each refusal seen red with its check removed); the stand's e2e
+  journey; `make app-start MODE=stack`, by hand, for the Lambdas.
 - **If reversed:** a list per module again, a listener Layer per queue keyed by its name, merged
   by hand, and the queue's resource on its class.
 - **Revisit when:** a queue carries two kinds of message, a worker Lambda's cold start grows with
@@ -2498,7 +2504,7 @@ names: that one message, read by its id, chat and user (`MessageStore.getOne`), 
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
 `ChatStore.update` reads it `ChatNotFoundError`. Each queue handler, `<Message>Handler.handle` or
-`<Work>Handler.handle` in `apps/workers/queues/<module>/`, ends its work in one tail: the reply's,
+`<Work>Handler.handle` in `apps/queues/<module>/`, ends its work in one tail: the reply's,
 `ReplyToMessageHandler.handle`, of both reply messages, skips a Run settled or gone, ends on a
 started Run and on the assistant's error, which the Run already holds, logging each end once with
 its cause, an interrupt included; the title's skips a message not found, a chat gone or titled and

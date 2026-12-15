@@ -36,7 +36,7 @@ with its resources provided (`ApiAppLambda`, `WorkersAppLambda`) in its init, wh
 the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
-through `AppQueues.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
+through `AppQueues.list.layerSendFromBinding` (`packages/aws/queue/queues.ts`), Alchemy's
 `SQS.SendMessage` bound to the resource `SQSQueue(queue)` declares, and both read the database
 through
 `DatabaseClient.layerClientFromAurora` (`kernel/data/database.client.ts`), Alchemy's `RDS.Connect`
@@ -114,11 +114,11 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 **The queues and the database are built once and reached two ways.** A process reaches them by the
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
-the two hosts read as mirrors: the api's send `AppQueues.layerSendFromUrls`
-(`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.layerSendFromBinding`
+the two hosts read as mirrors: the api's send `AppQueues.list.layerSendFromUrls`
+(`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.list.layerSendFromBinding`
 (`runtime/apps/api.app.ts`); the worker's receive a pair's `poll` (`WorkersApp.pollProcess`,
 `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
-`AppQueueHandlers.map`; the
+`AppQueues.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
 ([architecture.md › Where things live](architecture.md#where-things-live)). What differs in
 behaviour:
@@ -190,9 +190,9 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/queues.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
+(`apps/queues/queues.ts`, `AppQueues.list.map`), in every shape, and outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
-declares for each queue (`AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
+declares for each queue (`AppQueues.list.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
 (`runtime/apps/workers.app.ts`). A queue whose name changed is a new logical id, as SQS renames none:
 the next `make app-start` creates the new queue and its dead-letter queue and deletes the old two
@@ -211,11 +211,11 @@ lifecycle rule, as none would run in a test's life.
 2. A queue message: add its class to its module's `queues/<module>.events.ts` and its queue's
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
-   to `AppQueues`; typecheck then asks for its handler in `AppQueueHandlers`
-   (`apps/workers/queues/app-queues-handlers.ts`, the handler in `apps/workers/queues/<module>/`), and
+   to `AppQueues`; typecheck then asks for its handler there
+   (`apps/queues/queues.ts`, the handler in `apps/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
-   `application/package.json`) and its services' layer, which `AppQueueHandlers` provides.
+   `application/package.json`) and its services' layer, which `AppQueues` provides.
 3. `make app-start` creates a new resource locally.
 
 ## Files
@@ -263,8 +263,8 @@ reads a queue, a sender, a handler or a URL by a string:
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
   `make` (`const orders = yield* ShipOrderQueue`) and calls `orders.send(message)`, which encodes
   the message by its schema and logs a refusal as `message not queued` under the queue's name and
-  the message's fields. The host provides one service per queue: `AppQueues.layerSendFromUrls`
-  over the SQS client in a process, `AppQueues.layerSendFromBinding` over Alchemy's
+  the message's fields. The host provides one service per queue: `AppQueues.list.layerSendFromUrls`
+  over the SQS client in a process, `AppQueues.list.layerSendFromBinding` over Alchemy's
   `SQS.SendMessage` on a Lambda, `recordMessages` or `layerMessageQueueTest` in a test. A send to a
   queue its host provides no service of leaves the queue's class required, which fails typecheck.
 - **Handle.** `AppQueues.handle(ShipOrderQueue, (message) => ShipOrderHandler.handle(message))`
@@ -274,27 +274,27 @@ reads a queue, a sender, a handler or a URL by a string:
   a pair's run decodes each record by the message's schema, runs the handler, which settles every
   error or dies, and reports the records that failed to decode or died in `batchItemFailures`, each
   batch in its run's own context (scope, log annotations, span).
-- **Run.** `AppQueueHandlers.map` gives each pair to its host, alike in both: in a process its
+- **Run.** `AppQueues.map` gives each pair to its host, alike in both: in a process its
   `poll(url)` long-polls its queue, SQS's failures as defects, every pair's at once; on a Lambda
   its `consume((queue) => SQSQueue(queue), <leaves>)` builds the services on the init's scope and
-  hands its handler to its queue's event source; each builds its handler's services once; `AppQueueHandlers.fromConfig('WORKER_QUEUE')`
+  hands its handler to its queue's event source; each builds its handler's services once; `AppQueues.fromConfig('WORKER_QUEUE')`
   picks the pair of a Lambda's entry.
 - **Create.** `SQSQueue(queue)` in `runtime/` declares the queue and its dead-letter queue, and
-  the stack calls it for each queue of `AppQueues.map`; a binding takes it as a function of its
+  the stack calls it for each queue of `AppQueues.list.map`; a binding takes it as a function of its
   queue, `(queue) => SQSQueue(queue)`, so no queue is bound to another's resource.
 
 ```
-module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.layerSend… (URL or binding) ──▶ SQS
+module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.list.layerSend… (URL or binding) ──▶ SQS
 SQS ──batch──▶ handled.poll (process) | handled.consume (Lambda) ──▶ ShipOrderHandler.handle
-app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
+app.stack ──AppQueues.list.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```
 
 A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, by the list's names
-(`AppQueues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads its
-queue from `WORKER_QUEUE` by them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another
+(`AppQueues.list.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads its
+queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another
 value). A module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts`
-their queues; the worker's `apps/workers/queues/<module>/` holds their handlers, and
-`AppQueueHandlers` (`apps/workers/queues/app-queues-handlers.ts`) hands each queue its handler,
+their queues; the worker's `apps/queues/<module>/` holds their handlers, and
+`AppQueues` (`apps/queues/queues.ts`) hands each queue its handler,
 which the worker alone runs (`WorkersApp.pollProcess`, `runtime/apps/workers.app.ts`): Biome refuses
 another app's files in the api, but the contracts', and any but the worker's entry and its handlers'
 in `runtime`, so the stack's static graph loads no handler. tsc refuses a send of a message of
@@ -314,7 +314,7 @@ fails.
   share one file, as Alchemy's bootstrap imports a `main`'s `default` export alone
   (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts`): its default builds the Lambda of the
   queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of the
-  queues' names (`AppQueueHandlers.fromConfig`), so another value fails as a `ConfigError`. The
+  queues' names (`AppQueues.fromConfig`), so another value fails as a `ConfigError`. The
   Lambda opens a database pool per invocation, so a frozen environment keeps no socket. Where no
   event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollProcess`
   of each, one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its

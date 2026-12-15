@@ -101,11 +101,10 @@ or {
           "queues",
           "workers"
         },
-        $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]",
-        not $source <: r"['\"`]@app-template/workers/app-queues-handlers['\"`]"
+        $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]"
       }
     },
-    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, the app's queues, @app-template/queues, and the entries of the api and the workers, @app-template/api and @app-template/workers, with the workers' queue handlers, @app-template/workers/app-queues-handlers, never another subpath, whatever its manifest declares (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, the app's queues with their handlers, @app-template/queues, and the entries of the api and the workers, @app-template/api and @app-template/workers, never a subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
   // An api folder, apps/api/<folder>/ (a module's; request/ and health/, which are none), reads
   // of the api its own files alone; the contract through @app-template/rest-api; of the modules

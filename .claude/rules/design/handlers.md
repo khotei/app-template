@@ -37,19 +37,18 @@ paths:
 
 ### queue-handlers-in-the-worker
 - **Subject:** where a queue message's handler lives and who runs it.
-- **Requirement:** in `apps/workers/queues/<module>/`, as `<Message>Handler.handle`, or
+- **Requirement:** in `apps/queues/<module>/`, as `<Message>Handler.handle`, or
   `<Work>Handler.handle` for the messages that ask the same work, over the module's services,
-  taken through its entry as a use case takes them; given once to its queue in the workers' one
-  chain over the app's list of queues (`<App>Queues.handle(<Message>Queue, (message) =>
-  <Message>Handler.handle(message))…`, `<App>QueueRoutes`), whose `.provide(…)` gives the services
-  they read, each by its `layer` (`<App>QueueHandlers`), and which tsc refuses with a queue
-  unhandled or handled twice.
+  taken through its entry as a use case takes them; given once to its queue in the app's one
+  chain of queues (`<App>Queues = Queues.make(<Message>Queue, …).handle(<Message>Queue, (message)
+  => <Message>Handler.handle(message))…`), whose `.provide(…)` gives the services they read, each
+  by its `layer`, and which tsc refuses with a queue unhandled or handled twice; the workers run
+  it, a host per queue.
   Another module's listener of an event runs inside that event's one handler, over its own
   module's service, ended alone in the tail; a failure of either delivers the event to both
   again, so each is safe to run twice. A queue per listener is a decision change, the owner's.
 - **Purpose:** a new message touches its module's events and their queues, two files, its handler
-  in the one app that runs it, and a line each in the app's list of queues and the workers'
-  chain; tsc asks for both
+  beside the app's queues, and a line each in that one chain; tsc asks for both
   ([decision](../../../docs/knowledge/decisions.md#events-as-queue-messages)).
 
 ### handler-span

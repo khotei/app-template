@@ -39,7 +39,7 @@ const shapeByKind = {
 const Resources = Effect.gen(function* () {
   const database = yield* Database
   const queues = yield* Effect.all(
-    AppQueues.map((queue) =>
+    AppQueues.list.map((queue) =>
       SQSQueue(queue).pipe(
         Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
       ),
@@ -93,7 +93,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
     port: ports.api,
     env,
   })
-  yield* Command.Dev('worker-dev', {
+  yield* Command.Dev('workers-dev', {
     command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
     cwd: resolve(import.meta.dir, '../apps/workers'),
     env,
@@ -105,7 +105,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
 
 /**
  * `local`: the resources and the record of settings in `.alchemy/app.env` alone; the developer
- * starts the api, the worker and the web by hand (`make api-dev`, `make workers-dev`,
+ * starts the api, the workers and the web by hand (`make api-dev`, `make workers-dev`,
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {

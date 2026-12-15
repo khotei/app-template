@@ -7,7 +7,7 @@ import { DatabaseClient } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 import { type AppQueue, AppQueueUrls } from '@app-template/queues'
 
-/** A queue of `AppQueues` with its handler, as `AppQueueHandlers.map` gives each. */
+/** A queue of `AppQueues` with its handler, as `AppQueues.map` gives each. */
 interface WorkersHandled<A, E, R> {
   readonly queue: AppQueue
   readonly poll: (url: string) => Effect.Effect<A, E, R>
@@ -19,7 +19,7 @@ interface WorkersHandled<A, E, R> {
  */
 export class WorkersApp {
   /**
-   * The platform the workers' handlers (`AppQueueHandlers`) leave open: the database's client over
+   * The platform the workers' handlers (`AppQueues`) leave open: the database's client over
    * the pool and the assistant over Anthropic's client, and the log level `LOG_LEVEL` names,
    * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
    * from the environment as it is built. It leaves open the pool, which a Lambda opens per
@@ -56,7 +56,7 @@ export class WorkersApp {
   /**
    * The handler of `handled`'s queue polled in a process at its URL, which `AppQueueUrls` holds:
    * one queue's long poll, as an event source hands that queue's Lambda its batch. The process's
-   * entry runs it for each queue of `AppQueueHandlers`, over `layerProcess` built once, so the
+   * entry runs it for each queue of `AppQueues`, over `layerProcess` built once, so the
    * queues share one pool, and over the settings the stack writes; the e2e over its own.
    */
   static readonly pollProcess = <A, E, R>(handled: WorkersHandled<A, E, R>) =>

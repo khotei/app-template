@@ -38,14 +38,14 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
     const created = yield* Effect.all(
-      AppQueues.map((queue) =>
+      AppQueues.list.map((queue) =>
         createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
       ),
     )
     // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
-    const queueUrls = yield* AppQueues.decodeUrls(Config.succeed(Record.fromEntries(created)))
+    const queueUrls = yield* AppQueues.list.decodeUrls(Config.succeed(Record.fromEntries(created)))
     return ApiServerTest.pipe(
-      Layer.provide(AppQueues.layerSendFromUrls(queueUrls)),
+      Layer.provide(AppQueues.list.layerSendFromUrls(queueUrls)),
       Layer.merge(layerWorkersTest(queueUrls)),
     )
   }),

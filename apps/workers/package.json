@@ -7,7 +7,6 @@
   },
   "exports": {
     ".": "./workers.layer.ts",
-    "./app-queues-handlers": "./queues/app-queues-handlers.ts",
     "./testing": "./__tests__/testing/index.ts"
   },
   "imports": {
