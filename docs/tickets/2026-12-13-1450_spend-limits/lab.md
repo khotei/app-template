@@ -28,7 +28,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L1 | Every billed request of the reply, summary and title is a priced row of `llm_usages`; a timeout is not retried and leaves an estimated row · visible: an ask, then `select purpose, outcome, cost_nanousd from llm_usages` | minimal | build | done |
 | L2 | Prices in Postgres: `llm_prices`, one row per model, changed in place; `UserLlmUsageMeter` prices from the model's row, else the code's `llmPriceDefaults` with a warning logged; `LlmPricePolicy.diff` splits prices into rows to create and to update; a title reads its first 2 000 characters, so no prompt reaches Haiku's tier past 100 000 tokens · visible: a row inserted by SQL prices the next ask | minimal | build | done |
 | L3 | `make llm-prices` runs `RefreshLlmPriceService.refresh`, which reads Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5), diffs it against the stored rows and creates or updates them, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input_nanousd, output_nanousd, updated_at from llm_prices` | minimal | build | done |
-| L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | shape |
+| L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | done |
 | L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
 | L6 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
 | L7 | `GET /usage`: spent (clamped), limit, renewal, tokens and calls · visible: `curl /usage` | minimal | build | todo |
@@ -74,81 +74,19 @@ updated Sonnet to 2 000 / 2 500 / 100 / 10 000 nanousd a token; again, and after
 
 ## L4 — An ask past the allowance is refused
 
-Goal: an ask or a retry by a user whose spend in their current period has reached
-`USER_ALLOWANCE_USD` is refused with 429 `LlmUsageLimitReachedError { renewsAt }`; the worker
-never refuses. Visible: `make reset && make app-start` (the owner's word, 2026-12-15),
-`make llm-prices`; `.env` sets `USER_ALLOWANCE_ENABLED=true`, `USER_ALLOWANCE_USD=0.05`; a script
-asks until the 429, then
-`select user_id, period_started_at, sum(cost_nanousd) from llm_usages group by 1, 2`.
-
-Settled with the owner (2026-12-15): the check sits in chat's facade service, `UserChatService.ask`
-and `retry`, calling usage's facade, not in a use case; a service's `ensure<State>` reads what its
-model's pure `ensure` needs and calls it; one general rule in usage over a total and a limit, the
-user's case (which rows, which limit) in usage's service, which adds `userId` to its span; one
-method decides the current period and the rest take the period it returns; `aggregate(where)`
-returns every total of the rows a `where` with `{ from, to }` selects, no dates; the toggle
-`USER_ALLOWANCE_ENABLED` defaults to `false`, and so will every limit's toggle; a suffix for
-top-level services is a micro after L4 (Later).
-
-Already there: the index `llm_usages_user_id_created_at_index`, "a sum over their rows since its
-start" (`kernel/data/llm/llm-usage.table.ts:68`); the where's range form `{ from, to }`
-(`kernel/data/data-where.ts:33`); a relational `findFirst` over a where
-(`application/chat/data/message.repository.ts:42`); the config hook that copies what a Lambda's
-init reads of `.env` at the plan (`docs/knowledge/tooling.md:391`); no limit is read from env yet
-(`application/chat/services/chat-context-tokens-limit.ts:7`, a `Context.Reference`).
-
-Decisions: [Use cases above the modules](../../knowledge/decisions.md#use-cases-above-the-modules)
-and `.claude/rules/design/module-reactions.md` › `ordered-flow-is-a-use-case` are narrowed in this
-commit (the owner's word): a check of another module before one module's flow is a synchronous
-call from that module's facade service (`sync-call-or-event`); a use case stays for an order of
-two modules' writes. Cost: chat's facade service now depends on usage's facade, an edge
-`architecture.md › Module dependencies` already lists. [Migrations](../../knowledge/database.md#migrations):
-`init` is regenerated. Knowledge's [D]s: the period, the env's value and toggle, the caller guards
-and the callee records. `setting-by-who-knows-it` (`.claude/rules/effect/services.md:32`) changes
-in this commit.
-
-Shape (each row: the unit, then its neighbour):
-
-| Unit | What | Neighbour |
-|---|---|---|
-| `llm_usages.period_started_at`; `init` regenerated | `timestamptz not null`, the start of the period a row belongs to | `createdAt`, `kernel/data/llm/llm-usage.table.ts:54` |
-| `LlmUsage.periodStartedAt` (`usage/domain/llm-usage.model.ts`) | `Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate']))` | `userId`, `llm-usage.model.ts:24` |
-| `LlmUsagePeriod` (`usage/domain/llm-usage-period.model.ts`), `LlmUsagePeriodState` (`usage/domain/llm-usage-period-state.ts`) | the model: a `Schema.Class` `{ startedAt, endsAt }`, `Schema.DateTimeUtc`, no member; its group: `duration` (24 h); `buildOpenFrom(now)`, the earliest start a period open at `now` can have; `buildCurrent(openStartedAt: Option<DateTime.Utc>, now)`, the open period, else a new one at `now` | `LlmUsageCost.build` (`usage/domain/llm-usage-cost.ts:8`); `DateTime.subtractDuration`, `addDuration` (`repos/effect/packages/effect/src/DateTime.ts:2394,2371`) |
-| `LlmBilledRequest`, `LlmUsagePricing.build` | each arm carries `periodStartedAt`, picked as `userId` is | `llm-usage-pricing.ts:11,35` |
-| `LlmUsageTotals` (`usage/domain/llm-usage-totals.model.ts`) | the read model of the rows a where selects, a `Schema.Class`: `calls`, `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costNanousd`, zero with no rows; no dates | first of its kind (glossary › Read model: "none stands today"), searched: `Total\|Aggregate\|ReadModel\|sum\(` |
-| `LlmUsageLimit` and `LlmUsageLimitReachedError` (`usage/domain/llm-usage-totals.model.ts`) | the limit: `Nanousd` above zero, a brand, and its codec from dollars (`Schema.BigDecimalFromString`, × 10⁹, whole); the error: `Schema.TaggedError` `{ renewsAt: Schema.DateTimeUtc }`, `{ httpApiStatus: 429 }`, with a `message`; both in `usage/model.ts` | `Nanousd` (`usage/domain/llm-usage.util.ts:15`); `RunActiveError` (`chat/domain/run.model.ts:65`) |
-| `LlmUsageTotalsPolicy.ensureBelow(totals: Pick<LlmUsageTotals, 'costNanousd'>, { limit, period: Pick<LlmUsagePeriod, 'endsAt'> })` (`usage/domain/llm-usage-totals-policy.ts`) | the general rule: `limit: Option<LlmUsageLimit>`, none passes; `costNanousd ≥ limit` fails with `renewsAt: period.endsAt` | `ChatPolicy.ensureNoActiveRun` (`chat/domain/chat-policy.ts:12`) |
-| `Where.encode` (`kernel/data/data-where.ts`) | a `DateTime` arm, alone or as a range's bound, encoded by `DateTime.toDateUtc`, as Drizzle's filter on a timestamp takes a `Date`; its case in `kernel/data/__tests__/data-where.test.ts` | its `Option` arm (`data-where.ts:31`) |
-| `LlmUsageEntitySelectWhere` (`usage/data/llm-usage.entity.ts`) | `SetRequired<TableFilter<typeof llmUsages>, 'userId'>` | `LlmPriceEntitySelectWhere` (`usage/data/llm-price.entity.ts:12`) |
-| `LlmUsageRepository.aggregate(where)`, `selectFirst(where)` | `aggregate`: one `select count(*), coalesce(sum(…), 0) × 5 … where DbFilter.encode(…)`, its one row; `selectFirst`: `select().from(llmUsages).where(DbFilter.encode(…)).orderBy(createdAt, id).limit(1)` (`llm_usages` has no relations, so no `db.query`), an `Option` | `LlmPriceRepository.selectOne` (`usage/data/llm-price.repository.ts:50`); `EntityOrder.inCreationOrder` (`kernel/data/data-entity-order.ts:5`); Drizzle's `count`, `sum` (`repos/drizzle/drizzle-orm/src/sql/functions/aggregate.ts:19,83`) |
-| `LlmUsageService.aggregate(where)`, `getFirst(where)` | `LlmUsageWhere` = `{ userId, createdAt?: { from, to }, periodStartedAt?: { from, to } }`, `Where.encode`; `aggregate` decodes to `LlmUsageTotals`; `getFirst` the earliest usage as an `Option`, its absence an answer, not a failure | `LlmPriceService.getOne` (`usage/services/llm-price.service.ts:48`) |
-| `UserLlmUsageService` (`usage/services/user-llm-usage.service.ts`), in usage's facade | `getCurrentPeriod(userId)`: the one place that decides the current period, `getFirst({ userId, createdAt: { from: buildOpenFrom(now) }, periodStartedAt: { from: buildOpenFrom(now) } })` (the `createdAt` bound keeps the read on the `(user_id, created_at)` index), then `buildCurrent`; `ensureUnspent(userId)`: annotates its span with `userId`, reads `UserLlmUsageAllowance` (yielded once by `make`, as `context-chat.service.ts:47` reads its limit), the period, `aggregate({ userId, createdAt: { from: period.startedAt, to: period.endsAt } })`, calls the policy | `UserChatService` (`chat/services/user-chat.service.ts:12`); `Effect.annotateCurrentSpan` (`repos/effect/packages/effect/src/Effect.ts:8784`) |
-| `UserLlmUsageMeter.billTo` | `getCurrentPeriod(owner.userId)`, its `startedAt` into the billed request | itself: the price read before the write (`user-llm-usage-meter.service.ts:67`) |
-| `UserLlmUsageAllowance` (`usage/services/user-llm-usage-allowance.ts`), in usage's facade | `Context.Reference<Option<LlmUsageLimit>>`, default none; its layer is a constant in `apps/api/api.layer.ts` (a layer for a service declared elsewhere), reading `USER_ALLOWANCE_ENABLED` (default `false`) and, only when enabled, `USER_ALLOWANCE_USD` through `LlmUsageLimit`'s codec, which `usage/model.ts` exports for it | `ChatContextTokensLimit` (`chat/services/chat-context-tokens-limit.ts:7`); `LlmClient.layerClientFromConfig` (`kernel/llm/llm.client.ts:50`) |
-| `UserChatService.ask(where, text)`, `retry(where)` | `getOne(where)`, `usages.ensureUnspent(where.userId)`, then `AskChatService`'s same method; `AskChatService` leaves chat's facade (its readers: `apps/api/api.layer.ts`, `chat.handler.ts`, `apps/api/__tests__/testing/api.test-layer.ts`) | its own `create`, `rename` (`user-chat.service.ts:17-25`) |
-| `chat.http.ts` `ask`, `retryRun`; `ChatHandler`; `ApiApp` | `error` gains `LlmUsageLimitReachedError`; the handlers call `userChats.ask` and `retry`; `ApiApp.layer` provides the allowance's constant layer | `chat.http.ts:50`; `chat.handler.ts:64`; `DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)` (`apps/api/api.layer.ts:81`) |
-| Docs | `.env.example`; the use case's narrowing in every line that states it: `decisions.md` (its section, `:82`, `:140-141`), `module-reactions.md`, `composition.md:36-39`, `layering.md:64-65`, `architecture.md:386-387`, `application/CLAUDE.md:3`; `glossary.md:401` (the last grouping before a handler); `architecture.md:172` (the chat → usage edge, by kind of thing, no symbols); `naming-symbols.md` is at its 80 lines, so its verb list splits into a file of its own with the parent's `paths:`, adding a service's `ensure<State>`, `aggregate` (`aggregate<By>` for a grouping), `getFirst` / `selectFirst`, and `get<Value>` a value a service derives from its records (`getCurrentPeriod`); the facade's new lines narrowed too: `naming-symbols.md` › `type-names` (a `User<Model>Service` also runs its owner's flow over a `<Verb><Model>Service`), `layering.md` › `domain-service-owns-its-records` and `verb-model-service-is-the-last-grouping`'s Purpose, `use-cases.md` › `use-case-is-what-a-handler-calls`, `UserChatService`'s doc, `decisions.md:296-297` (chat's facade without `AskChatService`); `module-entries.md` › `facade-exports-top-level-services` (a setting its caller provides, as `UserLlmUsageAllowance`); `repositories.md` › `one-shape-per-entity` (an Applicability: a totals read returns its read model); `glossary.md` (`aggregate`, the verb: totals over rows, beside DDD's Aggregate); `glossary.md` (period, allowance, the read model that stands); `services.md` › `setting-by-who-knows-it` and `tooling.md` › `service-reads-its-settings` (a limit the owner sets per stage → a `Config` the app's layer names, with a `wrong → right`); `tooling.md:429,432`, `aws.md:162` (the keys the api reads and the hook copies) | — |
-
-Examples (Given/When/Then; the seam that tests each):
-
-1. Given the allowance disabled, When a user who spent 10 USD in their period asks, Then the ask
-   passes. — `LlmUsageTotalsPolicy` test.
-2. Given an allowance of 1 USD and 0.99 USD spent in the current period, When the user asks, Then
-   the ask passes and may end past 1 USD. — policy test.
-3. Given an allowance of 1 USD, a period started at 10:00 and 1.02 USD spent in it, When the user
-   asks or retries at 20:00, Then 429 `LlmUsageLimitReachedError` with `renewsAt` 10:00 the next
-   day, and no message or Run is stored. — policy test; `UserChatService` test; the handler test.
-4. Given a user whose last period started 25 h ago, When a request is billed to them, Then its row
-   starts a new period at now, and the next ask passes. — `LlmUsagePeriod` test;
-   `UserLlmUsageService` test; `aggregate` and `selectFirst` e2e over rows of two periods.
-5. Given the worker's summary or title billed past the allowance, Then it is recorded and never
-   refused. — meter test.
-
-[N:ai] Assumed: refusal at `spent ≥ allowance`; the allowance read once at the api's start; the
-check and the ask are not atomic, so parallel asks may each pass it (L5's slots bound them); two
-first requests racing each start a period, and the earliest wins, as Knowledge's [D] says; the
-web shows the 429 as any failed ask (the usage page is a No-go); two queries per check, the period
-then the aggregate.
+Output (the owner 2026-12-15, "ok"): an ask or a retry by a user whose spend in their current
+period has reached `USER_ALLOWANCE_USD` is refused with 429 `LlmUsageLimitReachedError
+{ renewsAt }`; the worker never refuses. Chat's facade `UserChatService.ask` / `retry` calls
+usage's `UserLlmUsageService.ensureBelowAllowance`, which returns before any read when the
+allowance is off, else reads the period (`getCurrentPeriod`, the one place that decides it, from
+`llm_usages.period_started_at`) and `aggregate`, then `LlmUsageTotalsPolicy.ensureBelow`. The
+allowance is a `Context.Service` whose `layerFromConfig` decodes `USER_ALLOWANCE_ENABLED` and
+`USER_ALLOWANCE_USD` by one schema (on requires the dollars); a stored usage's `model` reads as
+text. A check of another module before one module's flow is that module's facade service, not a
+use case. Visible: `.env` with `USER_ALLOWANCE_ENABLED=true`, `USER_ALLOWANCE_USD=0.05`, a script
+asking until the 429, then `select user_id, period_started_at, sum(cost_nanousd) from llm_usages
+group by 1, 2` (2026-12-15: asks 1–5 passed, ask 6 got 429 at $0.0632 spent, `renewsAt` 24 h
+after `period_started_at`).
 
 ## Knowledge
 
@@ -209,7 +147,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 ## Later
 
 - The owner told when the service's budget trips — L6 — open
-- A weekly limit over the 24 h window, as Claude.ai has — L4 — open
+- A weekly limit over the 24 h window, as Claude.ai has; `duration` is a static and a row stamps one
+  period, so a week needs a second column (Design of L4) — L4 — open
 - A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — done by L1's wrap, which reports before the decode
 - A billed 200 the provider fails to decode leaves no row; Hunt of piece 4 showed one uncut and
   unretried: a `stop_reason` the generated schema does not know fails as `InvalidResponseError`,
@@ -390,3 +329,44 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - A role for top-level services, `.facade` (`<Name>Facade`), so a facade's export reads as one
   and Biome refuses an inner service in `index.ts`; every facade's services renamed (the owner,
   2026-12-15, "b ok") — micro after L4 — open
+- L4.1's body: "Read in this order:" lists some files without their path and misses the
+  migration's `snapshot.json`; the unit runs "seen red first" name no command; the retry's
+  429-before-404 is stated without a test (`commit-scope.md`); a pushed commit is never amended,
+  so it stays — L4.1 — open
+- Nothing tests the allowance's `Config` layer: drop its provide in `ApiApp.layer` and tsc and
+  tests stay green, every ask passes, as the `Reference`'s default is none (Hunt, Design, shown by
+  `git grep`) — `apps/api/api.layer.ts` — done by L4.3: a `Context.Service`, tsc demands its layer
+- The facade guard now admits any file directly in `services/` (a helper, a test fake); the
+  `.facade` micro names a role for a setting so the ban narrows (Hunt, shown) —
+  `.misc/lint/biome.base.json:152` — open
+- `LlmUsageWhere` and `LlmUsageEntitySelectWhere` require `userId`; L6's budget sums every user's
+  rows of the day (Design, worth exploring) — `application/usage/services/llm-usage.service.ts:12`,
+  `application/usage/data/llm-usage.entity.ts:9` — L6 — open
+- `LlmUsageLimitReachedError`'s message speaks of the user's spend; L6 reuses the rule for the
+  service's budget (Design, worth exploring) — `application/usage/domain/llm-usage-limit.model.ts` — L6 — open
+- Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
+  before `endsAt` and inserted after counts in no period; at L7 one method returns
+  `{ period, totals }` for the check and the route (Design, Hunt, claimed) —
+  `application/usage/services/user-llm-usage.service.ts` — L7 — open
+- `selectFirst`'s `orderBy` copies `EntityOrder.inCreationOrder`, shaped for relational queries;
+  `llmUsages` in `kernel/data/relations.ts` would give `db.query.llmUsages.findFirst` (Rules,
+  Design, speculative) — `application/usage/data/llm-usage.repository.ts:58` — open
+- The toggle-to-`Option` layer becomes three copies at L5 and L6 (Design) — `apps/api/api.layer.ts` — L5, L6 — open
+- `UserLlmUsageService` holds the period and the allowance; the worker's meter, which needs the
+  period alone, builds the allowance too; with AppConfig the worker would gain its client (Design,
+  speculative) — `application/usage/services/user-llm-usage.service.ts` — open
+- `getCurrentPeriod`'s one caller is the meter inside usage, so the facade exports
+  `LlmUsagePeriod`, which no outside module reads (`layering.md` ›
+  `verb-model-service-is-the-last-grouping`, `module-entries.md`, judgement) — `application/usage/model.ts:4` — open
+- The worker reads `USER_ALLOWANCE_*` it never applies: `UserLlmUsageService`'s `make` yields the
+  allowance even for `getCurrentPeriod`, all the meter uses, so a worker with the allowance on and
+  no `USER_ALLOWANCE_USD` fails at start; the period read apart from the check removes it (L4.3's
+  implementer) — `application/usage/services/user-llm-usage.service.ts:31` — open
+- `application/CLAUDE.md` says an `adapters/` file never reads a key of its own through `Config`;
+  a setting in `services/` now does (`layerFromConfig`), and no line names it (L4.3's
+  implementer) — `application/CLAUDE.md:7-12` — open
+- The toolkit's replays for L4's rule edits (the use case narrowed, the verb list, the settings
+  rules), run once after the `.facade` micro, which edits the same rules (the owner, 2026-12-15) —
+  micro after L4 — open
+- L4.4's second `Decision:` cites `CONFIG.md:303` for a sentence at
+  `repos/effect/packages/effect/CONFIG.md:301`; a pushed commit is never amended — L4.4 — open
