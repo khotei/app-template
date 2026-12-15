@@ -17,7 +17,7 @@ is reached only through Effect: every query is an `Effect`, never a promise.
 The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
 columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
 it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
-that writes the table (`application/user/data/user.entity.ts`); what each may import:
+that writes the table (`application/generic/user/data/user.entity.ts`); what each may import:
 [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and a module's `data/` override.
 The tables form a DAG and import no entity, so an entity nests a neighbour's `<Name>Columns`
 from the table file without a cycle: `ChatEntity` and `MessageEntity` nest `RunColumns`. A Run
@@ -153,7 +153,7 @@ never a condition built on the `chats` constant.
 
 A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (its verbs:
 [naming-verbs.md](../../.claude/rules/design/naming-verbs.md)), in the `data/` of the module
-that writes its table (`UserRepository` in `application/user/data/`), or in `kernel/data/file/`,
+that writes its table (`UserRepository` in `application/generic/user/data/`), or in `kernel/data/file/`,
 `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)). They speak entities:
 they take a table's row (a bucket a `<Name>EntityInsert`), a `<Name>EntitySet` and a
 `<Name>EntityWhere` and return `<Name>Entity`. A module's service calls one directly, with no port

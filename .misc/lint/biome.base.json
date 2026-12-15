@@ -93,7 +93,7 @@
       }
     },
     {
-      "includes": ["application/*/model.ts"],
+      "includes": ["application/*/*/model.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -129,7 +129,7 @@
       }
     },
     {
-      "includes": ["application/*/index.ts"],
+      "includes": ["application/*/*/index.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -175,10 +175,10 @@
     },
     {
       "includes": [
-        "application/*/domain/**",
-        "application/*/adapters/*.llm.ts",
-        "application/usage/adapters/llm-price-page.client.ts",
-        "application/*/data/**",
+        "application/*/*/domain/**",
+        "application/*/*/adapters/*.llm.ts",
+        "application/supporting/usage/adapters/llm-price-page.client.ts",
+        "application/*/*/data/**",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
         "apps/worker/queues/*/*.handler.ts",
@@ -196,7 +196,7 @@
       }
     },
     {
-      "includes": ["application/*/data/**"],
+      "includes": ["application/*/*/data/**"],
       "linter": {
         "rules": {
           "style": {
@@ -232,7 +232,7 @@
       }
     },
     {
-      "includes": ["application/*/domain/**"],
+      "includes": ["application/*/*/domain/**"],
       "linter": {
         "rules": {
           "style": {
@@ -265,7 +265,7 @@
       }
     },
     {
-      "includes": ["application/*/__tests__/domain/**"],
+      "includes": ["application/*/*/__tests__/domain/**"],
       "linter": {
         "rules": {
           "style": {
@@ -332,12 +332,12 @@
     },
     {
       "includes": [
-        "application/*/services/**",
-        "!application/chat/services/chat-ask-dispatcher.service.ts",
-        "!application/chat/services/chat-context-builder.service.ts",
-        "!application/chat/services/chat-replier.service.ts",
-        "!application/chat/services/chat-title-generator.service.ts",
-        "!application/usage/services/llm-price-refresher.service.ts"
+        "application/*/*/services/**",
+        "!application/core/chat/services/chat-ask-dispatcher.service.ts",
+        "!application/core/chat/services/chat-context-builder.service.ts",
+        "!application/core/chat/services/chat-replier.service.ts",
+        "!application/core/chat/services/chat-title-generator.service.ts",
+        "!application/supporting/usage/services/llm-price-refresher.service.ts"
       ],
       "linter": {
         "rules": {
@@ -386,9 +386,9 @@
     },
     {
       "includes": [
-        "application/*/__tests__/services/**",
-        "!application/usage/__tests__/services/user-llm-usage-meter.service.test.ts",
-        "!application/usage/__tests__/services/llm-price-refresher.service.test.ts"
+        "application/*/*/__tests__/services/**",
+        "!application/supporting/usage/__tests__/services/user-llm-usage-meter.service.test.ts",
+        "!application/supporting/usage/__tests__/services/llm-price-refresher.service.test.ts"
       ],
       "linter": {
         "rules": {
@@ -430,7 +430,9 @@
       }
     },
     {
-      "includes": ["application/usage/__tests__/services/user-llm-usage-meter.service.test.ts"],
+      "includes": [
+        "application/supporting/usage/__tests__/services/user-llm-usage-meter.service.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -473,7 +475,7 @@
       }
     },
     {
-      "includes": ["application/usage/services/llm-price-refresher.service.ts"],
+      "includes": ["application/supporting/usage/services/llm-price-refresher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -524,7 +526,9 @@
       }
     },
     {
-      "includes": ["application/usage/__tests__/services/llm-price-refresher.service.test.ts"],
+      "includes": [
+        "application/supporting/usage/__tests__/services/llm-price-refresher.service.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -571,7 +575,7 @@
       }
     },
     {
-      "includes": ["application/chat/services/chat-ask-dispatcher.service.ts"],
+      "includes": ["application/core/chat/services/chat-ask-dispatcher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -618,8 +622,8 @@
     },
     {
       "includes": [
-        "application/chat/services/chat-context-builder.service.ts",
-        "application/chat/services/chat-replier.service.ts"
+        "application/core/chat/services/chat-context-builder.service.ts",
+        "application/core/chat/services/chat-replier.service.ts"
       ],
       "linter": {
         "rules": {
@@ -671,7 +675,7 @@
       }
     },
     {
-      "includes": ["application/chat/services/chat-title-generator.service.ts"],
+      "includes": ["application/core/chat/services/chat-title-generator.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -722,10 +726,10 @@
     },
     {
       "includes": [
-        "application/*/queues/**",
-        "application/*/adapters/**",
-        "application/*/__tests__/queues/**",
-        "application/*/__tests__/adapters/**"
+        "application/*/*/queues/**",
+        "application/*/*/adapters/**",
+        "application/*/*/__tests__/queues/**",
+        "application/*/*/__tests__/adapters/**"
       ],
       "linter": {
         "rules": {

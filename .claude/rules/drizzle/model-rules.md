@@ -1,7 +1,7 @@
 ---
 paths:
-  - "application/*/domain/**"
-  - "application/*/services/**"
+  - "application/*/*/domain/**"
+  - "application/*/*/services/**"
 ---
 
 # Models: their rules in groups beside them

@@ -1,8 +1,8 @@
 ---
 paths:
   - "kernel/data/**"
-  - "application/*/data/**"
-  - "application/*/services/**"
+  - "application/*/*/data/**"
+  - "application/*/*/services/**"
 ---
 
 # Repositories: how they are asked, what they return and what the tables store

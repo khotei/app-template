@@ -271,19 +271,27 @@ which is *the template*.
 _Avoid_: Application layer, app (a process under `apps/`), business layer
 
 **Module**:
-A business capability whose mission fits one sentence, a folder of `application/` with one
+A business capability whose mission fits one sentence, a folder of `application/<tier>/` with one
 entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
 table or per aggregate. DDD's bounded context: its models and words are its own, and another
 module reaches them only through its entry. Not an Effect module (`Array`, `Schema`), written *an
 Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
+**Tier**:
+The folder of `application/` a module sits in by its subdomain's type, as the guide sorts
+subdomains: `core/`, where the product competes, `supporting/`, what it needs but is not chosen
+for, `generic/`, what the industry has solved. A core module may take the others, never they a
+core one ([architecture.md › Module tiers](architecture.md#module-tiers)). Never a module's layer
+nor a ring; not in an import specifier.
+_Avoid_: Layer, level, class (a subdomain's, in decisions.md › Subdomains)
+
 **Layer**:
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
 a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
 `queues/` and `adapters/` are *a module's layers*, always with the module named
 ([A module's layers](decisions.md#a-modules-layers)); the data layer is a ring.
-_Avoid_: Tier, level
+_Avoid_: Tier (a module's folder by its subdomain's type), level
 
 **Module entry**:
 The part of a module other parts may depend on, `@app-template/application/<module>`

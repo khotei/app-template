@@ -70,7 +70,7 @@ Each part of what the app does has a class, which decides how much modelling its
 | A conversation: the ask, the reply and its Run, the context, the title | `chat` | core |
 | A user's spend on the language model and its allowance | `usage` | supporting |
 | The price catalogue, read from the vendor's page | `usage` | supporting |
-| The user directory | `user` | supporting |
+| The user directory | `user` | generic |
 | Recognising a user by a credential | `identity` | generic |
 | Language-model access, file storage | `kernel/llm`, `kernel/data/file` | generic |
 
@@ -79,7 +79,8 @@ Each part of what the app does has a class, which decides how much modelling its
   and kept simple; generic is solved by the industry and is bought or wrapped
   ([what is the business domain](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/)).
   The conversation is the product; the price catalogue is glue we write, so supporting, not
-  generic (the owner's word, 2026-12-15).
+  generic (the owner's word, 2026-12-15); the user directory and recognising a user are what
+  every product has, so generic (the owner's word, 2026-12-15).
 - **Rejected:** one level of modelling for every module: an aggregate and policies in `identity`
   steal effort from the core, and a transaction script in `chat` loses its rules in services.
 - **Cost:** a class is a judgement; two readers may place a new area apart until it is written here.
@@ -87,6 +88,39 @@ Each part of what the app does has a class, which decides how much modelling its
 - **If reversed:** every "how much structure?" question is argued again from nothing.
 - **Revisit when:** the product competes on a supporting area (plans or tiers sold on the
   allowance move `usage` toward core), or a generic area gets a vendor.
+
+### Modules by subdomain type
+
+Each module sits in the folder of its class in [Subdomains](#subdomains): `application/core/`,
+`application/supporting/` or `application/generic/`. A core module may import supporting and
+generic modules; a supporting or generic module never imports a core one. An import specifier
+carries no tier: `application/package.json` maps `@app-template/application/<module>` and
+`#<module>/*` to the module's folder in its tier.
+
+- **Why:** the folder tells a reader how much modelling a module gets before they open it, and the
+  dependency runs from what the product competes on to what it needs: the core changes most and
+  takes the stable parts below it, so a change of the core never reaches them. In the owner's
+  words: "core is top level and could use subdomian and common, but not otherwise" (2026-12-15).
+- **Sources:** the guide's types of subdomains: core "where the company competes and
+  differentiates", generic "already solved by the industry in a reusable way", supporting
+  "necessary to deliver the service, but not the reason customers choose you", which "enable the
+  core"
+  ([types of subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#types-of-subdomains)).
+- **Rejected:** the tier in the specifier (`@app-template/application/core/<module>`): a module
+  that changes class would change every import of it, though no reader's code changes. The ban as
+  a Biome `noRestrictedImports` override on `application/{supporting,generic}/**`: a later override
+  replaces an earlier one's options for the same files, so it would drop the layers' bans there, or
+  be copied into each of them. `apps/` split by tier: an app serves every module.
+- **Cost:** one more folder level, so each glob over a module's layers reads `application/*/*/`;
+  a new core module is a line of the plugin's tier rule as well as a row of the dependency list.
+- **Guarded by:** `biome-imports.grit`, whose tier rule refuses a core module's entry, model entry,
+  queues or test support in a supporting or generic module's source and tests, ahead of the
+  dependency list; its part rule refuses another module's `#<module>/…` files. Where a new module
+  goes, decided by [architecture.md › Add a module](architecture.md#add-a-module): review.
+- **If reversed:** the modules flat again under `application/`; the dependency list alone keeps
+  the direction, and a row that lets a supporting module take a core one passes.
+- **Revisit when:** a module changes class ([Subdomains](#subdomains)): its folder and its lines
+  of `application/package.json` move, and its line of the tier rule with it.
 
 ### Use cases above the modules
 
@@ -1363,7 +1397,7 @@ swaps its layer for one fake, and the suite builds its layer over a recording cl
 `kernel/data` holds the database's tables and relations, one `DatabaseClient` over every table, and
 the bucket's objects with their repository; it imports only `packages/*` and takes its clients from
 the context. The tables stay in `public` with their foreign keys. A table's repository and entity
-live in the module that writes it, `application/<module>/data/` (user's `UserRepository`, usage's
+live in the module that writes it, `application/<tier>/<module>/data/` (user's `UserRepository`, usage's
 `LlmUsageRepository`, chat's `ChatRepository`, `MessageRepository` and `RunRepository`), which no
 other module can import, so one writer per table holds by the imports; a repository may read any
 table through `DatabaseClient` (the owner's "Don't care. Allow it.").

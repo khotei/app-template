@@ -1,8 +1,8 @@
 ---
 paths:
   - "kernel/data/**"
-  - "application/*/data/**"
-  - "application/*/services/**"
+  - "application/*/*/data/**"
+  - "application/*/*/services/**"
 ---
 
 # Entities: what their files hold and what the tables store

@@ -464,8 +464,8 @@ left.
   totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
-    (`application/chat/services/chat-ask-dispatcher.service.ts`); a user's chats are unbounded, one
-    active Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201
+    (`application/core/chat/services/chat-ask-dispatcher.service.ts`); a user's chats are unbounded,
+    one active Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201
     within a second.
   - **A deleted chat takes its spend with it.** A Run's key to its chat cascades and the usage
     is the Run's (`kernel/data/chat/run.table.ts`). Run locally: a chat deleted while its Run
@@ -474,8 +474,8 @@ left.
   - **Only a done Run holds a usage** (`RunMove.complete`, `runs_usage_check`); a failed or
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
-    (`application/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
-    1 000 000 by default (`application/chat/services/chat-context-tokens-limit.ts`). Run
+    (`application/core/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
+    1 000 000 by default (`application/core/chat/services/chat-context-tokens-limit.ts`). Run
     locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
     41 901.
   - **The cache.** Run locally: a turn 17 s after the last read 41 897 tokens from the cache, a
@@ -677,7 +677,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-27) A database unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`ChatAggregator.fail` in `application/chat/services/chat-aggregator.service.ts`), and
+  (`ChatAggregator.fail` in `application/core/chat/services/chat-aggregator.service.ts`), and
   after three deliveries the record whose handler died goes to the dead-letter queue, which
   nothing reads. Left on the owner's word. Ways out to weigh: a retry of the failure's write
   inside the process, the owner's; a sweep of active Runs
@@ -697,7 +697,7 @@ moves it into its own `Later` and deletes it here.
   `ChatInitialized`
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
-  (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
+  (`application/core/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
   consumer of them.
 - (2026-11-27) A `MessageQueue.handlers` consumer (`packages/aws/queue/message-queue.ts`): no test
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
@@ -707,9 +707,9 @@ moves it into its own `Later` and deletes it here.
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `ChatTitleGenerator.title` reads the message and asks
-  `assistant.proposeTitle` (`application/chat/services/chat-title-generator.service.ts:41`) before the
-  update guarded by `title: Option.none()` refuses the titled chat, which the worker logs as
-  `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
+  `assistant.proposeTitle` (`application/core/chat/services/chat-title-generator.service.ts:41`)
+  before the update guarded by `title: Option.none()` refuses the titled chat, which the worker logs
+  as `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
 
 ### From `lambda-processes`
@@ -727,7 +727,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
   and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
-  `application/chat/services/chat-ask-dispatcher.service.ts`, the last step of `ask` and
+  `application/core/chat/services/chat-ask-dispatcher.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
   a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
@@ -748,7 +748,7 @@ moves it into its own `Later` and deletes it here.
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
   only the newest user message gets one (`ChatAskDispatcher.retry`'s chat read and its `runs.create`,
-  `application/chat/services/chat-ask-dispatcher.service.ts`).
+  `application/core/chat/services/chat-ask-dispatcher.service.ts`).
   Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
   milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
   chat's newest, or a row lock on the chat before the check.
@@ -760,7 +760,7 @@ moves it into its own `Later` and deletes it here.
   gives each statement its own snapshot.
 - (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
   Run first, where the update matches no row
-  (`application/chat/services/chat-replier.service.ts`, `ChatReplier.reply`); an e2e holds the
+  (`application/core/chat/services/chat-replier.service.ts`, `ChatReplier.reply`); an e2e holds the
   case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
@@ -857,14 +857,14 @@ moves it into its own `Later` and deletes it here.
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
 - (2026-11-21) The reply's start (`ChatAggregator.start` in
-  `application/chat/services/chat-aggregator.service.ts`) cannot tell a Run left `generating` by a dead
-  worker from one a live worker still answers, so it fails every Run it finds started: a failed
-  Run's event delivered again after a retry fails the retry's Run, and a copy delivered while the
-  first is still handled fails a live Run. A Run's age would tell them apart: a started Run older
-  than the worker's timeout is abandoned and failed, a younger one is left to its worker, which
-  closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a bound
-  that must stay above the worker's timeout as either changes. The owner refused a rule by age for
-  a Run the api leaves queued (`reply-run` above); this entry, for the worker's start, is the
+  `application/core/chat/services/chat-aggregator.service.ts`) cannot tell a Run left `generating`
+  by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+  failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
+  the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
+  older than the worker's timeout is abandoned and failed, a younger one is left to its worker,
+  which closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a
+  bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
+  for a Run the api leaves queued (`reply-run` above); this entry, for the worker's start, is the
   owner's (2026-11-21).
 - (2026-11-22) `make link-check` passes a relative link whose `#anchor` names no heading: lychee
   runs without `--include-fragments`, so it checks the file alone. An agent's wrong anchor stayed
@@ -873,7 +873,7 @@ moves it into its own `Later` and deletes it here.
   in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
-- (2026-11-22) `ChatReplier` and `ChatTitleGenerator` (`application/chat/services/`) each have
+- (2026-11-22) `ChatReplier` and `ChatTitleGenerator` (`application/core/chat/services/`) each have
   one method, one implementation, no state across calls and one caller, its event's handler; no
   test replaces them, as the unit suites mock the leaves (the repositories, the queue sender, the
   assistant). Effect's guidance leaves the choice open: `repos/effect/LLMS.md` says to prefer
@@ -938,7 +938,7 @@ moves it into its own `Later` and deletes it here.
   alone is not refused. Way out: derive the list from the table's columns, or compare the two in a
   test.
 - (2026-11-26) A domain's source may import test support through the `#testing/<module>/*` alias:
-  the `application/*/domain/**` override refuses the `/testing` entries by their package path
+  the `application/*/*/domain/**` override refuses the `/testing` entries by their package path
   alone (`.misc/lint/biome.base.json`). Claimed by a review, not probed. Way out: refuse the
   alias in that override, with a red probe.
 - (2026-11-26) The Grit plugin that refuses `use`, `useSync` and a combinator over a service
@@ -961,7 +961,7 @@ moves it into its own `Later` and deletes it here.
   (`apps/api/chat/chat.http.ts`). Way out: a failed Run's reason on the wire, and the
   chat's message for a context that can grow no more.
 - (2026-11-26) A reply and its summary that together outlast the worker's timeout, a minute
-  below the reply's queue visibility (`application/chat/infrastructure/chat-queue.messages.ts`),
+  below the reply's queue visibility (`application/core/chat/infrastructure/chat-queue.messages.ts`),
   are killed, no reply stored, and the redelivery fails
   the Run. Reachable only with
   a limit near the model's window. Way out: the summary on an event and handler of its own, with the
@@ -971,7 +971,7 @@ moves it into its own `Later` and deletes it here.
   and `ChatAssistant.reply` keeps the model asked, not the one that answered; the app sends
   none. Way out: read the last part once `fallbacks` is set.
 - (2026-11-26) A message's text goes into a summary's transcript unescaped
-  (`application/chat/infrastructure/chat-assistant.llm.ts`), so one holding `</message>`
+  (`application/core/chat/infrastructure/chat-assistant.llm.ts`), so one holding `</message>`
   reads as a turn of its own; it reaches the summary of its user's chat alone. Claimed by a
   review, not run. Way out: a delimiter a text cannot hold.
 - (2026-11-26) A first answer over the limit compacts a context no done Run has sized, so the
@@ -985,16 +985,16 @@ moves it into its own `Later` and deletes it here.
 ### From `rules-traits`
 
 - A failed Run stores `ChatNotFoundError: ` without the chat's id
-  (`application/chat/services/chat-aggregator.service.ts`, `fail`), so an operator cannot tell
+  (`application/core/chat/services/chat-aggregator.service.ts`, `fail`), so an operator cannot tell
   which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
   text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
   as `RunStartedError` has.
-- `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/` and
+- `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/*/` and
   `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
   Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
-- `reply`'s doc (`application/chat/services/chat-replier.service.ts`) promises an interrupt in the
-  stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc, or
-  build the text from the cause's reasons.
+- `reply`'s doc (`application/core/chat/services/chat-replier.service.ts`) promises an interrupt in
+  the stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc,
+  or build the text from the cause's reasons.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`). Left: no
@@ -1050,7 +1050,7 @@ comes; each waits for its own.
   is (Sentry, OTel's errors), mark each expected error class with `ErrorReporter.ignore`
   ([the talk at 20:10](https://youtu.be/_tSGby_q890?t=1210)).
 - `ChatAssistant.layer` takes its models' names and binds Anthropic itself
-  (`application/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
+  (`application/core/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
   `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
   of models comes, pass a `LanguageModel` layer per output
   ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
@@ -1070,7 +1070,7 @@ comes; each waits for its own.
 
 ### From `chat-layout`
 
-- Nothing keeps a module's `queues/` light: the override of `application/*/queues/**` in
+- Nothing keeps a module's `queues/` light: the override of `application/*/*/queues/**` in
   `.misc/lint/biome.base.json` bans only `#*/services/**` and the API contract, so a queues file
   may import another module's entry (`@app-template/application/<module>`) and every importer of
   the app's `./queues` entry, the stack and the api, then loads that module's services; a probe
@@ -1089,7 +1089,7 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
 - No mutation testing tells a test that runs code from one that checks it. Stryker was refused:
   its vitest runner (10.1.1) runs on Node, under which 17 of 55 unit files did not load, and
   through Bun's command a mutant cost about 6.7 s; both from one researcher's run, not repeated.
-  Way out: try it on `application/*/domain` alone, whose tests load under Node, when a review
+  Way out: try it on `application/*/*/domain` alone, whose tests load under Node, when a review
   finds a test there that passes whatever the code does.
 - `flakyTest` of `@effect/vitest` was refused: it retries a failing test up to ten times within
   30 s (`Schedule.recurs(10)` in `flakyTest`, `@effect/vitest/src/internal/internal.ts`), so a
@@ -1107,9 +1107,9 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
 Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
 
 - reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
-  `application/chat/__tests__/services/chat-replier.service.test.ts:543`
+  `application/core/chat/__tests__/services/chat-replier.service.test.ts:543`
 - identity has no `record<Entity>Writes`; users' writes pushed by hand —
-  `application/identity/__tests__/services/identity-authenticator.service.test.ts:94`,
+  `application/generic/identity/__tests__/services/identity-authenticator.service.test.ts:94`,
   `apps/api/__tests__/identity/identity.handler.test.ts:134`
 - `selectMany` rows encoded by hand; `encodeRow` covers one row — `chat-context-builder.service.test.ts:38`,
   `chat.handler.test.ts:209`
@@ -1118,7 +1118,7 @@ Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12
 - two worker cases check one behaviour (a defect passes unlogged) —
   `reply-to-message.handler.test.ts:72,140`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
-  `application/chat/__tests__/domain/chat.model.test.ts:16` (an upstream draft candidate)
+  `application/core/chat/__tests__/domain/chat.model.test.ts:16` (an upstream draft candidate)
 - the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands —
   `apps/e2e/api/chat.e2e.ts:262`
 - the partial-unique-index paragraph names only asks; retries hit the same window —
@@ -1333,7 +1333,7 @@ stays the idea here.
 - **What the trial found.** A table's row is declared three times: the Drizzle table
   (`kernel/data/chat/run.table.ts`), the entity beside it (`run.entity.ts`: the nested read, the
   `where` types, the columns an update may write) and the domain model
-  (`application/chat/domain/run.model.ts`), with `SchemaCodec.encode` and `.decode` between
+  (`application/core/chat/domain/run.model.ts`), with `SchemaCodec.encode` and `.decode` between
   them in every service. Most of what a version on Effect alone removed sat on those seams, not
   in Drizzle's queries.
 - **The two versions to build and compare,** each on Message and Run first, each proved by the

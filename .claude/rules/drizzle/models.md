@@ -1,7 +1,7 @@
 ---
 paths:
-  - "application/*/domain/**"
-  - "application/*/services/**"
+  - "application/*/*/domain/**"
+  - "application/*/*/services/**"
 ---
 
 # Models: one field list, a variant per use

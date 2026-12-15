@@ -1,8 +1,8 @@
 ---
 paths:
   - "kernel/data/**"
-  - "application/*/data/**"
-  - "application/*/services/**"
+  - "application/*/*/data/**"
+  - "application/*/*/services/**"
 ---
 
 # A where's two forms

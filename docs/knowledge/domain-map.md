@@ -32,7 +32,9 @@ A module is a bounded context: its own models and words, reached only through it
 one to one: `usage` hosts both metering and the price catalogue; language-model access has no
 module, only a client in `kernel/llm` and a translator in each module that calls it. The edges
 between modules and their kinds (open host, customer–supplier, conformist, anti-corruption
-layer): [architecture.md › Module dependencies](architecture.md#module-dependencies).
+layer): [architecture.md › Module dependencies](architecture.md#module-dependencies). A module
+sits in the tier of its subdomain's class, `core/`, `supporting/` or `generic/`, and no supporting
+or generic module takes a core one: [architecture.md › Module tiers](architecture.md#module-tiers).
 
 ## Aggregates
 

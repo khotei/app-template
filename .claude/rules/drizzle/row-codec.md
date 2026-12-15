@@ -1,7 +1,7 @@
 ---
 paths:
-  - "application/*/domain/**"
-  - "application/*/services/**"
+  - "application/*/*/domain/**"
+  - "application/*/*/services/**"
 ---
 
 # Models: a service codes its rows through `RowCodec`
