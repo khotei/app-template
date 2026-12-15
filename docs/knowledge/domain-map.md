@@ -51,7 +51,7 @@ aggregate to what it covers, and refer to another aggregate by its id.
 until then the root's `<Model>Store` is the way in, as `UserStore` is.
 
 **A controller** holds one actor's reads and acts on an aggregate, its children's included, for
-the handlers: one per actor and aggregate, as chat's `UserChatController`
+the handlers, as chat's `UserChatController`
 ([service-roles.md › one-controller-per-aggregate](../../.claude/rules/design/service-roles.md#one-controller-per-aggregate)).
 
 **A rule across aggregates** (a user's active Runs over all their chats, a user's spend over a

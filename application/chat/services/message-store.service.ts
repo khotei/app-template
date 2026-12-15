@@ -9,10 +9,14 @@ import { Message, MessageNotFoundError } from '#chat/domain/message.model'
 /** A message by id in its chat, of the user `userId` names, so none reads another's. */
 export type MessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
 
-/** A chat's messages, those `id` names when given: one, a list or a range of ids. */
+/**
+ * A chat's messages, those `id` names when given: one, a list or a range of ids; of the user
+ * `userId` names when given, so a read on a user's behalf reaches none of another's.
+ */
 export type MessageManyWhere = {
   readonly chatId: Message['chatId']
   readonly id?: WhereValue<Message['id']>
+  readonly userId?: Message['userId']
 }
 
 export class MessageStore extends Context.Service<

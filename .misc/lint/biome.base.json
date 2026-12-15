@@ -150,7 +150,7 @@
                       "#*/domain/**",
                       "#*/services/**",
                       "!#*/services/*",
-                      "#*/services/*.service",
+                      "#*/services/*.*",
                       "!#chat/services/chat-replier.service",
                       "!#chat/services/chat-title-generator.service",
                       "!#chat/services/user-chat-controller.service",
@@ -164,7 +164,7 @@
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's entry (<module>/index.ts) re-exports by name, from their own files, the services another part calls (#<module>/services/<name>.service, admitted here by name), a setting its caller provides (#<module>/services/<name>), its assistant (#<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never another service, which stays inside its module, the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls, each admitted here by its path; a setting its caller provides, a services/ file with no suffix (#<module>/services/<name>); its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
                   }
                 ]
               }

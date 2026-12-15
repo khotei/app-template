@@ -25,7 +25,7 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 
 | Role | Picked when (first yes) | What it does | GRASP / DDD |
 |---|---|---|---|
-| `Controller` | it serves one actor's operations on an aggregate root and its children, for a handler | checks the owner by the root's `Store`, then reads, or forwards each act to one service of its module | GRASP Controller |
+| `Controller` | it serves one actor's operations on an aggregate root and its children, for a handler | reads by the owner, or forwards each act to one service of its module | GRASP Controller |
 | `Aggregator` | it opens the one transaction that writes two or more models of one aggregate | the one way in for the aggregate's writes | DDD Aggregate, GRASP Creator |
 | `Store` | it owns one model's records over its repository | the plain reads and writes of that model, coded by `RowCodec` | Information Expert |
 | `Dispatcher` | it accepts a command, records it and sends it on a queue | orders the command's checks, writes and send | Indirection |
@@ -47,13 +47,14 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 ### one-controller-per-aggregate
 - **Subject:** the services a handler calls for one actor's reads and acts on an aggregate.
 - **Requirement:** one `<Actor><Root>Controller` per actor and aggregate root, its methods the
-  actor's operations on the root and its children, a child's read named for the child
-  (`get<Child>s`, `get<Child>`), a new operation a method of it, never a service per child
-  model. It reads the root's `Store` for the owner's check, runs another module's check before a
-  flow, and forwards each act to one service of its module, whatever its role (a `Store`'s read,
-  an `Aggregator`'s write, a `Dispatcher`'s command); its module's entry exports it.
-- **Purpose:** a handler group depends on one unit per resource, and the owner's check is
-  written once.
+  actor's operations on the root and its children ([their verbs](naming-verbs.md#role-has-its-verbs)),
+  a new operation a method of it, never a service per child model. A child's read filters by the
+  owner when the child holds it; the root's `Store` is read first where a missing root must fail
+  as not found. It runs another module's check before a flow, and forwards each act to one
+  service of its module, whatever its role (a `Store`'s read, an `Aggregator`'s write, a
+  `Dispatcher`'s command); its module's entry exports it.
+- **Purpose:** a handler group depends on one unit per resource, and every read and act of the
+  actor on the aggregate passes the owner in that unit, never in a handler.
 
 ```diff
 - yield* UserOrderLineReader   // a service per child model: the handler takes one per model

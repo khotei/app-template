@@ -1,5 +1,4 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
-import type { SetRequired } from 'type-fest'
 
 import {
   type LlmUsageLimitReachedError,
@@ -16,12 +15,12 @@ import type {
   RunNotRetryableError,
 } from '#chat/domain/run.model'
 import { ChatAskDispatcher } from '#chat/services/chat-ask-dispatcher.service'
-import { ChatStore, type ChatWhere } from '#chat/services/chat-store.service'
+import { ChatStore } from '#chat/services/chat-store.service'
 import { MessageStore } from '#chat/services/message-store.service'
 import { RunStore } from '#chat/services/run-store.service'
 
 /** A chat by its id, of the user `userId` names, so none reaches another's. */
-export type UserChatWhere = Types.Simplify<SetRequired<Pick<ChatWhere, 'id' | 'userId'>, 'userId'>>
+export type UserChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
 /** A message by its id in its chat, of the user `userId` names, so none reads another's. */
 export type UserMessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
@@ -73,6 +72,10 @@ export class UserChatController extends Context.Service<
     const asks = yield* ChatAskDispatcher
     const usages = yield* UserLlmUsageLimiter
 
+    const create = Effect.fn('UserChatController.create')((userId: UserId) => chats.create(userId))
+
+    const list = Effect.fn('UserChatController.list')((userId: UserId) => chats.list(userId))
+
     // Each method passes the record's key and its owner alone: a whole `Chat`, `Message` or `Run`
     // given as `where` would filter by each of its fields.
     const getOne = Effect.fn('UserChatController.getOne')((where: UserChatWhere) =>
@@ -94,23 +97,22 @@ export class UserChatController extends Context.Service<
     const ask = Effect.fn('UserChatController.ask')(function* (where: UserChatWhere, text: string) {
       const chat = yield* getOne(where)
       yield* usages.ensureBelowAllowance(where.userId)
-
       return yield* asks.ask(chat, text)
     })
 
     const retry = Effect.fn('UserChatController.retry')(function* (where: UserChatWhere) {
       yield* usages.ensureBelowAllowance(where.userId)
-
       return yield* asks.retry(where)
     })
 
-    // A message holds its chat's id, not its owner, so the chat is read for the owner first.
+    // The chat is read first so that another user's chat fails with `ChatNotFoundError`, where the
+    // messages' read alone would answer an empty list.
     const getMessages = Effect.fn('UserChatController.getMessages')(function* ({
       chatId,
       userId,
     }: Types.Simplify<Pick<UserMessageWhere, 'chatId' | 'userId'>>) {
       yield* chats.getOne({ id: chatId, userId })
-      return yield* messages.getMany({ chatId })
+      return yield* messages.getMany({ chatId, userId })
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')((where: UserMessageWhere) =>
@@ -122,8 +124,8 @@ export class UserChatController extends Context.Service<
     )
 
     return {
-      create: chats.create,
-      list: chats.list,
+      create,
+      list,
       getOne,
       rename,
       delete: remove,

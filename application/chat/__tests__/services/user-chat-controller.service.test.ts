@@ -74,20 +74,20 @@ describe('UserChatController', () => {
   ])(
     '$name with a whole chat as its where reads the chat by its id and owner alone',
     ({ call }) => {
-      const wheres: Array<ChatEntitySelectWhere> = []
+      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
       const titled = new Chat({ ...chat, title: Option.some(lisbonWeekend) })
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
         yield* call(userChats, titled)
 
-        assert.deepStrictEqual(wheres[0], { id: chat.id, userId: owner })
+        assert.deepStrictEqual((yield* Ref.get(wheres))[0], { id: chat.id, userId: owner })
       }).pipe(
         Effect.provide(
           layerChatTest({
             chats: {
               selectOne: (where) =>
-                Effect.sync(() => void wheres.push(where)).pipe(
+                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                   Effect.andThen(encodeRow(Chat)(titled)),
                 ),
               update: () => Effect.void,
@@ -171,15 +171,18 @@ describe('UserChatController', () => {
   )
 
   it.effect("getMessages reads the user's chat for its owner, then the chat's messages", () => {
-    const wheres: Array<ChatEntitySelectWhere | MessageEntityWhere> = []
+    const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere | MessageEntityWhere>>([])
     const record = (where: ChatEntitySelectWhere | MessageEntityWhere) =>
-      Effect.sync(() => void wheres.push(where))
+      Ref.update(wheres, (all) => Arr.append(all, where))
     return Effect.gen(function* () {
       const userChats = yield* UserChatController
 
       yield* userChats.getMessages({ chatId: chat.id, userId: owner })
 
-      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }, { chatId: chat.id }])
+      assert.deepStrictEqual(yield* Ref.get(wheres), [
+        { id: chat.id, userId: owner },
+        { chatId: chat.id, userId: owner },
+      ])
     }).pipe(
       Effect.provide(
         layerChatTest({
@@ -207,19 +210,21 @@ describe('UserChatController', () => {
   it.effect(
     'getMessage with a whole message as its where reads it by its id, chat and owner alone',
     () => {
-      const wheres: Array<MessageEntityWhere> = []
+      const wheres = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
         yield* userChats.getMessage(firstMessage)
 
-        assert.deepStrictEqual(wheres, [{ id: firstMessage.id, chatId: chat.id, userId: owner }])
+        assert.deepStrictEqual(yield* Ref.get(wheres), [
+          { id: firstMessage.id, chatId: chat.id, userId: owner },
+        ])
       }).pipe(
         Effect.provide(
           layerChatTest({
             messages: {
               selectOne: (where) =>
-                Effect.sync(() => void wheres.push(where)).pipe(
+                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                   Effect.andThen(encodeRow(Message)(firstMessage)),
                 ),
             },
@@ -230,19 +235,21 @@ describe('UserChatController', () => {
   )
 
   it.effect('getRun with a whole Run as its where reads it by its id, chat and owner alone', () => {
-    const wheres: Array<RunEntitySelectWhere> = []
+    const wheres = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
     return Effect.gen(function* () {
       const userChats = yield* UserChatController
 
       yield* userChats.getRun(queuedRun)
 
-      assert.deepStrictEqual(wheres, [{ id: queuedRun.id, chatId: chat.id, userId: owner }])
+      assert.deepStrictEqual(yield* Ref.get(wheres), [
+        { id: queuedRun.id, chatId: chat.id, userId: owner },
+      ])
     }).pipe(
       Effect.provide(
         layerChatTest({
           runs: {
             selectOne: (where) =>
-              Effect.sync(() => void wheres.push(where)).pipe(
+              Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                 Effect.andThen(encodeRow(Run)(queuedRun)),
               ),
           },

@@ -31,6 +31,9 @@ Whether a name passes: [name-and-body.md](name-and-body.md).
   own, `<Model><Method>` with the argument's role when the method takes two (`OrderCreate`,
   `OrderUpdateWhere`). Each is declared in the file of the service whose method takes it, never
   in the model's file, which holds the model, its schemas, values and errors.
+- **Applicability:** an `<Actor><Root>Controller` declares one `<Actor><Model>Where` per model it
+  serves, a `Pick` of the model, never of a store's where: it is the module's published type, so
+  a store's filter changes without reaching the entry's readers.
 - **Purpose:** the model's field list stays the one author of every shape a method takes, and the
   model's file says what the concept is, not how a service is called.
 
