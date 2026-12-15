@@ -29,10 +29,10 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 |---|---|---|---|---|
 | L1 | The word Store freed: the glossary's Postgres-or-bucket meaning becomes Database and Bucket · visible: `git grep -wi store -- docs/knowledge .claude` names only the new meaning | minimal | build | done |
 | L2 | The api by module: each module's contract group, wire shapes, handler and mapper in one folder `apps/api/<module>/`, the contract held free of handlers by a guard · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | done |
-| L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the word facade gone, the rules that name a new unit (`service-roles.md`) · visible: `make check`; `git grep -E 'class \w+(Service\|Facade) '` in application finds none | minimal | build | todo |
+| L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the word facade gone, the rules that name a new unit (`service-roles.md`) · visible: `make check`; `git grep -E 'class \w+(Service\|Facade) '` in application finds none | minimal | build | done |
 | L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | todo |
 | L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | todo |
-| L6 | Modules under `core/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
+| L6 | Modules under `core/`, `supporting/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
 | L7 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
 | L8 | chat's services and domain in per-model folders; the context limit in `domain/` · visible: `make check` | minimal | build | todo |
 
@@ -63,12 +63,26 @@ file. The owner: "And add reorganise api in away how application modules do, thi
 http-api with api in DDD way with high cohesion and low coupuling." Visible: `make api-snapshot`
 leaves `apps/api/openapi.json` and `apps/web/shared/api.generated.ts` unchanged.
 
+## L3 — Services named by their role
+
+### Output
+
+Services are named by their role: `<Model>Store` for a model's records, `ChatAggregator`,
+`ChatAskDispatcher`, `ChatContextBuilder`, `ChatReplier`, `ChatTitleGenerator`,
+`LlmUsagePeriodCalculator`, `LlmPriceRefresher`, `UserLlmUsageLimiter`, `IdentityAuthenticator`;
+file = class in kebab + `.service.ts`. `.claude/rules/design/service-roles.md` names a new service
+by its role table, first yes decides; a new role is a row there and its verbs in `naming-verbs.md`.
+The three `User*Facade` keep their name until L4. Visible:
+`git grep -nP 'class \w+(Service|Facade) ' -- application` finds only those three;
+`make api-snapshot` leaves `openapi.json` unchanged.
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:
 
-- Tiers by the guide's subdomain types: `application/core/chat`; `application/generic/{usage,user,identity}`;
-  no `supporting/` until a module fits it. Nothing outside `core/` imports a core module. Import
+- Tiers by the guide's subdomain types: `application/core/chat`; `application/supporting/usage`
+  (our own spend rules, needed but not why users come; owner "OK", 2026-12-15);
+  `application/generic/{user,identity}`. Nothing outside `core/` imports a core module. Import
   specifiers carry no tier (`@app-template/application/chat`).
 - Store: a module's service over one model's records. The place records live outside the process
   is the Database (Postgres) or the Bucket (S3).
@@ -107,3 +121,14 @@ Settled by the owner on 2026-12-15:
 - A rule id that names a repository a G9 guard would hold: a repository import only in
   `*-store.service.ts` (proposed, not asked) — structure-rules-draft G9 — open
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — open
+- Argument types keep the old word order: `AggregateChatWhere`, `AggregateChatComplete`
+  (`application/chat/services/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
+  (`chat-context-builder.service.ts:17`), `ReplyChatWhere` (`chat-replier.service.ts:17`),
+  `TitleChatWhere` (`chat-title-generator.service.ts:13`), the last two exported from
+  `application/chat/index.ts:3-4`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — open
+- `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction
+  (`application/chat/services/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
+  L5 moves the check inside — L3 — open
+- `application/usage/services/user-llm-usage-meter.service.ts:37` holds span
+  `'UserLlmUsageMeter.billTo'` in a variable named `record` (`variable-named-after-the-span`),
+  older than L3 — L3 — open
