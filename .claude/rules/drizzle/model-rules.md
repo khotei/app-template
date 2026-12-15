@@ -17,7 +17,9 @@ Decision: [Rules as pure functions](../../../docs/knowledge/decisions.md#rules-a
   on it), `<Model>Move` the status moves (`<verb>`, returning the record's next state,
   `Effect.fn('<Model>Move.<verb>')`), `<Model>State` what the record's values say of it (`build`,
   `is<Value>`), `<Model><Value>` a value built from the model's for one use (`build`,
-  `OrderLabel.build(order)`). A model imports no group.
+  `OrderLabel.build(order)`). A group also holds, as a `static readonly`, a fixed value only its
+  rules read ([class-fixed-value-is-a-static](../design/naming-symbols.md#class-fixed-value-is-a-static)).
+  A model imports no group.
 - **Purpose:** the model stays its fields, variants and codecs, and a group names the kind of a
   rule at its call, so a reader tells a check from a move by the class alone.
 

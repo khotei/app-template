@@ -43,12 +43,22 @@ Whether a name passes: [name-and-body.md](name-and-body.md).
   `PascalCase`: `<Service><Variant>` for one service declared elsewhere, `<Owner><What>Layer` for
   one that merges several (`<App>RoutesLayer`). A layer read once is written where it is read,
   but a Lambda's `<App>AppLambda` ([layers.md](../effect/layers.md#layer-variant-is-a-static)).
-- **Applicability:** a fixed value that one class of its file reads alone is that class's
-  `static readonly` in `camelCase`, read as `<Class>.<name>` (`OrderPolicy.maxLines`); a value
-  no one class owns, read by a module function, two classes or another file, stays a module
-  `const`, and so does a list or a lookup table.
-- **Purpose:** a `Layer` reads as the service it provides, a value as a value, and a class's
-  fixed value sits with the rules that read it.
+- **Purpose:** a `Layer` reads as the service it provides, a value as a value.
+
+### class-fixed-value-is-a-static
+- **Subject:** a fixed value one class of its file reads.
+- **Requirement:** when that class alone reads it, it is the class's `static readonly` in
+  `camelCase`, read as `<Class>.<name>`; one a module function, two classes or another file
+  reads stays a module `const`.
+- **Applicability:** a test is no reader: it may keep its own copy of the expected value, as it
+  states the expected output. A list or a lookup table stays a `const`, and so does a value a
+  `Context.Service`'s `make` reads: tsc refuses the class read in its own base expression.
+- **Purpose:** the value sits with the rules that read it, and its reader is found at the class.
+
+```diff
+- const maxLines = 50 // read only by OrderPolicy
++ class OrderPolicy { static readonly maxLines = 50 }   // read as OrderPolicy.maxLines
+```
 
 ### test-layer-is-a-layer-test-static
 - **Subject:** a test-only layer.

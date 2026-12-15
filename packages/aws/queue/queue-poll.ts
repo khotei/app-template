@@ -62,31 +62,31 @@ const logRefused =
       { discard: true },
     )
 
-/**
- * The batches a receive loop handles at once, up to 10 messages each: enough that a long reply
- * holds up neither a title nor another user's events in a process, few enough that a full queue
- * opens no more than 100 handlers at once. The loop receives no batch past them, so no message
- * waits unhandled while its visibility runs.
- */
-const batchesInFlight = 10
-
-/**
- * How long a received batch stays hidden from other receives, in seconds: the loop hides it again
- * every `rehideEvery` while it is handled, so a process stopped mid-batch (a save under
- * `bun --watch`, which waits for no finalizer, or Ctrl-C) gives it back to the queue within this
- * time, not after the queue's own visibility, which a Lambda's minutes-long run needs.
- */
-const visibilitySeconds = 30
-const rehideEvery = '10 seconds'
-
-/** The receive's wait after a failure: doubling from half a second, at most five seconds. */
-const receiveRetry = Schedule.min([
-  Schedule.exponential('500 millis'),
-  Schedule.spaced('5 seconds'),
-])
-
 /** A queue's long poll in a process, as a Lambda's event source hands it batches. */
 export class QueuePoll {
+  /**
+   * The batches a receive loop handles at once, up to 10 messages each: enough that a long reply
+   * holds up neither a title nor another user's events in a process, few enough that a full queue
+   * opens no more than 100 handlers at once. The loop receives no batch past them, so no message
+   * waits unhandled while its visibility runs.
+   */
+  static readonly batchesInFlight = 10
+
+  /**
+   * How long a received batch stays hidden from other receives, in seconds: the loop hides it
+   * again every `rehideEvery` while it is handled, so a process stopped mid-batch (a save under
+   * `bun --watch`, which waits for no finalizer, or Ctrl-C) gives it back to the queue within this
+   * time, not after the queue's own visibility, which a Lambda's minutes-long run needs.
+   */
+  static readonly visibilitySeconds = 30
+  static readonly rehideEvery = '10 seconds'
+
+  /** The receive's wait after a failure: doubling from half a second, at most five seconds. */
+  static readonly receiveRetry = Schedule.min([
+    Schedule.exponential('500 millis'),
+    Schedule.spaced('5 seconds'),
+  ])
+
   /**
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
@@ -103,7 +103,7 @@ export class QueuePoll {
     consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
   ): Effect.fn.Return<void, never, SQSService | Scope.Scope | R> {
     const sqs = yield* SQSService
-    const inFlight = yield* Semaphore.make(batchesInFlight)
+    const inFlight = yield* Semaphore.make(QueuePoll.batchesInFlight)
     // SQS's refusal to read the queue is a defect: no caller settles it, and the process ends.
     const { Attributes } = yield* sqs
       .getQueueAttributes({ QueueUrl: queueUrl, AttributeNames: ['VisibilityTimeout'] })
@@ -127,9 +127,9 @@ export class QueuePoll {
           body: message.Body,
         })),
       }).pipe(Effect.orDie)
-      const keepHidden = hide(Messages, visibilitySeconds).pipe(
+      const keepHidden = hide(Messages, QueuePoll.visibilitySeconds).pipe(
         Effect.ignore,
-        Effect.delay(rehideEvery),
+        Effect.delay(QueuePoll.rehideEvery),
         Effect.forever,
       )
 
@@ -158,11 +158,11 @@ export class QueuePoll {
           QueueUrl: queueUrl,
           MaxNumberOfMessages: 10,
           WaitTimeSeconds: 1,
-          VisibilityTimeout: visibilitySeconds,
+          VisibilityTimeout: QueuePoll.visibilitySeconds,
         })
         .pipe(
           Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),
-          Effect.retry(receiveRetry),
+          Effect.retry(QueuePoll.receiveRetry),
           // The retry never ends, so no failure is left: the type keeps SQS's, which this drops.
           Effect.orDie,
         )
