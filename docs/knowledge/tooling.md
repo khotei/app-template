@@ -43,7 +43,7 @@ rebuild each other's template database. A bare `vitest --project e2e` deploys to
 runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
-and `make fmt` call Biome themselves); each process app (`api`, `worker`, `web`) holds
+and `make fmt` call Biome themselves); each process app (`api`, `workers`, `web`) holds
 `dev`; `apps/e2e` and the other workspaces hold none.
 
 ## Tests
@@ -167,7 +167,7 @@ Which suite runs where:
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
   | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
-  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make worker-dev`, `make web-dev` |
+  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make workers-dev`, `make web-dev` |
   | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
 
   A save of an app's file restarts its process, with no plan: the api answered with its new code
@@ -184,7 +184,7 @@ Which suite runs where:
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **By hand.** `make app-start MODE=local` writes `.alchemy/app.env` (mode 0600: the database's
-  password is in it) and starts nothing but the resources; `make api-dev`, `make worker-dev` and
+  password is in it) and starts nothing but the resources; `make api-dev`, `make workers-dev` and
   `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
   under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
   the stack wrote the file logs `no .alchemy/app.env loaded (make app-start writes it)`, then fails
@@ -240,14 +240,14 @@ Which suite runs where:
 
   # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
   cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
-  cd apps/workers && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/worker
-  worker.main.ts
+  cd apps/workers && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/workers
+  workers.main.ts
 
   make api-dev
   # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
   # → bun --env-file=../../.env --env-file=../../.alchemy/app.env
   --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
-  make worker-dev      # the same in apps/workers: <base> + 3, /worker, worker.main.ts
+  make workers-dev      # the same in apps/workers: <base> + 3, /workers, workers.main.ts
   make web-dev
   # → cd apps/web && bun run dev
   # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite
@@ -288,7 +288,7 @@ Which suite runs where:
   command line alone, as one exported in a shell that loaded another tree's `.env` would run that
   tree's stage or approve a deploy unasked, the scripts reading `STAGE` from the tree's `.env`
   otherwise; the inspectors' ports from `PORT_BASE` in the tree's `.env`, which `api-dev` and
-  `worker-dev` read with `sed` and pass as `INSPECT_PORT`, none without a `PORT_BASE`; `NAME`,
+  `workers-dev` read with `sed` and pass as `INSPECT_PORT`, none without a `PORT_BASE`; `NAME`,
   `KEEP` and `DIR` for the [Worktrees](#worktrees) targets.
 - **Bun's own flags.** A flag after a script's name reaches the app, not Bun (`bun run dev --smol`
   put `--smol` in the app's `process.argv`); Bun's own go through `BUN_OPTIONS`
@@ -297,9 +297,9 @@ Which suite runs where:
   raw line above in the app's folder with that flag in place of `--inspect`.
 - **Debugging.** Wherever the api and the worker run as processes, they run under Bun's
   inspector, on the tree's port base plus 2 and plus 3 (`AppEnvResource.buildPorts`): the
-  `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make worker-dev` set
+  `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make workers-dev` set
   `INSPECT_PORT`, which their `dev` scripts read. Each prints the `Bun Inspector` block with the
-  address to attach to, `ws://localhost:<port>/api` or `/worker`, and a `debug.bun.sh` link that
+  address to attach to, `ws://localhost:<port>/api` or `/workers`, and a `debug.bun.sh` link that
   opens Bun's debugger in a browser; an editor attaches to the `ws://` address. The path is fixed,
   so the address holds across the restart a save makes, and a debugger reattaches at it. A
   `bun run dev` without `INSPECT_PORT` takes a free port Bun picks, a new one on each restart, so
@@ -460,7 +460,7 @@ Alchemy installed has no image to compare.
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
-  built: the app's layer (`ApiApp.layer`, `WorkerApp.layer`) closes its leaves on them
+  built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
   (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
   what only it knows, the queue's sender, the database's client, the platform: a Lambda's entry
   over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to

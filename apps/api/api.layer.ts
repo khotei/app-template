@@ -8,7 +8,7 @@ import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
-import { AppQueues } from '@app-template/queues'
+import { AppQueues, AppQueueUrls } from '@app-template/queues'
 import { Api } from '@app-template/rest-api'
 
 import { ChatHandler } from '#api/chat/chat.handler'
@@ -58,7 +58,7 @@ export class ApiApp {
 
   /**
    * `layer` in a process, over the settings the stack writes (`AppEnv`): each queue's send at its
-   * URL, one
+   * URL (`AppQueueUrls`), one
    * pool for the process's life, the cookie not `Secure`, as the page is served over http. The SQS
    * client reads floci's address, region and credentials from the environment itself. It leaves
    * open the HTTP server, which the process's entry gives: here it would join every Lambda's
@@ -68,10 +68,10 @@ export class ApiApp {
     Layer.provide([
       Layer.unwrap(
         Effect.gen(function* () {
-          const urls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
+          const urls = yield* AppQueueUrls
           return AppQueues.layerSendFromUrls(urls)
         }),
-      ),
+      ).pipe(Layer.provide(AppQueueUrls.layerFromConfig)),
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),

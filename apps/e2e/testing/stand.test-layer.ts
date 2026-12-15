@@ -8,7 +8,7 @@ import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { AppQueues } from '@app-template/queues'
 import { layerApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
-import { layerWorkerTest } from '@app-template/workers/testing'
+import { layerWorkersTest } from '@app-template/workers/testing'
 
 /** What the worker's assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
@@ -46,7 +46,7 @@ const Apps = Layer.unwrap(
     const queueUrls = yield* AppQueues.decodeUrls(Config.succeed(Record.fromEntries(created)))
     return ApiServerTest.pipe(
       Layer.provide(AppQueues.layerSendFromUrls(queueUrls)),
-      Layer.merge(layerWorkerTest(queueUrls)),
+      Layer.merge(layerWorkersTest(queueUrls)),
     )
   }),
 ).pipe(

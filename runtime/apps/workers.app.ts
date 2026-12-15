@@ -1,25 +1,25 @@
 import { Effect, Layer } from 'effect'
 
 import { DatabaseClient } from '@app-template/kernel/data'
-import { WorkerApp } from '@app-template/workers'
+import { WorkersApp } from '@app-template/workers'
 import { AppQueueHandlers } from '@app-template/workers/app-queues-handlers'
 
 import { Database } from '#runtime/resources/database.resource'
 import { LambdaWorker, workerQueueKey } from '#runtime/templates/lambda-worker.template'
 
 /**
- * The worker on a Lambda, over `WorkerApp.layer`, never `layerProcess`, which reads the settings
+ * The worker on a Lambda, over `WorkersApp.layer`, never `layerProcess`, which reads the settings
  * the stack owns at the plan: its database through its binding, which declares it and grants its
  * use.
  */
-const WorkerAppLambda = WorkerApp.layer.pipe(
+const WorkersAppLambda = WorkersApp.layer.pipe(
   Layer.provideMerge(DatabaseClient.layerClientFromAurora(Database)),
 )
 
 /** What every worker Lambda takes: this file as its entry, its leaves and the database's settings. */
 const workerProps = {
   main: import.meta.url,
-  leaves: WorkerAppLambda,
+  leaves: WorkersAppLambda,
   env: Effect.gen(function* () {
     const { lambdaEnv } = yield* Database
     return lambdaEnv
@@ -27,7 +27,7 @@ const workerProps = {
 }
 
 /** A worker Lambda per queue of `AppQueueHandlers`, each with its handler. */
-export const WorkerFunctions = AppQueueHandlers.map((handled) => LambdaWorker(handled, workerProps))
+export const workerFunctions = AppQueueHandlers.map((handled) => LambdaWorker(handled, workerProps))
 
 /**
  * The entry every worker Lambda's bundle runs: Alchemy's bootstrap imports a `main`'s default

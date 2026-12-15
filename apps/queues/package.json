@@ -5,8 +5,13 @@
   "exports": {
     ".": "./index.ts"
   },
+  "imports": {
+    "#queues/*": "./*.ts"
+  },
   "dependencies": {
     "@app-template/application": "workspace:*",
-    "@app-template/packages": "workspace:*"
+    "@app-template/kernel": "workspace:*",
+    "@app-template/packages": "workspace:*",
+    "effect": "catalog:effect"
   }
 }

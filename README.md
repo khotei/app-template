@@ -7,7 +7,7 @@ The template is a chat clone: a user asks in a chat, the assistant replies. The 
 the worked example; what a new project inherits is around it:
 
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`api`, `worker`, `web`) over one domain, the code cut in three rings, and the build,
+  processes (`api`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
@@ -55,7 +55,7 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
-The language models are named in `apps/workers/worker.layer.ts`, and the tokens a
+The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
 chat's context may hold in `application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
@@ -73,11 +73,11 @@ of what it declared to `.alchemy/app.env`, and runs the apps in one of three mod
 | Mode | Run | The api and the worker | The web |
 |---|---|---|---|
 | dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
-| local | `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
+| local | `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
 | stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
 
 In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
-each prints `ws://localhost:3002/api` or `ws://localhost:3003/worker` (the main tree's), the address
+each prints `ws://localhost:3002/api` or `ws://localhost:3003/workers` (the main tree's), the address
 an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
 raw command, which you can run yourself, with any Bun flag:
 
@@ -218,7 +218,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |

@@ -32,7 +32,7 @@ places, each a table by kind next to what it affects, its row picked by `Current
 (`runtime/resources/database.resource.ts`).
 
 Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`) builds its app's layer
-with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at
+with its resources provided (`ApiAppLambda`, `WorkersAppLambda`) in its init, which Alchemy runs at
 the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
 environment its runtime half reads, so no stack binds an environment by hand. The api sends
@@ -48,7 +48,7 @@ for one that wakes. The certificate is checked against the Lambda runtime's CA b
 deploy (`NODE_EXTRA_CA_CERTS`, part of the database's `lambdaEnv`) and not on a tree's stage,
 whose Lambda trusts no CA of floci's. `lambdaEnv` also carries `SCHEMA_VERSION`, the count of the
 migrations the writer applied, which orders each Lambda's update after them. Each worker Lambda's
-init builds `WorkerAppLambda` once (`Layer.build`) and consumes its own queue, one message per
+init builds `WorkersAppLambda` once (`Layer.build`) and consumes its own queue, one message per
 invocation (`SQS.consumeQueueMessages`). The cluster sits in a public VPC
 without NAT and opens 5432 to any address, as the Lambdas run outside any VPC; it never pauses
 on floci (0.5 ACU at least) and pauses after five idle minutes on AWS; its master user is a
@@ -100,7 +100,7 @@ from a file in every process, as Bun takes no `NODE_EXTRA_CA_CERTS` from an env 
 the database's password in clear, mode 0600, as the stage's state beside it does. It is a resource
 of the stack's (`AppEnvResource.File`): each run rewrites it, and a switch to `stack` or a destroy
 removes it; `make reset` removes it after the destroy too, for one the stage's state does not
-hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `worker-dev`, or
+hold. A switch of mode deletes the apps' rows of the other mode (`api-dev` and `workers-dev`, or
 the Lambdas) and leaves the resources as they are, with their data.
 
 What the stack declares in each mode, the resources always the same rows (a switch plans them
@@ -108,7 +108,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
 
 | Mode | The resources | The apps' rows |
 |---|---|---|
-| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `worker-dev` (`Command.Dev`), the web's site, `app-env-file` |
+| `dev` | the database cluster with its network and secret, a queue per queue message with its dead-letter queue | `api-dev`, `workers-dev` (`Command.Dev`), the web's site, `app-env-file` |
 | `local` | the same | `app-env-file` alone |
 | `stack`, a deploy | the same | the `api` Lambda and a `worker-<queue>` Lambda per queue, with their bindings, each worker's event source on its queue, the web's site; on a deploy the Router too |
 
@@ -116,8 +116,8 @@ What the stack declares in each mode, the resources always the same rows (a swit
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
 the two hosts read as mirrors: the api's send `AppQueues.layerSendFromUrls`
 (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.layerSendFromBinding`
-(`runtime/apps/api.app.ts`); the worker's receive a pair's `poll` (`WorkerApp.pollProcess`,
-`apps/workers/worker.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
+(`runtime/apps/api.app.ts`); the worker's receive a pair's `poll` (`WorkersApp.pollProcess`,
+`apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
 `AppQueueHandlers.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
 ([architecture.md › Where things live](architecture.md#where-things-live)). What differs in
@@ -190,7 +190,7 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/index.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
+(`apps/queues/queues.ts`, `AppQueues.map`), in every shape, and outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
@@ -257,7 +257,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 
 `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
 `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`apps/queues/index.ts`), and derives every other piece from that list, so no code
+(`apps/queues/queues.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
@@ -289,43 +289,42 @@ SQS ──batch──▶ handled.poll (process) | handled.consume (Lambda) ─�
 app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```
 
-A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueues.decodeUrls`, a
-`ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE` by
-them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another value). A module's
-`queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their queues; the
-worker's `apps/workers/queues/<module>/` holds their handlers, and `AppQueueHandlers`
-(`apps/workers/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
-runs (`WorkerApp.pollProcess`, `runtime/apps/workers.app.ts`): Biome refuses another app's files in
-the api, but the contracts', and any but the worker's entry and its handlers' in `runtime`, so the
-stack's static graph loads no handler. tsc refuses a send of a message of another queue, a send with
-no host's service, two queues of one name in the list, a queue not in the list (`notInTheList`),
-handled twice (`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of
-URLs missing a queue, and a handler that takes another message or fails.
+A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, by the list's names
+(`AppQueues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads its
+queue from `WORKER_QUEUE` by them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another
+value). A module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts`
+their queues; the worker's `apps/workers/queues/<module>/` holds their handlers, and
+`AppQueueHandlers` (`apps/workers/queues/app-queues-handlers.ts`) hands each queue its handler,
+which the worker alone runs (`WorkersApp.pollProcess`, `runtime/apps/workers.app.ts`): Biome refuses
+another app's files in the api, but the contracts', and any but the worker's entry and its handlers'
+in `runtime`, so the stack's static graph loads no handler. tsc refuses a send of a message of
+another queue, a send with no host's service, two queues of one name in the list, a queue not in the
+list (`notInTheList`), handled twice (`handledTwice`) or left unhandled at a poll or a Lambda
+(`noHandlerFor`), a record of URLs missing a queue, and a handler that takes another message or
+fails.
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
-  queue of `AppQueues` (`WorkerFunctions`, `runtime/apps/workers.app.ts`, each from the template
-  `LambdaWorker`, `runtime/templates/lambda-worker.template.ts`), its timeout
-  a minute below its queue's visibility; its init builds the handlers' services once per
-  environment and hands its queue's handler to its event source, through an event source mapping
-  of one message per invocation
+  queue of `AppQueues` (`workerFunctions`, `runtime/apps/workers.app.ts`, each from the template
+  `LambdaWorker`, `runtime/templates/lambda-worker.template.ts`), its timeout a minute below its
+  queue's visibility; its init builds the handlers' services once per environment and hands its
+  queue's handler to its event source, through an event source mapping of one message per invocation
   (`SQS.consumeQueueMessages`, `batchSize: 1`), as a timeout retries the whole batch; the mapping
   reports batch item failures (`ReportBatchItemFailures`, Alchemy's default for SQS), so SQS deletes
   the message once the invocation succeeds and does not list it in `batchItemFailures`. The Lambdas
   share one file, as Alchemy's bootstrap imports a `main`'s `default` export alone
-  (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts`): its default builds the Lambda of
-  the queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of
-  the queues' names (`AppQueueHandlers.fromConfig`), so another value fails as a `ConfigError`. The
-  Lambda opens a database pool per invocation, so a frozen environment keeps no
-  socket. Where no event source invokes it,
-  the worker's process polls every queue at once over one layer (`WorkerApp.pollProcess`, one pool
-  for them all), each by `QueuePoll.poll` at its URL in `QUEUE_URLS`, which receives 1 s at a time,
-  up to 10 batches handled at once, so a long reply holds up no other message, and deletes as the
-  event
-  source does, every message of the batch but those `consume` reports failed, which it hands back
-  for the queue's visibility. It hides a batch for 30 s at a time while it runs, so a process
-  stopped mid-batch (a save under `bun --watch`, which waits for no finalizer) gives it back within
-  30 s, and retries a failed receive with a backoff of at most 5 s; the e2e's `layerWorkerTest` does
-  the same on the test's own queues.
+  (`repos/alchemy/packages/aws/src/Lambda/FunctionBundle.ts`): its default builds the Lambda of the
+  queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of the
+  queues' names (`AppQueueHandlers.fromConfig`), so another value fails as a `ConfigError`. The
+  Lambda opens a database pool per invocation, so a frozen environment keeps no socket. Where no
+  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollProcess`
+  of each, one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
+  URL in `QUEUE_URLS`, which receives 1 s at a time, up to 10 batches handled at once, so a long
+  reply holds up no other message, and deletes as the event source does, every message of the batch
+  but those `consume` reports failed, which it hands back for the queue's visibility. It hides a
+  batch for 30 s at a time while it runs, so a process stopped mid-batch (a save under `bun
+  --watch`, which waits for no finalizer) gives it back within 30 s, and retries a failed receive
+  with a backoff of at most 5 s; the e2e's `layerWorkersTest` does the same on the test's own
+  queues.
 - **The work's record keeps a queue message's work to one.** A queue's handler reads the record of
   its work (the Run and the chat's title, through the chat's replier and title generator, which
   report one settled, started or gone as a typed error) and skips work already settled; it ends its

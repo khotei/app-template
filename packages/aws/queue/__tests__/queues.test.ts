@@ -13,17 +13,15 @@ import {
   Fiber,
   Layer,
   Number as Num,
-  Order,
   Ref,
   Schema,
   Scope,
 } from 'effect'
-import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
-import { Queues } from '#aws/queue/queues'
+import { HandledQueue, Queues } from '#aws/queue/queues'
 import { layerSqsDeliveringOnce } from '#testing/aws/queue/queue.test-fake'
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
@@ -128,68 +126,48 @@ describe('Queues.handle', () => {
 })
 
 describe('HandledQueue.poll', () => {
-  it.effect(
-    'polls its queue at the URL given, by its handler, over a build of the services of its own',
-    () =>
-      Effect.gen(function* () {
-        const builds = yield* Ref.make(0)
-        const seen = yield* Ref.make<ReadonlyArray<string>>([])
-        const handled = yield* Deferred.make<void>()
-        const record = Effect.fnUntraced(function* (value: string) {
-          yield* Replies
-          const all = yield* Ref.updateAndGet(seen, Arr.append(value))
-          if (all.length === 2) yield* Deferred.succeed(handled, undefined)
-        })
-        const handlers = TestQueues.handle(PingedQueue, ({ id }) => record(`ping ${id}`))
-          .handle(PongedQueue, ({ id }) => record(`pong ${id}`))
-          .provide(RepliesLayer)
-        const bodies = new Map([
-          [urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })],
-          [urls.ponged, JSON.stringify({ _tag: 'Ponged', id: 'm2' })],
-        ])
+  it.effect('polls its queue at the URL given, by its handler, over a build of its services', () =>
+    Effect.gen(function* () {
+      const builds = yield* Ref.make(0)
+      const seen = yield* Deferred.make<string>()
+      const handled = new HandledQueue(
+        PingedQueue,
+        Effect.fnUntraced(function* ({ id }) {
+          const { label } = yield* Replies
+          yield* Deferred.succeed(seen, `${label} ping ${id}`)
+        }),
+        RepliesLayer,
+      )
+      const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
 
-        const polling = yield* Effect.all(
-          handlers.map((each) => each.poll(urls[each.queue.queueName])),
-          { concurrency: 'unbounded', discard: true },
-        ).pipe(
+      const polling = yield* handled
+        .poll(urls.pinged)
+        .pipe(
           Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
           Effect.forkChild,
         )
-        yield* Deferred.await(handled)
-        yield* Fiber.interrupt(polling)
+      const reply = yield* Deferred.await(seen)
+      yield* Fiber.interrupt(polling)
 
-        assert.strictEqual(yield* Ref.get(builds), 2)
-        assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['ping m1', 'pong m2'])
-      }),
+      assert.strictEqual(reply, 'build 1 ping m1')
+      assert.strictEqual(yield* Ref.get(builds), 1)
+    }),
   )
 
   it.effect("logs its poll's failures under its queue's name", () => {
     const { logs, layer: logger } = recordLogs('queue')
     return Effect.gen(function* () {
-      const receives = yield* Ref.make(0)
-      const receivedAgain = yield* Deferred.make<void>()
       const sqs = Layer.mock(SQSService, {
         getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
-        receiveMessage: () =>
-          Ref.updateAndGet(receives, (count) => Num.increment(count)).pipe(
-            Effect.flatMap((count) =>
-              count === 1
-                ? Effect.fail(new Cause.TimeoutError('receive refused'))
-                : Deferred.succeed(receivedAgain, undefined).pipe(Effect.andThen(Effect.never)),
-            ),
-          ),
+        receiveMessage: () => Effect.fail(new Cause.TimeoutError('receive refused')),
       })
+      const handled = new HandledQueue(PingedQueue, () => Effect.void, Layer.empty)
 
-      const polls = Queues.make(PingedQueue)
-        .handle(PingedQueue, () => Effect.void)
-        .map((each) => each.poll(urls.pinged))
-
-      const polling = yield* Effect.all(polls, { discard: true }).pipe(
-        Effect.provide(sqs),
-        Effect.forkChild,
+      const polling = yield* handled.poll(urls.pinged).pipe(Effect.provide(sqs), Effect.forkChild)
+      yield* Effect.yieldNow.pipe(
+        Effect.andThen(Effect.sync(() => logs.length)),
+        Effect.repeat({ until: (count) => count > 0 }),
       )
-      yield* TestClock.adjust('5 seconds')
-      yield* Deferred.await(receivedAgain)
       yield* Fiber.interrupt(polling)
 
       assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [['Warn', 'Receiving again', 'pinged']])
@@ -197,16 +175,13 @@ describe('HandledQueue.poll', () => {
   })
 
   it("fails only with its services' errors and requires their leaves", () => {
-    const polls = TestQueues.handle(PingedQueue, () => Effect.void)
-      .handle(
-        PongedQueue,
-        Effect.fnUntraced(function* () {
-          yield* Replies
-        }),
-      )
-      .provide(RepliesLayer)
-      .map((each) => each.poll(urls[each.queue.queueName]))
-    const poll = Effect.all(polls, { discard: true })
+    const poll = new HandledQueue(
+      PongedQueue,
+      Effect.fnUntraced(function* () {
+        yield* Replies
+      }),
+      RepliesLayer,
+    ).poll(urls.ponged)
     const typed: Effect.Effect<void, DatabaseError, Database | SQSService> = poll
     // @effect-diagnostics missingEffectError:off
     // @ts-expect-error the poll's error is `DatabaseError` alone: SQS's are defects

@@ -1,1 +1,1 @@
-export * from '#testing/worker.test-layer'
+export * from '#testing/workers.test-layer'

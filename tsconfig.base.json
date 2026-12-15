@@ -52,7 +52,7 @@
             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
           },
           {
-            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts"],
+            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "error",

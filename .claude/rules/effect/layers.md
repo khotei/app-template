@@ -44,7 +44,7 @@ static readonly layer = this.layerNoDeps.pipe(
 ### handler-group-provides-its-services
 - **Subject:** where an app's services and the platform are provided.
 - **Requirement:** the api's routes (`<App>ServicesLayer` beside `<App>RoutesLayer`) and the
-  worker's chain (`.provide(…)` of `<App>QueueRoutes`) provide the `layer` of each service their
+  workers' chain (`.provide(…)` of `<App>QueueRoutes`) provide the `layer` of each service their
   handlers read; the routes and the chain stay open beside them, as a `layerNoDeps` is, for a
   handler's test to give `Layer.mock` of the service it reads. The app's root provides the
   platform only: the database's client over the pool, the queues' sends, the assistant over the

@@ -84,7 +84,7 @@ export class AppEnvResource {
     api: base,
     web: base + 1,
     apiInspector: base + 2,
-    workerInspector: base + 3,
+    workersInspector: base + 3,
   })
 
   /**

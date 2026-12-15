@@ -1739,7 +1739,7 @@ The data layer takes its clients from the context:
 `DatabaseClient` needs `PgClient` and `FileRepository` needs `S3Bucket`. A service's `layer`
 provides its repositories, and a repository's `layer` what it is built over, each leaving the
 clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app's class in `apps/`
-(`ApiApp`, `WorkerApp`) holds its `layer`, which closes the leaves that are the same on every host:
+(`ApiApp`, `WorkersApp`) holds its `layer`, which closes the leaves that are the same on every host:
 the chat's message queue over the `Queue` tag, the assistant on `ANTHROPIC_API_KEY` over the
 runtime's `fetch` (undici's client fails every call under Bun, where a process and a Lambda's init
 at the plan run), the user's limit (the api's) by `UserLlmUsageLimit.layerFromConfig`, the
@@ -1749,8 +1749,9 @@ whose
 default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
 through `Config` (`AppQueues.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
 `DatabaseClient.layerClientFromUrl`); the api's process
-entry (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls every
-queue over it, built once, which the worker's (`apps/workers/worker.main.ts`) runs in a scope. Each
+entry (`apps/api/api.main.ts`) serves it with Bun's server, and the workers' entry
+(`apps/workers/workers.main.ts`) runs `WorkersApp.pollProcess` of every queue over it, built once,
+in a scope. Each
 Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
 `<App>AppLambda` over `<App>App.layer`, the queues' sends over `SQS.SendMessage`
 (`AppQueues.layerSendFromBinding`), the client over `RDS.Connect`
@@ -1785,10 +1786,10 @@ the database's client the worker's handlers read (`DatabaseClient.layer`).
   median on floci against 3.2 ms as a process
   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)); no test builds
   `<App>AppLambda`, which `make app-start MODE=stack` alone runs; `layerProcess` and
-  `WorkerApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
+  `WorkersApp.pollProcess` sit on the class every Lambda imports, so a Lambda's init can name them.
 - **Guarded by:** the layers' requirements in `tsc -b`, which today also refuse a Lambda's init over
   `layerProcess` (TS2379 in both entries, a probe: the process's pool may fail with `SqlError` where
-  an init admits `ConfigError` alone) or one that yields `WorkerApp.pollProcess` (TS2379, a probe:
+  an init admits `ConfigError` alone) or one that yields `WorkersApp.pollProcess` (TS2379, a probe:
   its error is `unknown`), refusals that last only while those errors do; `effect/layers.md` and
   review, naming `.layer`; `MessageQueue`'s and `Queues`' unit tests; the e2e over
   `AppQueues.layerSendFromUrls`; `make
@@ -1826,7 +1827,7 @@ the open routes or chain over `Layer.mock` of the service it reads; a service's 
 - **Cost:** where the api's services come from is one list beside the routes, `ApiServicesLayer`,
   not each group. Both apps' handler tests run over `Layer.mock` of the service they read. The
   pool is merged into the worker's host layers (`Layer.provideMerge`), as the handlers' services
-  open their transaction on it outside `WorkerApp.layer`.
+  open their transaction on it outside `WorkersApp.layer`.
 - **Guarded by:** the layers' requirements in `tsc -b`: a service left open fails the app's root.
 - **If reversed:** the groups provide their services by their `layerNoDeps` again and the roots
   the repositories.
@@ -1834,32 +1835,31 @@ the open routes or chain over `Layer.mock` of the service it reads; a service's 
 
 ### One class per client, every host's layer
 
-A client's class holds the layer of each
-host that provides it: `DatabaseClient` (`kernel/data/database.client.ts`) `layerClientFromUrl` for
-a process and `layerClientFromAurora` for a Lambda; an app's list of queues, `Queues`
-(`packages/aws/queue`), `layerSendFromUrls` and `layerSendFromBinding`, and its handlers' `poll` and
-`consume`, the event source's implementation left to the host (`Lambda.QueueEventSource`). The
-resources stay declared in `runtime/` (`Database`, `SQSQueue`) and reach the client as
-arguments, so a process's
-entry and a Lambda's read as mirrors over the same classes. A resource is an instance of a
-template: the template, a kind named `<Tech><Kind>` in `runtime/templates/` (`AuroraDatabase`,
-formerly `PostgresDatabase`; a queue's `SQSQueue`, formerly `QueueWithDeadLetter`), the instance
-named for its role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`), so the
-kernel's client is `DatabaseClient`, formerly `Database` (the owner, 2026-12-09). An app's class
-holds its own layers the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp`
-(`apps/workers/worker.layer.ts`) each a `layer`, the same on every host, and a `layerProcess` over
-the settings the stack writes, and `WorkerApp` its process's run, `pollProcess`: the queue's URL,
-the SQS client and the poll over `layerProcess`, a program in the main fiber, not a layer, so a
-failed poll ends the process. It is named for its work, as a `Layer` that runs work is, not
-`runProcess`, which is Alchemy's runner of a program as a process (`Runtime/Bootstrap.ts`), the job
-`BunRuntime.runMain` does here. The process's entry (`<app>.main.ts`) adds only what a process's
+A client's class holds the layer of each host that provides it: `DatabaseClient`
+(`kernel/data/database.client.ts`) `layerClientFromUrl` for a process and `layerClientFromAurora`
+for a Lambda; an app's list of queues, `Queues` (`packages/aws/queue`), `layerSendFromUrls` and
+`layerSendFromBinding`, and its handlers' `poll` and `consume`, the event source's implementation
+left to the host (`Lambda.QueueEventSource`). The resources stay declared in `runtime/` (`Database`,
+`SQSQueue`) and reach the client as arguments, so a process's entry and a Lambda's read as mirrors
+over the same classes. A resource is an instance of a template: the template, a kind named
+`<Tech><Kind>` in `runtime/templates/` (`AuroraDatabase`, formerly `PostgresDatabase`; a queue's
+`SQSQueue`, formerly `QueueWithDeadLetter`), the instance named for its role in `runtime/resources/`
+(`Database`, formerly `DatabaseAurora`), so the kernel's client is `DatabaseClient`, formerly
+`Database` (the owner, 2026-12-09). An app's class holds its own layers the same way: `ApiApp`
+(`apps/api/api.layer.ts`) and `WorkersApp` (`apps/workers/workers.layer.ts`) each a `layer`, the
+same on every host, and a `layerProcess` over the settings the stack writes, and `WorkersApp` a
+queue's poll in a process, `pollProcess`, at its URL in `AppQueueUrls`, which the process's entry
+runs for every queue over `layerProcess` and the SQS client, a program in the main fiber, not a
+layer, so a failed poll ends the process. It is named for its work, as a `Layer` that runs work is,
+not `runProcess`, which is Alchemy's runner of a program as a process (`Runtime/Bootstrap.ts`), the
+job `BunRuntime.runMain` does here. The process's entry (`<app>.main.ts`) adds only what a process's
 root owns: the api's Bun's server and the launch, the worker's the scope and the runtime. A Lambda's
 layer is no static of the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
-`runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/workers.app.ts`: the workspaces
-emit declarations that `runtime/` reads, a static over the binding layers would have its type
-name Alchemy's tags (the declaration emitted for `DatabaseClient` ends in `Exclude<…, Connect>`),
-which an app's manifest cannot resolve. That `runtime/` would then read the layer's requirements as
-`any` is reasoned from those declarations and from `@effect/sql-pg`'s, read so in an app once
+`runtime/apps/api.app.ts` and `WorkersAppLambda` in `runtime/apps/workers.app.ts`: the workspaces
+emit declarations that `runtime/` reads, a static over the binding layers would have its type name
+Alchemy's tags (the declaration emitted for `DatabaseClient` ends in `Exclude<…, Connect>`), which
+an app's manifest cannot resolve. That `runtime/` would then read the layer's requirements as `any`
+is reasoned from those declarations and from `@effect/sql-pg`'s, read so in an app once
 (`9ec5298ed6`), not run on this layer.
 
 Imports point down, and a resource reaches a lower ring only as an argument. Below `runtime/`,
@@ -1905,12 +1905,12 @@ worker's Lambda also its handlers (`@app-template/workers/app-queues-handlers`)
   services' barrels (`@alchemy.run/aws/RDS`, `/SQS`, `/Lambda`) the api's save took 474 to 512 ms.
   The apps' classes add one file to each Lambda's graph, `kernel/config/app-env.ts`, which
   `layerProcess` reads (a `Bun.build` census of each app's entry), and `layerProcess` and
-  `WorkerApp.pollProcess` sit where a Lambda's init can name them
+  `WorkersApp.pollProcess` sit where a Lambda's init can name them
   ([Clients from the context](#clients-from-the-context)); measured
   ([research › The apps' classes](../research/alchemy-native-apps.md#the-apps-classes)): the
   bundles api 1,397,419 to 1,398,954 bytes, worker 1,549,173 to 1,550,534; a save of an api file
   to the new answer 367 ms before, 353 to 360 ms after; `make check` from an empty tsc cache
-  28.6 to 30.9 s. `WorkerApp.pollProcess` on the class grew the worker's bundle from 1,550,534 to
+  28.6 to 30.9 s. `WorkersApp.pollProcess` on the class grew the worker's bundle from 1,550,534 to
   1,550,761 bytes, the api's unchanged at 1,398,954.
 - **Guarded by:** review; the manifests (`kernel` and `packages` declare `@alchemy.run/aws`,
   `kernel` `@alchemy.run/sql`; an app declares neither, so TS2307 refuses its import); the check
@@ -2033,7 +2033,7 @@ scripts write `satisfies Partial<Record<AlchemyStageKey, string>>`.
 
 ### The assistant over fetch on every host
 
-`WorkerApp` provides the assistant's `HttpClient`
+`WorkersApp` provides the assistant's `HttpClient`
 itself, `FetchHttpClient.layer`, the runtime's `fetch`: Bun's in a process and at a Lambda's
 plan, Node's on a Lambda.
 
@@ -2047,7 +2047,7 @@ plan, Node's on a Lambda.
   (`AssistantHttpClientNode`): a leaf each root names, and `@effect/platform-node` in the worker
   for one host.
 - **Cost:** Node's `fetch` cuts an answer at 300 s, which a reply fits for now; a label
-  (`WORKAROUND`) in `apps/workers/worker.layer.ts` says so.
+  (`WORKAROUND`) in `apps/workers/workers.layer.ts` says so.
 - **Guarded by:** the worker's layer type, which leaves no `HttpClient` open; a reply in
   `make app-start` and `MODE=stack`, by hand.
 - **If reversed:** each root provides its `HttpClient` again. It keeps `main`'s `fetch`, which
@@ -2203,7 +2203,7 @@ has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each event: [The chat's work in its services](#the-chats-work-in-its-services). The
 handlers live in the worker, `apps/workers/queues/<module>/`, the one app that runs them, and
-reach the module through its entry; `AppQueues` (`apps/queues/index.ts`) lists
+reach the module through its entry; `AppQueues` (`apps/queues/queues.ts`) lists
 every module's queues, each through the module's light `/queues` entry, which loads none of
 its services, and the stack creates the queues, their URLs and the worker Lambdas from it; the
 worker's `AppQueueHandlers` (`apps/workers/queues/app-queues-handlers.ts`) gives each queue its one
@@ -2379,7 +2379,7 @@ schema (`Schema.Class`); `PersistedQueue.make({ name, schema })`
 (`repos/effect/packages/effect/src/persistence/PersistedQueue.ts:204`) is the nearest queue. The
 class is the `Context.Service` of its send: a module's service yields it in its `make` and calls
 `send`. The app lists its queues once, `AppQueues = Queues.make(<Queue>, …)` in
-`apps/queues/index.ts`, and every other piece is derived from that list, as a chain
+`apps/queues/queues.ts`, and every other piece is derived from that list, as a chain
 read top to bottom:
 
 ```ts

@@ -152,7 +152,7 @@ passed with `make dev` up.
   bindings) under `bun --bun runtime/node_modules/.bin/alchemy dev`. `NodeHttpClient.layerUndici`
   closing on Bun: not run; the assistant takes `layerUndiciNoDispatcher` over
   `dispatcherLayerGlobal` from the start, which owns nothing to close.
-- **Workaround:** that pair in `apps/workers/worker.layer.ts`; an app's layer must be safe to
+- **Workaround:** that pair in `apps/workers/workers.layer.ts`; an app's layer must be safe to
   build at a plan (a lazy pool, no `Config` of a stack-owned value), a rule in
   `runtime/CLAUDE.md`.
 - **Cost:** 4 lines; one rule every app's layer must keep.
@@ -681,7 +681,7 @@ answers 502 through Vite within 3 ms of the write. Five saves to the 500 each, t
 
 A round on the same day, 2026-12-08: `WorkerApp.runProcess` holds the worker's run as a process,
 the read of `CHAT_EVENTS_QUEUE_URL`, the handler of `chatEventConsumer` over `layerProcess`,
-`QueueReceiver.poll` and the SQS client, so `apps/workers/worker.main.ts` keeps the scope and
+`QueueReceiver.poll` and the SQS client, so `apps/workers/workers.main.ts` keeps the scope and
 `BunRuntime.runMain` alone, as `apps/api/api.main.ts` keeps Bun's server and the launch. Bun
 1.4.5, floci `2.4.0-alchemy.6`, this tree's stage; nothing deployed to AWS. A message is a
 script's `POST /api/identity`, `POST /api/chats` and `POST /api/chats/<id>/messages` through the
@@ -691,7 +691,7 @@ message and a title.
 | Run | Output |
 |---|---|
 | `make app-start MODE=stack` before the change | `Done: 7 succeeded (5.7s)`; bundles api 1,398,954 bytes, worker 1,550,534 |
-| the same after it | `Plan: 3 to update`, `Done: 3 succeeded (5.4s)`; bundles api 1,398,954 bytes, worker 1,550,761 (412,704 gzip); the source map names `apps/workers/worker.layer.ts`, not `worker.main.ts` |
+| the same after it | `Plan: 3 to update`, `Done: 3 succeeded (5.4s)`; bundles api 1,398,954 bytes, worker 1,550,761 (412,704 gzip); the source map names `apps/workers/workers.layer.ts`, not `worker.main.ts` |
 | one message, `stack` | the reply "Hello! How can I help you today?" and the title "Greeting and Introduction" in 7.0 s, no worker process running |
 | `make worker-dev` with no `.alchemy/app.env` (`stack` deletes it) | `ConfigError … at ["CHAT_EVENTS_QUEUE_URL"]): the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`, at `worker.main.ts:10:22`; exit 1 |
 | `make app-start`, back to `dev` | `Plan: 3 to create, 1 to update, 3 to delete, 4 binding changes`; `Done: 7 succeeded (9.0s)` |

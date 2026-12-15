@@ -5,25 +5,28 @@ import { ChatAssistant } from '@app-template/application/chat'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
-import { MessageQueue } from '@app-template/packages/aws/queue'
-import { AppQueues } from '@app-template/queues'
+import { type AppQueue, AppQueueUrls } from '@app-template/queues'
 
-import { AppQueueHandlers } from '#workers/queues/app-queues-handlers'
+/** A queue of `AppQueues` with its handler, as `AppQueueHandlers.map` gives each. */
+interface WorkersHandled<A, E, R> {
+  readonly queue: AppQueue
+  readonly poll: (url: string) => Effect.Effect<A, E, R>
+}
 
 /**
- * The worker's layers, the one every host builds on and the process's, and the process's run. A
- * Lambda's layer and receive are its entry's.
+ * The workers' layers, the one every host builds on and the process's, and a queue's poll in a
+ * process. A Lambda's layer and receive are its entry's.
  */
-export class WorkerApp {
+export class WorkersApp {
   /**
-   * The platform the worker's handlers (`AppQueueHandlers`) leave open: the database's client over
+   * The platform the workers' handlers (`AppQueueHandlers`) leave open: the database's client over
    * the pool and the assistant over Anthropic's client, and the log level `LOG_LEVEL` names,
    * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
    * from the environment as it is built. It leaves open the pool, which a Lambda opens per
    * invocation.
    */
   static readonly layer = Layer.mergeAll(
-    // The assistant the worker's handlers ask, over Anthropic's client with the key of
+    // The assistant the workers' handlers ask, over Anthropic's client with the key of
     // `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
     // recorder its caller provides, the chat's usage meter in the handlers. The title's model
     // must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
@@ -46,25 +49,19 @@ export class WorkerApp {
    * `layer` in a process: one pool for its life, on the URL the stack writes (`AppEnv`), kept in
    * the output, as the services' transaction opens on it.
    */
-  static readonly layerProcess = WorkerApp.layer.pipe(
+  static readonly layerProcess = WorkersApp.layer.pipe(
     Layer.provideMerge(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
   )
 
   /**
-   * The worker as a process: every queue of `AppQueues` at once, each at its URL in
-   * `QUEUE_URLS`, decoded by the list's names, by its handler's long poll
-   * (`AppQueueHandlers.map`), as an event source hands each queue's Lambda its batch, over
-   * `layerProcess` built once, so the queues share one pool. Each queue's handler services are
-   * built inside its poll's context, where `layerProcess` gives both their leaves and the poll's
-   * log level. The SQS client reads floci's address, region and credentials from the environment
-   * itself. A program, not a layer: run in the main fiber, a failed poll ends the process, where a
-   * layer's forked fiber would fail unseen.
+   * The handler of `handled`'s queue polled in a process at its URL, which `AppQueueUrls` holds:
+   * one queue's long poll, as an event source hands that queue's Lambda its batch. The process's
+   * entry runs it for each queue of `AppQueueHandlers`, over `layerProcess` built once, so the
+   * queues share one pool, and over the settings the stack writes; the e2e over its own.
    */
-  static readonly pollProcess = Effect.gen(function* () {
-    const queueUrls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
-    return yield* Effect.all(
-      AppQueueHandlers.map((handled) => handled.poll(queueUrls[handled.queue.queueName])),
-      { concurrency: 'unbounded', discard: true },
-    )
-  }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
+  static readonly pollProcess = <A, E, R>(handled: WorkersHandled<A, E, R>) =>
+    Effect.gen(function* () {
+      const urls = yield* AppQueueUrls
+      return yield* handled.poll(urls[handled.queue.queueName])
+    })
 }

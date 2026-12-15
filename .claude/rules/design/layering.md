@@ -69,7 +69,7 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 - **Requirement:** a service of a role over the stores and the aggregator (a `Controller`, a
   `Dispatcher`, a `Replier`, …, [service-roles.md](service-roles.md#service-named-by-its-role)):
   it composes the module's services, rules, `Transaction` and what one process provides, the
-  api's its queues' classes (`<Message>Queue`), the worker's its `.llm` file, each admitted by an
+  api's its queues' classes (`<Message>Queue`), the workers' its `.llm` file, each admitted by an
   override of its own file, its path excluded from the services' override
   ([architecture.md › Add a module](../../../docs/knowledge/architecture.md#add-a-module)), and
   calls no use case.

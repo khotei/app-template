@@ -1,7 +1,7 @@
 # App Template
 
 A chat clone (user → message → assistant reply) built as a template for enterprise projects: a
-Bun, TypeScript and Effect modular monolith of three processes, `api`, `worker` and `web`.
+Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers` and `web`.
 
 ## Map
 
@@ -13,7 +13,7 @@ entity or a database's, bucket's or queue's client: [architecture.md](../docs/kn
 - Run everything through `make <target>` (`make help`), from the one root `Makefile`.
   `make check` passes before work is reported. Tests: `make test-unit` (no Docker),
   `make test-e2e` (Docker running). Run: `make app-start [MODE=dev|local|stack]`; its processes,
-  and `make api-dev`, `make worker-dev` after `MODE=local`, run under Bun's inspector.
+  and `make api-dev`, `make workers-dev` after `MODE=local`, run under Bun's inspector.
 - Add a dependency with `bun add [-d] --catalog=<namespace> <pkg>@<exact>`, never a version in a
   workspace nor the unnamed `catalog:`
   ([tooling.md › Add a dependency](../docs/knowledge/tooling.md#add-a-dependency)).

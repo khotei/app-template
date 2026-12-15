@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev worker-dev llm-prices \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
   web-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
@@ -95,7 +95,7 @@ SCRIPTS = bun scripts/main.ts
 
 # MODE picks how the stage runs the apps (scripts/stage/start-app.command.ts): dev, the default,
 # the api and the worker as processes the stack starts, the web as its Vite; local, the resources
-# alone, which the apps started by hand (make api-dev, worker-dev, web-dev) read from
+# alone, which the apps started by hand (make api-dev, workers-dev, web-dev) read from
 # .alchemy/app.env; stack, the api and the worker as Lambdas in floci, the web as its Vite.
 app-start: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch: [MODE=dev|local|stack]; prod and pr-<n> refused
 	$(SCRIPTS) start-app $(STAGE_ARG) $(if $(MODE),--mode $(MODE))
@@ -118,7 +118,7 @@ TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
 	cd apps/api && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
 
-worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
+workers-dev: ## Run the workers as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
 	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process

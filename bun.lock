@@ -68,7 +68,9 @@
       "name": "@app-template/queues",
       "dependencies": {
         "@app-template/application": "workspace:*",
+        "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "effect": "catalog:effect",
       },
     },
     "apps/rest-api": {

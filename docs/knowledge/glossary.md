@@ -506,10 +506,10 @@ The function that serves one request or one queue message: an HTTP group's (`<Na
 the api, or a queue message's (`<Message>Handler.handle`, or `<Work>Handler.handle` for the
 messages that ask the same work), in `apps/workers/queues/<module>/`, which ends its work in one
 tail. Each queue message has one, given to its queue in `AppQueueHandlers`
-(`AppQueues.handle(<Queue>, <handler>)`); the worker runs them on its queues.
+(`AppQueues.handle(<Queue>, <handler>)`); the workers run them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
 _Avoid_: Controller (a module's service role), consumer, listener (an event's reader, the work a
-handler runs), processor, endpoint, queue worker ("worker" names the app alone)
+handler runs), processor, endpoint, queue worker ("workers" names the app alone)
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
@@ -641,7 +641,7 @@ _Avoid_: Setup, factory, seed data
 
 ## Observability
 
-The words of the telemetry the `api` and the `worker` emit about themselves.
+The words of the telemetry the `api` and the `workers` emit about themselves.
 
 **Telemetry**:
 The traces, logs and metrics the processes emit about themselves; each one exported carries the
@@ -650,7 +650,7 @@ _Avoid_: Monitoring data, diagnostics, instrumentation
 
 **Trace**:
 The tree of spans that follows one request in the `api`, or one queue message's handling in the
-`worker`, each a trace of its own.
+`workers`, each a trace of its own.
 _Avoid_: Request log, transaction, flow
 
 **Span**:

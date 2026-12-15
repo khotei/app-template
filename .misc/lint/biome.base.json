@@ -302,9 +302,10 @@
                       "!effect",
                       "!effect/**",
                       "!@app-template/application/*/domain",
-                      "!#rest-api/**"
+                      "!#rest-api/**",
+                      "#rest-api/__tests__/**"
                     ],
-                    "message": "the API contract, apps/rest-api, declares its groups over the modules' models: it imports only effect, a module's model entry, @app-template/application/<module>/domain, and its own files; never the api, a module's entry, which loads its services and the data layer, a kernel part, a package or any other library, so the snapshot and a reader of a group load no client, database or bucket (decisions.md › The API contract in rest-api; Module contracts)"
+                    "message": "the API contract, apps/rest-api, declares its groups over the modules' models: it imports only effect, a module's model entry, @app-template/application/<module>/domain, and its own files but its tests; never the api, a module's entry, which loads its services and the data layer, a kernel part, a package or any other library, so the snapshot and a reader of a group load no client, database or bucket (decisions.md › The API contract in rest-api; Module contracts)"
                   }
                 ]
               }

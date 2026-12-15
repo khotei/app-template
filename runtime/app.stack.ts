@@ -94,7 +94,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
     env,
   })
   yield* Command.Dev('worker-dev', {
-    command: `${bun} --inspect=localhost:${ports.workerInspector}/worker worker.main.ts`,
+    command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
     cwd: resolve(import.meta.dir, '../apps/workers'),
     env,
   })
@@ -105,7 +105,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
 
 /**
  * `local`: the resources and the record of settings in `.alchemy/app.env` alone; the developer
- * starts the api, the worker and the web by hand (`make api-dev`, `make worker-dev`,
+ * starts the api, the worker and the web by hand (`make api-dev`, `make workers-dev`,
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
@@ -125,9 +125,9 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
  * and `local`. It goes when `alchemy dev` watches only what a shape declares.
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
-  const { WorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
+  const { workerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
-  const workers = yield* Effect.all(WorkerFunctions)
+  const workers = yield* Effect.all(workerFunctions)
   const api = yield* ApiFunction
   // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
   // `string | undefined` whatever the props; the cast goes when the type follows them.

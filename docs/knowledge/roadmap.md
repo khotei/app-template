@@ -1028,12 +1028,12 @@ moves it into its own `Later` and deletes it here.
 ### From the pattern audit of 2026-12-09
 
 - A process consumes the queues through a loop of ours (`Queue.poll` in
-  `packages/aws/queue/queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
-  `apps/workers/worker.layer.ts`), beside the Lambda's consume through Alchemy's event source
-  (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
-  process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
-  the upstream inventory dropped as by design, no fix tracked (A13 in
-  [the upstream
+  `packages/aws/queue/queue.ts`, `MessageQueue.poll`, `WorkersApp.pollProcess` in
+  `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside the Lambda's consume through
+  Alchemy's event source (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left:
+  Alchemy hosts no plain process, and its process event source, `SQSQueueEventSource`, dies on a
+  failed receive, which the upstream inventory dropped as by design, no fix tracked (A13 in [the
+  upstream
   inventory](../tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md#a13-sqsqueueeventsource-consume-or-die)).
   Way out: consume in a process through Alchemy's queue event source when Alchemy can host a plain
   process, deleting the three and sharing one consume path; a fix of A13 would have to be filed

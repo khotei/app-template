@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/worker --watch worker.main.ts"
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/workers --watch workers.main.ts"
   },
   "exports": {
-    ".": "./worker.layer.ts",
+    ".": "./workers.layer.ts",
     "./app-queues-handlers": "./queues/app-queues-handlers.ts",
     "./testing": "./__tests__/testing/index.ts"
   },
