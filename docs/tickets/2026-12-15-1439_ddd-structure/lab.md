@@ -55,7 +55,13 @@ Settled by the owner on 2026-12-15:
 - `services/` holds at its root only what the entry exports; the rest sits in a folder named for
   the model its name starts with; `domain/` likewise. A value a process sets lives in `domain/`.
 - The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
-  generated from `openapi.json`.
+  generated from `openapi.json`. The tree: `apps/api/{api.http.ts, api.layer.ts, api.main.ts}`;
+  `apps/api/<module>/` holds `<module>.http.ts`, `<module>-api.model.ts`, `<module>.handler.ts`,
+  `<module>.mapper.ts` and, for a middleware, `<module>.middleware.ts` with
+  `<module>-middleware.layer.ts`; `apps/api/request/` holds the api-wide `SchemaErrors`. Guards:
+  a contract file imports only `effect` and the modules' model entries; a module's folder imports
+  its own application module, the root `api.http.ts` and identity's middleware (the caller), and
+  no other folder.
 
 ## Later
 
