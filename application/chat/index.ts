@@ -1,6 +1,5 @@
 export { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 export * from '#chat/model'
-export { AskChatService } from '#chat/services/ask-chat.service'
 export type { MessageWhere } from '#chat/services/message.service'
 export { ReplyChatService } from '#chat/services/reply-chat.service'
 export { TitleChatService } from '#chat/services/title-chat.service'

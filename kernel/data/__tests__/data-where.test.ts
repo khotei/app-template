@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Option } from 'effect'
+import { DateTime, Option } from 'effect'
 
 import { Where, type WhereValue } from '#kernel/data/data-where'
 
@@ -43,6 +43,21 @@ describe('Where.encode', () => {
     assert.deepStrictEqual(Where.encode({ id: { from: 'a', to: 'c' }, at: { from: 1 } }), {
       id: { gte: 'a', lte: 'c' },
       at: { gte: 1 },
+    })
+  })
+
+  it('turns a DateTime into its Date, alone or as a bound of a range', () => {
+    const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+    const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
+
+    const filter = Where.encode({ at: start, during: { from: start, to: end } })
+
+    assert.deepStrictEqual(filter, {
+      at: new Date('2026-12-15T10:00:00.000Z'),
+      during: {
+        gte: new Date('2026-12-15T10:00:00.000Z'),
+        lte: new Date('2026-12-16T10:00:00.000Z'),
+      },
     })
   })
 })

@@ -6,8 +6,9 @@ paths:
 
 # Naming: symbols
 
-Files: [naming.md](naming.md). Events: [naming-messages.md](naming-messages.md). Groups of functions:
-[naming-groups.md](naming-groups.md). Whether a name passes: [name-and-body.md](name-and-body.md).
+Files: [naming.md](naming.md). Events: [naming-messages.md](naming-messages.md). Groups of
+functions: [naming-groups.md](naming-groups.md). A function's verb: [naming-verbs.md](naming-verbs.md).
+Whether a name passes: [name-and-body.md](name-and-body.md).
 
 ## Symbols
 
@@ -18,9 +19,9 @@ Files: [naming.md](naming.md). Events: [naming-messages.md](naming-messages.md).
   `<Model>Service` (`<Aspect><Model>Service` composed over it) or, for one operation of no model,
   that operation; the last grouping before a handler or use case is `<Verb><Model>Service`, its
   main method `<verb>`, the verb it names, any other named for its own act in the model's words,
-  or a facade's `User<Model>Service`, a model's records as their owner sees them; a
-  use case is `<Verb><Object>UseCase`, its main method `<verb>`
-  ([use-cases.md](use-cases.md#use-case-is-a-service)).
+  or a facade's `User<Model>Service`, a model's records as their owner sees them, which also runs
+  its owner's flow over a `<Verb><Model>Service`; a use case is `<Verb><Object>UseCase`, its main
+  method `<verb>` ([use-cases.md](use-cases.md#use-case-is-a-service)).
 - **Purpose:** the role in a name says what kind of unit a caller holds.
 
 ### method-argument-types-from-the-model
@@ -34,29 +35,6 @@ Files: [naming.md](naming.md). Events: [naming-messages.md](naming-messages.md).
   in the model's file, which holds the model, its schemas, values and errors.
 - **Purpose:** the model's field list stays the one author of every shape a method takes, and the
   model's file says what the concept is, not how a service is called.
-
-### verb-marks-the-kind-of-work
-- **Subject:** a function's name.
-- **Requirement:** verb-first, and the verb marks the kind of work, by the list below.
-- **Purpose:** a reader tells a pure function, a write and a read apart by the verb alone.
-
-- `create<Thing>`: a factory that takes dependencies and assembles them, or a write that takes
-  a new record's fields and stores it (a domain service's `create`, a use case's step over it);
-- `layer<Variant>`: a static building one variant of a service's `Layer`; a `Layer` that runs
-  work is named for it, and so is a program a variant's host runs (`<work><Variant>`), never
-  `run`, the word of the runners that take it (`runMain`, Alchemy's `runProcess`);
-- `build` / `ensure`: a pure function that derives a value or guards an invariant; a pure
-  transition, a static of `<Model>Move`, is named for the move, as a verb (`start`, `complete`,
-  `fail`), which wins over this list;
-- `diff`: a pure comparison of the wanted records with the stored ones, `diff(wanted, stored)`,
-  returning what to create and what to update;
-- `generate`: an impure function that makes a fresh value; `is` / `has`: a predicate;
-- `getOne` / `getMany`: a domain service's read over a `where`, returning the records or their
-  `*NotFoundError`; `get<Payload>` a payload a record's store holds (its bytes), or its
-  `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;
-- `list`: a domain service's read with no `where`, of every record or of those a user browses;
-- `select<One|Many>` / `insert` / `update` / `delete`: a repository's; `update` never creates;
-- `rename`: a write of one field named for its intent, as a move is named for the move.
 
 ### constant-names
 - **Subject:** any other constant.

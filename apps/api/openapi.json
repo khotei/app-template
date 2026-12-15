@@ -448,6 +448,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "LlmUsageLimitReachedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -543,6 +553,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunNotRetryableErrorEncoded"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "LlmUsageLimitReachedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
                 }
               }
             }
@@ -1087,6 +1107,25 @@
           "text",
           "createdAt",
           "run"
+        ],
+        "additionalProperties": false
+      },
+      "LlmUsageLimitReachedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "LlmUsageLimitReachedError"
+            ]
+          },
+          "renewsAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "renewsAt"
         ],
         "additionalProperties": false
       },

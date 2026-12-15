@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "a3228398-55eb-481a-9ee4-98f763a4f1e4",
+  "id": "f6ae1245-671a-47cc-8459-0675514518be",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1140,6 +1140,19 @@
       "table": "llm_usages",
       "name": "cost_estimated",
       "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "period_started_at",
+      "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,

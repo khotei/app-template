@@ -1,12 +1,7 @@
 import { Array as Arr, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import {
-  AskChatService,
-  UserChatService,
-  UserMessageService,
-  UserRunService,
-} from '@app-template/application/chat'
+import { UserChatService, UserMessageService, UserRunService } from '@app-template/application/chat'
 import { Api, Identity } from '@app-template/application/http-api'
 
 import { ChatMapper } from '#api/chat/chat.mapper'
@@ -18,7 +13,6 @@ export const ChatHandler = HttpApiBuilder.group(
     const userChats = yield* UserChatService
     const userMessages = yield* UserMessageService
     const userRuns = yield* UserRunService
-    const asks = yield* AskChatService
 
     return handlers.handleAll({
       create: Effect.fn('ChatHandler.create')(
@@ -60,15 +54,13 @@ export const ChatHandler = HttpApiBuilder.group(
         const identity = yield* Identity
         return yield* userMessages.getMany({ chatId: params.chatId, userId: identity.userId })
       }),
-      // The read of the chat it asks in, for its user, then the ask (handlers.md).
       ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
         const identity = yield* Identity
-        const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
-        return yield* asks.ask(chat, payload.text)
+        return yield* userChats.ask({ id: params.chatId, userId: identity.userId }, payload.text)
       }),
       retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
         const identity = yield* Identity
-        return yield* asks.retry({ id: params.chatId, userId: identity.userId })
+        return yield* userChats.retry({ id: params.chatId, userId: identity.userId })
       }),
       getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
         const identity = yield* Identity

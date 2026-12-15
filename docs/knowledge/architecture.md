@@ -88,7 +88,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `services/` | ✗; another module's facade only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply service, `application/chat/services/reply-chat.service.ts`; its title service, `application/chat/services/title-chat.service.ts`; the usage's refresh of the prices, `application/usage/services/refresh-llm-price.service.ts` |
 | a module's `queues/` and `adapters/` | ✗, its own facade too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/model.ts` |
-| a module's `index.ts`, its facade | ✗; of its module only a service's own file (`services/*.service`), its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
+| a module's `index.ts`, its facade | ✗; of its module only a file of `services/`, a service's or a setting's, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
 | `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
@@ -170,7 +170,7 @@ Each edge is a relation of DDD's context map, in the words of
 
 | Edge | Kind | What crosses it |
 |---|---|---|
-| `chat` → `usage` | open-host service | `UserLlmUsageMeter.billTo`, in usage's published language: `UserLlmUsageOwner`, `LlmUsagePurpose`, `LlmModel` |
+| `chat` → `usage` | open-host service | the metering of chat's model calls and the check of a user's allowance before an ask or a retry, in usage's published language: an owner, a purpose, a model, the allowance's refusal |
 | `identity` → `user` | customer–supplier | `UserService`, a user by its credential and a registration, shaped for identity's need |
 | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
 
@@ -306,7 +306,7 @@ stack writes (`write`), its keys checked against `AppEnvKey`, as each key an app
 Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
 each module's own `index.ts` re-exports its layers. The
 file suffixes and the naming verbs: [naming.md](../../.claude/rules/design/naming.md) and
-[naming-symbols.md](../../.claude/rules/design/naming-symbols.md).
+[naming-verbs.md](../../.claude/rules/design/naming-verbs.md).
 
 ## Where tests live
 
@@ -383,8 +383,10 @@ export class PlaceOrderUseCase extends Context.Service<
   [modules.md › Another module's rule
   copied](../../.claude/rules/design/modules.md#another-modules-rule-copied).
   Decision: [Records open, rules called](decisions.md#records-open-rules-called).
-- **A module reacts to another's write only by an event.** A flow with an order over modules runs
-  synchronously in one use case, each module's writes committing in that module's transaction; an
+- **A module reacts to another's write only by an event.** A flow that orders modules' writes
+  runs synchronously in one use case, each module's writes committing in that module's
+  transaction, and a check another module answers before a flow is a call from the facade
+  service that runs the flow; an
   event states a fact any module's handler in the worker may listen to (a user's message, which
   the reply hears; a chat's first, which the title hears). Decision:
   [Use cases above the modules](decisions.md#use-cases-above-the-modules).

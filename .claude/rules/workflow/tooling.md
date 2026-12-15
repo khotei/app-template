@@ -22,7 +22,9 @@ paths:
   and a script read their own settings where they use them; an app's `<App>App.layerProcess` and
   its `pollProcess`, where it has one, read the stack's values `.alchemy/app.env` holds
   through `AppEnv` of `@app-template/kernel/config`, as no binding reaches a process and no plan
-  runs it.
+  runs it; a limit the owner sets per stage is read by the app's layer, which gives it as the
+  `Context.Reference` its service yields (`Config.Number('MAX_ORDERS')` in the service →
+  `Layer.effect(MaxOrders, Config.Number('MAX_ORDERS'))` in `<App>App.layer`).
 - **Purpose:** `make app-start` and a deploy run one app layer, and a missing variable fails the
   layer's build, naming it; a read in an init at the plan would bind the deployer's shell value
   into the Lambda through Alchemy's config hook

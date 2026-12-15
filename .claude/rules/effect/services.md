@@ -32,9 +32,12 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 ### setting-by-who-knows-it
 - **Subject:** a value code reads that is not its argument: a limit, a timeout, an address, a key.
 - **Requirement:** the first that fits: ours (a limit, a model's name) → an argument, or a
-  `Context.Reference` with its default; the stack's (an address, a queue's URL) → a binding in a
-  Lambda, `AppEnv` in a process; neither's (a secret, a log level) → a `Config`
-  ([tooling.md](../workflow/tooling.md#service-reads-its-settings)).
+  `Context.Reference` with its default; one the owner sets per stage (an allowance) → that
+  `Context.Reference`, given by a `Config` the app's layer names; the stack's (an address, a
+  queue's URL) → a binding in a Lambda, `AppEnv` in a process; neither's (a secret, a log level) →
+  a `Config` ([tooling.md](../workflow/tooling.md#service-reads-its-settings)). `yield*
+  Config.Number('MAX_ORDERS')` in the service's `make` → `yield* MaxOrders` there, the app's layer
+  giving `Layer.effect(MaxOrders, Config.Number('MAX_ORDERS'))`.
 - **Purpose:** a `Config` of a value the stack knows binds the deployer's value into the Lambda.
 
 ### no-port-before-one-implementation

@@ -140,9 +140,10 @@ One billed request of a language model as `llm_usages` holds it (`LlmUsage`, the
 the user it is billed to, its purpose, its caller's word that usage stores and never reads (the
 chat's `reply`, `summary`, `title`, `ChatAssistantPurpose`), its language model, how it ended
 (Anthropic's `stop_reason`, or `timeout` when no answer came), its four token counts and its cost in
-billionths of a dollar, estimated from what it sent when no answer came. One per request of a
-metered call, never per Run or chat. Not a Run's usage (`RunUsage`), the last reply's tokens that
-size a chat's context, nor a response's `usage` in `effect/ai`, each written with its owner.
+billionths of a dollar, estimated from what it sent when no answer came, and the start of the period
+it is counted in. One per request of a metered call, never per Run or chat. Not a Run's usage
+(`RunUsage`), the last reply's tokens that size a chat's context, nor a response's `usage` in
+`effect/ai`, each written with its owner.
 _Avoid_: Cost row, charge, billing record, spend
 
 **Price**:
@@ -172,6 +173,25 @@ kernel's `LlmUsageMeter`, generic over the owner, which a module extends with it
 `LlmUsageService` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
 assistant.
 _Avoid_: Payer, billee, billing
+
+**Period**:
+A user's window of spend (`LlmUsagePeriod`): it opens at the first usage billed while none is
+open and ends 24 hours later; each usage keeps its start, the earliest of those open, and one
+method of `UserLlmUsageService` decides the current one for every caller.
+_Avoid_: Window (the roadmap's word), day, cycle
+
+**Allowance**:
+What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageAllowance`, a
+`LlmUsageLimit` in nanousd, none unless the owner enables it); an ask under it may end past it,
+and the next is refused with `LlmUsageLimitReachedError` until the period renews. Not the
+service's daily budget, which bounds every user at once.
+_Avoid_: Quota, credit, budget (the service's)
+
+**Aggregate** (the verb):
+A read of the totals of the records a `where` selects, returning their read model
+(`LlmUsageService.aggregate`, totals of usage); a grouping is `aggregate<By>` of its own. Not
+DDD's aggregate, a noun.
+_Avoid_: Sum, total, summarise
 
 ## Architecture language
 
@@ -310,7 +330,7 @@ _Avoid_: Interactor, orchestrator, workflow, application service, job
 The outer ring, everything that touches the world outside the process.
 _Avoid_: Edge, shell, outer layer, infrastructure layer
 
-**Aggregate**:
+**Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages, a
 user. Each model of it has its own domain services: `<Model>Service` and those composed over it.
 DDD's aggregate; its records are got and stored through its models' `<Model>Service`s.
@@ -399,7 +419,8 @@ The owner of one model's rules, or of one operation that belongs to no model: ev
 guards goes through it. A model starts with `<Model>Service` over its repository; a purpose past it
 is a service composed over it, named for what it adds (`File<Model>Service`). The last grouping
 of a module's logic before a handler or use case is a `<Verb><Model>Service` (`AskChatService`,
-`ReplyChatService`, `TitleChatService`): its role in
+`ReplyChatService`, `TitleChatService`), or a facade's `User<Model>Service`, which also runs its
+owner's flow over one after the checks another module answers (`UserChatService.ask`): its role in
 [layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its form in
 [naming-symbols.md](../../.claude/rules/design/naming-symbols.md#type-names).
 A `<Model>Service` is what DDD calls its model's repository: callers get and store records
@@ -413,8 +434,9 @@ in the module's `data/` (the file store's in `kernel/data/file/`): DDD's data ac
 _Avoid_: DAO, gateway, store (where the records live)
 
 **Read model**:
-A shape a query builds straight from a store's rows across records (a sum of usage by user and
-window), read for an answer alone, never written and not a model's aggregate; none stands today.
+A shape a query builds straight from a store's rows across records, read for an answer alone,
+never written and not a model's aggregate: `LlmUsageTotals`, the totals of a user's usages in a
+range, which `aggregate` returns.
 _Avoid_: View model, projection, report
 
 **Composition**:

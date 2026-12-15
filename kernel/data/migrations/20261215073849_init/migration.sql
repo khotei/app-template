@@ -66,6 +66,7 @@ CREATE TABLE "llm_usages" (
 	"cache_write_tokens" integer NOT NULL,
 	"cost_nanousd" bigint NOT NULL,
 	"cost_estimated" boolean NOT NULL,
+	"period_started_at" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "llm_usages_purpose_check" CHECK ("purpose" <> ''),
 	CONSTRAINT "llm_usages_input_tokens_check" CHECK ("input_tokens" >= 0),

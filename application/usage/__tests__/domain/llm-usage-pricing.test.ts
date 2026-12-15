@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
+import { DateTime } from 'effect'
 
 import { UserId } from '@app-template/application/user/model'
 
@@ -6,6 +7,8 @@ import { type LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage-pricing'
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+
+const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
 
 /** A price of each kind of token apart from the others, so a rate taken for another shows. */
 const price = {
@@ -26,6 +29,7 @@ describe('LlmUsagePricing.build', () => {
       request: {
         _tag: 'Answered',
         userId: user,
+        periodStartedAt,
         purpose: LlmUsagePurpose.make('reply'),
         model: 'claude-sonnet-5-5',
         outcome: 'end_turn',
@@ -36,6 +40,7 @@ describe('LlmUsagePricing.build', () => {
       },
       usage: {
         userId: user,
+        periodStartedAt,
         purpose: LlmUsagePurpose.make('reply'),
         model: 'claude-sonnet-5-5',
         outcome: 'end_turn',
@@ -52,6 +57,7 @@ describe('LlmUsagePricing.build', () => {
       request: {
         _tag: 'Unanswered',
         userId: user,
+        periodStartedAt,
         purpose: LlmUsagePurpose.make('title'),
         model: 'claude-haiku-5-5',
         bytes: 40,
@@ -59,6 +65,7 @@ describe('LlmUsagePricing.build', () => {
       },
       usage: {
         userId: user,
+        periodStartedAt,
         purpose: LlmUsagePurpose.make('title'),
         model: 'claude-haiku-5-5',
         outcome: 'timeout',
@@ -70,7 +77,7 @@ describe('LlmUsagePricing.build', () => {
         costEstimated: true,
       },
     },
-  ])('builds $name', ({ request, usage }) => {
+  ])('builds $name, in the period it was billed in', ({ request, usage }) => {
     assert.deepStrictEqual(LlmUsagePricing.build(request, price), usage)
   })
 })

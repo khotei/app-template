@@ -29,6 +29,10 @@ export type RunActiveErrorEncoded = { readonly "_tag": "RunActiveError", readonl
 
 export const RunActiveErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("RunActiveError"), "id": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) }).annotate({ "identifier": "RunActiveErrorEncoded" })
 
+export type LlmUsageLimitReachedErrorEncoded = { readonly "_tag": "LlmUsageLimitReachedError", readonly "renewsAt": string }
+
+export const LlmUsageLimitReachedErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("LlmUsageLimitReachedError"), "renewsAt": Schema.String }).annotate({ "identifier": "LlmUsageLimitReachedErrorEncoded" })
+
 export type RunNotRetryableErrorEncoded = { readonly "_tag": "RunNotRetryableError" }
 
 export const RunNotRetryableErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("RunNotRetryableError") }).annotate({ "identifier": "RunNotRetryableErrorEncoded" })
@@ -177,6 +181,10 @@ export type ChatsAsk409 = RunActiveErrorEncoded
 
 export const ChatsAsk409 = RunActiveErrorEncoded
 
+export type ChatsAsk429 = LlmUsageLimitReachedErrorEncoded
+
+export const ChatsAsk429 = LlmUsageLimitReachedErrorEncoded
+
 export type ChatsRetryRunPathParams = { readonly "chatId": string }
 
 export const ChatsRetryRunPathParams = Schema.Struct({ "chatId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) })
@@ -200,6 +208,10 @@ export const ChatsRetryRun404 = ChatNotFoundErrorEncoded
 export type ChatsRetryRun409 = RunNotRetryableErrorEncoded
 
 export const ChatsRetryRun409 = RunNotRetryableErrorEncoded
+
+export type ChatsRetryRun429 = LlmUsageLimitReachedErrorEncoded
+
+export const ChatsRetryRun429 = LlmUsageLimitReachedErrorEncoded
 
 export type ChatsGetMessagePathParams = { readonly "chatId": string, readonly "messageId": string }
 
@@ -292,10 +304,10 @@ class ChatsGroup extends HttpApiGroup.make("chats")
     HttpApiEndpoint.get("listMessages", "/chats/:chatId/messages", { params: ChatsListMessagesPathParams, success: ChatsListMessages200, error: [ChatsListMessages400.pipe(HttpApiSchema.status(400)), ChatsListMessages401.pipe(HttpApiSchema.status(401)), ChatsListMessages404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.listMessages"), 
-    HttpApiEndpoint.post("ask", "/chats/:chatId/messages", { params: ChatsAskPathParams, payload: ChatsAskRequestJson, success: ChatsAsk202.pipe(HttpApiSchema.status(202)), error: [ChatsAsk400.pipe(HttpApiSchema.status(400)), ChatsAsk401.pipe(HttpApiSchema.status(401)), ChatsAsk404.pipe(HttpApiSchema.status(404)), ChatsAsk409.pipe(HttpApiSchema.status(409))] })
+    HttpApiEndpoint.post("ask", "/chats/:chatId/messages", { params: ChatsAskPathParams, payload: ChatsAskRequestJson, success: ChatsAsk202.pipe(HttpApiSchema.status(202)), error: [ChatsAsk400.pipe(HttpApiSchema.status(400)), ChatsAsk401.pipe(HttpApiSchema.status(401)), ChatsAsk404.pipe(HttpApiSchema.status(404)), ChatsAsk409.pipe(HttpApiSchema.status(409)), ChatsAsk429.pipe(HttpApiSchema.status(429))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.ask"), 
-    HttpApiEndpoint.post("retryRun", "/chats/:chatId/runs", { params: ChatsRetryRunPathParams, success: ChatsRetryRun202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryRun400.pipe(HttpApiSchema.status(400)), ChatsRetryRun401.pipe(HttpApiSchema.status(401)), ChatsRetryRun404.pipe(HttpApiSchema.status(404)), ChatsRetryRun409.pipe(HttpApiSchema.status(409))] })
+    HttpApiEndpoint.post("retryRun", "/chats/:chatId/runs", { params: ChatsRetryRunPathParams, success: ChatsRetryRun202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryRun400.pipe(HttpApiSchema.status(400)), ChatsRetryRun401.pipe(HttpApiSchema.status(401)), ChatsRetryRun404.pipe(HttpApiSchema.status(404)), ChatsRetryRun409.pipe(HttpApiSchema.status(409)), ChatsRetryRun429.pipe(HttpApiSchema.status(429))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.retryRun"), 
     HttpApiEndpoint.get("getMessage", "/chats/:chatId/messages/:messageId", { params: ChatsGetMessagePathParams, success: ChatsGetMessage200, error: [ChatsGetMessage400.pipe(HttpApiSchema.status(400)), ChatsGetMessage401.pipe(HttpApiSchema.status(401)), ChatsGetMessage404.pipe(HttpApiSchema.status(404))] })

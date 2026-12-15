@@ -1,7 +1,7 @@
 # application
 
-The behaviour ring: the modules and, once a flow spans modules, the use cases over them. What each layer
-of a module holds: [architecture.md › The three rings](../docs/knowledge/architecture.md#the-three-rings);
+The behaviour ring: the modules and, once a flow orders modules' writes, the use cases over them.
+What each layer of a module holds: [architecture.md › The three rings](../docs/knowledge/architecture.md#the-three-rings);
 what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dependency-rules).
 
 - **No I/O and no ambient state outside a module's `adapters/`:** no `Bun.env`, and

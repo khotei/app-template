@@ -149,13 +149,13 @@
                     "group": [
                       "#*/domain/**",
                       "#*/services/**",
-                      "!#*/services/*.service",
+                      "!#*/services/*",
                       "#*/queues/**",
                       "#*/adapters/**",
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's facade (<module>/index.ts) re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
+                    "message": "a module's facade (<module>/index.ts) re-exports by name its module's top-level services from their own files (#<module>/services/<name>.service, a setting its caller provides from #<module>/services/<name>, an adapter's #<module>/adapters/<name>.llm) and everything of its model entry (#<module>/model); never the domain, which the model entry exports, its queues or another adapter (decisions.md › Module contracts)"
                   }
                 ]
               }

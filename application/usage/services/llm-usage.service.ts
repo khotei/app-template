@@ -1,14 +1,28 @@
-import { Context, Effect, Layer } from 'effect'
+import { Context, Effect, Layer, type Option, type Types } from 'effect'
 
+import { Where, type WhereRange } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage } from '#usage/domain/llm-usage.model'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals.model'
+
+/** A user's usages, those billed or counted in a range when it names one. */
+export type LlmUsageWhere = Types.Simplify<
+  Pick<LlmUsage, 'userId'> & {
+    readonly createdAt?: WhereRange<LlmUsage['createdAt']>
+    readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+  }
+>
 
 export class LlmUsageService extends Context.Service<
   LlmUsageService,
   {
     readonly create: (usage: typeof LlmUsage.jsonCreate.Type) => Effect.Effect<LlmUsage>
+    /** The totals of the usages `where` selects, zero of each where it selects none. */
+    readonly aggregate: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
+    /** The earliest usage `where` selects, none where it selects none. */
+    readonly getFirst: (where: LlmUsageWhere) => Effect.Effect<Option.Option<LlmUsage>>
   }
 >()('@app-template/application/usage/services/LlmUsageService', {
   make: Effect.gen(function* () {
@@ -23,7 +37,17 @@ export class LlmUsageService extends Context.Service<
       return new LlmUsage(set)
     })
 
-    return { create }
+    const aggregate = Effect.fn('LlmUsageService.aggregate')(
+      (where: LlmUsageWhere) => usages.aggregate(Where.encode(where)),
+      Effect.map((totals) => new LlmUsageTotals(totals)),
+    )
+
+    const getFirst = Effect.fn('LlmUsageService.getFirst')(
+      (where: LlmUsageWhere) => usages.selectFirst(Where.encode(where)),
+      Effect.flatMap((row) => RowCodec.decodeOne(LlmUsage)(row)),
+    )
+
+    return { create, aggregate, getFirst }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

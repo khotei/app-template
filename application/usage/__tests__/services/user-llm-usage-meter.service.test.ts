@@ -1,6 +1,6 @@
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Redacted, Ref, Struct } from 'effect'
 import {
   HttpClient,
   HttpClientError,
@@ -11,14 +11,17 @@ import {
 import { UserId } from '@app-template/application/user/model'
 import type { LlmPriceColumns, LlmUsageColumns } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
-import { recordLogs } from '@app-template/packages/testing'
+import { epoch, recordLogs } from '@app-template/packages/testing'
 
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmPriceNotFoundError } from '#usage/domain/llm-price.model'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
+import { LlmUsageLimit } from '#usage/domain/llm-usage-totals.model'
 import { LlmPriceService } from '#usage/services/llm-price.service'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
+import { UserLlmUsageService } from '#usage/services/user-llm-usage.service'
+import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
@@ -51,6 +54,23 @@ const haikuPrice: LlmPriceColumns = {
   cacheWriteNanousd: 250,
   cacheReadNanousd: 20,
   outputNanousd: 1_000,
+}
+
+/** A usage of the user, billed earlier in a period; the case sets its times. */
+const sonnetUsage: LlmUsageColumns = {
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
+  userId: user,
+  purpose: 'reply',
+  outcome: 'end_turn',
+  model: 'claude-sonnet-5-5',
+  inputTokens: 10,
+  outputTokens: 5,
+  cacheReadTokens: 100,
+  cacheWriteTokens: 20,
+  costNanousd: 2_000_000_000,
+  costEstimated: false,
+  periodStartedAt: DateTime.toDateUtc(epoch),
+  createdAt: DateTime.toDateUtc(epoch),
 }
 
 const payload = {
@@ -93,20 +113,29 @@ const timedOut: Respond = (request) =>
 
 /**
  * The meter over the usage and price services, a usage repository whose `insert` appends each row
- * to `rows`, a price repository whose `selectOne` finds the row of `prices` of the model its where
- * names, and the language model's client a key builds, whose `HttpClient` responds by `respond`.
+ * to `rows` and whose `selectFirst` finds `open`, the first usage of the user's open period, a
+ * price repository whose `selectOne` finds the row of `prices` of the model its where names, and
+ * the language model's client a key builds, whose `HttpClient` responds by `respond`.
  */
 const userLlmUsageMeterOver = (
   rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>,
   respond: Respond,
-  prices: ReadonlyArray<LlmPriceColumns> = [sonnetPrice, haikuPrice],
+  {
+    prices = [sonnetPrice, haikuPrice],
+    open = Option.none(),
+  }: {
+    readonly prices?: ReadonlyArray<LlmPriceColumns>
+    readonly open?: Option.Option<LlmUsageColumns>
+  } = {},
 ) =>
   Layer.mergeAll(
     UserLlmUsageMeter.layerNoDeps.pipe(
+      Layer.provide(UserLlmUsageService.layerNoDeps),
       Layer.provide([LlmUsageService.layerNoDeps, LlmPriceService.layerNoDeps]),
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
           insert: (row) => Ref.update(rows, (all) => Arr.append(all, row)),
+          selectFirst: () => Effect.succeed(open),
         }),
         Layer.mock(LlmPriceRepository, {
           selectOne: (where) =>
@@ -162,6 +191,7 @@ describe('UserLlmUsageMeter', () => {
           cacheReadTokens: 100,
           cacheWriteTokens: 20,
           costEstimated: false,
+          periodStartedAt: DateTime.toDateUtc(epoch),
         },
       ],
     },
@@ -179,11 +209,12 @@ describe('UserLlmUsageMeter', () => {
           cacheReadTokens: 0,
           cacheWriteTokens: 0,
           costEstimated: true,
+          periodStartedAt: DateTime.toDateUtc(epoch),
         },
       ],
     },
   ])(
-    "billTo of the client's request writes $name, billed to its owner",
+    "billTo of the client's request writes $name, billed to its owner in a period starting now",
     ({ respond, expected }) => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
@@ -237,7 +268,7 @@ describe('UserLlmUsageMeter', () => {
         const error = logs[0]?.[3]
         assert.instanceOf(error, LlmPriceNotFoundError)
         assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
-      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, []), logger]))
+      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, { prices: [] }), logger]))
     },
   )
 
@@ -275,6 +306,26 @@ describe('UserLlmUsageMeter', () => {
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(rows), [])
       }).pipe(Effect.provide(userLlmUsageMeterOver(rows, () => Effect.succeed(message(null)))))
+    },
+  )
+
+  it.effect(
+    'billTo of a user past their allowance writes the request in their open period, refusing nothing',
+    () => {
+      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
+      const open = { ...sonnetUsage, periodStartedAt: startedAt, createdAt: startedAt }
+      return Effect.gen(function* () {
+        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('title') })
+
+        assert.deepStrictEqual(
+          Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
+          [startedAt],
+        )
+      }).pipe(
+        Effect.provide(userLlmUsageMeterOver(rows, answered, { open: Option.some(open) })),
+        Effect.provideService(UserLlmUsageAllowance, Option.some(LlmUsageLimit.make(1))),
+      )
     },
   )
 })

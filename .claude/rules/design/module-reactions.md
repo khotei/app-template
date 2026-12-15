@@ -17,9 +17,11 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
   for the reaction ([decision](../../../docs/knowledge/decisions.md#events-as-queue-messages)).
 
 ### ordered-flow-is-a-use-case
-- **Subject:** a flow that needs an order over modules.
+- **Subject:** a flow that orders two modules' writes.
 - **Requirement:** one use case, run synchronously, never a chain of events; each module's call
-  commits in its own transaction, none spans two modules.
+  commits in its own transaction, none spans two modules. A check another module answers before
+  one module's flow is no use case: that module's facade service calls it
+  ([sync-call-or-event](#sync-call-or-event)), then its own flow.
 - **Purpose:** one path from the request to the last write, debuggable without following an
   event. Decision:
   [Use cases above the modules](../../../docs/knowledge/decisions.md#use-cases-above-the-modules).

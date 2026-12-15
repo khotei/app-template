@@ -70,8 +70,11 @@ the modules: synchronous, an
 order over modules' public services; transactions are local to a module, each module's call
 committing in its own, none spanning two. A module may send an event, a fact its commit made true,
 as a queue message, and any module's handler in the worker may listen to it ([Events as queue
-messages](#events-as-queue-messages)); a flow that needs an order over modules is still a use
+messages](#events-as-queue-messages)); a flow that orders two modules' writes is still a use
 case, and a step that must undo another module's committed write is the flow's own compensation.
+A check another module answers before one module's flow is no use case: that module's facade
+service calls the other's top-level service synchronously, then its own flow
+([module-reactions.md › sync-call-or-event](../../.claude/rules/design/module-reactions.md#sync-call-or-event)).
 A use case is an order over modules; it composes the modules' services and model rules and holds nothing
 else: a rule, a read or a write stays in its module's models and services, and an order over one
 module's services, a request's checks with the writes that commit together and the events sent after
@@ -79,10 +82,12 @@ them, sits in that module's `<Verb><Model>Service`, the transaction piped on tho
 (`AskChatService`, [Composition: wrap or compose](#composition-wrap-or-compose), [The chat's work in
 its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
-the ask's handler reads the user's chat through `UserChatService.getOne`, then `AskChatService.ask`
-checks it, stores the message with its Run, sends the message's event and a new chat's
+the ask's handler calls `UserChatService.ask`, which reads the user's chat, checks the user's
+allowance through usage's `UserLlmUsageService.ensureUnspent`, then calls `AskChatService.ask`,
+which checks the chat, stores the message with its Run, sends the message's event and a new chat's
 `ChatInitialized`; `AskChatUseCase`, which sent that event after the ask, was deleted on the owner's
-word (2026-12-14), as both steps sit in the chat module. The shape:
+word (2026-12-14), as both steps sit in the chat module, and the allowance's check went to chat's
+facade service on the owner's word (2026-12-15), as it writes nothing of usage's. The shape:
 [architecture.md › A use case](architecture.md#a-use-case).
 
 - **Why:** one home for every flow, so a flow that grows a second module does not move; one path
@@ -110,9 +115,9 @@ word (2026-12-14), as both steps sit in the chat module. The shape:
   that reads or writes a repository itself: a second owner of the record's coding and guard,
   which the next flow copies (a Run's guarded write was coded twice).
 - **Cost:** a module's flows live outside the module; a flow over modules commits in steps, so a
-  failure after the first leaves its write, which the flow compensates or accepts. One flow, an
-  ask, spans a service and a use case, and the use case reads the chat the service used to read,
-  so an order inside one module has two homes. A read or a write one flow
+  failure after the first leaves its write, which the flow compensates or accepts. A facade
+  service that checks another module before its flow depends on that module's facade (chat's
+  `UserChatService` on usage's), an edge the dependency list names. A read or a write one flow
   needs becomes a service method first. An event's listener runs after its sender's commit, in the
   worker, so it sees the fact late, its failure reaches no one but the log, and an event a process
   dies before sending is lost.
@@ -138,9 +143,10 @@ message's handling over one method of a `<Verb><Model>Service` is no use case bu
 handler of the
 message: [The chat's work in its services](#the-chats-work-in-its-services). A flow inside the
 module is that service's, so `AskChatService.retry` takes `{ id, userId }` and reads the user's chat
-itself, save the ask, whose chat the ask's use case reads for `AskChatService.ask` ([Use cases above
-the modules](#use-cases-above-the-modules)), and a read of the user's record before one call is its
-handler's: the list of a chat's messages reads the user's chat (`ChatService.getOne`), then lists
+itself, save the ask, whose chat `UserChatService.ask` reads for `AskChatService.ask` ([Use cases
+above the modules](#use-cases-above-the-modules)), and a read of the user's record before one call
+is its handler's: the list of a chat's messages reads the user's chat (`ChatService.getOne`), then
+lists
 (`MessageService.getMany`). The process provides the layer of each use case its handlers call. An
 event's send is a service's: [Events as queue messages](#events-as-queue-messages).
 
@@ -294,15 +300,16 @@ A dependency on either entry counts as one on the module.
   every other util does ([Utils apart from models](#utils-apart-from-models)). The facade loads
   its services and the data layer into every importer, so a domain, the API contract and the web
   take the model entry. Chat's facade is its user-facing services, `UserChatService`,
-  `UserMessageService`, `UserRunService` and `AskChatService`, and the worker's `ReplyChatService`
-  and `TitleChatService`; `UserChatService` and `UserRunService` forward to its inner services, a
-  seam kept on the owner's word that keeps `ChatService` and `RunService` inner.
+  `UserMessageService` and `UserRunService`, and the worker's `ReplyChatService` and
+  `TitleChatService`; `UserChatService` runs the ask and the retry over `AskChatService`, which
+  stays inner, and it and `UserRunService` forward to its inner services, a seam kept on the
+  owner's word that keeps `ChatService` and `RunService` inner.
 - **Guarded by:** the rows of a module's layers and of its two entries in [architecture.md ›
   Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's
   overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
   the domain's tests a module's test support too; the model entry's admitting of its module only
   `domain/` files, never a policy or a move group, the facade, the services, the queues or the
-  adapters; the facade's admitting of its module only a service's own file (`services/*.service`),
+  adapters; the facade's admitting of its module only a file of `services/`, a service's or a setting's,
   its assistant (`adapters/*.llm`) and its model entry; the plugin's dependency list, which refuses
   another subpath of a module but `/model` and, in tests, `/testing`;
   `.claude/rules/design/module-entries.md` refuses a name past the two entries, `module-imports.md`

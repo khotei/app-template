@@ -13,6 +13,7 @@ export type LlmBilledRequest = Data.TaggedEnum<{
     Pick<
       LlmUsage,
       | 'userId'
+      | 'periodStartedAt'
       | 'purpose'
       | 'model'
       | 'outcome'
@@ -23,7 +24,7 @@ export type LlmBilledRequest = Data.TaggedEnum<{
     >
   >
   Unanswered: Types.Simplify<
-    Pick<LlmUsage, 'userId' | 'purpose' | 'model'> & {
+    Pick<LlmUsage, 'userId' | 'periodStartedAt' | 'purpose' | 'model'> & {
       readonly bytes: number
       readonly maxTokens: number
     }
@@ -40,6 +41,7 @@ export class LlmUsagePricing {
       Answered: (answered) => ({
         ...Struct.pick(answered, [
           'userId',
+          'periodStartedAt',
           'purpose',
           'model',
           'outcome',
@@ -53,7 +55,7 @@ export class LlmUsagePricing {
       }),
       // No answer came, so no tokens are known: the usage holds the estimate's cost alone.
       Unanswered: (unanswered) => ({
-        ...Struct.pick(unanswered, ['userId', 'purpose', 'model']),
+        ...Struct.pick(unanswered, ['userId', 'periodStartedAt', 'purpose', 'model']),
         outcome: 'timeout' as const,
         inputTokens: 0,
         outputTokens: 0,

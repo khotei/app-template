@@ -151,8 +151,8 @@ never a condition built on the `chats` constant.
 
 ## Repositories
 
-A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (names:
-[naming-symbols.md](../../.claude/rules/design/naming-symbols.md)), in the `data/` of the module
+A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts` (its verbs:
+[naming-verbs.md](../../.claude/rules/design/naming-verbs.md)), in the `data/` of the module
 that writes its table (`UserRepository` in `application/user/data/`), or in `kernel/data/file/`,
 `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)). They speak entities:
 they take a table's row (an object store a `<Name>EntityInsert`), a `<Name>EntitySet` and a

@@ -70,7 +70,7 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
   fills, one level deep as the neighbour's `<Name>Columns`, and never becomes a second type
   (`<Name>EntityWith<Thing>`); an option never changes the return type.
 - **Applicability:** a model's insert and update variants, which a write encodes
-  ([models.md](models.md)), are no second shape.
+  ([models.md](models.md)), are no second shape; a totals read returns its read model's row.
 - **Purpose:** a caller decodes one type whatever it asked.
 
 ### filter-in-the-where

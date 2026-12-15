@@ -38,9 +38,9 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   `SecureRandom`, `Digest` and `Transaction`; never another model's service, its
   module's `queues/` or `adapters/` but as the blocks below say ([composition.md](composition.md)),
   save a facade's `User<Model>Service`, which reads another model's service for the owner's check
-  (a message's chat). It holds no rule: a policy, a cost or a move is called by the services
-  composed over it (`<Verb><Model>Service`, a facade's, a meter), and its write takes the
-  record's fields as they are derived there.
+  (a message's chat) and runs its owner's flow over a `<Verb><Model>Service`. It holds no rule: a
+  policy, a cost or a move is called by the services composed over it (`<Verb><Model>Service`, a
+  facade's, a meter), and its write takes the record's fields as they are derived there.
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
   row lands in one service, and a change of a rule in the service that calls it.
 
@@ -62,5 +62,6 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   calls no use case.
 - **Purpose:** each such service holds what one process provides for its module, and no flow
   above it holds the module's rules, transaction or sends; a use case adds only what spans
-  modules: their order, and the event a fact raises for another module after the call
+  modules' writes: their order, and the event a fact raises for another module after the call,
+  a check of another module before the flow staying the facade service's
   ([decision](../../../docs/knowledge/decisions.md#the-chats-work-in-its-services)).

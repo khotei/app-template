@@ -22,6 +22,7 @@ const answered: LlmUsageColumns = {
   cacheWriteTokens: 5,
   costNanousd: 130_000,
   costEstimated: false,
+  periodStartedAt: new Date('2026-12-13T00:00:00.123Z'),
   createdAt: new Date('2026-12-13T00:00:00.123Z'),
 }
 

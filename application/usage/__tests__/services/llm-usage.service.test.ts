@@ -1,25 +1,27 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
+import { assertEquals } from '@effect/vitest/utils'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { UserId } from '@app-template/application/user/model'
 import type { LlmUsageColumns } from '@app-template/kernel/data'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
+import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { type LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
+import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
+import { LlmUsageId } from '#usage/domain/llm-usage.util'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals.model'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
 
-/** The service over a repository whose `insert` appends each row to `inserts`. */
-const llmUsageServiceOver = (inserts: Ref.Ref<ReadonlyArray<LlmUsageColumns>>) =>
-  LlmUsageService.layerNoDeps.pipe(
-    Layer.provide(
-      Layer.mock(LlmUsageRepository, {
-        insert: (row) => Ref.update(inserts, (all) => Arr.append(all, row)),
-      }),
-    ),
-  )
+/** The service over a repository that implements only the methods the case gives; any other dies. */
+const llmUsageServiceOver = (usages: Layer.PartialEffectful<LlmUsageRepository['Service']>) =>
+  LlmUsageService.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmUsageRepository, usages)))
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+
+const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+
+const periodEndsAt = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
 
 /** An answered request's usage, as its meter priced it. */
 const usage: typeof LlmUsage.jsonCreate.Type = {
@@ -33,6 +35,15 @@ const usage: typeof LlmUsage.jsonCreate.Type = {
   outputTokens: 5,
   costNanousd: 130_000,
   costEstimated: false,
+  periodStartedAt,
+}
+
+/** That usage as the table holds it. */
+const usageRow: LlmUsageColumns = {
+  ...usage,
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
+  periodStartedAt: DateTime.toDateUtc(periodStartedAt),
+  createdAt: DateTime.toDateUtc(periodStartedAt),
 }
 
 describe('LlmUsageService', () => {
@@ -47,8 +58,79 @@ describe('LlmUsageService', () => {
 
       assert.isTrue(isUuidV7(created.id))
       assert.deepStrictEqual(yield* Ref.get(inserts), [
-        { id: created.id, ...usage, createdAt: DateTime.toDateUtc(epoch) },
+        {
+          id: created.id,
+          ...usage,
+          periodStartedAt: DateTime.toDateUtc(periodStartedAt),
+          createdAt: DateTime.toDateUtc(epoch),
+        },
       ])
-    }).pipe(Effect.provide(llmUsageServiceOver(inserts)))
+    }).pipe(
+      Effect.provide(
+        llmUsageServiceOver({
+          insert: (row) => Ref.update(inserts, (all) => Arr.append(all, row)),
+        }),
+      ),
+    )
   })
+
+  it.effect("aggregate reads the totals of the where's rows, its times as dates", () => {
+    const wheres: Array<LlmUsageEntitySelectWhere> = []
+    const totals = {
+      calls: 2,
+      inputTokens: 20,
+      outputTokens: 10,
+      cacheReadTokens: 200,
+      cacheWriteTokens: 40,
+      costNanousd: 260_000,
+    }
+    return Effect.gen(function* () {
+      const service = yield* LlmUsageService
+
+      const aggregated = yield* service.aggregate({
+        userId: user,
+        createdAt: { from: periodStartedAt, to: periodEndsAt },
+      })
+
+      assertEquals(aggregated, new LlmUsageTotals(totals))
+      assert.deepStrictEqual(wheres, [
+        {
+          userId: user,
+          createdAt: {
+            gte: DateTime.toDateUtc(periodStartedAt),
+            lte: DateTime.toDateUtc(periodEndsAt),
+          },
+        },
+      ])
+    }).pipe(
+      Effect.provide(
+        llmUsageServiceOver({
+          aggregate: (where) => Effect.sync(() => void wheres.push(where)).pipe(Effect.as(totals)),
+        }),
+      ),
+    )
+  })
+
+  it.effect.each([
+    {
+      name: 'the earliest usage the where selects',
+      row: Option.some(usageRow),
+      first: Option.some(
+        new LlmUsage({
+          ...usage,
+          id: LlmUsageId.make(usageRow.id),
+          createdAt: periodStartedAt,
+        }),
+      ),
+    },
+    { name: 'none where it selects none', row: Option.none(), first: Option.none() },
+  ])('getFirst returns $name', ({ row, first }) =>
+    Effect.gen(function* () {
+      const service = yield* LlmUsageService
+
+      const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
+
+      assertEquals(found, first)
+    }).pipe(Effect.provide(llmUsageServiceOver({ selectFirst: () => Effect.succeed(row) }))),
+  )
 })

@@ -3,7 +3,7 @@ import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/model'
 
-import { LlmModel, LlmUsageId, Nanousd } from '#usage/domain/llm-usage.util'
+import { LlmModel, LlmUsageId, Nanousd, NonNegativeInt } from '#usage/domain/llm-usage.util'
 
 /**
  * What a language model's call was asked for, in its caller's words: a label usage stores and never
@@ -12,12 +12,11 @@ import { LlmModel, LlmUsageId, Nanousd } from '#usage/domain/llm-usage.util'
 export const LlmUsagePurpose = Schema.NonEmptyString.pipe(Schema.brand('LlmUsagePurpose'))
 export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
 
-const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
-
 /**
  * One billed call of a language model, as `llm_usages` holds it: the user it is billed to, what
  * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came),
  * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
+ * `periodStartedAt` names the user's period it is counted in.
  */
 export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   id: Model.UuidV7Insert(LlmUsageId),
@@ -33,7 +32,8 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
     'model_context_window_exceeded',
     'timeout',
   ]),
-  model: LlmModel,
+  // Stored as text, as a price's model is, so a new model needs no migration; a read decodes it.
+  model: Schema.String.pipe(Schema.decodeTo(LlmModel)),
   /** The prompt's uncached tokens; the cached ones are apart. */
   inputTokens: NonNegativeInt,
   outputTokens: NonNegativeInt,
@@ -41,5 +41,6 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   cacheWriteTokens: NonNegativeInt,
   costNanousd: Nanousd,
   costEstimated: Schema.Boolean,
+  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   createdAt: Model.DateTimeInsertFromDate,
 }) {}

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Schema } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
 import { HttpBody, HttpClient } from 'effect/http'
 
 import {
@@ -16,6 +16,7 @@ import {
 import { chat, firstMessage, owner, queuedRun } from '@app-template/application/chat/testing'
 import { RequestInvalidError } from '@app-template/application/http-api'
 import { IdentityUnknownError } from '@app-template/application/identity'
+import { LlmUsageLimitReachedError } from '@app-template/application/usage'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import {
@@ -41,6 +42,10 @@ const refusedRun = new Run({
 const failedChat = new Chat({ ...chat, run: Option.some(refusedRun) })
 
 const asked = new Message({ ...firstMessage, text: 'Hello', run: Option.some(queuedRun) })
+
+const limitReached = new LlmUsageLimitReachedError({
+  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+})
 
 const getJson = Effect.fnUntraced(function* (url: string) {
   const http = yield* HttpClient.HttpClient
@@ -90,7 +95,7 @@ describe('chats', () => {
   )
 
   it.effect(
-    "POST /chats/:chatId/messages reads the user's chat, asks it, and is 202 with the message and its Run",
+    "POST /chats/:chatId/messages asks the user's chat, and is 202 with the message and its Run",
     () => {
       const calls: Array<unknown> = []
       return Effect.gen(function* () {
@@ -104,20 +109,13 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(message, { id: asked.id, author: 'user', text: 'Hello' })
-        assert.deepStrictEqual(calls, [
-          ['getOne', { id: chat.id, userId: owner }],
-          ['ask', chat.id, 'Hello'],
-        ])
+        assert.deepStrictEqual(calls, [[{ id: chat.id, userId: owner }, 'Hello']])
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
-              getOne: (where) =>
-                Effect.sync(() => void calls.push(['getOne', where])).pipe(Effect.as(chat)),
-            },
-            asks: {
-              ask: (read, text) =>
-                Effect.sync(() => void calls.push(['ask', read.id, text])).pipe(Effect.as(asked)),
+              ask: (where, text) =>
+                Effect.sync(() => void calls.push([where, text])).pipe(Effect.as(asked)),
             },
           }),
         ),
@@ -136,7 +134,7 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 202)
       assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
-    }).pipe(Effect.provide(asOwner({ asks: { retry: () => Effect.succeed(queuedRun) } }))),
+    }).pipe(Effect.provide(asOwner({ userChats: { retry: () => Effect.succeed(queuedRun) } }))),
   )
 
   it.effect.each([
@@ -145,9 +143,9 @@ describe('chats', () => {
       path: `/chats/${chat.id}/messages`,
       options: { body: HttpBody.jsonUnsafe(hello) },
       mocks: {
-        userChats: { getOne: () => Effect.succeed(chat) },
-        asks: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
+        userChats: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
       } satisfies ApiServiceMocks,
+      status: 409,
       error: new RunActiveError({ id: queuedRun.id }),
     },
     {
@@ -155,19 +153,48 @@ describe('chats', () => {
       path: `/chats/${chat.id}/runs`,
       options: {},
       mocks: {
-        asks: { retry: () => Effect.fail(new RunNotRetryableError()) },
+        userChats: { retry: () => Effect.fail(new RunNotRetryableError()) },
       } satisfies ApiServiceMocks,
+      status: 409,
       error: new RunNotRetryableError(),
     },
-  ])('$name', ({ path, options, mocks, error }) =>
+    {
+      name: 'an ask past the allowance is 429 LlmUsageLimitReachedError',
+      path: `/chats/${chat.id}/messages`,
+      options: { body: HttpBody.jsonUnsafe(hello) },
+      mocks: { userChats: { ask: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
+      status: 429,
+      error: limitReached,
+    },
+    {
+      name: 'a retry past the allowance is 429 LlmUsageLimitReachedError',
+      path: `/chats/${chat.id}/runs`,
+      options: {},
+      mocks: { userChats: { retry: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
+      status: 429,
+      error: limitReached,
+    },
+  ])('$name', ({ path, options, mocks, status, error }) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
       const response = yield* http.post(path, options)
 
-      assert.strictEqual(response.status, 409)
+      assert.strictEqual(response.status, status)
       assert.deepInclude(yield* response.json, { _tag: error._tag })
     }).pipe(Effect.provide(asOwner(mocks))),
+  )
+
+  it.effect("an ask past the allowance reaches the api's client with the time it renews", () =>
+    Effect.gen(function* () {
+      const api = yield* ApiClient
+
+      const error = yield* api.chats
+        .ask({ params: { chatId: chat.id }, payload: hello })
+        .pipe(Effect.flip)
+
+      assertSchemaEquals(LlmUsageLimitReachedError, error, limitReached)
+    }).pipe(Effect.provide(asOwner({ userChats: { ask: () => Effect.fail(limitReached) } }))),
   )
 
   it.effect(

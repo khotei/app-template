@@ -32,8 +32,9 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>`.
 - **Requirement:** it exports by name, from their own files, the module's last groupings another
   part calls (a `<Verb><Model>Service`, a `User<Model>Service`, a service of one operation, the
-  module's assistant), whose input and output are the model entry's types, the types their
-  methods take, from the services' files, and `export *` of the model entry; never the domain, an
+  module's assistant, a setting its caller provides: a `Context.Reference` in `services/`), whose
+  input and output are the model entry's types, the types their methods take, from the services'
+  files, and `export *` of the model entry; never the domain, an
   inner service, a queue or a barrel. No service is made only to
   forward a call ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the facade carries the services and the data layer they load, so the model entry

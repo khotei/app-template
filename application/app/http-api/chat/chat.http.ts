@@ -13,6 +13,7 @@ import {
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat/model'
+import { LlmUsageLimitReachedError } from '@app-template/application/usage/model'
 
 import { ApiChat, ApiMessage, ApiRun } from '#app/http-api/chat/api-chat.model'
 
@@ -47,12 +48,12 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
       text: Message.fields.text.check(Schema.isMaxLength(20_000)),
     }),
     success: ApiMessage.pipe(HttpApiSchema.status(202)),
-    error: [ChatNotFoundError, RunActiveError],
+    error: [ChatNotFoundError, RunActiveError, LlmUsageLimitReachedError],
   }),
   HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
     params: chatPath,
     success: ApiRun.pipe(HttpApiSchema.status(202)),
-    error: [ChatNotFoundError, RunNotRetryableError],
+    error: [ChatNotFoundError, RunNotRetryableError, LlmUsageLimitReachedError],
   }),
   HttpApiEndpoint.get('getMessage', '/chats/:chatId/messages/:messageId', {
     params: { ...chatPath, messageId: MessageId },

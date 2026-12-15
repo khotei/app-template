@@ -1,6 +1,6 @@
 import { Effect, Layer } from 'effect'
 
-import { UserLlmUsageMeter } from '@app-template/application/usage'
+import { UserLlmUsageMeter, UserLlmUsageService } from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
@@ -36,12 +36,14 @@ export interface ChatRepositoryMocks {
 
 /**
  * The leaves the services take in their `make`, each a case's double: `recordMessages(chatQueues)`,
- * `recordChatAssistant()`, `recordBilledOwners()`; one a case leaves out dies on its first call.
+ * `recordChatAssistant()`, `recordBilledOwners()`, `Layer.mock` of usage's service; one a case
+ * leaves out dies on its first call.
  */
 export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatQueueServices>
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly meter?: Layer.Layer<UserLlmUsageMeter>
+  readonly usages?: Layer.Layer<UserLlmUsageService>
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
@@ -62,18 +64,21 @@ export const layerChatTest = (
     meter = Layer.mock(UserLlmUsageMeter, {
       billTo: () => () => Effect.die(new Error('the case bills no call')),
     }),
+    usages = Layer.mock(UserLlmUsageService, {}),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
 ) =>
-  Layer.mergeAll(
-    AskChatService.layerNoDeps,
-    ReplyChatService.layerNoDeps,
-    TitleChatService.layerNoDeps,
-    UserChatService.layerNoDeps,
-    UserMessageService.layerNoDeps,
-    UserRunService.layerNoDeps,
-  ).pipe(
+  UserChatService.layerNoDeps.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        AskChatService.layerNoDeps,
+        ReplyChatService.layerNoDeps,
+        TitleChatService.layerNoDeps,
+        UserMessageService.layerNoDeps,
+        UserRunService.layerNoDeps,
+      ),
+    ),
     Layer.provideMerge(ContextChatService.layerNoDeps),
     Layer.provideMerge(
       Layer.mergeAll(ChatService.layerNoDeps, MessageService.layerNoDeps, RunService.layerNoDeps),
@@ -86,6 +91,7 @@ export const layerChatTest = (
         queue,
         assistant,
         meter,
+        usages,
         transaction,
       ),
     ),
