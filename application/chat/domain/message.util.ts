@@ -8,11 +8,11 @@ export type MessageId = typeof MessageId.Type
 /** A text Postgres can store: no NUL character. */
 export const textPattern = /^[^\0]*$/u
 
-/** The characters of a message's opening, counted in code points, so an emoji counts once. */
-const openingLength = 2_000
-
 /** A message's text, its pure steps. */
 export class MessageText {
+  /** The characters of a message's opening, counted in code points, so an emoji counts once. */
+  static readonly openingLength = 2_000
+
   static readonly isBlank = (text: string) => pipe(text, Str.trim, Str.isEmpty)
 
   /**
@@ -25,7 +25,7 @@ export class MessageText {
       text,
       Str.trimStart,
       (trimmed) => Arr.fromIterable(trimmed),
-      Arr.take(openingLength),
+      Arr.take(MessageText.openingLength),
       Arr.join(''),
     )
 }

@@ -4,18 +4,19 @@ import type { ChatContext } from '#chat/domain/chat.model'
 import type { ContextMessage, Message } from '#chat/domain/message.model'
 import type { RunUsage } from '#chat/domain/run.model'
 
-/** A cut leaves this share of the limit, so the next cut is many replies away. */
-const keepShare = 0.3
-
-// Fixed, as a context's opening is part of the prefix the provider caches.
-const summaryLead = 'Earlier messages of this conversation are not shown to you. A summary of them:'
-
 /**
  * How a chat's context, what its reply sends the model, is counted, cut and sent. It counts no
  * token itself: the usage of the last done Run that wrote a message is spread over the messages
  * like their characters.
  */
 export class ChatContextTokenizer {
+  /** A cut leaves this share of the limit, so the next cut is many replies away. */
+  static readonly keepShare = 0.3
+
+  // Fixed, as a context's opening is part of the prefix the provider caches.
+  static readonly summaryLead =
+    'Earlier messages of this conversation are not shown to you. A summary of them:'
+
   /** The tokens a context held at the reply `usage` counts: its prompt's with its reply's. */
   static readonly usageTokensSize = ({
     promptTokens,
@@ -57,7 +58,8 @@ export class ChatContextTokenizer {
     if (tokensSize === 0) return { dropped: [], remain: messages }
 
     const chars = Arr.map(messages, ({ text }) => text.length)
-    const keptChars = (Num.sumAll(chars) * keepShare * tokensLimit) / tokensSize
+    const keptChars =
+      (Num.sumAll(chars) * ChatContextTokenizer.keepShare * tokensLimit) / tokensSize
     // tails[i]: the characters of messages[i] and of every message after it.
     const tails = Arr.scanRight(chars, 0, (tail, length) => tail + length)
     const last = messages.length - 1
@@ -82,6 +84,9 @@ export class ChatContextTokenizer {
     Option.match(context, {
       onNone: (): ReadonlyArray<M | ContextMessage> => messages,
       onSome: ({ compacted }) =>
-        Arr.prepend(messages, { author: 'user', text: `${summaryLead}\n\n${compacted}` }),
+        Arr.prepend(messages, {
+          author: 'user',
+          text: `${ChatContextTokenizer.summaryLead}\n\n${compacted}`,
+        }),
     })
 }
