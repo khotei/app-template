@@ -419,10 +419,10 @@ layer's repository directly.
 
 ### HTTP outside the modules
 
-The HTTP groups and the errors only HTTP raises (`RequestInvalidError`) live in
-`application/app/http-api`, the API contract, beside the modules and outside them, and their
-handlers
-in `apps/api`; the id format's schema (`SchemaId.build`) lives in
+The HTTP groups and the errors only HTTP raises (`RequestInvalidError`) live in the api, the API
+contract outside the modules, each group in its module's folder `apps/api/<module>/` beside its
+handlers ([The API contract in the api](#the-api-contract-in-the-api)); the id format's schema
+(`SchemaId.build`) lives in
 `packages/schema`, and a model's insert variant generates an id of it
 ([Models with variants](#models-with-variants)).
 
@@ -443,12 +443,10 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
   worker's bundle).
 - **Cost:** a module's HTTP shape lives outside the module, but for its errors' statuses
   ([The API contract in the api](#the-api-contract-in-the-api)).
-- **Guarded by:** the `application/app/http-api` row of
+- **Guarded by:** the API contract's row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), whose Biome override
-  admits there only the modules' model entries; a module's `domain/`, whose override admits of
-  `application/` only a model entry, never imports it; the overrides of a module's `services/`, its
-  services' tests, its `queues/` and `adapters/` and the use cases refuse
-  `@app-template/application/http-api`, so only the apps read it.
+  admits there only the modules' model entries; no entry exports the contract and `application/`
+  declares no app, so a module's import of it fails `TS2307`.
 - **If reversed:** a handler inside its module imports the assembled `Api`, which imports the
   module: a cycle `tsc -b` refuses.
 - **Revisit when:** the groups stop being assembled into one `Api`, or a module serves its own
@@ -456,14 +454,16 @@ in `apps/api`; the id format's schema (`SchemaId.build`) lives in
 
 ### The API contract in the api
 
-The API contract is `application/app/http-api`, a part of the `application` workspace behind its own
-entry, `@app-template/application/http-api`: a folder per resource, as the api's handlers have,
-holding its group (`<resource>.http.ts`), its wire shapes apart (`api-<resource>.model.ts`) and any
-middleware of its own, the request's errors with their middleware in `request/`; the groups
-assembled into one `Api`, and the definitions of its middlewares with the keys they provide
-(`<name>.middleware.ts`: `IdentityMiddleware`, which provides identity's `IdentityClaims` under the
-key `Identity`, `SchemaErrors` with its `RequestInvalidError`), whose layers, with the handlers,
-stay in `apps/api`. It takes of a module only its models, ids, errors and `ChatState`, the group a
+The API contract lives in the api, each group beside its handlers: a module's folder
+`apps/api/<module>/` holds its group (`<module>.http.ts`), its wire shapes apart
+(`<module>-api.model.ts`), the definition of any middleware of its own with the key it provides
+(`<module>.middleware.ts`: `IdentityMiddleware`, which provides identity's `IdentityClaims` under
+the key `Identity`) and, apart from the contract, the middleware's layer
+(`<module>-middleware.layer.ts`), its handlers and its mapper; `apps/api/request/` holds the
+request's errors with their middleware, `SchemaErrors` with its `RequestInvalidError`, and its
+layer; `apps/api/api.http.ts` assembles the groups and middlewares into one `Api`. No entry
+exports it: the api reads its files as `#api/<folder>/<file>`. It takes of a module only its
+models, ids, errors and `ChatState`, the group a
 wire shape reads, through the module's model entry ([Module contracts](#module-contracts)), never
 its entry, and no kernel part, package or use case, so it loads no service, table or client; it is
 declared over the domain's schemas: ids, payload checks, models and errors are the domain's own; an
@@ -480,7 +480,14 @@ failed Run's `failure` is `Model.Sensitive`, so it stays in its row, off the wir
 and keeps the client `@effect/openapi-generator`'s command writes from it, checked in. Nothing of
 `application/` reaches the browser, and the web declares no workspace of the app but `packages`.
 
-- **Why:** a contract of its own declared each id, constrained string, status list and error a
+- **Why:** a group, its wire shapes, its handlers and its mapper change together, as one
+  endpoint's change touches each, so they share a folder named for their module; a folder
+  reaches the rest of the api only through the root's `Api` and identity's middleware, its
+  caller's key, and of the modules only its own entry and the model entries (the owner,
+  2026-12-15: "think how join http-api with api in DDD way with high cohesion and low
+  coupuling"). The
+  contract has one reader, the api: the web reads `openapi.json` by path. A contract of its own
+  declared each id, constrained string, status list and error a
   second time (23 twins of the domain's, 5 ids among them, with the tables' limits, patterns
   and enums' values copied into them), held in step by a test that compared only exports of one
   name, over a module list no check saw; the browser needs none of it, since its generated
@@ -533,10 +540,13 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   ([Rules as pure functions](#rules-as-pure-functions)), and a wire field resting on the struct
   encoder reading a getter. The failure's cause in the worker's
   log alone, kept out of the Run's model: lost once the log rolls over, and apart from the Run it
-  belongs to. The contract in `apps/api`, each group beside its handler: code no other workspace
-  may import, as apps import no app, and no override held a group to the modules' models, ids and
-  errors. The middlewares' layers beside their definitions: the contract would import
-  identity's facade and the api's error mapping. A workspace of its own: a second manifest and
+  belongs to. The contract in the `application` workspace behind an entry of its own,
+  `@app-template/application/http-api`: an entry with one importer, the api, a group a workspace
+  away from its handler, and a ban of that entry in each of nine overrides of the modules' layers.
+  One folder of the api for the whole contract: a module's group stays apart from its
+  handler, and an endpoint's change spans two folders. The middlewares' layers in their
+  definitions' files: the contract would import identity's facade and the api's error mapping.
+  A workspace of its own: a second manifest and
   package name for files that import only `effect` and the modules' model entries. The modules'
   entries with a ban by name (`Service`, `Queue`, `Assistant`, `Repository`): it held the names
   the contract took, not what the entries loaded, so importing the contract loaded every
@@ -557,7 +567,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   class without the key, or with it misspelled (`httpApiStatsu`), which `tsc` passes as
   `Annotations` takes any key (a wrong value's type fails `TS2769`), responds with `500`: past `make
   api-snapshot`, only a handler test that asserts that class's status stops it. A group whose every
-  endpoint needs a user goes in `api.ts`'s first `.add(…)`, before
+  endpoint needs a user goes in `api.http.ts`'s first `.add(…)`, before
   `.middleware(IdentityMiddleware)`, and one that needs it on some endpoints puts the middleware on
   those: past it, only a handler that reads `Identity` fails `tsc`. The web's endpoints are
   `<group><Endpoint>`, the components follow the domain's classes (`IdentityUnknownErrorEncoded`)
@@ -571,10 +581,13 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   Run itself, not its json variant, or a new listing of an error with a cause, would carry it, which
   only review of the snapshot diff holds. A wire field the mapper sets is a function per model that
   has one, and a handler that returns the model without it fails `tsc`. A name a group needs of a
-  module is a line in that module's model entry first. `bun build application/app/http-api/index.ts
-  --target bun --metafile` lists 103 input files in its metafile, none of a service, a queue, an
-  adapter, the kernel, `packages/db` or Drizzle; through the modules' entries it read 664, 123 of
-  them Drizzle's. No check repeats that build: a model entry that re-exported a service's file would
+  module is a line in that module's model entry first. No other workspace may import the
+  contract, an app's code: a second client takes the snapshot, as the web does, and a check by a
+  workspace that needs the `Api` as code runs through the api's `/testing`. `bun build
+  apps/api/api.http.ts --target bun --metafile` lists 113 input files in its metafile, none of a
+  service, a queue, an adapter, the kernel, `packages/db` or Drizzle; through the modules'
+  entries it read 664, 123 of them Drizzle's. No check repeats that build: a model entry that
+  re-exported a service's file would
   load it again, which the model entries' override refuses and only review of a domain file's
   imports holds past it; a mechanical check of that bundle is left to the web framework's work (the
   owner's word, 2026-11-25), and so is one of the browser's: the `apps/web/**` override and the
@@ -588,10 +601,19 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `make api-client-check`, which compares the client with what the generator's command writes
   from the snapshot (`make api-snapshot` rewrites both); the web's manifest, which declares
   `packages` alone, so an import of the app fails `TS2307`; the `apps/web/**` override; the
-  `application/app/http-api/**` override, which admits of the workspaces only
-  a module's model entry (`@app-template/application/*/model`), and `tsc`, which refuses a name
-  the model entry does not export (`TS2305`).
-- **If reversed:** a workspace again restates the domain's ids, checks, models and errors with a
+  contract's override (`apps/api/api.http.ts`, `apps/api/*/*.http.ts`, `*-api.model.ts`,
+  `*.middleware.ts`), which admits only `effect`, a module's model entry
+  (`@app-template/application/*/model`) and the contract's other files, so a group loads no
+  handler, mapper, layer or module entry, and `tsc`, which refuses a name the model entry does
+  not export (`TS2305`) and, by the Effect plugin's override of `tsconfig.base.json`, the clock,
+  `fetch` and `process.env` in a contract file, as in `application/`; the api folders' clause of
+  `biome-imports.grit`, which admits in `apps/api/<folder>/` of the api only that folder's files,
+  `#api/api.http` and `#api/identity/identity.middleware`, and of the modules only the folder's
+  own module's entry and the model entries; and `TS2307` for any other workspace, which no entry
+  of the api's manifest reaches the contract through.
+- **If reversed:** the contract back in `application/` takes an entry of its own and a ban of it
+  in each override of a module's layers, and each handler imports it across workspaces. A
+  workspace again restates the domain's ids, checks, models and errors with a
   test to compare them, and the web imports it instead of the generated client. The status
   alone reversed: each error class loses its `httpApiStatus` and every listing pipes
   `HttpApiSchema.status(…)` again.
@@ -599,7 +621,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   side; a client, the web's included, takes the contract as code (`HttpApiClient.make(Api)`),
   which needs it to load no service or database; a model's row form must
   differ from what the wire carries; a client must show a failure's cause; or one error needs
-  two statuses at two endpoints.
+  two statuses at two endpoints; or a second process serves HTTP from the same contract.
 
 ### Each model's own statuses
 

@@ -1,5 +1,6 @@
 import { type Chat, ChatState } from '@app-template/application/chat'
-import type { ApiChat } from '@app-template/application/http-api'
+
+import type { ApiChat } from '#api/chat/chat-api.model'
 
 /** A chat's wire shape. */
 export class ChatMapper {

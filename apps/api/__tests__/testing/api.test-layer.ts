@@ -5,9 +5,9 @@ import { HttpApiClient } from 'effect/http-api'
 
 import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
-import { Api } from '@app-template/application/http-api'
 import { IdentityClaims, IdentityFacade } from '@app-template/application/identity'
 
+import { Api } from '#api/api.http'
 import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
 

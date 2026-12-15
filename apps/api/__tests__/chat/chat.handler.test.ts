@@ -14,11 +14,11 @@ import {
   RunNotRetryableError,
 } from '@app-template/application/chat'
 import { chat, firstMessage, owner, queuedRun } from '@app-template/application/chat/testing'
-import { RequestInvalidError } from '@app-template/application/http-api'
 import { IdentityUnknownError } from '@app-template/application/identity'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { RequestInvalidError } from '#api/request/request-api.model'
 import {
   ApiClient,
   type ApiServiceMocks,

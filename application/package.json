@@ -12,7 +12,6 @@
     "./user/model": "./user/model.ts",
     "./usage": "./usage/index.ts",
     "./usage/model": "./usage/model.ts",
-    "./http-api": "./app/http-api/index.ts",
     "./queues": "./app/app-queues.ts",
     "./chat/testing": "./chat/__tests__/testing/index.ts",
     "./usage/testing": "./usage/__tests__/testing/index.ts"
@@ -22,7 +21,6 @@
     "#identity/*": "./identity/*.ts",
     "#user/*": "./user/*.ts",
     "#usage/*": "./usage/*.ts",
-    "#app/*": "./app/*.ts",
     "#testing/chat/*": "./chat/__tests__/testing/*.ts",
     "#testing/identity/*": "./identity/__tests__/testing/*.ts",
     "#testing/usage/*": "./usage/__tests__/testing/*.ts",

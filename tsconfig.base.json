@@ -52,7 +52,13 @@
             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
           },
           {
-            "include": ["application/**/*.ts"],
+            "include": [
+              "application/**/*.ts",
+              "apps/api/api.http.ts",
+              "apps/api/*/*.http.ts",
+              "apps/api/*/*-api.model.ts",
+              "apps/api/*/*.middleware.ts"
+            ],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "error",

@@ -48,6 +48,29 @@ Domain service point at each other; the classes keep `<Model>Service` until L3 r
 Visible: `git grep -nwiE 'stores?' -- docs/knowledge .claude .misc` lists only the verb,
 Alchemy's state store, SSM Parameter Store and the new meaning.
 
+## L2 — The api by module
+
+### Shape
+
+Already there: the handlers and the mapper by module (`apps/api/{chat,health,identity}/`), the
+api's `#api/*` map (`apps/api/package.json:13`), the snapshot test (`apps/api/__tests__/openapi.test.ts`).
+
+Decisions: the Rejected line "The contract in `apps/api`, each group beside its handler" of
+decisions.md › The API contract in the api becomes the decision; the contract in
+`application/app/http-api` behind its entry becomes the Rejected one. A folder of a module takes
+of `application/` its own module's entry and any module's `/model` (the chat's group lists
+usage's `LlmUsageLimitReachedError`).
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `apps/api/api.http.ts`; `apps/api/<module>/{<module>.http.ts, <module>-api.model.ts, <module>.middleware.ts}`; `apps/api/request/` | moved from `application/app/http-api/`, file names model first; keys `@app-template/apps/api/<folder>/<Name>` | `apps/api/chat/chat.handler.ts` (the folder), `.claude/rules/effect/services.md:61` (the key) |
+| `<module>-middleware.layer.ts` | `identity.layer.ts`, `shared/request.layer.ts` renamed beside their definitions | `apps/api/api.layer.ts` |
+| `application/package.json` | `./http-api`, `#app/*` and the barrel `index.ts` removed: no importer left | `./queues` (kept, `runtime/app.stack.ts:7`) |
+| G-a, `.misc/lint/biome.base.json:294` | the contract's override re-pointed, an allow-list: `effect`, model entries, the contract's files; nine bans of the old entry and its index override removed | `application/*/model.ts` override, `biome.base.json:96` |
+| G-b, `.misc/lint/biome-imports.grit:94` | an api folder reads its own files, `#api/api.http`, identity's middleware, its module's entry, any `/model`; the runtime's `http-api` branch removed | the modules' dependency clause, `biome-imports.grit:118` |
+| `tsconfig.base.json:55` | the clock, `fetch` and env ban extended to the contract's files | the same override's `application/**/*.ts` |
+| docs and rules | decisions (HTTP outside the modules; The API contract in the api), `apps/CLAUDE.md`, `application/CLAUDE.md`, architecture, glossary, naming rows | — |
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:

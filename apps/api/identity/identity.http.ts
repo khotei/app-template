@@ -1,7 +1,7 @@
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api'
 
-import { ApiIdentity } from '#app/http-api/identity/api-identity.model'
-import { IdentityMiddleware } from '#app/http-api/identity/identity.middleware'
+import { IdentityMiddleware } from '#api/identity/identity.middleware'
+import { ApiIdentity } from '#api/identity/identity-api.model'
 
 /**
  * `IdentityMiddleware` guards `get` alone: `recognise` reads the cookie itself, so it can answer

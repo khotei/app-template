@@ -291,7 +291,12 @@
       }
     },
     {
-      "includes": ["application/app/http-api/**"],
+      "includes": [
+        "apps/api/api.http.ts",
+        "apps/api/*/*.http.ts",
+        "apps/api/*/*-api.model.ts",
+        "apps/api/*/*.middleware.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -300,16 +305,17 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
-                  },
-                  {
                     "group": [
-                      "@app-template/**",
+                      "**",
+                      "!effect",
+                      "!effect/**",
                       "!@app-template/application/*/model",
-                      "@effect/**"
+                      "!#api/api.http",
+                      "!#api/*/*.http",
+                      "!#api/*/*-api.model",
+                      "!#api/*/*.middleware"
                     ],
-                    "message": "the API contract declares its groups over the modules' models: it imports no workspace but a module's model entry, @app-template/application/<module>/model, never a module's entry, which loads its services and the data layer, no use case, no kernel part, no package and no @effect/* package, so whatever imports it loads no client, database or bucket (decisions.md › The API contract in the api; Module contracts)"
+                    "message": "the API contract (api.http.ts, a folder's <folder>.http.ts, <folder>-api.model.ts and <folder>.middleware.ts) declares its groups over the modules' models: it imports only effect, a module's model entry, @app-template/application/<module>/model, and the contract's other files; never a handler, mapper or layer of the api, a module's entry, which loads its services and the data layer, a kernel part, a package or any other library, so the snapshot and a reader of a group load no client, database or bucket (decisions.md › The API contract in the api; Module contracts)"
                   }
                 ]
               }
@@ -364,13 +370,6 @@
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
                     "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service or a <Name>Facade that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask service and its reply and title facades have (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -416,13 +415,6 @@
                   {
                     "group": ["#*/adapters/**"],
                     "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -466,13 +458,6 @@
                   {
                     "group": ["#*/adapters/**"],
                     "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -524,13 +509,6 @@
                       "!#usage/adapters/llm-price-page.client"
                     ],
                     "message": "the usage's refresh of the prices reaches its module's queues and adapters only through a port, but the pricing page's client, which reads the prices it stores (decisions.md › A module's layers)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -578,13 +556,6 @@
                   {
                     "group": ["#*/adapters/**", "!#usage/adapters/llm-price-page.client"],
                     "message": "the refresh's test reaches its module's adapters only through a port, but the pricing page's client, which it mocks (decisions.md › A module's layers)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -631,13 +602,6 @@
                   {
                     "group": ["#*/adapters/**"],
                     "message": "the chat's ask service reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -692,13 +656,6 @@
                       "!#chat/adapters/chat-assistant.llm"
                     ],
                     "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -749,13 +706,6 @@
                       "!#chat/adapters/chat-assistant.llm"
                     ],
                     "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
                   }
                 ]
               }
@@ -785,33 +735,6 @@
                   {
                     "group": ["#*/services/**"],
                     "message": "a module's queues (the ports it sends on) and adapters (the services over a client, the implementations of its domain's ports) connect it to the environment and import none of its services (decisions.md › A module's layers)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["application/app/http-api/index.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["@app-template/**"],
-                    "message": "the API contract's entry re-exports its own files through #<part>/… and imports no workspace (decisions.md › The API contract in the api; Guards are configuration)"
                   }
                 ]
               }

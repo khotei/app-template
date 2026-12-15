@@ -21,8 +21,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   `application/<module>/data/`. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules and, above them, a use case per flow over
   modules in `application/use-cases/<module>/`, which the first use case creates
-  ([A use case](#a-use-case)), and the app's list of queues and the API contract in
-  `application/app/`, whose handlers the worker holds. A module's `domain/` holds its models, pure
+  ([A use case](#a-use-case)), and the app's list of queues in `application/app/`, whose
+  handlers the worker holds. A module's `domain/` holds its models, pure
   rules and the utils they share, errors and the ports that reach outside; its `services/` the
   domain services, each model's `<Model>Service` over the data layer's repositories and the
   services composed over it; once it reaches the environment, its `queues/` its events and its ports
@@ -32,15 +32,14 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   module's layers](decisions.md#a-modules-layers)); at its root, the module's public surface:
   `index.ts`, its entry, re-exporting its facades and its model entry, and `model.ts`,
   the light entry that re-exports what other parts may take of its `domain/`
-  ([Module contracts](decisions.md#module-contracts)). Beside the modules,
-  `application/app/http-api` holds the API contract, the HTTP groups over the modules' models, ids
-  and errors.
+  ([Module contracts](decisions.md#module-contracts)).
 - **The boundary**, everything that touches the world outside the process: the kernel's
   settings and language model's client (`/config`, `/llm`), each module's
   `queues/` and `adapters/`, and the apps, thin entry points that assemble the layers and provide
   the
-  clients; the api implements the API contract, its handlers and its middlewares' layers, and
-  writes it as `apps/api/openapi.json`, from which the web's client is generated. Nothing of
+  clients; the api holds the API contract, the HTTP groups over the modules' models, ids and
+  errors, each module's in `apps/api/<module>/` beside its handlers, and writes it as
+  `apps/api/openapi.json`, from which the web's client is generated. Nothing of
   `application/`
   reaches the browser.
 
@@ -62,7 +61,7 @@ graph TD
     clients["the kernel's clients"]
   end
   subgraph behaviour["behaviour"]
-    queues["application/app, the queues and the API contract"]
+    queues["application/app, the queues"]
     services["a module's services/"]
     domain["a module's domain/ and model.ts"]
   end
@@ -73,7 +72,7 @@ graph TD
 ```
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
-each module, the API contract, the use cases and the app's queues, a folder with one entry, a
+each module, the use cases and the app's queues, a folder with one entry, a
 module's entry its `index.ts`, and beside it a light model entry, `model.ts`, over
 files of its `domain/`. The
 `apps/e2e` test app runs both app layers in one test process, starts no process of its own, and
@@ -91,16 +90,17 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/model.ts` |
 | a module's `index.ts`, its entry | ✗; of its module only a file of `services/`, a facade's (`*.facade`) or a setting's, and by name `user`'s `<Model>Service` and usage's meter, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
-| `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `noImportCycles` on a cycle, else review |
 | `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | `biome-imports.grit` and TS2307, any workspace; a package above it: `noImportCycles` on a cycle, else review |
 | `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
+| the API contract: `apps/api/api.http.ts`, a folder's `<module>.http.ts`, `<module>-api.model.ts`, `<module>.middleware.ts` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `apps/api/*/*.http.ts` and the contract's other files; of the api, a handler, mapper or layer too |
+| an api folder, `apps/api/<folder>/`: a module's, `request/` | its own module's entry only | ✓ | ✗, until the first use case admits its own | as `apps/api` | as `apps/api` | as `apps/api` | `biome-imports.grit`, another folder's files but identity's middleware, another module's entry or a subpath but `/model` |
 | `apps/worker` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓ | `biome-imports.grit`, another app and `runtime`; review, the data |
 | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
-| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only; `application/app/app-queues.ts` | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; no app | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the rest of the ✗ |
+| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only; `application/app/app-queues.ts` | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; no app | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath and `use-cases`; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts`, and the worker's queue handlers, `@app-template/worker/app-queues-handlers`, never another Lambda's class | the same; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
 | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
@@ -131,9 +131,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   manifests declare none, so TS2307 refuses it; what may come in:
   [One class per client, every host's layer](decisions.md#one-class-per-client-every-hosts-layer).
 - **The API contract's groups take the domain's schemas** through the modules' model entries, and
-  only the apps read the contract: the overrides of a module's `services/`, `queues/` and
-  `adapters/`
-  and of the use cases refuse it; the web takes none of them, only its generated client
+  only the api reads the contract, its own files, which no entry exports; the web takes none of
+  it, only its generated client
   ([The API contract in the api](decisions.md#the-api-contract-in-the-api)). **A module's
   `domain/` imports only `effect`, `packages/schema`, for the id schema, and another module's
   contract** (and `type-fest` for types), never the kernel, as it declares its values itself
@@ -252,10 +251,10 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
 | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClient`, the SQS client a process builds (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `map`, a value per queue in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
 | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema | `packages/schema/` | `SchemaCodec`, `RowCodec`, `SchemaId.build` |
-| HTTP group | `application/app/http-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
-| a resource's wire shapes | `application/app/http-api/chat/api-chat.model.ts`, `request/api-request.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
-| the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its snapshot | `application/app/http-api/api.ts`, `identity/identity.middleware.ts`, `request/request.middleware.ts`; `apps/api/openapi.json` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors` |
-| a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
+| HTTP group | `apps/api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+| a module's wire shapes; the request's | `apps/api/chat/chat-api.model.ts`; `apps/api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+| the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its snapshot | `apps/api/api.http.ts`, `apps/api/identity/identity.middleware.ts`, `apps/api/request/request.middleware.ts`; `apps/api/openapi.json` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors` |
+| a middleware's layer, beside the definition the contract holds | `apps/api/identity/identity-middleware.layer.ts`, `apps/api/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
 | a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/usage/services/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageService`, which the chat's services bill through |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
@@ -446,16 +445,15 @@ imports need.
    `apps/worker/queues/<module>/<message>.handler.ts`, given to its queue in `AppQueueRoutes`,
    the services it reads provided in `AppQueueHandlers` by their `layer`; tsc asks for the handler,
    and the queue, its Lambda and its URL are derived.
-5. **The boundary.** A group in `application/app/http-api/<entity>/<entity>.http.ts` over the
-   domain's ids, models and errors, each error with the status its class carries, a wire shape
-   only where it differs from the model, in `api-<entity>.model.ts` beside it
-   ([application/CLAUDE.md](../../application/CLAUDE.md)), added to `Api`
-   in `application/app/http-api/api.ts`, in the first `.add(…)` when its every endpoint needs a
-   user,
-   else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs one,
-   since the middleware reaches only the groups added before it; its
-   handler in `apps/api/<entity>/<entity>.handler.ts`, with a mapper in
-   `apps/api/<entity>/<entity>.mapper.ts` only where the wire adds a field, which the handler
+5. **The boundary.** The endpoints in its module's group, `apps/api/<module>/<module>.http.ts`, a
+   new module's group in a folder of its own, over the domain's ids, models and errors, each
+   error with the status its class carries, a wire shape only where it differs from the model, in
+   `<module>-api.model.ts` beside it ([apps/CLAUDE.md](../../apps/CLAUDE.md)), a new group added
+   to `Api` in `apps/api/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
+   user, else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs
+   one, since the middleware reaches only the groups added before it; its handlers in
+   `apps/api/<module>/<module>.handler.ts`, with a mapper in `<module>.mapper.ts` only where the
+   wire adds a field, which the handler
    pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
    only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
@@ -548,7 +546,7 @@ it; what no guard sees, review refuses
 | Guard | Catches | Reports |
 |---|---|---|
 | Biome `noRestrictedImports`, one `overrides` entry per layer in `.misc/lint/biome.base.json`, covering the layer's tests (the services' and the domain's tests: one each) | the ✗ of each row whose *Refused by* names its glob, by part and by imported name, test support aside in the tests; a layer that points outward inside a module; any workspace in an entry of `application/`; the decision named in the message | `make lint`, `pre-commit`, CI |
-| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<module>`, `kernel/<part>`, `packages/<package>`) and the ring (`apps/<app>`, `runtime`) from the file's path | a module another module's row of [Module dependencies](#module-dependencies) does not name, or its entry; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
+| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<module>`, `kernel/<part>`, `packages/<package>`), the ring (`apps/<app>`, `runtime`) and the api's folder (`apps/api/<folder>`) from the file's path | a module another module's row of [Module dependencies](#module-dependencies) does not name, or its entry; in an api folder, `apps/api/<folder>/`, another folder's files but identity's middleware, another module's entry, or a module's subpath but `/model`; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
 | Biome `noImportCycles` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |

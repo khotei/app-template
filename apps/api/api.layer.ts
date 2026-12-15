@@ -3,7 +3,6 @@ import { Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
 import { UserChatFacade, UserMessageFacade, UserRunFacade } from '@app-template/application/chat'
-import { Api } from '@app-template/application/http-api'
 import { IdentityFacade } from '@app-template/application/identity'
 import { AppQueues } from '@app-template/application/queues'
 import { UserLlmUsageAllowance } from '@app-template/application/usage'
@@ -11,11 +10,12 @@ import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 
+import { Api } from '#api/api.http'
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
 import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
-import { IdentityMiddlewareLayer } from '#api/identity/identity.layer'
-import { SchemaErrorsLayer } from '#api/shared/request.layer'
+import { IdentityMiddlewareLayer } from '#api/identity/identity-middleware.layer'
+import { SchemaErrorsLayer } from '#api/request/request-middleware.layer'
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a

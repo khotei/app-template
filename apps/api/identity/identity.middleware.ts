@@ -5,13 +5,13 @@ import { type IdentityClaims, IdentityUnknownError } from '@app-template/applica
 
 /** The key under which `IdentityMiddleware` provides the request's claims to the handlers. */
 export class Identity extends Context.Service<Identity, IdentityClaims>()(
-  '@app-template/application/app/http-api/Identity',
+  '@app-template/apps/api/identity/Identity',
 ) {}
 
 export class IdentityMiddleware extends HttpApiMiddleware.Service<
   IdentityMiddleware,
   { provides: Identity }
->()('@app-template/application/app/http-api/IdentityMiddleware', {
+>()('@app-template/apps/api/identity/IdentityMiddleware', {
   security: { cookie: HttpApiSecurity.apiKey({ key: 'user_secret', in: 'cookie' }) },
   error: IdentityUnknownError,
 }) {}
