@@ -96,18 +96,20 @@ gets ([domain-map.md › Problem space](domain-map.md#problem-space-subdomains))
 
 Each module sits in the folder named by its subdomain type in [Subdomains](#subdomains),
 `application/core/`, `application/supporting/` or `application/generic/`, the type picked as
-[architecture.md › Add a module](architecture.md#add-a-module) asks. A core module may import
-supporting and generic modules; a supporting or generic module never imports a core one. The type
-also sets how much modelling a module gets: core the rich domain model, supporting and generic the
-simplest that holds ([domain-map.md › Problem space](domain-map.md#problem-space-subdomains)). An
+[architecture.md › Add a module](architecture.md#add-a-module) asks. The type sets the module's
+folder and how much modelling it gets, core the rich domain model, supporting and generic the
+simplest that holds ([domain-map.md › Problem space](domain-map.md#problem-space-subdomains)),
+never the direction of an import: a module takes another only through its entry
+([module-entries.md](../../.claude/rules/design/module-entries.md#other-layers-take-the-entries-names))
+and never in a cycle
+([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)). An
 import specifier names no subdomain type: `application/package.json` maps
 `@app-template/application/<module>` and `#<module>/*` to the module's folder.
 
 - **Why:** the folder tells a reader where the business invests before they open it, as the sort
-  "is not about 'important vs unimportant'", and the dependency runs from what the product
-  competes on to what it needs: the core changes most and takes the steadier parts, so a change
-  of the core never reaches them. In the owner's words: "core is top level and could use
-  subdomian and common, but not otherwise" (2026-12-15).
+  "is not about 'important vs unimportant'". What keeps a change of one module from reaching the
+  others is the entry, a contract that hides the module's inner shape, not which type imports
+  which.
 - **Sources:** the guide's types of subdomains: core "where the company competes and
   differentiates", generic "already solved by the industry in a reusable way", supporting
   "necessary to deliver the service, but not the reason customers choose you"
@@ -116,19 +118,31 @@ import specifier names no subdomain type: `application/package.json` maps
   and "Generic → buy or adopt OSS; integrate carefully."
   ([comparing subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#comparing-subdomains));
   its modelling, "Core subdomain → rich domain model.", and a transaction script where "The area
-  is supporting or generic, not core." ([modeling the business domain](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/)).
-- **Rejected:** the subdomain type in the specifier (`@app-template/application/core/<module>`): a
-  module whose subdomain type changes would change every import of it, though no reader's code
-  changes. A lint of the direction: the owner's word, "rules should leave in rules, not biome about
-  achitecture" (2026-12-15). `apps/` split by subdomain type: an app serves every module.
-- **Cost:** one more folder level, so each glob over a module's layers reads `application/*/*/`.
-  Review alone holds the direction: an import against it passes `make check` until a review reads
-  it, once a row of [Module dependencies](architecture.md#module-dependencies) admits it.
-- **Guarded by:** review, against
-  [module-imports.md](../../.claude/rules/design/module-imports.md) for the direction and
-  [modules.md](../../.claude/rules/design/modules.md) for the folder.
-- **If reversed:** the modules flat again under `application/`; the dependency list alone keeps
-  the direction, and nothing names why a supporting module should not take a core one.
+  is supporting or generic, not core."
+  ([modeling the business domain](https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/));
+  its coupling, "High-volatility modules with contract coupling and short distances can evolve
+  rapidly without harming the rest of the system." and "let core and fast-changing areas sit
+  behind the most careful boundaries"
+  ([dimensions of coupling](https://software-architecture-guild.com/guide/architecture/boundaries/dimensions-of-coupling/)),
+  and "High volatility is not inherently bad; it just means you should be careful what it's
+  coupled to and how."
+  ([balancing coupling](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/)).
+- **Rejected:** "a supporting or generic module never imports a core one", which L6.1 of the
+  lab set: the guide asks for a careful boundary around the core, its entry, not a ban on
+  reaching it, and the owner: "I believe, maybe even core could be, but we should care about
+  cyclic imports when event throught drill impors between modules. and most case we should work
+  via "facade" as open contracts for others moduels" (2026-12-15). The subdomain type in the
+  specifier (`@app-template/application/core/<module>`): a module whose subdomain type changes
+  would change every import of it, though no reader's code changes. `apps/` split by subdomain
+  type: an app serves every module.
+- **Cost:** one more folder level, so each glob over a module's layers reads `application/*/*/`;
+  the folder tells nothing of which module may take which, which
+  [Module dependencies](architecture.md#module-dependencies) lists.
+- **Guarded by:** review, against [modules.md](../../.claude/rules/design/modules.md) for the
+  folder; the imports between modules by their own guards
+  ([Module contracts](#module-contracts)).
+- **If reversed:** the modules flat again under `application/`, and a reader learns a module's
+  subdomain type from [Subdomains](#subdomains) alone.
 - **Revisit when:** a module's subdomain type changes ([Subdomains](#subdomains)): its folder and
   its lines of `application/package.json` move.
 

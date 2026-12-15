@@ -198,18 +198,14 @@ subdomain as the guide sorts them
 type: [decisions.md › Subdomains](decisions.md#subdomains); how a new module's is picked:
 [Add a module](#add-a-module).
 
-```
-core/chat ──may take──▶ supporting/usage ──may take──▶ generic/user
-core/chat ──may take──▶ generic/user, generic/identity
-supporting/*, generic/* ──never──▶ core/*
-```
-
-The subdomain types bound the list above: a core module may take supporting and generic ones, a
-supporting or generic one never a core one, whatever its row names. Review holds it, not a lint
-([module-imports.md](../../.claude/rules/design/module-imports.md)). A specifier names no subdomain
-type (`@app-template/application/<module>`, `#<module>/…`): `application/package.json` maps it to
-the folder, so a module whose subdomain type changes moves its folder and its lines there, and no
-import. Decision: [Modules by subdomain type](decisions.md#modules-by-subdomain-type).
+The subdomain type sets no import direction: a module takes another only through its entry
+([module-entries.md](../../.claude/rules/design/module-entries.md#other-layers-take-the-entries-names)),
+as [Module dependencies](#module-dependencies) lists, never in a cycle
+([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)). A
+specifier names no subdomain type (`@app-template/application/<module>`, `#<module>/…`):
+`application/package.json` maps it to the folder, so a module whose subdomain type changes moves
+its folder and its lines there, and no import. Decision:
+[Modules by subdomain type](decisions.md#modules-by-subdomain-type).
 
 ## Imports: `#<workspace>/` vs `@app-template/`
 

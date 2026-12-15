@@ -26,9 +26,7 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
   [Add a module](../../../docs/knowledge/architecture.md#add-a-module) asks. A specifier names no
   subdomain type (`@app-template/application/<module>`).
 - **Purpose:** the folder says where the business invests and how much modelling a module gets.
-  Which type may import which: [module-imports.md](module-imports.md#core-imported-by-no-other-type).
-  Decision:
-  [Modules by subdomain type](../../../docs/knowledge/decisions.md#modules-by-subdomain-type).
+  Decision: [Modules by subdomain type](../../../docs/knowledge/decisions.md#modules-by-subdomain-type).
 
 ## A service rule or a model in the kernel
 

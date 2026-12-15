@@ -30,14 +30,6 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
   [architecture.md](../../../docs/knowledge/architecture.md#dependency-rules).
 - **Purpose:** the dependencies run one way, so a part is read and built without those above it.
 
-### core-imported-by-no-other-type
-- **Subject:** an import of a core module (`application/core/`) from a supporting or generic one.
-- **Requirement:** refuse it, in source and in tests, whatever row of the module dependencies
-  admits it; a core module may import supporting and generic ones.
-- **Purpose:** the core changes most and takes the steadier parts, so its change never reaches
-  them; no lint holds it. Decision:
-  [Modules by subdomain type](../../../docs/knowledge/decisions.md#modules-by-subdomain-type).
-
 ### test-support-stays-in-tests
 - **Subject:** an import of test support.
 - **Requirement:** refuse test support (`<folder>/testing`, `#testing/<part>/…`) in source, and
