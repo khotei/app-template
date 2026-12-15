@@ -191,7 +191,10 @@ subdomain as the guide sorts them
 type: [decisions.md › Subdomains](decisions.md#subdomains); how a new module's is picked:
 [Add a module](#add-a-module).
 
-The subdomain type sets no import direction: a module takes another only through its entry
+The subdomain type sets the stable direction of an import, held by review: a module depends on
+one of a type at least as stable as its own, generic, then supporting, then core
+([module-imports.md › depend-toward-stability](../../.claude/rules/design/module-imports.md#depend-toward-stability)).
+Whatever the direction, a module takes another only through its entry
 ([module-entries.md](../../.claude/rules/design/module-entries.md#other-layers-take-the-entries-names)),
 never in a cycle
 ([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)). A

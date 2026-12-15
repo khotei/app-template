@@ -51,8 +51,8 @@ names; open more only when the diff touches a contract they do not quote, and sa
   or a merge of units is no candidate unless it names the purpose each held and where it lives
   after. Judge each by cohesion and coupling, and rate it `Strong` (its cost is already
   in the diff), `Worth exploring` (the next step pays it) or `Speculative` (only a guess about
-  later code pays it). None on import direction, which Biome owns; a recorded decision is
-  re-opened only on real friction. Each candidate is a heading with its rating, its `path:line`,
+  later code pays it). None on import direction, which Biome and the Rules pass own; a recorded
+  decision is re-opened only on real friction. Each candidate is a heading with its rating, its `path:line`,
   and a before and an after snippet; one that breaks a rule quotes that rule's Requirement and
   Purpose.
 
