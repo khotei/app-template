@@ -16,18 +16,18 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 - **Requirement:** read its decision in `docs/knowledge/decisions.md` first.
 - **Purpose:** the decision says why the boundary holds and what its reversal breaks.
 
-## A module's tier
+## A module's subdomain type
 
-### module-sits-in-its-tier
-- **Subject:** a new module's folder, and a module whose subdomain class changes.
+### module-sits-in-its-subdomain-type
+- **Subject:** a new module's folder, and a module whose subdomain type changes.
 - **Requirement:** it sits in `application/core/`, `application/supporting/` or
-  `application/generic/`, by its row of
-  [Subdomains](../../../docs/knowledge/decisions.md#subdomains), the row decided by the questions
-  of [Add a module](../../../docs/knowledge/architecture.md#add-a-module); a core module may import
-  supporting and generic ones, a supporting or generic one never a core one, which
-  `biome-imports.grit` refuses; a specifier carries no tier (`@app-template/application/<module>`).
-- **Purpose:** the folder says how much modelling a module gets, and the core takes the parts
-  below it, never they the core. Decision:
+  `application/generic/`, the folder of its subdomain type. The type is its row of
+  [Subdomains](../../../docs/knowledge/decisions.md#subdomains), picked as
+  [Add a module](../../../docs/knowledge/architecture.md#add-a-module) asks. A specifier names no
+  subdomain type (`@app-template/application/<module>`).
+- **Purpose:** the folder says where the business invests and how much modelling a module gets.
+  Which type may import which: [module-imports.md](module-imports.md#core-imported-by-no-other-type).
+  Decision:
   [Modules by subdomain type](../../../docs/knowledge/decisions.md#modules-by-subdomain-type).
 
 ## A service rule or a model in the kernel

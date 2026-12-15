@@ -25,9 +25,10 @@ pattern specifier($source) {
 // packages) names the ring whose workspaces the ring rules below check.
 pattern ring($ring) { r".*/(apps/[a-z0-9-]+|application|runtime|kernel|packages)/.*"($ring) }
 
-// $filename is absolute: the folder past the last application/<tier>/, application/, kernel/ or
+// $filename is absolute: the folder past the last application/<type>/, application/, kernel/ or
 // packages/ on the path names the part; a #<part>/…, #kernel/<part>/… or #testing/<part>/…
-// specifier names the part it reaches. A module sits in its tier, core/, supporting/ or generic/.
+// specifier names the part it reaches. A module sits in the folder of its subdomain type,
+// core/, supporting/ or generic/.
 // Every capture group is required, as one left unmatched aborts the plugin on the whole file.
 or {
   specifier($source) where {
@@ -125,14 +126,6 @@ or {
       }
     },
     register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, the root's Api (#api/api.http) and identity's middleware (#api/identity/identity.middleware), never another root file; of the modules only its own module's entry and /model, @app-template/application/<folder>[/model], and a contract file (<folder>.http.ts, <folder>-api.model.ts, <folder>.middleware.ts) any module's /model; request/ is read by the root's files alone (decisions.md › The API contract in the api)")
-  },
-  // The tiers (architecture.md › Module tiers): a supporting or generic module never takes a core
-  // one, whatever the dependency list below names; a new core module is a line here.
-  specifier($source) where {
-    $filename <: r".*/application/(?:supporting|generic)/.*",
-    $source <: r"['\"`]@app-template/application/([a-z0-9-]+)(?:/[a-z0-9/-]+)?['\"`]"($target),
-    $target <: "chat",
-    register_diagnostic(span=$source, message="a supporting or generic module (application/supporting/, application/generic/) never imports a core module (application/core/: chat), in source or in a test: the core depends on them, never they on the core (decisions.md › Modules by subdomain type)")
   },
   // The modules' dependency list (architecture.md › Module dependencies): a module takes another
   // only through its entry, its /model or, in tests, /testing, and only a module its row

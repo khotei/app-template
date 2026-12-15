@@ -129,10 +129,10 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    `createMessage` and hands it the request's usage as it ends ([glossary.md › Request
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
-3. `UserLlmUsageMeter` (`application/supporting/usage/services/`) is `LlmUsageMeter.make` of a
-   record which reads the model's price, its one row of `llm_prices` (`LlmPriceStore.getOne`),
-   prices each request at it, `LlmUsagePricing.build` (an answer at its exact cost, one with no
-   answer as an estimated `timeout`), and has `LlmUsageStore.create` write the usage as priced, as a
+3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which
+   reads the model's price, its one row of `llm_prices` (`LlmPriceStore.getOne`), prices each
+   request at it, `LlmUsagePricing.build` (an answer at its exact cost, one with no answer as an
+   estimated `timeout`), and has `LlmUsageStore.create` write the usage as priced, as a
    `<Model>Store` holds no rule ([layering.md ›
    store-owns-its-records](../../.claude/rules/design/layering.md#store-owns-its-records)). A model
    with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by defaults`

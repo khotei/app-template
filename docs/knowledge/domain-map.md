@@ -10,19 +10,20 @@ each boundary holds is in [decisions.md](decisions.md). This page joins them int
 
 ## Problem space: subdomains
 
-A subdomain is part of what the business does; its class decides how much modelling it gets, not
-how important it is. Two axes decide it together: how complex its rules are, and how much it sets
-the product apart. Core is high on both and is built; supporting is necessary but simpler and
-kept simple; generic is solved by the industry and is bought or wrapped. The classes of this app
-and their reasons: [decisions.md › Subdomains](decisions.md#subdomains).
+A subdomain is part of what the business does; its subdomain type decides how much modelling it
+gets, not how important it is. The guide's lenses pick it, competitive advantage first
+([architecture.md › Add a module](architecture.md#add-a-module)): core is where the product
+competes and is built; supporting is necessary but simpler and kept simple; generic is solved by
+the industry and is bought or wrapped. The subdomain types of this app and their reasons:
+[decisions.md › Subdomains](decisions.md#subdomains).
 
-| Class | Modelling it gets |
+| Subdomain type | Modelling it gets |
 |---|---|
 | Core | the full set: an aggregate, value objects, policies, moves, events, an anti-corruption layer toward a vendor; every check of [an exported service](#exported-or-inner-service) in full |
 | Supporting | value objects where a value has rules, a plain record, a read model; a transaction script in one service is enough |
 | Generic | a thin service or a vendor behind an anti-corruption layer; no model of its own beyond what it hands over |
 
-Revisit a class when the product starts to compete on it (a plan or tier sold on the allowance
+Revisit a subdomain type when the product starts to compete on it (a plan or tier sold on the allowance
 moves usage toward core): then ask whether the modules still line up with it.
 
 ## Solution space: modules
@@ -32,9 +33,9 @@ A module is a bounded context: its own models and words, reached only through it
 one to one: `usage` hosts both metering and the price catalogue; language-model access has no
 module, only a client in `kernel/llm` and a translator in each module that calls it. The edges
 between modules and their kinds (open host, customer–supplier, conformist, anti-corruption
-layer): [architecture.md › Module dependencies](architecture.md#module-dependencies). A module
-sits in the tier of its subdomain's class, `core/`, `supporting/` or `generic/`, and no supporting
-or generic module takes a core one: [architecture.md › Module tiers](architecture.md#module-tiers).
+layer): [architecture.md › Module dependencies](architecture.md#module-dependencies). A module's
+folder is named by its subdomain type:
+[architecture.md › Subdomain types](architecture.md#subdomain-types).
 
 ## Aggregates
 

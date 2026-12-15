@@ -18,9 +18,9 @@ Every dependency points inward, from the boundary to the behaviour to the data:
 - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
-  `application/<tier>/<module>/data/`. It takes its clients from the context.
+  `application/<type>/<module>/data/`. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
-  `core/`, `supporting/` or `generic/` ([Module tiers](#module-tiers)), and, above them, a use
+  `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
   case per flow over modules in `application/use-cases/<module>/`, which the first use case creates
   ([A use case](#a-use-case)), and the app's list of queues in `application/app/`, whose
   handlers the worker holds. A module's `domain/` holds its models, pure
@@ -161,12 +161,12 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 Which module may take which, each only through its entry, its model entry (`/model`)
 or, in its tests, `/testing`:
 
-| Module | Tier | Takes |
-|---|---|---|
-| `chat` | core | `user`, `usage` |
-| `usage` | supporting | `user` |
-| `identity` | generic | `user` |
-| `user` | generic | none |
+| Module | Takes |
+|---|---|
+| `chat` | `user`, `usage` |
+| `usage` | `user` |
+| `identity` | `user` |
+| `user` | none |
 
 Each edge is a relation of DDD's context map, in the words of
 [glossary.md › Architecture language](glossary.md#architecture-language):
@@ -189,13 +189,14 @@ line there, in one commit, as the graph stays acyclic and each edge is chosen
 ([module-entries.md](../../.claude/rules/design/module-entries.md)). Decision:
 [Module contracts](decisions.md#module-contracts).
 
-### Module tiers
+### Subdomain types
 
-A module sits in the folder of its subdomain's type, as the guide sorts subdomains
+A module sits in the folder named by its subdomain type, DDD's core, supporting or generic
+subdomain as the guide sorts them
 ([types of subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#types-of-subdomains)):
-`application/core/` where the product competes, `application/supporting/` what it needs but is not
-chosen for, `application/generic/` what the industry has solved. Each module's type:
-[decisions.md › Subdomains](decisions.md#subdomains).
+`application/core/`, `application/supporting/` or `application/generic/`. Each module's subdomain
+type: [decisions.md › Subdomains](decisions.md#subdomains); how a new module's is picked:
+[Add a module](#add-a-module).
 
 ```
 core/chat ──may take──▶ supporting/usage ──may take──▶ generic/user
@@ -203,12 +204,12 @@ core/chat ──may take──▶ generic/user, generic/identity
 supporting/*, generic/* ──never──▶ core/*
 ```
 
-The tiers bound the list above: a core module may take supporting and generic ones, a supporting
-or generic one never a core one, whatever its row names; `biome-imports.grit` refuses that import
-in source and in tests, and lists the core modules, one line each. A specifier carries no tier
-(`@app-template/application/<module>`, `#<module>/…`): `application/package.json` maps it to the
-folder, so a module that changes type moves its folder and its lines there, and no import.
-Decision: [Modules by subdomain type](decisions.md#modules-by-subdomain-type).
+The subdomain types bound the list above: a core module may take supporting and generic ones, a
+supporting or generic one never a core one, whatever its row names. Review holds it, not a lint
+([module-imports.md](../../.claude/rules/design/module-imports.md)). A specifier names no subdomain
+type (`@app-template/application/<module>`, `#<module>/…`): `application/package.json` maps it to
+the folder, so a module whose subdomain type changes moves its folder and its lines there, and no
+import. Decision: [Modules by subdomain type](decisions.md#modules-by-subdomain-type).
 
 ## Imports: `#<workspace>/` vs `@app-template/`
 
@@ -231,11 +232,11 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   (`@app-template/packages/db`), a package's sub-entry by its own
   (`@app-template/packages/aws/queue`, `/aws/s3`),
   a module by its entry (`@app-template/application/<module>` →
-  `application/<tier>/<module>/index.ts`, its exported services and its model entry), its model
+  `application/<type>/<module>/index.ts`, its exported services and its model entry), its model
   entry by its file (`@app-template/application/<module>/model` → `model.ts`), a module's
   queues by their file
   (`@app-template/application/<module>/queues` →
-  `application/<tier>/<module>/queues/<module>.queues.ts`, which loads no service, so the
+  `application/<type>/<module>/queues/<module>.queues.ts`, which loads no service, so the
   app's list of queues and the stack read them without the module's entry), each with its
   test support's entries
   ([tooling.md › Tests](tooling.md#tests)). An entry only re-exports what other parts import,
@@ -427,7 +428,7 @@ imports need.
 
 1. **The data.** `kernel/data/<topic>/`, a topic's folder (messages share `chat/`):
    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
-   module that writes it, `application/<tier>/<module>/data/`: `<entity>.entity.ts` (`<Name>Entity`
+   module that writes it, `application/<type>/<module>/data/`: `<entity>.entity.ts` (`<Name>Entity`
    with its `Where` and `Set`) and `<entity>.repository.ts` (`<Name>Repository` over
    `DatabaseClient`); the table in `kernel/data/relations.ts` when a relational query reads or nests
    it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
@@ -437,7 +438,7 @@ imports need.
    of the `<Name>EntityWhere` the reads take, so a record of another owner reads as absent, never a
    check after the read. Test the repository on `DatabaseClientTest`, every guard the database adds
    included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
-2. **The model.** `application/<tier>/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
+2. **The model.** `application/<type>/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
    (a `Model.Class`, its fields by `.claude/rules/drizzle/models.md`, its rules in a class per kind
    beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values
    declared on its side, never imported from its table, [Checks kept in the
@@ -447,7 +448,7 @@ imports need.
    (`Schema.TaggedError`), one that reaches the wire carrying its status,
    `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with
    its unit test.
-3. **The service.** `application/<tier>/<module>/services/<model>-store.service.ts`: `<Model>Store`
+3. **The service.** `application/<type>/<module>/services/<model>-store.service.ts`: `<Model>Store`
    over the repository, coding its rows through `RowCodec` over the model
    (`RowCodec.decodeOne(<Model>)`, `RowCodec.makeInsert(<Model>)`), the one owner every handler goes
    through, tested over mocks of the
@@ -525,23 +526,32 @@ static readonly layerProcess =
 
 ## Add a module
 
-A module is a folder `application/<tier>/<module>/` of the `@app-template/application` workspace,
+A module is a folder `application/<type>/<module>/` of the `@app-template/application` workspace,
 imported as `@app-template/application/<module>`, its entry, and its models as
-`@app-template/application/<module>/model`, with no tier.
+`@app-template/application/<module>/model`, with no subdomain type.
 Decision: [Modules by capability](decisions.md#modules-by-capability).
 
-1. **The tier.** Ask in order; the first yes decides ([Module tiers](#module-tiers)): do users
-   choose the product for it, where it competes and its rules are many → `core/`; has the
-   industry solved it in a reusable way (sign-in, invoicing, storage) → `generic/`; else it is
-   needed to deliver the service → `supporting/`. The answer is a row of
-   [Subdomains](decisions.md#subdomains); a core module is a line of the plugin's tier rule.
-2. **The entries.** `application/<tier>/<module>/index.ts`, its entry, re-exports by name the
+1. **The subdomain type.** Ask the guide's lenses in order; the first yes decides
+   ([comparing subdomains](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/#comparing-subdomains)):
+   1. Competitive advantage: do customers choose the product for it, where it "competes and
+      differentiates"? → `core/`, built in-house with a rich domain model.
+   2. Solved by the industry in a reusable way: could it be bought or adopted as open source
+      (authentication, invoicing, storage)? → `generic/`, integrated behind a clear contract and
+      kept replaceable.
+   3. Otherwise, "necessary to deliver the service, but not the reason customers choose you" →
+      `supporting/`, built simply, "good enough".
+
+   Complexity and volatility are signals, not tests: heavy rules and frequent change often point
+   to core, CRUD and slow change to supporting. The sort "is not about 'important vs
+   unimportant'" but where to invest. The answer is a row of
+   [Subdomains](decisions.md#subdomains).
+2. **The entries.** `application/<type>/<module>/index.ts`, its entry, re-exports by name the
    services another part calls (`services/<name>.service.ts`, each admitted by name in its Biome
    override) with the types their methods take, from their files, and `export *` of `model.ts`,
    which re-exports by name from `domain/` each id, model, error or group a wire shape reads that a
    reader outside the module takes; no barrel. In `application/package.json`, `exports` entries
    `./<module>` and `./<module>/model` and the alias `#<module>/*`, each pointing into
-   `./<tier>/<module>/`, and once it has test support that support's entry and alias
+   `./<type>/<module>/`, and once it has test support that support's entry and alias
    ([tooling.md › Tests](tooling.md#tests)), as chat's; once it sends queue messages,
    `./<module>/queues` and its group in the app's lists
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
@@ -575,7 +585,7 @@ it; what no guard sees, review refuses
 | Guard | Catches | Reports |
 |---|---|---|
 | Biome `noRestrictedImports`, one `overrides` entry per layer in `.misc/lint/biome.base.json`, covering the layer's tests (the services' and the domain's tests: one each) | the ✗ of each row whose *Refused by* names its glob, by part and by imported name, test support aside in the tests; a layer that points outward inside a module; any workspace in an entry of `application/`; the decision named in the message | `make lint`, `pre-commit`, CI |
-| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<tier>/<module>`, `kernel/<part>`, `packages/<package>`), the ring (`apps/<app>`, `runtime`) and the api's folder (`apps/api/<folder>`) from the file's path | a core module in a supporting or generic module's file ([Module tiers](#module-tiers)); a module another module's row of [Module dependencies](#module-dependencies) does not name, or its entry; in an api folder, `apps/api/<folder>/`, another folder's files but identity's middleware, a root file but `api.http.ts`, another module's entry, or its `/model` outside a contract file; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
+| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<type>/<module>`, `kernel/<part>`, `packages/<package>`), the ring (`apps/<app>`, `runtime`) and the api's folder (`apps/api/<folder>`) from the file's path | a module another module's row of [Module dependencies](#module-dependencies) does not name, or its entry; in an api folder, `apps/api/<folder>/`, another folder's files but identity's middleware, a root file but `api.http.ts`, another module's entry, or its `/model` outside a contract file; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
 | Biome `noImportCycles` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
@@ -609,7 +619,7 @@ them:
 - **A test's needs in a layer's source, a test file outside a layer.** A layer's override covers
   its tests, save the services' and the domain's, whose tests have one each, so `@effect/vitest`
   and a `/testing` entry pass in the source of every other layer too. A module's test support
-  (`application/<tier>/<module>/__tests__/testing/`) serves several layers and keeps no list, and the
+  (`application/<type>/<module>/__tests__/testing/`) serves several layers and keeps no list, and the
   data layer's tests and e2e sit outside its override, so `@app-template/kernel/llm` passes
   there; `tsc -b` too, as the folder's manifest declares the kernel.
 - **A specifier the plugin cannot read.** `biome-imports.grit` reads a literal in the forms

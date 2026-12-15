@@ -474,7 +474,7 @@ left.
   - **Only a done Run holds a usage** (`RunMove.complete`, `runs_usage_check`); a failed or
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
-    (`application/core/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
+    (`application/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
     1 000 000 by default (`application/core/chat/services/chat-context-tokens-limit.ts`). Run
     locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
     41 901.
@@ -697,7 +697,7 @@ moves it into its own `Later` and deletes it here.
   `ChatInitialized`
   before the ask's send, or on the ask's death too.
 - (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
-  (`application/core/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
+  (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
   consumer of them.
 - (2026-11-27) A `MessageQueue.handlers` consumer (`packages/aws/queue/message-queue.ts`): no test
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
@@ -961,7 +961,7 @@ moves it into its own `Later` and deletes it here.
   (`apps/api/chat/chat.http.ts`). Way out: a failed Run's reason on the wire, and the
   chat's message for a context that can grow no more.
 - (2026-11-26) A reply and its summary that together outlast the worker's timeout, a minute
-  below the reply's queue visibility (`application/core/chat/infrastructure/chat-queue.messages.ts`),
+  below the reply's queue visibility (`application/chat/infrastructure/chat-queue.messages.ts`),
   are killed, no reply stored, and the redelivery fails
   the Run. Reachable only with
   a limit near the model's window. Way out: the summary on an event and handler of its own, with the
@@ -971,7 +971,7 @@ moves it into its own `Later` and deletes it here.
   and `ChatAssistant.reply` keeps the model asked, not the one that answered; the app sends
   none. Way out: read the last part once `fallbacks` is set.
 - (2026-11-26) A message's text goes into a summary's transcript unescaped
-  (`application/core/chat/infrastructure/chat-assistant.llm.ts`), so one holding `</message>`
+  (`application/chat/infrastructure/chat-assistant.llm.ts`), so one holding `</message>`
   reads as a turn of its own; it reaches the summary of its user's chat alone. Claimed by a
   review, not run. Way out: a delimiter a text cannot hold.
 - (2026-11-26) A first answer over the limit compacts a context no done Run has sized, so the
@@ -1050,7 +1050,7 @@ comes; each waits for its own.
   is (Sentry, OTel's errors), mark each expected error class with `ErrorReporter.ignore`
   ([the talk at 20:10](https://youtu.be/_tSGby_q890?t=1210)).
 - `ChatAssistant.layer` takes its models' names and binds Anthropic itself
-  (`application/core/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
+  (`application/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
   `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
   of models comes, pass a `LanguageModel` layer per output
   ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
