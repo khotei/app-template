@@ -12,13 +12,13 @@ import { WorkersApp } from '#workers/workers.layer'
  * runs them, over the database's client over the pool, leaving to the e2e stand the pool, the
  * assistant and the SQS client.
  */
-export const layerWorkersTest = (queueUrls: ByQueue<typeof AppQueues.list.queues, string>) =>
+export const layerWorkersTest = (queueUrls: ByQueue<typeof AppQueues.queues.classes, string>) =>
   Layer.effectDiscard(
     Effect.all(
       AppQueues.map((handled) => WorkersApp.pollProcess(handled)),
       { concurrency: 'unbounded', discard: true },
     ).pipe(
-      Effect.provide([AppQueueUrls.layer(queueUrls), DatabaseClient.layer]),
+      Effect.provide([AppQueueUrls.layerTest(queueUrls), DatabaseClient.layer]),
       Effect.forkScoped,
     ),
   )

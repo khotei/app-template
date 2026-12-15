@@ -10,7 +10,7 @@ import { AppQueues } from '@app-template/queues'
 import { layerApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 import { layerWorkersTest } from '@app-template/workers/testing'
 
-/** What the worker's assistant answers every reply and title in the stand. */
+/** What the workers' assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
   reply: new AssistantReply({
     text: 'The scripted assistant answering the whole reply at once.',
@@ -38,14 +38,16 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
     const created = yield* Effect.all(
-      AppQueues.list.map((queue) =>
+      AppQueues.queues.map((queue) =>
         createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
       ),
     )
     // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
-    const queueUrls = yield* AppQueues.list.decodeUrls(Config.succeed(Record.fromEntries(created)))
+    const queueUrls = yield* AppQueues.queues.decodeUrls(
+      Config.succeed(Record.fromEntries(created)),
+    )
     return ApiServerTest.pipe(
-      Layer.provide(AppQueues.list.layerSendFromUrls(queueUrls)),
+      Layer.provide(AppQueues.queues.layerSendFromUrls(queueUrls)),
       Layer.merge(layerWorkersTest(queueUrls)),
     )
   }),

@@ -39,7 +39,7 @@ const shapeByKind = {
 const Resources = Effect.gen(function* () {
   const database = yield* Database
   const queues = yield* Effect.all(
-    AppQueues.list.map((queue) =>
+    AppQueues.queues.map((queue) =>
       SQSQueue(queue).pipe(
         Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
       ),

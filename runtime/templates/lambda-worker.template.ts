@@ -54,14 +54,13 @@ export const LambdaWorker = <
   Lambda.Function(
     `worker-${handled.queue.queueName}`,
     Effect.gen(function* () {
-      const variables = yield* env
       return {
         main,
         functionUrl: false,
         memorySize: 256,
         timeout: Duration.subtract(handled.queue.visibilityTimeout, Duration.minutes(1)),
         timeoutMargin: Duration.seconds(10),
-        env: { ...variables, [workerQueueKey]: handled.queue.queueName },
+        env: { ...(yield* env), [workerQueueKey]: handled.queue.queueName },
       }
     }),
     handled

@@ -1746,12 +1746,12 @@ the user's limit (the api's) by `UserLlmUsageLimit.layerFromConfig`, the log lev
 It leaves open what only the host knows: the queues' sends, the database's client, the HTTP
 platform, and `SecureCookie`, a `Context.Reference` whose default is `true`. The class's
 `layerProcess` provides them over the settings the stack writes, read through `Config`
-(`AppQueues.list.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
+(`AppQueues.queues.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
 `DatabaseClient.layerClientFromUrl`); the api's process entry (`apps/api/api.main.ts`) serves it
 with Bun's server, and the workers' entry (`apps/workers/workers.main.ts`) runs
 `WorkersApp.pollProcess` of every queue over it, built once, in a scope. Each Lambda's entry
 (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings, `<App>AppLambda` over
-`<App>App.layer`, the queues' sends over `SQS.SendMessage` (`AppQueues.list.layerSendFromBinding`),
+`<App>App.layer`, the queues' sends over `SQS.SendMessage` (`AppQueues.queues.layerSendFromBinding`),
 the client over `RDS.Connect` (`DatabaseClient.layerClientFromAurora`), which open a pool per
 invocation, each a static of the client's class ([One class per client, every host's
 layer](#one-class-per-client-every-hosts-layer)); the stage's kind sets the cookie and the
@@ -1762,7 +1762,7 @@ a value the stack owns, as Alchemy's config hook would bind the deployer's, and 
 (the pool is lazy; `fetch` holds no connection of its own). `layerProcess` is not, as it reads
 `DATABASE_URL`, so a Lambda's init builds on `layer` alone. The tests provide the same tags: a unit
 test `recordMessages(<queues>)` and `Layer.succeed(SecureCookie, false)`, the e2e
-`AppQueues.list.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest`
+`AppQueues.queues.layerSendFromUrls` over the SQS client and queues of the test's own, `PgClientTest`
 and `SqsClientTest`, over the api's services and platform (`ApiServicesLayer`, `ApiLeavesLayer`) and
 the database's client the worker's handlers read (`DatabaseClient.layer`).
 
@@ -1789,7 +1789,7 @@ the database's client the worker's handlers read (`DatabaseClient.layer`).
   an init admits `ConfigError` alone) or one that yields `WorkerApp.pollProcess` (TS2379, a probe:
   its error is `unknown`), refusals that last only while those errors do; `effect/layers.md` and
   review, naming `.layer`; `MessageQueue`'s and `Queues`' unit tests; the e2e over
-  `AppQueues.list.layerSendFromUrls`; `make
+  `AppQueues.queues.layerSendFromUrls`; `make
   app-start`'s chat flow in each mode, by hand.
 - **If reversed:** the stack binds each Lambda's environment again and the init is built only
   where the Lambda runs.
@@ -2205,7 +2205,7 @@ handlers live with the queues, `apps/queues/<module>/`, and reach the module thr
 `AppQueues` (`apps/queues/queues.ts`), one chain, lists every module's queues, each through the
 module's light `/queues` entry, gives each queue its one handler and the services the handlers
 read; the stack creates the queues, their URLs and the workers' Lambdas from its list
-(`AppQueues.list`), and the workers run each pair by a poll or on a Lambda's event source
+(`AppQueues.queues`), and the workers run each pair by a poll or on a Lambda's event source
 ([Queues as classes, after Context.Service and
 Rpc](#queues-as-classes-after-contextservice-and-rpc)). A consumer runs its message's
 handler, which fails with nothing (`listen` takes `never`): one that dies is logged once
@@ -2398,8 +2398,8 @@ AppQueues.map((handled) => WorkersApp.pollProcess(handled))
 AppQueues.map((handled) => LambdaWorker(handled, { main, leaves, env }))
 // runtime/templates: LambdaWorker runs handled.consume((queue) => SQSQueue(queue), leaves)
 // runtime: where each queue is, and the api's sends
-AppQueues.list.map((queue) => SQSQueue(queue))                  // the stack's queues, in every shape
-AppQueues.list.layerSendFromBinding((queue) => SQSQueue(queue))  // a Lambda; layerSendFromUrls a process
+AppQueues.queues.map((queue) => SQSQueue(queue))                  // the stack's queues, in every shape
+AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))  // a Lambda; layerSendFromUrls a process
 ```
 
 The handlers are a list of pairs, each a queue with its handler (`HandledQueue`), in the list's
@@ -2418,7 +2418,7 @@ batch; what a missing piece says, its key, or the requirement left open as Effec
 provides itself, each queue's run of its handler on a batch, never the services its handlers read
 nor the leaves they reach, which each host provides. SQS's failures in a poll are defects, so a
 poll's error is its services' alone. The URLs a process reads from `QUEUE_URLS` are decoded once at
-its entry by the list's names (`AppQueues.list.decodeUrls`), and a worker Lambda's pair from
+its entry by the list's names (`AppQueues.queues.decodeUrls`), and a worker Lambda's pair from
 `WORKER_QUEUE` by them (`AppQueues.fromConfig`), so no code reads a queue by a string. The
 SQS queue with its dead-letter queue is declared by one template, `SQSQueue(queue)` in
 `runtime/templates/`, which every site calls, as Alchemy keeps a logical id's first props and passes

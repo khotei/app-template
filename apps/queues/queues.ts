@@ -18,7 +18,7 @@ import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
  * services and repositories and the services of other modules it reads, built once by each
  * queue's poll or Lambda; the host gives the platform: the database's client and the assistant.
  * The stack creates the queues and the workers' Lambdas from it, the api sends to them
- * (`AppQueues.list`) and the workers handle them. A queue left without a handler, or handled
+ * (`AppQueues.queues`) and the workers handle them. A queue left without a handler, or handled
  * twice, fails typecheck; a module's queue joins the app here.
  */
 export const AppQueues = Queues.make(
@@ -32,20 +32,23 @@ export const AppQueues = Queues.make(
   .provide(Layer.mergeAll(ChatReplier.layer, ChatTitleGenerator.layer))
 
 /** A queue of `AppQueues`. */
-export type AppQueue = (typeof AppQueues.list.queues)[number]
+export type AppQueue = (typeof AppQueues.queues.classes)[number]
 
 /** The URL of each queue of `AppQueues` in a process, by its name. */
 export class AppQueueUrls extends Context.Service<
   AppQueueUrls,
-  ByQueue<typeof AppQueues.list.queues, string>
+  ByQueue<typeof AppQueues.queues.classes, string>
 >()('@app-template/apps/queues/AppQueueUrls') {
   /** The URLs a test holds, the queues it created. */
-  static readonly layer = (urls: ByQueue<typeof AppQueues.list.queues, string>) =>
+  static readonly layerTest = (urls: ByQueue<typeof AppQueues.queues.classes, string>) =>
     Layer.succeed(this, urls)
 
   /**
    * The URLs the stack writes (`QUEUE_URLS`), decoded by the list's names as they are built: a
    * queue the record lacks fails with a `ConfigError` naming it.
    */
-  static readonly layerFromConfig = Layer.effect(this, AppQueues.list.decodeUrls(AppEnv.QUEUE_URLS))
+  static readonly layerFromConfig = Layer.effect(
+    this,
+    AppQueues.queues.decodeUrls(AppEnv.QUEUE_URLS),
+  )
 }

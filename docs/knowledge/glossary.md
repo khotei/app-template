@@ -80,7 +80,7 @@ _Avoid_: Send (an event's, below), submit, post
 **Run**:
 The work of answering one user message: its status, its failure and, once done, its usage (the
 model that answered, the tokens of the prompt and of the reply, and how many of the prompt's the
-cache served and stored). An ask creates one, queued; the worker starts it (`generating`) and,
+cache served and stored). An ask creates one, queued; the workers start it (`generating`) and,
 once it is done, writes the assistant's message.
 Capitalised in prose; in code `Run`, and `run` or `runs` for a value or the table. Not the verb
 *run* (Effect's `run*`, `Transaction`'s `run`, a test that runs), which never takes a Run as its
@@ -509,7 +509,7 @@ tail. Each queue message has one, given to its queue in `AppQueues`
 (`AppQueues.handle(<Queue>, <handler>)`); the workers run them on its queues.
 Not a Lambda's `handler` setting, AWS's field.
 _Avoid_: Controller (a module's service role), consumer, listener (an event's reader, the work a
-handler runs), processor, endpoint, queue worker ("workers" names the app alone)
+handler runs), processor, endpoint, queue consumer
 
 **Kernel**:
 The workspace `kernel/`: the data layer at its centre, and around it the tools of `packages/*`
@@ -539,16 +539,16 @@ Alchemy's own resource, in `runtime/resources/<name>.resource.ts`, named for its
 
 ## Queues
 
-The words of the work the api hands to the worker. The queues, the stand and its stages:
+The words of the work the api hands to the workers. The queues, the stand and its stages:
 [aws.md](aws.md).
 
 **Event**: A queue message that states a fact a module's commit made true, named
 `<Object><PastVerb>` (`UserMessageCreated` and `MessageRetried`, which name the user's message, its
 chat and its user, and which the reply hears; `ChatInitialized`, below): its listeners run in its
-one handler in the worker, each ending alone, none required but the reply, as the sender of its two
+one handler in the workers, each ending alone, none required but the reply, as the sender of its two
 events fails the Run on a refused send. A `Schema.TaggedClass` whose tag is its name, on a queue
 of its own (`UserMessageCreatedQueue`, `user-message-created`). What would be a command is named as
-its fact (`OrderPlaced`, not `ShipOrder`). Not SQS's event (`SqsEvent`), the batch the worker
+its fact (`OrderPlaced`, not `ShipOrder`). Not SQS's event (`SqsEvent`), the batch a worker
 receives. _Avoid_: Notification, signal, message (the chat's word), job, command
 
 **Initialized**:
@@ -579,8 +579,15 @@ A send SQS refuses is logged, and fails the Run whose reply the
 event asks for (`UserMessageCreated`, `MessageRetried`).
 _Avoid_: Publish, enqueue, dispatch, ask (the user's act)
 
+**Worker**:
+One queue's Lambda: the template `LambdaWorker` (`runtime/templates/lambda-worker.template.ts`)
+declares it for each queue of `AppQueues`, its logical id `worker-<queue>`, its queue named in its
+`WORKER_QUEUE`, and runs that queue's handler on its event source. The app that hosts the handlers,
+its Lambdas and its process, is the workers (`apps/workers`).
+_Avoid_: Consumer, job runner
+
 **Handling**:
-The worker's work on one delivery: its queue's handler on its message. A Run is the
+The workers' work on one delivery: its queue's handler on its message. A Run is the
 work of answering, whichever handling does it.
 _Avoid_: Run (the domain's), execution, processing
 

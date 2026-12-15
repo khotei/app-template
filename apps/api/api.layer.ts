@@ -69,7 +69,7 @@ export class ApiApp {
       Layer.unwrap(
         Effect.gen(function* () {
           const urls = yield* AppQueueUrls
-          return AppQueues.list.layerSendFromUrls(urls)
+          return AppQueues.queues.layerSendFromUrls(urls)
         }),
       ).pipe(Layer.provide(AppQueueUrls.layerFromConfig)),
       DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),

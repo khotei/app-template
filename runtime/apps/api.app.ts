@@ -26,7 +26,7 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
  */
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
-    AppQueues.list.layerSendFromBinding((queue) => SQSQueue(queue)),
+    AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue)),
     DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
     Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind)),

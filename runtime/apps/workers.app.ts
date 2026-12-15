@@ -8,7 +8,7 @@ import { Database } from '#runtime/resources/database.resource'
 import { LambdaWorker, workerQueueKey } from '#runtime/templates/lambda-worker.template'
 
 /**
- * The worker on a Lambda, over `WorkersApp.layer`, never `layerProcess`, which reads the settings
+ * The workers on a Lambda, over `WorkersApp.layer`, never `layerProcess`, which reads the settings
  * the stack owns at the plan: its database through its binding, which declares it and grants its
  * use.
  */

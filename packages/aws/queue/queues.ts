@@ -202,10 +202,10 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   constructor(
     /**
      * The list the handlers were made from, its queues without their handlers: what a stack
-     * creates, a sender sends to and a process reads the URLs of (`list.map`, `list.decodeUrls`,
-     * `list.layerSendFromUrls`).
+     * creates, a sender sends to and a process reads the URLs of (`queues.map`,
+     * `queues.decodeUrls`, `queues.layerSendFromUrls`).
      */
-    readonly list: Queues<Q>,
+    readonly queues: Queues<Q>,
     readonly handled: ReadonlyArray<HandledQueue<Q[number], E, R, S>>,
     readonly services: Layer.Layer<S, E, R>,
   ) {}
@@ -217,7 +217,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   ): QueueHandlers<Q, H | K['queueName'], E, R | RH, S> {
     const added = new HandledQueue<K, E, R | RH, S>(queue, handle, this.services)
     return new QueueHandlers<Q, H | K['queueName'], E, R | RH, S>(
-      this.list,
+      this.queues,
       // WORKAROUND(no issue): `K` is a queue of `Q` whenever the call typechecks (`Admitted`), which
       // tsc cannot see while `K` is open, so the pair is typed as the list's by a cast.
       Arr.append(this.handled, added as unknown as HandledQueue<Q[number], E, R | RH, S>),
@@ -232,7 +232,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
     const services = this.services.pipe(Layer.provideMerge(layer))
     return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, S | ROut>(
-      this.list,
+      this.queues,
       Arr.map(
         this.handled,
         (handled) =>
@@ -283,7 +283,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
  * an app by one line here. Two queues of one name fail typecheck.
  */
 export class Queues<const Q extends ReadonlyArray<QueueClass>> {
-  private constructor(readonly queues: Q) {}
+  private constructor(readonly classes: Q) {}
 
   static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q>): Queues<Q> {
     // WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
@@ -304,7 +304,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
 
   /** `f` of each queue, in the list's order, as a stack declares a resource for each. */
   map<X>(f: (queue: Q[number]) => X) {
-    const list: ReadonlyArray<Q[number]> = this.queues
+    const list: ReadonlyArray<Q[number]> = this.classes
     return Arr.map(list, (queue) => f(queue))
   }
 
@@ -313,7 +313,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
    * process starts: a queue it lacks fails with a `ConfigError` naming it.
    */
   decodeUrls(urls: Config.Config<Record.ReadonlyRecord<string, string>>) {
-    const list: ReadonlyArray<Q[number]> = this.queues
+    const list: ReadonlyArray<Q[number]> = this.classes
     const decode = Schema.decodeUnknownEffect(
       Schema.Record(Schema.Literals(Arr.map(list, (queue) => nameOf(queue))), Schema.String),
     )
@@ -333,7 +333,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
       queue: Q[number],
     ) => Effect.Effect<(body: string) => Effect.Effect<unknown, EB>, E, R>,
   ) {
-    return MessageQueue.layerSends(this.queues, (queue) =>
+    return MessageQueue.layerSends(this.classes, (queue) =>
       buildSendBody(queue).pipe(
         Effect.map((sendBody) =>
           MessageQueue.buildSend(queue, (body) =>

@@ -116,7 +116,7 @@ describe('Queues.handle', () => {
     // @effect-diagnostics missingEffectError:on
   })
 
-  it('refuses at compile time a map or a pick while a queue has no handler', () => {
+  it('refuses at compile time a map or a fromConfig while a queue has no handler', () => {
     const partial = TestQueues.handle(PingedQueue, () => Effect.void)
     // @ts-expect-error `noHandlerFor`: `ponged` has no handler
     void partial.map((handled) => handled)
@@ -146,10 +146,10 @@ describe('HandledQueue.poll', () => {
           Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
           Effect.forkChild,
         )
-      const reply = yield* Deferred.await(seen)
+      const seenLabel = yield* Deferred.await(seen)
       yield* Fiber.interrupt(polling)
 
-      assert.strictEqual(reply, 'build 1 ping m1')
+      assert.strictEqual(seenLabel, 'build 1 ping m1')
       assert.strictEqual(yield* Ref.get(builds), 1)
     }),
   )

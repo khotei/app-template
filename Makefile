@@ -109,7 +109,7 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # An app started by hand, over the root .env and .alchemy/app.env, which make app-start MODE=local
 # writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
 # own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. The api's and
-# the worker's inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
+# the workers' inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
 # app-start's processes do (AppEnvResource.buildPorts): without it, as without a PORT_BASE in
 # .env, a dev script takes a free port Bun picks again on each restart, so a debugger's address
 # would not hold across a save.
