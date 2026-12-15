@@ -5,6 +5,6 @@ import { Context } from 'effect'
  * chat's context sooner; a test provides its own.
  */
 export const ChatContextTokensLimit = Context.Reference<number>(
-  '@app-template/application/chat/services/ChatContextTokensLimit',
+  '@app-template/application/core/chat/services/ChatContextTokensLimit',
   { defaultValue: () => 1_000_000 },
 )

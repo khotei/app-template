@@ -29,7 +29,7 @@ export class ChatTitleGenerator extends Context.Service<
       where: TitleChatWhere,
     ) => Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/ChatTitleGenerator', {
+>()('@app-template/application/core/chat/services/ChatTitleGenerator', {
   make: Effect.gen(function* () {
     const chats = yield* ChatStore
     const messages = yield* MessageStore

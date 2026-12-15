@@ -32,20 +32,22 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 
 ### layer-root-holds-what-an-entry-exports
 - **Subject:** a file of a module's `services/` or `domain/`, and its test.
-- **Requirement:** a layer's root holds only what an entry exports: `services/`, the services the
-  module's entry exports; `domain/`, the files its model entry exports from and the module's
-  settings, each a value a process sets (a `Context.Service` with its `layerFromConfig`). Any
+- **Requirement:** a layer's root holds only what an entry exports: `services/`, the services and
+  settings the module's entry exports; `domain/`, the files its model entry exports from. Any
   other file sits in `<layer>/<model>/`, named for the longest model name its own name starts
-  with; its test mirrors it in `__tests__/<layer>/<model>/`.
+  with, a folder with no `index.ts`; its test mirrors it in `__tests__/<layer>/<model>/`. A
+  setting (a `Context.Service` with its `layerFromConfig`) sits in `services/` with the unit whose
+  intent it shares, one reason to change for both: at the root when the entry exports it, else
+  in that unit's model folder; never in `domain/`, which stays pure.
 - **Purpose:** a layer's root lists what the module publishes, and the rest of a model sits in
-  one folder, found by the model's name.
+  one folder, found by the model's name. Decision:
+  [Layers by model folder](../../../docs/knowledge/decisions.md#layers-by-model-folder).
 
 ```
 services/<model>-<role>.service.ts                 the entry exports it
 services/<model>/<model>-store.service.ts
-services/<model>-<part>/<model>-<part>-<role>.service.ts    <model>-<part> is a model
+services/<actor>-<model>-<setting>.ts             a setting the entry exports
 domain/<model>.model.ts                            the model entry exports from it
-domain/<actor>-<model>-<setting>.ts                a setting
 domain/<model>/<model>-policy.ts
 __tests__/domain/<model>/<model>-policy.test.ts
 ```

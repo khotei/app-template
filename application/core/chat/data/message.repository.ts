@@ -30,7 +30,7 @@ export class MessageRepository extends Context.Service<
     /** Returns the rows where `where` holds, in creation order, a tie broken by id. */
     readonly selectMany: (where: MessageEntityWhere) => Effect.Effect<ReadonlyArray<MessageEntity>>
   }
->()('@app-template/application/chat/data/MessageRepository', {
+>()('@app-template/application/core/chat/data/MessageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

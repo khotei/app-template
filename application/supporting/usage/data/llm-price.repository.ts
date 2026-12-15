@@ -23,7 +23,7 @@ export class LlmPriceRepository extends Context.Service<
     /** Every row. */
     readonly selectMany: () => Effect.Effect<ReadonlyArray<LlmPriceColumns>>
   }
->()('@app-template/application/usage/data/LlmPriceRepository', {
+>()('@app-template/application/supporting/usage/data/LlmPriceRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

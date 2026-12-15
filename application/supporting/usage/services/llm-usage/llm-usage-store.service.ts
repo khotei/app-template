@@ -24,7 +24,7 @@ export class LlmUsageStore extends Context.Service<
     /** The earliest usage `where` selects, none where it selects none. */
     readonly getFirst: (where: LlmUsageWhere) => Effect.Effect<Option.Option<LlmUsage>>
   }
->()('@app-template/application/usage/services/LlmUsageStore', {
+>()('@app-template/application/supporting/usage/services/llm-usage/LlmUsageStore', {
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageRepository
 

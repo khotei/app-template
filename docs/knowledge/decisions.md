@@ -409,11 +409,11 @@ A dependency on either entry counts as one on the module.
   overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
   the domain's tests a module's test support too; the model entry's admitting of its module only
   `domain/` files, never a policy or a move group, the entry, the services, the queues or the
-  adapters; the entry's admitting of its module only a service's file of `services/` and a
-  setting's of `domain/`, each by its name, its assistant (`adapters/*.llm`) and its model
-  entry; the plugin's rule of a module's entries, which refuses another module's subpath but
-  `/model` and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name
-  past the two entries, `module-imports.md` a cycle through the entries.
+  adapters; the entry's admitting of its module only a file of `services/`, a service's or a
+  setting's, each by its name, its assistant (`adapters/*.llm`) and its model entry; the
+  plugin's rule of a module's entries, which refuses another module's subpath but `/model` and,
+  in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the two
+  entries, `module-imports.md` a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its entry or model entry holds:
@@ -490,6 +490,35 @@ layer's repository directly.
   the data layer's values drops its own copies, and its guard admits the values by name.
 - **Revisit when:** a service needs a database or bucket the data layer cannot reach, or the data
   layer brands its ids and constrained strings itself, so the domain could take its schemas too.
+
+### Layers by model folder
+
+A module's `services/` and `domain/` hold at their root only what an entry exports: the services
+and settings of the module's entry, the files its model entry exports from. Every other file sits
+in `<layer>/<model>/`, named for the longest model name its own name starts with, a folder with no
+`index.ts`; `__tests__/` mirrors the folders. A setting sits in `services/` with the unit whose
+intent it shares, never in `domain/`
+([modules.md › layer-root-holds-what-an-entry-exports](../../.claude/rules/design/modules.md#layer-root-holds-what-an-entry-exports)).
+
+- **Why:** a layer's root lists what the module publishes, and the rest of one model sits in one
+  folder, found by the model's name. A setting changes for the same reason as the unit whose
+  intent it serves, the owner: "I'm tell no read but has cohesion with it. Like they reflect
+  same intention." (2026-12-15); the domain stays pure, so it holds no `Context.Service` with a
+  layer.
+- **Sources:** the owner's word on the ddd-structure lab
+  (`docs/tickets/2026-12-15-1439_ddd-structure/`).
+- **Rejected:** a setting in `domain/`: a layer in the pure domain.
+  A folder per role (`stores/`, `policies/`): a model's files would scatter over several
+  folders. The shortest model name: a part that is itself a model (`<model>-<part>.model.ts`)
+  would share its parent's folder.
+- **Cost:** a folder of one file where a model has one inner file; a rename of a model moves its
+  folder too.
+- **Guarded by:** review, against modules.md; Biome's layer overrides match
+  `application/*/*/<layer>/**`, so a file keeps its layer's bans in a model folder.
+- **If reversed:** the layers are flat again, and a reader tells a published file from an inner
+  one by the entries alone.
+- **Revisit when:** a model folder grows sub-folders of its own, or a layer's root holds more
+  than a screen of files.
 
 ### HTTP outside the modules
 

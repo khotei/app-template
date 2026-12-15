@@ -26,7 +26,7 @@ export class IdentityAuthenticator extends Context.Service<
       secret: UserSecret,
     ) => Effect.Effect<IdentityClaims, IdentityUnknownError>
   }
->()('@app-template/application/identity/services/IdentityAuthenticator', {
+>()('@app-template/application/generic/identity/services/IdentityAuthenticator', {
   make: Effect.gen(function* () {
     const users = yield* UserStore
     const digest = yield* Digest.Digest

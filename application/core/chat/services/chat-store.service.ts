@@ -39,7 +39,7 @@ export class ChatStore extends Context.Service<
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
     ) => Effect.Effect<void, ChatNotFoundError>
   }
->()('@app-template/application/chat/services/ChatStore', {
+>()('@app-template/application/core/chat/services/ChatStore', {
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
 

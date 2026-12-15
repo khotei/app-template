@@ -125,7 +125,7 @@ export class LlmPricePageClient extends Context.Service<
      */
     readonly read: () => Effect.Effect<ReadonlyArray<LlmModelPrice>>
   }
->()('@app-template/application/usage/adapters/LlmPricePageClient', {
+>()('@app-template/application/supporting/usage/adapters/LlmPricePageClient', {
   make: Effect.gen(function* () {
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk)
 

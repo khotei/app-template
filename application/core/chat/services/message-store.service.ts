@@ -27,7 +27,7 @@ export class MessageStore extends Context.Service<
     /** The chat's messages `where` finds, in creation order. */
     readonly getMany: (where: MessageManyWhere) => Effect.Effect<ReadonlyArray<Message>>
   }
->()('@app-template/application/chat/services/MessageStore', {
+>()('@app-template/application/core/chat/services/MessageStore', {
   make: Effect.gen(function* () {
     const messages = yield* MessageRepository
 

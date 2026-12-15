@@ -34,7 +34,7 @@ export class LlmUsageRepository extends Context.Service<
       where: LlmUsageEntitySelectWhere,
     ) => Effect.Effect<Option.Option<LlmUsageColumns>>
   }
->()('@app-template/application/usage/data/LlmUsageRepository', {
+>()('@app-template/application/supporting/usage/data/LlmUsageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

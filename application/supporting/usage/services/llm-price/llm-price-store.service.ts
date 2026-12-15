@@ -30,7 +30,7 @@ export class LlmPriceStore extends Context.Service<
     /** Every model's price. */
     readonly list: () => Effect.Effect<ReadonlyArray<LlmPrice>>
   }
->()('@app-template/application/usage/services/LlmPriceStore', {
+>()('@app-template/application/supporting/usage/services/llm-price/LlmPriceStore', {
   make: Effect.gen(function* () {
     const prices = yield* LlmPriceRepository
 

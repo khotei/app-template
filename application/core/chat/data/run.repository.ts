@@ -20,7 +20,7 @@ export class RunRepository extends Context.Service<
     /** Returns the Run where `where` holds, its row alone. */
     readonly selectOne: (where: RunEntitySelectWhere) => Effect.Effect<Option.Option<RunColumns>>
   }
->()('@app-template/application/chat/data/RunRepository', {
+>()('@app-template/application/core/chat/data/RunRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

@@ -27,7 +27,7 @@ export class UserStore extends Context.Service<
     /** A new user holding `credential`, both stored in one transaction. */
     readonly create: (credential: UserCredential) => Effect.Effect<User>
   }
->()('@app-template/application/user/services/UserStore', {
+>()('@app-template/application/generic/user/services/UserStore', {
   make: Effect.gen(function* () {
     const users = yield* UserRepository
     const transaction = yield* Transaction

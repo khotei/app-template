@@ -29,7 +29,7 @@ export class ChatRepository extends Context.Service<
      */
     readonly delete: (where: ChatEntityWhere) => Effect.Effect<void>
   }
->()('@app-template/application/chat/data/ChatRepository', {
+>()('@app-template/application/core/chat/data/ChatRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

@@ -18,7 +18,8 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
   noun by default the agent noun of its main method's verb (`notify` → `Notifier`).
 - **Applicability:** the first "Picked when" answered yes decides. A package's or kernel part's
   service keeps its own suffix (`.client`), a script's `<topic>.service.ts`; a setting
-  (`layerFromConfig`, an allowance) keeps its name, takes no role and sits in `domain/`
+  (`layerFromConfig`, an allowance) keeps its name, takes no role and sits in `services/`
+  with the unit whose intent it shares
   ([modules.md](modules.md#layer-root-holds-what-an-entry-exports)). Guard names no role: the
   glossary's Guard is a check by configuration.
 - **Purpose:** the role says what a caller holds and what it may do, so a reader and a reviewer

@@ -55,7 +55,7 @@ export class ChatAggregator extends Context.Service<
     /** Ends `run` `failed` with the full text of `cause`. */
     readonly fail: (run: Run, cause: Cause.Cause<unknown>) => Effect.Effect<Run>
   }
->()('@app-template/application/chat/services/ChatAggregator', {
+>()('@app-template/application/core/chat/services/ChatAggregator', {
   make: Effect.gen(function* () {
     const chats = yield* ChatStore
     const messages = yield* MessageStore

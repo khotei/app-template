@@ -37,7 +37,7 @@ export class RunStore extends Context.Service<
      */
     readonly update: (from: Run, to: Run) => Effect.Effect<Run>
   }
->()('@app-template/application/chat/services/RunStore', {
+>()('@app-template/application/core/chat/services/RunStore', {
   make: Effect.gen(function* () {
     const runs = yield* RunRepository
 

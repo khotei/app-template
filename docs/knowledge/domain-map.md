@@ -78,7 +78,7 @@ overshoot by a concurrent flow is accepted
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's `aggregate` builds | `domain/` |
 | Anti-corruption layer | an adapter that calls out, or a service that decodes what a client hands over | `adapters/`, `services/` |
-| Setting | a `Context.Service` with `layerFromConfig` | `services/` |
+| Setting | a `Context.Service` with `layerFromConfig` | `services/`, with the unit whose intent it shares |
 
 ## Where a new piece goes
 

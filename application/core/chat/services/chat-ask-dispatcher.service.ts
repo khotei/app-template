@@ -36,7 +36,7 @@ export class ChatAskDispatcher extends Context.Service<
       where: UserChatWhere,
     ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
   }
->()('@app-template/application/chat/services/ChatAskDispatcher', {
+>()('@app-template/application/core/chat/services/ChatAskDispatcher', {
   make: Effect.gen(function* () {
     const chats = yield* ChatStore
     const aggregates = yield* ChatAggregator

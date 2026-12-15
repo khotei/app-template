@@ -149,7 +149,7 @@
                     "group": [
                       "#*/domain/**",
                       "#*/services/**",
-                      "!#usage/domain/user-llm-usage-allowance",
+                      "!#usage/services/user-llm-usage-allowance",
                       "!#chat/services/chat-replier.service",
                       "!#chat/services/chat-title-generator.service",
                       "!#chat/services/user-chat-controller.service",
@@ -163,7 +163,7 @@
                       "!#*/adapters/*.llm",
                       "#*/data/**"
                     ],
-                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls, each admitted here by its path; a setting its caller provides, a domain/ file at its root, each admitted here by its path; its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
+                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls, each admitted here by its path; a setting its caller provides, a services/ file admitted here by its path; its assistant (#<module>/adapters/<name>.llm); and its model entry (#<module>/model). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
                   }
                 ]
               }

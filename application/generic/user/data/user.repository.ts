@@ -18,7 +18,7 @@ export class UserRepository extends Context.Service<
     readonly insertCredential: (credential: CredentialColumns) => Effect.Effect<void>
     readonly selectOne: (where: UserEntityWhere) => Effect.Effect<Option.Option<UserEntity>>
   }
->()('@app-template/application/user/data/UserRepository', {
+>()('@app-template/application/generic/user/data/UserRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {

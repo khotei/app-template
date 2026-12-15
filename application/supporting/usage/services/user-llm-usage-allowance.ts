@@ -18,7 +18,7 @@ const UserLlmUsageAllowanceEnv = Schema.Union([
 export class UserLlmUsageAllowance extends Context.Service<
   UserLlmUsageAllowance,
   Option.Option<LlmUsageLimit>
->()('@app-template/application/usage/domain/UserLlmUsageAllowance') {
+>()('@app-template/application/supporting/usage/services/UserLlmUsageAllowance') {
   /**
    * The owner's setting: none unless `USER_ALLOWANCE_ENABLED` is `true`, then
    * `USER_ALLOWANCE_USD` in dollars, read as it is built, so a Lambda's init reads them at the

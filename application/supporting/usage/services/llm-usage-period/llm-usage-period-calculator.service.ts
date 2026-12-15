@@ -16,30 +16,35 @@ export class LlmUsagePeriodCalculator extends Context.Service<
      */
     readonly getCurrent: (userId: UserId) => Effect.Effect<LlmUsagePeriod>
   }
->()('@app-template/application/usage/services/LlmUsagePeriodCalculator', {
-  make: Effect.gen(function* () {
-    const usages = yield* LlmUsageStore
+>()(
+  '@app-template/application/supporting/usage/services/llm-usage-period/LlmUsagePeriodCalculator',
+  {
+    make: Effect.gen(function* () {
+      const usages = yield* LlmUsageStore
 
-    const getCurrent = Effect.fn('LlmUsagePeriodCalculator.getCurrent')(function* (userId: UserId) {
-      const now = yield* DateTime.now
-      const openFrom = LlmUsagePeriodState.buildOpenFrom(now)
+      const getCurrent = Effect.fn('LlmUsagePeriodCalculator.getCurrent')(function* (
+        userId: UserId,
+      ) {
+        const now = yield* DateTime.now
+        const openFrom = LlmUsagePeriodState.buildOpenFrom(now)
 
-      // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
-      const first = yield* usages.getFirst({
-        userId,
-        createdAt: { from: openFrom },
-        periodStartedAt: { from: openFrom },
+        // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
+        const first = yield* usages.getFirst({
+          userId,
+          createdAt: { from: openFrom },
+          periodStartedAt: { from: openFrom },
+        })
+
+        return LlmUsagePeriodState.buildCurrent(
+          Option.map(first, (usage) => usage.periodStartedAt),
+          now,
+        )
       })
 
-      return LlmUsagePeriodState.buildCurrent(
-        Option.map(first, (usage) => usage.periodStartedAt),
-        now,
-      )
-    })
-
-    return { getCurrent }
-  }),
-}) {
+      return { getCurrent }
+    }),
+  },
+) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageStore.layer))
 }

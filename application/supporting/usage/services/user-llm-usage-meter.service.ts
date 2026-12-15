@@ -25,7 +25,7 @@ export interface UserLlmUsageOwner {
  * dies naming its model, as a request billed with no row would undercount every allowance.
  */
 export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, UserLlmUsageOwner>()(
-  '@app-template/application/usage/services/UserLlmUsageMeter',
+  '@app-template/application/supporting/usage/services/UserLlmUsageMeter',
 ) {
   static readonly layerNoDeps = Layer.effect(
     this,

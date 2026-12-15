@@ -34,7 +34,7 @@ export class ChatReplier extends Context.Service<
       where: ReplyChatWhere,
     ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
   }
->()('@app-template/application/chat/services/ChatReplier', {
+>()('@app-template/application/core/chat/services/ChatReplier', {
   make: Effect.gen(function* () {
     const aggregates = yield* ChatAggregator
     const contexts = yield* ChatContextBuilder

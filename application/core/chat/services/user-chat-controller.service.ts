@@ -64,7 +64,7 @@ export class UserChatController extends Context.Service<
     /** The Run of the user's chat `where` names, by its id. */
     readonly getRun: (where: UserRunWhere) => Effect.Effect<Run, RunNotFoundError>
   }
->()('@app-template/application/chat/services/UserChatController', {
+>()('@app-template/application/core/chat/services/UserChatController', {
   make: Effect.gen(function* () {
     const chats = yield* ChatStore
     const messages = yield* MessageStore
