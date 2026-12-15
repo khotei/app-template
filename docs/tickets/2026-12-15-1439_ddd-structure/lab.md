@@ -30,7 +30,7 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | L1 | The word Store freed: the glossary's Postgres-or-bucket meaning becomes Database and Bucket · visible: `git grep -wi store -- docs/knowledge .claude` names only the new meaning | minimal | build | done |
 | L2 | The api by module: each module's contract group, wire shapes, handler and mapper in one folder `apps/api/<module>/`, the contract held free of handlers by a guard · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | done |
 | L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the word facade gone, the rules that name a new unit (`service-roles.md`) · visible: `make check`; `git grep -E 'class \w+(Service\|Facade) '` in application finds none | minimal | build | done |
-| L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | todo |
+| L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | done |
 | L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | todo |
 | L6 | Modules under `core/`, `supporting/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
 | L7 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
@@ -76,6 +76,20 @@ The three `User*Facade` keep their name until L4. Visible:
 `git grep -nP 'class \w+(Service|Facade) ' -- application` finds only those three;
 `make api-snapshot` leaves `openapi.json` unchanged.
 
+## L4 — UserChatController
+
+### Output
+
+The owner's reads and acts on a chat are one service, `UserChatController` (`create`, `list`,
+`getOne`, `rename`, `delete`, `ask`, `retry`, `getMessages`, `getMessage`, `getRun`), in place of
+three `User*Facade`. Each read checks the owner: a child's read by its own `userId`, a chat's
+absence first where it must fail as not found. Its where types are `Pick`s of the models, never of
+a store's where. `service-roles.md › one-controller-per-aggregate` names the next controller. The
+word facade is gone from the rules and the entry guard, which now refuses any `services/` file
+but the entry's services and settings, whatever its suffix. Service tests in `application/` have
+one `describe` per method. Visible: `make check`; `git grep -nP 'class \w+(Service|Facade) ' --
+application` finds none; `make api-snapshot` leaves `openapi.json` unchanged.
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:
@@ -91,7 +105,10 @@ Settled by the owner on 2026-12-15:
   `LlmUsagePeriodCalculator`, `LlmPriceRefresher`, `UserLlmUsageLimiter`, `IdentityAuthenticator`;
   `UserLlmUsageMeter` unchanged. The word facade goes; `index.ts` stays the module's entry.
 - `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of
-  three.
+  three. A controller's where types are `Pick`s of the models, never of a store's where (owner,
+  2026-12-15: deriving them "will depend on low level … or even expose more then we require").
+- Tests: one `describe` per method, as `test-file-reads-top-down` asks (owner chose rewriting the
+  tests over changing the rule, 2026-12-15).
 - `services/` holds at its root only what the entry exports; the rest sits in a folder named for
   the model its name starts with; `domain/` likewise. A value a process sets lives in `domain/`.
 - The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
@@ -132,3 +149,8 @@ Settled by the owner on 2026-12-15:
 - `application/usage/services/user-llm-usage-meter.service.ts:37` holds span
   `'UserLlmUsageMeter.billTo'` in a variable named `record` (`variable-named-after-the-span`),
   older than L3 — L3 — open
+- 18 test files outside `application/` (`apps/`, `kernel/`, `packages/`, `scripts/`) hold their
+  cases under one `describe`, not one per method (`test-file-reads-top-down`) — L4 — open
+- 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
+  for (five have one: `chat-assistant.llm`, `chat-ask-dispatcher`, `chat-replier`,
+  `user-llm-usage-allowance`, `user-llm-usage-meter`) — L4 — open
