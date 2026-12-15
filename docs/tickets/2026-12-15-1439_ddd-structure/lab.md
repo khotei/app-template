@@ -31,7 +31,7 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | L2 | The api by module: each module's contract group, wire shapes, handler and mapper in one folder `apps/api/<module>/`, the contract held free of handlers by a guard · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | done |
 | L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the word facade gone, the rules that name a new unit (`service-roles.md`) · visible: `make check`; `git grep -E 'class \w+(Service\|Facade) '` in application finds none | minimal | build | done |
 | L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | done |
-| L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | todo |
+| L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | done |
 | L6 | Modules under `core/`, `supporting/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
 | L7 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
 | L8 | chat's services and domain in per-model folders; the context limit in `domain/` · visible: `make check` | minimal | build | todo |
@@ -89,6 +89,19 @@ word facade is gone from the rules and the entry guard, which now refuses any `s
 but the entry's services and settings, whatever its suffix. Service tests in `application/` have
 one `describe` per method. Visible: `make check`; `git grep -nP 'class \w+(Service|Facade) ' --
 application` finds none; `make api-snapshot` leaves `openapi.json` unchanged.
+
+## L5 — A class's fixed values as its statics
+
+### Output
+
+A fixed value one class of its file alone reads is that class's `static readonly` in `camelCase`,
+read as `<Class>.<name>`: `ChatContextPolicy.cutShare`, `ChatContextTokenizer.keepShare`,
+`.summaryLead`, `MessageText.openingLength`, `QueuePoll.batchesInFlight`, `.visibilitySeconds`,
+`.rehideEvery`, `.receiveRetry`, `WorktreeSetup.mainPortBase`, `.portStep`,
+`WorktreeState.flociImage`. A value read by a module function, two classes, another file or a
+`Context.Service`'s `make` stays a module `const`, as do lists and lookup tables; a test is no
+reader. `naming-symbols.md › class-fixed-value-is-a-static` holds the rule repo-wide. Visible:
+`make check`.
 
 ## Knowledge
 
