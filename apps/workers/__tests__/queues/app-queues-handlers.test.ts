@@ -5,7 +5,7 @@ import { ChatReplier, ChatTitleGenerator } from '@app-template/application/chat'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { recordLogs } from '@app-template/packages/testing'
 
-import { AppQueueRoutes } from '#worker/queues/app-queues-handlers'
+import { AppQueueRoutes } from '#workers/queues/app-queues-handlers'
 
 const buildRecord = (body: unknown) => ({ messageId: 'a', body: JSON.stringify(body) })
 

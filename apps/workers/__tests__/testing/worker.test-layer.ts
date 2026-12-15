@@ -4,7 +4,7 @@ import { DatabaseClient } from '@app-template/kernel/data'
 import type { ByQueue } from '@app-template/packages/aws/queue'
 import type { AppQueues } from '@app-template/queues'
 
-import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
+import { AppQueueHandlers } from '#workers/queues/app-queues-handlers'
 
 /**
  * The app's queues, each at its URL in `queueUrls` by the queue's name, fed by a receive loop to

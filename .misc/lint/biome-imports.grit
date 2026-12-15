@@ -45,12 +45,12 @@ or {
     register_diagnostic(span=$source, message="packages/ imports no other workspace, whatever its manifest declares: only @app-template/packages/<package> (decisions.md › One kernel)")
   },
   // The app's contracts, apps/rest-api and apps/queues, are the exception: the api takes both,
-  // the worker the queues.
+  // the workers the queues.
   specifier($source) where {
     $filename <: ring($ring),
     $ring <: or {
       "apps/api",
-      "apps/worker",
+      "apps/workers",
       "apps/web",
       "apps/rest-api",
       "apps/queues"
@@ -68,8 +68,8 @@ or {
         "queues"
       }
     },
-    not and { $ring <: "apps/worker", $workspace <: "queues" },
-    register_diagnostic(span=$source, message="an app imports no other app and no runtime, whatever its manifest declares: only @app-template/{application,kernel,packages}/…, and the app's contracts where they are read, the api @app-template/rest-api and @app-template/queues, the worker @app-template/queues (decisions.md › Independent apps)")
+    not and { $ring <: "apps/workers", $workspace <: "queues" },
+    register_diagnostic(span=$source, message="an app imports no other app and no runtime, whatever its manifest declares: only @app-template/{application,kernel,packages}/…, and the app's contracts where they are read, the api @app-template/rest-api and @app-template/queues, the workers @app-template/queues (decisions.md › Independent apps)")
   },
   specifier($source) where {
     $filename <: ring($ring),
@@ -82,7 +82,7 @@ or {
         "kernel",
         "packages",
         "queues",
-        "worker"
+        "workers"
       },
       and {
         $workspace <: "application",
@@ -99,13 +99,13 @@ or {
         $workspace <: or {
           "api",
           "queues",
-          "worker"
+          "workers"
         },
         $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]",
-        not $source <: r"['\"`]@app-template/worker/app-queues-handlers['\"`]"
+        not $source <: r"['\"`]@app-template/workers/app-queues-handlers['\"`]"
       }
     },
-    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, the app's queues, @app-template/queues, and the entries of the api and the worker, @app-template/api and @app-template/worker, with the worker's queue handlers, @app-template/worker/app-queues-handlers, never another subpath, whatever its manifest declares (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, the app's queues, @app-template/queues, and the entries of the api and the workers, @app-template/api and @app-template/workers, with the workers' queue handlers, @app-template/workers/app-queues-handlers, never another subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
   // An api folder, apps/api/<folder>/ (a module's; request/ and health/, which are none), reads
   // of the api its own files alone; the contract through @app-template/rest-api; of the modules

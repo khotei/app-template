@@ -3,7 +3,7 @@ import { Effect } from 'effect'
 
 import { AppEnv } from '@app-template/kernel/config'
 
-import { WorkerApp } from '#worker/worker.layer'
+import { WorkerApp } from '#workers/worker.layer'
 
 /**
  * The worker as a process: where its settings come from, logged, then `WorkerApp.pollProcess` in a

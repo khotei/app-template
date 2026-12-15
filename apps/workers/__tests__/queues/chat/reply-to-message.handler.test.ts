@@ -8,7 +8,7 @@ import { chatId, holdCall, owner, queuedRun } from '@app-template/application/ch
 import { LlmError } from '@app-template/kernel/llm/model'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
-import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
+import { ReplyToMessageHandler } from '#workers/queues/chat/reply-to-message.handler'
 
 const reply = ReplyToMessageHandler.handle(
   new UserMessageCreated({

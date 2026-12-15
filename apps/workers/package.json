@@ -1,5 +1,5 @@
 {
-  "name": "@app-template/worker",
+  "name": "@app-template/workers",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "./testing": "./__tests__/testing/index.ts"
   },
   "imports": {
-    "#worker/*": "./*.ts",
+    "#workers/*": "./*.ts",
     "#testing/*": "./__tests__/testing/*.ts"
   },
   "dependencies": {

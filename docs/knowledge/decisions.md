@@ -1370,7 +1370,7 @@ no app.
   reaching a kernel part it does not use, and inside the kernel the data's direction rests on Biome,
   not on `tsc -b`. One entry per part opens a part whole, so the layers that may take only its
   tables and the bucket are held by the imported names (`*FromConfig`, `DatabaseClient`). `runtime`
-  is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
+  is where the apps run: it imports the entries of `apps/api` and `apps/workers` (their
   `<app>.layer.ts`), the app's queues (`apps/queues`), a module's entry, whose services it provides
   from Alchemy's bindings (a queue's sender) and whose event queue's name the stack's queue checks
   by a type-only import, as the stack loads no app, and the data's tables, so the CLI loads the
@@ -1750,7 +1750,7 @@ default is `true`. The class's `layerProcess` provides them over the settings th
 through `Config` (`AppQueues.layerSendFromUrls` over `QUEUE_URLS`, decoded by the list's names,
 `DatabaseClient.layerClientFromUrl`); the api's process
 entry (`apps/api/api.main.ts`) serves it with Bun's server, and `WorkerApp.pollProcess` polls every
-queue over it, built once, which the worker's (`apps/worker/worker.main.ts`) runs in a scope. Each
+queue over it, built once, which the worker's (`apps/workers/worker.main.ts`) runs in a scope. Each
 Lambda's entry (`runtime/apps/<app>.app.ts`) provides those leaves over Alchemy's bindings,
 `<App>AppLambda` over `<App>App.layer`, the queues' sends over `SQS.SendMessage`
 (`AppQueues.layerSendFromBinding`), the client over `RDS.Connect`
@@ -1847,7 +1847,7 @@ formerly `PostgresDatabase`; a queue's `SQSQueue`, formerly `QueueWithDeadLetter
 named for its role in `runtime/resources/` (`Database`, formerly `DatabaseAurora`), so the
 kernel's client is `DatabaseClient`, formerly `Database` (the owner, 2026-12-09). An app's class
 holds its own layers the same way: `ApiApp` (`apps/api/api.layer.ts`) and `WorkerApp`
-(`apps/worker/worker.layer.ts`) each a `layer`, the same on every host, and a `layerProcess` over
+(`apps/workers/worker.layer.ts`) each a `layer`, the same on every host, and a `layerProcess` over
 the settings the stack writes, and `WorkerApp` its process's run, `pollProcess`: the queue's URL,
 the SQS client and the poll over `layerProcess`, a program in the main fiber, not a layer, so a
 failed poll ends the process. It is named for its work, as a `Layer` that runs work is, not
@@ -1855,7 +1855,7 @@ failed poll ends the process. It is named for its work, as a `Layer` that runs w
 `BunRuntime.runMain` does here. The process's entry (`<app>.main.ts`) adds only what a process's
 root owns: the api's Bun's server and the launch, the worker's the scope and the runtime. A Lambda's
 layer is no static of the app's class but a constant beside its `Lambda.Function`, `ApiAppLambda` in
-`runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/worker.app.ts`: the workspaces
+`runtime/apps/api.app.ts` and `WorkerAppLambda` in `runtime/apps/workers.app.ts`: the workspaces
 emit declarations that `runtime/` reads, a static over the binding layers would have its type
 name Alchemy's tags (the declaration emitted for `DatabaseClient` ends in `Exclude<…, Connect>`),
 which an app's manifest cannot resolve. That `runtime/` would then read the layer's requirements as
@@ -1871,7 +1871,7 @@ client's class in `kernel/` or `packages/`, or a method of a queue list's class 
 `Stage`, a host (`Lambda/*`, `alchemy/Http`) or a name `runtime/` declares, and never in `apps/`
 or `application/`. In `runtime/`, the stack's static graph imports no process's app, only the
 app's queues (`@app-template/queues`), and only a Lambda's entry imports an app's entry, the
-worker's Lambda also its handlers (`@app-template/worker/app-queues-handlers`)
+worker's Lambda also its handlers (`@app-template/workers/app-queues-handlers`)
 ([architecture.md › Dependency rules](architecture.md#dependency-rules)).
 
 - **Why:** one concept, one class: a reader finds every way the app gets a database's client or
@@ -2038,7 +2038,7 @@ itself, `FetchHttpClient.layer`, the runtime's `fetch`: Bun's in a process and a
 plan, Node's on a Lambda.
 
 - **Why:** one leaf the same on every host leaves each root the database's client alone; undici's
-  client, which waits longer, fails every call under Bun (`bun probe.ts` in `apps/worker`:
+  client, which waits longer, fails every call under Bun (`bun probe.ts` in `apps/workers`:
   `TypeError: dispatcher.request is not a function`), where a process and a Lambda's init at the
   plan run.
 - **Sources:** the owner (2026-12-08); the probe in
@@ -2047,7 +2047,7 @@ plan, Node's on a Lambda.
   (`AssistantHttpClientNode`): a leaf each root names, and `@effect/platform-node` in the worker
   for one host.
 - **Cost:** Node's `fetch` cuts an answer at 300 s, which a reply fits for now; a label
-  (`WORKAROUND`) in `apps/worker/worker.layer.ts` says so.
+  (`WORKAROUND`) in `apps/workers/worker.layer.ts` says so.
 - **Guarded by:** the worker's layer type, which leaves no `HttpClient` open; a reply in
   `make app-start` and `MODE=stack`, by hand.
 - **If reversed:** each root provides its `HttpClient` again. It keeps `main`'s `fetch`, which
@@ -2202,11 +2202,11 @@ deliveries](#a-runs-work-on-interrupt-and-on-two-deliveries). `ChatAskDispatcher
 has and over which: [layering.md › Ports and domain
 services](../../.claude/rules/design/layering.md#ports-and-domain-services); who does the work of
 each event: [The chat's work in its services](#the-chats-work-in-its-services). The
-handlers live in the worker, `apps/worker/queues/<module>/`, the one app that runs them, and
+handlers live in the worker, `apps/workers/queues/<module>/`, the one app that runs them, and
 reach the module through its entry; `AppQueues` (`apps/queues/index.ts`) lists
 every module's queues, each through the module's light `/queues` entry, which loads none of
 its services, and the stack creates the queues, their URLs and the worker Lambdas from it; the
-worker's `AppQueueHandlers` (`apps/worker/queues/app-queues-handlers.ts`) gives each queue its one
+worker's `AppQueueHandlers` (`apps/workers/queues/app-queues-handlers.ts`) gives each queue its one
 handler and each module's services, and runs them by a poll or on a Lambda's event source
 ([Queues as classes, after Context.Service and
 Rpc](#queues-as-classes-after-contextservice-and-rpc)). A consumer runs its message's
@@ -2311,7 +2311,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   a union (`ChatEventQueue` on `chat-events`, the previous form): one visibility, throughput and
   dead-letter queue for every event of a module, and another module's events need their own
   queue, Lambda and root rows by hand. A queue's name in the kernel's inventory: a second holder
-  of what the class holds. Handlers in the worker (`apps/worker/<module>/handlers/`): a new
+  of what the class holds. Handlers in the worker (`apps/workers/<module>/handlers/`): a new
   message would touch the worker beside its module. Several Lambdas each with its own `main` file:
   a file per queue written by hand, where one file whose default picks its Lambda by `WORKER_QUEUE`
   is derived, as Alchemy's bootstrap imports a `main`'s default export alone
@@ -2348,7 +2348,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   its chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out
   of their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
   (2026-12-11), so a module's handlers no
-  longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
+  longer sit in its folder: a new module adds them under `apps/workers/queues/<module>/` and its
   queues' entry, `./<module>/queues`, a third kind of module entry beside `index.ts`, `/domain` and
   `/testing`, as the app's list of queues, `apps/queues`, reaches a module only through an entry
   `application/package.json` exports, and the module's whole entry would load its services into
@@ -2383,13 +2383,13 @@ class is the `Context.Service` of its send: a module's service yields it in its 
 read top to bottom:
 
 ```ts
-// apps/worker: who handles each queue, over which services
+// apps/workers: who handles each queue, over which services
 AppQueueHandlers = AppQueues.handle(<Queue>, (message) => <Handler>.handle(message))
   .handle(…)
   .provide(<the services the handlers read, each by its layer>)
 AppQueueHandlers.poll(urls)                        // a process: every queue by long polls
-AppQueueHandlers.map((handled) => <Lambda of handled.queue, running>  // a Lambda per queue
-  handled.consume((queue) => SQSQueue(queue), <leaves>))
+AppQueueHandlers.map((handled) => LambdaWorker(handled, { main, leaves, env }))  // a Lambda per queue
+// runtime/templates: LambdaWorker runs handled.consume((queue) => SQSQueue(queue), leaves)
 // runtime: where each queue is, and the api's sends
 AppQueues.map((queue) => SQSQueue(queue))                  // the stack's queues, in every shape
 AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))  // a Lambda; layerSendFromUrls a process
@@ -2498,7 +2498,7 @@ names: that one message, read by its id, chat and user (`MessageStore.getOne`), 
 title, and the title written while that user's chat is untitled, so a rename by the user wins; a
 message not found fails `MessageNotFoundError`, and a chat found titled or gone when
 `ChatStore.update` reads it `ChatNotFoundError`. Each queue handler, `<Message>Handler.handle` or
-`<Work>Handler.handle` in `apps/worker/queues/<module>/`, ends its work in one tail: the reply's,
+`<Work>Handler.handle` in `apps/workers/queues/<module>/`, ends its work in one tail: the reply's,
 `ReplyToMessageHandler.handle`, of both reply messages, skips a Run settled or gone, ends on a
 started Run and on the assistant's error, which the Run already holds, logging each end once with
 its cause, an interrupt included; the title's skips a message not found, a chat gone or titled and
@@ -2779,7 +2779,7 @@ their package names. The forms, with examples:
 
 ### Independent apps
 
-`apps/api`, `apps/worker` and `apps/web` never import each other or `runtime`; what two apps
+`apps/api`, `apps/workers` and `apps/web` never import each other or `runtime`; what two apps
 share lives in a ring below them, and the web reads the API contract's OpenAPI snapshot by path, a
 file, never code. The exception is the app's contracts, `apps/rest-api` (the HTTP contract,
 [The API contract in rest-api](#the-api-contract-in-rest-api)) and `apps/queues` (`AppQueues`,

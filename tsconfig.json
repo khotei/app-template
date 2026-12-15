@@ -7,7 +7,7 @@
     { "path": "./apps/rest-api" },
     { "path": "./apps/queues" },
     { "path": "./apps/api" },
-    { "path": "./apps/worker" },
+    { "path": "./apps/workers" },
     { "path": "./apps/web" },
     { "path": "./apps/e2e" },
     { "path": "./runtime" },

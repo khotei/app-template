@@ -119,7 +119,7 @@ api-dev: ## Run the api as a process by hand, on the settings make app-start MOD
 	cd apps/api && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
 
 worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
-	cd apps/worker && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
+	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev

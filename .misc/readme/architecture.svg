@@ -38,8 +38,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="66" width="560" height="486" rx="8" class="box k-bnd"/>
 <text x="46" y="92" class="b a-bnd" xml:space="preserve">boundary</text>
 <text x="46" y="120" xml:space="preserve"><tspan class="code">apps/api</tspan></text>
-<text x="142.32" y="120" xml:space="preserve"><tspan class="code">apps/worker</tspan></text>
-<text x="264.26" y="120" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
+<text x="142.32" y="120" xml:space="preserve"><tspan class="code">apps/workers</tspan></text>
+<text x="272.8" y="120" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
 <text x="46" y="144" xml:space="preserve">the kernel's parts: <tspan class="code">config</tspan> <tspan class="code">llm</tspan></text>
 <text x="46" y="168" xml:space="preserve">a module's <tspan class="code">queues/</tspan> and <tspan class="code">adapters/</tspan></text>
 <rect x="64" y="194" width="488" height="334" rx="8" class="box k-beh"/>

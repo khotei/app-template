@@ -55,11 +55,11 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
-The language models are named in `apps/worker/worker.layer.ts`, and the tokens a
+The language models are named in `apps/workers/worker.layer.ts`, and the tokens a
 chat's context may hold in `application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/web, apps/api and apps/worker as processes on
+  alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
   the host, the browser reaching the api through the web's /api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
@@ -103,7 +103,7 @@ are past its `PORT_BASE`.
 |---|---|---|
 | `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
 | `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
-| `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
+| `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 

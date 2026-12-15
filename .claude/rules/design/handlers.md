@@ -37,7 +37,7 @@ paths:
 
 ### queue-handlers-in-the-worker
 - **Subject:** where a queue message's handler lives and who runs it.
-- **Requirement:** in `apps/worker/queues/<module>/`, as `<Message>Handler.handle`, or
+- **Requirement:** in `apps/workers/queues/<module>/`, as `<Message>Handler.handle`, or
   `<Work>Handler.handle` for the messages that ask the same work, over the module's services,
   taken through its entry as a use case takes them; given once to its queue in the worker's one
   chain over the app's list of queues (`<App>Queues.handle(<Message>Queue, (message) =>

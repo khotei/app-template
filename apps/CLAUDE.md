@@ -1,6 +1,6 @@
 # apps
 
-The processes' code: `api` (HTTP), `worker` (queue messages) and `web` (an `effect/ui` page the
+The processes' code: `api` (HTTP), `workers` (queue messages) and `web` (an `effect/ui` page the
 server renders and the browser hydrates); and the app's contracts, `rest-api` (HTTP) and
 `queues` (`AppQueues`), which run as no process.
 
@@ -15,7 +15,7 @@ server renders and the browser hydrates); and the app's contracts, `rest-api` (H
 - **A web feature that asks the api is provided with `{ server: false }`:** the server never
   builds `ApiClient`, which resolves `/api` on the browser's origin.
 - **Apps never import each other, but the contracts:** the api takes `rest-api` and `queues`,
-  the worker `queues`; a contract imports no app. Shared code moves down into `application` or
+  the workers `queues`; a contract imports no app. Shared code moves down into `application` or
   `packages/*` ([decision](../docs/knowledge/decisions.md#independent-apps)).
 - **The web declares no workspace of the app but `packages`:** its client is generated from the
   API contract's OpenAPI snapshot, which it reads by path, and checked in; `make api-snapshot`

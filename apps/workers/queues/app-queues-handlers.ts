@@ -8,8 +8,8 @@ import {
 } from '@app-template/application/chat/queues'
 import { AppQueues } from '@app-template/queues'
 
-import { ChatInitializedHandler } from '#worker/queues/chat/chat-initialized.handler'
-import { ReplyToMessageHandler } from '#worker/queues/chat/reply-to-message.handler'
+import { ChatInitializedHandler } from '#workers/queues/chat/chat-initialized.handler'
+import { ReplyToMessageHandler } from '#workers/queues/chat/reply-to-message.handler'
 
 /**
  * Each queue of `AppQueues` with its one handler, the services they read left open, as a

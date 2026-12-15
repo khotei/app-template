@@ -8,7 +8,7 @@ import { LlmClient } from '@app-template/kernel/llm'
 import { MessageQueue } from '@app-template/packages/aws/queue'
 import { AppQueues } from '@app-template/queues'
 
-import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
+import { AppQueueHandlers } from '#workers/queues/app-queues-handlers'
 
 /**
  * The worker's layers, the one every host builds on and the process's, and the process's run. A

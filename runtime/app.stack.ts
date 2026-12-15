@@ -95,7 +95,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   })
   yield* Command.Dev('worker-dev', {
     command: `${bun} --inspect=localhost:${ports.workerInspector}/worker worker.main.ts`,
-    cwd: resolve(import.meta.dir, '../apps/worker'),
+    cwd: resolve(import.meta.dir, '../apps/workers'),
     env,
   })
   const site = yield* WebSite({ apiUrl })
@@ -125,7 +125,7 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
  * and `local`. It goes when `alchemy dev` watches only what a shape declares.
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
-  const { WorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/worker.app'))
+  const { WorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
   const workers = yield* Effect.all(WorkerFunctions)
   const api = yield* ApiFunction

@@ -31,7 +31,7 @@ places, each a table by kind next to what it affects, its row picked by `Current
 (`runtime/apps/api.app.ts`) and the database's certificate check
 (`runtime/resources/database.resource.ts`).
 
-Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts`) builds its app's layer
+Each Lambda's entry (`runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`) builds its app's layer
 with its resources provided (`ApiAppLambda`, `WorkerAppLambda`) in its init, which Alchemy runs at
 the
 plan too, on Bun: there each binding the layer yields registers its IAM statement and the
@@ -117,7 +117,7 @@ URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method o
 the two hosts read as mirrors: the api's send `AppQueues.layerSendFromUrls`
 (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.layerSendFromBinding`
 (`runtime/apps/api.app.ts`); the worker's receive `AppQueueHandlers.poll` (`WorkerApp.pollProcess`,
-`apps/worker/worker.layer.ts`) or `AppQueueHandlers.consume` (`runtime/apps/worker.app.ts`); the
+`apps/workers/worker.layer.ts`) or `AppQueueHandlers.consume` (`runtime/apps/workers.app.ts`); the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
 ([architecture.md › Where things live](architecture.md#where-things-live)). What differs in
 behaviour:
@@ -193,7 +193,7 @@ the queue's class. The stack calls it for each queue of the app's list, `AppQueu
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
-(`runtime/apps/worker.app.ts`). A queue whose name changed is a new logical id, as SQS renames none:
+(`runtime/apps/workers.app.ts`). A queue whose name changed is a new logical id, as SQS renames none:
 the next `make app-start` creates the new queue and its dead-letter queue and deletes the old two
 with the messages they held.
 
@@ -211,7 +211,7 @@ lifecycle rule, as none would run in a test's life.
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler in `AppQueueHandlers`
-   (`apps/worker/queues/app-queues-handlers.ts`, the handler in `apps/worker/queues/<module>/`), and
+   (`apps/workers/queues/app-queues-handlers.ts`, the handler in `apps/workers/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
    `application/package.json`) and its services' layer, which `AppQueueHandlers` provides.
@@ -292,9 +292,9 @@ A process decodes `QUEUE_URLS` once, at its entry, by the list's names (`AppQueu
 `ConfigError` naming a queue it lacks), and a worker Lambda reads its queue from `WORKER_QUEUE` by
 them (`AppQueueHandlers.fromConfig`, a `ConfigError` for another value). A module's
 `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their queues; the
-worker's `apps/worker/queues/<module>/` holds their handlers, and `AppQueueHandlers`
-(`apps/worker/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
-runs (`WorkerApp.pollProcess`, `runtime/apps/worker.app.ts`): Biome refuses another app's files in
+worker's `apps/workers/queues/<module>/` holds their handlers, and `AppQueueHandlers`
+(`apps/workers/queues/app-queues-handlers.ts`) hands each queue its handler, which the worker alone
+runs (`WorkerApp.pollProcess`, `runtime/apps/workers.app.ts`): Biome refuses another app's files in
 the api, but the contracts', and any but the worker's entry and its handlers' in `runtime`, so the
 stack's static graph loads no handler. tsc refuses a send of a message of another queue, a send with
 no host's service, two queues of one name in the list, a queue not in the list (`notInTheList`),
@@ -302,7 +302,8 @@ handled twice (`handledTwice`) or left unhandled at a poll or a Lambda (`noHandl
 URLs missing a queue, and a handler that takes another message or fails.
 
 - **SQS invokes a worker Lambda per queue.** The stack declares a `worker-<queue>` Lambda for each
-  queue of `AppQueues` (`WorkerFunctions`, `runtime/apps/worker.app.ts`), its timeout
+  queue of `AppQueues` (`WorkerFunctions`, `runtime/apps/workers.app.ts`, each from the template
+  `LambdaWorker`, `runtime/templates/lambda-worker.template.ts`), its timeout
   a minute below its queue's visibility; its init builds the handlers' services once per
   environment and hands its queue's handler to its event source, through an event source mapping
   of one message per invocation

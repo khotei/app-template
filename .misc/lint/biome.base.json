@@ -173,7 +173,7 @@
         "application/*/*/data/**",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
-        "apps/worker/queues/*/*.handler.ts",
+        "apps/workers/queues/*/*.handler.ts",
         "packages/**",
         "kernel/**",
         "runtime/**",

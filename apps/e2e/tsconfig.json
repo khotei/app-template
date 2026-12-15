@@ -9,7 +9,7 @@
     { "path": "../api" },
     { "path": "../queues" },
     { "path": "../rest-api" },
-    { "path": "../worker" },
+    { "path": "../workers" },
     { "path": "../../application" },
     { "path": "../../kernel" },
     { "path": "../../packages" }

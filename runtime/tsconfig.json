@@ -13,7 +13,7 @@
       "path": "../apps/queues"
     },
     {
-      "path": "../apps/worker"
+      "path": "../apps/workers"
     },
     {
       "path": "../application"

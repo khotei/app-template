@@ -361,7 +361,7 @@ left.
   - **A batch runs bounded.** A `MessageQueue` consumer runs a batch's records with
     `concurrency: 'unbounded'`; a number takes its place.
   - **A request's body is bounded.** `BunHttpServer.layer` takes only a port in
-    `apps/api/layer.ts` and `apps/worker/layer.ts`, so a body is buffered up to Bun's own cap
+    `apps/api/layer.ts` and `apps/workers/layer.ts`, so a body is buffered up to Bun's own cap
     before the 20 000-character check reads it, and an idle connection is never closed; both
     servers take a body limit and an idle timeout.
   - **`recognise` refuses a cross-site form.** `POST /identity` answers any request with no valid
@@ -918,7 +918,7 @@ moves it into its own `Later` and deletes it here.
   ticket, noticed in its review. Way out: rename it in the picture and rebuild.
 - (2026-11-25) The api's and the worker's lifecycle log layer is built beside the server layer by
   `Layer.merge`, which builds both concurrently (`apps/api/layer.ts:48-53`,
-  `apps/worker/layer.ts:29-35`), so "api started" or "worker started" can be logged before the
+  `apps/workers/layer.ts:29-35`), so "api started" or "worker started" can be logged before the
   server listens, or when binding the port fails. Claimed by a review, not reproduced. Way out:
   order the log after the server in both processes.
 
@@ -1015,21 +1015,21 @@ moves it into its own `Later` and deletes it here.
 
 ### From `app-run-modes`
 
-- A worker Lambda's timeout is its queue's visibility less a minute (`buildWorkerFunction` in
-  `runtime/apps/worker.app.ts`: 14 minutes for a reply, 1 for a title), where AWS advises a source
-  queue's visibility of at least six times the function's timeout
-  ([Lambda with SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)),
-  "to retry if your function is throttled while processing a previous batch". Six times keeps a
-  reply's 14 minutes only with a visibility of 84 minutes, a failed reply's next try that much
-  later; or a reply's visibility of 15 minutes cuts its Lambda to 2.5. Awaits the owner's
-  decision: AWS's ratio, at the cost of a long retry or a short reply, or the margin of a minute,
-  at the cost of a second delivery while a throttled invocation's retry waits.
+- A worker Lambda's timeout is its queue's visibility less a minute (`LambdaWorker` in
+  `runtime/templates/lambda-worker.template.ts`: 14 minutes for a reply, 1 for a title), where AWS
+  advises a source queue's visibility of at least six times the function's timeout ([Lambda with
+  SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)), "to retry if your
+  function is throttled while processing a previous batch". Six times keeps a reply's 14 minutes
+  only with a visibility of 84 minutes, a failed reply's next try that much later; or a reply's
+  visibility of 15 minutes cuts its Lambda to 2.5. Awaits the owner's decision: AWS's ratio, at the
+  cost of a long retry or a short reply, or the margin of a minute, at the cost of a second delivery
+  while a throttled invocation's retry waits.
 
 ### From the pattern audit of 2026-12-09
 
 - A process consumes the queues through a loop of ours (`Queue.poll` in
   `packages/aws/queue/queue.ts`, `MessageQueue.poll`, `WorkerApp.pollProcess` in
-  `apps/worker/worker.layer.ts`), beside the Lambda's consume through Alchemy's event source
+  `apps/workers/worker.layer.ts`), beside the Lambda's consume through Alchemy's event source
   (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
   the upstream inventory dropped as by design, no fix tracked (A13 in
