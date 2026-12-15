@@ -18,58 +18,62 @@ const storedUser = {
 const credential: UserCredential = { kind: 'secret', hash: 'a'.repeat(64) }
 
 describe('UserStore', () => {
-  it.effect('getOne reads the user by the credential it holds and answers it', () => {
-    const wheres: Array<UserEntityWhere> = []
-    return Effect.gen(function* () {
-      const users = yield* UserStore
-
-      const user = yield* users.getOne({ credentials: credential })
-
-      assert.deepStrictEqual(wheres, [{ credentials: credential }])
-      assertEquals(user, new User({ id: storedUser.id, createdAt: epoch }))
-    }).pipe(
-      Effect.provide(
-        layerUserTest({
-          selectOne: (where) =>
-            Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
-        }),
-      ),
-    )
-  })
-
-  it.effect('getOne of a credential no user holds fails UserNotFoundError', () =>
-    Effect.gen(function* () {
-      const users = yield* UserStore
-
-      const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
-
-      assert.instanceOf(error, UserNotFoundError)
-    }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),
-  )
-
-  it.effect(
-    'create stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user',
-    () => {
-      const writes: Array<readonly [string, unknown]> = []
+  describe('getOne', () => {
+    it.effect('reads the user by the credential it holds and answers it', () => {
+      const wheres: Array<UserEntityWhere> = []
       return Effect.gen(function* () {
         const users = yield* UserStore
 
-        const user = yield* users.create(credential)
+        const user = yield* users.getOne({ credentials: credential })
 
-        assert.isTrue(isUuidV7(user.id))
-        assert.deepStrictEqual(writes, [
-          ['insert', { id: user.id, createdAt: DateTime.toDateUtc(epoch) }],
-          ['insertCredential', { ...credential, userId: user.id }],
-        ])
+        assert.deepStrictEqual(wheres, [{ credentials: credential }])
+        assertEquals(user, new User({ id: storedUser.id, createdAt: epoch }))
       }).pipe(
         Effect.provide(
           layerUserTest({
-            insert: (row) => Effect.sync(() => void writes.push(['insert', row])),
-            insertCredential: (row) =>
-              Effect.sync(() => void writes.push(['insertCredential', row])),
+            selectOne: (where) =>
+              Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
           }),
         ),
       )
-    },
-  )
+    })
+
+    it.effect('of a credential no user holds fails UserNotFoundError', () =>
+      Effect.gen(function* () {
+        const users = yield* UserStore
+
+        const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
+
+        assert.instanceOf(error, UserNotFoundError)
+      }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),
+    )
+  })
+
+  describe('create', () => {
+    it.effect(
+      'stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user',
+      () => {
+        const writes: Array<readonly [string, unknown]> = []
+        return Effect.gen(function* () {
+          const users = yield* UserStore
+
+          const user = yield* users.create(credential)
+
+          assert.isTrue(isUuidV7(user.id))
+          assert.deepStrictEqual(writes, [
+            ['insert', { id: user.id, createdAt: DateTime.toDateUtc(epoch) }],
+            ['insertCredential', { ...credential, userId: user.id }],
+          ])
+        }).pipe(
+          Effect.provide(
+            layerUserTest({
+              insert: (row) => Effect.sync(() => void writes.push(['insert', row])),
+              insertCredential: (row) =>
+                Effect.sync(() => void writes.push(['insertCredential', row])),
+            }),
+          ),
+        )
+      },
+    )
+  })
 })

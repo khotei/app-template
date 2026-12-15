@@ -47,102 +47,109 @@ const usageRow: LlmUsageColumns = {
 }
 
 describe('LlmUsageStore', () => {
-  // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
-  // so the case asserts its form, not its value.
-  it.effect('create inserts the usage as its row', () => {
-    const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-    return Effect.gen(function* () {
-      const service = yield* LlmUsageStore
+  describe('create', () => {
+    // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
+    // so the case asserts its form, not its value.
+    it.effect('inserts the usage as its row', () => {
+      const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      return Effect.gen(function* () {
+        const service = yield* LlmUsageStore
 
-      const created = yield* service.create(usage)
+        const created = yield* service.create(usage)
 
-      assert.isTrue(isUuidV7(created.id))
-      assert.deepStrictEqual(yield* Ref.get(inserts), [
-        {
-          id: created.id,
-          ...usage,
-          periodStartedAt: DateTime.toDateUtc(periodStartedAt),
-          createdAt: DateTime.toDateUtc(epoch),
-        },
-      ])
-    }).pipe(
-      Effect.provide(
-        llmUsageServiceOver({
-          insert: (row) => Ref.update(inserts, (all) => Arr.append(all, row)),
-        }),
-      ),
-    )
-  })
-
-  it.effect("aggregate reads the totals of the where's rows, its times as dates", () => {
-    const wheres: Array<LlmUsageEntitySelectWhere> = []
-    const totals = {
-      calls: 2,
-      inputTokens: 20,
-      outputTokens: 10,
-      cacheReadTokens: 200,
-      cacheWriteTokens: 40,
-      costNanousd: 260_000,
-    }
-    return Effect.gen(function* () {
-      const service = yield* LlmUsageStore
-
-      const aggregated = yield* service.aggregate({
-        userId: user,
-        createdAt: { from: periodStartedAt, to: periodEndsAt },
-      })
-
-      assertEquals(aggregated, new LlmUsageTotals(totals))
-      assert.deepStrictEqual(wheres, [
-        {
-          userId: user,
-          createdAt: {
-            gte: DateTime.toDateUtc(periodStartedAt),
-            lte: DateTime.toDateUtc(periodEndsAt),
+        assert.isTrue(isUuidV7(created.id))
+        assert.deepStrictEqual(yield* Ref.get(inserts), [
+          {
+            id: created.id,
+            ...usage,
+            periodStartedAt: DateTime.toDateUtc(periodStartedAt),
+            createdAt: DateTime.toDateUtc(epoch),
           },
-        },
-      ])
-    }).pipe(
-      Effect.provide(
-        llmUsageServiceOver({
-          aggregate: (where) => Effect.sync(() => void wheres.push(where)).pipe(Effect.as(totals)),
-        }),
-      ),
-    )
+        ])
+      }).pipe(
+        Effect.provide(
+          llmUsageServiceOver({
+            insert: (row) => Ref.update(inserts, (all) => Arr.append(all, row)),
+          }),
+        ),
+      )
+    })
   })
 
-  it.effect.each([
-    {
-      name: 'the earliest usage the where selects',
-      row: Option.some(usageRow),
-      first: Option.some(
-        new LlmUsage({
-          ...usage,
-          id: LlmUsageId.make(usageRow.id),
-          createdAt: periodStartedAt,
-        }),
-      ),
-    },
-    {
-      name: 'a usage of a model the app no longer calls, its model as stored',
-      row: Option.some({ ...usageRow, model: 'claude-sonnet-4-5' }),
-      first: Option.some(
-        new LlmUsage({
-          ...usage,
-          model: 'claude-sonnet-4-5',
-          id: LlmUsageId.make(usageRow.id),
-          createdAt: periodStartedAt,
-        }),
-      ),
-    },
-    { name: 'none where it selects none', row: Option.none(), first: Option.none() },
-  ])('getFirst returns $name', ({ row, first }) =>
-    Effect.gen(function* () {
-      const service = yield* LlmUsageStore
+  describe('aggregate', () => {
+    it.effect("reads the totals of the where's rows, its times as dates", () => {
+      const wheres: Array<LlmUsageEntitySelectWhere> = []
+      const totals = {
+        calls: 2,
+        inputTokens: 20,
+        outputTokens: 10,
+        cacheReadTokens: 200,
+        cacheWriteTokens: 40,
+        costNanousd: 260_000,
+      }
+      return Effect.gen(function* () {
+        const service = yield* LlmUsageStore
 
-      const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
+        const aggregated = yield* service.aggregate({
+          userId: user,
+          createdAt: { from: periodStartedAt, to: periodEndsAt },
+        })
 
-      assertEquals(found, first)
-    }).pipe(Effect.provide(llmUsageServiceOver({ selectFirst: () => Effect.succeed(row) }))),
-  )
+        assertEquals(aggregated, new LlmUsageTotals(totals))
+        assert.deepStrictEqual(wheres, [
+          {
+            userId: user,
+            createdAt: {
+              gte: DateTime.toDateUtc(periodStartedAt),
+              lte: DateTime.toDateUtc(periodEndsAt),
+            },
+          },
+        ])
+      }).pipe(
+        Effect.provide(
+          llmUsageServiceOver({
+            aggregate: (where) =>
+              Effect.sync(() => void wheres.push(where)).pipe(Effect.as(totals)),
+          }),
+        ),
+      )
+    })
+  })
+
+  describe('getFirst', () => {
+    it.effect.each([
+      {
+        name: 'the earliest usage the where selects',
+        row: Option.some(usageRow),
+        first: Option.some(
+          new LlmUsage({
+            ...usage,
+            id: LlmUsageId.make(usageRow.id),
+            createdAt: periodStartedAt,
+          }),
+        ),
+      },
+      {
+        name: 'a usage of a model the app no longer calls, its model as stored',
+        row: Option.some({ ...usageRow, model: 'claude-sonnet-4-5' }),
+        first: Option.some(
+          new LlmUsage({
+            ...usage,
+            model: 'claude-sonnet-4-5',
+            id: LlmUsageId.make(usageRow.id),
+            createdAt: periodStartedAt,
+          }),
+        ),
+      },
+      { name: 'none where it selects none', row: Option.none(), first: Option.none() },
+    ])('returns $name', ({ row, first }) =>
+      Effect.gen(function* () {
+        const service = yield* LlmUsageStore
+
+        const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
+
+        assertEquals(found, first)
+      }).pipe(Effect.provide(llmUsageServiceOver({ selectFirst: () => Effect.succeed(row) }))),
+    )
+  })
 })

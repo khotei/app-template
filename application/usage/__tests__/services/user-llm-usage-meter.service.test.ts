@@ -170,130 +170,129 @@ const billedOf = (rows: ReadonlyArray<LlmUsageColumns>) =>
   Arr.map(rows, (row) => Struct.omit(row, ['id', 'createdAt', 'costNanousd']))
 
 describe('UserLlmUsageMeter', () => {
-  it.effect.each<{
-    name: string
-    respond: Respond
-    expected: ReturnType<typeof billedOf>
-  }>([
-    {
-      name: 'an answered request with its outcome and counts',
-      respond: answered,
-      expected: [
-        {
-          userId: user,
-          purpose: LlmUsagePurpose.make('reply'),
-          model: 'claude-sonnet-5-5',
-          outcome: 'end_turn',
-          inputTokens: 10,
-          outputTokens: 5,
-          cacheReadTokens: 100,
-          cacheWriteTokens: 20,
-          costEstimated: false,
-          periodStartedAt: DateTime.toDateUtc(epoch),
-        },
-      ],
-    },
-    {
-      name: 'a request cut by a timeout as an estimated timeout',
-      respond: timedOut,
-      expected: [
-        {
-          userId: user,
-          purpose: LlmUsagePurpose.make('reply'),
-          model: 'claude-sonnet-5-5',
-          outcome: 'timeout',
-          inputTokens: 0,
-          outputTokens: 0,
-          cacheReadTokens: 0,
-          cacheWriteTokens: 0,
-          costEstimated: true,
-          periodStartedAt: DateTime.toDateUtc(epoch),
-        },
-      ],
-    },
-  ])(
-    "billTo of the client's request writes $name, billed to its owner in a period starting now",
-    ({ respond, expected }) => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-      return Effect.gen(function* () {
-        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }).pipe(
-          Effect.exit,
-        )
+  describe('billTo', () => {
+    it.effect.each<{
+      name: string
+      respond: Respond
+      expected: ReturnType<typeof billedOf>
+    }>([
+      {
+        name: 'an answered request with its outcome and counts',
+        respond: answered,
+        expected: [
+          {
+            userId: user,
+            purpose: LlmUsagePurpose.make('reply'),
+            model: 'claude-sonnet-5-5',
+            outcome: 'end_turn',
+            inputTokens: 10,
+            outputTokens: 5,
+            cacheReadTokens: 100,
+            cacheWriteTokens: 20,
+            costEstimated: false,
+            periodStartedAt: DateTime.toDateUtc(epoch),
+          },
+        ],
+      },
+      {
+        name: 'a request cut by a timeout as an estimated timeout',
+        respond: timedOut,
+        expected: [
+          {
+            userId: user,
+            purpose: LlmUsagePurpose.make('reply'),
+            model: 'claude-sonnet-5-5',
+            outcome: 'timeout',
+            inputTokens: 0,
+            outputTokens: 0,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+            costEstimated: true,
+            periodStartedAt: DateTime.toDateUtc(epoch),
+          },
+        ],
+      },
+    ])(
+      "of the client's request writes $name, billed to its owner in a period starting now",
+      ({ respond, expected }) => {
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        return Effect.gen(function* () {
+          yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }).pipe(
+            Effect.exit,
+          )
 
-        assert.deepStrictEqual(billedOf(yield* Ref.get(rows)), expected)
-      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, respond)))
-    },
-  )
+          assert.deepStrictEqual(billedOf(yield* Ref.get(rows)), expected)
+        }).pipe(Effect.provide(userLlmUsageMeterOver(rows, respond)))
+      },
+    )
 
-  it.effect.each([
-    { model: 'claude-sonnet-5-5', cost: 210_000 },
-    { model: 'claude-haiku-5-5', cost: 14_000 },
-  ] as const)(
-    "billTo of an answered request of $model writes its cost at its model's row",
-    ({ model, cost }) => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-      const { logs, layer: logger } = recordLogs()
-      return Effect.gen(function* () {
-        yield* sendBilledTo(
-          { userId: user, purpose: LlmUsagePurpose.make('reply') },
-          { ...payload, model },
-        )
+    it.effect.each([
+      { model: 'claude-sonnet-5-5', cost: 210_000 },
+      { model: 'claude-haiku-5-5', cost: 14_000 },
+    ] as const)(
+      "of an answered request of $model writes its cost at its model's row",
+      ({ model, cost }) => {
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        const { logs, layer: logger } = recordLogs()
+        return Effect.gen(function* () {
+          yield* sendBilledTo(
+            { userId: user, purpose: LlmUsagePurpose.make('reply') },
+            { ...payload, model },
+          )
 
-        assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
-          [cost],
-        )
-        assert.deepStrictEqual(logs, [])
-      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered), logger]))
-    },
-  )
+          assert.deepStrictEqual(
+            Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
+            [cost],
+          )
+          assert.deepStrictEqual(logs, [])
+        }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered), logger]))
+      },
+    )
 
-  it.effect(
-    "billTo of an answered request of a model with no row writes its cost at llmPriceDefaults' price and warns, naming the model",
-    () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-      const { logs, layer: logger } = recordLogs('model')
-      return Effect.gen(function* () {
-        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') })
+    it.effect(
+      "of an answered request of a model with no row writes its cost at llmPriceDefaults' price and warns, naming the model",
+      () => {
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        const { logs, layer: logger } = recordLogs('model')
+        return Effect.gen(function* () {
+          yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') })
 
-        assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
-          [130_000],
-        )
-        assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [
-          ['Warn', 'usage priced by defaults', 'claude-sonnet-5-5'],
-        ])
-        const error = logs[0]?.[3]
-        assert.instanceOf(error, LlmPriceNotFoundError)
-        assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
-      }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, { prices: [] }), logger]))
-    },
-  )
+          assert.deepStrictEqual(
+            Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
+            [130_000],
+          )
+          assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [
+            ['Warn', 'usage priced by defaults', 'claude-sonnet-5-5'],
+          ])
+          const error = logs[0]?.[3]
+          assert.instanceOf(error, LlmPriceNotFoundError)
+          assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
+        }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, { prices: [] }), logger]))
+      },
+    )
 
-  it.effect(
-    "billTo of a reply whose summary is billed inside it writes the reply's request to 'reply' and the summary's to 'summary'",
-    () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-      return Effect.gen(function* () {
-        const meter = yield* UserLlmUsageMeter
+    it.effect(
+      "of a reply whose summary is billed inside it writes the reply's request to 'reply' and the summary's to 'summary'",
+      () => {
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        return Effect.gen(function* () {
+          const meter = yield* UserLlmUsageMeter
 
-        yield* Effect.gen(function* () {
-          const client = yield* AnthropicClient.AnthropicClient
-          yield* client.createMessage({ payload })
-          yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('summary') })
-        }).pipe(meter.billTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }))
+          yield* Effect.gen(function* () {
+            const client = yield* AnthropicClient.AnthropicClient
+            yield* client.createMessage({ payload })
+            yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('summary') })
+          }).pipe(meter.billTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }))
 
-        assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
-          ['reply', 'summary'],
-        )
-      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered)))
-    },
-  )
+          assert.deepStrictEqual(
+            Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
+            ['reply', 'summary'],
+          )
+        }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered)))
+      },
+    )
 
-  it.effect(
-    'billTo of an answer with no stop reason dies naming its model, writing nothing',
-    () => {
+    it.effect('of an answer with no stop reason dies naming its model, writing nothing', () => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
         const defect = yield* sendBilledTo({
@@ -304,20 +303,20 @@ describe('UserLlmUsageMeter', () => {
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(rows), [])
       }).pipe(Effect.provide(userLlmUsageMeterOver(rows, () => Effect.succeed(message(null)))))
-    },
-  )
+    })
 
-  it.effect('billTo of a user with an open period writes the request in it', () => {
-    const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-    const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
-    const open = { ...sonnetUsage, periodStartedAt: startedAt, createdAt: startedAt }
-    return Effect.gen(function* () {
-      yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('title') })
+    it.effect('of a user with an open period writes the request in it', () => {
+      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
+      const open = { ...sonnetUsage, periodStartedAt: startedAt, createdAt: startedAt }
+      return Effect.gen(function* () {
+        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('title') })
 
-      assert.deepStrictEqual(
-        Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
-        [startedAt],
-      )
-    }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered, { open: Option.some(open) })))
+        assert.deepStrictEqual(
+          Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
+          [startedAt],
+        )
+      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered, { open: Option.some(open) })))
+    })
   })
 })

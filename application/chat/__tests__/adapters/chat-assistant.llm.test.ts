@@ -119,123 +119,132 @@ const answered = ({
 })
 
 describe('ChatAssistant', () => {
-  it.effect(
-    "reply asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones",
-    () => {
-      const { bodies, layer } = recordAnthropic(() => message('Hello'))
-      return Effect.gen(function* () {
-        const answer = yield* reply([
+  describe('reply', () => {
+    it.effect(
+      "asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones",
+      () => {
+        const { bodies, layer } = recordAnthropic(() => message('Hello'))
+        return Effect.gen(function* () {
+          const answer = yield* reply([
+            userMessageAt(1, 'What is this?'),
+            assistantMessageAt(2, 'A photo.'),
+          ])
+
+          const [body] = yield* bodies
+          assert.strictEqual(body?.model, 'claude-sonnet-5-5')
+          assert.include(body?.system, 'You are the assistant of a chat app')
+          assert.deepStrictEqual(body?.messages, [
+            {
+              role: 'user',
+              content: [{ type: 'text', text: 'What is this?', cache_control: null }],
+            },
+            { role: 'assistant', content: [{ type: 'text', text: 'A photo.' }] },
+          ])
+          assertEquals(
+            answer,
+            new AssistantReply({
+              text: 'Hello',
+              usage: runUsage,
+            }),
+          )
+        }).pipe(Effect.provide(layer))
+      },
+    )
+
+    it.effect(
+      "sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for",
+      () => {
+        const { bodies, layer } = recordAnthropic(() => message('A cat.'))
+        const asked = [
           userMessageAt(1, 'What is this?'),
           assistantMessageAt(2, 'A photo.'),
-        ])
-
-        const [body] = yield* bodies
-        assert.strictEqual(body?.model, 'claude-sonnet-5-5')
-        assert.include(body?.system, 'You are the assistant of a chat app')
-        assert.deepStrictEqual(body?.messages, [
-          { role: 'user', content: [{ type: 'text', text: 'What is this?', cache_control: null }] },
-          { role: 'assistant', content: [{ type: 'text', text: 'A photo.' }] },
-        ])
-        assertEquals(
-          answer,
-          new AssistantReply({
-            text: 'Hello',
-            usage: runUsage,
-          }),
-        )
-      }).pipe(Effect.provide(layer))
-    },
-  )
-
-  it.effect(
-    "reply sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for",
-    () => {
-      const { bodies, layer } = recordAnthropic(() => message('A cat.'))
-      const asked = [
-        userMessageAt(1, 'What is this?'),
-        assistantMessageAt(2, 'A photo.'),
-        userMessageAt(3, 'Of what?'),
-      ]
-      return Effect.gen(function* () {
-        yield* reply(asked)
-        yield* TestClock.adjust('1 minute')
-        yield* reply([...asked, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?')])
-
-        const [last, next] = yield* bodies
-        assert.deepStrictEqual(last?.cache_control, { type: 'ephemeral' })
-        assert.deepStrictEqual(Arr.take(next?.messages ?? [], asked.length), last?.messages)
-        assert.deepStrictEqual({ ...next, messages: [] }, { ...last, messages: [] })
-      }).pipe(Effect.provide(layer))
-    },
-  )
-
-  it.effect(
-    "summarise asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text",
-    () => {
-      const { bodies, layer } = recordAnthropic(() => message('They spoke of a cat.'))
-      return Effect.gen(function* () {
-        const summary = yield* summarise([
           userMessageAt(3, 'Of what?'),
-          assistantMessageAt(4, 'A cat.'),
-        ])
+        ]
+        return Effect.gen(function* () {
+          yield* reply(asked)
+          yield* TestClock.adjust('1 minute')
+          yield* reply([...asked, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?')])
 
-        const [body] = yield* bodies
-        assert.strictEqual(body?.model, 'claude-sonnet-5-5')
-        assert.include(body?.system, 'You summarise the earlier part of a conversation')
-        assert.deepStrictEqual(body?.messages, [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: [
-                  '<conversation>',
-                  '<message author="user">',
-                  'Of what?',
-                  '</message>',
-                  '<message author="assistant">',
-                  'A cat.',
-                  '</message>',
-                  '</conversation>',
-                  '',
-                  'Summarise the conversation above.',
-                ].join('\n'),
-                cache_control: null,
-              },
-            ],
-          },
-        ])
-        assert.strictEqual(summary, 'They spoke of a cat.')
-      }).pipe(Effect.provide(layer))
-    },
-  )
-
-  it.effect('summarise fails LlmError on a blank summary', () => {
-    const { layer } = recordAnthropic(() => message('  '))
-    return Effect.gen(function* () {
-      const error = yield* summarise(hi).pipe(Effect.flip)
-
-      assert.strictEqual(error._tag, 'LlmError')
-    }).pipe(Effect.provide(layer))
+          const [last, next] = yield* bodies
+          assert.deepStrictEqual(last?.cache_control, { type: 'ephemeral' })
+          assert.deepStrictEqual(Arr.take(next?.messages ?? [], asked.length), last?.messages)
+          assert.deepStrictEqual({ ...next, messages: [] }, { ...last, messages: [] })
+        }).pipe(Effect.provide(layer))
+      },
+    )
   })
 
-  it.effect(
-    "proposeTitle asks the title's language model with the title instruction and the opening message, and returns the title trimmed",
-    () => {
-      const { bodies, layer } = recordAnthropic(() => message('{"title":"  Lisbon weekend \\n"}'))
-      return Effect.gen(function* () {
-        const title = yield* proposeTitle(lisbon)
+  describe('summarise', () => {
+    it.effect(
+      "asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text",
+      () => {
+        const { bodies, layer } = recordAnthropic(() => message('They spoke of a cat.'))
+        return Effect.gen(function* () {
+          const summary = yield* summarise([
+            userMessageAt(3, 'Of what?'),
+            assistantMessageAt(4, 'A cat.'),
+          ])
 
-        const [body] = yield* bodies
-        assert.strictEqual(body?.model, 'claude-haiku-5-5')
-        assert.include(body?.system, 'Write a title of at most 120 characters')
-        assert.deepStrictEqual(body?.messages, [
-          { role: 'user', content: [{ type: 'text', text: lisbon, cache_control: null }] },
-        ])
-        assert.strictEqual(title, ChatTitle.make('Lisbon weekend'))
+          const [body] = yield* bodies
+          assert.strictEqual(body?.model, 'claude-sonnet-5-5')
+          assert.include(body?.system, 'You summarise the earlier part of a conversation')
+          assert.deepStrictEqual(body?.messages, [
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'text',
+                  text: [
+                    '<conversation>',
+                    '<message author="user">',
+                    'Of what?',
+                    '</message>',
+                    '<message author="assistant">',
+                    'A cat.',
+                    '</message>',
+                    '</conversation>',
+                    '',
+                    'Summarise the conversation above.',
+                  ].join('\n'),
+                  cache_control: null,
+                },
+              ],
+            },
+          ])
+          assert.strictEqual(summary, 'They spoke of a cat.')
+        }).pipe(Effect.provide(layer))
+      },
+    )
+
+    it.effect('fails LlmError on a blank summary', () => {
+      const { layer } = recordAnthropic(() => message('  '))
+      return Effect.gen(function* () {
+        const error = yield* summarise(hi).pipe(Effect.flip)
+
+        assert.strictEqual(error._tag, 'LlmError')
       }).pipe(Effect.provide(layer))
-    },
-  )
+    })
+  })
+
+  describe('proposeTitle', () => {
+    it.effect(
+      "asks the title's language model with the title instruction and the opening message, and returns the title trimmed",
+      () => {
+        const { bodies, layer } = recordAnthropic(() => message('{"title":"  Lisbon weekend \\n"}'))
+        return Effect.gen(function* () {
+          const title = yield* proposeTitle(lisbon)
+
+          const [body] = yield* bodies
+          assert.strictEqual(body?.model, 'claude-haiku-5-5')
+          assert.include(body?.system, 'Write a title of at most 120 characters')
+          assert.deepStrictEqual(body?.messages, [
+            { role: 'user', content: [{ type: 'text', text: lisbon, cache_control: null }] },
+          ])
+          assert.strictEqual(title, ChatTitle.make('Lisbon weekend'))
+        }).pipe(Effect.provide(layer))
+      },
+    )
+  })
 
   it.effect.each<{
     name: string

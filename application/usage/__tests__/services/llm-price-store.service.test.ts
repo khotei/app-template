@@ -38,10 +38,9 @@ const sonnetEntity: LlmPriceColumns = {
 }
 
 describe('LlmPriceStore', () => {
-  // The id's random bits come from `globalThis.crypto`, so the case asserts its form.
-  it.effect(
-    'create inserts the prices in one call, each with a UUIDv7 id at the clock time',
-    () => {
+  describe('create', () => {
+    // The id's random bits come from `globalThis.crypto`, so the case asserts its form.
+    it.effect('inserts the prices in one call, each with a UUIDv7 id at the clock time', () => {
       const inserts = Ref.makeUnsafe<ReadonlyArray<ReadonlyArray<LlmPriceColumns>>>([])
       return Effect.gen(function* () {
         const service = yield* LlmPriceStore
@@ -76,71 +75,77 @@ describe('LlmPriceStore', () => {
           }),
         ),
       )
-    },
-  )
+    })
 
-  it.effect('create of no price inserts nothing', () =>
-    Effect.gen(function* () {
-      const service = yield* LlmPriceStore
-
-      const created = yield* service.create([])
-
-      assert.deepStrictEqual(created, [])
-    }).pipe(Effect.provide(llmPriceServiceOver({}))),
-  )
-
-  it.live(
-    "update writes each price's four prices and a moved updatedAt under its model, and returns it",
-    () => {
-      const updates = Ref.makeUnsafe<
-        ReadonlyArray<{ readonly set: LlmPriceEntitySet; readonly where: object }>
-      >([])
-      const changed = { ...sonnet, outputNanousd: 12_000 }
-      return Effect.gen(function* () {
+    it.effect('of no price inserts nothing', () =>
+      Effect.gen(function* () {
         const service = yield* LlmPriceStore
 
-        const updated = yield* service.update([changed])
+        const created = yield* service.create([])
 
-        const moved = Arr.map(updated, ({ updatedAt }) => updatedAt)
-        assert.isTrue(Arr.every(moved, (updatedAt) => DateTime.isGreaterThan(updatedAt, createdAt)))
-        assertEquals(
-          updated,
-          Arr.map(moved, (updatedAt) => new LlmPrice({ ...sonnetRow, ...changed, updatedAt })),
+        assert.deepStrictEqual(created, [])
+      }).pipe(Effect.provide(llmPriceServiceOver({}))),
+    )
+  })
+
+  describe('update', () => {
+    it.live(
+      "writes each price's four prices and a moved updatedAt under its model, and returns it",
+      () => {
+        const updates = Ref.makeUnsafe<
+          ReadonlyArray<{ readonly set: LlmPriceEntitySet; readonly where: object }>
+        >([])
+        const changed = { ...sonnet, outputNanousd: 12_000 }
+        return Effect.gen(function* () {
+          const service = yield* LlmPriceStore
+
+          const updated = yield* service.update([changed])
+
+          const moved = Arr.map(updated, ({ updatedAt }) => updatedAt)
+          assert.isTrue(
+            Arr.every(moved, (updatedAt) => DateTime.isGreaterThan(updatedAt, createdAt)),
+          )
+          assertEquals(
+            updated,
+            Arr.map(moved, (updatedAt) => new LlmPrice({ ...sonnetRow, ...changed, updatedAt })),
+          )
+          assert.deepStrictEqual(
+            yield* Ref.get(updates),
+            Arr.map(moved, (updatedAt) => ({
+              set: {
+                id: sonnetRow.id,
+                inputNanousd: 2_000,
+                cacheWriteNanousd: 2_500,
+                cacheReadNanousd: 100,
+                outputNanousd: 12_000,
+                updatedAt: DateTime.toDateUtc(updatedAt),
+              },
+              where: { model: 'claude-sonnet-5-5' },
+            })),
+          )
+        }).pipe(
+          Effect.provide(
+            llmPriceServiceOver({
+              selectOne: () => Effect.succeedSome(sonnetEntity),
+              update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
+            }),
+          ),
         )
-        assert.deepStrictEqual(
-          yield* Ref.get(updates),
-          Arr.map(moved, (updatedAt) => ({
-            set: {
-              id: sonnetRow.id,
-              inputNanousd: 2_000,
-              cacheWriteNanousd: 2_500,
-              cacheReadNanousd: 100,
-              outputNanousd: 12_000,
-              updatedAt: DateTime.toDateUtc(updatedAt),
-            },
-            where: { model: 'claude-sonnet-5-5' },
-          })),
-        )
+      },
+    )
+  })
+
+  describe('list', () => {
+    it.effect('reads every row', () =>
+      Effect.gen(function* () {
+        const service = yield* LlmPriceStore
+
+        const found = yield* service.list()
+
+        assertEquals(found, [sonnetRow])
       }).pipe(
-        Effect.provide(
-          llmPriceServiceOver({
-            selectOne: () => Effect.succeedSome(sonnetEntity),
-            update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
-          }),
-        ),
-      )
-    },
-  )
-
-  it.effect('list reads every row', () =>
-    Effect.gen(function* () {
-      const service = yield* LlmPriceStore
-
-      const found = yield* service.list()
-
-      assertEquals(found, [sonnetRow])
-    }).pipe(
-      Effect.provide(llmPriceServiceOver({ selectMany: () => Effect.succeed([sonnetEntity]) })),
-    ),
-  )
+        Effect.provide(llmPriceServiceOver({ selectMany: () => Effect.succeed([sonnetEntity]) })),
+      ),
+    )
+  })
 })

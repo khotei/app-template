@@ -40,18 +40,17 @@ const userLlmUsageLimiterOver = (
   )
 
 describe('UserLlmUsageLimiter', () => {
-  // The repository's mock implements nothing, so a read would die.
-  it.effect('ensureBelowAllowance of a user under no allowance passes, reading no usage', () =>
-    Effect.gen(function* () {
-      const userUsages = yield* UserLlmUsageLimiter
+  describe('ensureBelowAllowance', () => {
+    // The repository's mock implements nothing, so a read would die.
+    it.effect('of a user under no allowance passes, reading no usage', () =>
+      Effect.gen(function* () {
+        const userUsages = yield* UserLlmUsageLimiter
 
-      yield* userUsages.ensureBelowAllowance(user)
-    }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
-  )
+        yield* userUsages.ensureBelowAllowance(user)
+      }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
+    )
 
-  it.effect(
-    'ensureBelowAllowance of a user with no open period passes, totalling the usages since now',
-    () => {
+    it.effect('of a user with no open period passes, totalling the usages since now', () => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
       return Effect.gen(function* () {
         const userUsages = yield* UserLlmUsageLimiter
@@ -79,55 +78,55 @@ describe('UserLlmUsageLimiter', () => {
           ),
         ),
       )
-    },
-  )
+    })
 
-  it.effect(
-    "ensureBelowAllowance of a user who spent their allowance in their period fails, renewing at the period's end",
-    () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
-      return Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageLimiter
+    it.effect(
+      "of a user who spent their allowance in their period fails, renewing at the period's end",
+      () => {
+        const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
+        return Effect.gen(function* () {
+          const userUsages = yield* UserLlmUsageLimiter
 
-        const error = yield* userUsages.ensureBelowAllowance(user).pipe(Effect.flip)
+          const error = yield* userUsages.ensureBelowAllowance(user).pipe(Effect.flip)
 
-        assertSchemaEquals(
-          LlmUsageLimitReachedError,
-          error,
-          new LlmUsageLimitReachedError({
-            renewsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
-          }),
-        )
-        assert.deepStrictEqual(yield* Ref.get(wheres), [
-          {
-            userId: user,
-            createdAt: {
-              gte: DateTime.toDateUtc(startedAt),
-              lte: DateTime.toDateUtc(DateTime.makeUnsafe('1970-01-01T14:00:00.000Z')),
-            },
-          },
-        ])
-      }).pipe(
-        Effect.provide(
-          userLlmUsageLimiterOver(
+          assertSchemaEquals(
+            LlmUsageLimitReachedError,
+            error,
+            new LlmUsageLimitReachedError({
+              renewsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
+            }),
+          )
+          assert.deepStrictEqual(yield* Ref.get(wheres), [
             {
-              selectFirst: () => Effect.succeedSome(firstUsage),
-              aggregate: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                  Effect.as({
-                    calls: 3,
-                    inputTokens: 30,
-                    outputTokens: 15,
-                    cacheReadTokens: 300,
-                    cacheWriteTokens: 60,
-                    costNanousd: 1_020_000_000,
-                  }),
-                ),
+              userId: user,
+              createdAt: {
+                gte: DateTime.toDateUtc(startedAt),
+                lte: DateTime.toDateUtc(DateTime.makeUnsafe('1970-01-01T14:00:00.000Z')),
+              },
             },
-            Option.some(oneUsd),
+          ])
+        }).pipe(
+          Effect.provide(
+            userLlmUsageLimiterOver(
+              {
+                selectFirst: () => Effect.succeedSome(firstUsage),
+                aggregate: (where) =>
+                  Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+                    Effect.as({
+                      calls: 3,
+                      inputTokens: 30,
+                      outputTokens: 15,
+                      cacheReadTokens: 300,
+                      cacheWriteTokens: 60,
+                      costNanousd: 1_020_000_000,
+                    }),
+                  ),
+              },
+              Option.some(oneUsd),
+            ),
           ),
-        ),
-      )
-    },
-  )
+        )
+      },
+    )
+  })
 })

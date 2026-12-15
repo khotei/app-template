@@ -12,38 +12,40 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
 const where = { id: firstMessage.id, chatId: chat.id, userId: owner }
 
 describe('MessageStore', () => {
-  it.effect('getOne reads a message only under the user its where names', () => {
-    const filters = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
-    return Effect.gen(function* () {
-      const service = yield* MessageStore
+  describe('getOne', () => {
+    it.effect('reads a message only under the user its where names', () => {
+      const filters = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
+      return Effect.gen(function* () {
+        const service = yield* MessageStore
 
-      yield* service.getOne(where)
+        yield* service.getOne(where)
 
-      assert.deepStrictEqual(
-        Arr.map(yield* Ref.get(filters), ({ userId }) => userId),
-        [owner],
+        assert.deepStrictEqual(
+          Arr.map(yield* Ref.get(filters), ({ userId }) => userId),
+          [owner],
+        )
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            messages: {
+              selectOne: (read) =>
+                Ref.update(filters, (all) => Arr.append(all, read)).pipe(
+                  Effect.andThen(encodeRow(Message)(firstMessage)),
+                ),
+            },
+          }),
+        ),
       )
-    }).pipe(
-      Effect.provide(
-        layerChatTest({
-          messages: {
-            selectOne: (read) =>
-              Ref.update(filters, (all) => Arr.append(all, read)).pipe(
-                Effect.andThen(encodeRow(Message)(firstMessage)),
-              ),
-          },
-        }),
-      ),
+    })
+
+    it.effect('of a message the database finds none of is MessageNotFoundError', () =>
+      Effect.gen(function* () {
+        const service = yield* MessageStore
+
+        const error = yield* service.getOne(where).pipe(Effect.flip)
+
+        assertSchemaEquals(MessageNotFoundError, error, new MessageNotFoundError({ id: where.id }))
+      }).pipe(Effect.provide(layerChatTest({ messages: { selectOne: () => Effect.succeedNone } }))),
     )
   })
-
-  it.effect('getOne of a message the database finds none of is MessageNotFoundError', () =>
-    Effect.gen(function* () {
-      const service = yield* MessageStore
-
-      const error = yield* service.getOne(where).pipe(Effect.flip)
-
-      assertSchemaEquals(MessageNotFoundError, error, new MessageNotFoundError({ id: where.id }))
-    }).pipe(Effect.provide(layerChatTest({ messages: { selectOne: () => Effect.succeedNone } }))),
-  )
 })

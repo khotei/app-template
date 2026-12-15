@@ -20,26 +20,25 @@ const llmUsagePeriodCalculatorOver = (
   )
 
 describe('LlmUsagePeriodCalculator', () => {
-  it.effect.each([
-    {
-      name: 'the open period of its first usage',
-      first: Option.some(firstUsage),
-      period: new LlmUsagePeriod({
-        startedAt,
-        endsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
-      }),
-    },
-    {
-      name: 'a new period at now when none is open',
-      first: Option.none(),
-      period: new LlmUsagePeriod({
-        startedAt: epoch,
-        endsAt: DateTime.makeUnsafe('1970-01-02T00:00:00.000Z'),
-      }),
-    },
-  ])(
-    "getCurrent is $name, read among the user's usages of the last 24 hours",
-    ({ first, period }) => {
+  describe('getCurrent', () => {
+    it.effect.each([
+      {
+        name: 'the open period of its first usage',
+        first: Option.some(firstUsage),
+        period: new LlmUsagePeriod({
+          startedAt,
+          endsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
+        }),
+      },
+      {
+        name: 'a new period at now when none is open',
+        first: Option.none(),
+        period: new LlmUsagePeriod({
+          startedAt: epoch,
+          endsAt: DateTime.makeUnsafe('1970-01-02T00:00:00.000Z'),
+        }),
+      },
+    ])("is $name, read among the user's usages of the last 24 hours", ({ first, period }) => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
       const openFrom = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T00:00:00.000Z'))
       return Effect.gen(function* () {
@@ -59,6 +58,6 @@ describe('LlmUsagePeriodCalculator', () => {
           }),
         ),
       )
-    },
-  )
+    })
+  })
 })
