@@ -1,0 +1,183 @@
+import { assert, describe, it } from '@effect/vitest'
+import { Array as Arr, Cause, Effect, Exit, Option, Struct } from 'effect'
+
+import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
+
+import { Chat } from '#chat/domain/chat.model'
+import { Run, RunActiveError, RunNotRetryableError, RunStartedError } from '#chat/domain/run.model'
+import { AggregateChatService } from '#chat/services/aggregate-chat.service'
+import {
+  buildRunAt,
+  chat,
+  queuedRun,
+  runUsage,
+  sureReply,
+  userMessageAt,
+} from '#testing/chat/chat.test-fixture'
+import { layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
+import {
+  recordChatWrites,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
+
+const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
+
+const generating = buildRunAt('generating')
+
+const doneRun = new Run({ ...queuedRun, status: 'done', usage: Option.some(runUsage) })
+
+/** The end of `generating`: the assistant's reply, and the cut of its chat's context. */
+const completion = {
+  answered: sureReply,
+  cut: Option.some({ compacted: 'A summary.', headMessageId: userMessageAt(3, 'x').id }),
+}
+
+/** Each Run write of `updates` as the status its guard read, then the status it writes. */
+const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
+
+describe('AggregateChatService', () => {
+  it.effect('ask while a Run is in work is RunActiveError before any write', () =>
+    Effect.gen(function* () {
+      const aggregates = yield* AggregateChatService
+
+      const refused = yield* aggregates
+        .ask(withNewest(queuedRun), 'And in Porto?')
+        .pipe(Effect.flip)
+
+      assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: queuedRun.id }))
+    }).pipe(Effect.provide(layerChatTest({}))),
+  )
+
+  it.effect.each([
+    { name: 'while a Run is in work', read: withNewest(queuedRun) },
+    { name: "when the chat's newest Run is done", read: withNewest(doneRun) },
+  ])('retry $name is RunNotRetryableError before any write', ({ read }) =>
+    Effect.gen(function* () {
+      const aggregates = yield* AggregateChatService
+
+      const refused = yield* aggregates.retry(read).pipe(Effect.flip)
+
+      assertSchemaEquals(RunNotRetryableError, refused, new RunNotRetryableError())
+    }).pipe(Effect.provide(layerChatTest({}))),
+  )
+
+  it.effect(
+    'start of a generating Run fails RunStartedError, failing the Run as its worker stopped',
+    () => {
+      const runs = recordRunWrites({ selectOne: encodeRow(Run)(generating) })
+      return Effect.gen(function* () {
+        const aggregates = yield* AggregateChatService
+
+        const error = yield* aggregates
+          .start(Struct.pick(generating, ['userMessageId', 'chatId', 'userId']))
+          .pipe(Effect.flip)
+
+        const updates = yield* runs.updates
+        assert.instanceOf(error, RunStartedError)
+        assert.deepStrictEqual(Struct.pick(error, ['id']), { id: generating.id })
+        assert.deepStrictEqual(runMoves(updates), ['generating → failed'])
+        assert.match(
+          Arr.getUnsafe(updates, 0).set.failure?.cause ?? '',
+          new RegExp(
+            `^RunStartedError: Run ${generating.id} was started by a worker that stopped before it ended(\n|$)`,
+          ),
+        )
+      }).pipe(Effect.provide(layerChatTest({ runs: runs.mock })))
+    },
+  )
+
+  it.effect(
+    "complete writes the cut, the reply and its Run's end in one transaction, opened before them all",
+    () => {
+      const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
+      const messages = recordMessageWrites()
+      const runs = recordRunWrites()
+      const counted: Array<Record<string, number>> = []
+      const count = Effect.gen(function* () {
+        const chatWrites = (yield* chats.updates).length
+        const messageWrites = (yield* messages.inserts).length
+        const runWrites = (yield* runs.updates).length
+        counted.push({ chatWrites, messageWrites, runWrites })
+      })
+      return Effect.gen(function* () {
+        const aggregates = yield* AggregateChatService
+
+        yield* aggregates.complete(generating, completion)
+
+        assert.deepStrictEqual(counted, [
+          { chatWrites: 0, messageWrites: 0, runWrites: 0 }, // at the transaction's open
+          { chatWrites: 1, messageWrites: 1, runWrites: 1 }, // at its close
+        ])
+        assert.deepStrictEqual(runMoves(yield* runs.updates), ['generating → done'])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { chats: chats.mock, messages: messages.mock, runs: runs.mock },
+            { transaction: Transaction.layerTestAround(count) },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'complete of a Run settled meanwhile dies in the transaction that holds the cut and the reply',
+    () => {
+      const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
+      const messages = recordMessageWrites()
+      // Counted at the transaction's open, and at its close once its writes all succeed.
+      const counted: Array<Record<string, number>> = []
+      const count = Effect.gen(function* () {
+        const chatWrites = (yield* chats.updates).length
+        const messageWrites = (yield* messages.inserts).length
+        counted.push({ chatWrites, messageWrites })
+      })
+      return Effect.gen(function* () {
+        const aggregates = yield* AggregateChatService
+
+        const exit = yield* aggregates.complete(generating, completion).pipe(Effect.exit)
+
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(counted, [{ chatWrites: 0, messageWrites: 0 }])
+        assert.lengthOf(yield* chats.updates, 1)
+        assert.lengthOf(yield* messages.inserts, 1)
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            {
+              chats: chats.mock,
+              messages: messages.mock,
+              // A rival settled the Run, so the guarded write touches no row.
+              runs: { update: () => Effect.die('a rival settled the Run') },
+            },
+            { transaction: Transaction.layerTestAround(count) },
+          ),
+        ),
+      )
+    },
+  )
+
+  it.effect(
+    'fail writes the Run failed with the text of its cause, under the status it was read in',
+    () => {
+      const runs = recordRunWrites()
+      return Effect.gen(function* () {
+        const aggregates = yield* AggregateChatService
+
+        const failed = yield* aggregates.fail(
+          queuedRun,
+          Cause.fail(new Error('SQS is unavailable')),
+        )
+
+        assert.strictEqual(failed.status, 'failed')
+        assert.include(Option.getOrThrow(failed.failure).cause, 'SQS is unavailable')
+        assert.deepStrictEqual(
+          Arr.map(yield* runs.updates, ({ set, where }) => ({ status: set.status, where })),
+          [{ status: 'failed', where: { id: queuedRun.id, status: 'queued' } }],
+        )
+      }).pipe(Effect.provide(layerChatTest({ runs: runs.mock })))
+    },
+  )
+})

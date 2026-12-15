@@ -15,7 +15,7 @@ import {
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
-import { Run, RunActiveError, RunNotRetryableError } from '#chat/domain/run.model'
+import { Run } from '#chat/domain/run.model'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import { AskChatService } from '#chat/services/ask-chat.service'
 import {
@@ -124,7 +124,7 @@ describe('AskChatService', () => {
   )
 
   it.effect(
-    "ask fails the Run with the text of SQS's refusal, and returns the message with the failed Run",
+    "ask fails the Run on SQS's refusal, and returns the message with the failed Run",
     () => {
       const runs = recordRunWrites()
       return Effect.gen(function* () {
@@ -132,7 +132,6 @@ describe('AskChatService', () => {
 
         const sent = Option.getOrThrow(asked.run)
         assert.strictEqual(sent.status, 'failed')
-        assert.include(Option.getOrThrow(sent.failure).cause, 'SQS is unavailable')
         assert.deepStrictEqual(
           Arr.map(yield* runs.updates, ({ set }) => set.status),
           ['failed'],
@@ -260,29 +259,21 @@ describe('AskChatService', () => {
     },
   )
 
-  it.effect('ask while a Run is in work is RunActiveError before any write or event', () => {
-    const events = recordMessages(chatQueues)
-    return Effect.gen(function* () {
-      const refused = yield* ask('And in Porto?', withNewest(queuedRun)).pipe(Effect.flip)
-
-      assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: queuedRun.id }))
-      assertEquals(yield* events.sent, [])
-    }).pipe(Effect.provide(layerChatTest({}, { queue: events.layer })))
-  })
-
   it.effect.each([
-    { name: 'while a Run is in work', read: withNewest(queuedRun) },
-    { name: "when the chat's newest Run is done", read: withNewest(doneRun) },
-  ])('retry $name is RunNotRetryableError before any write or event', ({ read }) => {
+    { name: 'ask', refused: ask('And in Porto?', withNewest(queuedRun)).pipe(Effect.flip) },
+    { name: 'retry', refused: retry().pipe(Effect.flip) },
+  ])("$name refused by its chat's Run in work sends no event", ({ refused }) => {
     const events = recordMessages(chatQueues)
     return Effect.gen(function* () {
-      const refused = yield* retry().pipe(Effect.flip)
+      yield* refused
 
-      assertSchemaEquals(RunNotRetryableError, refused, new RunNotRetryableError())
       assertEquals(yield* events.sent, [])
     }).pipe(
       Effect.provide(
-        layerChatTest({ chats: { selectOne: encodeRow(Chat)(read) } }, { queue: events.layer }),
+        layerChatTest(
+          { chats: { selectOne: encodeRow(Chat)(withNewest(queuedRun)) } },
+          { queue: events.layer },
+        ),
       ),
     )
   })

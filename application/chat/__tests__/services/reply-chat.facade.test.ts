@@ -297,28 +297,15 @@ describe('ReplyChatFacade', () => {
     )
   })
 
-  it.effect(
-    'reply of a generating Run fails RunStartedError, failing the Run as its worker stopped, unasked',
-    () => {
-      const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-      const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(generating) } })
-      return Effect.gen(function* () {
-        const error = yield* reply.pipe(Effect.flip)
+  it.effect('reply of a Run some worker started asks no assistant', () => {
+    const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+    const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(generating) } })
+    return Effect.gen(function* () {
+      yield* reply.pipe(Effect.flip)
 
-        const updates = yield* repositories.runs.updates
-        assert.instanceOf(error, RunStartedError)
-        assert.deepStrictEqual(Struct.pick(error, ['id']), { id: generating.id })
-        assert.deepStrictEqual(runMoves(updates), ['generating → failed'])
-        assert.match(
-          lastRunWrite(updates).cause ?? '',
-          new RegExp(
-            `^RunStartedError: Run ${generating.id} was started by a worker that stopped before it ended(\n|$)`,
-          ),
-        )
-        assertEquals(yield* assistant.contexts, [])
-      }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
-    },
-  )
+      assertEquals(yield* assistant.contexts, [])
+    }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
+  })
 
   it.effect(
     'reply whose chat the store finds none of dies, failing the Run it started with ChatNotFoundError',
@@ -386,7 +373,7 @@ describe('ReplyChatFacade', () => {
   )
 
   it.effect(
-    "reply opens one transaction once the assistant has answered and summarised, and closes it with the cut, the reply and its Run's end written",
+    "reply opens its end's transaction once the assistant has answered and summarised",
     () => {
       const assistant = recordChatAssistant({
         reply: Effect.succeed(sure),
@@ -403,17 +390,15 @@ describe('ReplyChatFacade', () => {
       const count = Effect.gen(function* () {
         const answers = (yield* assistant.contexts).length
         const summaries = (yield* assistant.summarised).length
-        const chatWrites = (yield* repositories.chats.updates).length
-        const messageWrites = (yield* repositories.messages.inserts).length
-        counted.push({ answers, summaries, chatWrites, messageWrites })
+        counted.push({ answers, summaries })
       })
       return Effect.gen(function* () {
         const replies = yield* ReplyChatFacade
         yield* replies.reply(eventOf(queuedRun))
 
         assert.deepStrictEqual(counted, [
-          { answers: 1, summaries: 1, chatWrites: 0, messageWrites: 0 }, // at the transaction's open
-          { answers: 1, summaries: 1, chatWrites: 1, messageWrites: 1 }, // at its close
+          { answers: 1, summaries: 1 }, // at the transaction's open
+          { answers: 1, summaries: 1 }, // at its close
         ])
         assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
           'queued → generating',
@@ -427,52 +412,6 @@ describe('ReplyChatFacade', () => {
             chatContextTokensLimit: 150,
             transaction: Transaction.layerTestAround(count),
           }),
-        ),
-      )
-    },
-  )
-
-  it.effect(
-    'reply whose Run was settled while the assistant summarised dies in the transaction that holds the cut and the reply, failing no Run',
-    () => {
-      const repositories = replyRepositories({
-        history: [
-          userMessageAt(1, 'x'.repeat(300)),
-          answeredBy(assistantMessageAt(2, 'x'.repeat(100))),
-          userMessageAt(3, 'x'.repeat(100)),
-        ],
-      })
-      const rival = rivalWriter(repositories.runs)
-      const assistant = recordChatAssistant({
-        reply: Effect.succeed(sure),
-        summary: rival.settles.pipe(Effect.as('A summary.')),
-      })
-      // Counted at the transaction's open, and at its close once its writes all succeed.
-      const counted: Array<Record<string, number>> = []
-      const count = Effect.gen(function* () {
-        const chatWrites = (yield* repositories.chats.updates).length
-        const messageWrites = (yield* repositories.messages.inserts).length
-        counted.push({ chatWrites, messageWrites })
-      })
-      return Effect.gen(function* () {
-        const exit = yield* reply.pipe(Effect.exit)
-
-        assert.isTrue(Exit.hasDies(exit))
-        assert.deepStrictEqual(counted, [{ chatWrites: 0, messageWrites: 0 }])
-        assert.lengthOf(yield* repositories.chats.updates, 1)
-        assert.lengthOf(yield* repositories.messages.inserts, 1)
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → generating'])
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            { ...repositories.mocks, runs: rival.runs },
-            {
-              assistant: assistant.layer,
-              meter: recordBilledOwners().layer,
-              chatContextTokensLimit: 150,
-              transaction: Transaction.layerTestAround(count),
-            },
-          ),
         ),
       )
     },
