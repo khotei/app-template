@@ -33,7 +33,7 @@ A module is a bounded context: its own models and words, reached only through it
 one to one: `usage` hosts both metering and the price catalogue; language-model access has no
 module, only a client in `kernel/llm` and a translator in each module that calls it. The edges
 between modules and their kinds (open host, customer–supplier, conformist, anti-corruption
-layer): [architecture.md › Module dependencies](architecture.md#module-dependencies). A module's
+layer): [architecture.md › The context map](architecture.md#the-context-map). A module's
 folder is named by its subdomain type:
 [architecture.md › Subdomain types](architecture.md#subdomain-types).
 

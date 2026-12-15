@@ -27,7 +27,7 @@ paths:
 ### first-use-case-creates-its-folder
 - **Subject:** the first use case, as none runs today.
 - **Requirement:** it creates `application/use-cases/<module>/` with its export, its Biome
-  override and its entry in the dependency list:
+  override and its folder beside `app` in the plugin's rule of a module's entries:
   [architecture.md › A use case](../../../docs/knowledge/architecture.md#a-use-case).
 - **Purpose:** no empty folder and no guard wait for code, and they return with what they guard.
 

@@ -136,8 +136,8 @@ import specifier names no subdomain type: `application/package.json` maps
   would change every import of it, though no reader's code changes. `apps/` split by subdomain
   type: an app serves every module.
 - **Cost:** one more folder level, so each glob over a module's layers reads `application/*/*/`;
-  the folder tells nothing of which module may take which, which
-  [Module dependencies](architecture.md#module-dependencies) lists.
+  the folder tells nothing of which module takes which, which
+  [architecture.md › The context map](architecture.md#the-context-map) shows.
 - **Guarded by:** review, against [modules.md](../../.claude/rules/design/modules.md) for the
   folder; the imports between modules by their own guards
   ([Module contracts](#module-contracts)).
@@ -201,7 +201,7 @@ nothing of usage's. The shape:
 - **Cost:** a module's flows live outside the module; a flow over modules commits in steps, so a
   failure after the first leaves its write, which the flow compensates or accepts. A service
   its entry exports that checks another module before its flow depends on that module's entry (chat's
-  ask on usage's), an edge the dependency list names. A read or a write one flow
+  ask on usage's), an edge of the context map. A read or a write one flow
   needs becomes a service method first. An event's listener runs after its sender's commit, in the
   worker, so it sees the fact late, its failure reaches no one but the log, and an event a process
   dies before sending is lost.
@@ -331,9 +331,8 @@ of an integration is the module's own, never a `Pick` of an inner model (usage's
 `UserLlmUsageOwner`); never `export *`, a policy or a move group. No barrel (`domain/index.ts`,
 `services/index.ts`) and no other entry but `/queues`, which re-exports the module's events by
 name for the wiring, and `/testing`. A module's `domain/`, the API contract and the web take
-another module only through its model entry; any other part takes its entry, and only from a
-module the dependency list names ([architecture.md › Module
-dependencies](architecture.md#module-dependencies)), which `biome-imports.grit` holds. An export of
+another module only through its model entry; any other part takes its entry, from any module,
+never in a cycle, which `biome-imports.grit` holds for the entries. An export of
 either entry changes by addition; a removal or a signature change names every reader in its commit.
 A dependency on either entry counts as one on the module.
 
@@ -380,7 +379,15 @@ A dependency on either entry counts as one on the module.
   does not export. Each file re-exported whole (`export *`): every helper and constant beside a
   model (`MessageText`, `maxTitleLength`) becomes a name others may take, and nothing tells the
   contract from the domain (the owner's word, 2026-11-25: "we don't want to export everything").
-- **Cost:** a name a new reader needs is a line added to an entry first, and that the entry lists
+  A list of which module may take which, held by `biome-imports.grit`, a new edge a line of it:
+  the owner, 2026-12-15, "remove these restrictions", after "most case we should work via
+  "facade" as open contracts for others moduels"; the entries hold the coupling low, and the
+  context map records the edges ([architecture.md › The context map](architecture.md#the-context-map)).
+- **Cost:** a new edge between modules is no longer a visible line of a reviewed list; a cycle
+  stays refused, by `noImportCycles` for value imports and by review for one through
+  `import type`
+  ([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)).
+  A name a new reader needs is a line added to an entry first, and that the entry lists
   only names a reader takes is review's. An id lives in its model's `.util` file in `domain/`, as
   every other util does ([Utils apart from models](#utils-apart-from-models)). The entry loads
   its services and the data layer into every importer, so a domain, the API contract and the web
@@ -394,10 +401,10 @@ A dependency on either entry counts as one on the module.
   the domain's tests a module's test support too; the model entry's admitting of its module only
   `domain/` files, never a policy or a move group, the entry, the services, the queues or the
   adapters; the entry's admitting of its module only a file of `services/`, a service's by its
-  name or a setting's, its assistant (`adapters/*.llm`) and its model entry; the plugin's dependency
-  list, which refuses another subpath of a module but `/model` and, in tests, `/testing`;
-  `.claude/rules/design/module-entries.md` refuses a name past the two entries, `module-imports.md`
-  a module importing one above it and a cycle through the entries.
+  name or a setting's, its assistant (`adapters/*.llm`) and its model entry; the plugin's rule of
+  a module's entries, which refuses another module's subpath but `/model` and, in tests,
+  `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the two entries,
+  `module-imports.md` a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its entry or model entry holds:

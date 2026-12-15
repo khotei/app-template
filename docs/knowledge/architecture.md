@@ -88,8 +88,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/*/domain/**`; its tests, `application/*/*/__tests__/domain/**` |
-| a module's `services/` | ✗; another module's entry only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/*/services/**`; the chat's ask dispatcher, `application/core/chat/services/chat-ask-dispatcher.service.ts`; its replier and context builder, `application/core/chat/services/chat-replier.service.ts`, `chat-context-builder.service.ts`; its title generator, `application/core/chat/services/chat-title-generator.service.ts`; the usage's refresher of the prices, `application/supporting/usage/services/llm-price-refresher.service.ts` |
-| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/*/queues/**`, `application/*/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
+| a module's `services/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/*/services/**`; the chat's ask dispatcher, `application/core/chat/services/chat-ask-dispatcher.service.ts`; its replier and context builder, `application/core/chat/services/chat-replier.service.ts`, `chat-context-builder.service.ts`; its title generator, `application/core/chat/services/chat-title-generator.service.ts`; the usage's refresher of the prices, `application/supporting/usage/services/llm-price-refresher.service.ts` |
+| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `application/*/*/queues/**`, `application/*/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/*/model.ts` |
 | a module's `index.ts`, its entry | ✗; of its module only a file of `services/`, a service's by name (`*.service`) or a setting's, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/*/index.ts` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
@@ -156,17 +156,14 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
-## Module dependencies
+## The context map
 
-Which module may take which, each only through its entry, its model entry (`/model`)
-or, in its tests, `/testing`:
-
-| Module | Takes |
-|---|---|
-| `chat` | `user`, `usage` |
-| `usage` | `user` |
-| `identity` | `user` |
-| `user` | none |
+Which module takes which today: a map of what is, not a permission. A module may take any other
+through its entry, its model entry (`/model`) or, in its tests, `/testing`
+([module-entries.md](../../.claude/rules/design/module-entries.md#other-layers-take-the-entries-names)),
+never in a cycle
+([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)); the
+map gains a row in the commit that adds an edge.
 
 Each edge is a relation of DDD's context map, in the words of
 [glossary.md › Architecture language](glossary.md#architecture-language):
@@ -182,14 +179,10 @@ Usage reads the kernel's language-model calls through an anti-corruption layer o
 and a stop reason as strings) into usage's `LlmUsage`, so no word of the client reaches usage's
 model.
 
-The app's lists (`application/app/`) take any module, and so will the use cases, whose folder
-and row the first use case adds ([A use case](#a-use-case)). `biome-imports.grit`
-holds the list, reading the module from the file's path; a new dependency is a row here and a
-line there, in one commit, as the graph stays acyclic and each edge is chosen
-([module-entries.md](../../.claude/rules/design/module-entries.md)). Decision:
-[Module contracts](decisions.md#module-contracts).
+The app's lists (`application/app/`) take any module, and so will the use cases
+([A use case](#a-use-case)). Decision: [Module contracts](decisions.md#module-contracts).
 
-### Subdomain types
+## Subdomain types
 
 A module sits in the folder named by its subdomain type, DDD's core, supporting or generic
 subdomain as the guide sorts them
@@ -200,7 +193,7 @@ type: [decisions.md › Subdomains](decisions.md#subdomains); how a new module's
 
 The subdomain type sets no import direction: a module takes another only through its entry
 ([module-entries.md](../../.claude/rules/design/module-entries.md#other-layers-take-the-entries-names)),
-as [Module dependencies](#module-dependencies) lists, never in a cycle
+never in a cycle
 ([module-imports.md](../../.claude/rules/design/module-imports.md#no-cycle-between-modules)). A
 specifier names no subdomain type (`@app-template/application/<module>`, `#<module>/…`):
 `application/package.json` maps it to the folder, so a module whose subdomain type changes moves
@@ -350,8 +343,8 @@ modules](decisions.md#use-cases-above-the-modules)). None runs today, so the fol
 exist: the first use case creates `application/use-cases/<module>/` with its export and alias in
 `application/package.json` (`./use-cases`, `#use-cases/*`), its Biome override
 (`application/use-cases/**`, the row of [Dependency rules](#dependency-rules)), the bans of
-`@app-template/application/use-cases` in the overrides of a module's layers, and its entry beside
-`app` in the plugin's dependency list. When a flow becomes one and how it
+`@app-template/application/use-cases` in the overrides of a module's layers, and its folder beside
+`app` in the plugin's rule of a module's entries. When a flow becomes one and how it
 orders its writes: [use-cases.md](../../.claude/rules/design/use-cases.md) and
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md). One that spans modules has
 the same shape as one that does not:
@@ -560,8 +553,8 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    dispatcher, replier, context builder and title generator have. A service the entry exports is
    a line of the entry's override, admitted by name.
 4. **The guards** already cover both entries: the `application/*/*/index.ts` and
-   `application/*/*/model.ts` overrides, and the plugin's dependency list, which gains the
-   module's row ([Module dependencies](#module-dependencies)). Decision:
+   `application/*/*/model.ts` overrides, and the plugin's rule that another module takes it only
+   through them; a new edge is a row of [The context map](#the-context-map). Decision:
    [Module contracts](decisions.md#module-contracts).
 5. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the browser is none: the `apps/web/**` override and its manifest refuse the module with no
@@ -581,7 +574,7 @@ it; what no guard sees, review refuses
 | Guard | Catches | Reports |
 |---|---|---|
 | Biome `noRestrictedImports`, one `overrides` entry per layer in `.misc/lint/biome.base.json`, covering the layer's tests (the services' and the domain's tests: one each) | the ✗ of each row whose *Refused by* names its glob, by part and by imported name, test support aside in the tests; a layer that points outward inside a module; any workspace in an entry of `application/`; the decision named in the message | `make lint`, `pre-commit`, CI |
-| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<type>/<module>`, `kernel/<part>`, `packages/<package>`), the ring (`apps/<app>`, `runtime`) and the api's folder (`apps/api/<folder>`) from the file's path | a module another module's row of [Module dependencies](#module-dependencies) does not name, or its entry; in an api folder, `apps/api/<folder>/`, another folder's files but identity's middleware, a root file but `api.http.ts`, another module's entry, or its `/model` outside a contract file; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
+| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<type>/<module>`, `kernel/<part>`, `packages/<package>`), the ring (`apps/<app>`, `runtime`) and the api's folder (`apps/api/<folder>`) from the file's path | another module's subpath but its entry, `/model` and, in tests, `/testing`; in an api folder, `apps/api/<folder>/`, another folder's files but identity's middleware, a root file but `api.http.ts`, another module's entry, or its `/model` outside a contract file; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
 | Biome `noImportCycles` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |

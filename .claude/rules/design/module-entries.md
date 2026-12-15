@@ -66,10 +66,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 ### other-layers-take-the-entries-names
 - **Subject:** what another module's layers take of a module.
 - **Requirement:** only the names its entry or its model entry exports; never one of its files,
-  a rule's group, a mapper or a namespace import (`import * as`); and only a module the
-  dependency list names
-  ([architecture.md › Module dependencies](../../../docs/knowledge/architecture.md#module-dependencies)):
-  a new dependency is a line in that list.
+  a rule's group, a mapper or a namespace import (`import * as`).
 - **Purpose:** a change inside a module reaches only the readers of the few names its two entries
   list. Decision:
   [Module contracts](../../../docs/knowledge/decisions.md#module-contracts).

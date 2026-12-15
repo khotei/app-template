@@ -127,39 +127,20 @@ or {
     },
     register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, the root's Api (#api/api.http) and identity's middleware (#api/identity/identity.middleware), never another root file; of the modules only its own module's entry and /model, @app-template/application/<folder>[/model], and a contract file (<folder>.http.ts, <folder>-api.model.ts, <folder>.middleware.ts) any module's /model; request/ is read by the root's files alone (decisions.md › The API contract in the api)")
   },
-  // The modules' dependency list (architecture.md › Module dependencies): a module takes another
-  // only through its entry, its /model or, in tests, /testing, and only a module its row
-  // names; a new dependency is a line here. The app's lists take any module; the first use case adds
-  // its folder beside "app" (architecture.md › A use case).
+  // A module takes another only through its entry, its /model or, in tests, /testing
+  // (module-entries.md). The app's lists take a module's /queues too; the first use case adds its
+  // folder beside "app" (architecture.md › A use case).
   specifier($source) where {
     $filename <: r".*/application/(?:(?:core|supporting|generic)/)?([a-z0-9-]+)/.*"($module),
     not $module <: "app",
     $source <: r"['\"`]@app-template/application/([a-z0-9-]+)(/?[a-z0-9/-]*)['\"`]"($target, $subpath),
     not $target <: $module,
-    or {
-      not $subpath <: or {
-        "",
-        "/model",
-        "/testing"
-      },
-      and {
-        $module <: "chat",
-        not $target <: or {
-          "user",
-          "usage"
-        }
-      },
-      and { $module <: "usage", not $target <: "user" },
-      and { $module <: "identity", not $target <: "user" },
-      $module <: "user",
-      not $module <: or {
-        "chat",
-        "identity",
-        "usage",
-        "user"
-      }
+    not $subpath <: or {
+      "",
+      "/model",
+      "/testing"
     },
-    register_diagnostic(span=$source, message="a module takes another only as the modules' dependency list allows (chat → user, usage; usage → user; identity → user; user → none) and only through its entry, @app-template/application/<module>, its /model or, in tests, /testing; a new dependency is a line in that list (architecture.md › Module dependencies; decisions.md › Module contracts)")
+    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /model or, in tests, /testing, never a file past them (module-entries.md › other-layers-take-the-entries-names; decisions.md › Module contracts)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",
