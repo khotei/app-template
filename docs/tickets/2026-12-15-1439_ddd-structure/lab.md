@@ -17,6 +17,8 @@ The owner, quoted:
 - "we should care to update our design/architectrue rules to reflect these changes and
   principles, so agent will care audit apply automatically"
 - "do current change of design/architecture and then l5"
+- "And add reorganise api in away how application modules do, think how join http-api with api
+  in DDD way with high cohesion and low coupuling."
 
 No-gos: no behaviour change (the wire, the stores' rows and the queues' messages stay as they
 are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
@@ -26,7 +28,7 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The word Store freed: the glossary's Postgres-or-bucket meaning becomes Database and Bucket · visible: `git grep -wi store -- docs/knowledge .claude` names only the new meaning | minimal | build | todo |
-| L2 | The API contract in `apps/api/http-api/` · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | todo |
+| L2 | The api by module: each module's contract group, wire shapes, handler and mapper in one folder `apps/api/<module>/`, the contract held free of handlers by a guard · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | todo |
 | L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the facades joined into `UserChatController`, the rules that name a new unit · visible: `make check`; a blind agent names a new unit by the rules | minimal | build | todo |
 | L4 | Modules under `core/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
 | L5 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
@@ -52,8 +54,10 @@ Settled by the owner on 2026-12-15:
   three.
 - `services/` holds at its root only what the entry exports; the rest sits in a folder named for
   the model its name starts with; `domain/` likewise. A value a process sets lives in `domain/`.
-- The API contract in `apps/api/http-api/`; the web keeps its client generated from `openapi.json`.
+- The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
+  generated from `openapi.json`.
 
 ## Later
 
+- The worker's queue handlers by the same module shape as the api — apps/worker/queues/ — open
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — open
