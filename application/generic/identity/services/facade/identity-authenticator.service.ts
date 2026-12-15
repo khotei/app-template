@@ -4,13 +4,13 @@ import { Base64Url } from 'effect/encoding'
 
 import { UserStore } from '@app-template/application/user'
 
+import { UserSecretBytes } from '#identity/domain/identity/user-secret-bytes'
 import {
   IdentityClaims,
   IdentityUnknownError,
   randomBytesPerSecret,
   type UserSecret,
 } from '#identity/domain/identity.model'
-import { UserSecretBytes } from '#identity/domain/user-secret/user-secret-bytes'
 
 export class IdentityAuthenticator extends Context.Service<
   IdentityAuthenticator,

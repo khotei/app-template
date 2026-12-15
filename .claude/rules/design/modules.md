@@ -31,7 +31,7 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 ## A file's folder in `services/` and `domain/`
 
 ### layer-folders-by-entry-and-model
-- **Subject:** a file of a module's `services/` or `domain/`, and its test.
+- **Subject:** a file of a module's layer folders, its test, and its entries' `index.ts`.
 - **Requirement:** `services/` holds only folders: `services/facade/`, the module's open contract,
   holds the services and settings its entry exports; any other service sits in `services/<model>/`,
   named for the longest model name its own name starts with. A service and the setting it shares an

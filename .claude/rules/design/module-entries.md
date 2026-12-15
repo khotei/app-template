@@ -13,8 +13,8 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>/domain`.
 - **Requirement:** the one path a `domain/`, the API contract and the web may take, which Biome
   holds. It exports by name, from the module's `domain/` files, only what a reader outside the
-  module takes today (an id, a model, an error, the group a wire
-  shape reads), never `export *`, a policy or a move group.
+  module takes today (an id, a model, an error, the group a wire shape reads), from files at
+  `domain/`'s root alone; never `export *`, a file of a model folder, a policy or a move group.
 - **Purpose:** a reader of a model loads the domain's files alone, no service and no data layer,
   and couples to the published language only, the lowest integration strength
   ([contracts](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/)),
@@ -32,11 +32,11 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>`.
 - **Requirement:** it exports by name, from their own files in `services/facade/`, the services
   another module, an app or a script calls, whatever their role ([naming.md ›
-  `.service`](naming.md#files)), and a setting its caller provides (a `Context.Service` with its
-  `layerFromConfig`); its assistant and the types their methods take; never the domain, which the
-  model entry exports, an inner service, a queue or a barrel; a supporting module's
-  `<Model>Store` only when it is all other parts call. No service is made only to forward a call
-  ([minimal.md › deletion-test](minimal.md#deletion-test)).
+  `.service`](naming.md#files)), and a setting its caller provides
+  ([modules.md](modules.md#layer-folders-by-entry-and-model)); its assistant and the types their
+  methods take; never the domain, which the model entry exports, an inner service, a queue or a
+  barrel; a supporting module's `<Model>Store` only when it is all other parts call. No service is
+  made only to forward a call ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the entry carries the services and the data layer they load, so the model entry
   stays light for every model's reader, and a caller couples to one operation in the module's
   published types, not to its inner shape.

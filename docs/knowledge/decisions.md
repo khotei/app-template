@@ -337,14 +337,14 @@ to forward a call. `domain/index.ts` is its light model entry,
 what a reader outside takes today: its ids, its models with the errors their rules fail with and the
 group a wire shape reads (`ChatState`): a model's file says what the concept is, and how a service
 is called sits with the service; a type of an integration is the module's own, never a `Pick` of an
-inner model (usage's `UserLlmUsageOwner`); never `export *`, a policy or a move group. The other
-entries are `/queues` (`queues/index.ts`), which exports the module's events and queues by name for
-the wiring, and `/testing` (`__tests__/testing/index.ts`); no other folder has an `index.ts`. A
-caller that takes a service and a model imports two entries. A module's `domain/`, the API contract
-and the web take another module only through its model entry; any other part takes its entries, from
-any module, never in a cycle, which `biome-imports.grit` holds for the entries. An export of an
-entry changes by addition; a removal or a signature change names every reader in its commit. A
-dependency on any entry counts as one on the module.
+inner model (usage's `UserLlmUsageOwner`); never `export *`, a model folder's file, a policy or a
+move group. The other entries are `/queues` (`queues/index.ts`), which exports the module's events
+and queues by name for the wiring, and `/testing` (`__tests__/testing/index.ts`); no other folder
+has an `index.ts`. A caller that takes a service and a model imports two entries. A module's
+`domain/`, the API contract and the web take another module only through its model entry; any other
+part takes its entries, from any module, never in a cycle, which `biome-imports.grit` holds for the
+entries. An export of an entry changes by addition; a removal or a signature change names every
+reader in its commit. A dependency on any entry counts as one on the module.
 
 - **Why:** `chat` needs a few names of `user` and little else; one entry per module is all a
   caller must know, and the kernel's parts work the same way. The domain is the exception: the
@@ -412,9 +412,10 @@ dependency on any entry counts as one on the module.
 - **Guarded by:** the rows of a module's layers and of its entries in [architecture.md ›
   Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's overrides
   admitting of `application/` only a model entry (`@app-template/application/*/domain`), the domain's
-  tests a module's test support too; the model entry's admitting of its module only `domain/` files,
-  never a policy or a move group, the entry, the services, the queues or the adapters; the entry's
-  admitting of its module only a file of `services/facade/` and its assistant (`adapters/*.llm`);
+  tests a module's test support too; the model entry's admitting of its module only the files at
+  `domain/`'s root, never a model folder's, a policy or a move group, the entry, the services,
+  the queues or the adapters; the entry's admitting of its module only a file of
+  `services/facade/` and its assistant (`adapters/*.llm`);
   the plugin's rule of a module's entries, which refuses another module's subpath but `/domain`
   and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the
   entries, `module-imports.md` a cycle through the entries.
@@ -2743,10 +2744,12 @@ their package names. The forms, with examples:
   pattern tells a layer's own folder from the next. A workspace per part with `paths` aliases
   in `tsconfig.base.json`: an alias bypasses the linker entirely and needs a setting in every
   tool. A subpath per topic or per layer (`/data/<topic>`, `/chat/services`): a caller must know
-  the part's inside. Two subpaths pass an entry: a module's model entry, the part a domain
-  may take, so it imports models without the module's services
-  ([Module contracts](#module-contracts)); and a package's sub-entry, a client of its own whose
-  callers take it without the package's others (the worker's queue loads no S3 client), while
+  the part's inside. A module has four entries, each a folder's `index.ts`: its services'
+  (`<module>`), its model entry (`/domain`), the part a domain may take, so it imports models
+  without the module's services, its queues' (`/queues`) and its test support's (`/testing`)
+  ([Module contracts](#module-contracts)); a package's sub-entry is another, a client of its
+  own whose callers take it without the package's others (the worker's queue loads no S3
+  client), while
   the clients over one provider share its package. A package per client (a queue's, a
   bucket's): the provider's clients and its inventory's types in three packages, each
   needing the others' names. A `tsconfig.json` project per module: its

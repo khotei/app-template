@@ -23,8 +23,8 @@ name passes: [name-and-body.md](name-and-body.md).
 ### file-without-a-role-names-its-owner
 - **Subject:** a file whose role no row names.
 - **Requirement:** `<owner>-<what>.ts`, the owner being its package's, kernel part's or app's
-  name, or its sub-entry's (a folder with its own `index.ts`; a model's, in a module; never a
-  layer folder).
+  name, or its sub-entry's (a folder whose `index.ts` is an entry of its own, never a module's
+  layer folder, `domain/` or `queues/`; a model's, in a module).
 - **Applicability:** not where its name as it stands already is its owner's name or the kebab
   form of the one name it exports, or a name its tool writes or reads.
 - **Purpose:** a reader finds a file by what owns it, and no suffix is made for one file.
