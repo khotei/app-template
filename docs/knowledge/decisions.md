@@ -98,7 +98,7 @@ as a queue message, and any module's handler in the worker may listen to it ([Ev
 messages](#events-as-queue-messages)); a flow that orders two modules' writes is still a use
 case, and a step that must undo another module's committed write is the flow's own compensation.
 A check another module answers before one module's flow is no use case: that module's facade
-service calls the other's top-level service synchronously, then its own flow
+calls the other's facade synchronously, then its own flow
 ([module-reactions.md › sync-call-or-event](../../.claude/rules/design/module-reactions.md#sync-call-or-event)).
 A use case is an order of two modules' writes; it composes the modules' services and model rules
 and holds nothing else: a rule, a read or a write stays in its module's models and services, and
@@ -108,11 +108,11 @@ those writes (`AskChatService`, [Composition: wrap or compose](#composition-wrap
 chat's work in its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
 the ask's handler calls the `ask` of chat's `User<Model>Facade`, which reads the user's chat,
-checks the user's allowance through usage's facade (`ensureBelowAllowance`), then calls
-`AskChatService.ask`, which checks the chat, stores the message with its Run, sends the message's
-event and a new chat's `ChatInitialized`; `AskChatUseCase`, which sent that event after the ask, was
-deleted on the owner's word (2026-12-14), as both steps sit in the chat module, and the allowance's
-check went to chat's facade on the owner's word (2026-12-15), as it writes nothing of
+checks the user's allowance through usage's `UserLlmUsageFacade` (`ensureBelowAllowance`), then
+calls `AskChatService.ask`, which checks the chat, stores the message with its Run, sends the
+message's event and a new chat's `ChatInitialized`; `AskChatUseCase`, which sent that event after
+the ask, was deleted on the owner's word (2026-12-14), as both steps sit in the chat module, and the
+allowance's check went to chat's facade on the owner's word (2026-12-15), as it writes nothing of
 usage's. The shape:
 [architecture.md › A use case](architecture.md#a-use-case).
 
@@ -142,7 +142,7 @@ usage's. The shape:
   which the next flow copies (a Run's guarded write was coded twice).
 - **Cost:** a module's flows live outside the module; a flow over modules commits in steps, so a
   failure after the first leaves its write, which the flow compensates or accepts. A facade
-  service that checks another module before its flow depends on that module's facade (chat's
+  that checks another module before its flow depends on that module's entry (chat's
   ask on usage's), an edge the dependency list names. A read or a write one flow
   needs becomes a service method first. An event's listener runs after its sender's commit, in the
   worker, so it sees the fact late, its failure reaches no one but the log, and an event a process
@@ -256,13 +256,13 @@ share fields or behaviour and that some caller handles as one, as Effect's `AiEr
 
 ### Module contracts
 
-A module's public surface is two entries at its folder's root. `index.ts`, its facade, is the
+A module's public surface is two entries at its folder's root. `index.ts` is the
 module's entry, `@app-template/application/<module>`: it exports by name the module's facade
 services (`<Name>Facade`, a service another module, an app or a script calls), its assistant and
 its settings, whose input and output are its published types, and `export *` of its model entry,
 with the types those services' methods take, declared beside the service whose method takes them
-(`<Name>Where`, usage's `UserLlmUsageOwner`); a supporting module's `<Model>Service` may be its
-facade, as `user`'s is, its one writer of the user aggregate; another part
+(`<Name>Where`, usage's `UserLlmUsageOwner`); a supporting module's entry may export its
+`<Model>Service`, as `user`'s does, its one writer of the user aggregate; another part
 reaches a rule of the module through such a service (usage's `UserLlmUsageMeter`, which the chat's
 services bill through), and no service is made only to forward a call. `model.ts` is its light
 model entry, `@app-template/application/<module>/model`:
@@ -273,7 +273,7 @@ of an integration is the module's own, never a `Pick` of an inner model (usage's
 `UserLlmUsageOwner`); never `export *`, a policy or a move group. No barrel (`domain/index.ts`,
 `services/index.ts`) and no other entry but `/queues`, which re-exports the module's events by
 name for the wiring, and `/testing`. A module's `domain/`, the API contract and the web take
-another module only through its model entry; any other part takes its facade, and only from a
+another module only through its model entry; any other part takes its entry, and only from a
 module the dependency list names ([architecture.md › Module
 dependencies](architecture.md#module-dependencies)), which `biome-imports.grit` holds. An export of
 either entry changes by addition; a removal or a signature change names every reader in its commit.
@@ -286,13 +286,13 @@ A dependency on either entry counts as one on the module.
   them Drizzle's; of its contract's entry, as the model entry was then named, 74 and none. A
   domain file imports only `effect`, ids and other models, so a model entry over its files loads no
   more than the domain does, and the
-  models stay where their module's rules and services import them. A top-level service is
+  models stay where their module's rules and services import them. A facade is
   contract coupling, the lowest integration strength of the guide's four (intrusive, functional,
   model, contract): "the producer exposes an integration-specific model (a contract) that hides
   its internal shape". Coupling is balanced when "if one dimension is high, at least one of the
   others should be low": modules in one process sit close, so their strength is kept low where
   the producer is volatile, as usage is while its limits land (the owner's word, 2026-12-14:
-  "export only top level high level services"). The services sit in the facade, the models in an
+  "export only top level high level services"). The services sit in the entry, the models in an
   entry of their own: a service loads the data layer, and the model entry stays light for the
   domain and the API contract, which take its models by value (chat's domain takes `UserId` from
   user's). The owner, 2026-12-14: "rename contract to facade and hold there everyting and then
@@ -308,7 +308,7 @@ A dependency on either entry counts as one on the module.
   Spring Modulith's named interfaces and Packwerk's public folder (research); for the
   re-exports, the owner's word (2026-11-25).
 - **Rejected:** an open entry re-exporting every layer through barrels: another module takes an
-  inner service past the facade. The surface in a `contract/` folder beside the module's own entry:
+  inner service past the entry. The surface in a `contract/` folder beside the module's own entry:
   three entries a reader picks among. The contract as its own workspace: the linker refused the rest
   of the module, but a nested workspace needed `exclude` and a reference in its module's
   `tsconfig.json`, and a second package name for one module. The module's entry alone, the domain
@@ -324,9 +324,9 @@ A dependency on either entry counts as one on the module.
   contract from the domain (the owner's word, 2026-11-25: "we don't want to export everything").
 - **Cost:** a name a new reader needs is a line added to an entry first, and that the entry lists
   only names a reader takes is review's. An id lives in its model's `.util` file in `domain/`, as
-  every other util does ([Utils apart from models](#utils-apart-from-models)). The facade loads
+  every other util does ([Utils apart from models](#utils-apart-from-models)). The entry loads
   its services and the data layer into every importer, so a domain, the API contract and the web
-  take the model entry. Chat's facade exports its `User<Model>Facade`s, for the api, and the
+  take the model entry. Chat's entry exports its `User<Model>Facade`s, for the api, and the
   worker's reply and title facades; the user's chats' facade runs the ask and the retry over
   `AskChatService`, which stays inner, and it and the Runs' facade forward to its inner services,
   a seam kept on the owner's word that keeps `ChatService` and `RunService` inner.
@@ -334,15 +334,15 @@ A dependency on either entry counts as one on the module.
   Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's
   overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
   the domain's tests a module's test support too; the model entry's admitting of its module only
-  `domain/` files, never a policy or a move group, the facade, the services, the queues or the
-  adapters; the facade's admitting of its module only a file of `services/`, a service's or a setting's,
-  its assistant (`adapters/*.llm`) and its model entry; the plugin's dependency list, which refuses
-  another subpath of a module but `/model` and, in tests, `/testing`;
+  `domain/` files, never a policy or a move group, the entry, the services, the queues or the
+  adapters; the entry's admitting of its module only a file of `services/`, a service's or a
+  setting's, its assistant (`adapters/*.llm`) and its model entry; the plugin's dependency list,
+  which refuses another subpath of a module but `/model` and, in tests, `/testing`;
   `.claude/rules/design/module-entries.md` refuses a name past the two entries, `module-imports.md`
   a module importing one above it and a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
-- **Revisit when:** a second module needs more of a module than its facade or model entry holds:
+- **Revisit when:** a second module needs more of a module than its entry or model entry holds:
   grow the entry, never import past it.
 
 ### A module's layers
@@ -465,7 +465,7 @@ assembled into one `Api`, and the definitions of its middlewares with the keys t
 key `Identity`, `SchemaErrors` with its `RequestInvalidError`), whose layers, with the handlers,
 stay in `apps/api`. It takes of a module only its models, ids, errors and `ChatState`, the group a
 wire shape reads, through the module's model entry ([Module contracts](#module-contracts)), never
-its facade, and no kernel part, package or use case, so it loads no service, store or client; it is
+its entry, and no kernel part, package or use case, so it loads no service, store or client; it is
 declared over the domain's schemas: ids, payload checks, models and errors are the domain's own; an
 error's status is on its class, the annotation `{ httpApiStatus: <code> }` of `Schema.TaggedError`,
 and an endpoint or a middleware lists the bare class; a wire shape is its model's json variant
@@ -650,10 +650,10 @@ failure from the Run's status `failed`.
 ### Records open, rules called
 
 Each table has one writer: the module that owns it, through its services; another module writes
-it only through that module's facade (identity registers a user through user's `UserService`,
-which writes `users` and `credentials` in one transaction of its own). A module may read any
-record (the owner's word on reads across stores: "Don't care. Allow it."). A rule another module
-owns is called through a use case, or through a top-level service the owner's facade exports when
+it only through what that module's entry exports (identity registers a user through user's
+`UserService`, which writes `users` and `credentials` in one transaction of its own). A module may
+read any record (the owner's word on reads across stores: "Don't care. Allow it."). A rule another
+module owns is called through a use case, or through a service the owner's entry exports when
 the call sits inside the caller's flow (the chat's services bill through usage's
 `UserLlmUsageMeter`), never copied, unless it is a rule of its own that only looks alike. The
 test: if the owner changes the rule, must this module change too? Yes, one rule, called; no, two
@@ -671,9 +671,9 @@ rules, each kept by its module.
 - **Rejected:** the repositories open to every module for writes, as before: identity wrote
   `users` and `credentials` itself. A `RecogniseUserService.recognise(credential)` that creates
   the user with the credential it is given: it would store the secret a client sent.
-- **Cost:** a table's writes sit behind its module's facade, so a flow that writes two modules'
-  tables makes two calls, each committing its own transaction; a facade's
-  top-level service is one more way to call another module's rule, chosen where a use case would
+- **Cost:** a table's writes sit behind its module's entry, so a flow that writes two modules'
+  tables makes two calls, each committing its own transaction; a service an
+  entry exports is one more way to call another module's rule, chosen where a use case would
   have to wrap the services whose flow the call sits inside.
 - **Guarded by:** the repositories in their module's `data/`, which another module cannot import
   (`biome-imports.grit`, a part reaches another only through its entries); `.claude/rules/design/
@@ -706,11 +706,11 @@ model's service stays a use case's, save in the last grouping of a module's logi
 or use case, a `<Verb><Model>Service` or `<Name>Facade` named for its verb, its main method that
 verb, which they share: the chat's services of its events ([The chat's work in its
 services](#the-chats-work-in-its-services)). `AskChatService`, the api's, checks a request to the
-user's chat, which the ask's handler reads through chat's facade and `retry` reads itself (an
-ask of a busy chat; a retry of a newest Run that is not failed, one in work included), stores what
-the events read, the user's message with its queued Run in one transaction, or a retry's new Run of
-the failed Run's message, and sends the reply's events after the commit; the worker's, one per
-event's work, the reply's and the title's facades, write other models' records of its module.
+user's chat, which the ask's handler reads through chat's `User<Model>Facade` and `retry` reads
+itself (an ask of a busy chat; a retry of a newest Run that is not failed, one in work included),
+stores what the events read, the user's message with its queued Run in one transaction, or a retry's
+new Run of the failed Run's message, and sends the reply's events after the commit; the worker's,
+one per event's work, the reply's and the title's facades, write other models' records of its module.
 
 ```ts
 // the bytes' service reads through the plain one, checks the model's guard, passes it on, then
@@ -1200,7 +1200,7 @@ internal to the part and the record knowing no user; `layerClientFromConfig` ove
 (`billTo(owner)` piped on the calls it bills), in `@app-template/kernel/llm/model`, which loads
 no client: the module that owns the price and the row extends `LlmUsageMeter.Class` with its
 owner's type and implements it by `LlmUsageMeter.make` over how one owner's request is recorded
-(usage's `UserLlmUsageMeter`, its owner `{ userId, purpose }`, which its facade exports), so a
+(usage's `UserLlmUsageMeter`, its owner `{ userId, purpose }`, which its entry exports), so a
 script or a worker with ids of its own meters with its own owner. It holds the
 app's call policy in three pieces, `LlmCall.retry`, `LlmCall.failAsLlmError` and
 `LlmCall.ensureFinished`, and `LlmCall.ask`, their composition in the one order `tsc` admits, a
@@ -2148,7 +2148,7 @@ is a body that does not decode; every other record is acknowledged; what a redel
   their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
   (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
-  queues' entry, `./<module>/queues`, a third kind of module entry beside its facade, `/model` and
+  queues' entry, `./<module>/queues`, a third kind of module entry beside `index.ts`, `/model` and
   `/testing`, as the grit part rule keeps `application/app/` from a module's files and the
   module's whole entry would load its services into the stack's static graph.
 - **Guarded by:** `tsc` (a send of another queue's message, a send with a queue's service
@@ -2527,7 +2527,7 @@ A file imports its own part's files through the workspace's `#…` subpaths, nev
 and another part only through that part's entry, even inside one workspace. A part of the
 kernel, of `packages/` or of `application/` is imported by its folder: each of the three folders
 is one workspace with one export per part, its `index.ts`, and its test support, a module its
-facade (`index.ts`) and its model entry (`@app-template/application/<module>/model`), and a package
+entry (`index.ts`) and its model entry (`@app-template/application/<module>/model`), and a package
 with sub-entries one per sub-entry, a folder with its own `index.ts`
 (`@app-template/packages/aws/queue`). The apps keep
 their package names. The forms, with examples:
@@ -2598,7 +2598,7 @@ The task layer's logic, what a `Makefile` recipe would do in shell (pick the sta
 command, refuse an unsafe run), lives in `scripts/`, the workspace `@app-template/scripts`: one
 Effect CLI (`effect/cli`) with a file per subcommand, which a Make target calls. It imports
 `kernel/config` and `packages/*`, and, by a lazy `import()` inside the one command that writes the
-prices (`refresh-llm-price`), `usage`'s facade and `kernel/data`; it runs Alchemy's CLI as a child
+prices (`refresh-llm-price`), `usage`'s entry and `kernel/data`; it runs Alchemy's CLI as a child
 process, and nothing imports it. `dev` runs a tree's stage on floci, and `deploy` deploys
 `prod` or a pull request's `pr-<n>`, each refusing the other's, and each on the stack file of its
 stage's kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
@@ -2620,7 +2620,7 @@ stage's kind, `AlchemyStage.buildKind` ([aws.md › The local stand-in](aws.md#t
   runs), so the checks on `make check`'s path and the `make-check` hook stay in Make and bash;
   every `effect/cli` API is unstable, held by the catalog's exact pin and the commands' tests; a
   workspace needs `node_modules`, so a target that installs them runs `bun install` first; a
-  change of usage's facade breaks the scripts' typecheck, and the scripts install the data
+  change of usage's entry breaks the scripts' typecheck, and the scripts install the data
   layer's driver.
 - **Guarded by:** the `scripts` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules); `scripts/CLAUDE.md`.

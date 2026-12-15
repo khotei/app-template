@@ -401,7 +401,7 @@ def architecture():
 
     f.rect(64, 194, 488, 334, "box k-beh")
     f.text(82, 220, "behaviour", "b", accent="beh")
-    f.text(82, 248, "a module's `index.ts`, its facade")
+    f.text(82, 248, "a module's `index.ts`, its entry")
     f.text(82, 272, "a module's `services/`")
     f.text(82, 296, "a module's `domain/` and `model.ts`")
     f.text(82, 320, "modules: `chat`, `user`, `identity`", "m")

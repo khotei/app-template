@@ -6,7 +6,7 @@ paths:
 
 # Modules: what review refuses
 
-What `make check` cannot see, so review refuses it. A module's facade and its model entry:
+What `make check` cannot see, so review refuses it. A module's entry and its model entry:
 [module-entries.md](module-entries.md); the imports review refuses:
 [module-imports.md](module-imports.md); a reaction and an ordered flow:
 [module-reactions.md](module-reactions.md).
@@ -32,9 +32,9 @@ What `make check` cannot see, so review refuses it. A module's facade and its mo
 
 ### rule-called-never-copied
 - **Subject:** a rule another module owns.
-- **Requirement:** it is called through a use case or the top-level service its module's facade
-  exports, never repeated; a module may read any record, but writes another module's table only
-  through that module's facade (one writer per table). The test: if the owner changes the rule,
+- **Requirement:** it is called through a use case or the facade its module's entry exports, never
+  repeated; a module may read any record, but writes another module's table only through what
+  that module's entry exports (one writer per table). The test: if the owner changes the rule,
   must this module change too? Yes: one rule, call it. No: two rules that only look alike, each
   kept by its module.
 - **Purpose:** a rule kept in one place changes in one place. Decision:

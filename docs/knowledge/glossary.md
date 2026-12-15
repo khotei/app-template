@@ -222,7 +222,7 @@ _Avoid_: Part (a folder others import), component, building block
 
 **Contract**:
 What a caller may depend on of a unit or a part: its names, types, errors and wire shapes. A
-module's is its facade with its model entry, the api's its API contract.
+module's is its entry with its model entry, the api's its API contract.
 _Avoid_: Interface (TypeScript's `interface` keeps it), API
 
 **Record**:
@@ -262,7 +262,7 @@ _Avoid_: Application layer, app (a process under `apps/`), business layer
 A business capability whose mission fits one sentence, a folder of `application/` with one
 entry, `@app-template/application/<module>`. Its records live in the data layer. Never one per
 table or per aggregate. DDD's bounded context: its models and words are its own, and another
-module reaches them only through its facade. Not an Effect module (`Array`, `Schema`), written *an
+module reaches them only through its entry. Not an Effect module (`Array`, `Schema`), written *an
 Effect module*.
 _Avoid_: Component, core, slice, feature folder, service
 
@@ -273,24 +273,23 @@ a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `doma
 ([A module's layers](decisions.md#a-modules-layers)); the data layer is a ring.
 _Avoid_: Tier, level
 
-**Module facade**:
-The part of a module other parts may depend on: its entry, `@app-template/application/<module>`
+**Module entry**:
+The part of a module other parts may depend on, `@app-template/application/<module>`
 (`<module>/index.ts`), which exports by name the module's facades, its adapters and settings, whose
 input and output are its published types, the types their methods take, and everything of its model
 entry; it loads those services and the data layer, so no domain or API contract takes it. Its
 model entry, `@app-template/application/<module>/model` (`<module>/model.ts`), exports by name,
 from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
 store or kernel file.
-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK
+_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (a
+`<Name>Facade` keeps the word)
 
 **Facade**:
 A service another module, an app or a script calls, `<Name>Facade` in `services/<name>.facade.ts`,
-which the module facade exports; DDD's application service. It orders the module's services and
-holds no rule: each condition in it is a model's predicate or `ensure`, a domain answer's tag or
-`Option`, or a setting. `User<Model>Facade` is a model's records as their owner sees them;
-`<Verb><Model>Facade` one operation. A `<Model>Service`, an adapter, a meter over a client and a
-setting keep their own names ([naming.md](../../.claude/rules/design/naming.md#files)).
-_Avoid_: Application service, API, gateway, the module facade (the entry)
+which the module entry exports; DDD's application service: it orders the module's services and
+holds no rule. Which service is one, and the conditions it may hold:
+[naming.md › Files](../../.claude/rules/design/naming.md#files).
+_Avoid_: Application service, API, gateway, the module's `index.ts` (its entry)
 
 **Published language**:
 The types a module's two entries export for other modules to speak to it in (`<Model>Id`, an
@@ -299,7 +298,7 @@ inner models.
 _Avoid_: Shared model, DTO, schema package
 
 **Open-host service**:
-A module's top-level service that any other module calls in its published language, one
+A service a module's entry exports that any other module calls in its published language, one
 operation for every caller, never shaped for one (a meter that bills a call to an owner).
 _Avoid_: Shared service, API, gateway
 
@@ -323,7 +322,7 @@ _Avoid_: Adapter (a port's implementation), mapper, wrapper
 The api's HTTP surface: the one `Api` of groups `application/app/http-api` declares from the
 domain's
 schemas, taken through the modules' model entries, and the OpenAPI document the api writes from it,
-`apps/api/openapi.json`, from which the web's client is generated. Never a module's facade.
+`apps/api/openapi.json`, from which the web's client is generated. Never a module's entry.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**:

@@ -95,7 +95,7 @@ or {
     register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry or the app's queues, @app-template/application/<module|queues>, and the entries of the api and the worker, @app-template/api and @app-template/worker, with the worker's queue handlers, @app-template/worker/app-queues-handlers, never another subpath, whatever its manifest declares (decisions.md › One kernel)")
   },
   // The modules' dependency list (architecture.md › Module dependencies): a module takes another
-  // only through its facade (its entry), its /model or, in tests, /testing, and only a module its row
+  // only through its entry, its /model or, in tests, /testing, and only a module its row
   // names; a new dependency is a line here. The app's lists take any module; the first use case adds
   // its folder beside "app" (architecture.md › A use case).
   specifier($source) where {
@@ -126,7 +126,7 @@ or {
         "user"
       }
     },
-    register_diagnostic(span=$source, message="a module takes another only as the modules' dependency list allows (chat → user, usage; usage → user; identity → user; user → none) and only through its facade, @app-template/application/<module>, its /model or, in tests, /testing; a new dependency is a line in that list (architecture.md › Module dependencies; decisions.md › Module contracts)")
+    register_diagnostic(span=$source, message="a module takes another only as the modules' dependency list allows (chat → user, usage; usage → user; identity → user; user → none) and only through its entry, @app-template/application/<module>, its /model or, in tests, /testing; a new dependency is a line in that list (architecture.md › Module dependencies; decisions.md › Module contracts)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",

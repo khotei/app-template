@@ -51,7 +51,7 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
 ### mock-a-leaf-only
 - **Subject:** what a test mocks, and where the database's behaviour is tested.
 - **Requirement:** mock a leaf only, a repository or a leaf service (an assistant, an event's
-  queue); a service's test mocks a service of another module's facade it reads
+  queue); a service's test mocks a service it reads that another module's entry exports
   (`Layer.mock(<OtherModule>Service, …)`), as a handler's test mocks the service it reads. What the
   database accepts, refuses, races or rolls back has its case on the repository's e2e or through
   the api, never a unit test ([database.md › Tests](../../../docs/knowledge/database.md#tests)).

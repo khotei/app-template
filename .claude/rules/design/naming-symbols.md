@@ -20,7 +20,8 @@ Whether a name passes: [name-and-body.md](name-and-body.md).
   that operation; the last grouping before a handler or use case is `<Verb><Model>Service`, its
   main method `<verb>`, the verb it names, any other named for its own act in the model's words,
   `<Verb><Model>Facade` when another part calls it, or `User<Model>Facade`, a model's records as
-  their owner sees them, which also runs its owner's flow over a `<Verb><Model>Service`
+  their owner sees them, which also runs its owner's flow over a `<Verb><Model>Service`, or
+  `<Module>Facade`, a module's one operation that has no model
   ([naming.md › `.facade`](naming.md#files)); a use case is `<Verb><Object>UseCase`, its main
   method `<verb>` ([use-cases.md](use-cases.md#use-case-is-a-service)).
 - **Purpose:** the role in a name says what kind of unit a caller holds.

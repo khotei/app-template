@@ -30,7 +30,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   chat's
   worker services call over a client (the chat's assistant) and the adapters of its ports ([A
   module's layers](decisions.md#a-modules-layers)); at its root, the module's public surface:
-  `index.ts`, its facade, re-exporting its top-level services and its model entry, and `model.ts`,
+  `index.ts`, its entry, re-exporting its facades and its model entry, and `model.ts`,
   the light entry that re-exports what other parts may take of its `domain/`
   ([Module contracts](decisions.md#module-contracts)). Beside the modules,
   `application/app/http-api` holds the API contract, the HTTP groups over the modules' models, ids
@@ -74,7 +74,7 @@ graph TD
 
 `application/` is one workspace, `@app-template/application`, and one `tsconfig.json` project:
 each module, the API contract, the use cases and the app's queues, a folder with one entry, a
-module's entry its `index.ts`, its facade, and beside it a light model entry, `model.ts`, over
+module's entry its `index.ts`, and beside it a light model entry, `model.ts`, over
 files of its `domain/`. The
 `apps/e2e` test app runs both app layers in one test process, starts no process of its own, and
 nothing imports it.
@@ -87,10 +87,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/domain/**`; its tests, `application/*/__tests__/domain/**` |
-| a module's `services/` | ✗; another module's facade only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply facade, `application/chat/services/reply-chat.facade.ts`; its title facade, `application/chat/services/title-chat.facade.ts`; the usage's refresh of the prices, `application/usage/services/refresh-llm-price.facade.ts` |
-| a module's `queues/` and `adapters/` | ✗, its own facade too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
+| a module's `services/` | ✗; another module's entry only, of a module [Module dependencies](#module-dependencies) names | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/services/**`; the chat's ask service, `application/chat/services/ask-chat.service.ts`; its reply facade, `application/chat/services/reply-chat.facade.ts`; its title facade, `application/chat/services/title-chat.facade.ts`; the usage's refresh of the prices, `application/usage/services/refresh-llm-price.facade.ts` |
+| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓, of a module [Module dependencies](#module-dependencies) names | ✗ | ✓ | ✓ | ✓ | `application/*/queues/**`, `application/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/model.ts` |
-| a module's `index.ts`, its facade | ✗; of its module only a file of `services/`, a facade's (`*.facade`) or a setting's, and by name `user`'s `<Model>Service` and usage's meter, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
+| a module's `index.ts`, its entry | ✗; of its module only a file of `services/`, a facade's (`*.facade`) or a setting's, and by name `user`'s `<Model>Service` and usage's meter, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/index.ts` |
 | `application/app/http-api` | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗ | `application/app/http-api/**` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
@@ -103,7 +103,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only; `application/app/app-queues.ts` | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; no app | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath, the API contract and `use-cases`; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/worker.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and the entries of `apps/api` and `apps/worker`, their `layer.ts`, and the worker's queue handlers, `@app-template/worker/app-queues-handlers`, never another Lambda's class | the same; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | the apps' `exports`, their `./testing` only |
-| `scripts` | `usage`'s facade, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
+| `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
 
 - **Inside a module** the layers point inward too: `domain/` imports none of
   `#<module>/services/*`, `#<module>/queues/*` and `#<module>/adapters/*`, `services/` neither
@@ -116,7 +116,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   assistant that does
   the queues' work, and a module reaches its own files through `#<module>/…`, never its entry. A
   module's `domain/` takes another module only through its model entry, which Biome holds; its
-  other layers take the names of another module's facade or model entry, which the plugin holds
+  other layers take the names of another module's entry or model entry, which the plugin holds
   ([module-entries.md](../../.claude/rules/design/module-entries.md)).
 - **The apps** never import each other or `runtime`:
   [Independent apps](decisions.md#independent-apps). `runtime`, where the apps run, imports the
@@ -157,7 +157,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 ## Module dependencies
 
-Which module may take which, each only through its facade (its entry), its model entry (`/model`)
+Which module may take which, each only through its entry, its model entry (`/model`)
 or, in its tests, `/testing`:
 
 | Module | Takes |
@@ -208,8 +208,8 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   behind `@app-template/kernel/data/migrations`), a package by its folder
   (`@app-template/packages/db`), a package's sub-entry by its own
   (`@app-template/packages/aws/queue`, `/aws/s3`),
-  a module by its facade (`@app-template/application/<module>` →
-  `application/<module>/index.ts`, its top-level services and its model entry), its model
+  a module by its entry (`@app-template/application/<module>` →
+  `application/<module>/index.ts`, its facades and its model entry), its model
   entry by its file (`@app-template/application/<module>/model` → `model.ts`), a module's
   queues by their file
   (`@app-template/application/<module>/queues` →
@@ -256,7 +256,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a resource's wire shapes | `application/app/http-api/chat/api-chat.model.ts`, `request/api-request.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
 | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its snapshot | `application/app/http-api/api.ts`, `identity/identity.middleware.ts`, `request/request.middleware.ts`; `apps/api/openapi.json` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors` |
 | a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
-| a module's top-level service another module takes through its facade, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/usage/services/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageService`, which the chat's services bill through |
+| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/usage/services/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageService`, which the chat's services bill through |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's store), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
 | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
@@ -307,7 +307,7 @@ stack writes (`write`), its keys checked against `AppEnvKey`, as each key an app
 `AppEnv` is.
 
 Every store folder of `kernel/data` has an `index.ts` barrel; a module's layers have none, and
-its `index.ts` is its facade ([module-entries.md](../../.claude/rules/design/module-entries.md)). The
+its `index.ts` is its entry ([module-entries.md](../../.claude/rules/design/module-entries.md)). The
 file suffixes and the naming verbs: [naming.md](../../.claude/rules/design/naming.md) and
 [naming-verbs.md](../../.claude/rules/design/naming-verbs.md).
 
@@ -503,11 +503,11 @@ static readonly layerProcess =
 ## Add a module
 
 A module is a folder `application/<module>/` of the `@app-template/application` workspace,
-imported as `@app-template/application/<module>`, its facade, and its models as
+imported as `@app-template/application/<module>`, its entry, and its models as
 `@app-template/application/<module>/model`.
 Decision: [Modules by capability](decisions.md#modules-by-capability).
 
-1. **The entries.** `application/<module>/index.ts`, its facade, re-exports by name the module's
+1. **The entries.** `application/<module>/index.ts`, its entry, re-exports by name the module's
    facades (`services/<name>.facade.ts`) with the types their methods take, from their files, and
    `export *` of `model.ts`, which re-exports by name from `domain/` each id, model, error or
    group a wire shape reads that a reader outside the module takes; no barrel. In

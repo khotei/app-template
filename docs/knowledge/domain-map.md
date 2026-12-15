@@ -27,7 +27,7 @@ moves usage toward core): then ask whether the modules still line up with it.
 
 ## Solution space: modules
 
-A module is a bounded context: its own models and words, reached only through its facade
+A module is a bounded context: its own models and words, reached only through its entry
 ([glossary.md › Module](glossary.md#architecture-language)). A subdomain and a module need not be
 one to one: `usage` hosts both metering and the price catalogue; language-model access has no
 module, only a client in `kernel/llm` and a translator in each module that calls it. The edges
@@ -85,14 +85,16 @@ Ask in order; the first yes decides.
 3. **A condition, a status change or a calculation over values in hand?** A static of a rule group
    in `domain/`.
 4. **A decision that needs a read or an outside call?** An inner service in `services/`.
-5. **The order of one module's steps for one command** (read, check, commit, send)? A
-   `<Verb><Model>Service`: the order, the transaction, interruption and the sends, no condition
-   of its own.
-6. **What an app, a script or another module calls?** A facade.
-7. **A check another module answers before this module's flow?** One call in this module's facade;
-   the rule and its refusal stay the other module's.
-8. **Writes of two modules in order?** A use case. **A reaction to another module's fact?** An event
-   and its handler in the worker.
+5. **The order of one module's steps for one command?** A `<Verb><Model>Service`
+   ([layering.md](../../.claude/rules/design/layering.md#verb-model-service-is-the-last-grouping)).
+6. **What an app, a script or another module calls?** A facade
+   ([composition.md › Where a change goes](../../.claude/rules/design/composition.md#where-a-change-goes)).
+7. **A check another module answers before this module's flow?** A call in this module's facade
+   ([composition.md › Where a change goes](../../.claude/rules/design/composition.md#where-a-change-goes)).
+8. **Writes of two modules in order?** A use case
+   ([use-cases.md](../../.claude/rules/design/use-cases.md#use-case-is-what-a-handler-calls)).
+   **A reaction to another module's fact?** An event
+   ([module-reactions.md](../../.claude/rules/design/module-reactions.md#sync-call-or-event)).
 9. **A value the deployer sets per stage?** A setting.
 10. **Someone else's model to translate?** An anti-corruption layer; its outputs and errors are
     this module's.
@@ -110,7 +112,8 @@ one across modules, ask in order:
    in one module and commit in its transaction. Two modules that need this have a boundary in the
    wrong place, which is a decision to move a model, never a shared transaction.
 2. **The second may lag or fail?** A use case: one module commits, then the other; a refusal of the
-   second undoes the first by the flow's own compensation (the guide's saga).
+   second undoes the first by the flow's own compensation (the guide's saga). The use case holds
+   the compensation, and it undoes the first module's write by calling that module's facade.
 3. **An event must follow a commit for sure?** An outbox, the event written in the commit's
    transaction and sent by its own process; today a process that dies between them loses the event,
    the accepted cost of [decisions.md › Events as queue messages](decisions.md#events-as-queue-messages).
@@ -121,7 +124,7 @@ A facade is the module's application service, which the guide says "should not o
 rules": it orders, it does not decide. Which service is one, by its checks:
 [naming.md › `.facade`](../../.claude/rules/design/naming.md#files). A failed check on its
 conditions moves the rule into `domain/`, never adds a class. In a supporting or generic module the
-guide's transaction script holds: a `<Model>Service` may be the facade itself
+guide's transaction script holds: a supporting module's entry may export its `<Model>Service`
 ([module-entries.md](../../.claude/rules/design/module-entries.md)).
 
 ## Where we depart from the guide

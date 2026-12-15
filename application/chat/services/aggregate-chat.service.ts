@@ -47,7 +47,7 @@ export class AggregateChatService extends Context.Service<
     readonly start: (
       where: AggregateChatWhere,
     ) => Effect.Effect<Run, RunNotFoundError | RunStartedError>
-    /** Ends the started Run `done` with its reply, the cut of its chat's context stored first. */
+    /** Ends `started` `done` with its reply, the cut of its chat's context stored first. */
     readonly complete: (
       started: Run,
       completion: AggregateChatComplete,

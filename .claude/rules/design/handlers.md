@@ -8,7 +8,7 @@ paths:
 
 ### handler-calls-one-thing
 - **Subject:** what a handler does.
-- **Requirement:** it decodes the input, calls one method of a service its module's facade
+- **Requirement:** it decodes the input, calls one method of a service its module's entry
   exports, or one use case; before it at most `User<Model>Facade.getOne` with the owner, the read
   of the record it acts in for the user; an api one returns the model
   (`Effect.map((order) => buildApiOrder(order))` where the wire adds a field) and fails with the

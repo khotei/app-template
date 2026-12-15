@@ -375,3 +375,31 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   micro after L4 — open
 - L4.4's second `Decision:` cites `CONFIG.md:303` for a sentence at
   `repos/effect/packages/effect/CONFIG.md:301`; a pushed commit is never amended — L4.4 — open
+- At L5 the active-Runs limit must not be yielded in `AggregateChatService.make`, as the worker
+  builds that service; the ask flow, which only the api runs, passes the limit as an argument —
+  `application/chat/services/aggregate-chat.service.ts` — L5 — open
+- `LlmError` crosses `ReplyChatFacade` and `TitleChatFacade`, against the facade's check on its
+  types — `application/chat/services/reply-chat.facade.ts`,
+  `application/chat/services/title-chat.facade.ts` — open
+- The facade guard judges the path, not the name: a `.facade` file re-exporting a
+  `<Model>Service` passes, and so does a service in a file with no suffix; nothing guards "only
+  the aggregate service writes Message and Run", as `RunService` and `Transaction` are still
+  admitted in ask's override and the title facade's (Hunt, shown) —
+  `.misc/lint/biome.base.json:153` — open
+- `AggregateChatWhere` duplicates `ReplyChatWhere`, two names for one value, and the facade may
+  not take an inner file's type — `application/chat/services/aggregate-chat.service.ts:24` — open
+- The rules of `AggregateChatService` are tested only through the facades of reply and ask
+  (`tests.md` › `rule-once-at-its-lowest-seam`), and the same `startedAt`/`firstUsage` fixture is
+  copied in two usage tests; awaits the owner's word —
+  `application/usage/__tests__/services/period-llm-usage.service.test.ts:17-36`,
+  `application/usage/__tests__/services/user-llm-usage.facade.test.ts:19-36` — open
+- `UserChatFacade` holds two sets of methods that do not overlap: ask and retry, over the ask
+  service and usage, and the other five over `ChatService` (`name-and-body.md`, question 5) —
+  `application/chat/services/user-chat.facade.ts:20` — open
+- "aggregate" is both DDD's noun (`AggregateChatService`) and a read verb
+  (`LlmUsageService.aggregate`) — `docs/knowledge/glossary.md` — open
+- `composing.md:30-32`'s exception for an aggregate service has no example —
+  `.claude/rules/effect/composing.md:30` — open
+- The span names `AggregateChatService.start|complete` now appear in a failed Run's stored text
+  (`Cause.pretty`); accepted, as text for operators —
+  `application/chat/services/aggregate-chat.service.ts` — open
