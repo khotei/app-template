@@ -43,9 +43,8 @@ names; open more only when the diff touches a contract they do not quote, and sa
   claims: that each new unit follows the neighbour its Shape row names, reporting each divergence
   with its reason; that no existing unit has a new exported unit's purpose, by one `git grep`
   per unit, the command and its output in the report; and that each new or renamed module service
-  ends with the role of its first "Picked when" yes in `.claude/rules/design/service-roles.md`,
-  a new role with its row and its verb in `naming-verbs.md` in the same commit, citing the
-  row. Then at most five changes to the shape, most valuable first: a narrower interface; a
+  is named as `.claude/rules/design/service-roles.md › service-named-by-its-role` says, citing
+  the row. Then at most five changes to the shape, most valuable first: a narrower interface; a
   purpose edited into a unit not made for it, moved to a unit that wraps or composes it
   (`.claude/rules/design/composition.md`); one function over the varying value in place of a copy per
   case; a pure function taken out of an effect; a plainer implementation inside one unit. A fold

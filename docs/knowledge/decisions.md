@@ -846,8 +846,8 @@ Store is the service over one model's records; the Database and the Bucket are w
 ([glossary.md › Store](glossary.md#architecture-language)). A new role is a row of that table and
 its verb in `naming-verbs.md`, added in the commit of the unit that needs it. A check that guards
 creating a model sits in the one unit that creates it, its Aggregator, else the caller of its
-Store's `create`, a read it makes inside the creating transaction (the chat's active Run, checked
-in `ChatAggregator.createMessage`).
+Store's `create`, a read it makes inside the creating transaction; a concurrent create may still
+overshoot it ([writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md#no-lock-in-the-process)).
 
 - **Why:** the owner, 2026-12-15: "Read meanings of these services and add suffex, like Chat is
   more live store … Reade them as SOLID/GRASP and give them name." A role says what a caller

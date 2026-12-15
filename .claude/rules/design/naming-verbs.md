@@ -44,19 +44,19 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
 ### role-has-its-verbs
 - **Subject:** the methods of a module's service, by its role
   ([service-roles.md](service-roles.md#service-named-by-its-role)).
-- **Requirement:** the verbs of its role below; a new role's verb is a line here, added in the
-  commit of the role's row.
+- **Requirement:** the verbs of its role below; a new role adds its line here as
+  [service-roles.md](service-roles.md#service-named-by-its-role) says.
 - **Purpose:** the role and the verb say the same thing, so a method outside its role's verbs
   shows a unit doing another role's work.
 
 - a `Store`: the reads and writes above (`getOne`, `getMany`, `getFirst`, `list`, `aggregate`,
   `create`, `update`, `delete`);
-- an `Aggregator`: the aggregate's acts, `create<Child>`, a move's verb (`start`, `fail`) or
-  the command's it writes (`retry`);
+- an `Aggregator`: the aggregate's acts, `create<Child>`, a move's verb (`ship`, `cancel`) or
+  the command's it writes (`reorder`);
 - a `Controller`: the actor's operations, a read (`getOne`, `getMany`) or the act it forwards;
-- a `Dispatcher`: the command's verb (`place`, `retry`); a `Replier`: `reply`;
+- a `Dispatcher`: the command's verb (`place`, `reorder`); a `Replier`: `reply`;
 - a `Generator`: the output it stores, as a verb (`label`); a `Refresher`: `refresh`;
-- a `Limiter`: `ensureBelow<Quota>`; a `Meter`: `billTo(<owner>)`;
-- an `Authenticator`: `authenticate`, and `recognise` for a credential first presented;
+- a `Limiter`: `ensureBelow<Quota>`; a `Meter`: `<verb>To(<owner>)`, the owner it charges;
+- an `Authenticator`: `authenticate`, and `<verb>` for a credential first presented (`signIn`);
 - a `Calculator`: `get<Value>`; a `Builder`: `get<Value>`, or the verb of the value it derives
-  (`summarise`).
+  (`condense`).

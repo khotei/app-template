@@ -16,8 +16,8 @@ Whether a name passes: [name-and-body.md](name-and-body.md).
 - **Subject:** a type's name.
 - **Requirement:** `PascalCase` `<Name><Role>`: `<Model><Problem>Error`, a port's
   `<Port><Problem>Error` ([error-classes.md](../effect/error-classes.md#errors-flat-and-declared)),
-  a module's service `[<Actor>]<Model>[<Aspect>]<Role>`, its role a row of
-  [service-roles.md](service-roles.md#service-named-by-its-role), never the bare `Service`; a use
+  a module's service by
+  [service-roles.md › service-named-by-its-role](service-roles.md#service-named-by-its-role); a use
   case is `<Verb><Object>UseCase`, its main method `<verb>`
   ([use-cases.md](use-cases.md#use-case-is-a-service)).
 - **Purpose:** the role in a name says what kind of unit a caller holds.

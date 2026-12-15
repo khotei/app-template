@@ -34,8 +34,8 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   app or a script calls, whatever their role ([naming.md › `.service`](naming.md#files)), its
   assistant, a setting its caller provides (a `Context.Service` in `services/` with its
   `layerFromConfig`), the types their methods take, and `export *` of the model entry; never the
-  domain, an inner service, a queue or a barrel; a `<Model>Store` only when it is all other parts
-  call. No service is made only to forward a call
+  domain, an inner service, a queue or a barrel; a supporting module's `<Model>Store` only when
+  it is all other parts call. No service is made only to forward a call
   ([minimal.md › deletion-test](minimal.md#deletion-test)).
 - **Purpose:** the entry carries the services and the data layer they load, so the model entry
   stays light for every model's reader, and a caller couples to one operation in the module's

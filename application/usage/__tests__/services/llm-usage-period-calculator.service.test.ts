@@ -10,7 +10,7 @@ import { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
 import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
 
-/** The service over the usages' service and a repository that implements only what the case gives. */
+/** The service over the usages' store and a repository that implements only what the case gives. */
 const llmUsagePeriodCalculatorOver = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
 ) =>

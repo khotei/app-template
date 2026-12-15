@@ -23,7 +23,7 @@ What to test: [tests.md](tests.md).
 
 ### services-read-from-the-context
 - **Subject:** how a test reaches its services.
-- **Requirement:** from the context (`yield* <Model>Store`) under a layer it provides
+- **Requirement:** from the context (`yield* <Model><Role>`) under a layer it provides
   (`Effect.provide(<Model>Test)`), never through a callback runner.
 - **Purpose:** a test reads its services as the code under it does.
 
