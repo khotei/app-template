@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import type { SQSService } from '@effect-aws/client-sqs'
+import { SQSService } from '@effect-aws/client-sqs'
 import {
   Array as Arr,
+  Cause,
   Config,
   ConfigProvider,
   Context,
@@ -17,6 +18,7 @@ import {
   Schema,
   Scope,
 } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -78,6 +80,12 @@ const RepliesLayer = Layer.effect(
   }),
 )
 
+/** Both test queues with a handler that does nothing, over no service. */
+const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
+  PongedQueue,
+  () => Effect.void,
+)
+
 describe('Queues.make', () => {
   it('refuses at compile time two queues of one name', () => {
     // @ts-expect-error two queues share the name `pinged`: two handlers would share one key
@@ -110,10 +118,8 @@ describe('Queues.handle', () => {
     // @effect-diagnostics missingEffectError:on
   })
 
-  it('refuses at compile time a poll, a map or a pick while a queue has no handler', () => {
+  it('refuses at compile time a map or a pick while a queue has no handler', () => {
     const partial = TestQueues.handle(PingedQueue, () => Effect.void)
-    // @ts-expect-error `noHandlerFor`: `ponged` has no handler
-    void partial.poll(urls)
     // @ts-expect-error `noHandlerFor`: `ponged` has no handler
     void partial.map((handled) => handled)
     // @ts-expect-error `noHandlerFor`: `ponged` has no handler
@@ -121,17 +127,17 @@ describe('Queues.handle', () => {
   })
 })
 
-describe('QueueHandlers.poll', () => {
+describe('HandledQueue.poll', () => {
   it.effect(
-    "polls each queue at its URL, by its handler, over one build of the handlers' services",
+    'polls its queue at the URL given, by its handler, over a build of the services of its own',
     () =>
       Effect.gen(function* () {
         const builds = yield* Ref.make(0)
         const seen = yield* Ref.make<ReadonlyArray<string>>([])
         const handled = yield* Deferred.make<void>()
         const record = Effect.fnUntraced(function* (value: string) {
-          const { label } = yield* Replies
-          const all = yield* Ref.updateAndGet(seen, Arr.append(`${label} ${value}`))
+          yield* Replies
+          const all = yield* Ref.updateAndGet(seen, Arr.append(value))
           if (all.length === 2) yield* Deferred.succeed(handled, undefined)
         })
         const handlers = TestQueues.handle(PingedQueue, ({ id }) => record(`ping ${id}`))
@@ -142,25 +148,56 @@ describe('QueueHandlers.poll', () => {
           [urls.ponged, JSON.stringify({ _tag: 'Ponged', id: 'm2' })],
         ])
 
-        const polling = yield* handlers
-          .poll(urls)
-          .pipe(
-            Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
-            Effect.forkChild,
-          )
+        const polling = yield* Effect.all(
+          handlers.map((each) => each.poll(urls[each.queue.queueName])),
+          { concurrency: 'unbounded', discard: true },
+        ).pipe(
+          Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
+          Effect.forkChild,
+        )
         yield* Deferred.await(handled)
         yield* Fiber.interrupt(polling)
 
-        assert.strictEqual(yield* Ref.get(builds), 1)
-        assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), [
-          'build 1 ping m1',
-          'build 1 pong m2',
-        ])
+        assert.strictEqual(yield* Ref.get(builds), 2)
+        assert.deepStrictEqual(Arr.sort(yield* Ref.get(seen), Order.String), ['ping m1', 'pong m2'])
       }),
   )
 
-  it("fails only with its services' errors, requires their leaves and a URL for every queue", () => {
-    const poll = TestQueues.handle(PingedQueue, () => Effect.void)
+  it.effect("logs its poll's failures under its queue's name", () => {
+    const { logs, layer: logger } = recordLogs('queue')
+    return Effect.gen(function* () {
+      const receives = yield* Ref.make(0)
+      const receivedAgain = yield* Deferred.make<void>()
+      const sqs = Layer.mock(SQSService, {
+        getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+        receiveMessage: () =>
+          Ref.updateAndGet(receives, (count) => Num.increment(count)).pipe(
+            Effect.flatMap((count) =>
+              count === 1
+                ? Effect.fail(new Cause.TimeoutError('receive refused'))
+                : Deferred.succeed(receivedAgain, undefined).pipe(Effect.andThen(Effect.never)),
+            ),
+          ),
+      })
+
+      const polls = Queues.make(PingedQueue)
+        .handle(PingedQueue, () => Effect.void)
+        .map((each) => each.poll(urls.pinged))
+
+      const polling = yield* Effect.all(polls, { discard: true }).pipe(
+        Effect.provide(sqs),
+        Effect.forkChild,
+      )
+      yield* TestClock.adjust('5 seconds')
+      yield* Deferred.await(receivedAgain)
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [['Warn', 'Receiving again', 'pinged']])
+    }).pipe(Effect.provide(logger))
+  })
+
+  it("fails only with its services' errors and requires their leaves", () => {
+    const polls = TestQueues.handle(PingedQueue, () => Effect.void)
       .handle(
         PongedQueue,
         Effect.fnUntraced(function* () {
@@ -168,20 +205,14 @@ describe('QueueHandlers.poll', () => {
         }),
       )
       .provide(RepliesLayer)
-      .poll(urls)
+      .map((each) => each.poll(urls[each.queue.queueName]))
+    const poll = Effect.all(polls, { discard: true })
     const typed: Effect.Effect<void, DatabaseError, Database | SQSService> = poll
     // @effect-diagnostics missingEffectError:off
     // @ts-expect-error the poll's error is `DatabaseError` alone: SQS's are defects
     const unsettled: Effect.Effect<void, never, Database | SQSService> = poll
     // @effect-diagnostics missingEffectError:on
     void [typed, unsettled]
-
-    const handlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
-      PongedQueue,
-      () => Effect.void,
-    )
-    // @ts-expect-error `ponged` has no URL
-    void handlers.poll({ pinged: urls.pinged })
   })
 })
 
@@ -206,12 +237,6 @@ describe('Queues.decodeUrls', () => {
     }),
   )
 })
-
-/** Both test queues with a handler that does nothing, over no service. */
-const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
-  PongedQueue,
-  () => Effect.void,
-)
 
 describe('QueueHandlers.map', () => {
   it('gives each queue with its handler, in the list, typed by its own class', () => {

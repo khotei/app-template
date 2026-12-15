@@ -116,8 +116,9 @@ What the stack declares in each mode, the resources always the same rows (a swit
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
 the two hosts read as mirrors: the api's send `AppQueues.layerSendFromUrls`
 (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.layerSendFromBinding`
-(`runtime/apps/api.app.ts`); the worker's receive `AppQueueHandlers.poll` (`WorkerApp.pollProcess`,
-`apps/workers/worker.layer.ts`) or `AppQueueHandlers.consume` (`runtime/apps/workers.app.ts`); the
+(`runtime/apps/api.app.ts`); the worker's receive a pair's `poll` (`WorkerApp.pollProcess`,
+`apps/workers/worker.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
+`AppQueueHandlers.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
 ([architecture.md › Where things live](architecture.md#where-things-live)). What differs in
 behaviour:
@@ -126,7 +127,7 @@ behaviour:
 |---|---|---|
 | the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles |
 | the certificate | unchecked | unchecked on floci, checked against the runtime's CA bundle on a deploy |
-| the queues' receive | every queue polled at once over one layer (`AppQueueHandlers.poll`), each by its loop (`QueuePoll.poll`): long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
+| the queues' receive | every queue polled at once over one pool, each pair's `poll` by its loop (`QueuePoll.poll`) over a build of its handler's services, its logs under its queue's name: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
 | a send | the SQS client to the queue's URL, from `QUEUE_URLS` decoded by the list's names, sent to floci's endpoint (`MessageQueue.layerClient`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
 | a save of its code | `bun --watch` restarts it, no plan | the stack plans again and swaps the Lambda's code |
 | its logs | the terminal | floci's CloudWatch Logs |
@@ -267,16 +268,16 @@ reads a queue, a sender, a handler or a URL by a string:
   `SQS.SendMessage` on a Lambda, `recordMessages` or `layerMessageQueueTest` in a test. A send to a
   queue its host provides no service of leaves the queue's class required, which fails typecheck.
 - **Handle.** `AppQueues.handle(ShipOrderQueue, (message) => ShipOrderHandler.handle(message))`
-  starts the handlers, each `.handle(…)` adds one, and `.provide(…)` gives
-  them the module's services, built once for all; the leaves those reach stay for each host. The
-  handlers are a list of pairs, a queue with its handler each (`HandledQueue`), never looked up by
-  a queue's name: a pair's run decodes each record by the message's schema, runs the handler,
-  which settles every error or dies, and reports the records that failed to decode or died in
-  `batchItemFailures`, each batch in its run's own context (scope, log annotations, span).
-- **Run.** `AppQueueHandlers.poll(urls)` long-polls every pair's queue at once in a process,
-  SQS's failures as defects; on a Lambda, `AppQueueHandlers.map` gives each pair, whose
-  `consume((queue) => SQSQueue(queue), <leaves>)` builds the services on the init's scope and
-  hands its handler to its queue's event source; `AppQueueHandlers.fromConfig('WORKER_QUEUE')`
+  starts the handlers, each `.handle(…)` adds one, and `.provide(…)` gives them the module's
+  services, built by each pair's host; the leaves those reach stay for each host. The handlers are a
+  list of pairs, a queue with its handler each (`HandledQueue`), never looked up by a queue's name:
+  a pair's run decodes each record by the message's schema, runs the handler, which settles every
+  error or dies, and reports the records that failed to decode or died in `batchItemFailures`, each
+  batch in its run's own context (scope, log annotations, span).
+- **Run.** `AppQueueHandlers.map` gives each pair to its host, alike in both: in a process its
+  `poll(url)` long-polls its queue, SQS's failures as defects, every pair's at once; on a Lambda
+  its `consume((queue) => SQSQueue(queue), <leaves>)` builds the services on the init's scope and
+  hands its handler to its queue's event source; each builds its handler's services once; `AppQueueHandlers.fromConfig('WORKER_QUEUE')`
   picks the pair of a Lambda's entry.
 - **Create.** `SQSQueue(queue)` in `runtime/` declares the queue and its dead-letter queue, and
   the stack calls it for each queue of `AppQueues.map`; a binding takes it as a function of its
@@ -284,7 +285,7 @@ reads a queue, a sender, a handler or a URL by a string:
 
 ```
 module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.layerSend… (URL or binding) ──▶ SQS
-SQS ──batch──▶ AppQueueHandlers.poll (process) | .consume (Lambda) ──▶ ShipOrderHandler.handle
+SQS ──batch──▶ handled.poll (process) | handled.consume (Lambda) ──▶ ShipOrderHandler.handle
 app.stack ──AppQueues.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```
 

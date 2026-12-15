@@ -52,15 +52,19 @@ export class WorkerApp {
 
   /**
    * The worker as a process: every queue of `AppQueues` at once, each at its URL in
-   * `QUEUE_URLS`, decoded by the list's names, by long polls, as an event source hands a Lambda
-   * its batch, each by its handler (`AppQueueHandlers`) over `layerProcess` built once, so the
-   * queues share one pool. The handlers' services are built inside the poll's context, where
-   * `layerProcess` gives both their leaves and the poll's log level. The SQS client reads floci's
-   * address, region and credentials from the environment itself. A program, not a layer: run in
-   * the main fiber, a failed poll ends the process, where a layer's forked fiber would fail unseen.
+   * `QUEUE_URLS`, decoded by the list's names, by its handler's long poll
+   * (`AppQueueHandlers.map`), as an event source hands each queue's Lambda its batch, over
+   * `layerProcess` built once, so the queues share one pool. Each queue's handler services are
+   * built inside its poll's context, where `layerProcess` gives both their leaves and the poll's
+   * log level. The SQS client reads floci's address, region and credentials from the environment
+   * itself. A program, not a layer: run in the main fiber, a failed poll ends the process, where a
+   * layer's forked fiber would fail unseen.
    */
   static readonly pollProcess = Effect.gen(function* () {
     const queueUrls = yield* AppQueues.decodeUrls(AppEnv.QUEUE_URLS)
-    return yield* AppQueueHandlers.poll(queueUrls)
+    return yield* Effect.all(
+      AppQueueHandlers.map((handled) => handled.poll(queueUrls[handled.queue.queueName])),
+      { concurrency: 'unbounded', discard: true },
+    )
   }).pipe(Effect.provide([WorkerApp.layerProcess, MessageQueue.layerClient]))
 }

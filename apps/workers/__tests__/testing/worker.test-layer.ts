@@ -14,5 +14,8 @@ import { AppQueueHandlers } from '#workers/queues/app-queues-handlers'
  */
 export const layerWorkerTest = (queueUrls: ByQueue<typeof AppQueues.queues, string>) =>
   Layer.effectDiscard(
-    AppQueueHandlers.poll(queueUrls).pipe(Effect.provide(DatabaseClient.layer), Effect.forkScoped),
+    Effect.all(
+      AppQueueHandlers.map((handled) => handled.poll(queueUrls[handled.queue.queueName])),
+      { concurrency: 'unbounded', discard: true },
+    ).pipe(Effect.provide(DatabaseClient.layer), Effect.forkScoped),
   )

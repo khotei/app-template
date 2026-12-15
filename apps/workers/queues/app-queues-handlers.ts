@@ -24,8 +24,8 @@ export const AppQueueRoutes = AppQueues.handle(UserMessageCreatedQueue, (event) 
 
 /**
  * `AppQueueRoutes` over the services they read, each by its `layer`, which closes its module's
- * services and repositories and the services of other modules it reads, built once for all; the
- * host gives the platform: the database's client and the assistant.
+ * services and repositories and the services of other modules it reads, built once by each
+ * queue's poll or Lambda; the host gives the platform: the database's client and the assistant.
  */
 export const AppQueueHandlers = AppQueueRoutes.provide(
   Layer.mergeAll(ChatReplier.layer, ChatTitleGenerator.layer),

@@ -1772,7 +1772,7 @@ the database's client the worker's handlers read (`DatabaseClient.layer`).
   Lambda exactly what it reads; no variable's name is written twice, and the database's password
   leaves the Lambdas' environment. `make app-start MODE=stack` runs the same Lambdas a deploy runs.
 - **Sources:** the owner (2026-12-08): option A, the queue's sender a generic tag (now
-  `Queue`), the handlers' layer built once (now `QueueHandlers.poll` and `consume`), one stack;
+  `Queue`), the handlers' layer built once (now each pair's `poll` and `consume`), one stack;
   the plan of `refactor/alchemy-native-apps`; the pool per invocation by Alchemy's doctrine
   (2026-12-06).
 - **Rejected:** the stack binding each Lambda's environment
@@ -2387,7 +2387,7 @@ read top to bottom:
 AppQueueHandlers = AppQueues.handle(<Queue>, (message) => <Handler>.handle(message))
   .handle(…)
   .provide(<the services the handlers read, each by its layer>)
-AppQueueHandlers.poll(urls)                        // a process: every queue by long polls
+AppQueueHandlers.map((handled) => handled.poll(urls[handled.queue.queueName]))  // a process: a long poll per queue
 AppQueueHandlers.map((handled) => LambdaWorker(handled, { main, leaves, env }))  // a Lambda per queue
 // runtime/templates: LambdaWorker runs handled.consume((queue) => SQSQueue(queue), leaves)
 // runtime: where each queue is, and the api's sends

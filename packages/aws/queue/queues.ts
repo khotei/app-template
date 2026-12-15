@@ -139,6 +139,20 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
   }
 
   /**
+   * The handler in a process: its queue polled at `url`, over the `SQSService` in context, each
+   * batch by the handler, over a build of the services of its own, its logs annotated with the
+   * queue's name. SQS's failures no handler settles are defects, so the error is the services'
+   * alone.
+   */
+  poll(url: string) {
+    return buildContext(this.services).pipe(
+      Effect.flatMap((context) => QueuePoll.poll(url, this.buildConsume(context))),
+      Effect.annotateLogs({ queue: this.queue.queueName }),
+      Effect.scoped,
+    )
+  }
+
+  /**
    * The handler on a Lambda's event source of the queue `declare` declares, one message per
    * invocation, as a Lambda's timeout retries its whole batch: builds the services over `leaves`
    * once per environment, in the scope of the host's init, so they live as long as the Lambda.
@@ -179,7 +193,7 @@ const asComplete = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R,
 
 /**
  * The handlers of a list's queues, a list of pairs of a queue and its handler, built a queue at a
- * time (`handle`), then given the services they read (`provide`), built once for all of them:
+ * time (`handle`), then given the services they read (`provide`), built once per host of a pair:
  * `H` the names handled so far, `E` and `R` what the services fail with and leave open, `S` what
  * they give. Immutable: each call returns new handlers. Modelled on `RpcGroup.toHandlers`
  * (`repos/effect/packages/effect/src/rpc/RpcGroup.ts:312`).
@@ -207,7 +221,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   }
 
   /**
-   * Gives the handlers added so far the services of `layer`, built once for all of them: a
+   * Gives the handlers added so far the services of `layer`, built once by each pair's host: a
    * module's services by their `layerNoDeps`, the leaves they reach left to the host.
    */
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
@@ -228,22 +242,9 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   }
 
   /**
-   * The handlers in a process: every queue polled at its URL in `urls`, all at once, over the
-   * `SQSService` in context, each batch by its queue's handler, over one build of their services.
-   * SQS's failures no handler settles are defects, so the error is the services' alone.
+   * `build` of each queue with its handler, as the stack declares a Lambda for each and a process
+   * polls each.
    */
-  poll(this: Complete<Q, H, E, R, S>, urls: ByQueue<Q, string>) {
-    const { handled, services } = asComplete(this)
-    return Effect.gen(function* () {
-      const context = yield* buildContext(services)
-      const polls = Arr.map(handled, (each) =>
-        QueuePoll.poll(urls[nameOf(each.queue)], each.buildConsume(context)),
-      )
-      return yield* Effect.all(polls, { concurrency: 'unbounded', discard: true })
-    }).pipe(Effect.scoped)
-  }
-
-  /** `build` of each queue with its handler, as the stack declares a Lambda for each. */
   map<X>(this: Complete<Q, H, E, R, S>, build: (handled: HandledOf<Q, E, R, S>) => X) {
     return Arr.map(asComplete(this).handled, (handled) => build(asOwn(handled)))
   }
