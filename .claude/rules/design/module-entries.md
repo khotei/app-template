@@ -32,7 +32,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>`.
 - **Requirement:** it exports by name, from their own files, the services another module, an
   app or a script calls, whatever their role ([naming.md › `.service`](naming.md#files)), its
-  assistant, a setting its caller provides (a `Context.Service` in `services/` with its
+  assistant, a setting its caller provides (a `Context.Service` in `domain/` with its
   `layerFromConfig`), the types their methods take, and `export *` of the model entry; never the
   domain, an inner service, a queue or a barrel; a supporting module's `<Model>Store` only when
   it is all other parts call. No service is made only to forward a call

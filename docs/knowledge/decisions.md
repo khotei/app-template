@@ -400,11 +400,11 @@ A dependency on either entry counts as one on the module.
   overrides admitting of `application/` only a model entry (`@app-template/application/*/model`),
   the domain's tests a module's test support too; the model entry's admitting of its module only
   `domain/` files, never a policy or a move group, the entry, the services, the queues or the
-  adapters; the entry's admitting of its module only a file of `services/`, a service's by its
-  name or a setting's, its assistant (`adapters/*.llm`) and its model entry; the plugin's rule of
-  a module's entries, which refuses another module's subpath but `/model` and, in tests,
-  `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the two entries,
-  `module-imports.md` a cycle through the entries.
+  adapters; the entry's admitting of its module only a service's file of `services/` and a
+  setting's of `domain/`, each by its name, its assistant (`adapters/*.llm`) and its model
+  entry; the plugin's rule of a module's entries, which refuses another module's subpath but
+  `/model` and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name
+  past the two entries, `module-imports.md` a cycle through the entries.
 - **If reversed:** a module that imports another's entry reaches its services and
   models, and two modules can depend on each other with no tool noticing.
 - **Revisit when:** a second module needs more of a module than its entry or model entry holds:

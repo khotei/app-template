@@ -3,10 +3,10 @@ import { Context, Effect, Layer, Option } from 'effect'
 import type { UserId } from '@app-template/application/user/model'
 
 import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
-import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals-policy'
-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
-import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
+import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+import { UserLlmUsageAllowance } from '#usage/domain/user-llm-usage-allowance'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 /** A user's usages, as their allowance counts them. */
 export class UserLlmUsageLimiter extends Context.Service<

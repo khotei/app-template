@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { LlmUsageCost } from '#usage/domain/llm-usage-cost'
+import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
 
 /** A price of each kind of token apart from the others, so a rate taken for another shows. */
 const price = {

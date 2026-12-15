@@ -4,12 +4,12 @@ import type { UserId } from '@app-template/application/user/model'
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { llmPriceDefaults } from '#usage/domain/llm-price.model'
+import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { LlmUsage, type LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage.util'
-import { LlmUsagePricing } from '#usage/domain/llm-usage-pricing'
-import { LlmPriceStore } from '#usage/services/llm-price-store.service'
-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
+import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
 export interface UserLlmUsageOwner {

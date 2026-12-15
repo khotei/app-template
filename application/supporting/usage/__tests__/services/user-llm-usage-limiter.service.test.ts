@@ -7,9 +7,9 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
-import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
+import { UserLlmUsageAllowance } from '#usage/domain/user-llm-usage-allowance'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
+import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter.service'
 
 /** The totals of a period with no usage. */

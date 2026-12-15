@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Option } from 'effect'
 
-import { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
-import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period-state'
+import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period/llm-usage-period-state'
 
 const now = DateTime.makeUnsafe('2026-12-15T20:00:00.000Z')
 

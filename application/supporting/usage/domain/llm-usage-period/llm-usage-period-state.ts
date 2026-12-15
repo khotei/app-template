@@ -1,6 +1,6 @@
 import { DateTime, Duration, Option } from 'effect'
 
-import { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
+import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 
 /** What a period's start says of the period open at a time. */
 export class LlmUsagePeriodState {

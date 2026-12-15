@@ -1,8 +1,8 @@
 import { Effect, type Types } from 'effect'
 
 import { type LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
-import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period.model'
-import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals.model'
+import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
 /** The checks a spend passes before a new call. */
 export class LlmUsageTotalsPolicy {

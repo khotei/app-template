@@ -3,8 +3,8 @@ import { DateTime } from 'effect'
 
 import { UserId } from '@app-template/application/user/model'
 
+import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { type LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
-import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage-pricing'
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 

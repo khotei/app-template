@@ -3,9 +3,9 @@ import { Context, Effect, Layer } from 'effect'
 import { Transaction } from '@app-template/packages/db'
 
 import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+import { LlmPricePolicy } from '#usage/domain/llm-price/llm-price-policy'
 import type { LlmPrice } from '#usage/domain/llm-price.model'
-import { LlmPricePolicy } from '#usage/domain/llm-price-policy'
-import { LlmPriceStore } from '#usage/services/llm-price-store.service'
+import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 
 /** What a refresh of the prices wrote: the rows it created and those it updated. */
 export interface LlmPriceRefresh {

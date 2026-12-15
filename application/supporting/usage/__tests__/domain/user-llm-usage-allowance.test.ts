@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Config, ConfigProvider, Effect, Layer, Option } from 'effect'
 
-import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
+import { UserLlmUsageAllowance } from '#usage/domain/user-llm-usage-allowance'
 
 /** The allowance `layerFromConfig` gives over the environment `env`. */
 const readAllowance = (env: Record<string, string>) => {

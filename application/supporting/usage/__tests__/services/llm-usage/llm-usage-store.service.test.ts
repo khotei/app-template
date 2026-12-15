@@ -10,8 +10,8 @@ import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage.util'
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals.model'
-import { LlmUsageStore } from '#usage/services/llm-usage-store.service'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const llmUsageServiceOver = (usages: Layer.PartialEffectful<LlmUsageRepository['Service']>) =>

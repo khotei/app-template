@@ -91,7 +91,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `services/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/*/services/**`; the chat's ask dispatcher, `application/core/chat/services/chat-ask-dispatcher.service.ts`; its replier and context builder, `application/core/chat/services/chat-replier.service.ts`, `chat-context-builder.service.ts`; its title generator, `application/core/chat/services/chat-title-generator.service.ts`; the usage's refresher of the prices, `application/supporting/usage/services/llm-price-refresher.service.ts` |
 | a module's `queues/` and `adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `application/*/*/queues/**`, `application/*/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
 | a module's `model.ts` | ✗; of its module only `domain/` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/*/model.ts` |
-| a module's `index.ts`, its entry | ✗; of its module only a file of `services/`, a service's by name (`*.service`) or a setting's, its assistant (`adapters/*.llm`) and its model entry, never the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/*/index.ts` |
+| a module's `index.ts`, its entry | ✗; of its module only a service's file of `services/` (`*.service`) and a setting's of `domain/`, each by name, its assistant (`adapters/*.llm`) and its model entry, never another file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/*/index.ts` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `queues` | ✓, a module's `/queues` only | ✗ | ✗ | ✗ | ✗ | `aws/queue` only | `biome-imports.grit`, a module's files; review, the rest of the ✗ |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
@@ -317,6 +317,10 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
 are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the
 stack writes (`write`), its keys checked against `AppEnvKey`, as each key an app reads through
 `AppEnv` is.
+
+A layer's root holds only what an entry exports, the rest of a model in a folder named for it,
+and a setting sits in `domain/`:
+[modules.md › layer-root-holds-what-an-entry-exports](../../.claude/rules/design/modules.md#layer-root-holds-what-an-entry-exports).
 
 Every topic folder of `kernel/data` (`chat/`, `file/`) has an `index.ts` barrel; a module's layers
 have none, and its `index.ts` is its entry

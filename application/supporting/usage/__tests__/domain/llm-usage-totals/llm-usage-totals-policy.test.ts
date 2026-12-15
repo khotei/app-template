@@ -4,7 +4,7 @@ import { DateTime, Effect } from 'effect'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
-import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals-policy'
+import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
 
 /** One dollar, in nanousd. */
 const limit = LlmUsageLimit.make(1_000_000_000)

@@ -5,7 +5,7 @@ import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage } from '#usage/domain/llm-usage.model'
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals.model'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
 /** A user's usages, those billed or counted in a range when it names one. */
 export type LlmUsageWhere = Types.Simplify<

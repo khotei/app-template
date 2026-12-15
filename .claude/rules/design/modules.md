@@ -28,6 +28,28 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 - **Purpose:** the folder says where the business invests and how much modelling a module gets.
   Decision: [Modules by subdomain type](../../../docs/knowledge/decisions.md#modules-by-subdomain-type).
 
+## A file's folder in `services/` and `domain/`
+
+### layer-root-holds-what-an-entry-exports
+- **Subject:** a file of a module's `services/` or `domain/`, and its test.
+- **Requirement:** a layer's root holds only what an entry exports: `services/`, the services the
+  module's entry exports; `domain/`, the files its model entry exports from and the module's
+  settings, each a value a process sets (a `Context.Service` with its `layerFromConfig`). Any
+  other file sits in `<layer>/<model>/`, named for the longest model name its own name starts
+  with; its test mirrors it in `__tests__/<layer>/<model>/`.
+- **Purpose:** a layer's root lists what the module publishes, and the rest of a model sits in
+  one folder, found by the model's name.
+
+```
+services/<model>-<role>.service.ts                 the entry exports it
+services/<model>/<model>-store.service.ts
+services/<model>-<part>/<model>-<part>-<role>.service.ts    <model>-<part> is a model
+domain/<model>.model.ts                            the model entry exports from it
+domain/<actor>-<model>-<setting>.ts                a setting
+domain/<model>/<model>-policy.ts
+__tests__/domain/<model>/<model>-policy.test.ts
+```
+
 ## A service rule or a model in the kernel
 
 ### rules-and-models-stay-in-modules
