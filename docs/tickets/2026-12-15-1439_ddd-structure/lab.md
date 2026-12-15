@@ -32,7 +32,7 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the word facade gone, the rules that name a new unit (`service-roles.md`) · visible: `make check`; `git grep -E 'class \w+(Service\|Facade) '` in application finds none | minimal | build | done |
 | L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | done |
 | L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | done |
-| L6 | Modules under `core/`, `supporting/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
+| L6 | Modules under `core/`, `supporting/` and `generic/` by subdomain type; a module takes another only through its entries · visible: a probe import past chat's entry from `generic/` is refused | minimal | build | done |
 | L7 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
 | L8 | chat's services and domain in per-model folders; the context limit in `domain/` · visible: `make check` | minimal | build | todo |
 
@@ -103,14 +103,33 @@ read as `<Class>.<name>`: `ChatContextPolicy.cutShare`, `ChatContextTokenizer.ke
 reader. `naming-symbols.md › class-fixed-value-is-a-static` holds the rule repo-wide. Visible:
 `make check`.
 
+## L6 — Modules by subdomain type
+
+### Output
+
+Modules sit in `application/core/chat`, `application/supporting/usage` and
+`application/generic/{user,identity}`; the folder is the module's subdomain type, picked by the
+guide's lenses (`modules.md › module-sits-in-its-subdomain-type`, `architecture.md › Add a
+module`). The type sets the folder and the modelling depth, never an import's direction. A module
+takes another only through its entry, its `/model`, or `/testing` in tests; no cycles
+(`noImportCycles`, review for `import type`). The per-module dependency list is rejected
+(`decisions.md › Module contracts`). Visible: `make check`; a probe import of
+`@app-template/application/chat/services/x` from `generic/user` is refused, of `…/chat/model`
+passes.
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:
 
 - Tiers by the guide's subdomain types: `application/core/chat`; `application/supporting/usage`
   (our own spend rules, needed but not why users come; owner "OK", 2026-12-15);
-  `application/generic/{user,identity}`. Nothing outside `core/` imports a core module. Import
-  specifiers carry no tier (`@app-template/application/chat`).
+  `application/generic/{user,identity}`. The type sets the folder and the modelling depth, never an
+  import's direction (owner: "maybe even core could be, but we should care about cyclic imports"):
+  a module takes another only through its entry, `/model` or `/testing`, with no cycle; the
+  per-module dependency list goes ("remove these restrictions"). Import specifiers carry no
+  subdomain type (`@app-template/application/chat`).
+- Architecture rules live in `.claude/rules`, held by review; no new architecture guard in Biome
+  (owner: "rules should leave in rules, not biome about achitecture").
 - Store: a module's service over one model's records. The place records live outside the process
   is the Database (Postgres) or the Bucket (S3).
 - Names, class = file in PascalCase, `<kebab>.service.ts`: `<Model>Store` for each model's records;
@@ -152,14 +171,14 @@ Settled by the owner on 2026-12-15:
   `*-store.service.ts` (proposed, not asked) — structure-rules-draft G9 — open
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — open
 - Argument types keep the old word order: `AggregateChatWhere`, `AggregateChatComplete`
-  (`application/chat/services/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
+  (`application/core/chat/services/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
   (`chat-context-builder.service.ts:17`), `ReplyChatWhere` (`chat-replier.service.ts:17`),
   `TitleChatWhere` (`chat-title-generator.service.ts:13`), the last two exported from
-  `application/chat/index.ts:3-4`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — open
+  `application/core/chat/index.ts:3-4`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — open
 - `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction
-  (`application/chat/services/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
+  (`application/core/chat/services/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
   L5 moves the check inside — L3 — open
-- `application/usage/services/user-llm-usage-meter.service.ts:37` holds span
+- `application/supporting/usage/services/user-llm-usage-meter.service.ts:37` holds span
   `'UserLlmUsageMeter.billTo'` in a variable named `record` (`variable-named-after-the-span`),
   older than L3 — L3 — open
 - 18 test files outside `application/` (`apps/`, `kernel/`, `packages/`, `scripts/`) hold their
@@ -167,3 +186,12 @@ Settled by the owner on 2026-12-15:
 - 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
   for (five have one: `chat-assistant.llm`, `chat-ask-dispatcher`, `chat-replier`,
   `user-llm-usage-allowance`, `user-llm-usage-meter`) — L4 — open
+- Move Biome's architecture guards (17 `noRestrictedImports` overrides in
+  `.misc/lint/biome.base.json`, `.misc/lint/biome-imports.grit`) into `.claude/rules` and switch
+  to Bun's linter and formatter; reverses `decisions.md › Guards are configuration` — L6 — open
+- A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none
+  of the layer bans, as the overrides match `application/*/*/`; the owner keeps it out of Biome — L6 — open
+- An import past a module's entry through a file with a dot in its name
+  (`…/chat/services/chat-store.service`) is not refused by `.misc/lint/biome-imports.grit:137`,
+  whose regex has no `.`; `tsc` refuses it, as `package.json` exports no such path; older than
+  this lab — L6 — open
