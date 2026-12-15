@@ -63,7 +63,7 @@ const ask = Effect.fnUntraced(function* (text: string, read: Chat = answeredChat
   return yield* asks.ask(read, text)
 })
 
-/** The owner's chat each retry acts in; the store's read decides what it holds. */
+/** The owner's chat each retry acts in; the repository's read decides what it holds. */
 const inChat = { id: chat.id, userId: owner }
 
 const retry = Effect.fnUntraced(function* (where = inChat) {
@@ -318,7 +318,7 @@ describe('AskChatService', () => {
   )
 
   it.effect(
-    'retry in a chat the store finds none of for the user is ChatNotFoundError before any write or event',
+    'retry in a chat the database finds none of for the user is ChatNotFoundError before any write or event',
     () => {
       const wheres: Array<ChatEntitySelectWhere> = []
       const events = recordMessages(chatQueues)

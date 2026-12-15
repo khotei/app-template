@@ -103,7 +103,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": ["@app-template/**", "!@app-template/packages/schema", "@effect/**"],
@@ -139,7 +139,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": ["@app-template/**", "@effect/**"],
@@ -205,7 +205,7 @@
                       "!@app-template/packages/{db,schema}",
                       "@effect/**"
                     ],
-                    "message": "a module's data/ holds its stores' repositories and entities over the kernel's tables: it imports no workspace but @app-template/kernel/data (the tables, DatabaseClient, the relations' filter, Where, EntityOrder) and @app-template/packages/{db,schema}, and no @effect/* package (decisions.md › The data at the centre; Records open, rules called)"
+                    "message": "a module's data/ holds its tables' repositories and entities over the kernel's tables: it imports no workspace but @app-template/kernel/data (the tables, DatabaseClient, the relations' filter, Where, EntityOrder) and @app-template/packages/{db,schema}, and no @effect/* package (decisions.md › The data at the centre; Records open, rules called)"
                   },
                   {
                     "group": [
@@ -236,7 +236,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -301,7 +301,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -309,7 +309,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the API contract declares its groups over the modules' models: it imports no workspace but a module's model entry, @app-template/application/<module>/model, never a module's entry, which loads its services and the data layer, no use case, no kernel part, no package and no @effect/* package, so whatever imports it loads no client or store (decisions.md › The API contract in the api; Module contracts)"
+                    "message": "the API contract declares its groups over the modules' models: it imports no workspace but a module's model entry, @app-template/application/<module>/model, never a module's entry, which loads its services and the data layer, no use case, no kernel part, no package and no @effect/* package, so whatever imports it loads no client, database or bucket (decisions.md › The API contract in the api; Module contracts)"
                   }
                 ]
               }
@@ -336,7 +336,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -348,7 +348,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry (@app-template/application/<module>) or model entry (/model), which modules the dependency list in biome-imports.grit names, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's tables and bucket (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry (@app-template/application/<module>) or model entry (/model), which modules the dependency list in biome-imports.grit names, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -359,7 +359,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
@@ -411,7 +411,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services' tests take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/adapters/**"],
@@ -461,7 +461,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services' tests take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/adapters/**"],
@@ -492,7 +492,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -504,7 +504,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the usage's refresh of the prices (RefreshLlmPriceFacade) imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
+                    "message": "the usage's refresh of the prices (RefreshLlmPriceFacade) imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -515,7 +515,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": [
@@ -573,7 +573,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services' tests take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/adapters/**", "!#usage/adapters/llm-price-page.client"],
@@ -604,7 +604,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -615,7 +615,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -626,7 +626,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/adapters/**"],
@@ -660,7 +660,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -672,7 +672,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's reply facade (ReplyChatFacade), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's reply facade (ReplyChatFacade), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -683,7 +683,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": [
@@ -718,7 +718,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": [
@@ -729,7 +729,7 @@
                       "!@app-template/application/*/model",
                       "@effect/**"
                     ],
-                    "message": "the chat's title facade (TitleChatFacade), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the chat's title facade (TitleChatFacade), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -740,7 +740,7 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": [
@@ -780,7 +780,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/**"],
-                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the stores through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
                   },
                   {
                     "group": ["#*/services/**"],

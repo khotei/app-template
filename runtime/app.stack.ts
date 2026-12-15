@@ -14,7 +14,7 @@ import { ResourceName } from '#runtime/common/resource-name'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
-/** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
+/** Where a stage's state lives, by its kind: AWS's state store, or this tree's `.alchemy/`. */
 const stateByKind = {
   deploy: () => AWS.state(),
   dev: () => Alchemy.localState(),

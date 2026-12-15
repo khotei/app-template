@@ -162,7 +162,7 @@ describe('RunService', () => {
   })
 
   it.effect.each(reads)(
-    'getOne by $name the store finds none of fails RunNotFoundError by its key alone',
+    'getOne by $name the database finds none of fails RunNotFoundError by its key alone',
     ({ where, key }) =>
       Effect.gen(function* () {
         const service = yield* RunService

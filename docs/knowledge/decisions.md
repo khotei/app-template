@@ -137,7 +137,7 @@ usage's. The shape:
   the sender would name each listener and change with each new one. A flow with an order
   over modules sent as events: its path from the request, through the queue, is hard to debug in
   production. One transaction over modules, which one database offers for free: it ties the
-  modules' writes together, so neither can be extracted or change its store alone. A use case
+  modules' writes together, so neither can be extracted or change its database alone. A use case
   that reads or writes a repository itself: a second owner of the record's coding and guard,
   which the next flow copies (a Run's guarded write was coded twice).
 - **Cost:** a module's flows live outside the module; a flow over modules commits in steps, so a
@@ -414,8 +414,8 @@ layer's repository directly.
 - **If reversed:** a port per repository comes back with an adapter each that only delegates; an
   export per layer brings back the subpaths and a ban per layer by path; a domain that imports
   the data layer's values drops its own copies, and its guard admits the values by name.
-- **Revisit when:** a service needs a store the data layer cannot reach, or the data layer
-  brands its ids and constrained strings itself, so the domain could take its schemas too.
+- **Revisit when:** a service needs a database or bucket the data layer cannot reach, or the data
+  layer brands its ids and constrained strings itself, so the domain could take its schemas too.
 
 ### HTTP outside the modules
 
@@ -465,7 +465,7 @@ assembled into one `Api`, and the definitions of its middlewares with the keys t
 key `Identity`, `SchemaErrors` with its `RequestInvalidError`), whose layers, with the handlers,
 stay in `apps/api`. It takes of a module only its models, ids, errors and `ChatState`, the group a
 wire shape reads, through the module's model entry ([Module contracts](#module-contracts)), never
-its entry, and no kernel part, package or use case, so it loads no service, store or client; it is
+its entry, and no kernel part, package or use case, so it loads no service, table or client; it is
 declared over the domain's schemas: ids, payload checks, models and errors are the domain's own; an
 error's status is on its class, the annotation `{ httpApiStatus: <code> }` of `Schema.TaggedError`,
 and an endpoint or a middleware lists the bare class; a wire shape is its model's json variant
@@ -547,8 +547,8 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   where the api counts UTF-16 units, a rename's title the snapshot gives as a bare string; a media
   type's pattern, whose `i` flag JSON Schema lacks, is left out. A model's encoded side is its row's
   ([Entity names](#entity-names)), and the wire is its json variant's under Effect's JSON codec: but
-  for the times, which that variant encodes as strings, a row form changed for the store changes the
-  wire too, unless the wire shape swaps the field. A field added to a model, a secret included,
+  for the times, which that variant encodes as strings, a row form changed for the database changes
+  the wire too, unless the wire shape swaps the field. A field added to a model, a secret included,
   reaches the wire unless the model declares it `Model.Sensitive`; the snapshot test stops it until
   `make api-snapshot` writes it into the diff, and only review of that diff refuses it. A domain
   error names a transport status (`httpApiStatus`), a fact of HTTP in a `domain/` the worker loads
@@ -597,7 +597,7 @@ and keeps the client `@effect/openapi-generator`'s command writes from it, check
   `HttpApiSchema.status(…)` again.
 - **Revisit when:** the web needs a brand, a `DateTime`, an `Option` or an error class on its
   side; a client, the web's included, takes the contract as code (`HttpApiClient.make(Api)`),
-  which needs it to load no service or store; a model's row form must
+  which needs it to load no service or database; a model's row form must
   differ from what the wire carries; a client must show a failure's cause; or one error needs
   two statuses at two endpoints.
 
@@ -652,9 +652,9 @@ failure from the Run's status `failed`.
 Each table has one writer: the module that owns it, through its services; another module writes
 it only through what that module's entry exports (identity registers a user through user's
 `UserService`, which writes `users` and `credentials` in one transaction of its own). A module may
-read any record (the owner's word on reads across stores: "Don't care. Allow it."). A rule another
-module owns is called through a use case, or through a service the owner's entry exports when
-the call sits inside the caller's flow (the chat's services bill through usage's
+read any record (the owner's word on reads across modules' tables: "Don't care. Allow it."). A rule
+another module owns is called through a use case, or through a service the owner's entry exports
+when the call sits inside the caller's flow (the chat's services bill through usage's
 `UserLlmUsageMeter`), never copied, unless it is a rule of its own that only looks alike. The
 test: if the owner changes the rule, must this module change too? Yes, one rule, called; no, two
 rules, each kept by its module.
@@ -680,7 +680,8 @@ rules, each kept by its module.
   modules.md` refuses a copied rule.
 - **If reversed:** a module writes another's tables again, and the owner's guards and coding
   repeat in each writer.
-- **Revisit when:** a read across stores needs the owner's rule, or a module is to be extracted.
+- **Revisit when:** a read across modules' tables needs the owner's rule, or a module is to be
+  extracted.
 
 ### Composition: wrap or compose
 
@@ -731,7 +732,7 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   (the lesson in `roadmap.md`, entry 27); a Run's guarded write coded in two use cases was a step
   copied outside its service. For a model's services: the plain service returns the records as
   stored, and the bytes are stored and removed with their record in one service; a holder that
-  needs the records alone (a list, a bind) holds no byte store. The row's coding and its guards
+  needs the records alone (a list, a bind) holds no bucket. The row's coding and its guards
   have one owner, so a change of the model's row lands in the plain service alone. A request's
   rules, its writes and its events' sends sit in the api's service of the chat, and their handling
   in the worker's, so the busy check and the reply's send are written once for the ask and the
@@ -757,7 +758,7 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
 - **Rejected:** folding a unit into another for its line count or its single caller: neither says
   anything of the purpose the unit holds, and the fold edits a tested unit for a purpose not its
   own. One service per model: one unit with several reasons to change; the bytes in
-  `<Model>Service` are two reasons to change in one unit, and a byte store every holder of the
+  `<Model>Service` are two reasons to change in one unit, and a bucket every holder of the
   records depends on. A flag or an option added to a unit for one caller: the unit then serves
   two callers. The file
   service writing or reading the rows through the repository itself: a second owner of the row's
@@ -801,7 +802,7 @@ const remove = Effect.fn('FileOrderService.delete')(function* (where: OrderWhere
   unwrapped service it carries.
 - **If reversed:** a new purpose edits the unit nearest to it, and each unit's tests gain cases for
   purposes not its own; the file methods fold into one `<Model>Service`, and every holder of the
-  records depends on the byte store. Services that leave their composed-over services open again
+  records depends on the bucket. Services that leave their composed-over services open again
   make each root and test layer provide those below them, a level per depth of the graph.
 - **Revisit when:** a chain of wraps over one unit grows so long that a caller cannot tell from the
   names which unit holds a rule; or two units change together in every change, so they hold one
@@ -826,7 +827,7 @@ of `Run.fields`) and returns `new Run(…)`. A static calls another by its class
 `this`, so a static passed as a value runs. Outside the domain, a package's or kernel part's
 functions of one meaning are statics of one class named for it the same way (`RowCodec`); the
 data layer's, each a group named for what it serves: an entity's statements (`<Name>Statement`),
-an object store's keys (`<Name>Object`), the orders every table shares and a service's `where`.
+a bucket's keys (`<Name>Object`), the orders every table shares and a service's `where`.
 Every exported function that is not a service, in any folder, is such a static, a group of one
 member included, so each call reads `<Group>.<verb>`; a private helper of one flow stays
 module-level beside it, test support stays functions, and a layer for a service declared
@@ -1166,11 +1167,11 @@ no app.
 - **Cost:** one manifest declares every client's dependency, so the linker no longer stops a
   module reaching a kernel part it does not use, and inside the kernel the data's direction rests
   on Biome, not on `tsc -b`. One entry per part opens a part whole, so the layers that may take
-  only its stores are held by the imported names (`*FromConfig`, `DatabaseClient`).
+  only its tables and the bucket are held by the imported names (`*FromConfig`, `DatabaseClient`).
   `runtime` is where the apps run: it imports the entries of `apps/api` and `apps/worker` (their
   `<app>.layer.ts`), a module's entry, whose services it provides from Alchemy's
   bindings (a queue's sender) and whose event queue's name the stack's queue checks by a type-only
-  import, as the stack loads no app, and the data's stores, so the CLI loads the apps' layers at
+  import, as the stack loads no app, and the data's tables, so the CLI loads the apps' layers at
   plan
   and an app that fails to load fails the deploy; of the web it imports nothing: Alchemy's
   effect/ui build runs the web's `vite build`, which reads its output folders from Vite's own
@@ -1282,7 +1283,7 @@ swaps its layer for one fake, and the suite builds its layer over a recording cl
 
 ### The data at the centre
 
-`kernel/data` holds every store's tables and relations, one `DatabaseClient` over every table, and
+`kernel/data` holds the database's tables and relations, one `DatabaseClient` over every table, and
 the bucket's objects with their repository; it imports only `packages/*` and takes its clients from
 the context. The tables stay in `public` with their foreign keys. A table's repository and entity
 live in the module that writes it, `application/<module>/data/` (user's `UserRepository`, usage's
@@ -1290,9 +1291,9 @@ live in the module that writes it, `application/<module>/data/` (user's `UserRep
 other module can import, so one writer per table holds by the imports; a repository may read any
 table through `DatabaseClient` (the owner's "Don't care. Allow it.").
 
-- **Why:** the data is the app's source of truth; one place declares every store, joins and
-  foreign keys included, and every module's services read what they need; the domain declares
-  its own values ([Checks kept in the tables](#checks-kept-in-the-tables)).
+- **Why:** the data is the app's source of truth; one place declares the database and the bucket,
+  joins and foreign keys included, and every module's services read what they need; the domain
+  declares its own values ([Checks kept in the tables](#checks-kept-in-the-tables)).
 - **Sources:** departs from the guide's "share a physical database, but not each other's tables"
   ([styles/modular-monolith](https://software-architecture-guild.com/guide/architecture/styles/modular-monolith/))
   and "The service that writes to a table owns that table"
@@ -1303,7 +1304,7 @@ table through `DatabaseClient` (the owner's "Don't care. Allow it.").
 - **Cost:** most features change `kernel/data`; a table's value is the domain's too, so changing
   it changes the model's declaration; two modules may use one repository, so a change of its
   behaviour
-  reaches both, held by the repository's e2e; a module can be extracted only with its stores
+  reaches both, held by the repository's e2e; a module can be extracted only with its tables
   carved out of the data layer.
 - **Guarded by:** the `kernel/data` row of
   [architecture.md › Dependency rules](architecture.md#dependency-rules);
@@ -1318,12 +1319,12 @@ The data layer's names end in `Entity` (`ChatEntity`, its `Where` and `Set`);
 its repositories are `<Name>Repository`; a table lives in `<name>.table.ts`, its entities in
 `<name>.entity.ts`. An entity is the shape every read returns, so `ChatEntity` and
 `MessageEntity` nest their Run. The domain's records are models, and a model is the
-codec of its own row: its encoded side is the row of its one store, the rules read its type side
+codec of its own row: its encoded side is the row of its one table, the rules read its type side
 only, and its service codes its row through `RowCodec`'s statics, which take the model, over
 the generic `SchemaCodec.encode` and `SchemaCodec.decode`, a read through the model in the
 read's shape and a write through its insert or update variant
 ([Models with variants](#models-with-variants)), with no mapper per model. A second stored
-form of a model brings back a mapper that lays the model's schemas over that store's columns.
+form of a model brings back a mapper that lays the model's schemas over that form's columns.
 
 - **Why:** a reader tells the data's view from the domain's by the name alone, and a table from its
   entity by the file; tables that import only tables leave the entities free to nest one another
@@ -1336,7 +1337,7 @@ form of a model brings back a mapper that lays the model's schemas over that sto
   columns (`<Model>FromEntity`): a second list of the model's fields. A mapper beside the model
   that only names its codec pair (`encode<Model>`, `decode<Model>`): a second unit per model for
   what `RowCodec` holds once for every model.
-- **Cost:** a store has two files where it had one. A model's declaration says how its row stores
+- **Cost:** a table has two files where it had one. A model's declaration says how its row stores
   a value (`null`, a `Date`), and a column the model lacks is dropped by a read. A service names
   its model at each read and write (`RowCodec.decodeOne(<Model>)`), and a read of another shape
   adds a static to `RowCodec`, for every model.
@@ -1346,7 +1347,7 @@ form of a model brings back a mapper that lays the model's schemas over that sto
 - **If reversed:** a rename, and the tables back into the entity files, where nesting reads
   bring the import cycle back; each mapper lays the model's schemas over its columns again, and
   every call of a model's codec moves to its mapper, each named by `tsc` at its insert or read.
-- **Revisit when:** a store needs a read shape other than its entity's.
+- **Revisit when:** a table needs a read shape other than its entity's.
 
 ### Checks kept in the tables
 
@@ -1435,8 +1436,8 @@ each, are a method each, which the service or use case holding them commits in o
 - **If reversed:** a repository opens a transaction for the rows it writes together, and a
   service holding it can neither add a write to them nor see from its own code what commits.
 - **Revisit when:** a record's rows in several tables are written by more than one service, so
-  one caller no longer guards the pair; or a store joins whose writes cannot run inside a Postgres
-  transaction.
+  one caller no longer guards the pair; or a bucket or a second database joins whose writes cannot
+  run inside a Postgres transaction.
 
 ### A where's two forms
 
@@ -1910,14 +1911,14 @@ The stack declares no bucket since attachments were removed
 physical name per stage, which a binding delivers, and the e2e creates a bucket of the test's
 own (`layerS3BucketTest`).
 
-- **Why:** a caller reads and writes through one kind of repository, whichever store holds the
-  data; the objects stay in their bucket under their keys.
+- **Why:** a caller reads and writes through one kind of repository, whether the database or the
+  bucket holds the data; the objects stay in their bucket under their keys.
 - **Sources:** the ticket's design; `docs/knowledge/aws.md`.
 - **Rejected:** a bucket port in `chat` with an S3 adapter: a module's adapter over data every
   module may need. The bucket's name and lifecycle in the data layer: the name depends on the
   stage, a configuration the data does not read. A verb per signed URL: a caller then asks for
   presence through a URL, one call per file.
-- **Cost:** one interface over a store that joins no transaction: the bytes are stored before the
+- **Cost:** one interface over a bucket that joins no transaction: the bytes are stored before the
   row that binds them and deleted once the rows are gone. Every read signs a URL, which sends no
   request.
 - **Guarded by:** the repository's doc comment and `.claude/rules/design/writes-and-sends.md` (the
@@ -1944,8 +1945,8 @@ the test's own.
 
 - **Why:** the owner's call on the design audit of 2026-11-19: the attachments' design (a library,
   copies per ask, bytes by source) is to be rethought, and code kept for a design that changes
-  is read, tested and reviewed for nothing; the store underneath is generic and proven by its
-  e2e.
+  is read, tested and reviewed for nothing; the bucket's layer underneath is generic and proven by
+  its e2e.
 - **Sources:** the owner's word on the design audit
   (<https://claude.ai/artifact/WJkD7rXKsH7caQ71p1qUS2>); the roadmap's `shared-files` entry,
   paused.
@@ -2040,9 +2041,9 @@ is a body that does not decode; every other record is acknowledged; what a redel
   service; the api, which imports no other app, and the stack's graph load none. An event's name
   is its sender's fact, so a listener added later renames nothing, and the sender names no work
   of a listener's. A handler's defect is a bug, which recurs on each delivery, or a
-  passing store error, as every repository dies on one (`DbQuery.orDie`); its record returns to the
-  queue, so a passing error is retried after the visibility timeout and a bug's record is kept in
-  the dead-letter queue after three deliveries, instead of lost. One handler per queue, given by
+  passing database error, as every repository dies on one (`DbQuery.orDie`); its record returns to
+  the queue, so a passing error is retried after the visibility timeout and a bug's record is kept
+  in the dead-letter queue after three deliveries, instead of lost. One handler per queue, given by
   its class, puts the handler among the queue class's references, so a search for the class finds
   its handler too, and the poll's type refuses a queue left with no handler.
 - **Sources:** reply-run's review of what each reader of `jobs` used it for, in [the reply-run
@@ -2101,11 +2102,11 @@ is a body that does not decode; every other record is acknowledged; what a redel
   `ReplyToMessage`: the owner took the reply's facts as events, at the cost below. One event per
   ask, `ChatInitialized` heard by both the title and the reply: a listener of every user message
   would miss a chat's first, and a refused title's event would fail the ask. The message's text
-  in the event: no listener reads it, and it would put the user's text in a second store and in
+  in the event: no listener reads it, and it would put the user's text in the queue too and in
   the log of a body that fails to decode, and tie the ask's length limit to SQS's message size.
   The title listening to every user message's event: the new chat's rule would move to the worker or
   ride as a flag. The title's command `TitleChat`: the sender would name the work its fact starts. A
-  record whose handler died acknowledged, a retry left to the handler: a bug's or a store error's
+  record whose handler died acknowledged, a retry left to the handler: a bug's or a database error's
   record lost with no trace but the log. One queue per module, its events told apart by `_tag` in
   a union (`ChatEventQueue` on `chat-events`, the previous form): one visibility, throughput and
   dead-letter queue for every event of a module, and another module's events need their own
@@ -2142,10 +2143,10 @@ is a body that does not decode; every other record is acknowledged; what a redel
   each alone, and a failure of either delivers the message to both again, until it becomes a queue
   of its own. A handler's failure runs it again on the next delivery, so it is safe to run twice,
   and a bug's record waits in the dead-letter queue, which nothing reads. Every repository dies on a
-  store error, so while the store is unavailable through three deliveries a reply's handler can
-  neither run nor write the Run's failure: its record is dead-lettered and the Run stays active, its
-  chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out of
-  their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
+  database error, so while the database is unavailable through three deliveries a reply's handler
+  can neither run nor write the Run's failure: its record is dead-lettered and the Run stays active,
+  its chat refusing every ask, until the Run is repaired by hand. The owner moved the handlers out
+  of their module's `queue-handlers/` beside the app's lists (2026-12-10) and into the worker
   (2026-12-11), so a module's handlers no
   longer sit in its folder: a new module adds them under `apps/worker/queues/<module>/` and its
   queues' entry, `./<module>/queues`, a third kind of module entry beside `index.ts`, `/model` and
@@ -2165,8 +2166,8 @@ is a body that does not decode; every other record is acknowledged; what a redel
   new message is; a table of queue messages and its repository in the data layer, and a sender
   over both.
 - **Revisit when:** the logs show replies stuck by a process that died before its send, or by a
-  store error under a reply's handling; the open way out of the second is a retry of the failure's
-  write inside the process.
+  database error under a reply's handling; the open way out of the second is a retry of the
+  failure's write inside the process.
 
 ### Queues as classes, after Context.Service and Rpc
 
@@ -2440,9 +2441,9 @@ fails no later Run ([A Run's guarded moves](#a-runs-guarded-moves)).
   delivered again after a retry fails the retry's Run, and the user retries again. A model's error
   on a Run whose chat was deleted meanwhile ends the handling as a defect, not as a warning. An
   interrupt waits for the start's read and write to end. A new chat whose ask dies after its commit
-  (a refused send's Run that a worker settled meanwhile, as SQS took the event after all, or a store
-  error on the failure's write) never sends `ChatInitialized`, which `AskChatService.ask` sends
-  last, and stays untitled, as every later ask reads a Run
+  (a refused send's Run that a worker settled meanwhile, as SQS took the event after all, or a
+  database error on the failure's write) never sends `ChatInitialized`, which `AskChatService.ask`
+  sends last, and stays untitled, as every later ask reads a Run
   ([roadmap.md › Later](roadmap.md#later)).
 - **Guarded by:** the unit tests of `AskChatService`, one interrupted mid-send, an ask and a retry
   interrupted while their Run is stored and a retry interrupted while its chat is read, a new
@@ -2545,7 +2546,7 @@ their package names. The forms, with examples:
 - **Rejected:** relative paths inside a layer only: one more rule for a reader to apply, and no
   pattern tells a layer's own folder from the next. A workspace per part with `paths` aliases
   in `tsconfig.base.json`: an alias bypasses the linker entirely and needs a setting in every
-  tool. A subpath per store or per layer (`/data/<store>`, `/chat/domain`): a caller must know
+  tool. A subpath per topic or per layer (`/data/<topic>`, `/chat/domain`): a caller must know
   the part's inside. Two subpaths pass an entry: a module's model entry, the part a domain
   may take, so it imports models without the module's services
   ([Module contracts](#module-contracts)); and a package's sub-entry, a client of its own whose
@@ -2556,7 +2557,7 @@ their package names. The forms, with examples:
   `references` would repeat the Biome overrides, one rule in two places.
 - **Cost:** every workspace declares its `imports`; one manifest declares every part's
   dependencies, so the linker tells the folders apart but not one part from another; a part's
-  one entry opens it whole, so a layer that may take only some of it (the stores of `/data`) is
+  one entry opens it whole, so a layer that may take only some of it (the tables of `/data`) is
   held by the names it imports, and only a module's model entry by a path; `application/` and
   `packages/` are one `tsconfig.json` project each, as the kernel is, so `tsc -b` no longer
   refuses an import between their parts ([Guards are configuration](#guards-are-configuration)
@@ -2639,9 +2640,9 @@ which is the `layerTest` static of its class
 The layout, the entries and what a test may import: [tooling.md › Tests](tooling.md#tests).
 
 - **Why:** the folder tells a unit test from an e2e and from source; a test sits beside what it
-  checks: the behaviour runs over mocks of the stores, the real stores are tested in the kernel, the
-  flow a user starts through the api. A part's tests and support sit with the part they test or
-  build, as a package's do.
+  checks: the behaviour runs over mocks of the repositories, the real database and bucket are tested
+  in the kernel, the flow a user starts through the api. A part's tests and support sit with the
+  part they test or build, as a package's do.
 - **Sources:** `.claude/rules/effect/tests.md`; `vitest.config.ts` selects by folder; the
   owner's answer to the design audit's Q1 (2026-11-18): a unit test replaces everything external,
   and what Postgres accepts, refuses, races or rolls back is checked by e2e on the repository.
@@ -2657,11 +2658,11 @@ The layout, the entries and what a test may import: [tooling.md › Tests](tooli
   label in the file name (`<name>.e2e-layer.ts`) beside the unit test support: the label is lost
   behind the `/testing` entry, which every unit test may import. The behaviour's suites on the
   per-test Postgres: `make test-unit` would need Docker. Memory repositories in place of the mocks:
-  a second store, kept in step with Postgres by hand. A service's double as a `<Service>Test`
+  a second database, kept in step with Postgres by hand. A service's double as a `<Service>Test`
   constant in test support, the form before: the Effect team names a layer's variant by a suffix
   on the class, `layerTest` (`repos/effect/migration/services.md`).
 - **Cost:** a use case's race or rollback runs through the api with both processes up, slower than a
-  call of the use case. A unit test sees no store: a mock returns what its case gives, so a case
+  call of the use case. A unit test sees no database: a mock returns what its case gives, so a case
   passes on a row Postgres would refuse, and each rule the database enforces needs its own case on
   the repository's e2e. The kernel declares an alias per part's support, and an export where another
   part reads it. The e2e run's `globalSetup` sits in `runtime/`'s e2e support, as it deploys
@@ -2718,9 +2719,9 @@ decides: [test-doubles.md ›
 double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes).
 
 - **Why:** one job has one double, so a reader and an agent learn one vocabulary per area and
-  find the shared recording Fake in the area's testing folder. No double grows into a second store
-  that interprets a `where`: such a store reads Drizzle's filter again, and drifts from what
-  Postgres returns.
+  find the shared recording Fake in the area's testing folder. No double grows into a second
+  database that interprets a `where`: such a double reads Drizzle's filter again, and drifts from
+  what Postgres returns.
 - **Sources:** the ticket `docs/tickets/2026-12-12-2007_test-organisation/`, whose research report
   the owner accepted; Martin Fowler, [Mocks Aren't
   Stubs](https://martinfowler.com/articles/mocksArentStubs.html), the classical and the mockist
@@ -2733,19 +2734,19 @@ double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-ch
   Khorikov, *Unit Testing Principles, Practices, and Patterns* (2020): mocks only for
   dependencies other systems see.
 - **Rejected:** a double chosen per test: each file doubles a repository its own way, each a
-  vocabulary to learn. A store per repository over a `Ref` (`layerMemory`): a second store, kept
-  in step with Postgres by hand
+  vocabulary to learn. A memory database per repository over a `Ref` (`layerMemory`): a second
+  database, kept in step with Postgres by hand
   ([roadmap.md › From `test-organisation`](roadmap.md#from-test-organisation)). vitest's spies
   (`vi.fn`): a `Layer.mock` and a `Ref` already give the calls, under the test's services.
 - **Cost:** a case whose reads change across its steps writes them out in its `Ref`, longer than
-  a store would make it. A Mock returns what its case gives, so a rule the database enforces has
-  its own e2e case. The order of the list is a judgement: a case that fits two questions takes the
-  first.
+  a memory database would make it. A Mock returns what its case gives, so a rule the database
+  enforces has its own e2e case. The order of the list is a judgement: a case that fits two
+  questions takes the first.
 - **Guarded by:** review against `.claude/rules/effect/test-doubles.md`; nothing in `make check`.
 - **If reversed:** each area picks its doubles again, the shared recording Fakes lose their
-  reason, and a store double returns to drift from Postgres.
-- **Revisit when:** scripted reads grow longer than the store they replace in most cases of an
-  area, or Effect ships a test store for its SQL clients.
+  reason, and a database double returns to drift from Postgres.
+- **Revisit when:** scripted reads grow longer than the memory database they replace in most cases
+  of an area, or Effect ships a test database for its SQL clients.
 
 ### A rule tested once, at its lowest seam
 

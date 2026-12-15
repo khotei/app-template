@@ -2,10 +2,10 @@
 
 How the code is cut and how to extend it: the three rings, what may import what and the guard
 that refuses the rest, where tests live, the shape of a use case, and the checklists to add an
-entity, a store's client or a module. **Why each boundary holds, what it costs and what breaks if
-it is reversed live in [decisions.md](decisions.md),** the living decisions, one entry each;
-read the decision before changing a boundary. Which box a new piece of logic goes in, by DDD's
-terms: [domain-map.md](domain-map.md). Decisions older than those live in
+entity, a database's or bucket's client or a module. **Why each boundary holds, what it costs and
+what breaks if it is reversed live in [decisions.md](decisions.md),** the living decisions, one
+entry each; read the decision before changing a boundary. Which box a new piece of logic goes in, by
+DDD's terms: [domain-map.md](domain-map.md). Decisions older than those live in
 [architecture.md › Decisions](../tickets/2026-10-16-1433_monorepo-setup/architecture.md#decisions)
 of the scaffold ticket and of the architecture audit
 (`docs/tickets/2026-10-27-1433_architecture-audit/`). Each layer's binding rules live in its
@@ -15,10 +15,10 @@ of the scaffold ticket and of the architecture audit
 
 Every dependency points inward, from the boundary to the behaviour to the data:
 
-- **The data**, `kernel/data`, the one source of truth over every store: `DatabaseClient` over every
-  table and relation, the migrations, and the bucket's repository in the data layer's own types; a
-  table's repository lives in the module that writes it, `application/<module>/data/`. It takes its
-  clients from the context.
+- **The data**, `kernel/data`, the one source of truth over the database and the bucket:
+  `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
+  the data layer's own types; a table's repository lives in the module that writes it,
+  `application/<module>/data/`. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules and, above them, a use case per flow over
   modules in `application/use-cases/<module>/`, which the first use case creates
   ([A use case](#a-use-case)), and the app's list of queues and the API contract in
@@ -45,9 +45,9 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   reaches the browser.
 
 `packages/*` holds generic tools, configured by their caller, that know no app. `runtime/`
-is the Alchemy stack: the stores, and the processes it runs over them ([aws.md](aws.md)).
-`scripts/` is the task layer, one Effect CLI the `Makefile` calls, which runs Alchemy's CLI as a
-child process ([Scripts as one CLI](decisions.md#scripts-as-one-cli)). What
+is the Alchemy stack: the database and the queues, and the processes it runs over them
+([aws.md](aws.md)). `scripts/` is the task layer, one Effect CLI the `Makefile` calls, which runs
+Alchemy's CLI as a child process ([Scripts as one CLI](decisions.md#scripts-as-one-cli)). What
 each ring and layer may import: [Dependency rules](#dependency-rules). The decisions:
 [Modules by capability](decisions.md#modules-by-capability),
 [A module's layers](decisions.md#a-modules-layers), [One kernel](decisions.md#one-kernel),
@@ -204,8 +204,8 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
 
 - **`@app-template/<folder>`** reaches another part through its workspace's `exports`, each
   entry an `index.ts` barrel: the kernel one per part (`@app-template/kernel/data` →
-  `kernel/data/index.ts`, every store; its migrations folder alone, which the stack applies,
-  behind `@app-template/kernel/data/migrations`), a package by its folder
+  `kernel/data/index.ts`, every table and the bucket; its migrations folder alone, which the stack
+  applies, behind `@app-template/kernel/data/migrations`), a package by its folder
   (`@app-template/packages/db`), a package's sub-entry by its own
   (`@app-template/packages/aws/queue`, `/aws/s3`),
   a module by its entry (`@app-template/application/<module>` →
@@ -245,8 +245,8 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the app's queues and their handlers | `application/app/app-queues.ts`, `apps/worker/queues/app-queues-handlers.ts` | `AppQueues = Queues.make(<Queue>, …)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the worker Lambdas from and the api sends to; `AppQueueHandlers`, `AppQueues.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([decision](decisions.md#handler-groups-provide-their-services)), each queue handled once by tsc, in the worker, which no other app imports (Biome refuses another app's import) |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/chat/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's `AssistantReply`; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
-| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its store's reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `application/chat/data/chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
-| repository and entity, in the module that writes the table; the file store's in the kernel | `application/user/data/user.repository.ts`, `user.entity.ts`; `application/usage/data/llm-usage.repository.ts`; `application/chat/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `application/chat/data/chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
+| repository and entity, in the module that writes the table; the bucket's in the kernel | `application/user/data/user.repository.ts`, `user.entity.ts`; `application/usage/data/llm-usage.repository.ts`; `application/chat/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
 | database tools any app could use | `packages/db/` | `Transaction`, with its doubles `Transaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
@@ -258,7 +258,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a middleware's layer, for a definition the contract holds | `apps/api/identity/identity.layer.ts`, `apps/api/shared/request.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
 | a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/usage/services/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageService`, which the chat's services bill through |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
-| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's store), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+| a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `WorkerFunction`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
 | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
 | an instance, one of the app's resources, named for its role in the app (`<Role>`, `<Role><Kind>`): a class on a template or Alchemy's own resource, which the stack and the Lambdas' inits yield | `runtime/resources/database.resource.ts` | `Database`, the app's Postgres with its migrations, an `AuroraDatabase`, named apart from the kernel's `DatabaseClient`, which a Lambda's file imports beside it |
 | what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the keys of `AppEnvKey`: `File`, Alchemy's resource of an `AppEnvFile`, a file of `KEY="value"` lines `bun --env-file` reads, and `provider()`, which writes it at mode 0600 on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the worker's inspectors (base + 2, + 3); `write(sources)`, the record of every `AppEnvKey` and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
@@ -306,9 +306,10 @@ are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and t
 stack writes (`write`), its keys checked against `AppEnvKey`, as each key an app reads through
 `AppEnv` is.
 
-Every store folder of `kernel/data` has an `index.ts` barrel; a module's layers have none, and
-its `index.ts` is its entry ([module-entries.md](../../.claude/rules/design/module-entries.md)). The
-file suffixes and the naming verbs: [naming.md](../../.claude/rules/design/naming.md) and
+Every topic folder of `kernel/data` (`chat/`, `file/`) has an `index.ts` barrel; a module's layers
+have none, and its `index.ts` is its entry
+([module-entries.md](../../.claude/rules/design/module-entries.md)). The file suffixes and the
+naming verbs: [naming.md](../../.claude/rules/design/naming.md) and
 [naming-verbs.md](../../.claude/rules/design/naming-verbs.md).
 
 ## Where tests live
@@ -402,7 +403,7 @@ the kebab name (`document`), `<Name>` the Pascal one of the data layer's names, 
 model's. A new module starts with its entry ([Add a module](#add-a-module)), which the model's
 imports need.
 
-1. **The data.** `kernel/data/<store>/`, a store's folder (messages share `chat/`):
+1. **The data.** `kernel/data/<topic>/`, a topic's folder (messages share `chat/`):
    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
    module that writes it, `application/<module>/data/`: `<entity>.entity.ts` (`<Name>Entity` with
    its `Where` and `Set`) and `<entity>.repository.ts` (`<Name>Repository` over `DatabaseClient`);
@@ -464,7 +465,7 @@ imports need.
 A new entity in existing workspaces usually needs no new dependency; an undeclared one fails
 `make typecheck` with TS2307 ([tooling.md › Add a dependency](tooling.md#add-a-dependency)).
 
-## Add a store's client
+## Add a database or bucket client
 
 The data layer names the client it needs; an app's layer builds it on the settings it reads from
 `Config`, or leaves it to the host where only the host knows it, as the database's pool, which a
@@ -476,29 +477,30 @@ Lambda's init builds over Alchemy's binding, one per invocation. Decision:
 make: Effect.gen(function* () { const client = yield* <Client>; return { … } })
 // a process: the app's layer over the settings the stack writes
 static readonly layerProcess =
-<App>App.layer.pipe(Layer.provide(<Client>.layerClientFromUrl(AppEnv.<STORE>_URL)))
+<App>App.layer.pipe(Layer.provide(<Client>.layerClientFromUrl(AppEnv.<NAME>_URL)))
 // a Lambda's init: the same layer over the binding's static, the resource passed from runtime/
 <App>App.layer.pipe(Layer.provide(<Client>.layerClientFrom<Resource>(<Resource>)))
 ```
 
-1. **The client** is a generic package (`packages/<store>`) or an Effect library; it takes its
+1. **The client** is a generic package (`packages/<client>`) or an Effect library; it takes its
    settings as options, or as `Config` values its caller names (`layerConfig`), never a key of
    its own.
 2. **The data layer** takes its service from the context in the repository's `make`, and
    imports nothing of the rest of the kernel ([Dependency rules](#dependency-rules)).
 3. **The settings** the app's `layerProcess` reads from `Config` where it builds the client, a
    value two places read a `Config` of `kernel/config`.
-4. **A Lambda's entry provides the client** over Alchemy's binding to the store, the binding's
-   layer a static of the client's class beside the process's (`DatabaseClient.layerClientFromAurora`
-   over `RDS.Connect`, `AppQueues.layerSendFromBinding` over `SQS.SendMessage`), the resource
-   declared in `runtime/` and passed as an argument: the binding grants the Lambda the store and
-   hands it the address where it runs, and the client connects on an invocation's first call, as
-   Alchemy's `SQL.PostgresLayer` does. The class imports Alchemy by a file's subpath
-   (`@alchemy.run/aws/RDS/Connect`); an app imports none
+4. **A Lambda's entry provides the client** over Alchemy's binding to the database or bucket, the
+   binding's layer a static of the client's class beside the process's
+   (`DatabaseClient.layerClientFromAurora` over `RDS.Connect`, `AppQueues.layerSendFromBinding` over
+   `SQS.SendMessage`), the resource declared in `runtime/` and passed as an argument: the binding
+   grants the Lambda the resource and hands it the address where it runs, and the client connects on
+   an invocation's first call, as Alchemy's `SQL.PostgresLayer` does. The class imports Alchemy by a
+   file's subpath (`@alchemy.run/aws/RDS/Connect`); an app imports none
    ([decision](decisions.md#one-class-per-client-every-hosts-layer)).
 5. **The e2e harness,** in the part's e2e support ([tooling.md › Tests](tooling.md#tests)),
    provides a client of the test's own (a database, a bucket) the same way `DatabaseClientTest` and
-   `layerS3BucketTest` do; `runtime/` declares the store on the stack ([aws.md](aws.md)).
+   `layerS3BucketTest` do; `runtime/` declares the database or bucket on the stack
+   ([aws.md](aws.md)).
 
 ## Add a module
 
@@ -571,8 +573,8 @@ them:
   and `tsc -b`, because web declares `@app-template/packages` for `ui`. The type is erased, so
   nothing reaches the browser, but the client then depends on the shape of server code.
 - **A namespace import of an entry.** `import * as Data from '@app-template/kernel/data'` where
-  only its stores are allowed passes every ban by name (`importNamePattern` sees no name);
-  `Data.<Name>` then reaches what the names were refused for.
+  only its tables and the bucket are allowed passes every ban by name (`importNamePattern` sees no
+  name); `Data.<Name>` then reaches what the names were refused for.
 - **A runtime module or third-party package in a module's `domain/`.** `node:crypto` or any npm
   package passes the domain guard, which bans only workspaces and `@effect/*`. `Bun.env` passes
   too; `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and

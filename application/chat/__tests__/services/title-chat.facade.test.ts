@@ -86,7 +86,7 @@ describe('TitleChatFacade', () => {
   })
 
   it.effect(
-    "title of ids whose message the store finds none of, another user's, fails MessageNotFoundError, without asking",
+    "title of ids whose message the database finds none of, another user's, fails MessageNotFoundError, without asking",
     () => {
       const assistant = recordChatAssistant({
         title: Effect.succeed(ChatTitle.make('Lisbon weekend')),

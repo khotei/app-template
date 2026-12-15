@@ -33,7 +33,7 @@ const cut = new Chat({
   context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
 })
 
-/** A store that holds `asked` and `stored`; it has no chat `update`, so a write dies on it. */
+/** Repositories that hold `asked` and `stored`; they have no chat `update`, so a write dies on them. */
 const holding = (asked: Chat, stored: ReadonlyArray<Message>) => ({
   chats: {
     selectOne: encodeRow(Chat)(asked),

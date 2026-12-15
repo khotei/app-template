@@ -41,7 +41,7 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 - **Purpose:** a `Config` of a value the stack knows binds the deployer's value into the Lambda.
 
 ### no-port-before-one-implementation
-- **Subject:** a service over a client (a language model, a store).
+- **Subject:** a service over a client (a language model, a bucket).
 - **Requirement:** no port in front of one implementation: it is its own class with its layer,
   and a test provides a layer of that class; a port comes with the second implementation.
 - **Purpose:** a port over one implementation repeats its methods

@@ -140,7 +140,7 @@ run's setup migrates on the e2e stack's cluster
 
 A stage on floci keeps its state in the root's gitignored `.alchemy/`: `make` runs the CLI at the
 root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`prod`, a pull
-request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the store picked by the stage's
+request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the state store picked by the stage's
 kind, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
 tree's. A restart of floci, or of Docker, loses every resource of every stage while the states
 keep them: `make app-start` first runs `alchemy drift --repair` in the same `MODE`, which
@@ -165,7 +165,7 @@ api's `USER_ALLOWANCE_ENABLED` and `USER_ALLOWANCE_USD`, and `LOG_LEVEL`, each w
 (`repos/alchemy/packages/aws/src/Lambda/Function.ts:1893-1919`), and
 Alchemy writes it to the stage's state as plain text
 (`repos/alchemy/packages/alchemy/src/State/StateEncoding.ts`): whoever reads the state reads the
-key, unless the store is given `stateEncryption`, off by default.
+key, unless the state store is given `stateEncryption`, off by default.
 
 ### When the stand fails
 
@@ -205,7 +205,8 @@ lifecycle rule, as none would run in a test's life.
 
 1. A bucket: declare it in `runtime/resources/`, named for its role, with a rule that aborts
    incomplete multipart uploads, and yield it in the stack's resources; a module that stores files
-   adds its client ([architecture.md › Add a store's client](architecture.md#add-a-stores-client)).
+   adds its client ([architecture.md › Add a database or bucket
+   client](architecture.md#add-a-database-or-bucket-client)).
 2. A queue message: add its class to its module's `queues/<module>.events.ts` and its queue's
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `queues/<module>.queues.ts`, and the queue
@@ -224,7 +225,7 @@ file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws
 the bucket's name as an argument. No app provides either today and the stack declares no bucket:
 no module stores bytes since attachments were removed
 ([decisions.md › Attachments removed](decisions.md#attachments-removed)); the e2e proves both on a
-bucket of the test's own. The store joins no transaction, so a flow that writes a row
+bucket of the test's own. The bucket joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
 gone.
 

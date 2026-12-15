@@ -25,7 +25,7 @@ The services they build: [services.md](services.md); a client's settings:
   the import guard of a module's `services/`
   ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
   and a client is built by an app's layer on its settings, or by its root where only the host knows
-  it, a store's client over Alchemy's binding
+  it, a database's or bucket's client over Alchemy's binding
   ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)); the process picks
   the real port's implementation or a test's double.
 - **Purpose:** the wiring sits with the service, so no app root repeats the services' graph: the

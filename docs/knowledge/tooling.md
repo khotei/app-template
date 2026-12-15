@@ -57,9 +57,9 @@ Each folder exists so its path tells what a file is. A workspace's unit tests si
 `__tests__/` and its e2e in `__e2e__/`, as vitest picks a project by folder and a reader tells a
 unit test from an e2e and from source by its path. Their support sits in `__tests__/testing/`,
 behind a `/testing` entry a test imports and source may not, and the support only the e2e read in
-its `e2e/`, behind an entry of its own, so a unit test reaches no store. The journey has a test
-app, `apps/e2e`, since in either app it would make the api import the worker, and apps never import
-each other; `packages/testing` holds what several parts share. Why:
+its `e2e/`, behind an entry of its own, so a unit test reaches no database or bucket. The journey
+has a test app, `apps/e2e`, since in either app it would make the api import the worker, and apps
+never import each other; `packages/testing` holds what several parts share. Why:
 [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 
 - **Unit and e2e.** What each kind checks and how to write it: [effect/tests.md › Unit and
@@ -93,7 +93,7 @@ Which suite runs where:
 | Ring | Suite | Runs on |
 |---|---|---|
 | behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
-| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
+| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/worker/__tests__/queues/<module>/`, and through `AppQueueRoutes`, each pair's run of a batch, `apps/worker/__tests__/queues/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
@@ -101,8 +101,8 @@ Which suite runs where:
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
-  `.entity.e2e.ts` sit beside their store, in `application/<module>/__e2e__/data/` or
-  `kernel/data/__e2e__/<store>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
+  `.entity.e2e.ts` sit in their data's `__e2e__/`, in `application/<module>/__e2e__/data/` or
+  `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
   `flipSqlError`,
   which reads the `SqlError` of a refused statement, comes from
   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›

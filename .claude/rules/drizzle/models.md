@@ -12,7 +12,7 @@ Decision: [Models with variants](../../../docs/knowledge/decisions.md#models-wit
 
 ### model-class-with-variants
 - **Subject:** a domain model.
-- **Requirement:** of a stored record, a `Model.Class` of `effect/schema`; of one no store holds,
+- **Requirement:** of a stored record, a `Model.Class` of `effect/schema`; of one no table holds,
   a `Schema.Class`.
 - **Purpose:** one field list states each use once: the class is what a read decodes,
   `<Model>.insert` and `<Model>.update` what a write encodes, `<Model>.json` what the api serves.

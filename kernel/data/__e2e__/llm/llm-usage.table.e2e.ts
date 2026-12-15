@@ -77,7 +77,7 @@ describe('llm_usages', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('takes a purpose its caller names, which no list of the store holds', () =>
+  it.effect('takes a purpose its caller names, which no list of the database holds', () =>
     Effect.gen(function* () {
       yield* insertUser
       yield* insertUsage({ ...answered, purpose: 'translation' })

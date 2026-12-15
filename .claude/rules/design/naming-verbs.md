@@ -29,7 +29,7 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
   `ensure` (`stocks.ensureInStock(orderId)`), failing as it does and writing nothing: the verb
   names the pure check it ends in, and its holder, a service, not a model's group, says it reads;
 - `getOne` / `getMany`: a domain service's read over a `where`, returning the records or their
-  `*NotFoundError`; `get<Payload>` a payload a record's store holds (its bytes), or its
+  `*NotFoundError`; `get<Payload>` a payload a record's bucket holds (its bytes), or its
   `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;
   `get<Value>` a value a service derives from its records (`getCurrentWindow(customerId)`), the one
   place that decides it;

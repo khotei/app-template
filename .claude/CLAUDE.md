@@ -6,7 +6,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `worker` 
 ## Map
 
 Which folder holds what, the three rings, what may import what, and how to add a module, an
-entity or a store's client: [architecture.md](../docs/knowledge/architecture.md).
+entity or a database's or bucket's client: [architecture.md](../docs/knowledge/architecture.md).
 
 ## Working here
 

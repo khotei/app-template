@@ -232,23 +232,35 @@ record (`SqsRecord`, an `SqsEvent`'s `Records`), written *SQS record*; not a fak
 calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
 
+**Database**:
+Postgres and its tables, where the records of every module live, reached through
+`DatabaseClient`; each table's records through one repository, in the module that writes it
+(`ChatRepository`). Not the bucket.
+_Avoid_: Store (a module's service), storage, persistence
+
+**Bucket**:
+The S3 bucket that holds files' bytes as objects under their keys, uploaded by `S3Bucket` and
+read and written through `FileRepository` in the data layer; it joins no transaction. Not the
+database.
+_Avoid_: Store (a module's service), storage, object store, database (for the bucket)
+
 **Store**:
-Where records live outside the process: Postgres, or the bucket. Each store's kind of record
-has one repository: a table's in the module that writes it (`ChatRepository` over
-`DatabaseClient`), the bucket's in the data layer (`FileRepository` over `S3Bucket`).
-_Avoid_: Database (for the bucket), storage, persistence
+A module's service over one model's records, their only owner, over the model's repository:
+`<Model>Store`. Until the services are renamed by their role, the classes keep `<Model>Service`
+(`ChatService`). Not where the records live, which is the database or the bucket.
+_Avoid_: Repository (the data layer's access), DAO, manager
 
 **Entity**:
 A record as the data layer reads and writes it, derived from its table in the data layer's own
-types (`ChatEntity`, with its `Where` and `Set`): the one shape every read of its store
+types (`ChatEntity`, with its `Where` and `Set`): the one shape every read of its table
 returns, nesting a neighbour's `<Name>Columns` one level deep. Where a read's shape differs, the
 entity is built from the read in the entity file, or in its repository's file when that
 repository alone builds it. Never a model; it is a model's encoded side, which the model decodes.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
-The ring at the centre, `kernel/data`: every store's records, in entities. It holds no rule and
-knows no module; every module reads and writes it.
+The ring at the centre, `kernel/data`: the database's and the bucket's records, in entities. It
+holds no rule and knows no module; every module reads and writes it.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
 **Application**:
@@ -280,7 +292,7 @@ input and output are its published types, the types their methods take, and ever
 entry; it loads those services and the data layer, so no domain or API contract takes it. Its
 model entry, `@app-template/application/<module>/model` (`<module>/model.ts`), exports by name,
 from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
-store or kernel file.
+table or kernel file.
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (a
 `<Name>Facade` keeps the word)
 
@@ -350,8 +362,8 @@ _Avoid_: Entity group, aggregate root
 
 **Model**:
 The class of a domain concept as its module sees it, with its pure operations (`Chat`,
-`Message`): a stored record's is a `Model.Class`, one no store holds a `Schema.Class`
-(`IdentityClaims`). A stored model's encoded side is the row of its one store (`null`, a `Date`);
+`Message`): a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
+(`IdentityClaims`). A stored model's encoded side is the row of its one table (`null`, a `Date`);
 the
 rules read its type side only. Its variants are the shapes one field list gives each use: the
 class what a read decodes, `insert` and `update` what a write encodes, `json` what the api
@@ -393,8 +405,8 @@ _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
 A typed failure the user can reach, from a check before a write, failing an error of its own
-(`RunActiveError`, `RunNotRetryableError`). Not a store's or a write guard's refusal, which dies;
-not SQS's (*a refused send*) nor the language model's (*the model's refusal*); a check that
+(`RunActiveError`, `RunNotRetryableError`). Not the database's or a write guard's refusal, which
+dies; not SQS's (*a refused send*) nor the language model's (*the model's refusal*); a check that
 rejects code *fails*.
 _Avoid_: Rejection, denial
 
@@ -414,10 +426,10 @@ _Avoid_: Helper, lib, common, shared
 **Port**:
 A contract the domain declares for what it needs from outside the process, in the domain's
 words, with no layer of its own, for a need with several implementations or a domain service
-that reaches out; a store's repository is the data layer's, and a service in `adapters/`
-with one implementation (the assistant) is its own contract, so neither is a port. Not a TCP
-port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a TCP
-port*.
+that reaches out; a table's or the bucket's repository is the data layer's, and a service in
+`adapters/` with one implementation (the assistant) is its own contract, so neither is a port. Not
+a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a
+TCP port*.
 _Avoid_: Interface, client, gateway, driver, store
 
 **Adapter**:
@@ -440,13 +452,13 @@ through it as models.
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Repository**:
-`<Name>Repository`, one store's access to one kind of record, in entities, a method per verb,
-in the module's `data/` (the file store's in `kernel/data/file/`): DDD's data access object
-(DAO), never DDD's repository, which is a `<Model>Service`.
-_Avoid_: DAO, gateway, store (where the records live)
+`<Name>Repository`, one table's or the bucket's access to one kind of record, in entities, a
+method per verb, in the module's `data/` (the bucket's in `kernel/data/file/`): DDD's data access
+object (DAO), never DDD's repository, which is a `<Model>Service`.
+_Avoid_: DAO, gateway, Store (a module's service over it)
 
 **Read model**:
-A shape a query builds straight from a store's rows across records, read for an answer alone,
+A shape a query builds straight from the database's rows across records, read for an answer alone,
 never written and not a model's aggregate: `LlmUsageTotals`, the totals of a user's usages in a
 range, which `aggregate` returns.
 _Avoid_: View model, projection, report

@@ -22,7 +22,7 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 - **Subject:** a check that refuses a write, a status move, a choice between outcomes or a domain
   model.
 - **Requirement:** it belongs in a module's `domain/` or `services/`, even when every module
-  needs it; an entity keeps only what the store enforces (a column, a check, an index), and a
+  needs it; an entity keeps only what the database enforces (a column, a check, an index), and a
   kernel part's `.model` file only the errors the part fails with.
 - **Purpose:** the kernel is the app's tools and data, and the vocabulary is the domain's.
   Decisions: [One kernel](../../../docs/knowledge/decisions.md#one-kernel),

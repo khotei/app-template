@@ -37,6 +37,35 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 Each step carries the rules, decisions and guards it changes, drafted in the session's
 `structure-rules-draft.md` and moved into its step's Shape.
 
+## L1 — The word Store freed
+
+Shape (the owner 2026-12-15, "Store занято. Lets change it." → "yes"): "store" names no backend
+in a rule, a decision, a knowledge doc, a Biome message or a code comment; Postgres is the
+Database, S3's bucket the Bucket, and Store is free for a module's service over one model's
+records (`<Model>Store`, whose classes L3 renames). The verb, Alchemy's "state store", SSM
+Parameter Store and Avoid lists stay. No class or file is renamed. Visible:
+`git grep -nwiE 'stores?' -- docs/knowledge .claude .misc` lists only those.
+
+- Already there: Database and Bucket as words, in no glossary entry of their own
+  (`docs/knowledge/glossary.md` › Store named them both); searched `\*\*Database\*\*`,
+  `\*\*Bucket\*\*`.
+- Decisions: none reversed; the words change in decisions.md's The data at the centre, Records
+  open, rules called, A double chosen by the first yes and Events as queue messages, their
+  meaning kept.
+- Glossary: Database and Bucket new, beside Record; Store rewritten to the service's meaning;
+  Repository's Avoid names Store as the service; neighbour: Record (`glossary.md` › Record).
+  The block `store-names-a-service` of the draft waits for `service-roles.md`, which L3 creates.
+- Rules: each line's noun to database, bucket, table or repository, by what it means; ids
+  `e2e-proves-a-backend-or-a-flow` (tests.md) and `bucket-derived-value-and-payload`
+  (repositories.md), inbound links fixed; neighbour: the same file's sibling blocks.
+- Knowledge docs: architecture.md's heading `Add a database or bucket client` and its links
+  (aws.md, kernel/CLAUDE.md, README.md); `kernel/data/<store>/` → `kernel/data/<topic>/`;
+  decisions.md, database.md, testing.md, tooling.md, roadmap.md the noun alone.
+- Biome messages: `.misc/lint/biome.base.json`'s messages name the database, the tables and the
+  bucket; neighbour: the messages beside them.
+- Code comments and test names: a "store" that finds or holds records → the database or the
+  repositories; `README` image text rebuilt by `.misc/readme/build.py`.
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:

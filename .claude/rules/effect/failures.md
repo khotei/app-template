@@ -32,7 +32,7 @@ them: [errors-and-logs.md](errors-and-logs.md).
 - **Requirement:** a value (`Option`, an id left out); its reader turns it into the
   `*NotFoundError` that carries the key of its read alone, one error whichever key the read
   takes.
-- **Purpose:** the store answers what it holds, and the unit that owns the records says what an
+- **Purpose:** the database answers what it holds, and the unit that owns the records says what an
   absence means.
 
 ### failure-and-option-cross-once
@@ -46,7 +46,7 @@ them: [errors-and-logs.md](errors-and-logs.md).
 
 ### client-failure-no-caller-settles-is-a-defect
 - **Subject:** a client's failure, or a stored value that no longer decodes.
-- **Requirement:** a defect where it is read when no caller settles it (a store's error, a row
+- **Requirement:** a defect where it is read when no caller settles it (a database's error, a row
   that no longer decodes); one some caller settles (fails a record, answers a status) is the
   client's typed error, a class per settlement
   ([error-classes.md](error-classes.md#class-per-failure-a-caller-settles)).

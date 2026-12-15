@@ -188,7 +188,7 @@ describe('ChatService', () => {
   })
 
   it.effect.each(chatCalls)(
-    '$name of a chat the store finds none of is ChatNotFoundError, writing nothing',
+    '$name of a chat the database finds none of is ChatNotFoundError, writing nothing',
     ({ call }) =>
       Effect.gen(function* () {
         const service = yield* ChatService

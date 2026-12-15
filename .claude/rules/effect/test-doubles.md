@@ -31,7 +31,7 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
   5. What the database accepts, refuses, races or rolls back: e2e
      ([mock-a-leaf-only](#mock-a-leaf-only)).
 - **Purpose:** one job has one double, so a reader and an agent learn one vocabulary per area,
-  and no double grows into a second store that drifts from the real one
+  and no double grows into a second database that drifts from the real one
   ([why](../../../docs/knowledge/decisions.md#a-double-chosen-by-the-first-yes)).
 
 ### unit-test-over-mocked-repositories
@@ -43,10 +43,10 @@ What to test and the e2e: [tests.md](tests.md). The words Mock, Fake, leaf, area
   case may double, each defaulting to `Layer.mock(<Leaf>, {})`, the transaction to its test layer
   ([naming-symbols.md](../design/naming-symbols.md#test-layer-is-a-layer-test-static)); a case
   passes another double by [double-chosen-by-first-yes](#double-chosen-by-first-yes). It reaches
-  no store and asserts the row or the `set` and `where` a write was handed, never a read back. A
+  no database and asserts the row or the `set` and `where` a write was handed, never a read back. A
   use case's unit test checks the order of its steps and the events it sends, not the rules.
-- **Purpose:** the behaviour runs over mocks of the stores, and a call the flow should not make
-  dies in the test.
+- **Purpose:** the behaviour runs over mocks of the repositories, and a call the flow should not
+  make dies in the test.
 
 ### mock-a-leaf-only
 - **Subject:** what a test mocks, and where the database's behaviour is tested.

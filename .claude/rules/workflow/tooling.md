@@ -15,9 +15,9 @@ paths:
 - **Subject:** how code reads a setting neither code nor stack knows (a secret, a log level).
 - **Requirement:** a service reads the setting it owns from `Config` in its own layer, as it is
   built, and an app's layer closes its leaves on them; a root gives only what the host alone
-  knows (a store's client over Alchemy's binding, a platform), never a `Config` of a value the
-  stack owns. A variable one layer reads is read inline there (`Config.String('<NAME>')`); one
-  that several layers, stacks or tests read is a `Config` of `@app-template/kernel/config`.
+  knows (a database's or bucket's client over Alchemy's binding, a platform), never a `Config` of a
+  value the stack owns. A variable one layer reads is read inline there (`Config.String('<NAME>')`);
+  one that several layers, stacks or tests read is a `Config` of `@app-template/kernel/config`.
 - **Applicability:** the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` itself; a stack
   and a script read their own settings where they use them; an app's `<App>App.layerProcess` and
   its `pollProcess`, where it has one, read the stack's values `.alchemy/app.env` holds

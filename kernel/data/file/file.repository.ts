@@ -36,7 +36,7 @@ const readEach =
     )
 
 /**
- * An object store joins no transaction: keep the bytes before the row that binds them, delete
+ * A bucket joins no transaction: keep the bytes before the row that binds them, delete
  * them after the rows. Every write is idempotent, and none dies on a missing file. A read sends
  * one request per id, concurrently, and returns in the order asked.
  */
@@ -52,7 +52,7 @@ export class FileRepository extends Context.Service<
     readonly download: (
       where: FileEntityDownloadWhere,
     ) => Effect.Effect<Option.Option<DownloadedFileEntity>>
-    /** In as few requests as the store allows. */
+    /** In as few requests as S3 allows. */
     readonly delete: (where: FileEntityWhere) => Effect.Effect<void>
   }
 >()('@app-template/kernel/data/file/FileRepository', {

@@ -14,7 +14,7 @@ is reached only through Effect: every query is an `Effect`, never a promise.
 
 ## Schema and entity files
 
-The data layer, `kernel/data/<store>/`, declares each table in `<name>.table.ts`, with its
+The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
 columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
 it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
 that writes the table (`application/user/data/user.entity.ts`); what each may import:
@@ -115,8 +115,8 @@ const found = yield* chats
   .pipe(Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)))
 ```
 
-- A model's encoded side is the row of its one store. A second stored form of a model brings
-  back a mapper of its own, which lays the model's schemas over that store's columns.
+- A model's encoded side is the row of its one table. A second stored form of a model brings
+  back a mapper of its own, which lays the model's schemas over that form's columns.
 - A service writes a model encoded through `RowCodec.makeInsert` into the row the repository's
   `insert`
   takes, the table's full row, so a column the model lacks fails typecheck at that insert; a
@@ -155,7 +155,7 @@ A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts`
 [naming-verbs.md](../../.claude/rules/design/naming-verbs.md)), in the `data/` of the module
 that writes its table (`UserRepository` in `application/user/data/`), or in `kernel/data/file/`,
 `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)). They speak entities:
-they take a table's row (an object store a `<Name>EntityInsert`), a `<Name>EntitySet` and a
+they take a table's row (a bucket a `<Name>EntityInsert`), a `<Name>EntitySet` and a
 `<Name>EntityWhere` and return `<Name>Entity`. A module's service calls one directly, with no port
 in front, and codes its rows through its models (`UserService` over `UserRepository`). Rows of
 several tables that commit together are a method each, which their service commits in one
@@ -325,8 +325,8 @@ stateDiagram-v2
 A Run that no worker settles stays active and its chat `queued`, so every next ask of the chat
 fails `RunActiveError`. A worker that dies (a killed process) is settled
 by the next delivery, up to the queue's visibility timeout later, which finds the Run started,
-and fails it. A store unavailable under three deliveries of a handling leaves it so: every
-repository dies on a store error, so the handler can neither start the Run nor write its
+and fails it. A database unavailable under three deliveries of a handling leaves it so: every
+repository dies on a database error, so the handler can neither start the Run nor write its
 `failed`, and its record goes to the dead-letter queue. So do a process that dies between the
 commit and the send and a queue message whose every delivery fails or kills its process, and
 nothing consumes the dead-letter queue

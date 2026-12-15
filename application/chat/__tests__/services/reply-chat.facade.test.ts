@@ -308,7 +308,7 @@ describe('ReplyChatFacade', () => {
   })
 
   it.effect(
-    'reply whose chat the store finds none of dies, failing the Run it started with ChatNotFoundError',
+    'reply whose chat the database finds none of dies, failing the Run it started with ChatNotFoundError',
     () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const repositories = replyRepositories()
@@ -512,9 +512,9 @@ describe('ReplyChatFacade', () => {
         assistantMessageAt(2, 'x'.repeat(100)),
         short,
       ]
-      // The store's chat and messages: a chat write is kept, and a read bounded by an id holds to it.
+      // The repositories' chat and messages: a chat write is kept, and a read bounded by an id holds to it.
       let written: Partial<ChatEntitySet> = {}
-      const store: ChatRepositoryMocks = {
+      const repositories: ChatRepositoryMocks = {
         runs: recordRunWrites({ selectOne: encodeRow(Run)(queuedRun) }).mock,
         chats: {
           selectOne: () =>
@@ -556,7 +556,7 @@ describe('ReplyChatFacade', () => {
         ])
       }).pipe(
         Effect.provide(
-          layerChatTest(store, {
+          layerChatTest(repositories, {
             assistant: assistant.layer,
             meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,

@@ -22,8 +22,8 @@ Where each part sits in the rings and what it may import:
   `packages/` only when its numbers are options and its error is the library's own.
 - The migrations live here, not in `packages/db`: the schema and the client's config are this
   app's, and `packages/db` only applies the folder it is given.
-- How the data layer gets a store's client:
-  [architecture.md › Add a store's client](../docs/knowledge/architecture.md#add-a-stores-client).
+- How the data layer gets a database's or bucket's client:
+  [architecture.md › Add a database or bucket client](../docs/knowledge/architecture.md#add-a-database-or-bucket-client).
 - The data layer speaks its own types: besides packages, a table imports only tables and an
   entity only tables and entities, never a model, so an enum, a check's limit or pattern and a
   JSON column's shape are declared there

@@ -72,7 +72,7 @@ invoice_links(invoiceId, orderId)         a second noun
 ```
 
 ```text
-// after: the second order's own record names the first; one object in the store
+// after: the second order's own record names the first; one object in the bucket
 invoices(id, orderId, objectKey, sourceId)
 ```
 

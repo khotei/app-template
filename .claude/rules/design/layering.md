@@ -48,7 +48,7 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 - **Subject:** a service composed over `<Model>Service`.
 - **Requirement:** it holds the purpose it adds and reaches the model's records only through
   `<Model>Service`, a repository only for what it adds: a model that stores bytes with its
-  records → `File<Model>Service`, holding the bytes' store.
+  records → `File<Model>Service`, holding the bytes' bucket.
 - **Purpose:** each row has one owner.
 
 ### aggregate-service-writes-its-models

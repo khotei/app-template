@@ -40,8 +40,8 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
   matching every row.
 - **Purpose:** the question is data, so a new question adds no method and no second answer type.
 
-### store-derived-value-and-payload
-- **Subject:** a value a store derives per record (a signed URL), and a payload few callers need
+### bucket-derived-value-and-payload
+- **Subject:** a value a bucket derives per record (a signed URL), and a payload few callers need
   (an object's bytes).
 - **Requirement:** the first is a field its reads fill, never a verb of its own; the second is
   one verb returning the entity extended with it (`Downloaded<Name>Entity`).
@@ -51,7 +51,7 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 ### write-returns-void
 - **Subject:** what a write returns, and a write that misses.
 - **Requirement:** it returns `void` and dies where it misses a row it names.
-- **Applicability:** an object store's writes are idempotent and never die on a missing object; a
+- **Applicability:** a bucket's writes are idempotent and never die on a missing object; a
   write that measures what it stores returns the measure.
 - **Purpose:** the caller checked the rule, so a miss is a lost race.
 
@@ -77,4 +77,4 @@ update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 - **Subject:** where a filter and a relation live.
 - **Requirement:** the filter in the `where`, a relation in the database (`ON DELETE CASCADE`),
   never in code after the read.
-- **Purpose:** the store answers the question whole, so no caller sees rows it must drop.
+- **Purpose:** the database answers the question whole, so no caller sees rows it must drop.

@@ -34,12 +34,13 @@ What `make check` cannot see, so review refuses it; the rest of what it refuses:
 - **Subject:** an import of test support.
 - **Requirement:** refuse test support (`<folder>/testing`, `#testing/<part>/…`) in source, and
   e2e support (`<folder>/testing/e2e`) in a unit test.
-- **Purpose:** source runs without its tests' doubles, and a unit test reaches no store.
+- **Purpose:** source runs without its tests' doubles, and a unit test reaches no database or
+  bucket.
 
 ### kernel-taken-narrowly
 - **Subject:** what the data's tests and `runtime` take of the kernel.
 - **Requirement:** refuse, in the data's tests, more than the kernel's configuration; in
-  `runtime`, more than the configuration, the data's stores and migrations, the api's, the
+  `runtime`, more than the configuration, the data's tables and migrations, the api's, the
   worker's and a module's entries, and the app's list of queues
   (`@app-template/application/queues`).
 - **Purpose:** each takes only what it runs on, so neither is tied to the parts it leaves out.

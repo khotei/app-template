@@ -37,7 +37,7 @@ describe('MessageService', () => {
     )
   })
 
-  it.effect('getOne of a message the store finds none of is MessageNotFoundError', () =>
+  it.effect('getOne of a message the database finds none of is MessageNotFoundError', () =>
     Effect.gen(function* () {
       const service = yield* MessageService
 

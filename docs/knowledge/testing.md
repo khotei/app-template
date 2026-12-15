@@ -25,7 +25,7 @@ domain service            what it hands its repositories, an owner check    unit
 use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
 a service over a client   what it sends and reads, at its library seam      unit
-repository, S3 or SQS     what the store does with a call                   e2e
+repository, S3 or SQS     what Postgres, S3 or SQS does with a call         e2e
 the api, both apps        the journey, a race, a rollback                   e2e
 ```
 
@@ -75,7 +75,7 @@ callers' tests green. It departs from the GOOS advice "only mock types you own",
 library in an adapter of one's own and tests that adapter against the real service: here the unit
 over a library is tested once, in memory, at its library seam, and what the real service answers
 is proven by no test. No double interprets a query; a Fake that read a `where` would be a second
-store that drifts from Postgres. When a global stub fits:
+database that drifts from Postgres. When a global stub fits:
 [test-doubles.md › global-stub-only-where-no-seam-reads](../../.claude/rules/effect/test-doubles.md#global-stub-only-where-no-seam-reads).
 
 **Remember**
@@ -155,7 +155,7 @@ a wiring mistake         ─▶ the journey through the api
   proves the fix and the bug's return breaks it
   ([tests.md](../../.claude/rules/effect/tests.md#bug-fix-lands-with-its-failing-test)).
 - **A race is proven on Postgres:**
-  [tests.md › e2e-proves-a-store-or-a-flow](../../.claude/rules/effect/tests.md#e2e-proves-a-store-or-a-flow);
+  [tests.md › e2e-proves-a-backend-or-a-flow](../../.claude/rules/effect/tests.md#e2e-proves-a-backend-or-a-flow);
   an interrupt's case: [tooling.md › Tests](tooling.md#tests).
 - **No retry of a failing test.** A test that fails at random is a race to find, never retried by
   `flakyTest`:

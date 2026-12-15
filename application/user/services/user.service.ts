@@ -13,7 +13,7 @@ export interface UserCredential {
   readonly hash: string
 }
 
-/** The user that holds the credential `credentials` names, the relation's name in the store. */
+/** The user that holds the credential `credentials` names, the relation's name in the database. */
 export interface UserWhere {
   readonly credentials: UserCredential
 }

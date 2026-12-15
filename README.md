@@ -130,8 +130,8 @@ changes it.
 | Folder | What it holds |
 |---|---|
 | `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with its facade and its stores' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
-| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the file store's repository |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with its facade and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
+| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, testing, process, decisions, glossary, roadmap |
@@ -150,8 +150,8 @@ The code is cut in three rings, and every dependency points inward:
   (kernel/data); beside them the five guards that refuse a wrong import"
   width="830">
 
-`kernel/data` is the one source of truth over every store, and the guards are in the build, so a
-wrong import fails before a review. The rules a change most often breaks:
+`kernel/data` is the one source of truth over the database and the bucket, and the guards are in
+the build, so a wrong import fails before a review. The rules a change most often breaks:
 
 - no rule outside the modules
   ([Use cases above the modules](docs/knowledge/decisions.md#use-cases-above-the-modules));
@@ -244,7 +244,8 @@ Each addition has a checklist, written from the data outward and test first:
 
 - an entity and its model: [architecture.md › Add a new entity](docs/knowledge/architecture.md#add-a-new-entity);
 - a module: [architecture.md › Add a module](docs/knowledge/architecture.md#add-a-module);
-- a store's client: [architecture.md › Add a store's client](docs/knowledge/architecture.md#add-a-stores-client);
+- a database's or bucket's client:
+  [architecture.md › Add a database or bucket client](docs/knowledge/architecture.md#add-a-database-or-bucket-client);
 - an AWS resource, local and deployed alike:
   [aws.md › Adding a resource](docs/knowledge/aws.md#adding-a-resource);
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).

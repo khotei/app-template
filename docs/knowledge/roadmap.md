@@ -675,7 +675,7 @@ moves it into its own `Later` and deletes it here.
 
 ### From `queue-events`
 
-- (2026-11-27) A store unavailable under a reply's handling leaves its Run active for good, its
+- (2026-11-27) A database unavailable under a reply's handling leaves its Run active for good, its
   chat refusing every ask: the handler can neither run nor write the Run's failure
   (`AggregateChatService.fail` in `application/chat/services/aggregate-chat.service.ts`), and
   after three deliveries the record whose handler died goes to the dead-letter queue, which
@@ -689,7 +689,7 @@ moves it into its own `Later` and deletes it here.
   wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
 - (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskChatService.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
-  started the Run, so the refusal's guarded `failed` write dies; or a store error on that write.
+  started the Run, so the refusal's guarded `failed` write dies; or a database error on that write.
   `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's
   send,
   the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
@@ -703,7 +703,7 @@ moves it into its own `Later` and deletes it here.
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
   handler that interrupts itself has its record reported failed, as a probe showed, with no test
   either.
-- (2026-11-27) `aws.md` › Queues does not point to the store-outage cost that Events as queue
+- (2026-11-27) `aws.md` › Queues does not point to the database-outage cost that Events as queue
   messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `TitleChatFacade.title` reads the message and asks
@@ -1095,18 +1095,18 @@ Tools and doubles the test review of 2026-12-12 weighed and refused; each waits 
   30 s (`Schedule.recurs(10)` in `flakyTest`, `@effect/vitest/src/internal/internal.ts`), so a
   race passes unseen. Way out: none wanted; a test that fails at random is a race to find, as the
   rule a bug's fix lands with its failing test says.
-- A `layerMemory` per repository, a store over a `Ref` that a case reads back, was refused: it
-  would interpret Drizzle's `where` a second time, as reply-chat's own Run store did until this
-  lab replaced it with scripted reads, and drift from Postgres. Way out: scripted reads in a `Ref`
-  ([test-doubles.md](../../.claude/rules/effect/test-doubles.md)); what the database decides stays
-  e2e.
+- A `layerMemory` per repository, a memory database over a `Ref` that a case reads back, was
+  refused: it would interpret Drizzle's `where` a second time, as reply-chat's own memory Runs did
+  until this lab replaced it with scripted reads, and drift from Postgres. Way out: scripted reads
+  in a `Ref` ([test-doubles.md](../../.claude/rules/effect/test-doubles.md)); what the database
+  decides stays e2e.
 - PGlite in place of the e2e's Postgres was refused: it is untried with our `DbClient`, and one
   connection shows no race between two. Way out: weigh it only if the e2e run's floci becomes the
   bottleneck, with a probe of `DbClient` on it first.
 
 Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-12-2007_test-organisation/lab.md#later)):
 
-- reply-chat's "reply after a cut" keeps its own chat and message store interpreting `id.gte` —
+- reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
   `application/chat/__tests__/services/reply-chat.facade.test.ts:543`
 - identity has no `record<Entity>Writes`; users' writes pushed by hand —
   `application/identity/__tests__/services/identity.facade.test.ts:94`,
