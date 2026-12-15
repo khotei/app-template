@@ -279,8 +279,10 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 
 ## Transactions
 
-A use case that writes several aggregates commits them together: the `Effect.fn` that holds the
-writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
+A flow that writes several records of one module commits them together, and a use case over
+modules opens none, each module's call committing its own
+([decisions.md › Use cases above the modules](decisions.md#use-cases-above-the-modules)): the
+`Effect.fn` that holds the writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
 `Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that
 `DatabaseClient.layer` takes from the context, `PgClient.layerConfig` in a process,
 `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs

@@ -347,7 +347,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
   before `endsAt` and inserted after counts in no period; at L7 one method returns
   `{ period, totals }` for the check and the route (Design, Hunt, claimed) —
-  `application/usage/services/user-llm-usage.service.ts` — L7 — open
+  `application/usage/services/user-llm-usage.facade.ts` — L7 — open
 - `selectFirst`'s `orderBy` copies `EntityOrder.inCreationOrder`, shaped for relational queries;
   `llmUsages` in `kernel/data/relations.ts` would give `db.query.llmUsages.findFirst` (Rules,
   Design, speculative) — `application/usage/data/llm-usage.repository.ts:58` — open

@@ -50,18 +50,43 @@ contract's key `Identity`, and it imports `user`, never the reverse.
   `chat`'s models would name an id of the module that holds the secrets and the sign-in. A
   service in `user` with no write of its own: it would only forward what `identity` asks of
   the `users` rows.
-- **Cost:** `chat` is the largest module. `user` has no `services/` until it has a write of its
-  own, so `identity`'s facade writes the `users` rows, and a user's records have
-  their one owner ([layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services))
-  outside the user's module.
+- **Cost:** `chat` is the largest module. `user`'s one service owns the `users` rows and their
+  credential, and `identity` registers a user through it, a service shaped for one caller
+  ([layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services)).
 - **Guarded by:** review; no tool sees a capability, nor `user` importing `identity`'s contract,
   which forms no cycle of files ([module-imports.md](../../.claude/rules/design/module-imports.md)).
 - **If reversed:** modules split by table, and a flow over one capability spans several; `user`
   folded back into `identity`, every reader of the user's id imports `identity` again.
 - **Revisit when:** files come back with a life outside a chat
-  ([Attachments removed](#attachments-removed)); they may take a module of their own. The user
-  gains a write of its own (a profile, an account it merges into): `user` gets a service
-  of its own over the `users` rows, and `identity` calls it.
+  ([Attachments removed](#attachments-removed)); they may take a module of their own.
+
+### Subdomains
+
+Each part of what the app does has a class, which decides how much modelling its module gets
+([domain-map.md › Problem space](domain-map.md#problem-space-subdomains)):
+
+| Subdomain | Module | Class |
+|---|---|---|
+| A conversation: the ask, the reply and its Run, the context, the title | `chat` | core |
+| A user's spend on the language model and its allowance | `usage` | supporting |
+| The price catalogue, read from the vendor's page | `usage` | supporting |
+| The user directory | `user` | supporting |
+| Recognising a user by a credential | `identity` | generic |
+| Language-model access, file storage | `kernel/llm`, `kernel/data/file` | generic |
+
+- **Why:** the guide's two axes taken together, the complexity of the rules and how far they set
+  the product apart: core is high on both and gets the full tactical set; supporting is needed
+  and kept simple; generic is solved by the industry and is bought or wrapped
+  ([what is the business domain](https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/)).
+  The conversation is the product; the price catalogue is glue we write, so supporting, not
+  generic (the owner's word, 2026-12-15).
+- **Rejected:** one level of modelling for every module: an aggregate and policies in `identity`
+  steal effort from the core, and a transaction script in `chat` loses its rules in services.
+- **Cost:** a class is a judgement; two readers may place a new area apart until it is written here.
+- **Guarded by:** review, against this table.
+- **If reversed:** every "how much structure?" question is argued again from nothing.
+- **Revisit when:** the product competes on a supporting area (plans or tiers sold on the
+  allowance move `usage` toward core), or a generic area gets a vendor.
 
 ### Use cases above the modules
 

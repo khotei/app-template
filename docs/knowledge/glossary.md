@@ -233,9 +233,9 @@ calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
 
 **Store**:
-Where records live outside the process: Postgres, or the bucket. The data layer holds one
-repository per store's kind of record (`ChatRepository` over `DatabaseClient`, `FileRepository` over
-`S3Bucket`).
+Where records live outside the process: Postgres, or the bucket. Each store's kind of record
+has one repository: a table's in the module that writes it (`ChatRepository` over
+`DatabaseClient`), the bucket's in the data layer (`FileRepository` over `S3Bucket`).
 _Avoid_: Database (for the bucket), storage, persistence
 
 **Entity**:
@@ -327,10 +327,10 @@ schemas, taken through the modules' model entries, and the OpenAPI document the 
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
 **Use case**:
-One scenario that composes domain services and model rules over modules, their writes in one
-transaction; what a handler calls when a flow is more than one service method and
-no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It holds only its
-flow, the order of the calls, the transaction, what it skips and logs; each module's rules, records
+One scenario that composes domain services and model rules over modules, each module's writes
+committing in its own transaction; what a handler calls when a flow is more than one service
+method and no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It
+holds only its flow, the order of the calls, what it skips and logs; each module's rules, records
 and events stay in its models and services, and an order over one module's services is that
 module's `<Verb><Model>Service` or facade.
 _Avoid_: Interactor, orchestrator, workflow, application service, job

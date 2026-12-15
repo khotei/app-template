@@ -4,7 +4,8 @@ How the code is cut and how to extend it: the three rings, what may import what 
 that refuses the rest, where tests live, the shape of a use case, and the checklists to add an
 entity, a store's client or a module. **Why each boundary holds, what it costs and what breaks if
 it is reversed live in [decisions.md](decisions.md),** the living decisions, one entry each;
-read the decision before changing a boundary. Decisions older than those live in
+read the decision before changing a boundary. Which box a new piece of logic goes in, by DDD's
+terms: [domain-map.md](domain-map.md). Decisions older than those live in
 [architecture.md › Decisions](../tickets/2026-10-16-1433_monorepo-setup/architecture.md#decisions)
 of the scaffold ticket and of the architecture audit
 (`docs/tickets/2026-10-27-1433_architecture-audit/`). Each layer's binding rules live in its
@@ -15,8 +16,9 @@ of the scaffold ticket and of the architecture audit
 Every dependency points inward, from the boundary to the behaviour to the data:
 
 - **The data**, `kernel/data`, the one source of truth over every store: `DatabaseClient` over every
-  table and relation, the migrations, and a repository per store in the data layer's own types, the
-  bucket's objects among them. It takes its clients from the context.
+  table and relation, the migrations, and the bucket's repository in the data layer's own types; a
+  table's repository lives in the module that writes it, `application/<module>/data/`. It takes its
+  clients from the context.
 - **The behaviour**, `application/`: the modules and, above them, a use case per flow over
   modules in `application/use-cases/<module>/`, which the first use case creates
   ([A use case](#a-use-case)), and the app's list of queues and the API contract in
@@ -304,8 +306,8 @@ are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and t
 stack writes (`write`), its keys checked against `AppEnvKey`, as each key an app reads through
 `AppEnv` is.
 
-Every store folder of `kernel/data`, and every layer of a module, has an `index.ts` barrel, and
-each module's own `index.ts` re-exports its layers. The
+Every store folder of `kernel/data` has an `index.ts` barrel; a module's layers have none, and
+its `index.ts` is its facade ([module-entries.md](../../.claude/rules/design/module-entries.md)). The
 file suffixes and the naming verbs: [naming.md](../../.claude/rules/design/naming.md) and
 [naming-verbs.md](../../.claude/rules/design/naming-verbs.md).
 
