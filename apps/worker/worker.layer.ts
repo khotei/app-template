@@ -1,9 +1,10 @@
-import { Effect, Layer, References } from 'effect'
+import { Effect, Layer } from 'effect'
 import { FetchHttpClient } from 'effect/http'
 
 import { ChatAssistant } from '@app-template/application/chat'
 import { AppQueues } from '@app-template/application/queues'
-import { AppEnv, logLevel } from '@app-template/kernel/config'
+import { UserLlmUsageAllowance } from '@app-template/application/usage'
+import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 import { MessageQueue } from '@app-template/packages/aws/queue'
@@ -17,10 +18,11 @@ import { AppQueueHandlers } from '#worker/queues/app-queues-handlers'
 export class WorkerApp {
   /**
    * The platform the worker's handlers (`AppQueueHandlers`) leave open: the database's client over
-   * the pool and the assistant over Anthropic's client, with the log level `LOG_LEVEL` names,
-   * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
-   * from the environment as it is built. It leaves open the pool, which a Lambda opens per
-   * invocation.
+   * the pool and the assistant over Anthropic's client, with the user's allowance, which the
+   * meter's usages service yields though the worker never refuses, and the log level `LOG_LEVEL`
+   * names, which the handlers' runs read, as each runs in its consumer's fiber; each reads its
+   * settings from the environment as it is built. It leaves open the pool, which a Lambda opens
+   * per invocation.
    */
   static readonly layer = Layer.mergeAll(
     // The assistant the worker's handlers ask, over Anthropic's client with the key of
@@ -38,7 +40,8 @@ export class WorkerApp {
       replyModel: 'claude-sonnet-5-5',
       titleModel: 'claude-haiku-5-5',
     }).pipe(Layer.provide(LlmClient.layerClientFromConfig), Layer.provide(FetchHttpClient.layer)),
-    Layer.effect(References.MinimumLogLevel, logLevel),
+    UserLlmUsageAllowance.layerFromConfig,
+    MinimumLogLevelFromConfig,
     DatabaseClient.layer,
   )
 

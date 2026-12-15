@@ -20,7 +20,8 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 - a client, or a service over a leaf, its layer builds once for every holder: the database, a
   bucket, the API client;
 - a value a caller provides to the calls under it: a middleware's to the handlers behind it
-  (`HttpApiMiddleware`'s `provides`), or a `Context.Reference` with a default for calls none is
+  (`HttpApiMiddleware`'s `provides`), a setting the owner sets per stage, which the app provides
+  by its `layerFromConfig`, or a `Context.Reference` with a default for calls none is
   provided to, which a caller gives the calls it wraps by `Effect.provideService` and a unit far
   below reads with `yield*` (`yield* <Order>AuditSink` in a client's send: tsc requires no provide,
   so a missing one is the default's behaviour);
@@ -32,10 +33,10 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 ### setting-by-who-knows-it
 - **Subject:** a value code reads that is not its argument: a limit, a timeout, an address, a key.
 - **Requirement:** the first that fits: ours (a limit, a model's name) → an argument, or a
-  `Context.Reference` with its default; one the owner sets per stage (an allowance) → that
-  `Context.Reference`, given by a `Config` the app's layer names; the stack's (an address, a
-  queue's URL) → a binding in a Lambda, `AppEnv` in a process; neither's (a secret, a log level) →
-  a `Config`. How each is read, with its example:
+  `Context.Reference` with its default; one the owner sets per stage (an allowance) → a
+  `Context.Service` whose static `layerFromConfig` reads its `Config`, beside it; the stack's (an
+  address, a queue's URL) → a binding in a Lambda, `AppEnv` in a process; neither's (a secret, a
+  log level) → a `Config`. How each is read, with its example:
   [tooling.md › service-reads-its-settings](../workflow/tooling.md#service-reads-its-settings).
 - **Purpose:** a `Config` of a value the stack knows binds the deployer's value into the Lambda.
 

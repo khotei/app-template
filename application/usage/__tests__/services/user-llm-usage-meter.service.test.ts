@@ -114,8 +114,9 @@ const timedOut: Respond = (request) =>
 /**
  * The meter over the usage and price services, a usage repository whose `insert` appends each row
  * to `rows` and whose `selectFirst` finds `open`, the first usage of the user's open period, a
- * price repository whose `selectOne` finds the row of `prices` of the model its where names, and
- * the language model's client a key builds, whose `HttpClient` responds by `respond`.
+ * price repository whose `selectOne` finds the row of `prices` of the model its where names, the
+ * user's `allowance`, and the language model's client a key builds, whose `HttpClient` responds by
+ * `respond`.
  */
 const userLlmUsageMeterOver = (
   rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>,
@@ -123,9 +124,11 @@ const userLlmUsageMeterOver = (
   {
     prices = [sonnetPrice, haikuPrice],
     open = Option.none(),
+    allowance = Option.none(),
   }: {
     readonly prices?: ReadonlyArray<LlmPriceColumns>
     readonly open?: Option.Option<LlmUsageColumns>
+    readonly allowance?: Option.Option<LlmUsageLimit>
   } = {},
 ) =>
   Layer.mergeAll(
@@ -141,6 +144,7 @@ const userLlmUsageMeterOver = (
           selectOne: (where) =>
             Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
         }),
+        Layer.succeed(UserLlmUsageAllowance, allowance),
       ]),
     ),
     LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
@@ -323,8 +327,12 @@ describe('UserLlmUsageMeter', () => {
           [startedAt],
         )
       }).pipe(
-        Effect.provide(userLlmUsageMeterOver(rows, answered, { open: Option.some(open) })),
-        Effect.provideService(UserLlmUsageAllowance, Option.some(LlmUsageLimit.make(1))),
+        Effect.provide(
+          userLlmUsageMeterOver(rows, answered, {
+            open: Option.some(open),
+            allowance: Option.some(LlmUsageLimit.make(1)),
+          }),
+        ),
       )
     },
   )

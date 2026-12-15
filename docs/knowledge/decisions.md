@@ -1517,7 +1517,8 @@ clients open ([effect/layers.md](../../.claude/rules/effect/layers.md)). An app'
 (`ApiApp`, `WorkerApp`) holds its `layer`, which closes the leaves that are the same on every host:
 the chat's message queue over the `Queue` tag, the assistant on `ANTHROPIC_API_KEY` over the
 runtime's `fetch` (undici's client fails every call under Bun, where a process and a Lambda's init
-at the plan run), the log level on `LOG_LEVEL`. It leaves open what only the host knows: the
+at the plan run), the user's allowance by `UserLlmUsageAllowance.layerFromConfig`, the log level on
+`LOG_LEVEL`. It leaves open what only the host knows: the
 queues' sends, the database's client, the HTTP platform, and `SecureCookie`, a `Context.Reference`
 whose
 default is `true`. The class's `layerProcess` provides them over the settings the stack writes, read
