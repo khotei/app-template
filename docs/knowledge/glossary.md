@@ -176,8 +176,8 @@ _Avoid_: Payer, billee, billing
 
 **Period**:
 A user's window of spend (`LlmUsagePeriod`): it opens at the first usage billed while none is
-open and ends 24 hours later; each usage keeps its start, the earliest of those open, and one
-method of `UserLlmUsageService` decides the current one for every caller.
+open and ends 24 hours later; each usage keeps its start, the earliest of those open, and
+`PeriodLlmUsageService.getCurrent` decides the current one for every caller.
 _Avoid_: Window (the roadmap's word), day, cycle
 
 **Allowance**:

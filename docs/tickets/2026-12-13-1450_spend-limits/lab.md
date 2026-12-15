@@ -357,11 +357,14 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   speculative) — `application/usage/services/user-llm-usage.service.ts` — open
 - `getCurrentPeriod`'s one caller is the meter inside usage, so the facade exports
   `LlmUsagePeriod`, which no outside module reads (`layering.md` ›
-  `verb-model-service-is-the-last-grouping`, `module-entries.md`, judgement) — `application/usage/model.ts:4` — open
+  `verb-model-service-is-the-last-grouping`, `module-entries.md`, judgement) — `application/usage/model.ts:4` — done by
+  the micro's "Read the current period in its own service": `LlmUsagePeriod` left the model entry
 - The worker reads `USER_ALLOWANCE_*` it never applies: `UserLlmUsageService`'s `make` yields the
   allowance even for `getCurrentPeriod`, all the meter uses, so a worker with the allowance on and
   no `USER_ALLOWANCE_USD` fails at start; the period read apart from the check removes it (L4.3's
-  implementer) — `application/usage/services/user-llm-usage.service.ts:31` — open
+  implementer) — `application/usage/services/user-llm-usage.service.ts:31` — done by the micro's "Read
+  the current period in its own service": the meter reads `PeriodLlmUsageService`, which yields no
+  allowance, and the worker no longer provides it
 - `application/CLAUDE.md` says an `adapters/` file never reads a key of its own through `Config`;
   a setting in `services/` now does (`layerFromConfig`), and no line names it (L4.3's
   implementer) — `application/CLAUDE.md:7-12` — open

@@ -17,11 +17,9 @@ import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmPriceNotFoundError } from '#usage/domain/llm-price.model'
 import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
-import { LlmUsageLimit } from '#usage/domain/llm-usage-limit.model'
 import { LlmPriceService } from '#usage/services/llm-price.service'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { UserLlmUsageService } from '#usage/services/user-llm-usage.service'
-import { UserLlmUsageAllowance } from '#usage/services/user-llm-usage-allowance'
+import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
@@ -114,9 +112,8 @@ const timedOut: Respond = (request) =>
 /**
  * The meter over the usage and price services, a usage repository whose `insert` appends each row
  * to `rows` and whose `selectFirst` finds `open`, the first usage of the user's open period, a
- * price repository whose `selectOne` finds the row of `prices` of the model its where names, the
- * user's `allowance`, and the language model's client a key builds, whose `HttpClient` responds by
- * `respond`.
+ * price repository whose `selectOne` finds the row of `prices` of the model its where names, and
+ * the language model's client a key builds, whose `HttpClient` responds by `respond`.
  */
 const userLlmUsageMeterOver = (
   rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>,
@@ -124,16 +121,14 @@ const userLlmUsageMeterOver = (
   {
     prices = [sonnetPrice, haikuPrice],
     open = Option.none(),
-    allowance = Option.none(),
   }: {
     readonly prices?: ReadonlyArray<LlmPriceColumns>
     readonly open?: Option.Option<LlmUsageColumns>
-    readonly allowance?: Option.Option<LlmUsageLimit>
   } = {},
 ) =>
   Layer.mergeAll(
     UserLlmUsageMeter.layerNoDeps.pipe(
-      Layer.provide(UserLlmUsageService.layerNoDeps),
+      Layer.provide(PeriodLlmUsageService.layerNoDeps),
       Layer.provide([LlmUsageService.layerNoDeps, LlmPriceService.layerNoDeps]),
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
@@ -144,7 +139,6 @@ const userLlmUsageMeterOver = (
           selectOne: (where) =>
             Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
         }),
-        Layer.succeed(UserLlmUsageAllowance, allowance),
       ]),
     ),
     LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
@@ -313,27 +307,17 @@ describe('UserLlmUsageMeter', () => {
     },
   )
 
-  it.effect(
-    'billTo of a user past their allowance writes the request in their open period, refusing nothing',
-    () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-      const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
-      const open = { ...sonnetUsage, periodStartedAt: startedAt, createdAt: startedAt }
-      return Effect.gen(function* () {
-        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('title') })
+  it.effect('billTo of a user with an open period writes the request in it', () => {
+    const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+    const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
+    const open = { ...sonnetUsage, periodStartedAt: startedAt, createdAt: startedAt }
+    return Effect.gen(function* () {
+      yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('title') })
 
-        assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
-          [startedAt],
-        )
-      }).pipe(
-        Effect.provide(
-          userLlmUsageMeterOver(rows, answered, {
-            open: Option.some(open),
-            allowance: Option.some(LlmUsageLimit.make(1)),
-          }),
-        ),
+      assert.deepStrictEqual(
+        Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
+        [startedAt],
       )
-    },
-  )
+    }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered, { open: Option.some(open) })))
+  })
 })

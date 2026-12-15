@@ -9,7 +9,7 @@ import { LlmModel } from '#usage/domain/llm-usage.util'
 import { LlmUsagePricing } from '#usage/domain/llm-usage-pricing'
 import { LlmPriceService } from '#usage/services/llm-price.service'
 import { LlmUsageService } from '#usage/services/llm-usage.service'
-import { UserLlmUsageService } from '#usage/services/user-llm-usage.service'
+import { PeriodLlmUsageService } from '#usage/services/period-llm-usage.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
 export interface UserLlmUsageOwner {
@@ -32,7 +32,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
     Effect.gen(function* () {
       const usages = yield* LlmUsageService
       const prices = yield* LlmPriceService
-      const userUsages = yield* UserLlmUsageService
+      const periods = yield* PeriodLlmUsageService
 
       const record = Effect.fn('UserLlmUsageMeter.billTo')(function* (
         owner: UserLlmUsageOwner,
@@ -67,7 +67,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
           ),
         )
 
-        const period = yield* userUsages.getCurrentPeriod(owner.userId)
+        const period = yield* periods.getCurrent(owner.userId)
         const price = yield* prices.getOne({ model: billed.model }).pipe(
           // A model no import has priced yet is billed at the code's price, never left unbilled.
           Effect.catchTag('LlmPriceNotFoundError', (error) =>
@@ -88,6 +88,6 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
   )
 
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmUsageService.layer, LlmPriceService.layer, UserLlmUsageService.layer]),
+    Layer.provide([LlmUsageService.layer, LlmPriceService.layer, PeriodLlmUsageService.layer]),
   )
 }
