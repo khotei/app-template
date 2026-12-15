@@ -34,7 +34,8 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | done |
 | L6 | Modules under `core/`, `supporting/` and `generic/` by subdomain type; a module takes another only through its entries · visible: a probe import past chat's entry from `generic/` is refused | minimal | build | done |
 | L7 | usage's open services in `services/facade/`, the rest in per-model folders; the limit beside its limiter · visible: `ls application/supporting/usage/services` lists only folders | minimal | build | done |
-| L8 | chat's open services in `services/facade/`, the rest and `domain/` in per-model folders; `ChatContextTokensLimit` with the unit whose intent it shares; the entry guard admits `facade/**` instead of chat's paths · visible: `ls application/core/chat/services` lists only folders | minimal | build | todo |
+| L8 | chat's open services in `services/facade/`, the rest and `domain/` in per-model folders; `ChatContextTokensLimit` with the unit whose intent it shares; every entry is its folder's `index.ts` · visible: `ls application/*/*/services` lists only folders | minimal | build | done |
+| L9 | `apps/rest-api` holds the HTTP contract and `apps/queues` the app's queues, the two exceptions to apps importing each other · visible: `make api-snapshot` leaves `openapi.json` and the web's client unchanged | minimal | build | todo |
 
 Each step carries the rules, decisions and guards it changes, drafted in the session's
 `structure-rules-draft.md` and moved into its step's Shape.
@@ -132,6 +133,19 @@ Every key in `application/` names its file's folder from the repository root.
 `modules.md › layer-folders-by-entry-and-model`; `decisions.md › Layers by model folder`. Visible:
 `make check`; `ls application/supporting/usage/services` lists only folders.
 
+## L8 — chat, user and identity by facade and model; entries by folder
+
+### Output
+
+Every module's `services/` holds only folders: `facade/`, what the entry exports; a folder per
+model; inside one a folder of one intent (`services/chat/chat-context-builder/` with
+`ChatContextTokensLimit`). Every entry is its folder's `index.ts`: `@…/<module>` the facade's
+services only, `@…/<module>/domain` the models (was `/model`), `@…/<module>/queues`,
+`@…/<module>/testing`. The model entry exports only `domain/`'s root (banned by folder,
+`#*/domain/*/**`); the entry guard admits `#*/services/facade/**`, no path by path. A setting has
+one definition: a `Context.Service` with `layerFromConfig`, or a `Context.Reference` with a
+default. Visible: `make check`; `ls application/*/*/services` lists only folders.
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:
@@ -167,6 +181,12 @@ Settled by the owner on 2026-12-15:
 - The user's limit is `UserLlmUsageLimit` (glossary: Limit; allowance avoided); Facade is the
   folder of a module's open contract, never a role or a class suffix.
 - A service's key names its file's folder from the repository root, subdomain type included.
+- Every entry is its folder's `index.ts`, the specifier naming the folder: the services entry
+  exports the facade alone, the models come from `/domain` ("export it via ./chat/domain/index.ts
+  -> @...chat/domain"; "same for queues and testing").
+- The HTTP contract goes to `apps/rest-api` and the app's queues to `apps/queues` ("put contract
+  into rest-api"), the two exceptions to apps never importing each other ("Allow exeption for
+  these").
 - The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
   generated from `openapi.json`. The tree: `apps/api/{api.http.ts, api.layer.ts, api.main.ts}`;
   `apps/api/<module>/` holds `<module>.http.ts`, `<module>-api.model.ts`, `<module>.handler.ts`,
@@ -195,12 +215,12 @@ Settled by the owner on 2026-12-15:
   `*-store.service.ts` (proposed, not asked) — structure-rules-draft G9 — open
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — open
 - Argument types keep the old word order: `AggregateChatWhere`, `AggregateChatComplete`
-  (`application/core/chat/services/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
-  (`chat-context-builder.service.ts:17`), `ReplyChatWhere` (`chat-replier.service.ts:17`),
-  `TitleChatWhere` (`chat-title-generator.service.ts:13`), the last two exported from
-  `application/core/chat/index.ts:3-4`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — open
+  (`application/core/chat/services/chat/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
+  (`chat/chat-context-builder/chat-context-builder.service.ts:18`), `ReplyChatWhere`
+  (`facade/chat-replier.service.ts:18`), `TitleChatWhere` (`facade/chat-title-generator.service.ts:14`),
+  the last two exported from `application/core/chat/index.ts:2,5`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — open
 - `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction
-  (`application/core/chat/services/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
+  (`application/core/chat/services/chat/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
   L5 moves the check inside — L3 — open
 - `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:37` holds span
   `'UserLlmUsageMeter.billTo'` in a variable named `record` (`variable-named-after-the-span`),
@@ -216,6 +236,11 @@ Settled by the owner on 2026-12-15:
 - A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none
   of the layer bans, as the overrides match `application/*/*/`; the owner keeps it out of Biome — L6 — open
 - An import past a module's entry through a file with a dot in its name
-  (`…/chat/services/chat-store.service`) is not refused by `.misc/lint/biome-imports.grit:137`,
+  (`…/user/domain/user.util`) is not refused by `.misc/lint/biome-imports.grit:137`,
   whose regex has no `.`; `tsc` refuses it, as `package.json` exports no such path; older than
   this lab — L6 — open
+- "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
+  `repos/`, `docs/tickets/`); rename to "domain entry" — L8 — open
+- A module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their own:
+  either may re-export a service or the data layer (Hunt's probe, `.misc/lint/biome.base.json:718`,
+  `:152`); held by review, for the move of guards to rules — L8 — open
