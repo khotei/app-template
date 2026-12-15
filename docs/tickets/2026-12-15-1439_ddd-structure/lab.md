@@ -28,11 +28,13 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The word Store freed: the glossary's Postgres-or-bucket meaning becomes Database and Bucket · visible: `git grep -wi store -- docs/knowledge .claude` names only the new meaning | minimal | build | done |
-| L2 | The api by module: each module's contract group, wire shapes, handler and mapper in one folder `apps/api/<module>/`, the contract held free of handlers by a guard · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | todo |
-| L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the facades joined into `UserChatController`, the rules that name a new unit · visible: `make check`; a blind agent names a new unit by the rules | minimal | build | todo |
-| L4 | Modules under `core/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
-| L5 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
-| L6 | chat's services and domain in per-model folders; the context limit in `domain/` · visible: `make check` | minimal | build | todo |
+| L2 | The api by module: each module's contract group, wire shapes, handler and mapper in one folder `apps/api/<module>/`, the contract held free of handlers by a guard · visible: `make api-snapshot` writes the same `openapi.json` | minimal | build | done |
+| L3 | Services named by their role (`<Model>Store`, `ChatAggregator`, …), the word facade gone, the rules that name a new unit (`service-roles.md`) · visible: `make check`; `git grep -E 'class \w+(Service\|Facade) '` in application finds none | minimal | build | todo |
+| L4 | `UserChatController`: the owner's reads and acts on the chat aggregate, one service in place of three · visible: `make check` | minimal | build | todo |
+| L5 | A fixed value one class reads is its `static readonly` · visible: `make check` | minimal | build | todo |
+| L6 | Modules under `core/` and `generic/`, nothing outside core imports it · visible: a probe import from `generic/` into chat is refused | minimal | build | todo |
+| L7 | usage's services and domain in per-model folders; the allowance in `domain/` · visible: `make check` | minimal | build | todo |
+| L8 | chat's services and domain in per-model folders; the context limit in `domain/` · visible: `make check` | minimal | build | todo |
 
 Each step carries the rules, decisions and guards it changes, drafted in the session's
 `structure-rules-draft.md` and moved into its step's Shape.
@@ -50,30 +52,16 @@ Alchemy's state store, SSM Parameter Store and the new meaning.
 
 ## L2 — The api by module
 
-The owner, 2026-12-15: "think how join http-api with api in DDD way with high cohesion and low
-coupuling" — the reason the contract's groups sit beside their handlers, one folder per module.
+### Output
 
-### Shape
-
-Already there: the handlers and the mapper by module (`apps/api/{chat,health,identity}/`), the
-api's `#api/*` map (`apps/api/package.json:13`), the snapshot test (`apps/api/__tests__/openapi.test.ts`).
-
-Decisions: the Rejected line "The contract in `apps/api`, each group beside its handler" of
-decisions.md › The API contract in the api becomes the decision; the contract in
-`application/app/http-api` behind its entry becomes the Rejected one. A folder takes of
-`application/` its own module's entry and `/model`; only its contract files take any module's
-`/model` (the chat's group lists usage's `LlmUsageLimitReachedError`). `health/` and `request/`
-are folders of no module.
-
-| Unit | Change | Neighbour |
-|---|---|---|
-| `apps/api/api.http.ts`; `apps/api/<module>/{<module>.http.ts, <module>-api.model.ts, <module>.middleware.ts}`; `apps/api/request/` | moved from `application/app/http-api/`, file names model first; keys `@app-template/apps/api/<folder>/<Name>` | `apps/api/chat/chat.handler.ts` (the folder), `.claude/rules/effect/services.md:61` (the key) |
-| `<module>-middleware.layer.ts` | `identity.layer.ts`, `shared/request.layer.ts` renamed beside their definitions | `apps/api/api.layer.ts` |
-| `application/package.json` | `./http-api`, `#app/*` and the barrel `index.ts` removed: no importer left | `./queues` (kept, `runtime/app.stack.ts:7`) |
-| G-a, `.misc/lint/biome.base.json:294` | the contract's override re-pointed, an allow-list: `effect`, model entries, the contract's files; nine bans of the old entry and its index override removed | `application/*/model.ts` override, `biome.base.json:96` |
-| G-b, `.misc/lint/biome-imports.grit:94` | an api folder reads its own files, `#api/api.http`, identity's middleware, its module's entry, any `/model`; the runtime's `http-api` branch removed | the modules' dependency clause, `biome-imports.grit:118` |
-| `tsconfig.base.json:55` | the clock, `fetch` and env ban extended to the contract's files | the same override's `application/**/*.ts` |
-| docs and rules | decisions (HTTP outside the modules; The API contract in the api), `apps/CLAUDE.md`, `application/CLAUDE.md`, architecture, glossary, naming rows | — |
+The api is laid out by folder: `apps/api/<folder>/` holds a module's contract group, wire shapes,
+middleware, handler and mapper (`chat`, `identity`), `health/` and `request/` the two folders of
+no module, `api.http.ts` the root HttpApi. The contract imports only `effect`, the modules' model
+entries and its own files; a folder imports its own files, `#api/api.http` and identity's
+middleware, and of `application/` only its own module, any module's model entry only in a contract
+file. The owner: "And add reorganise api in away how application modules do, think how join
+http-api with api in DDD way with high cohesion and low coupuling." Visible: `make api-snapshot`
+leaves `apps/api/openapi.json` and `apps/web/shared/api.generated.ts` unchanged.
 
 ## Knowledge
 
@@ -101,7 +89,19 @@ Settled by the owner on 2026-12-15:
   its own application module, the root `api.http.ts` and identity's middleware (the caller), and
   no other folder.
 
+- Roles are held by review, not a lint of the class name (the owner: "Skip it"). A new role is a
+  row of `service-roles.md` and its verb in `naming-verbs.md`, added in the unit's own commit.
+- A check that guards creating a model sits in the one unit that creates it, inside the creating
+  transaction (the chat's active Runs in `ChatAggregator`).
+- `UserLlmUsageFacade` → `UserLlmUsageLimiter`; Guard is not a role name, as the glossary's Guard is
+  a check by configuration.
+- A fixed value one class of its file reads is that class's `static readonly` in `camelCase`
+  (`ChatContextPolicy.cutShare`), as Effect and our statics write it; any other stays a module
+  `const`; lists and lookup tables unchanged.
+
 ## Later
+
+- `.claude/CLAUDE.md:9` is 105 characters; wrapping it puts the file past its 40-line limit — L1 — open
 
 - The worker's queue handlers by the same module shape as the api — apps/worker/queues/ — open
 - A rule id that names a repository a G9 guard would hold: a repository import only in
