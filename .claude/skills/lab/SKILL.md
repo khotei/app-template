@@ -5,9 +5,14 @@ argument-hint: "[<lab>] [init <topic> | step <goal> | implement [L<n>] | run L<n
 disable-model-invocation: true
 ---
 
-Run the move in `$ARGUMENTS` here, in the main session. The owner leads: the intent, the shape,
-the decisions, the order of moves, a stop at any time in any words. You keep the rails; only the
-owner's explicit word lifts one, for one step.
+Orchestrate the move in `$ARGUMENTS` from the main session: you read, decide, verify by command,
+write `lab.md`, commit and talk with the owner; agents draft each Shape, review it and build the
+code, each spawned with the model and effort of `.claude/rules/workflow/toolkit.md` ›
+`agent-model-fits-the-task`. Knowledge passes through you: each brief carries what earlier agents
+settled (the Shape, the decided findings, the rejected ones, the owner's words quoted), and an agent
+that holds a context is continued by `SendMessage`, not started fresh. The owner leads: the intent,
+the shape, the decisions, the order of moves, a stop at any time in any words. You keep the rails;
+only the owner's explicit word lifts one, for one step.
 
 ## The rails
 
@@ -70,8 +75,8 @@ When no lab holds the change, size it once and say which in one line; the owner'
   by the owner's words or the code; a signature the owner can write now. Moving code within a
   module is micro. No ticket folder: once `git status --short` is empty, cut `<type>/<slug>` from
   `main`, say the plan in at most five lines (each unit's neighbour, test and visible check) and
-  wait for the go. Then build it through to the end as one commit, here or handed to an
-  `implementer` as `run` does; the owner's request stands for Intent and Shape and is quoted in
+  wait for the go. Then an `implementer` builds it through to the end as one commit, as
+  `run` does; the owner's request stands for Intent and Shape and is quoted in
   that commit's body. Then `review all`, and show the diff's stat and the review;
   its `Later` lines, `[D:ai]` blocks and stops go into that report, and the PR carries the open
   `Later` lines. A subject carries the area as its scope and, past the first pass, opens with its
@@ -98,22 +103,24 @@ When no lab holds the change, size it once and say which in one line; the owner'
    `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!docs/tickets' ':!repos' ':!.claude/skills/lab'`;
    move each into its step's Notes with its `path:line`, and delete the comment.
 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
-   `implement`, a micro's plan), read [stops.md](stops.md) whole, the rules of
-   `make review-rules PATHS="<the files its rows name>"` and the code it changes, ask its
-   questions, and write the answers to 2 and 9 into the Shape: each row a unit and its neighbour,
+   `implement`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
+   step's `Later` lines and the paths it concerns. It reads [stops.md](stops.md) whole, the rules
+   of `make review-rules PATHS="<the files its rows name>"` and the code it changes, asks its
+   questions, and writes the answers to 2 and 9 into the Shape: each row a unit and its neighbour,
    the `path:line` of an existing unit of the same kind, else
    `first of its kind, searched: <pattern>`. Two lines head it: `Already there:` what the request
    takes as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` those of
    `docs/knowledge/decisions.md` on the flow or unit it changes, one it reverses named to the owner,
-   with what the reversal costs, before the code is shown. A question that fails you fix in the
-   draft and note as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
+   with what the reversal costs, before the code is shown. A question that fails it fixes in the
+   draft and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
    contract or two stops pull apart. How a library construct is written follows `repos/`, then the
    rule of `.claude/rules/`, then the neighbour; where a unit lives and its name,
    `docs/knowledge/architecture.md`, `.claude/rules/design/composition.md` and `naming.md` beside
    it, then the neighbour. Before the owner sees it, the draft gets the Rules and Design passes of
    **Review**, on the draft and its rows' files instead of a range, the rules those of
    `make review-rules PATHS="<the files its rows name>"`; each finding is decided as **Review**
-   step 4 says, fixed in the draft or put to the owner, as its author misses what it assumed.
+   step 4 says, fixed in the draft by the same `shaper` or put to the owner, as its author misses
+   what it assumed; you write the result into `lab.md`.
 6. **The move**, below. After each write to `lab.md`, one chat line says what it wrote.
 
 ## The file
@@ -142,12 +149,13 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   docs, `repos/`) as is, write how into the step's Reference, and propose a budget of reference +
   N lines; an overrun stops and asks. A bug's step starts from one command that shows it failing,
   found by phases 1 and 2 of `mattpocock-skills:diagnosing-bugs`; that command is its visible check.
-  A build step opens with the `Examples:` you write, one to three a rule, Given/When/Then in the
-  glossary's words, each naming the seam that tests it, and an `[N:ai] Assumed:` line for each
-  choice you made for the owner, who strikes one to change it; a `first of its kind` row is put to
-  the owner, never assumed. Before its code at most three questions besides those rows reach the
-  owner, `[Q:ai]` lines and chat together, each with your recommendation; past three, only a
-  security hole, a loss of stored data or a change of a deployed contract.
+  A build step opens with the `Examples:` its `shaper` writes, one to three a rule,
+  Given/When/Then in the glossary's words, each naming the seam that tests it, and an
+  `[N:ai] Assumed:` line for each choice it made for the owner, who strikes one to change it; a
+  `first of its kind` row is put to the owner, never assumed. Before its code at most three
+  questions besides those rows reach the owner, `[Q:ai]` lines and chat together, each with your
+  recommendation; past three, only a security hole, a loss of stored data or a change of a
+  deployed contract.
 - **Your move, or none:** a phrase is the marker it would be. With none, answer each open marker,
   in this order: `[!]` by rail 3; `[Q]` as an `[A:ai]` now, or as an `[R]` saying why it needs a
   run or wide reading; `[DO]` as `implement` does; `[D]` as its line in Knowledge, in the commit
@@ -157,15 +165,17 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   fork in an unfamiliar area, a second on the same brief; where they differ, show both and the
   run that would decide. Each answer lands as an `[A:ai]` with its sources.
 - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
-  owner settled. Draft it where every row names a neighbour; a `first of its kind` row the owner
-  writes, or you write it together
+  owner settled, which its `shaper` drafts where every row names a neighbour; a `first of its
+  kind` row the owner writes, or writes with the `shaper`
   ([decision](../../../docs/knowledge/decisions.md#one-flow-sized-at-intake)). A learn step's
-  draft lives in its own worktree (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`,
-  then `make worktree NAME=<name>` inside it) and never reaches the ticket branch; only its
-  answer and proof come back, a command or a snippet of at most 20 lines. A build step goes whole:
-  each behaviour's test (rail 4), its body, a `Later` line for each issue it leaves, one commit
-  (rail 5); then the Rules pass of **Review** on that commit, its findings decided as step 4 says
-  and fixed in one `REVIEW` commit; then show the diff and wait for the word.
+  draft, by an `implementer`, lives in its own worktree
+  (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then `make worktree NAME=<name>`
+  inside it) and never reaches the ticket branch; only its
+  answer and proof come back, a command or a snippet of at most 20 lines. A build step goes whole
+  to an `implementer`, checked as `run` says: each behaviour's test (rail 4), its body, a `Later`
+  line for each issue it leaves, one commit (rail 5); then the Rules pass of **Review** on that
+  commit, its findings decided as step 4 says and fixed by the same `implementer` in one
+  `REVIEW` commit; then show the diff and wait for the word.
 - **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`,
   given the folder, the step id, its round's id, the neighbours its Shape names and, in a
   worktree, the order to read rules from that tree. First tell the owner in a few lines what the
@@ -196,8 +206,6 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   (terms to the glossary, a binding rule to a decision of `docs/knowledge/decisions.md`), ask each
   open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
   entry's section, propose the lessons, and commit as the next `L0` round.
-
-Each spawn's model and effort: `.claude/rules/workflow/toolkit.md` › `agent-model-fits-the-task`.
 
 ## Review
 

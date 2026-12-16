@@ -33,10 +33,12 @@ context around it.
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
 | Review | once, over the branch | once per step, then once over the branch |
 
-A micro change that breaks a condition midway becomes macro on its branch. A macro step goes one
-of two ways: you pair with the main session on the whole step, or, once its Shape is settled, `run`
-hands it to an `implementer`, which a `make check` hook keeps working until it is green. Several
-settled steps run unattended only on your word, as a workflow.
+A micro change that breaks a condition midway becomes macro on its branch. The main session only
+orchestrates: a `shaper` drafts each Shape, reviewers check it, and an `implementer`, which a
+`make check` hook keeps working until it is green, builds the step, each on the model its task
+needs. A macro step goes one of two ways: you pair on it, its commit shown to you before its
+review, or, once its Shape is settled, `run` takes it through the review before you see it.
+Several settled steps run unattended only on your word, as a workflow.
 
 ## Why each part
 
