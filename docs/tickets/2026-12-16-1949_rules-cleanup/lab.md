@@ -82,7 +82,7 @@ the folder exists, as it lives outside git.
 | L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence and its score on the matrix of Notes, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | in progress |
 | L2 | The rules for rules: the cascade as traits of its own (three layers, `Applicability`, the paste test, no two rules on one requirement, one tie-break), replacing what `workflow/claude-md.md`, `instruction-patterns.md` and `design/rule-conflicts.md` say today, and a skill that checks a rule set or a skill against them · visible: the skill run on today's rules names the blocks L1 found | minimal | build | todo |
 | L3 | `.claude/rules/` is the basis L1 derives: portable rules per group, each block of today absorbed, derived by a combination, rehoused as a project fact or dropped · visible: the L2 skill passes on it, and `make review-rules` on a past range lists fewer lines | minimal | build | todo |
-| L4 | `decisions.md` keeps the why of each decision and no requirement a rule states; the project's facts sit in one map · visible: its diff and `make check` | minimal | build | todo |
+| L4 | `docs/knowledge/` is a person's reading and binds no agent: each requirement only a doc states moves into a rule, each fact an agent needs into a `CLAUDE.md`, and `decisions.md` keeps the why · visible: its diff and `make check` | minimal | build | todo |
 | L5 | `CLAUDE.md` files, the lab skill, `stops.md`, the agents and each other skill say each thing once and pass the L2 skill · visible: their diff and the skill's report | minimal | build | todo |
 | L6 | The roadmap and the memory hold only what is open and still true · visible: their diff, and the memory folder's listing | minimal | build | todo |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -199,6 +199,16 @@ step writes no code
   запутывают меня." A unit the research scores as serving neither the goal nor the cascade is
   cut in its step without a question to the owner; the step's report lists what went and the
   row of the matrix it rests on.
+- [D] (the owner, 2026-12-16) "все, что должно быть для и-агента, оно должно быть в файлах для
+  и-агента, который он читает […] автоматически. То, что у нас в knowledge и в доках, это чисто
+  для человека записи. […] А все, что для и-агента, должно находиться в соответствующих
+  правилах […] или в CloudMD, или в рулах, там, в соответствующей группе." What an agent must
+  know loads by itself: a pattern in a rule of its group, a fact of the project in a
+  `CLAUDE.md`. `docs/knowledge/` is written for a person and binds no agent; no rule, agent
+  file or `CLAUDE.md` rests a requirement on a link into it.
+- [N:ai] That decision moves the third layer of the cascade: the project's facts an agent needs
+  live in the `CLAUDE.md` of the root and of each workspace, not in `architecture.md`, which
+  stays the person's account of the same.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
