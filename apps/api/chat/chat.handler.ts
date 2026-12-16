@@ -1,7 +1,7 @@
 import { Array as Arr, Effect } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { UserChatController } from '@app-template/application/chat'
+import { ChatMessager, UserChatController } from '@app-template/application/chat'
 import { Api, Identity } from '@app-template/rest-api'
 
 import { ChatMapper } from '#api/chat/chat.mapper'
@@ -11,6 +11,7 @@ export const ChatHandler = HttpApiBuilder.group(
   'chats',
   Effect.fnUntraced(function* (handlers) {
     const userChats = yield* UserChatController
+    const messager = yield* ChatMessager
 
     return handlers.handleAll({
       create: Effect.fn('ChatHandler.create')(
@@ -54,11 +55,12 @@ export const ChatHandler = HttpApiBuilder.group(
       }),
       ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
         const identity = yield* Identity
-        return yield* userChats.ask({ id: params.chatId, userId: identity.userId }, payload.text)
+        const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
+        return yield* messager.ask(chat, payload.text)
       }),
       retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
         const identity = yield* Identity
-        return yield* userChats.retry({ id: params.chatId, userId: identity.userId })
+        return yield* messager.retry({ id: params.chatId, userId: identity.userId })
       }),
       getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
         const identity = yield* Identity

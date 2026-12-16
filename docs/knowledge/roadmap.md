@@ -786,8 +786,8 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
   and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
-  `application/core/chat/services/chat/chat-messager.service.ts`, the last step of `ask` and
-  `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
+  `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`, the last step of
+  `ask` and `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
   a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
   of
@@ -807,7 +807,7 @@ moves it into its own `Later` and deletes it here.
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
   only the newest user message gets one (`ChatMessager.retry`'s chat read and its `runs.create`,
-  `application/core/chat/services/chat/chat-messager.service.ts`).
+  `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`).
   Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
   milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
   chat's newest, or a row lock on the chat before the check.

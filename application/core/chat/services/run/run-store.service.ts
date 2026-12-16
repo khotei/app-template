@@ -19,6 +19,11 @@ export type RunWhere =
       }
     >
 
+/** A user's Runs in one of the statuses `status` lists, as a count reads them. */
+export type RunCountWhere = Types.Simplify<
+  Pick<Run, 'userId'> & { readonly status: ReadonlyArray<RunStatus> }
+>
+
 /** A new Run's fields: it starts `queued`. */
 export type RunCreate = Types.Simplify<
   Pick<Run, 'chatId' | 'userId' | 'userMessageId'> & {
@@ -36,6 +41,7 @@ export class RunStore extends Context.Service<
      * read in, so a write that moved it since makes this one die.
      */
     readonly update: (from: Run, to: Run) => Effect.Effect<Run>
+    readonly count: (where: RunCountWhere) => Effect.Effect<number>
   }
 >()('@app-template/application/core/chat/services/run/RunStore', {
   make: Effect.gen(function* () {
@@ -65,7 +71,11 @@ export class RunStore extends Context.Service<
       return new Run({ ...to, ...set })
     })
 
-    return { create, getOne, update }
+    const count = Effect.fn('RunStore.count')((where: RunCountWhere) =>
+      runs.count(Where.encode(where)),
+    )
+
+    return { create, getOne, update, count }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

@@ -1,10 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
-import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
-import type { UserId } from '@app-template/application/user/domain'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
 
@@ -17,24 +13,9 @@ import { Run } from '#chat/domain/run.model'
 import { UserChatController } from '#chat/services/facade/user-chat-controller.service'
 import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { chatQueues } from '#testing/chat/chat-queue.test-fake'
-import {
-  recordChatWrites,
-  recordMessageWrites,
-  recordRunWrites,
-} from '#testing/chat/chat-repository.test-fake'
+import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
-
-const limitReached = new LlmUsageLimitReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
-})
-
-/** A chat whose newest Run failed, so a retry may take it. */
-const failedChat = new Chat({
-  ...chat,
-  run: Option.some(new Run({ ...queuedRun, status: 'failed' })),
-})
 
 describe('UserChatController', () => {
   describe('rename', () => {
@@ -100,75 +81,6 @@ describe('UserChatController', () => {
         ),
       )
     },
-  )
-
-  describe('ask', () => {
-    it.effect("checks the user's limit, then asks the user's chat, storing the message", () => {
-      const checked = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
-      const messages = recordMessageWrites()
-      const runs = recordRunWrites()
-      const events = recordMessages(chatQueues)
-      return Effect.gen(function* () {
-        const userChats = yield* UserChatController
-
-        const asked = yield* userChats.ask({ id: chat.id, userId: owner }, 'Hello')
-
-        assert.deepStrictEqual(yield* Ref.get(checked), [owner])
-        assert.strictEqual(asked.text, 'Hello')
-        assert.strictEqual((yield* messages.inserts).length, 1)
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            {
-              chats: { selectOne: encodeRow(Chat)(chat) },
-              messages: messages.mock,
-              runs: runs.mock,
-            },
-            {
-              queue: events.layer,
-              usages: Layer.mock(UserLlmUsageLimiter, {
-                ensureBelowLimit: (userId) => Ref.update(checked, (all) => Arr.append(all, userId)),
-              }),
-            },
-          ),
-        ),
-      )
-    })
-  })
-
-  it.effect.each<{
-    readonly name: string
-    readonly call: (users: UserChatController['Service']) => Effect.Effect<unknown, unknown>
-  }>([
-    {
-      name: 'ask',
-      call: (users) => users.ask({ id: chat.id, userId: owner }, 'Hello'),
-    },
-    {
-      name: 'retry',
-      call: (users) => users.retry({ id: chat.id, userId: owner }),
-    },
-  ])(
-    '$name of a user past their limit fails with LlmUsageLimitReachedError, storing nothing',
-    ({ call }) =>
-      Effect.gen(function* () {
-        const userChats = yield* UserChatController
-
-        const error = yield* call(userChats).pipe(Effect.flip)
-
-        assert.strictEqual(error, limitReached)
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            { chats: { selectOne: encodeRow(Chat)(failedChat) } },
-            {
-              usages: Layer.mock(UserLlmUsageLimiter, {
-                ensureBelowLimit: () => Effect.fail(limitReached),
-              }),
-            },
-          ),
-        ),
-      ),
   )
 
   describe('getMessages', () => {

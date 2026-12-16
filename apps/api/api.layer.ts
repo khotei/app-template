@@ -2,7 +2,7 @@ import { BunCrypto } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { UserChatController } from '@app-template/application/chat'
+import { ChatMessager, UserChatController, UserRunLimit } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
@@ -32,6 +32,7 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
  */
 export const ApiServicesLayer = Layer.mergeAll(
   UserChatController.layer,
+  ChatMessager.layerWithUserLimits,
   IdentityAuthenticator.layer,
 )
 
@@ -44,7 +45,7 @@ export const ApiLeavesLayer = Layer.mergeAll(DatabaseClient.layer, BunCrypto.lay
 /** The api's layers: the one every host builds on, and the process's. A Lambda's is its entry's. */
 export class ApiApp {
   /**
-   * The api's routes over their services, the platform, the user's limit and the log level
+   * The api's routes over their services, the platform, the user's two limits and the log level
    * `LOG_LEVEL` names, each read as it is built. It leaves open the leaves that differ by host: the
    * queues' sends, the database's client, the HTTP platform, and `SecureCookie` where the page is
    * served over http.
@@ -52,7 +53,7 @@ export class ApiApp {
   static readonly layer = ApiRoutesLayer.pipe(
     Layer.provide(ApiServicesLayer),
     Layer.provide(ApiLeavesLayer),
-    Layer.provide(UserLlmUsageLimit.layerFromConfig),
+    Layer.provide([UserLlmUsageLimit.layerFromConfig, UserRunLimit.layerFromConfig]),
     Layer.provide(MinimumLogLevelFromConfig),
   )
 

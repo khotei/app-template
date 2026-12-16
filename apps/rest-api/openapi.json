@@ -450,11 +450,18 @@
             }
           },
           "429": {
-            "description": "LlmUsageLimitReachedError",
+            "description": "LlmUsageLimitReachedError | RunLimitReachedError",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RunLimitReachedErrorEncoded"
+                    }
+                  ]
                 }
               }
             }
@@ -558,11 +565,18 @@
             }
           },
           "429": {
-            "description": "LlmUsageLimitReachedError",
+            "description": "LlmUsageLimitReachedError | RunLimitReachedError",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RunLimitReachedErrorEncoded"
+                    }
+                  ]
                 }
               }
             }
@@ -1107,6 +1121,27 @@
           "text",
           "createdAt",
           "run"
+        ],
+        "additionalProperties": false
+      },
+      "RunLimitReachedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "RunLimitReachedError"
+            ]
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "userId"
         ],
         "additionalProperties": false
       },

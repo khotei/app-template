@@ -10,6 +10,7 @@ import {
   MessageNotFoundError,
   RunActiveError,
   RunId,
+  RunLimitReachedError,
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat/domain'
@@ -48,12 +49,17 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
       text: Message.fields.text.check(Schema.isMaxLength(20_000)),
     }),
     success: ApiMessage.pipe(HttpApiSchema.status(202)),
-    error: [ChatNotFoundError, RunActiveError, LlmUsageLimitReachedError],
+    error: [ChatNotFoundError, RunActiveError, LlmUsageLimitReachedError, RunLimitReachedError],
   }),
   HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
     params: chatPath,
     success: ApiRun.pipe(HttpApiSchema.status(202)),
-    error: [ChatNotFoundError, RunNotRetryableError, LlmUsageLimitReachedError],
+    error: [
+      ChatNotFoundError,
+      RunNotRetryableError,
+      LlmUsageLimitReachedError,
+      RunLimitReachedError,
+    ],
   }),
   HttpApiEndpoint.get('getMessage', '/chats/:chatId/messages/:messageId', {
     params: { ...chatPath, messageId: MessageId },

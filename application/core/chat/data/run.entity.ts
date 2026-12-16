@@ -8,11 +8,11 @@ import type { Keyed } from '@app-template/packages/db'
 /** A Run nests nothing, so every read returns its `RunColumns`. A write finds its Run by the key. */
 export type RunEntityWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'id'>
 
-/** A read finds its Run by the key or by its user message, narrowed by the rest. */
+/** A read finds its Run by the key, by its user message or by its user, narrowed by the rest. */
 export type RunEntitySelectWhere = Keyed<
   TableFilter<typeof runs>,
   RunColumns,
-  'id' | 'userMessageId'
+  'id' | 'userMessageId' | 'userId'
 >
 
 /** What `RunRepository` builds its statements from. */

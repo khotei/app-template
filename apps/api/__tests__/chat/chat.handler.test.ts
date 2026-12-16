@@ -10,6 +10,7 @@ import {
   MessageNotFoundError,
   Run,
   RunActiveError,
+  RunLimitReachedError,
   RunNotFoundError,
   RunNotRetryableError,
 } from '@app-template/application/chat/domain'
@@ -41,6 +42,11 @@ const asked = new Message({ ...firstMessage, text: 'Hello', run: Option.some(que
 const limitReached = new LlmUsageLimitReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
 })
+
+const runLimitReached = new RunLimitReachedError({ userId: owner })
+
+/** The owner's chat, as the controller reads it before an ask. */
+const ownersChat = { getOne: () => Effect.succeed(chat) } satisfies ApiServiceMocks['userChats']
 
 const getJson = Effect.fnUntraced(function* (url: string) {
   const http = yield* HttpClient.HttpClient
@@ -90,7 +96,7 @@ describe('chats', () => {
   )
 
   it.effect(
-    "POST /chats/:chatId/messages asks the user's chat, and is 202 with the message and its Run",
+    "POST /chats/:chatId/messages reads the user's chat, then asks it, and is 202 with the message and its Run",
     () => {
       const calls: Array<unknown> = []
       return Effect.gen(function* () {
@@ -104,13 +110,20 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(message, { id: asked.id, author: 'user', text: 'Hello' })
-        assert.deepStrictEqual(calls, [[{ id: chat.id, userId: owner }, 'Hello']])
+        assert.deepStrictEqual(calls, [
+          ['getOne', { id: chat.id, userId: owner }],
+          ['ask', chat.id, 'Hello'],
+        ])
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
-              ask: (where, text) =>
-                Effect.sync(() => void calls.push([where, text])).pipe(Effect.as(asked)),
+              getOne: (where) =>
+                Effect.sync(() => void calls.push(['getOne', where])).pipe(Effect.as(chat)),
+            },
+            messager: {
+              ask: (read, text) =>
+                Effect.sync(() => void calls.push(['ask', read.id, text])).pipe(Effect.as(asked)),
             },
           }),
         ),
@@ -129,7 +142,7 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 202)
       assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
-    }).pipe(Effect.provide(asOwner({ userChats: { retry: () => Effect.succeed(queuedRun) } }))),
+    }).pipe(Effect.provide(asOwner({ messager: { retry: () => Effect.succeed(queuedRun) } }))),
   )
 
   it.effect.each([
@@ -138,7 +151,8 @@ describe('chats', () => {
       path: `/chats/${chat.id}/messages`,
       options: { body: HttpBody.jsonUnsafe(hello) },
       mocks: {
-        userChats: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
+        userChats: ownersChat,
+        messager: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
       } satisfies ApiServiceMocks,
       status: 409,
       error: new RunActiveError({ id: queuedRun.id }),
@@ -148,7 +162,7 @@ describe('chats', () => {
       path: `/chats/${chat.id}/runs`,
       options: {},
       mocks: {
-        userChats: { retry: () => Effect.fail(new RunNotRetryableError()) },
+        messager: { retry: () => Effect.fail(new RunNotRetryableError()) },
       } satisfies ApiServiceMocks,
       status: 409,
       error: new RunNotRetryableError(),
@@ -157,7 +171,10 @@ describe('chats', () => {
       name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
       path: `/chats/${chat.id}/messages`,
       options: { body: HttpBody.jsonUnsafe(hello) },
-      mocks: { userChats: { ask: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
+      mocks: {
+        userChats: ownersChat,
+        messager: { ask: () => Effect.fail(limitReached) },
+      } satisfies ApiServiceMocks,
       status: 429,
       error: limitReached,
     },
@@ -165,9 +182,28 @@ describe('chats', () => {
       name: 'a retry past the limit is 429 LlmUsageLimitReachedError',
       path: `/chats/${chat.id}/runs`,
       options: {},
-      mocks: { userChats: { retry: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
+      mocks: { messager: { retry: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
       status: 429,
       error: limitReached,
+    },
+    {
+      name: 'an ask past the active Runs limit is 429 RunLimitReachedError',
+      path: `/chats/${chat.id}/messages`,
+      options: { body: HttpBody.jsonUnsafe(hello) },
+      mocks: {
+        userChats: ownersChat,
+        messager: { ask: () => Effect.fail(runLimitReached) },
+      } satisfies ApiServiceMocks,
+      status: 429,
+      error: runLimitReached,
+    },
+    {
+      name: 'a retry past the active Runs limit is 429 RunLimitReachedError',
+      path: `/chats/${chat.id}/runs`,
+      options: {},
+      mocks: { messager: { retry: () => Effect.fail(runLimitReached) } } satisfies ApiServiceMocks,
+      status: 429,
+      error: runLimitReached,
     },
   ])('$name', ({ path, options, mocks, status, error }) =>
     Effect.gen(function* () {
@@ -189,7 +225,11 @@ describe('chats', () => {
         .pipe(Effect.flip)
 
       assertSchemaEquals(LlmUsageLimitReachedError, error, limitReached)
-    }).pipe(Effect.provide(asOwner({ userChats: { ask: () => Effect.fail(limitReached) } }))),
+    }).pipe(
+      Effect.provide(
+        asOwner({ userChats: ownersChat, messager: { ask: () => Effect.fail(limitReached) } }),
+      ),
+    ),
   )
 
   it.effect(

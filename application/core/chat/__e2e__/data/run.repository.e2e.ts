@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Exit, Layer, Option, Schema, type Types } from 'effect'
+import { DateTime, Effect, Exit, Layer, Option, Schema, Struct, type Types } from 'effect'
 
 import {
   chats,
@@ -177,6 +177,49 @@ describe('RunRepository', () => {
         yield* runs.selectOne({ id: queued.id }),
         Option.some(run(queued.id, done)),
       )
+    }).pipe(Effect.provide(RepositoryTest)),
+  )
+
+  it.effect("counts the one user's Runs in the statuses its where lists, no other's", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      const runs = yield* RunRepository
+      const strangerId = '0192d4e0-7b3a-7c00-8000-0000000000bf'
+      const secondChat = { id: '0192d4e0-7b3a-7c00-8000-0000000000b1', userId }
+      const strangersChat = { id: '0192d4e0-7b3a-7c00-8000-0000000000b2', userId: strangerId }
+      const messageIn = (chat: { readonly id: string; readonly userId: string }, id: string) =>
+        ({ ...userMessage, id, chatId: chat.id, userId: chat.userId }) satisfies MessageColumns
+      const secondMessage = messageIn(secondChat, '0192d4e0-7b3a-7c00-8000-0000000000c1')
+      const strangersMessage = messageIn(strangersChat, '0192d4e0-7b3a-7c00-8000-0000000000c2')
+      const runOf = (message: MessageColumns, id: string, status: RunRow['status']) => ({
+        ...run(
+          id,
+          status === 'failed' ? { status, failure: { cause: '529 overloaded' } } : { status },
+        ),
+        ...Struct.pick(message, ['chatId', 'userId']),
+        userMessageId: message.id,
+      })
+      yield* insertUserMessage
+      yield* db.insert(users).values({ id: strangerId, createdAt })
+      yield* db.insert(chats).values([
+        { ...secondChat, title: null, createdAt, updatedAt },
+        { ...strangersChat, title: null, createdAt, updatedAt },
+      ])
+      yield* db.insert(messages).values([secondMessage, strangersMessage])
+      yield* Effect.forEach(
+        [
+          runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d1', 'failed'),
+          runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d2', 'queued'),
+          runOf(secondMessage, '0192d4e0-7b3a-7c00-8000-0000000000d3', 'generating'),
+          runOf(strangersMessage, '0192d4e0-7b3a-7c00-8000-0000000000d4', 'queued'),
+        ],
+        (row) => runs.insert(row),
+        { discard: true },
+      )
+
+      const active = yield* runs.count({ userId, status: { in: ['queued', 'generating'] } })
+
+      assert.strictEqual(active, 2)
     }).pipe(Effect.provide(RepositoryTest)),
   )
 })

@@ -1,7 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { assertEquals } from '@effect/vitest/utils'
-import { Array as Arr, DateTime, Effect, Exit, Option, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref, Struct } from 'effect'
 
+import { UserLlmUsageLimiter } from '@app-template/application/usage'
+import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import type { UserId } from '@app-template/application/user/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
 import {
@@ -13,11 +16,13 @@ import {
 } from '@app-template/packages/testing'
 
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
+import type { RunEntitySelectWhere } from '#chat/data/run.entity'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { Message } from '#chat/domain/message.model'
 import { Run } from '#chat/domain/run.model'
+import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit.model'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
-import { ChatMessager } from '#chat/services/chat/chat-messager.service'
+import { ChatMessager } from '#chat/services/facade/chat-messager/chat-messager.service'
 import {
   assistantMessageAt,
   chat,
@@ -50,6 +55,17 @@ const doneRun = new Run({
 
 /** A chat an ask has reached before. */
 const answeredChat = withNewest(doneRun)
+
+const limitReached = new LlmUsageLimitReachedError({
+  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+})
+
+/** Usage's limiter refusing every user, as at their spend's limit. */
+const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
+  ensureBelowLimit: () => Effect.fail(limitReached),
+})
+
+const oneRun = Option.some(RunLimit.make(1))
 
 /** The fields of each event that names the Run's user message. */
 const idsOf = (run: Run) => ({
@@ -489,6 +505,133 @@ describe('ChatMessager', () => {
           { queue: events.layer },
         ),
       ),
+    )
+  })
+
+  describe('layerWithUserLimits', () => {
+    it.effect("checks the user's spend, then asks the user's chat, storing the message", () => {
+      const checked = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
+      const messages = recordMessageWrites()
+      const runs = recordRunWrites()
+      const events = recordMessages(chatQueues)
+      return Effect.gen(function* () {
+        const asked = yield* ask('Hello')
+
+        assert.deepStrictEqual(yield* Ref.get(checked), [owner])
+        assert.strictEqual(asked.text, 'Hello')
+        assert.strictEqual((yield* messages.inserts).length, 1)
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { messages: messages.mock, runs: runs.mock },
+            {
+              queue: events.layer,
+              usages: Layer.mock(UserLlmUsageLimiter, {
+                ensureBelowLimit: (userId) => Ref.update(checked, (all) => Arr.append(all, userId)),
+              }),
+            },
+          ),
+        ),
+      )
+    })
+
+    it.effect.each<{
+      readonly name: string
+      readonly call: Effect.Effect<unknown, unknown, ChatMessager>
+    }>([
+      { name: 'ask', call: ask('Hello') },
+      { name: 'retry', call: retry() },
+    ])(
+      '$name of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
+      ({ call }) =>
+        Effect.gen(function* () {
+          const error = yield* call.pipe(Effect.flip)
+
+          assert.strictEqual(error, limitReached)
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              { chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) } },
+              { usages: usagesRefusing },
+            ),
+          ),
+        ),
+    )
+
+    it.effect('of a user with no Run limit reads no count', () =>
+      Effect.gen(function* () {
+        const asked = yield* ask('Hello')
+
+        assert.strictEqual(asked.text, 'Hello')
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            // No `count`: a read of the user's active Runs would die on it.
+            { messages: { insert: () => Effect.void }, runs: { insert: () => Effect.void } },
+            { queue: recordMessages(chatQueues).layer },
+          ),
+        ),
+      ),
+    )
+
+    it.effect("counts the user's active Runs, then asks under the limit", () => {
+      const wheres = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
+      const runs = recordRunWrites({
+        count: (where) => Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
+      })
+      return Effect.gen(function* () {
+        yield* ask('Hello')
+
+        assert.deepStrictEqual(yield* Ref.get(wheres), [
+          { userId: owner, status: { in: ['queued', 'generating'] } },
+        ])
+        assert.lengthOf(yield* runs.inserts, 1)
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { messages: { insert: () => Effect.void }, runs: runs.mock },
+            { queue: recordMessages(chatQueues).layer, userRunLimit: oneRun },
+          ),
+        ),
+      )
+    })
+
+    it.effect.each<{
+      readonly name: string
+      readonly call: Effect.Effect<unknown, unknown, ChatMessager>
+    }>([
+      { name: 'ask', call: ask('Hello') },
+      { name: 'retry', call: retry() },
+    ])(
+      '$name of a user with as many active Runs as their limit fails with RunLimitReachedError, storing nothing',
+      ({ call }) => {
+        const messages = recordMessageWrites()
+        const runs = recordRunWrites({ count: () => Effect.succeed(1) })
+        return Effect.gen(function* () {
+          const error = yield* call.pipe(Effect.flip)
+
+          assertSchemaEquals(
+            RunLimitReachedError,
+            error,
+            new RunLimitReachedError({ userId: owner }),
+          )
+          assert.deepStrictEqual(
+            { messages: yield* messages.inserts, runs: yield* runs.inserts },
+            { messages: [], runs: [] },
+          )
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: { selectOne: encodeRow(Chat)(withNewest(failedRun)) },
+                messages: messages.mock,
+                runs: runs.mock,
+              },
+              { userRunLimit: oneRun },
+            ),
+          ),
+        )
+      },
     )
   })
 })

@@ -1,4 +1,6 @@
 export { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
+export { ChatMessager } from '#chat/services/facade/chat-messager/chat-messager.service'
+export { UserRunLimit } from '#chat/services/facade/chat-messager/user-run-limit'
 export { ChatReplier, type ReplyChatWhere } from '#chat/services/facade/chat-replier.service'
 export {
   ChatTitleGenerator,

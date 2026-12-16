@@ -2,7 +2,7 @@ import { BunHttpServer } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { Cookies, HttpRouter } from 'effect/http'
 
-import { UserChatController } from '@app-template/application/chat'
+import { ChatMessager, UserChatController } from '@app-template/application/chat'
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import { IdentityClaims } from '@app-template/application/identity/domain'
@@ -31,6 +31,7 @@ export const ApiServerTest = serveTest(
 export interface ApiServiceMocks {
   readonly identity?: Layer.PartialEffectful<IdentityAuthenticator['Service']>
   readonly userChats?: Layer.PartialEffectful<UserChatController['Service']>
+  readonly messager?: Layer.PartialEffectful<ChatMessager['Service']>
 }
 
 /**
@@ -41,13 +42,14 @@ export interface ApiServiceMocks {
  * there.
  */
 export const layerApiServerTest = (
-  { identity = {}, userChats = {} }: ApiServiceMocks = {},
+  { identity = {}, userChats = {}, messager = {} }: ApiServiceMocks = {},
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
     Layer.provide([
       Layer.mock(IdentityAuthenticator, identity),
       Layer.mock(UserChatController, userChats),
+      Layer.mock(ChatMessager, messager),
     ]),
   )
 

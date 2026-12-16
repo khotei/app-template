@@ -1,7 +1,7 @@
 import { Config, Effect, Layer, Option, Record, References } from 'effect'
 
 import { ApiServerTest } from '@app-template/api/testing'
-import { ChatAssistant } from '@app-template/application/chat'
+import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
 import { AssistantReply, ChatTitle } from '@app-template/application/chat/domain'
 import { UserLlmUsageLimit } from '@app-template/application/usage'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
@@ -55,6 +55,7 @@ const Apps = Layer.unwrap(
   Layer.provide([
     ChatAssistantTest,
     Layer.succeed(UserLlmUsageLimit, Option.none()),
+    Layer.succeed(UserRunLimit, Option.none()),
     Layer.succeed(References.MinimumLogLevel, 'Warn'),
   ]),
   Layer.fresh,

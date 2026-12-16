@@ -1,3 +1,4 @@
+import { count } from 'drizzle-orm'
 import { Array as Arr, Context, Effect, Layer, type Option, Struct } from 'effect'
 
 import { DatabaseClient, type RunColumns, runs } from '@app-template/kernel/data'
@@ -19,6 +20,8 @@ export class RunRepository extends Context.Service<
     readonly update: (set: RunEntitySet, where: RunEntityWhere) => Effect.Effect<void>
     /** Returns the Run where `where` holds, its row alone. */
     readonly selectOne: (where: RunEntitySelectWhere) => Effect.Effect<Option.Option<RunColumns>>
+    /** How many Runs `where` selects. */
+    readonly count: (where: RunEntitySelectWhere) => Effect.Effect<number>
   }
 >()('@app-template/application/core/chat/data/RunRepository', {
   make: Effect.gen(function* () {
@@ -42,6 +45,12 @@ export class RunRepository extends Context.Service<
       selectOne: Effect.fn('RunRepository.selectOne')(
         (where) => db.select().from(runs).where(DbFilter.encode(runs, where)).limit(1),
         Effect.map((rows) => Arr.head(rows)),
+        DbQuery.orDie,
+      ),
+      count: Effect.fn('RunRepository.count')(
+        (where) => db.select({ count: count() }).from(runs).where(DbFilter.encode(runs, where)),
+        // A count with no `GROUP BY` returns one row.
+        Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
         DbQuery.orDie,
       ),
     }

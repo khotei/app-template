@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Option } from 'effect'
 
 import { UserLlmUsageLimiter, UserLlmUsageMeter } from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
@@ -8,11 +8,13 @@ import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/data/chat.repository'
 import { MessageRepository } from '#chat/data/message.repository'
 import { RunRepository } from '#chat/data/run.repository'
+import type { RunLimit } from '#chat/domain/run-limit.model'
 import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
 import { ChatContextBuilder } from '#chat/services/chat/chat-context-builder/chat-context-builder.service'
 import { ChatContextTokensLimit } from '#chat/services/chat/chat-context-builder/chat-context-tokens-limit'
-import { ChatMessager } from '#chat/services/chat/chat-messager.service'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
+import { ChatMessager } from '#chat/services/facade/chat-messager/chat-messager.service'
+import { UserRunLimit } from '#chat/services/facade/chat-messager/user-run-limit'
 import { ChatReplier } from '#chat/services/facade/chat-replier.service'
 import { ChatTitleGenerator } from '#chat/services/facade/chat-title-generator.service'
 import { UserChatController } from '#chat/services/facade/user-chat-controller.service'
@@ -35,8 +37,8 @@ export interface ChatRepositoryMocks {
 
 /**
  * The leaves the services take in their `make`, each a case's double: `recordMessages(chatQueues)`,
- * `recordChatAssistant()`, `recordBilledOwners()`, `Layer.mock` of usage's service; one a case
- * leaves out dies on its first call.
+ * `recordChatAssistant()`, `recordBilledOwners()`, `Layer.mock` of usage's service, which passes
+ * every user unless the case sets it; any other a case leaves out dies on its first call.
  */
 export interface ChatLeaves {
   readonly queue?: Layer.Layer<ChatQueueServices>
@@ -46,11 +48,14 @@ export interface ChatLeaves {
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
+  /** The user's active Runs' limit: none unless the case sets it. */
+  readonly userRunLimit?: Option.Option<RunLimit>
 }
 
 /**
- * Chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction the
- * identity one by default, each in context for the case.
+ * Chat's services, each by its `layerNoDeps`, the Messager through its wrap of the user's limits,
+ * over `mocks` and `leaves`, the transaction the identity one by default, each in context for the
+ * case.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
@@ -63,15 +68,16 @@ export const layerChatTest = (
     meter = Layer.mock(UserLlmUsageMeter, {
       billTo: () => () => Effect.die(new Error('the case bills no call')),
     }),
-    usages = Layer.mock(UserLlmUsageLimiter, {}),
+    usages = Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void }),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
+    userRunLimit = Option.none(),
   }: ChatLeaves = {},
 ) =>
   UserChatController.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        ChatMessager.layerNoDeps,
+        ChatMessager.layerWithUserLimitsNoDeps.pipe(Layer.provide(ChatMessager.layerNoDeps)),
         ChatReplier.layerNoDeps,
         ChatTitleGenerator.layerNoDeps,
       ),
@@ -92,5 +98,8 @@ export const layerChatTest = (
         transaction,
       ),
     ),
-    Layer.provide(Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit)),
+    Layer.provide([
+      Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit),
+      Layer.succeed(UserRunLimit, userRunLimit),
+    ]),
   )

@@ -317,7 +317,7 @@
     {
       "includes": [
         "application/*/*/services/**",
-        "!application/core/chat/services/chat/chat-messager.service.ts",
+        "!application/core/chat/services/facade/chat-messager/chat-messager.service.ts",
         "!application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts",
         "!application/core/chat/services/facade/chat-replier.service.ts",
         "!application/core/chat/services/facade/chat-title-generator.service.ts",
@@ -559,7 +559,7 @@
       }
     },
     {
-      "includes": ["application/core/chat/services/chat/chat-messager.service.ts"],
+      "includes": ["application/core/chat/services/facade/chat-messager/chat-messager.service.ts"],
       "linter": {
         "rules": {
           "style": {

@@ -58,7 +58,7 @@ export function recordMessageWrites(
  * where of each update; a read left out dies on its first call.
  */
 export function recordRunWrites(
-  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'selectOne'>> = {},
+  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'selectOne' | 'count'>> = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<RunColumns>>([])
   const updates = Ref.makeUnsafe<

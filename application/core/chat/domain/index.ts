@@ -12,4 +12,5 @@ export {
   RunStartedError,
 } from '#chat/domain/run.model'
 export { RunId } from '#chat/domain/run.util'
+export { RunLimitReachedError } from '#chat/domain/run-limit.model'
 export { RunState } from '#chat/domain/run-state'

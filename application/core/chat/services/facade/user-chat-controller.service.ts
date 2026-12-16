@@ -1,18 +1,10 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
-import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import type { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
 import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import type {
-  Run,
-  RunActiveError,
-  RunNotFoundError,
-  RunNotRetryableError,
-} from '#chat/domain/run.model'
-import { ChatMessager } from '#chat/services/chat/chat-messager.service'
+import type { Run, RunNotFoundError } from '#chat/domain/run.model'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 import { RunStore } from '#chat/services/run/run-store.service'
@@ -28,7 +20,7 @@ export type UserRunWhere = Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
 
 /**
  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message
- * or Run is not found, and an ask past the user's limit is refused.
+ * or Run is not found.
  */
 export class UserChatController extends Context.Service<
   UserChatController,
@@ -45,15 +37,6 @@ export class UserChatController extends Context.Service<
     ) => Effect.Effect<Chat, ChatNotFoundError>
     /** Removes the user's chat `where` names, with its messages and Runs. */
     readonly delete: (where: UserChatWhere) => Effect.Effect<void, ChatNotFoundError>
-    /** Asks the user's chat `where` names for a reply to `text`, as `ChatMessager.ask` does. */
-    readonly ask: (
-      where: UserChatWhere,
-      text: string,
-    ) => Effect.Effect<Message, ChatNotFoundError | LlmUsageLimitReachedError | RunActiveError>
-    /** Retries the failed newest Run of the user's chat `where` names, as `ChatMessager.retry` does. */
-    readonly retry: (
-      where: UserChatWhere,
-    ) => Effect.Effect<Run, ChatNotFoundError | LlmUsageLimitReachedError | RunNotRetryableError>
     /** The messages of the user's chat `where` names, in creation order. */
     readonly getMessages: (
       where: Types.Simplify<Pick<UserMessageWhere, 'chatId' | 'userId'>>,
@@ -67,8 +50,6 @@ export class UserChatController extends Context.Service<
     const chats = yield* ChatStore
     const messages = yield* MessageStore
     const runs = yield* RunStore
-    const asks = yield* ChatMessager
-    const usages = yield* UserLlmUsageLimiter
 
     const create = Effect.fn('UserChatController.create')((userId: UserId) => chats.create(userId))
 
@@ -88,20 +69,6 @@ export class UserChatController extends Context.Service<
     const remove = Effect.fn('UserChatController.delete')((where: UserChatWhere) =>
       chats.delete({ id: where.id, userId: where.userId }),
     )
-
-    // The limit is checked before any write, so a refused ask stores no message and no Run:
-    // `ask` reads the chat, then checks; `retry` checks, then `ChatMessager.retry` reads the
-    // chat, so a retry past the limit is refused before a chat not found.
-    const ask = Effect.fn('UserChatController.ask')(function* (where: UserChatWhere, text: string) {
-      const chat = yield* getOne(where)
-      yield* usages.ensureBelowLimit(where.userId)
-      return yield* asks.ask(chat, text)
-    })
-
-    const retry = Effect.fn('UserChatController.retry')(function* (where: UserChatWhere) {
-      yield* usages.ensureBelowLimit(where.userId)
-      return yield* asks.retry(where)
-    })
 
     // The chat is read first so that another user's chat fails with `ChatNotFoundError`, where the
     // messages' read alone would answer an empty list.
@@ -127,8 +94,6 @@ export class UserChatController extends Context.Service<
       getOne,
       rename,
       delete: remove,
-      ask,
-      retry,
       getMessages,
       getMessage,
       getRun,
@@ -137,12 +102,6 @@ export class UserChatController extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([
-      ChatStore.layer,
-      MessageStore.layer,
-      RunStore.layer,
-      ChatMessager.layer,
-      UserLlmUsageLimiter.layer,
-    ]),
+    Layer.provide([ChatStore.layer, MessageStore.layer, RunStore.layer]),
   )
 }
