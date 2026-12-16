@@ -42,7 +42,9 @@ fix pass for either. You take it to ready for review and stop.
   alone), its body listing `Fixes <round>: <what was wrong>` per fix, a micro's
   `Fixes "<the fixed subject>": …`. After the commit the tree is clean.
 - **Leftovers.** Before the report, search code, docs, `.claude/` and the `CLAUDE.md` files for
-  each name, number and phrase the step removed or renamed, and fix each hit.
+  each name, number and phrase the step removed, renamed or moved, and for the old holder of each
+  moved unit, whose sentences say where it lives without its name (`<old folder> holds the
+  handlers`); fix each hit.
 - **Yours is the code; the rest is the main session's.** Never edit `lab.md`, push, amend,
   squash, stash, check out or call `gh`. Undo a probe with `Edit`, with `rm` by name, or with
   `git restore <path>` on a file your scope does not touch; never with `git clean` or
