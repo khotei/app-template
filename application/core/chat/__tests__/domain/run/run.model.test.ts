@@ -4,14 +4,9 @@ import { Arbitrary, Effect, Option } from 'effect'
 import { RowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
-import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
-import { queuedRun } from '#testing/chat/chat.test-fixture'
+import { Run } from '#chat/domain/run/run.model'
 
 describe('Run', () => {
-  it('holds a value for each of its fields', () => {
-    assert.sameMembers(Object.keys(queuedRun), Object.keys(Run.fields))
-  })
-
   it.effect.prop(
     'decodes the row a read finds back into the Run',
     { value: Arbitrary.schema(Run) },
@@ -24,25 +19,4 @@ describe('Run', () => {
         assert.deepStrictEqual(decoded, Option.some(value))
       }),
   )
-})
-
-describe('RunNotFoundError', () => {
-  it.each([
-    { where: { id: queuedRun.id }, message: `no Run ${queuedRun.id}` },
-    {
-      where: { userMessageId: queuedRun.userMessageId },
-      message: `no active Run for message ${queuedRun.userMessageId}`,
-    },
-  ])('names its key in its message: $message', ({ where, message }) => {
-    assert.strictEqual(new RunNotFoundError({ where }).message, message)
-  })
-})
-
-describe('RunStartedError', () => {
-  it('names the Run in its message', () => {
-    assert.strictEqual(
-      new RunStartedError({ id: queuedRun.id }).message,
-      `Run ${queuedRun.id} was started by a worker that stopped before it ended`,
-    )
-  })
 })

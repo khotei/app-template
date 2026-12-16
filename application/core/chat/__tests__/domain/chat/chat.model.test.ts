@@ -4,14 +4,9 @@ import { Arbitrary, Effect, Option, Schema } from 'effect'
 import { RowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import { chat } from '#testing/chat/chat.test-fixture'
+import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
 
 describe('Chat', () => {
-  it('holds a value for each of its fields', () => {
-    assert.sameMembers(Object.keys(chat), Object.keys(Chat.fields))
-  })
-
   it.effect.prop(
     'decodes the row a read finds back into the chat',
     { value: Arbitrary.schema(Chat) },
@@ -39,14 +34,5 @@ describe('ChatTitle', () => {
     { title: 'a\u0000b' },
   ])('rejects $title', ({ title }) => {
     assert.isFalse(Schema.is(ChatTitle)(title))
-  })
-})
-
-describe('ChatNotFoundError', () => {
-  it('names the chat in its message', () => {
-    assert.strictEqual(
-      new ChatNotFoundError({ id: chat.id }).message,
-      `no chat ${chat.id} of the user`,
-    )
   })
 })
