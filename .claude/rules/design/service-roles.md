@@ -42,7 +42,7 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 ```diff
 - export class OrderService extends Context.Service<OrderService, …>()(…)  // "Service" says no role
 + export class OrderStore …            // order-store.service.ts
-+ export class OrderMessager …         // order-messager.service.ts
++ export class OrderShipMessager …     // order-ship-messager.service.ts
 ```
 
 ### one-controller-per-aggregate

@@ -62,9 +62,9 @@ _Avoid_: History (above), window (the model's), prompt
 **Message**:
 What the user or the assistant says once in a chat: finished text, and no status. A user's
 message is stored when the user asks; an assistant's message is written by the Run that answers,
-once it is done, and the Run names it. Not a queue message, an error's or a log line's
-`message`, nor a provider's message (`Prompt.MessageEncoded`, Anthropic's Messages API), each
-written with its qualifier or its library's name.
+once it is done, and the Run names it. Not a queue message (the event a `Messager` sends), an
+error's or a log line's `message`, nor a provider's message (`Prompt.MessageEncoded`, Anthropic's
+Messages API), each written with its qualifier or its library's name.
 _Avoid_: Prompt, completion, turn
 
 **Ask**:

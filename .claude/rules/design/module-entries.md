@@ -43,7 +43,7 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
 
 ```diff
 - export * from '#billing/services/index'                     // its inner services too
-+ export { ChargeMessager } from '#billing/services/facade/charge-messager.service'
++ export { ChargeCaptureMessager } from '#billing/services/facade/charge-capture-messager.service'
 ```
 
 ### entry-changes-by-addition

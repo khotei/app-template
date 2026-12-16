@@ -988,7 +988,9 @@ reads its methods (`UserChatController.getMessages`, `getRun`), not a service pe
 - **Sources:** Craig Larman, *Applying UML and Patterns*, GRASP; Robert C. Martin,
   [The Single Responsibility
   Principle](https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html);
-  the owner's names of 2026-12-15 and "no, we could remove facade naming, just service".
+  the owner's names of 2026-12-15 and "no, we could remove facade naming, just service"; the
+  owner, 2026-12-16, asked for a domain-oriented name of the service that records an ask: "put
+  ChatMessager".
 - **Rejected:** `<Model>Service` and `<Verb><Model>Service`: no role in the name. The `.facade`
   suffix for what the entry exports: the owner's reversal the same day; which services the entry
   exports is the entry's, not the name's. A lint of the role suffix (a grit pattern over class
@@ -996,7 +998,8 @@ reads its methods (`UserChatController.getMessages`, `getRun`), not a service pe
   configuration. One controller per child model (a user's chats, messages and Runs each their
   own): the chat's handler group took three units for one resource. A Limiter for a check of the
   module's own records before a create: the check leaves the transaction that writes what it
-  counts.
+  counts. `Dispatcher` for the role that records a command and sends its event: the owner,
+  2026-12-16, "put ChatMessager", a domain-oriented name.
 - **Cost:** fifteen classes, their files, keys, spans, tests and the docs that name them renamed
   at once; a new kind of service is a table row and a verb before its file; the first-yes order is
   a judgement a reviewer checks. Until the services sit in folders by what the entry exports, the
@@ -1004,7 +1007,10 @@ reads its methods (`UserChatController.getMessages`, `getRun`), not a service pe
   cohesion is logical, below communicational: its methods share one actor and one aggregate, not
   the stored values they read (a child's read takes its child's `Store` alone, an ask the root's
   `Store`, another module's check and the `Messager`), so each method may change for its own
-  reason, the price of one unit per resource.
+  reason, the price of one unit per resource. The role noun `Messager` is named for what its
+  service sends (its event, a queue message), not by the default agent noun of its main method's
+  verb (`ask` would give `Asker`), and it uses "message" for a queue message beside the
+  glossary's chat Message.
 - **Guarded by:** review: `.claude/rules/design/service-roles.md`, and the reviewer's Design pass,
   which checks each new or renamed service's role; no tool reads a class's suffix.
 - **If reversed:** the `Service` suffix returns and the role table goes; a reader learns a
@@ -2487,7 +2493,7 @@ work.
 ```text
 api:    ChatMessager.ask ──────────▶ UserMessageCreated ─▶ ReplyToMessageHandler.handle ──▶
           ChatReplier.reply
-          └─ new chat ──────────────────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ─▶
+          └─ new chat ─────────────▶ ChatInitialized ────▶ ChatInitializedHandler.handle ─▶
           ChatTitleGenerator.title
         ChatMessager.retry ───────────▶ MessageRetried ─────▶ (the same)
 ```
