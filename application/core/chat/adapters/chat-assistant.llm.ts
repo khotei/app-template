@@ -53,8 +53,10 @@ class ChatAssistantPrompt {
     content: [{ type: 'text', text }],
   })
 
-  // One user message: the conversation as a transcript, apart from the request, so neither a
-  // folded user message nor the model reads the request as the user's words.
+  /**
+   * One user message: the conversation as a transcript, apart from the request, so neither a
+   * folded user message nor the model reads the request as the user's words.
+   */
   static readonly buildSummaryRequest = (messages: ReadonlyArray<ContextMessage>) =>
     ChatAssistantPrompt.buildMessage({
       author: 'user',

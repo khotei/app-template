@@ -14,10 +14,12 @@ import { WebApp } from '#web/web.layer'
  */
 export default Layer.mergeAll(
   WebApp.layer({ document }),
-  // The log line per response, with a failed render's cause, which the plugin's handler leaves out
-  // under `vite dev` alone: the built handler logs each response itself. Vite sets `import.meta.hot`
-  // under `vite dev` alone; `import.meta.env.DEV` follows `NODE_ENV`, `production` in
-  // `make app-start`'s Vite process.
+  /*
+   * The log line per response, with a failed render's cause, which the plugin's handler leaves out
+   * under `vite dev` alone: the built handler logs each response itself. Vite sets
+   * `import.meta.hot` under `vite dev` alone; `import.meta.env.DEV` follows `NODE_ENV`,
+   * `production` in `make app-start`'s Vite process.
+   */
   UndefinedOr.match(import.meta.hot, {
     onUndefined: () => Layer.empty,
     onDefined: () => HttpRouter.middleware(HttpMiddleware.logger, { global: true }),

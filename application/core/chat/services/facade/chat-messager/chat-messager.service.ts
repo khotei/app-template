@@ -72,10 +72,12 @@ export class ChatMessager extends Context.Service<
     const retries = yield* MessageRetriedQueue
     const initializations = yield* ChatInitializedQueue
 
-    // Piped on the send of the event the reply listens to, after the commit of `run`, so every
-    // delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,
-    // by its id; one a worker settled meanwhile, as SQS took the event after all, dies on the
-    // write's guard.
+    /**
+     * Piped on the send of the event the reply listens to, after the commit of `run`, so every
+     * delivery finds it: unheard, the Run would stay queued, so SQS's refusal fails that Run alone,
+     * by its id; one a worker settled meanwhile, as SQS took the event after all, dies on the
+     * write's guard.
+     */
     const failRunOnRefusal =
       (run: Run) =>
       <E>(sent: Effect.Effect<void, E>) =>
@@ -84,8 +86,10 @@ export class ChatMessager extends Context.Service<
           Effect.catch((error) => aggregates.fail(run, Cause.fail(error))),
         )
 
-    // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
-    // event, its chat busy and its retry refused.
+    /**
+     * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
+     * event, its chat busy and its retry refused.
+     */
     const ask = Effect.fn('ChatMessager.ask')(function* (chat: Chat, text: string) {
       const message = yield* aggregates.createMessage(chat, text)
       const run = message.run
@@ -142,8 +146,10 @@ export class ChatMessager extends Context.Service<
         yield* budgets.ensureBelowBudget()
         if (Option.isNone(limit)) return
 
-        // Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
-        // (`active-runs-hardening`).
+        /*
+         * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
+         * (`active-runs-hardening`).
+         */
         const active = yield* runs.count({ userId, status: activeRunStatuses })
 
         yield* RunLimitPolicy.ensureBelow(active, { userId, limit: limit.value })

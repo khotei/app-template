@@ -32,8 +32,10 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
     'model_context_window_exceeded',
     'timeout',
   ]),
-  // Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
-  // a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
+  /**
+   * Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
+   * a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
+   */
   model: Schema.String,
   /** The prompt's uncached tokens; the cached ones are apart. */
   inputTokens: NonNegativeInt,

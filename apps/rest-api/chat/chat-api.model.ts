@@ -8,8 +8,10 @@ export const ApiChat = Chat.json
   .annotate({ identifier: 'ApiChat' })
 export type ApiChat = typeof ApiChat.Type
 
-// The json variants leave a Run's `failure` off: the provider's or SQS's text, which can hold
-// request ids, key hints or the prompt, stays in the row.
+/**
+ * The json variants leave a Run's `failure` off: the provider's or SQS's text, which can hold
+ * request ids, key hints or the prompt, stays in the row.
+ */
 export const ApiRun = Run.json.annotate({ identifier: 'ApiRun' })
 
 export const ApiMessage = Message.json

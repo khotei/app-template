@@ -79,8 +79,10 @@ export class ChatAggregator extends Context.Service<
     ) {
       yield* ChatPolicy.ensureNoActiveRun(chat.run)
 
-      // The message and its Run commit together, and alone: a Run that loses the race keeps no
-      // message, and a send inside the transaction could be delivered before its Run commits.
+      /*
+       * The message and its Run commit together, and alone: a Run that loses the race keeps no
+       * message, and a send inside the transaction could be delivered before its Run commits.
+       */
       return yield* Effect.gen(function* () {
         const message = yield* messages.create({
           chatId: chat.id,
@@ -116,9 +118,11 @@ export class ChatAggregator extends Context.Service<
       return yield* runs.update(queued, yield* RunMove.start(queued))
     })
 
-    // One short transaction once the model has answered: the cut context and the reply are
-    // written together or not at all, the reply first, as the Run names it; a Run another worker
-    // settled meanwhile dies on its update, and the transaction takes the cut and the reply back.
+    /**
+     * One short transaction once the model has answered: the cut context and the reply are
+     * written together or not at all, the reply first, as the Run names it; a Run another worker
+     * settled meanwhile dies on its update, and the transaction takes the cut and the reply back.
+     */
     const complete = Effect.fn('ChatAggregator.complete')(function* (
       started: Run,
       { answered: { text, usage }, cut }: AggregateChatComplete,

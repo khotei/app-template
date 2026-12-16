@@ -69,8 +69,10 @@ const titleWheres: ReadonlyArray<{
 
 describe('ChatStore', () => {
   describe('create', () => {
-    // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
-    // so the case asserts its form, not its value.
+    /*
+     * The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
+     * so the case asserts its form, not its value.
+     */
     it.effect('inserts an untitled chat with a UUIDv7 id at the clock time, and returns it', () => {
       const chats = recordChatWrites()
       return Effect.gen(function* () {

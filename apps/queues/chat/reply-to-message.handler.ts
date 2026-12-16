@@ -23,9 +23,11 @@ export class ReplyToMessageHandler {
       RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
     }),
-    // An interrupt skips every catch and tap, the `MessageQueue` consumer's log too; this handler still runs.
-    // Its Run may have ended either way: an interrupt that lands while the reply is written waits
-    // for the commit, so the log says only that the handling was interrupted.
+    /*
+     * An interrupt skips every catch and tap, the `MessageQueue` consumer's log too; this handler
+     * still runs. Its Run may have ended either way: an interrupt that lands while the reply is
+     * written waits for the commit, so the log says only that the handling was interrupted.
+     */
     Effect.onErrorIf(
       (cause) => Cause.hasInterrupts(cause),
       (cause) => Effect.logWarning('reply interrupted', cause),

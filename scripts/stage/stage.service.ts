@@ -75,10 +75,12 @@ export class StageService extends Context.Service<
     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
       Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
 
-    // The stack's `AppEnvResource.File` removes the env file on a destroy and on a switch to the
-    // Lambdas; the scripts remove it too, on a reset and before a `stack` start, for a file the
-    // stage's state does not hold: one the stack's earlier `Command.Exec` wrote, whose delete left
-    // it. Both removals go once no tree's state holds that row.
+    /**
+     * The stack's `AppEnvResource.File` removes the env file on a destroy and on a switch to the
+     * Lambdas; the scripts remove it too, on a reset and before a `stack` start, for a file the
+     * stage's state does not hold: one the stack's earlier `Command.Exec` wrote, whose delete left
+     * it. Both removals go once no tree's state holds that row.
+     */
     const removeAppEnv = fs
       .remove(ScriptsAppEnv.path)
       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))

@@ -55,8 +55,10 @@ export class UserChatController extends Context.Service<
 
     const list = Effect.fn('UserChatController.list')((userId: UserId) => chats.list(userId))
 
-    // Each method passes the record's key and its owner alone: a whole `Chat`, `Message` or `Run`
-    // given as `where` would filter by each of its fields.
+    /*
+     * Each method passes the record's key and its owner alone: a whole `Chat`, `Message` or `Run`
+     * given as `where` would filter by each of its fields.
+     */
     const getOne = Effect.fn('UserChatController.getOne')((where: UserChatWhere) =>
       chats.getOne({ id: where.id, userId: where.userId }),
     )
@@ -70,8 +72,10 @@ export class UserChatController extends Context.Service<
       chats.delete({ id: where.id, userId: where.userId }),
     )
 
-    // The chat is read first so that another user's chat fails with `ChatNotFoundError`, where the
-    // messages' read alone would answer an empty list.
+    /**
+     * The chat is read first so that another user's chat fails with `ChatNotFoundError`, where the
+     * messages' read alone would answer an empty list.
+     */
     const getMessages = Effect.fn('UserChatController.getMessages')(function* ({
       chatId,
       userId,

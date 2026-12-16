@@ -43,10 +43,12 @@ export class ChatReplier extends Context.Service<
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
-    // The model's calls, billed to the Run's user, which write nothing but each request's usage,
-    // recorded through the meter, so no transaction is open while they run: the reply, then the
-    // cut of its chat's context, as a Run is done only with its context cut.
-    // Interruptible, so the worker can still stop during them.
+    /**
+     * The model's calls, billed to the Run's user, which write nothing but each request's usage,
+     * recorded through the meter, so no transaction is open while they run: the reply, then the
+     * cut of its chat's context, as a Run is done only with its context cut.
+     * Interruptible, so the worker can still stop during them.
+     */
     const answer = Effect.fnUntraced(function* (started: Run) {
       const where = Struct.pick(started, ['chatId', 'userId'])
       const context = yield* contexts.getMessages(where)
@@ -64,9 +66,11 @@ export class ChatReplier extends Context.Service<
       return { answered, cut: yield* contexts.summarise(where) }
     }, Effect.interruptible)
 
-    // Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
-    // for it, so the Run it started is always there to fail and never stays `generating`, and one
-    // that lands while the Run's end is written waits for the commit.
+    /**
+     * Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
+     * for it, so the Run it started is always there to fail and never stays `generating`, and one
+     * that lands while the Run's end is written waits for the commit.
+     */
     const reply = Effect.fn('ChatReplier.reply')(
       function* (where: ReplyChatWhere) {
         const started = yield* aggregates.start(where)

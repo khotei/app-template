@@ -51,8 +51,10 @@ const usageRow: LlmUsageColumns = {
 
 describe('LlmUsageStore', () => {
   describe('create', () => {
-    // The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
-    // so the case asserts its form, not its value.
+    /*
+     * The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
+     * so the case asserts its form, not its value.
+     */
     it.effect('inserts the usage as its row', () => {
       const inserts = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {

@@ -12,9 +12,11 @@ export class DbClient {
       Effect.provide(
         Layer.merge(
           PgDrizzle.DefaultServices,
-          // Each statement at `Debug`, its SQL and parameters as the `query` and `params`
-          // annotations: Drizzle's own `EffectLogger.layer` logs at `Info`, which would print every
-          // statement in production.
+          /*
+           * Each statement at `Debug`, its SQL and parameters as the `query` and `params`
+           * annotations: Drizzle's own `EffectLogger.layer` logs at `Info`, which would print every
+           * statement in production.
+           */
           Layer.succeed(PgDrizzle.EffectLogger, {
             logQuery: (query, params) =>
               Effect.logDebug('sql').pipe(Effect.annotateLogs({ query, params })),

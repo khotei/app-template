@@ -17,8 +17,11 @@ export type LlmTokenPrices = typeof LlmTokenPrices.Type
 /** A language model's price as `llm_prices` holds it, one row per model, changed in place. */
 export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   id: Model.UuidV7Insert(LlmPriceId),
-  // Text, as stored and as a usage's model is: a new model needs no migration, and a row of a model
-  // the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at the write.
+  /**
+   * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
+   * model the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at
+   * the write.
+   */
   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   ...LlmTokenPrices.fields,
   createdAt: Model.DateTimeInsertFromDate,

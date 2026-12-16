@@ -161,8 +161,10 @@ export default Alchemy.Stack(
   ResourceName.project,
   {
     providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()),
-    // The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run
-    // a floci stage in live mode.
+    /*
+     * The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run
+     * a floci stage in live mode.
+     */
     state: Layer.unwrap(
       Effect.gen(function* () {
         const buildState = yield* CurrentStage.pick(stateByKind)

@@ -64,9 +64,11 @@ const reads: ReadonlyArray<{
 ]
 
 describe('RunStore', () => {
-  // The model and the table each declare the active statuses and no call hands one to the other,
-  // so no type compares them: diverged, the busy rule lets through an ask the partial unique
-  // index refuses, or the index stores two active Runs of a chat.
+  /*
+   * The model and the table each declare the active statuses and no call hands one to the other,
+   * so no type compares them: diverged, the busy rule lets through an ask the partial unique
+   * index refuses, or the index stores two active Runs of a chat.
+   */
   it('holds as active the statuses the partial unique index holds', () => {
     assert.sameMembers([...activeRunStatuses], [...indexedRunStatuses])
   })
