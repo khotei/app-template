@@ -80,13 +80,14 @@ the folder exists, as it lives outside git.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence and its score on the matrix of Notes, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | in progress |
-| L2 | `decisions.md` holds only decisions that bind today's code and that no rule states · visible: its diff and `make check` | minimal | build | todo |
-| L3 | `.claude/rules/` without duplicate or contradicting lines, each line marked by how it bends · visible: `make review-rules` on a past range lists fewer lines, none in conflict | minimal | build | todo |
-| L4 | `CLAUDE.md` files, the lab skill, `stops.md` and the agents say each thing once · visible: their diff | minimal | build | todo |
-| L5 | The roadmap and the memory hold only what is open and still true · visible: their diff, and the memory folder's listing | minimal | build | todo |
-| L6 | Later: the items of the open list the owner picks | hard | build | todo |
+| L2 | The rules for rules: the cascade as traits of its own (three layers, `Applicability`, the paste test, no two rules on one requirement, one tie-break), replacing what `workflow/claude-md.md`, `instruction-patterns.md` and `design/rule-conflicts.md` say today, and a skill that checks a rule set or a skill against them · visible: the skill run on today's rules names the blocks L1 found | minimal | build | todo |
+| L3 | `.claude/rules/` is the basis L1 derives: portable rules per group, each block of today absorbed, derived by a combination, rehoused as a project fact or dropped · visible: the L2 skill passes on it, and `make review-rules` on a past range lists fewer lines | minimal | build | todo |
+| L4 | `decisions.md` keeps the why of each decision and no requirement a rule states; the project's facts sit in one map · visible: its diff and `make check` | minimal | build | todo |
+| L5 | `CLAUDE.md` files, the lab skill, `stops.md`, the agents and each other skill say each thing once and pass the L2 skill · visible: their diff and the skill's report | minimal | build | todo |
+| L6 | The roadmap and the memory hold only what is open and still true · visible: their diff, and the memory folder's listing | minimal | build | todo |
+| L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
-L2–L5 are rough on purpose: L1's table recuts them.
+L3–L6 are rough on purpose: L1's basis recuts them.
 
 ## L1 — What each line of the corpus is worth
 
@@ -152,6 +153,20 @@ step writes no code
 - [N:ai] `merged.md` and the matrices were written before the owner's word on portable rules:
   where they say "replace by a pointer to the exemplar `path:line`", read "state the pattern
   free of the application, or drop it".
+- [D] (the owner, 2026-12-16: "Вроде бы все звучит отлично", to the report whose two questions
+  took the recommendation on a yes) **The cascade.** Three layers by generality: a principle, an
+  idiom of one library, a fact of the project, which is no rule and lives in the project's map.
+  A rule is one trait with Subject, Requirement, Applicability and Purpose, neutral examples
+  only, no link, no path and no symbol of this application; a narrower rule names its own
+  scope; no two rules state one requirement, and what follows from two others is dropped.
+- [D] (the owner, the same word) **One tie-break.** `design/rule-conflicts.md` is the only way
+  two lines that pull apart are settled: the agent decides where one loss is concrete, leaves
+  the code where neither is, and asks the owner only where both are.
+- [D] (the owner, 2026-12-16) "поставь задачу либо создать скилл, либо тоже создать правила для
+  правил […] вот эту каскадность […] чтобы ее можно было перепроверить, да, существующие
+  скиллы": step L2, and L5 runs it over the skills.
+- [D] (the owner, 2026-12-16) "мы в конце можем запустить, может быть, отдельной веткой то
+  изменение там кода, тестов": the first `Later` line.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
@@ -162,4 +177,14 @@ step writes no code
 ## Knowledge
 
 ## Later
+
+- The code does one job two ways in 71 places a second agent confirmed, about 42 of them in
+  tests (how a mock's calls are recorded, where a test's layer is built, how models are
+  compared): aligned in a branch of its own once the rules are settled, on the owner's word of
+  2026-12-16 — research/code-sweep.json — open
+- The review procedure sends findings to `Later` or to the owner by construction (a `judgement`
+  finding, up to four review occasions a step) — research/merged.md, root cause 6 — open, for
+  `lab-team-harness`
+- `docs/knowledge/` beyond `decisions.md` and `roadmap.md`, about 3,500 lines, is scored by no
+  matrix — research/merged.md, section 5 — open
 
