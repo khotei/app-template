@@ -421,8 +421,7 @@ Alchemy installed has no image to compare.
   ```
 
   A process's pool overrides the URL's `sslmode` and leaves the certificate unchecked
-  ([decisions.md › The database's certificate unchecked on
-  floci](decisions.md#the-databases-certificate-unchecked-on-floci)).
+  ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 - **Who reads which key.**
 
   | Reader | Reads |

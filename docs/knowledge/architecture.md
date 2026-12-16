@@ -5,11 +5,9 @@ that refuses the rest, where tests live, the shape of a use case, and the checkl
 entity, a database's, bucket's or queue's client or a module. **Why each boundary holds, what it
 costs and what breaks if it is reversed live in [decisions.md](decisions.md),** the living
 decisions, one entry each; read the decision before changing a boundary. Which box a new piece of
-logic goes in, by DDD's terms: [domain-map.md](domain-map.md). Decisions older than those live in
-[architecture.md › Decisions](../tickets/2026-10-16-1433_monorepo-setup/architecture.md#decisions)
-of the scaffold ticket and of the architecture audit
-(`docs/tickets/2026-10-27-1433_architecture-audit/`). Each layer's binding rules live in its
-`CLAUDE.md` and in `.claude/rules/`.
+logic goes in, by DDD's terms: [domain-map.md](domain-map.md). Decisions older than those are in
+`git log`: a finished ticket's folder is removed from `docs/tickets/`. Each layer's binding rules
+live in its `CLAUDE.md` and in `.claude/rules/`.
 
 ## The three rings
 
@@ -256,7 +254,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a module's events | `application/core/chat/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
 | a module's queues, one per event | `application/core/chat/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
 | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
-| the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([decision](decisions.md#handler-groups-provide-their-services)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+| the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([decision](../../.claude/rules/effect/layers.md#handler-group-provides-its-services)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's `AssistantReply`; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
 | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([entities.md](../../.claude/rules/drizzle/entities.md)) | `kernel/data/chat/chat.table.ts`, `application/core/chat/data/chat.entity.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity` with `ChatStatement`, what its repository builds its statements from, `relations` |
@@ -449,9 +447,9 @@ imports need.
    repositories it calls, and
    provided by its `layer`, which closes its repository, in the services the api's routes or the
    app's queues read (`ApiServicesLayer`, `AppQueues`)
-   ([decision](decisions.md#handler-groups-provide-their-services)). The layers' barrels re-export
-   the new files. A purpose the service was not made for comes later as a service composed over it,
-   never as an edit of it ([Composition: wrap or
+   ([rule](../../.claude/rules/effect/layers.md#handler-group-provides-its-services)). The
+   layers' barrels re-export the new files. A purpose the service was not made for comes later
+   as a service composed over it, never as an edit of it ([Composition: wrap or
    compose](decisions.md#composition-wrap-or-compose)).
 4. **The flows.** An order over the module's services, their transaction or their sends is its
    service named for its role ([service-roles.md](../../.claude/rules/design/service-roles.md)); an
@@ -564,7 +562,7 @@ Decision: [Modules by capability](decisions.md#modules-by-capability).
    the browser is none: the `apps/web/**` override and its manifest refuse the module with no
    edit.
 6. **The docs.** The glossary gains the module's words; `decisions.md` a decision if the cut is
-   one ([Decisions recorded in one page](decisions.md#decisions-recorded-in-one-page)).
+   one.
 
 ## Boundary guards
 

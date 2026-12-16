@@ -227,8 +227,8 @@ the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys,
 file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
 the bucket's name as an argument. No app provides either today and the stack declares no bucket:
 no module stores bytes since attachments were removed
-([decisions.md › Attachments removed](decisions.md#attachments-removed)); the e2e proves both on a
-bucket of the test's own. The bucket joins no transaction, so a flow that writes a row
+([decisions.md › Files in the data layer](decisions.md#files-in-the-data-layer)); the e2e proves
+both on a bucket of the test's own. The bucket joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
 gone.
 

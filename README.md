@@ -13,7 +13,7 @@ the worked example; what a new project inherits is around it:
   Alchemy and emulated locally by floci, a language model behind a service of the module that
   uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
   but no app wires it, and the stack declares no bucket, since attachments were removed
-  ([Attachments removed](docs/knowledge/decisions.md#attachments-removed)).
+  ([Files in the data layer](docs/knowledge/decisions.md#files-in-the-data-layer)).
 - 🤖 **A development process run with AI agents.** Every change of substance runs through one
   skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
   review in a fresh context, and every round is a green commit you read alone. The reasoning is
@@ -135,7 +135,7 @@ changes it.
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, testing, process, decisions, glossary, roadmap |
-| `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
+| `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
 | `repos/` | Effect's and Drizzle's source at the pinned versions, to read rather than guess |
 | `CLAUDE.md` in a folder | the rules of that layer, written for the agent and short enough for you |

@@ -396,7 +396,7 @@ process's life, the certificate unchecked); a Lambda reads the address and the u
 `RDS.Connect`, its pool opened per invocation: [aws.md › The local
 stand-in](aws.md#the-local-stand-in). On floci neither checks the certificate, the process's pool
 overriding the URL's `sslmode=verify-full`
-([decisions.md](decisions.md#the-databases-certificate-unchecked-on-floci)). The e2e run's
+([aws.md › The local stand-in](aws.md#the-local-stand-in)). The e2e run's
 databases are not this one: each test copies its own from a template database on the e2e stack's
 cluster ([Tests](#tests)).
 

@@ -103,9 +103,9 @@ Map's last row, and no PR opens while an item has no fate.
 
 A change starts as an entry in [the roadmap](./roadmap.md) or as your request, and ends as one
 squash commit on `main`, whose body is the PR description. The rounds stay in the merged PR's
-commit list and in the lab's `lab.md`. Older tickets name their steps `S<n>` or `St<s> S<n>` and
-keep their `feature.md`, `architecture.md`, `plan.md` and `verification.md`;
-`git log --grep 'S4\.'` finds a step's rounds there.
+commit list. A finished ticket's folder is removed from `docs/tickets/` and stays in `git log`,
+where older tickets name their steps `S<n>` or `St<s> S<n>`: `git log --grep 'S4\.'` finds a
+step's rounds.
 
 ```mermaid
 gitGraph
