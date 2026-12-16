@@ -12,7 +12,6 @@ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-u
 export class UserLlmUsageCalculator extends Context.Service<
   UserLlmUsageCalculator,
   {
-    /** The user's usage of their current period: its totals, the spend capped at the limit. */
     readonly getCurrent: (userId: UserId) => Effect.Effect<UserLlmUsage>
   }
 >()('@app-template/application/supporting/usage/services/facade/UserLlmUsageCalculator', {

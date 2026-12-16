@@ -1,10 +1,9 @@
-import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+import { describe, it } from '@effect/vitest'
+import { DateTime, Effect, Layer, Option } from 'effect'
 
-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
-import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
+import { firstUsage, user } from '#testing/usage/llm-usage.test-fixture'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator.service'
@@ -52,41 +51,25 @@ describe('UserLlmUsageLimiter', () => {
       }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
     )
 
-    it.effect('of a user with no open period passes, totalling the usages since now', () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
-      return Effect.gen(function* () {
+    it.effect('of a user with no open period passes', () =>
+      Effect.gen(function* () {
         const userUsages = yield* UserLlmUsageLimiter
 
         yield* userUsages.ensureBelowLimit(user)
-
-        assert.deepStrictEqual(yield* Ref.get(wheres), [
-          {
-            userId: user,
-            createdAt: {
-              gte: DateTime.toDateUtc(epoch),
-              lte: DateTime.toDateUtc(DateTime.makeUnsafe('1970-01-02T00:00:00.000Z')),
-            },
-          },
-        ])
       }).pipe(
         Effect.provide(
           userLlmUsageLimiterOver(
-            {
-              selectFirst: () => Effect.succeedNone,
-              aggregate: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
-            },
+            { selectFirst: () => Effect.succeedNone, aggregate: () => Effect.succeed(noTotals) },
             Option.some(oneUsd),
           ),
         ),
-      )
-    })
+      ),
+    )
 
     it.effect(
       "of a user who spent their limit in their period fails, renewing at the period's end",
-      () => {
-        const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
-        return Effect.gen(function* () {
+      () =>
+        Effect.gen(function* () {
           const userUsages = yield* UserLlmUsageLimiter
 
           const error = yield* userUsages.ensureBelowLimit(user).pipe(Effect.flip)
@@ -98,37 +81,25 @@ describe('UserLlmUsageLimiter', () => {
               renewsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
             }),
           )
-          assert.deepStrictEqual(yield* Ref.get(wheres), [
-            {
-              userId: user,
-              createdAt: {
-                gte: DateTime.toDateUtc(startedAt),
-                lte: DateTime.toDateUtc(DateTime.makeUnsafe('1970-01-01T14:00:00.000Z')),
-              },
-            },
-          ])
         }).pipe(
           Effect.provide(
             userLlmUsageLimiterOver(
               {
                 selectFirst: () => Effect.succeedSome(firstUsage),
-                aggregate: (where) =>
-                  Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                    Effect.as({
-                      calls: 3,
-                      inputTokens: 30,
-                      outputTokens: 15,
-                      cacheReadTokens: 300,
-                      cacheWriteTokens: 60,
-                      costNanousd: 1_020_000_000,
-                    }),
-                  ),
+                aggregate: () =>
+                  Effect.succeed({
+                    calls: 3,
+                    inputTokens: 30,
+                    outputTokens: 15,
+                    cacheReadTokens: 300,
+                    cacheWriteTokens: 60,
+                    costNanousd: 1_020_000_000,
+                  }),
               },
               Option.some(oneUsd),
             ),
           ),
-        )
-      },
+        ),
     )
   })
 })

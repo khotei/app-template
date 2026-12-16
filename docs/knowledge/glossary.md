@@ -190,7 +190,7 @@ _Avoid_: Allowance, quota, credit, budget (the service's)
 **UserLlmUsage**:
 What a user spent in their current period (`UserLlmUsage`, `UserLlmUsageCalculator.getCurrent`):
 the period, whose end is when it renews, the totals of its usages, the spend capped at the limit,
-so a user past it reads 100 %, and the limit, none while it is off; `GET /usage` serves it in
+so a user past it reads the limit, and the limit, none while it is off; `GET /usage` serves it in
 dollars and tokens. Not one row of `llm_usages` (a usage, `LlmUsage`).
 _Avoid_: Quota, balance, consumption
 

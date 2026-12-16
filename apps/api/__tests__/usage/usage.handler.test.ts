@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 import { HttpClient } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityUnknownError } from '@app-template/application/identity/domain'
 import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
+import type { UserId } from '@app-template/application/user/domain'
 
 import { layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
 
@@ -54,7 +55,7 @@ describe('usage', () => {
       wire: { period: wirePeriod, totals: wireTotals, spentUsd: '0.0632', limitUsd: null },
     },
   ])("GET /usage is 200 with the user's usage, $name", ({ usage, wire }) => {
-    const userIds: Array<unknown> = []
+    const userIds = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
     return Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -62,7 +63,7 @@ describe('usage', () => {
 
       assert.strictEqual(response.status, 200)
       assert.deepStrictEqual(yield* response.json, wire)
-      assert.deepStrictEqual(userIds, [owner])
+      assert.deepStrictEqual(yield* Ref.get(userIds), [owner])
     }).pipe(
       Effect.provide(
         layerApiTest(
@@ -70,7 +71,7 @@ describe('usage', () => {
             identity: signedIn,
             calculator: {
               getCurrent: (userId) =>
-                Effect.sync(() => void userIds.push(userId)).pipe(Effect.as(usage)),
+                Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
             },
           },
           ownerCookie,

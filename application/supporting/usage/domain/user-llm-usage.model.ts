@@ -5,11 +5,7 @@ import { LlmUsageLimit } from '#usage/domain/llm-usage-limit.model'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
-/**
- * What a user spent in their current period: the totals of its usages, the spend capped at the
- * limit, so a user past it reads the limit, and the limit, none while it is off. The period's
- * end is when it renews.
- */
+/** What a user spent in their current period, and their limit; the period's end is the renewal. */
 export class UserLlmUsage extends Schema.Class<UserLlmUsage>('UserLlmUsage')({
   period: LlmUsagePeriod,
   totals: LlmUsageTotals,
