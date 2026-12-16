@@ -224,116 +224,82 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 
 ## Later
 
-- The owner told when the service's budget trips — L6 — open
+- The owner told when the service's budget trips — L6 — roadmap
 - A weekly limit over the 24 h window, as Claude.ai has; `duration` is a static and a row stamps one
-  period, so a week needs a second column (Design of L4) — L4 — open
-- A title whose schema fails is billed but leaves no row: `generateObject` drops the usage (`StructuredOutputError.usage` never filled); the owner: "Leave it for later" — `chat-assistant.llm.ts:176` — done by L1's wrap, which reports before the decode
+  period, so a week needs a second column (Design of L4) — L4 — roadmap
 - A billed 200 the provider fails to decode leaves no row; Hunt of piece 4 showed one uncut and
   unretried: a `stop_reason` the generated schema does not know fails as `InvalidResponseError`,
   reported by nobody (`isUnanswered` false); a fix reports every failure after a 2xx — `kernel/llm`
-  (`LlmClient.recordRequests`, `llm.client.ts`) — open
-- Nothing keeps the worker on the metered client: without `Layer.provide(LlmClient.layerClientMetered)`
-  the layer compiles, replies are answered and no row is written; no test builds `WorkerApp.layer`
-  (Hunt, shown) — `apps/worker/worker.layer.ts:63` — done by L1.48: the metering is inside `layerClientFromKey`
+  (`LlmClient.recordRequests`, `llm.client.ts`) — roadmap
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `apps/worker/chat/chat-usage-meter.layer.ts`,
   `apps/worker/queues/chat/chat-initialized.handler.ts:21`; on a transport error the cause holds
   two defects, the raw `AiError` one of them, so `failAsLlmError` maps nothing, the reply's
   handler skips its `LlmError` branch and dies, and a title is redelivered (Hunt of the recut,
-  shown) — open
+  shown) — roadmap
 - A `compaction` answer (`BetaStopReason`), billed, dies with no row; `Schema.decodeEffect` in
   place of `decodeUnknownEffect` makes tsc refuse an unknown stop reason (Design, shown) —
-  `apps/worker/chat/chat-usage-meter.layer.ts` — open
-- `WorkerApp.layer` provides the leaves by `Layer.provideMerge`, outside `layers.md` ›
-  `provide-from-the-nearest-dependency`'s two uses — `apps/worker/worker.layer.ts:68` — done by L1.48: `Layer.mergeAll`
-- L2 reshapes `LlmUsageCost.build` and `estimate` to take the price, as they index the code's
-  table; the price's read runs inside the wrap's uninterruptible `onExit` (Design, worth
-  exploring) — `application/usage/domain/llm-usage-cost.ts:20,42` — done by L2.2: `build` and `estimate` take the price
-- `ChatAssistant.layer` over the metered wrap, so tsc demands `LlmAttempts` of every host
-  (Design, speculative; near the rejected assistant closing its client) —
-  `application/chat/adapters/chat-assistant.llm.ts:186` — dropped by L1.48: the kernel's client is always metered; a host that builds the library's own `AnthropicClient.layer` is the open line below
-- `ai.md` restates the glossary's attempt and caller (a 4xx or 529 billed by no one, required by
-  no signature) where a link would do (`claude-md.md` › `one-author-per-fact`, judgement) —
-  `docs/knowledge/ai.md:129,134` — done by L1.47
+  `apps/worker/chat/chat-usage-meter.layer.ts` — roadmap
 - An interrupted rebuild of the e2e template leaves `e2e_template` invalid and stops every later
-  run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:43` — open
+  run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:43` — roadmap
 - The assistant's test moves the `TestClock` in every case, though only the 529's retry waits
   (`test-support.md` › `test-clock-stands-at-zero`, judgement) —
-  `application/chat/__tests__/adapters/chat-assistant.llm.test.ts:385` — open
-- A lower bound for an interrupted call needs the raw stream's events — `kernel/llm` — open
-- `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — open
-- The list of calls, `GET /usage/calls` — L7 — open
-- Cache writes split 5 m / 1 h on the wire — L7 — open
-- Haiku's 5× price past a 100 K-token prompt, which a long first message reaches through a title — `application/usage` (`LlmUsageCost`) — done by L2.3: the title's text capped at 2 000 code points
-- The glossary's words for allowance, budget and slot — close — open
-- `naming-symbols.md` › `constant-names` asks a layer read once inline, and the lint (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033 multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in the rule, or the rule's line narrowed — `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts:12`, `run.repository.e2e.ts:15` — open
-- Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — open
+  `application/chat/__tests__/adapters/chat-assistant.llm.test.ts:385` — roadmap
+- A lower bound for an interrupted call needs the raw stream's events — `kernel/llm` — roadmap
+- `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream — roadmap
+- The list of calls, `GET /usage/calls` — L7 — roadmap
+- Cache writes split 5 m / 1 h on the wire — L7 — roadmap
+- `naming-symbols.md` › `constant-names` asks a layer read once inline, and the lint (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033 multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in the rule, or the rule's line narrowed — `kernel/data/__e2e__/llm/llm-usage.repository.e2e.ts:12`, `run.repository.e2e.ts:15` — roadmap
+- Pre-existing, from the Shape's review: `retryAfterOf`, `toUnfinishedError`, `toLlmError` not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in `filterOrFail` (`chat-assistant.llm.ts:171`); `WorkerLeavesLayer` outside `WorkerApp`, as `ApiLeavesLayer` (`apps/worker/worker.layer.ts:24`, `apps/api/api.layer.ts:38`), two rule lines apart; a failed Run's text keeps an `AiError`'s message alone, not its kind (`llm-call.ts:20`) — roadmap
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask` retries:
   each billed send is resent up to three times and none is reported (Hunt probe: `sends=3
   reports=[]`); the line above covers only the missing row — `kernel/llm/llm-call.ts`,
-  `llm.client.ts` (`LlmClient.recordRequests`) — open
+  `llm.client.ts` (`LlmClient.recordRequests`) — roadmap
 - A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
-  alone, no row, nobody learns; no app caller times a reply out today — `kernel/llm/llm.client.ts` (`LlmClient.recordRequests`) — open
+  alone, no row, nobody learns; no app caller times a reply out today — `kernel/llm/llm.client.ts` (`LlmClient.recordRequests`) — roadmap
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; `Option` per `schemas.md` ›
-  `absence-has-one-spelling` (judgement) — `kernel/llm/llm-request-usage.ts` — open
+  `absence-has-one-spelling` (judgement) — `kernel/llm/llm-request-usage.ts` — roadmap
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callbacks.md` ›
   `callback-is-a-lambda`), and the clock moved in all five cases where only the interrupt is about
-  time (`test-support.md` › `test-clock-stands-at-zero`) — `kernel/llm/__tests__/llm.client.test.ts:111,128` — open
+  time (`test-support.md` › `test-clock-stands-at-zero`) — `kernel/llm/__tests__/llm.client.test.ts:111,128` — roadmap
 - The metered client passes the generated `client` and `streamRequest` through unmetered; nothing
   calls them today (`AnthropicLanguageModel.ts:805,814` calls `createMessage` and
-  `createMessageStream` only) — `kernel/llm/llm.client.ts:108` — open
+  `createMessageStream` only) — `kernel/llm/llm.client.ts:108` — roadmap
 - `LlmUsageService.create` returns the `LlmUsage` it wrote, which the worker's `void` report never
-  reads; return `void` if it stays unread — `application/usage/services/llm-usage.service.ts:35` — open
+  reads; return `void` if it stays unread — `application/usage/services/llm-usage.service.ts:35` — roadmap
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
-  reconciliation needs the release notes' date — L3 — open
-- The unanswered attempt's row (`timeout`, zero tokens, estimated) chosen inside the service's
-  `Match`, a rule for a pure static in `domain/` (`domain-rules.md` › `rule-is-a-pure-function`,
-  judgement) — `application/usage/services/llm-usage.service.ts:45-68` — done by L2.6: `LlmUsagePricing.build`
+  reconciliation needs the release notes' date — L3 — roadmap
 - `LlmUsageCost.estimate`, a verb outside `naming-symbols.md`'s list and a builder over no field of
   the model (`model-rules.md` › `rules-in-groups-beside-the-model`, judgement) —
-  `application/usage/domain/llm-usage-cost.ts:42` — open
+  `application/usage/domain/llm-usage-cost.ts:42` — roadmap
 - `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
   `Model.FieldExcept(['update', 'jsonUpdate'])` (`models.md` › `field-written-once`, judgement) —
-  `application/usage/domain/llm-usage.model.ts:27,37` — open
+  `application/usage/domain/llm-usage.model.ts:27,37` — roadmap
 - The service test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`tests.md` › `rule-once-at-its-lowest-seam`, judgement) —
-  `application/usage/__tests__/services/llm-usage.service.test.ts:50,73` — open
-- `services.md`'s widened kind 3 has no example and leaves out its cost, that tsc refuses no
-  missing provide (`instruction-patterns.md` › `one-example-per-ambiguous-line`;
-  writing-for-agents, judgement) — `.claude/rules/effect/services.md:22-24` — done by L1.47
-- A missing `LlmCaller` dies after `Effect.serviceOption`, a branch that dies, which `composing.md`
-  › `logic-in-a-generator-plumbing-piped` refuses; settle it in the worker's piece (`yield*` with a
-  declared requirement, or a typed failure) — `application/usage/domain/llm-caller.ts:10` — done by L1.47: `LlmCaller` is gone
+  `application/usage/__tests__/services/llm-usage.service.test.ts:50,73` — roadmap
 - A price read that fails inside the recorder loses an answered reply's row and fails the Run;
   L2's fallback to the code's price covers a failed read, not only a missing row (Design of the
   recut, shown); L2 falls back on `LlmPriceNotFoundError` alone, a failed read still dies —
-  `application/usage/services/user-llm-usage-meter.service.ts` — open
-- "Attempt" is still the usage module's word (`LlmUsageCreate`'s doc, `create(attempt)`, its tests),
-  which the glossary now lists under Avoid — `application/usage/services/llm-usage.service.ts:10` — done by L1.56
+  `application/usage/services/user-llm-usage-meter.service.ts` — roadmap
 - A host can still build an unmetered client from the library's `AnthropicClient.layer`, and bill
   through the meter with no row written; only the worker's manifest, which lacks
   `@effect/ai-anthropic`, stops it today; a Biome ban on `AnthropicClient` outside `kernel/llm`
-  would refuse it (Hunt of the recut, shown) — `apps/worker/worker.layer.ts` — open
+  would refuse it (Hunt of the recut, shown) — `apps/worker/worker.layer.ts` — roadmap
 - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
   answered reply and an interrupt, so the worker's stop waits on Postgres (Hunt of the recut,
   shown: the interrupt not back after 2 s); a timeout in `record` would bound it, a choice the
-  Intent does not name — `apps/worker/chat/chat-usage-meter.layer.ts` — open
-- What of a request a usage can hold (decode the model and stop reason, die) belongs beside
-  `LlmUsageService.create`'s `Match`; with L2, so a failed price read and an unstorable request are
-  decided in one unit (Design of the recut, worth exploring, shown) —
-  `apps/worker/chat/chat-usage-meter.layer.ts`, `application/usage/services/llm-usage.service.ts` — done by L2.6: both in `UserLlmUsageMeter`
+  Intent does not name — `apps/worker/chat/chat-usage-meter.layer.ts` — roadmap
 - `functions.md` › `variable-named-after-the-span` would name the worker meter's `record` after its
   span `ChatUsageMeter.billTo`, beside the port's own `billTo`; allow a function under a port
   method's span by another name, or rename (L1.53's `Decision:`) —
-  `apps/worker/chat/chat-usage-meter.layer.ts:18` — open
-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L3 — open
+  `apps/worker/chat/chat-usage-meter.layer.ts:18` — roadmap
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys — L3 — roadmap
 - A deployed stage holds no price until `make llm-prices` runs against it, so each billed request
-  logs `usage priced by defaults` (Design of L2's Shape, shown) — L3 — open
-- `LlmAttempts` names a set for a service of one operation, `report` (`naming-symbols.md` ›
-  `type-names`, judgement) — `kernel/llm/llm-attempts.ts:26` — done by L1.47: `LlmRequestUsageRecorder`
+  logs `usage priced by defaults` (Design of L2's Shape, shown) — L3 — roadmap
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
-  OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — open.
+  OpenFeature) or an own admin page, raised by the owner 2026-12-13 — `kernel/config/app-env.ts` — roadmap.
   Research of 2026-12-13: when the owner needs such a change twice, a row in Postgres read through
   a service with a TTL cache (free, runs on floci), else AppConfig (cents a month; Alchemy declares
   it, `repos/alchemy/packages/aws/src/AppConfig/`; its data plane refuses a poll more often than
@@ -343,205 +309,144 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   the one a later source replaces. The owner chose AWS AppConfig for it, later ("AWS AppConfig
   write it for later"): a hosted configuration profile declared by Alchemy, read through a
   `UsageLimits` layer with a cache of at least the 60 s poll interval, env the fallback.
-- Message and its Run written in one transaction by `AskChatService.ask`: one aggregate, or two
-  whose boundary is wrong (Domains › building blocks) — `application/chat/services/ask-chat.service.ts:76-90` — open
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
-  `replyOf`) leaves the kernel — `kernel/data/relations.ts:16-21`; `repos/drizzle/drizzle-orm/src/relations.ts:1878` — open
-- L4's spend check as a read-model query (`SUM(cost_nanousd)` by user and window), not through
-  aggregates (Domains › bounded contexts, read side) — L4 — open
-- `kernel/data` still described as holding "a repository per store" though repositories live in
-  each module's `data/` since L1.73 — `docs/knowledge/architecture.md:18`, `glossary.md:210,223` — open
+  `replyOf`) leaves the kernel — `kernel/data/relations.ts:16-21`; `repos/drizzle/drizzle-orm/src/relations.ts:1878` — roadmap
 - The README image's data box lists "tables, entities, repositories" and its modules line lacks
-  `usage`, which needs a layout change — `.misc/readme/build.py:407,412` — open
+  `usage`, which needs a layout change — `.misc/readme/build.py:407,412` — roadmap
 - The services overrides' messages still say "no use case" though the pattern went with the
-  folder; the first use case adds its bans back — `.misc/lint/biome.base.json` — open
+  folder; the first use case adds its bans back — `.misc/lint/biome.base.json` — roadmap
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
-  `billTo` (L2's review) — `application/usage/services/user-llm-usage-meter.service.ts` — open
+  `billTo` (L2's review) — `application/usage/services/user-llm-usage-meter.service.ts` — roadmap
 - `method-applies-its-own-rules`' Subject still reads "a service's method" though a base
-  `<Model>Service` holds no rule since L2.6 — `.claude/rules/design/domain-rules.md:36` — open
+  `<Model>Service` holds no rule since L2.6 — `.claude/rules/design/domain-rules.md:36` — roadmap
 - L2.2's body states facts no command's output showed (`commit-scope.md` ›
-  `body-says-what-and-why`); a commit seen is never amended, so it stays — L2.2 — open
+  `body-says-what-and-why`); a commit seen is never amended, so it stays — L2.2 — roadmap
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no allowance
   would ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's
-  draft) — `application/usage/adapters/llm-price-page.client.ts` — open
+  draft) — `application/usage/adapters/llm-price-page.client.ts` — roadmap
 - The page's columns are read by position: a page that adds or moves a column stores another
-  column's price without an error — `application/usage/adapters/llm-price-page.client.ts` — open
+  column's price without an error — `application/usage/adapters/llm-price-page.client.ts` — roadmap
 - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store
-  its 5× price — `application/usage/adapters/llm-price-page.client.ts` — open
+  its 5× price — `application/usage/adapters/llm-price-page.client.ts` — roadmap
 - `LlmPricePageClient.read` has no test of its own (the URL, a non-200 dying) —
-  `application/usage/adapters/llm-price-page.client.ts` — open
+  `application/usage/adapters/llm-price-page.client.ts` — roadmap
 - Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
-  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts` — open
+  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts` — roadmap
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file. The command takes the stage, as `deploy-app` does
   (`StagePolicy.ensureKind`), and reads that stage's database address and secret from its Alchemy
   state, the way the deploy's `direct` migrations reach Aurora, never from GitHub's environment
   (the owner, 2026-12-15) — `scripts/llm-price/refresh-llm-price.command.ts`,
-  `runtime/templates/aurora-database.template.ts:100` — open
+  `runtime/templates/aurora-database.template.ts:100` — roadmap
 - `refresh` kills `update`'s error by `Effect.orDie`, which would also kill any typed error a later
   change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`errors-and-logs.md` › `failures-in-one-tail`, judgement; `reply-chat.service.ts:137`) —
-  `application/usage/services/refresh-llm-price.service.ts` — open
+  `application/usage/services/refresh-llm-price.service.ts` — roadmap
 - `RefreshLlmPriceService.layer` closes `LlmPricePageClient.layer`, where `layers.md` ›
   `layer-provides-its-dependencies` keeps an adapter open and the facade exports no `.client`;
   the rule's Applicability could name a client with no settings (judgement) —
-  `application/usage/services/refresh-llm-price.service.ts` — open
+  `application/usage/services/refresh-llm-price.service.ts` — roadmap
 - The page client's helpers `read*` are pure parses beside `read`, a fetch (`name-and-body.md`,
   a pun), each used once (`composing.md` › `step-used-once-stays-in-its-flow`, judgement) —
-  `application/usage/adapters/llm-price-page.client.ts` — open
+  `application/usage/adapters/llm-price-page.client.ts` — roadmap
 - Refresh's test asserts `update`'s `set` and `where`, which `llm-price.service.test.ts` owns
   (`tests.md` › `rule-once-at-its-lowest-seam`, judgement) —
-  `application/usage/__tests__/services/refresh-llm-price.service.test.ts` — open
+  `application/usage/__tests__/services/refresh-llm-price.service.test.ts` — roadmap
 - The client's precedent (`repos/effect/ai-docs/src/50_http-client/10_basics.ts`) retries a
   transient failure (`HttpClient.retryTransient`); the Shape gives no reason for none
-  (`core.md` › `shape-copies-its-precedents-mechanisms`, judgement) — L3's Shape — open
+  (`core.md` › `shape-copies-its-precedents-mechanisms`, judgement) — L3's Shape — roadmap
 - L3.1's body states "which typechecks" with no command and lists its reading order by shortened
-  paths (`commit-scope.md`); a commit seen is never amended, so it stays — L3.1 — open
+  paths (`commit-scope.md`); a commit seen is never amended, so it stays — L3.1 — roadmap
 - Dollars to whole nanousd written once: the page client's chain (`fromString`, `multiply`,
   `isInteger`) and L4's allowance codec are two copies, L6's budget would be a third (Design of
-  L4's Shape, worth exploring) — `application/usage/adapters/llm-price-page.client.ts:71-74` — open
+  L4's Shape, worth exploring) — `application/usage/adapters/llm-price-page.client.ts:71-74` — roadmap
 - The limits read per ask, not once at the api's start, so AppConfig's source changes no reader's
-  shape (Design of L4's Shape, speculative) — L4, L6 — open
-- `USER_ACTIVE_RUNS_LIMIT` is chat's value, its slots rule chat's (stops 3), not one `UsageLimits`
-  of four (Design of L4's Shape, speculative); settle before L5 — L5 — open
-- A role for top-level services, `.facade` (`<Name>Facade`), so a facade's export reads as one
-  and Biome refuses an inner service in `index.ts`; every facade's services renamed (the owner,
-  2026-12-15, "b ok") — micro after L4 — open
+  shape (Design of L4's Shape, speculative) — L4, L6 — roadmap
 - L4.1's body: "Read in this order:" lists some files without their path and misses the
   migration's `snapshot.json`; the unit runs "seen red first" name no command; the retry's
   429-before-404 is stated without a test (`commit-scope.md`); a pushed commit is never amended,
-  so it stays — L4.1 — open
-- Nothing tests the allowance's `Config` layer: drop its provide in `ApiApp.layer` and tsc and
-  tests stay green, every ask passes, as the `Reference`'s default is none (Hunt, Design, shown by
-  `git grep`) — `apps/api/api.layer.ts` — done by L4.3: a `Context.Service`, tsc demands its layer
-- The facade guard now admits any file directly in `services/` (a helper, a test fake); the
-  `.facade` micro names a role for a setting so the ban narrows (Hunt, shown) —
-  `.misc/lint/biome.base.json:152` — open
-- `LlmUsageWhere` and `LlmUsageEntitySelectWhere` require `userId`; L6's budget sums every user's
-  rows of the day (Design, worth exploring) — `application/usage/services/llm-usage.service.ts:12`,
-  `application/usage/data/llm-usage.entity.ts:9` — L6 — open
-- `LlmUsageLimitReachedError`'s message speaks of the user's spend; L6 reuses the rule for the
-  service's budget (Design, worth exploring) — `application/usage/domain/llm-usage-limit.model.ts` — L6 — open
+  so it stays — L4.1 — roadmap
 - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
   before `endsAt` and inserted after counts in no period; at L7 one method returns
   `{ period, totals }` for the check and the route (Design, Hunt, claimed) —
-  `application/usage/services/user-llm-usage.facade.ts` — L7 — open
+  `application/usage/services/user-llm-usage.facade.ts` — L7 — roadmap
 - `selectFirst`'s `orderBy` copies `EntityOrder.inCreationOrder`, shaped for relational queries;
   `llmUsages` in `kernel/data/relations.ts` would give `db.query.llmUsages.findFirst` (Rules,
-  Design, speculative) — `application/usage/data/llm-usage.repository.ts:58` — open
-- The toggle-to-`Option` layer becomes three copies at L5 and L7 (Design) — `apps/api/api.layer.ts` — L5, L7 — open
-- `UserLlmUsageService` holds the period and the allowance; the worker's meter, which needs the
-  period alone, builds the allowance too; with AppConfig the worker would gain its client (Design,
-  speculative) — `application/usage/services/user-llm-usage.service.ts` — done by the micro's
-  "Read the current period in its own service": the period is `PeriodLlmUsageService`'s, which the
-  meter reads, and the allowance alone is the facade's (now `UserLlmUsageFacade`)
-- `getCurrentPeriod`'s one caller is the meter inside usage, so the facade exports
-  `LlmUsagePeriod`, which no outside module reads (`layering.md` ›
-  `verb-model-service-is-the-last-grouping`, `module-entries.md`, judgement) — `application/usage/model.ts:4` — done by
-  the micro's "Read the current period in its own service": `LlmUsagePeriod` left the model entry
-- The worker reads `USER_ALLOWANCE_*` it never applies: `UserLlmUsageService`'s `make` yields the
-  allowance even for `getCurrentPeriod`, all the meter uses, so a worker with the allowance on and
-  no `USER_ALLOWANCE_USD` fails at start; the period read apart from the check removes it (L4.3's
-  implementer) — `application/usage/services/user-llm-usage.service.ts:31` — done by the micro's "Read
-  the current period in its own service": the meter reads `PeriodLlmUsageService`, which yields no
-  allowance, and the worker no longer provides it
+  Design, speculative) — `application/usage/data/llm-usage.repository.ts:58` — roadmap
+- The toggle-to-`Option` layer becomes three copies at L5 and L7 (Design) — `apps/api/api.layer.ts` — L5, L7 — roadmap
 - `application/CLAUDE.md` says an `adapters/` file never reads a key of its own through `Config`;
   a setting in `services/` now does (`layerFromConfig`), and no line names it (L4.3's
-  implementer) — `application/CLAUDE.md:7-12` — open
+  implementer) — `application/CLAUDE.md:7-12` — roadmap
 - The toolkit's replays for L4's rule edits (the use case narrowed, the verb list, the settings
   rules), run once after the `.facade` micro, which edits the same rules (the owner, 2026-12-15) —
-  micro after L4 — open
+  micro after L4 — roadmap
 - L4.4's second `Decision:` cites `CONFIG.md:303` for a sentence at
-  `repos/effect/packages/effect/CONFIG.md:301`; a pushed commit is never amended — L4.4 — open
-- At L5 the active-Runs limit must not be yielded in `AggregateChatService.make`, as the worker
-  builds that service; the ask flow, which only the api runs, passes the limit as an argument —
-  `application/chat/services/aggregate-chat.service.ts` — L5 — open
+  `repos/effect/packages/effect/CONFIG.md:301`; a pushed commit is never amended — L4.4 — roadmap
 - `LlmError` crosses `ReplyChatFacade` and `TitleChatFacade`, against the facade's check on its
   types — `application/chat/services/reply-chat.facade.ts`,
-  `application/chat/services/title-chat.facade.ts` — open
+  `application/chat/services/title-chat.facade.ts` — roadmap
 - The facade guard judges the path, not the name: a `.facade` file re-exporting a
   `<Model>Service` passes, and so does a service in a file with no suffix; nothing guards "only
   the aggregate service writes Message and Run", as `RunService` and `Transaction` are still
   admitted in ask's override and the title facade's (Hunt, shown) —
-  `.misc/lint/biome.base.json:153` — open
+  `.misc/lint/biome.base.json:153` — roadmap
 - `AggregateChatWhere` duplicates `ReplyChatWhere`, two names for one value, and the facade may
-  not take an inner file's type — `application/chat/services/aggregate-chat.service.ts:24` — open
-- The rules of `AggregateChatService` are tested only through the facades of reply and ask
-  (`tests.md` › `rule-once-at-its-lowest-seam`), and the same `startedAt`/`firstUsage` fixture is
-  copied in two usage tests; awaits the owner's word —
-  `application/usage/__tests__/services/period-llm-usage.service.test.ts:17-36`,
-  `application/usage/__tests__/services/user-llm-usage.facade.test.ts:19-36` — done by
-  edd1bc9777
-- `UserChatFacade` holds two sets of methods that do not overlap: ask and retry, over the ask
-  service and usage, and the other five over `ChatService` (`name-and-body.md`, question 5) —
-  `application/chat/services/user-chat.facade.ts:20` — open
-- "aggregate" is both DDD's noun (`AggregateChatService`) and a read verb
-  (`LlmUsageService.aggregate`) — `docs/knowledge/glossary.md` — open
+  not take an inner file's type — `application/chat/services/aggregate-chat.service.ts:24` — roadmap
 - `composing.md:30-32`'s exception for an aggregate service has no example —
-  `.claude/rules/effect/composing.md:30` — open
+  `.claude/rules/effect/composing.md:30` — roadmap
 - The span names `AggregateChatService.start|complete` now appear in a failed Run's stored text
   (`Cause.pretty`); accepted, as text for operators —
-  `application/chat/services/aggregate-chat.service.ts` — open
+  `application/chat/services/aggregate-chat.service.ts` — roadmap
 - `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction, and `retry` opens
   none; L5 moves the check inside, with the user's active Runs (from ddd-structure's Later) —
-  `application/core/chat/services/chat/chat-aggregator.service.ts:77` — open
+  `application/core/chat/services/chat/chat-aggregator.service.ts:77` — roadmap
 - (L5) `service-roles.md` › `creating-check-in-its-creator` (Subject, Requirement, Purpose): a count of
   an owner's active records is a check the command's `<Model>Messager.layerWithLimits` runs before
-  the flow, stated once; `decisions.md:972-975` and `domain-map.md:60-63` link it — open.
+  the flow, stated once; `decisions.md:972-975` and `domain-map.md:60-63` link it — roadmap.
 - (L5) `service-roles.md` › `one-controller-per-aggregate`: a `Messager`'s command is called by the
   handler after the controller's `getOne`, and another module's check runs in the Messager's
-  wrap — open.
+  wrap — roadmap.
 - (L5) `layers.md`: Applicabilities for a wrap-only closed layer (no `layer`) and for routes providing
-  a wrap's layer (`handler-group-provides-its-services`) — open.
+  a wrap's layer (`handler-group-provides-its-services`) — roadmap.
 - (L5) `composition.md`'s wrap example names its method's span after the inner one; a wrap traces only
-  the step it adds — open.
+  the step it adds — roadmap.
 - (L5) `error-classes.md` › `errors-flat-and-declared`: the inner `ChatMessager` declares the wrap's two
   429s it never raises; an Applicability for a wrap's errors on the shared shape, put to the owner
-  in the step's report — open.
+  in the step's report — roadmap.
 - (L5) `naming-verbs.md`: `count`, a read of how many records a `where` selects, a number, beside
-  `aggregate` — open.
-- (L5) `decisions.md:176-183` (the ask's flow, now with L7's budget check after the user's spend)
-  — done in L7.2: its checks in order, 404, the user's spend, the budget, the active Runs, 409.
+  `aggregate` — roadmap.
 - (L5) `decisions.md:972-978` (the creating check, the controller); `domain-map.md:56-58`;
   `architecture.md:89,255`; `database.md:257-262` with the overshoot written once
-  (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — open.
+  (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — roadmap.
 - (L5) `glossary.md`: a "Run limit" entry; Active Run (`:111`); "Limit (a user's)" (`:183`) "Not the
-  Run limit" — open.
-- (L5) `tooling.md:430,433`, `aws.md:164`: the two keys (`.env.example` done in L5.7), and L7's
-  `GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD` (`.env.example` done in L7.1) — done
-  in L7.2.
+  Run limit" — roadmap.
 - (L5) The README image says `UserChatController.ask` over `ChatMessager` — `.misc/readme/build.py:456`
-  — open.
+  — roadmap.
 - (L5) `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
-  `user-llm-usage-limit.test.ts` — open.
-- (L5) `createMessage` returning the `Message` with its Run: a case of its own in
-  `chat-aggregator.service.test.ts` — open.
+  `user-llm-usage-limit.test.ts` — roadmap.
 - (L5) `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
-  `.limit(1)` — open.
-- (L5) `db.$count` in place of `select({ count: count() })` — open.
+  `.limit(1)` — roadmap.
+- (L5) `db.$count` in place of `select({ count: count() })` — roadmap.
 - (L7) The toggle's union has three copies (L4, L5, L7): `user-llm-usage-limit.ts`, `user-run-limit.ts`,
-  `llm-usage-global-budget.ts` — open.
+  `llm-usage-global-budget.ts` — roadmap.
 - (L5) The exact limit under parallel asks, the service's active Runs and the count's cost: roadmap 39,
-  `active-runs-hardening` (Knowledge) — open.
+  `active-runs-hardening` (Knowledge) — roadmap.
 - (L5) `error-classes.md` › `errors-flat-and-declared`: an Applicability for a wrap on its service's
-  own tag, which declares its errors on the shared shape (the owner, 2026-12-16: "2. A") — open.
+  own tag, which declares its errors on the shared shape (the owner, 2026-12-16: "2. A") — roadmap.
 - (L5) `repositories.md` › `one-shape-per-entity` and `row-codec.md` › `rows-through-row-codec`: an
-  Applicability for a count, which returns a number (`run.repository.ts`, `count`) — open.
+  Applicability for a count, which returns a number (`run.repository.ts`, `count`) — roadmap.
 - (L5) `naming-symbols.md` › `method-argument-types-from-the-model`: allow `<Model><Method>Where` for a
   where argument, as `RunCount` would read as the number (`run-store.service.ts`,
-  `RunCountWhere`) — open.
+  `RunCountWhere`) — roadmap.
 - (L5) A Run left active for good takes a place in the user's active-Runs limit: roadmap Later › From
-  `queue-events` (the owner, 2026-12-16: "We will solve it, deffer for now") — open.
+  `queue-events` (the owner, 2026-12-16: "We will solve it, deffer for now") — roadmap.
 - (L5) `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no limits;
-  outside the module Biome keeps `ChatStore` unexported (Hunt) — open.
+  outside the module Biome keeps `ChatStore` unexported (Hunt) — roadmap.
 - (L5) L5.1's body states two facts with no command (`commit-scope.md` › `body-says-what-and-why`);
-  the commit is pushed and never amended — open.
+  the commit is pushed and never amended — roadmap.
 - (L5) `docs/knowledge/decisions.md:238-239` says `ChatMessager.retry` takes `{ id, userId }` and reads
-  the chat; since L5.2 it takes the chat the handler read; `roadmap.md:803` cites that read — open.
-- (L5) `createMessage`'s Run typed as present (a model of a user's message with its Run, or
-  `Option.Some<Run>`), so tsc refuses a message without it; today `Effect.fromOption(…).pipe(
-  Effect.orDie)` in `ChatMessager.ask` — done in L5.4 (`AskedMessage`).
+  the chat; since L5.2 it takes the chat the handler read; `roadmap.md:803` cites that read — roadmap.
 - (L6) `NanousdFromUsd` has no test of its own: its decode is tested through
   `LlmUsageLimitFromUsd` (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only
   on the wire by `usage.handler.test.ts` (`tests.md` › `rule-once-at-its-lowest-seam`, judgement)
-  — `application/supporting/usage/domain/llm-usage.util.ts` — open.
+  — `application/supporting/usage/domain/llm-usage.util.ts` — roadmap.
