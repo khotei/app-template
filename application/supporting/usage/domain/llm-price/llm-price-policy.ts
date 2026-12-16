@@ -1,11 +1,11 @@
-import { Array as Arr, pipe, Result, Schema } from 'effect'
+import { Array as Arr, pipe, Result, Schema, type Types } from 'effect'
 
-import type { LlmModelPrice } from '#usage/domain/llm-price.model'
+import type { LlmModelPrice, LlmPrice } from '#usage/domain/llm-price.model'
 import { LlmTokenPrices } from '#usage/domain/llm-price.model'
-import { LlmModel } from '#usage/domain/llm-usage.util'
 
+/** Two prices of one model, compared by its text, as a row stores it. */
 const isSamePrice = Schema.toEquivalence(
-  Schema.Struct({ model: LlmModel, ...LlmTokenPrices.fields }),
+  Schema.Struct({ model: Schema.String, ...LlmTokenPrices.fields }),
 )
 
 /** The rules of a language model's price. */
@@ -16,11 +16,11 @@ export class LlmPricePolicy {
    */
   static readonly diff = (
     prices: ReadonlyArray<LlmModelPrice>,
-    current: ReadonlyArray<LlmModelPrice>,
+    current: ReadonlyArray<Types.Simplify<Pick<LlmPrice, 'model' | keyof LlmTokenPrices>>>,
   ) => {
     const [update, create] = pipe(
       prices,
-      Arr.differenceWith<LlmModelPrice>((price, row) => isSamePrice(price, row))(current),
+      Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),
       Arr.partition((price) =>
         Arr.some(current, (row) => row.model === price.model)
           ? Result.succeed(price)

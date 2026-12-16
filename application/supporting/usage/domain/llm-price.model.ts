@@ -2,7 +2,7 @@ import { Data, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
-import { LlmModel, Nanousd } from '#usage/domain/llm-usage.util'
+import { type LlmModel, Nanousd } from '#usage/domain/llm-usage.util'
 
 /** What a token of each kind costs, in billionths of a dollar: what a usage is priced by. */
 export const LlmTokenPrices = Schema.Struct({
@@ -17,18 +17,21 @@ export type LlmTokenPrices = typeof LlmTokenPrices.Type
 /** A language model's price as `llm_prices` holds it, one row per model, changed in place. */
 export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   id: Model.UuidV7Insert(LlmPriceId),
-  // Stored as text, as a usage's model is, so a new model needs no migration; a read decodes it.
-  model: Schema.String.pipe(Schema.decodeTo(LlmModel), Model.FieldExcept(['update', 'jsonUpdate'])),
+  // Text, as stored and as a usage's model is: a new model needs no migration, and a row of a model
+  // the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at the write.
+  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   ...LlmTokenPrices.fields,
   createdAt: Model.DateTimeInsertFromDate,
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-/** A model and its four token prices: a price as its import holds it, or as a row stores it. */
-export type LlmModelPrice = Types.Simplify<Pick<LlmPrice, 'model' | keyof LlmTokenPrices>>
+/** A model the app calls and its four token prices: a price as its import holds it and writes it. */
+export type LlmModelPrice = Types.Simplify<
+  { readonly model: LlmModel } & Pick<LlmPrice, keyof LlmTokenPrices>
+>
 
 export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{
-  readonly model: LlmModel
+  readonly model: string
 }> {
   override get message() {
     return `no price of ${this.model}`

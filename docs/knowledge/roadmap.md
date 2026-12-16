@@ -418,9 +418,6 @@ left.
   - **A daily budget for the whole service**, checked before a Run is created and again before a
     model's call, with an error of its own on the wire (429) and what its user is told.
   - **An allowance per user**, a cap on a user's chats and on a user's active Runs.
-  - **Asks sent together cannot pass a budget together.** A check that reads the spend and a
-    record written after the call let every ask in flight through; an ask holds its estimated
-    cost against the budget before its call, and the call's end settles what it cost.
   - **Smaller requests by default**: the context limit and each call's `max_tokens`.
   - **A retry counted as an ask**, and a title's schema failure not retried: `LlmCall.ask`
     retries it twice, so a first message that makes the model overrun the title's length pays
@@ -718,6 +715,9 @@ left.
   - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle, the owner's [D]
     "four limits" in the lab's Knowledge): a count of every user's active Runs before the ask,
     its overshoot accepted; held exactly, every ask of the service would queue on one key.
+  - **Asks sent together cannot pass a budget together.** A check that reads the spend and a
+    record written after the call let every ask in flight through; an ask holds its estimated
+    cost against the budget before its call, and the call's end settles what it cost.
   - **The counts' cost.** A user's count reads `runs_chat_id_active_index` filtered by `user_id`
     (a plan seen on a nearly empty table only); a partial index over the active statuses, keyed
     by `user_id`, once Runs grow, and one the service's count reads.
@@ -747,12 +747,6 @@ left.
   `.model`, `-state` and `.util` files and still refuses a policy and a move group by their
   suffix. No behaviour changes.
 - **Cost.** A folder of one file for a model with one file (`message/`).
-- **Cut (the owner, 2026-12-16, "yes" after the research of how others cap spend).** The
-  service's daily budget is this entry's work. The exact user's limit and the service's active
-  Runs wait for a measured overshoot that hurts: the user's count bounds a user's overshoot to
-  `USER_ACTIVE_RUNS_LIMIT` replies, as Anthropic's Managed Agents bounds a budget's to one request
-  a thread (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate
-  limits bound the load.
 - **Status.** Planned.
 
 ## Later

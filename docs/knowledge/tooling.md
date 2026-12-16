@@ -427,10 +427,10 @@ Alchemy installed has no image to compare.
 
   | Reader | Reads |
   |---|---|
-  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL`, `USER_ALLOWANCE_ENABLED`, `USER_ALLOWANCE_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
+  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL`, `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
   | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env`, if set |
   | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
-  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY` (the worker's), `USER_ALLOWANCE_ENABLED`, `USER_ALLOWANCE_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` (the api's), `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
+  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY` (the worker's), `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` (the api's), `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
   | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
   | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
 

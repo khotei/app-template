@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 
 /**
- * The service's term of spend: a UTC day, from 00:00 to the next; every usage created in it is
+ * The global budget's term of spend: a UTC day, from 00:00 to the next; every usage created in it is
  * counted against the budget.
  */
 export class LlmUsageGlobalBudgetTerm extends Schema.Class<LlmUsageGlobalBudgetTerm>(

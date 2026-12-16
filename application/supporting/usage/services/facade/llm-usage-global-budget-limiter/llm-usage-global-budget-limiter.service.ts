@@ -6,7 +6,7 @@ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-t
 import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
-/** Every user's usages, as the service's budget counts them. */
+/** Every user's usages, as the global budget counts them. */
 export class LlmUsageGlobalBudgetLimiter extends Context.Service<
   LlmUsageGlobalBudgetLimiter,
   {

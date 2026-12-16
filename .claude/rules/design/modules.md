@@ -60,9 +60,9 @@ __tests__/domain/<model>/<model>-policy.test.ts
 ### rules-and-models-stay-in-modules
 - **Subject:** a check that refuses a write, a status move, a choice between outcomes or a domain
   model.
-- **Requirement:** it belongs in a module's `domain/` or `services/`, even when every module
-  needs it; an entity keeps only what the database enforces (a column, a check, an index), and a
-  kernel part's `.model` file only the errors the part fails with.
+- **Requirement:** it belongs in a module's `domain/` or `services/`, even when every module needs
+  it; an entity keeps only what the database enforces (a column, a check, an index), a kernel part's
+  `.model` file only its errors and the client-free contracts a module extends (its usage meter).
 - **Purpose:** the kernel is the app's tools and data, and the vocabulary is the domain's.
   Decisions: [One kernel](../../../docs/knowledge/decisions.md#one-kernel),
   [The data at the centre](../../../docs/knowledge/decisions.md#the-data-at-the-centre).

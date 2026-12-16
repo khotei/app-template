@@ -230,7 +230,7 @@ describe('chats', () => {
       error: limitReached,
     },
     {
-      name: "an ask past the service's budget is 429 LlmUsageGlobalBudgetReachedError",
+      name: 'an ask past the global budget is 429 LlmUsageGlobalBudgetReachedError',
       path: `/chats/${chat.id}/messages`,
       options: { body: HttpBody.jsonUnsafe(hello) },
       mocks: {
@@ -241,7 +241,7 @@ describe('chats', () => {
       error: budgetReached,
     },
     {
-      name: "a retry past the service's budget is 429 LlmUsageGlobalBudgetReachedError",
+      name: 'a retry past the global budget is 429 LlmUsageGlobalBudgetReachedError',
       path: `/chats/${chat.id}/runs`,
       options: {},
       mocks: {

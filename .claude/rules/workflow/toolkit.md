@@ -43,9 +43,9 @@ Why the toolkit is cut so: `docs/knowledge/sdd.md`. How a line of it is written:
   ([why](../../../docs/knowledge/decisions.md#toolkit-changes-gated-by-make-check)).
 
 ### agent-model-fits-the-task
-- **Subject:** the model and effort of each agent a session spawns: an implementer, a reviewer of
-  any pass (a Rules pass or audit too), a researcher, a workflow's `agent()`; and the main
-  session, which orchestrates them on `opus`.
+- **Subject:** the model and effort of each agent a session spawns: an implementer, a shaper, a
+  reviewer of any pass (a Rules pass or audit too), a researcher, a workflow's `agent()`; and the
+  main session, which orchestrates them on `opus`.
 - **Requirement:** `opus`, never `sonnet`; `fable` only as the last notch below; both passed on
   every spawn, as a typed agent's frontmatter wins otherwise, and named with a one-line reason at
   launch. The pick answers three questions of the task: does a check (a test, tsc, lint,

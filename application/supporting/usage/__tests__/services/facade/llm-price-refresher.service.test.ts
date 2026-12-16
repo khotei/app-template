@@ -99,6 +99,38 @@ describe('LlmPriceRefresher.refresh', () => {
     )
   })
 
+  it.effect('leaves the row of a model the page no longer lists, as stored', () => {
+    const writes = Ref.makeUnsafe(0)
+    return Effect.gen(function* () {
+      const service = yield* LlmPriceRefresher
+
+      const refreshed = yield* service.refresh()
+
+      assert.deepStrictEqual(refreshed, { created: [], updated: [] })
+      assert.strictEqual(yield* Ref.get(writes), 0)
+    }).pipe(
+      Effect.provide(
+        refreshOver(
+          {
+            selectMany: () =>
+              Effect.succeed([
+                sonnetRow,
+                rowOf(haikuId, haiku),
+                {
+                  ...sonnetRow,
+                  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e3'),
+                  model: 'claude-opus-4-1',
+                },
+              ]),
+            insert: () => Ref.update(writes, (count) => Num.increment(count)),
+            update: () => Ref.update(writes, (count) => Num.increment(count)),
+          },
+          { read: () => Effect.succeed([sonnet, haiku]) },
+        ),
+      ),
+    )
+  })
+
   it.effect('writes nothing when the page cannot be read', () => {
     const writes = Ref.makeUnsafe(0)
     return Effect.gen(function* () {

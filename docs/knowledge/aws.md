@@ -161,7 +161,7 @@ binding grants the read of its secret, which the Lambda reads per invocation. Wh
 init reads of `Config` at the plan, Alchemy's config hook records as its environment, from the
 deployer's shell or the tree's `.env`, always as a secret
 (`repos/alchemy/packages/alchemy/src/Platform.ts:612-633`): the worker's `ANTHROPIC_API_KEY`, the
-api's `USER_ALLOWANCE_ENABLED`, `USER_ALLOWANCE_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`,
+api's `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`,
 `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD`, and
 `LOG_LEVEL`, each where it is set. A `Redacted` value of a Lambda's env goes to its SSM
 `SecureString`, not its plain environment

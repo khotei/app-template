@@ -169,7 +169,7 @@ Each edge is a relation of DDD's context map, in the words of
 
 | Edge | Kind | What crosses it |
 |---|---|---|
-| `chat` → `usage` | open-host service | the metering of chat's model calls and the check of a user's limit before an ask or a retry, in usage's published language: an owner, a purpose, a model, the limit's refusal |
+| `chat` → `usage` | open-host service | the metering of chat's model calls and, before an ask or a retry, the checks of a user's limit and of the global budget, in usage's published language: an owner, a purpose, a model, each check's refusal (429) |
 | `identity` → `user` | customer–supplier | `UserStore`, a user by its credential and a registration, shaped for identity's need |
 | `chat` → `user`, `usage` → `user` | conformist | `UserId` alone, as user declares it |
 

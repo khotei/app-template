@@ -72,7 +72,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
           // A model no import has priced yet is billed at the code's price, never left unbilled.
           Effect.catchTag('LlmPriceNotFoundError', (error) =>
             Effect.logWarning('usage priced by defaults', Cause.fail(error)).pipe(
-              Effect.as(llmPriceDefaults[error.model]),
+              Effect.as(llmPriceDefaults[billed.model]),
               Effect.annotateLogs({ model: error.model }),
             ),
           ),

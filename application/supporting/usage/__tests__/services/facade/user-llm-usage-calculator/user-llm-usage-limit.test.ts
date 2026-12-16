@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Config, ConfigProvider, Effect, Layer, Option } from 'effect'
 
-import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limit'
+import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 
 /** The limit `layerFromConfig` gives over the environment `env`. */
 const readLimit = (env: Record<string, string>) => {
@@ -16,7 +16,7 @@ const readLimit = (env: Record<string, string>) => {
 describe('UserLlmUsageLimit.layerFromConfig', () => {
   it.effect.each([
     { name: 'unset', env: {} },
-    { name: 'off', env: { USER_ALLOWANCE_ENABLED: 'false', USER_ALLOWANCE_USD: 'abc' } },
+    { name: 'off', env: { USER_SPEND_LIMIT_ENABLED: 'false', USER_SPEND_LIMIT_USD: 'abc' } },
   ])('gives none while the toggle is $name, reading no dollars', ({ env }) =>
     Effect.gen(function* () {
       const limit = yield* readLimit(env)
@@ -28,8 +28,8 @@ describe('UserLlmUsageLimit.layerFromConfig', () => {
   it.effect('gives the dollars the owner sets, in nanousd, once enabled', () =>
     Effect.gen(function* () {
       const limit = yield* readLimit({
-        USER_ALLOWANCE_ENABLED: 'true',
-        USER_ALLOWANCE_USD: '0.05',
+        USER_SPEND_LIMIT_ENABLED: 'true',
+        USER_SPEND_LIMIT_USD: '0.05',
       })
 
       assert.deepStrictEqual(limit, Option.some(50_000_000))
@@ -37,10 +37,10 @@ describe('UserLlmUsageLimit.layerFromConfig', () => {
   )
 
   it.effect.each([
-    { name: 'enabled without the dollars', env: { USER_ALLOWANCE_ENABLED: 'true' } },
+    { name: 'enabled without the dollars', env: { USER_SPEND_LIMIT_ENABLED: 'true' } },
     {
       name: 'on a toggle neither true nor false',
-      env: { USER_ALLOWANCE_ENABLED: 'yes', USER_ALLOWANCE_USD: '5' },
+      env: { USER_SPEND_LIMIT_ENABLED: 'yes', USER_SPEND_LIMIT_USD: '5' },
     },
   ])('fails $name', ({ env }) =>
     Effect.gen(function* () {

@@ -176,7 +176,7 @@ chat's work in its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
 the ask's handler reads the user's chat through chat's controller (404), then calls
 `ChatMessager.ask`, whose `layerWithLimits` checks, in order, the user's spend through usage's
-`UserLlmUsageLimiter` (429), the service's budget through usage's `LlmUsageGlobalBudgetLimiter`
+`UserLlmUsageLimiter` (429), the global budget through usage's `LlmUsageGlobalBudgetLimiter`
 (429) and the user's active Runs (429); the Messager then checks the chat's active Run (409),
 stores the message with its Run, sends the message's event and a new chat's `ChatInitialized`;
 `AskChatUseCase`, which sent that event after the ask, was deleted on the owner's word
@@ -2798,7 +2798,7 @@ share lives in a ring below them, and the web reads the API contract's OpenAPI s
 file, never code. The exception is the app's contracts, `apps/rest-api` (the HTTP contract,
 [The API contract in rest-api](#the-api-contract-in-rest-api)) and `apps/queues` (`AppQueues`,
 every module's queues): a process imports no other process, but it may import the contract it
-serves or sends and handles on, the api both, the worker the queues; `runtime` the queues, and
+serves or sends and handles on, the api both, the workers the queues; `runtime` the queues, and
 `apps/e2e` both. A contract imports no app.
 
 - **Why:** each app is one process with its own deployment; an import between them ships one
@@ -2820,7 +2820,7 @@ serves or sends and handles on, the api both, the worker the queues; `runtime` t
 - **Guarded by:** the apps' rows of
   [architecture.md › Dependency rules](architecture.md#dependency-rules), held by the apps' clause
   of `biome-imports.grit`, which admits `@app-template/rest-api` and `@app-template/queues` in the
-  api, `@app-template/queues` in the worker, and no other app in the web or a contract; the
+  api, `@app-template/queues` in the workers, and no other app in the web or a contract; the
   journey e2e that runs both processes lives in the `apps/e2e` test app.
 - **If reversed:** a process pulls the other's dependencies and layer, and an app can no longer
   be deployed alone.

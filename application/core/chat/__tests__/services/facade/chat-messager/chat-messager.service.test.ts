@@ -84,12 +84,12 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
 })
 
-/** Usage's budget limiter passing every ask, as under the service's budget. */
+/** Usage's budget limiter passing every ask, as under the global budget. */
 const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
   ensureBelowBudget: () => Effect.void,
 })
 
-/** Usage's budget limiter refusing every ask, as at the service's budget. */
+/** Usage's budget limiter refusing every ask, as at the global budget. */
 const budgetsRefusing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
   ensureBelowBudget: () => Effect.fail(budgetReached),
 })
@@ -501,7 +501,7 @@ describe('ChatMessager', () => {
       { name: 'ask', call: ask('Hello') },
       { name: 'retry', call: retry() },
     ])(
-      "$name past the service's budget fails with LlmUsageGlobalBudgetReachedError, storing nothing",
+      '$name past the global budget fails with LlmUsageGlobalBudgetReachedError, storing nothing',
       ({ call }) => {
         const messages = recordMessageWrites()
         const runs = recordRunWrites()

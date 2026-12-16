@@ -76,4 +76,5 @@ static readonly layer = this.layerNoDeps.pipe(
   `Layer.provide([a, b])` only for siblings that cannot feed each other. `Layer.provideMerge`
   only for the client a caller opens transactions on (`DatabaseClientTest`) and a test layer that
   merges what its cases read.
+- **Applicability:** one is the workers' pool, which each `HandledQueue.poll` builds services on.
 - **Purpose:** `Layer.provideMerge` publishes internals; a chain reads in the order layers build.
