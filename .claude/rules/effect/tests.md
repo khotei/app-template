@@ -19,10 +19,14 @@ fixtures: [test-fixtures.md](test-fixtures.md); a unit test's doubles:
 
 ### test-our-code
 - **Subject:** what a test checks.
-- **Requirement:** our code: a rule, a query, a race, a rollback, a retry, an interrupt. Never
-  the framework or a library (Effect, Drizzle, vitest, the HTTP builder), AWS or floci, what a
-  type guarantees, or test support itself (a fake, a test layer).
-- **Purpose:** a test of what others guarantee fails only when they change, never when we do.
+- **Requirement:** a requirement or a rule of the business, and the edge cases of each: what the
+  user or the owner asked for, a rule a model or a service applies, and the case at its boundary
+  (a limit reached, a race, a rollback, a retry, an interrupt). Never the framework or a library
+  (Effect, Drizzle, vitest, the HTTP builder), AWS or floci, what a type guarantees (no case of
+  `@ts-expect-error` lines alone), test support itself, nor code restated (a wiring, a mapping
+  field by field, a constant, a log's text).
+- **Purpose:** a test of what others guarantee, or of code restated, fails only when they or the
+  code's shape change, never when a requirement breaks.
 
 ### rule-once-at-its-lowest-seam
 - **Subject:** where a rule is tested.

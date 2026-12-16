@@ -24,16 +24,6 @@ describe('Run', () => {
         assert.deepStrictEqual(decoded, Option.some(value))
       }),
   )
-
-  it('refuses at compile time a status, a failure or a reply of another type on an update', () => {
-    const update = RowCodec.makeUpdate(Run)
-    // @ts-expect-error a status is one of a Run's
-    void update({ ...queuedRun, status: 'lost' })
-    // @ts-expect-error a failure is an Option of a RunFailure
-    void update({ ...queuedRun, failure: 'down' })
-    // @ts-expect-error a reply is an Option of a MessageId
-    void update({ ...queuedRun, assistantMessageId: 'x' })
-  })
 })
 
 describe('RunNotFoundError', () => {

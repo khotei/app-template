@@ -6,7 +6,6 @@ import {
   Config,
   ConfigProvider,
   Context,
-  Data,
   Deferred,
   Duration,
   Effect,
@@ -39,18 +38,6 @@ class PongedQueue extends MessageQueue.Class<PongedQueue>()('ponged', {
   ...delivery,
 }) {}
 
-/** A second queue named as `PingedQueue`. */
-class RepingedQueue extends MessageQueue.Class<RepingedQueue>()('pinged', {
-  message: Ponged,
-  ...delivery,
-}) {}
-
-/** A queue left out of `TestQueues`. */
-class OtherQueue extends MessageQueue.Class<OtherQueue>()('other', {
-  message: Pinged,
-  ...delivery,
-}) {}
-
 const TestQueues = Queues.make(PingedQueue, PongedQueue)
 
 const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/ponged' }
@@ -65,15 +52,12 @@ class Database extends Context.Service<Database, { readonly builds: Ref.Ref<numb
   '@app-template/packages/aws/queue/Database',
 ) {}
 
-class DatabaseError extends Data.TaggedError('DatabaseError')<{ readonly reason: string }> {}
-
-/** `Replies` over `Database`, counting its builds, failing as `Database` may. */
+/** `Replies` over `Database`, counting its builds. */
 const RepliesLayer = Layer.effect(
   Replies,
   Effect.gen(function* () {
     const { builds } = yield* Database
     const n = yield* Ref.updateAndGet(builds, (count) => Num.increment(count))
-    if (n < 0) return yield* new DatabaseError({ reason: 'never' })
     return { label: `build ${n}` }
   }),
 )
@@ -84,44 +68,12 @@ const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
   () => Effect.void,
 )
 
-describe('Queues.make', () => {
-  it('refuses at compile time two queues of one name', () => {
-    // @ts-expect-error two queues share the name `pinged`: two handlers would share one key
-    void Queues.make(PingedQueue, RepingedQueue)
-  })
-})
-
 describe('Queues.map', () => {
   it("gives one value per queue, in the list's order", () => {
     assert.deepStrictEqual(
       TestQueues.map((queue) => queue.queueName),
       ['pinged', 'ponged'],
     )
-  })
-})
-
-describe('Queues.handle', () => {
-  it('refuses at compile time a queue not in the list, handled twice, or of another message', () => {
-    // @ts-expect-error `notInTheList`: `other` is no queue of the list
-    void TestQueues.handle(OtherQueue, () => Effect.void)
-    void TestQueues.handle(PingedQueue, () => Effect.void)
-      // @ts-expect-error `handledTwice`: `pinged` has its handler
-      .handle(PingedQueue, () => Effect.void)
-    // @ts-expect-error a handler of another queue's message
-    void TestQueues.handle(PongedQueue, (message: Pinged) => Effect.succeed(message))
-    // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
-    // @effect-diagnostics missingEffectError:off
-    // @ts-expect-error a handler that fails: it settles every error or dies
-    void TestQueues.handle(PingedQueue, () => Effect.fail('boom'))
-    // @effect-diagnostics missingEffectError:on
-  })
-
-  it('refuses at compile time a map or a fromConfig while a queue has no handler', () => {
-    const partial = TestQueues.handle(PingedQueue, () => Effect.void)
-    // @ts-expect-error `noHandlerFor`: `ponged` has no handler
-    void partial.map((handled) => handled)
-    // @ts-expect-error `noHandlerFor`: `ponged` has no handler
-    void partial.fromConfig('WORKER_QUEUE')
   })
 })
 
@@ -172,29 +124,6 @@ describe('HandledQueue.poll', () => {
 
       assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [['Warn', 'Receiving again', 'pinged']])
     }).pipe(Effect.provide(logger))
-  })
-
-  it("fails only with its services' errors and requires their leaves", () => {
-    const poll = new HandledQueue(
-      PongedQueue,
-      Effect.fnUntraced(function* () {
-        yield* Replies
-      }),
-      RepliesLayer,
-    ).poll(urls.ponged)
-    const typed: Effect.Effect<void, DatabaseError, Database | SQSService> = poll
-    // @effect-diagnostics missingEffectError:off
-    // @ts-expect-error the poll's error is `DatabaseError` alone: SQS's are defects
-    const unsettled: Effect.Effect<void, never, Database | SQSService> = poll
-    // @effect-diagnostics missingEffectError:on
-    void [typed, unsettled]
-  })
-})
-
-describe('Queues.layerSendFromUrls', () => {
-  it('refuses at compile time a record without the URL of every queue', () => {
-    // @ts-expect-error `ponged` has no URL: its sends would have nowhere to go
-    void TestQueues.layerSendFromUrls({ pinged: urls.pinged })
   })
 })
 

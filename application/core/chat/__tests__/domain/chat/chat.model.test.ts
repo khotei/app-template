@@ -5,8 +5,7 @@ import { RowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import type { Run } from '#chat/domain/run/run.model'
-import { chat, owner } from '#testing/chat/chat.test-fixture'
+import { chat } from '#testing/chat/chat.test-fixture'
 
 describe('Chat', () => {
   it('holds a value for each of its fields', () => {
@@ -25,20 +24,6 @@ describe('Chat', () => {
         assert.deepStrictEqual(decoded, Option.some(value))
       }),
   )
-
-  it('refuses at compile time a title of no ChatTitle and an owner on an update', () => {
-    const update = RowCodec.makeUpdate(Chat)
-    // @ts-expect-error a title is an Option of a ChatTitle
-    void update({ id: chat.id, title: 'Trip' })
-    // @ts-expect-error userId is written once, by the insert
-    void update({ id: chat.id, userId: owner })
-  })
-
-  it("refuses at compile time a Run's row as a chat's", () => {
-    // @ts-expect-error a Run's row is no chat's
-    const chatRow = (row: typeof Run.insert.Encoded): typeof Chat.insert.Encoded => row
-    void chatRow
-  })
 })
 
 describe('ChatTitle', () => {

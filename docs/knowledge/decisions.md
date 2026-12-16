@@ -909,12 +909,12 @@ write keeps that writer's value ([database.md › Guards](database.md#guards)).
 - **Guarded by:** `tsc` at each service's insert, where the repository takes the table's full
   row ([Entity names](#entity-names)); the services' unit tests, which assert a new id's form
   and each write's row or set; the api's snapshot test and its two assertions that a failure
-  stays off the wire; the `@ts-expect-error` pins of `RowCodec`'s and the chat services' tests,
-  where a row of another shape, a field written once and a kept field of another type fail to
-  compile; `RowCodec`'s test that a field the input leaves out stays off the row, though the
-  variant defaults it; review, by `.claude/rules/drizzle/row-codec.md`. Nothing mechanical refuses a
-  `new <Model>(…)` with an id or a time made by hand, nor a record as read passed to an update
-  under a `where` no rival write breaks.
+  stays off the wire; `RowCodec`'s types, which refuse a row of another shape, a field written
+  once and a kept field of another type, no test pinning them; `RowCodec`'s test that a field
+  the input leaves out stays off the row, though the variant defaults it; review, by
+  `.claude/rules/drizzle/row-codec.md`. Nothing mechanical refuses a `new <Model>(…)` with an id
+  or a time made by hand, nor a record as read passed to an update under a `where` no rival write
+  breaks.
 - **If reversed:** the models are `Schema.Class` again: a struct of each model's own fields
   returns for its writes, an id generator over `SecureRandom` for its ids and a `DateTime.now` in
   each service for its times, and each wire shape omits by name what no client may see.
@@ -1741,8 +1741,8 @@ over a later one's without a word (`repos/alchemy/packages/alchemy/src/Resource.
   The host's layer of the sends types its context once through `Context.makeUnsafe`, as
   `RpcGroup.toHandlers` does. Every worker Lambda builds every handler's services, though it runs
   one queue.
-- **Guarded by:** `tsc`, by the type tests of `packages/aws/queue/__tests__/queues.test.ts` and
-  `message-queue.test.ts` (each refusal seen red with its check removed); the stand's e2e
+- **Guarded by:** `tsc`, by the types of `Queues` and `MessageQueue`, no test pinning their
+  refusals; the stand's e2e
   journey; `make app-start MODE=stack`, by hand, for the Lambdas.
 - **If reversed:** a list per module again, a listener Layer per queue keyed by its name, merged
   by hand, and the queue's resource on its class.
