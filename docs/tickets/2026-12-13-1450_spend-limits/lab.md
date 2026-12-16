@@ -31,7 +31,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | done |
 | L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, counted before the ask · visible: 10 asks one after another pass, the 11th gets 429 `RunLimitReachedError` | minimal | build | in progress |
 | L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | todo |
-| L7 | The service's daily budget in USD, behind its toggle (`SERVICE_BUDGET_PER_DAY_ENABLED`, `SERVICE_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithUserLimits` · visible: a script at a small budget | minimal | build | todo |
+| L7 | The service's daily budget in USD, behind its toggle (`SERVICE_BUDGET_PER_DAY_ENABLED`, `SERVICE_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithLimits` · visible: a script at a small budget | minimal | build | todo |
 
 ## L1 — Every billed request is a priced row
 
@@ -398,7 +398,7 @@ at the next `make app-start` (10 short replies billed).
 ### Later (from L5)
 
 - `service-roles.md` › `creating-check-in-its-creator` (Subject, Requirement, Purpose): a count of
-  an owner's active records is a check the command's `<Model>Messager.layerWithUserLimits` runs before
+  an owner's active records is a check the command's `<Model>Messager.layerWithLimits` runs before
   the flow, stated once; `decisions.md:972-975` and `domain-map.md:60-63` link it — open.
 - `service-roles.md` › `one-controller-per-aggregate`: a `Messager`'s command is called by the
   handler after the controller's `getOne`, and another module's check runs in the Messager's
@@ -541,6 +541,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   replacing the wrap's name above) One wrap, `ChatMessager.layerWithLimits`, holds every limit:
   the user's spend, the user's active Runs and, from L7, the service's daily budget; no wrap per
   check. The rename from `layerWithUserLimits` lands with L7, when the service's budget joins it.
+- [N:ai] The rename landed in L5.5, on the owner's question "did you do layers with limits?"
+  (2026-12-16), not with L7.
 
 ## Later
 
