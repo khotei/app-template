@@ -37,6 +37,18 @@ The owner's words, verbatim:
 > Эти вещи должны быть сведены к минимуму за счет того, что AI-агент сразу будет писать
 > подходящий код из тех правил. Но сначала […] нужно как бы очистить вот это legacy.
 
+The owner's words of 2026-12-16, after the lab's start:
+
+> Это не только что там жестко резать вещи, то есть разделить на действительно важные, неважные,
+> существенные, несущественные, то есть построить какую-то матрицу оценки содержимого и пользы
+> самого скилла, потому что скилл может быть полезен, содержимое не очень, или наоборот, и
+> вырезать все, что действительно заставляет агентов путаться между собой.
+
+> задача в том, чтобы он максимально точно следовал за правилами кода, которые находятся внутри
+> самого кода. То есть подхватывал тот стиль, ту интуицию, которая в нем есть, и вот это не
+> спорил сам с собой бесконечно о правках. То есть сам что-то реализовал, потом запустил аудиты,
+> потом опять с этим спорит.
+
 No-gos (proposed): no change to application code, a rule is fitted to the code or the mismatch
 becomes a `Later` line; no new hook, guard or lint check; no change to the lab's moves, which
 belong to `lab-team-harness` (branch `chore/lab-team-harness`); no replay of
@@ -47,7 +59,7 @@ the folder exists, as it lives outside git.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | in progress |
+| L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence and its score on the matrix of Notes, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | in progress |
 | L2 | `decisions.md` holds only decisions that bind today's code and that no rule states · visible: its diff and `make check` | minimal | build | todo |
 | L3 | `.claude/rules/` without duplicate or contradicting lines, each line marked by how it bends · visible: `make review-rules` on a past range lists fewer lines, none in conflict | minimal | build | todo |
 | L4 | `CLAUDE.md` files, the lab skill, `stops.md` and the agents say each thing once · visible: their diff | minimal | build | todo |
@@ -69,6 +81,16 @@ step writes no code
   rules; the Effect, Drizzle and Alchemy rules; the toolkit (workflow rules, `CLAUDE.md` files,
   the lab skill, the agents); `decisions.md`; the roadmap and the memory; and, from the history
   of past labs, which rule lines a review's finding cited and what became of it.
+- [R] What the code itself teaches: per area, the conventions it follows consistently, each with
+  an exemplar `path:line`, and the places where two styles coexist, so a neighbour copied from
+  the wrong one earns a finding.
+- [N:ai] The matrix each unit is scored by, from the owner's words above: (1) the worth of its
+  subject, what a break costs (a bug or lost data, the structure, reading, taste); (2) the
+  quality of its text (one requirement, answerable from a diff, says where it bends); (3) whether
+  the code already shows it, consistently, so a pointer to an exemplar replaces the prose;
+  (4) its record, the findings that cited it and how many were rejected. A worthy subject with a
+  poor text is rewritten, an unworthy one goes whatever its text, and what the code shows becomes
+  a pointer.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
