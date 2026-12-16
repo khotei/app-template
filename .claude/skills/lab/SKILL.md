@@ -8,11 +8,14 @@ disable-model-invocation: true
 Orchestrate the move in `$ARGUMENTS` from the main session: you read, decide, verify by command,
 write `lab.md`, commit and talk with the owner; agents draft each Shape, review it and build the
 code, each spawned with the model and effort of `.claude/rules/workflow/toolkit.md` ›
-`agent-model-fits-the-task`. Knowledge passes through you: each brief carries what earlier agents
-settled (the Shape, the decided findings, the rejected ones, the owner's words quoted), and an agent
-that holds a context is continued by `SendMessage`, not started fresh. The owner leads: the intent,
-the shape, the decisions, the order of moves, a stop at any time in any words. You keep the rails;
-only the owner's explicit word lifts one, for one step.
+`agent-model-fits-the-task`. An agent is spawned where author and checker must differ
+(`shaper` → reviewers, `implementer` → reviewers) or the work would fill your context (code,
+probes, a wide search); a lookup by one command, a read of one file, a finding's decision or a
+line of `lab.md` you do yourself. Knowledge passes through you: each brief carries what earlier
+agents settled (the Shape, the decided findings, the rejected ones, the owner's words quoted), and
+an agent that holds a context is continued by `SendMessage`, not started fresh. The owner leads:
+the intent, the shape, the decisions, the order of moves, a stop at any time in any words. You
+keep the rails; only the owner's explicit word lifts one, for one step.
 
 ## The rails
 
@@ -162,8 +165,9 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   that settles it; `[R]` as `research` does.
 - **`research <q>`:** `[R] <q>` in the step's Notes, and a `researcher` in the background,
   given the question without the owner's guess and the paths it concerns. At a key
-  fork in an unfamiliar area, a second on the same brief; where they differ, show both and the
-  run that would decide. Each answer lands as an `[A:ai]` with its sources.
+  fork in an unfamiliar area, a second gets the first's answer to disprove; where it fails, the
+  answer stands; where it succeeds, show both and the run that would decide. Each answer lands
+  as an `[A:ai]` with its sources.
 - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
   owner settled, which its `shaper` drafts where every row names a neighbour; a `first of its
   kind` row the owner writes, or writes with the `shaper`

@@ -36,8 +36,16 @@ context around it.
 A micro change that breaks a condition midway becomes macro on its branch. The main session only
 orchestrates: a `shaper` drafts each Shape, reviewers check it, and an `implementer`, which a
 `make check` hook keeps working until it is green, builds the step, each on the model its task
-needs. A macro step goes one of two ways: you pair on it, its commit shown to you before its
-review, or, once its Shape is settled, `run` takes it through the review before you see it.
+needs. An agent is spawned only where author and checker must differ or the work would fill the
+main session's context: agents spend about 15× a chat's tokens, their gain comes mainly from
+those tokens, and coding holds fewer parallel tasks than research
+([Anthropic, 2025-06-13](https://www.anthropic.com/engineering/multi-agent-research-system)).
+`subagentPromptCacheTtl` of `1h` in `.claude/settings.json` keeps an agent's cache warm past the
+default five minutes, so one resumed by `SendMessage` after a long review reads its context
+cached; a one-hour cache write bills higher
+([prompt caching](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself)).
+A macro step goes one of two ways: you pair on it, its commit shown to you before its review,
+or, once its Shape is settled, `run` takes it through the review before you see it.
 Several settled steps run unattended only on your word, as a workflow.
 
 ## Why each part
@@ -133,12 +141,17 @@ vendor's own evals missed
 experiment for one disputed line is cheap and stays the agent's own way to settle it. This
 section is the reference for running each.
 
-- **The replays:** past steps with a known result, each run from the commit named, in a
-  `git clone --local` under a temp directory, in fresh `claude -p --output-format json` sessions
-  with stdin closed, three times on each toolkit, or on the new one against that result. Grade
-  what each replay run produced, read the transcripts, and record tokens from the JSON's `modelUsage`,
-  which counts the subagents, and wall-clock from the transcript's first and last timestamps:
-  `duration_ms` leaves out the wait for background agents. An untrusted clone runs no agent's
+- **The replays:** past steps with a known result, each run from the commit named, in a tree
+  under a temp directory that holds only that commit and its ancestors: `git init <tmp>`, then
+  `git -C <tmp> fetch <repo> <full sha>` and `git -C <tmp> checkout FETCH_HEAD`. A
+  `git clone --local` keeps every later commit, the merged answer too, on `origin/*`, and Claude
+  was seen reading earlier trials' git history
+  ([Anthropic, 2026-01-09](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)).
+  Each runs in fresh `claude -p --output-format json` sessions with stdin closed, three times on
+  each toolkit, or on the new one against that result. Grade what each replay run produced, read
+  the transcripts, and record tokens from the JSON's `modelUsage`, which counts the subagents,
+  and wall-clock from the transcript's first and last timestamps:
+  `duration_ms` leaves out the wait for background agents. An untrusted tree runs no agent's
   frontmatter hooks under `-p`, so the `implementer`'s gate is checked apart, in a trusted tree,
   by a probe agent whose hook denies once.
 
