@@ -49,6 +49,17 @@ The owner's words of 2026-12-16, after the lab's start:
 > спорил сам с собой бесконечно о правках. То есть сам что-то реализовал, потом запустил аудиты,
 > потом опять с этим спорит.
 
+> правила […] должны быть как бы как агностики. Они не должны ссылаться на код, на какие-то
+> ссылки там и подобные вещи. Каждое правило должно быть самодостаточным, чтобы я мог его
+> условно сделать Ctrl-C, Ctrl-V, другой проект, и оно заработало. […] самодостаточные шаблоны
+> […] проектирования, стиля, рекомендаций, которые усиливают агента и объясняют ему, когда он
+> смотрит на код, почему код такой. Но в этих правилах […] не должно присутствовать сам код
+> приложения как таковой. Потому что тогда […] получаются неявные ссылки.
+
+> каждое правило […] должно быть самодостаточным, оно должно дополнять свою группу. […] Они
+> должны быть вот в этом же формате [traits.sh], но […] не конфликтовать между собой, а
+> дополнять себя, быть строгими, но гибкими в использовании. Как каскадная таблица в CSS.
+
 No-gos (proposed): no change to application code, a rule is fitted to the code or the mismatch
 becomes a `Later` line; no new hook, guard or lint check; no change to the lab's moves, which
 belong to `lab-team-harness` (branch `chore/lab-team-harness`); no replay of
@@ -91,6 +102,14 @@ step writes no code
   (4) its record, the findings that cited it and how many were rejected. A worthy subject with a
   poor text is rewritten, an unworthy one goes whatever its text, and what the code shows becomes
   a pointer.
+- [R] How portable each rule is: what in it names this application (a path, a symbol, a domain
+  word, a link to another file), whether it reads whole when pasted into another project, and
+  where the project's own facts it carries would live instead.
+- [N:ai] The owner's word on portability reverses the matrix's `pointer` verdict: a rule the code
+  shows is not replaced by a pointer into the code; it stays as a pattern free of the
+  application, or goes. Counted by `grep` over `.claude/rules/` on 2026-12-16: 239 Markdown
+  links (design 124, effect 76, drizzle 24, workflow 15) and 50 repository paths in backticks
+  (design 39).
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
