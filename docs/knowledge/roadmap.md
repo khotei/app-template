@@ -388,6 +388,13 @@ left.
   header, visible in the contract and needing `make api-snapshot`, or `Sec-Fetch-Site`); the body
   limit's value, 256 KiB holding 20 000 characters as escaped JSON; whether the Postgres
   container MiniStack publishes takes a bind address at all.
+- **Research (2026-12-16).** [Anonymous chat: abuse and cost guards](../research/anonymous-chat-abuse-guards.md):
+  how free chat for users nobody knows is guarded (a per-IP cap and a bot check before the chat,
+  limits weighted by cost), how in-flight replies are limited exactly (one statement that checks
+  and writes, a lease that expires), and the cheapest measures for this stack (AWS WAF's rate and
+  Challenge rules on `POST /identity`). Asked after a run against the local stand: 20 asks at once
+  all passed a limit of 10 active Runs, and `POST /identity` gives a fresh user with fresh limits.
+  The owner, 2026-12-16: saved with this entry, not built in `spend-limits`.
 - **Facts (2026-11-27).** Run against the local stand, the three dev servers started by hand:
   through the web's port a request reached a listener on another port with the visitor's cookie,
   and that listener's `Set-Cookie` and HTML came back on the web's origin; one record repeated
