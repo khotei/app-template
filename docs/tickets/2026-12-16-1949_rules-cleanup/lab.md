@@ -124,6 +124,34 @@ step writes no code
   portability tables are in.
 - [R] Whether Claude Code can load a set of rules as a unit that is switched on and off (a
   plugin, a symlinked or imported folder, user-level rules), with path scoping kept.
+  - [A:ai] The owner, 2026-12-16: "plugin" was a metaphor for a set that works once dropped in
+    and leaves nothing behind once taken out; no mechanism is asked for. One fact stands from
+    the docs (code.claude.com/docs/en/memory, read by an agent, not by the main session): rule
+    files are "concatenated into context rather than overriding each other", and on a
+    contradiction "Claude may pick one arbitrarily", so a cascade exists only as far as the
+    rules' own text writes it.
+- [A:ai] The research, each file under `research/` and each an agent's report, checked by the
+  main session only where a line below says so:
+  - per topic, a verdict for each unit: `design.md`, `libraries.md`, `toolkit.md`,
+    `decisions.md`, `roadmap-memory.md`; what became of past review findings: `history.md`;
+  - what the code does with no rule at hand: `code-<area>.md` and `code-sweep.json`, 192
+    conventions, and of 111 claimed places where one job is done two ways a second agent
+    confirmed 71, about 42 of them in test code;
+  - each unit on the matrix: `matrix-<slice>.md`, 643 rows; each claimed conflict reopened by a
+    second agent: 88 checked, 52 real, 41 after grouping, of which the code and the owner's
+    recorded word settle 38 and 3 need the owner: `merged.md`;
+  - how portable each rule block is: `portability-<slice>.md`, of 212 blocks 35 portable as
+    they stand, 82 once their links are cut, 44 patterns of a library, 46 a pattern mixed with
+    a fact of this application, 5 such facts alone; 22 pairs where a narrower rule changes a
+    general one and neither says so;
+  - the format at its source and what a cascade can rest on: `format.md`.
+- [A:ai] Checked by `grep` in the main session: `decisions.md:90,118` "a review alert" against
+  `module-imports.md:31` "a critical review finding"; `handlers.md:32` forbids `Effect.ignore`
+  where `errors-and-logs.md:19` shows it; `handlers.md:14` shows `buildApiOrder` where
+  `decisions.md:521` rejects `buildApi<Model>`.
+- [N:ai] `merged.md` and the matrices were written before the owner's word on portable rules:
+  where they say "replace by a pointer to the exemplar `path:line`", read "state the pattern
+  free of the application, or drop it".
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
