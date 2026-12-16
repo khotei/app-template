@@ -193,6 +193,20 @@ step writes no code
     convention of the house (a line length, a commit template), a language's own form and a
     project's extension of a closed list have no layer; some principles do nothing without the
     project's facts; a definition has no field of the trait.
+- [A:ai] The basis against every source its derivation did not read (`research/cover-*.md`,
+  merged in `research/readiness.md`); the agents' counts: of 1,149 binding lines outside the
+  rules, 406 the basis already yields, 71 ask a clause of an existing rule (95 clauses once
+  deduplicated), 7 a new rule, 234 are facts of the project for a `CLAUDE.md`, 246 are a
+  person's reading, 119 bind the lab's process, 66 are cut. After coverage about 118 rules and
+  1,840 lines stand against 213 blocks and 2,942 lines; a service file would load 1,397 rule
+  lines against 2,108. The verdict: no rule is written yet. First one consolidated basis with
+  one home for each requirement, re-replayed until accepted code draws no false finding; then
+  the owner's round; then L2.
+- [N:ai] Blockers the readiness names beside that: the root `CLAUDE.md` is asked to hold about
+  94 lines against the 40 the doc lint enforces; four probes nobody ran (the path matcher's
+  patterns, a worktree subagent's rule paths, two code facts); the Rules pass split by rule
+  folder puts 18 of 21 co-loaded pairs of rules from different groups before different
+  reviewers, and `lab-team-harness` is about to settle that split.
 - [N:ai] `merged.md` and the matrices were written before the owner's word on portable rules:
   where they say "replace by a pointer to the exemplar `path:line`", read "state the pattern
   free of the application, or drop it".
