@@ -49,6 +49,10 @@ export type RunNotFoundErrorEncoded = { readonly "_tag": "RunNotFoundError", rea
 
 export const RunNotFoundErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("RunNotFoundError"), "where": Schema.Union([Schema.Struct({ "id": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) }), Schema.Struct({ "userMessageId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) })]) }).annotate({ "identifier": "RunNotFoundErrorEncoded" })
 
+export type ApiUserLlmUsage = { readonly "period": { readonly "startedAt": string, readonly "endsAt": string }, readonly "totals": { readonly "calls": number, readonly "inputTokens": number, readonly "outputTokens": number, readonly "cacheReadTokens": number, readonly "cacheWriteTokens": number }, readonly "spentUsd": string, readonly "limitUsd": string | null }
+
+export const ApiUserLlmUsage = Schema.Struct({ "period": Schema.Struct({ "startedAt": Schema.String, "endsAt": Schema.String }), "totals": Schema.Struct({ "calls": Schema.Int.check(Schema.isGreaterThanOrEqualTo(0).annotate({ "expected": "a value greater than or equal to 0" })).check(Schema.isLessThanOrEqualTo(9007199254740991).annotate({ "expected": "a value less than or equal to 9007199254740991" })), "inputTokens": Schema.Int.check(Schema.isGreaterThanOrEqualTo(0).annotate({ "expected": "a value greater than or equal to 0" })).check(Schema.isLessThanOrEqualTo(9007199254740991).annotate({ "expected": "a value less than or equal to 9007199254740991" })), "outputTokens": Schema.Int.check(Schema.isGreaterThanOrEqualTo(0).annotate({ "expected": "a value greater than or equal to 0" })).check(Schema.isLessThanOrEqualTo(9007199254740991).annotate({ "expected": "a value less than or equal to 9007199254740991" })), "cacheReadTokens": Schema.Int.check(Schema.isGreaterThanOrEqualTo(0).annotate({ "expected": "a value greater than or equal to 0" })).check(Schema.isLessThanOrEqualTo(9007199254740991).annotate({ "expected": "a value less than or equal to 9007199254740991" })), "cacheWriteTokens": Schema.Int.check(Schema.isGreaterThanOrEqualTo(0).annotate({ "expected": "a value greater than or equal to 0" })).check(Schema.isLessThanOrEqualTo(9007199254740991).annotate({ "expected": "a value less than or equal to 9007199254740991" })) }), "spentUsd": Schema.String, "limitUsd": Schema.Union([Schema.String, Schema.Null]) }).annotate({ "identifier": "ApiUserLlmUsage" })
+
 export type ApiIdentity = { readonly "userId": string }
 
 export const ApiIdentity = Schema.Struct({ "userId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) }).annotate({ "identifier": "ApiIdentity" })
@@ -257,6 +261,18 @@ export type ChatsGetRun404 = RunNotFoundErrorEncoded
 
 export const ChatsGetRun404 = RunNotFoundErrorEncoded
 
+export type UsageGetCurrent200 = ApiUserLlmUsage
+
+export const UsageGetCurrent200 = ApiUserLlmUsage
+
+export type UsageGetCurrent400 = RequestInvalidErrorEncoded
+
+export const UsageGetCurrent400 = RequestInvalidErrorEncoded
+
+export type UsageGetCurrent401 = IdentityUnknownErrorEncoded
+
+export const UsageGetCurrent401 = IdentityUnknownErrorEncoded
+
 export type HealthGet200 = { readonly "status": "ok" }
 
 export const HealthGet200 = Schema.Struct({ "status": Schema.Literal("ok") })
@@ -321,6 +337,11 @@ class ChatsGroup extends HttpApiGroup.make("chats")
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.getRun")) {}
 
+class UsageGroup extends HttpApiGroup.make("usage")
+  .add(HttpApiEndpoint.get("getCurrent", "/usage", { success: UsageGetCurrent200, error: [UsageGetCurrent400.pipe(HttpApiSchema.status(400)), UsageGetCurrent401.pipe(HttpApiSchema.status(401))] })
+      .middleware(CookieSecurityMiddleware)
+      .annotate(OpenApi.Identifier, "usage.getCurrent")) {}
+
 class HealthGroup extends HttpApiGroup.make("health")
   .add(HttpApiEndpoint.get("get", "/health", { success: HealthGet200, error: HealthGet400.pipe(HttpApiSchema.status(400)) })
       .annotate(OpenApi.Identifier, "health.get")) {}
@@ -335,5 +356,5 @@ class IdentityGroup extends HttpApiGroup.make("identity")
 export class Api extends HttpApi.make("Api")
   .annotate(OpenApi.Title, "Api")
   .annotate(OpenApi.Version, "0.0.1")
-  .add(ChatsGroup, HealthGroup, IdentityGroup) {}
+  .add(ChatsGroup, UsageGroup, HealthGroup, IdentityGroup) {}
 

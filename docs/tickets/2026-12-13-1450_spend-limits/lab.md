@@ -261,8 +261,8 @@ Shape (drafted by the shaper, reviewed by Design and Rules on the draft, finding
 - The wrap, `chat-messager.service.ts:110-154`.
 
 **Decisions:**
-- [Use cases above the modules](docs/knowledge/decisions.md#use-cases-above-the-modules) stands: usage's entry service answers the check.
-- [Guards in the write, no lock](docs/knowledge/decisions.md#guards-in-the-write-no-lock) stands: the sum is read before the ask, so parallel asks and replies still running can go past the budget (roadmap 39).
+- [Use cases above the modules](../../knowledge/decisions.md#use-cases-above-the-modules) stands: usage's entry service answers the check.
+- [Guards in the write, no lock](../../knowledge/decisions.md#guards-in-the-write-no-lock) stands: the sum is read before the ask, so parallel asks and replies still running can go past the budget (roadmap 39).
 - `database.md` › Migrations: the index regenerates `init`. A local database then needs `make reset && make app-start`, which only you run.
 
 | Unit | What changes | Neighbour |
@@ -765,3 +765,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - (L5) `createMessage`'s Run typed as present (a model of a user's message with its Run, or
   `Option.Some<Run>`), so tsc refuses a message without it; today `Effect.fromOption(…).pipe(
   Effect.orDie)` in `ChatMessager.ask` — done in L5.4 (`AskedMessage`).
+- (L6) `NanousdFromUsd` has no test of its own: its decode is tested through
+  `LlmUsageLimitFromUsd` (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only
+  on the wire by `usage.handler.test.ts` (`tests.md` › `rule-once-at-its-lowest-seam`, judgement)
+  — `application/supporting/usage/domain/llm-usage.util.ts` — open.

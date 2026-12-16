@@ -187,6 +187,13 @@ and the next is refused with `LlmUsageLimitReachedError` until the period renews
 service's daily budget, which bounds every user at once.
 _Avoid_: Allowance, quota, credit, budget (the service's)
 
+**UserLlmUsage**:
+What a user spent in their current period (`UserLlmUsage`, `UserLlmUsageCalculator.getCurrent`):
+the period, whose end is when it renews, the totals of its usages, the spend capped at the limit,
+so a user past it reads 100 %, and the limit, none while it is off; `GET /usage` serves it in
+dollars and tokens. Not one row of `llm_usages` (a usage, `LlmUsage`).
+_Avoid_: Quota, balance, consumption
+
 **Aggregate** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
 (`LlmUsageStore.aggregate`, totals of usage); a grouping is `aggregate<By>` of its own. Not

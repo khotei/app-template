@@ -4,7 +4,7 @@ import { HttpApiBuilder } from 'effect/http-api'
 
 import { ChatMessager, UserChatController, UserRunLimit } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
-import { UserLlmUsageLimit } from '@app-template/application/usage'
+import { UserLlmUsageCalculator, UserLlmUsageLimit } from '@app-template/application/usage'
 import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
 import { MessageQueue } from '@app-template/packages/aws/queue'
@@ -16,13 +16,14 @@ import { HealthHandler } from '#api/health/health.handler'
 import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
 import { IdentityMiddlewareLayer } from '#api/identity/identity-middleware.layer'
 import { SchemaErrorsLayer } from '#api/request/request-middleware.layer'
+import { UsageHandler } from '#api/usage/usage.handler'
 
 /**
  * The api's routes, each handler group and middleware over the services it reads, left open, as a
  * service's `layerNoDeps` is: a test gives them doubles.
  */
 export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
-  Layer.provide([HealthHandler, IdentityHandler, ChatHandler]),
+  Layer.provide([HealthHandler, IdentityHandler, ChatHandler, UsageHandler]),
   Layer.provide([IdentityMiddlewareLayer, SchemaErrorsLayer]),
 )
 
@@ -34,6 +35,7 @@ export const ApiServicesLayer = Layer.mergeAll(
   UserChatController.layer,
   ChatMessager.layerWithLimits,
   IdentityAuthenticator.layer,
+  UserLlmUsageCalculator.layer,
 )
 
 /**

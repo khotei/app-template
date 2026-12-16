@@ -4,9 +4,8 @@ import type { UserId } from '@app-template/application/user/domain'
 
 import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limit'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 /** A user's usages, as their limit counts them. */
 export class UserLlmUsageLimiter extends Context.Service<
@@ -22,8 +21,7 @@ export class UserLlmUsageLimiter extends Context.Service<
   '@app-template/application/supporting/usage/services/facade/user-llm-usage-limiter/UserLlmUsageLimiter',
   {
     make: Effect.gen(function* () {
-      const usages = yield* LlmUsageStore
-      const periods = yield* LlmUsagePeriodCalculator
+      const calculator = yield* UserLlmUsageCalculator
       const limit = yield* UserLlmUsageLimit
 
       const ensureBelowLimit = Effect.fn('UserLlmUsageLimiter.ensureBelowLimit')(function* (
@@ -32,13 +30,11 @@ export class UserLlmUsageLimiter extends Context.Service<
         yield* Effect.annotateCurrentSpan({ userId })
         if (Option.isNone(limit)) return
 
-        const period = yield* periods.getCurrent(userId)
-        const totals = yield* usages.aggregate({
-          userId,
-          createdAt: { from: period.startedAt, to: period.endsAt },
+        const usage = yield* calculator.getCurrent(userId)
+        yield* LlmUsageTotalsPolicy.ensureBelow(usage.totals, {
+          limit: limit.value,
+          period: usage.period,
         })
-
-        yield* LlmUsageTotalsPolicy.ensureBelow(totals, { limit: limit.value, period })
       })
 
       return { ensureBelowLimit }
@@ -46,7 +42,5 @@ export class UserLlmUsageLimiter extends Context.Service<
   },
 ) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmUsagePeriodCalculator.layer, LlmUsageStore.layer]),
-  )
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserLlmUsageCalculator.layer))
 }

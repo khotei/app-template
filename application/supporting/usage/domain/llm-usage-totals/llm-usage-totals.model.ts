@@ -11,3 +11,5 @@ export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals
   cacheWriteTokens: NonNegativeInt,
   costNanousd: Nanousd,
 }) {}
+
+export type LlmUsageTotalsFields = Schema.Struct.Type<typeof LlmUsageTotals.fields>

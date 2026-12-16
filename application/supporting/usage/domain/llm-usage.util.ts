@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { BigDecimal, Schema, SchemaTransformation } from 'effect'
 
 import { SchemaId } from '@app-template/packages/schema'
 
@@ -15,3 +15,16 @@ export const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 
 /** A sum of money in billionths of a dollar: a usage's cost and a token's price alike. */
 export const Nanousd = NonNegativeInt
+
+const nanousdPerUsd = BigDecimal.fromBigInt(1_000_000_000n)
+
+/** A sum written in dollars (`"0.05"`), as the owner sets it, exact to the nanousd. */
+export const NanousdFromUsd = Schema.BigDecimalFromString.pipe(
+  Schema.decodeTo(
+    Nanousd,
+    SchemaTransformation.transform({
+      decode: (usd) => BigDecimal.toNumberUnsafe(BigDecimal.multiply(usd, nanousdPerUsd)),
+      encode: (nanousd) => BigDecimal.make(BigInt(nanousd), 9),
+    }),
+  ),
+)

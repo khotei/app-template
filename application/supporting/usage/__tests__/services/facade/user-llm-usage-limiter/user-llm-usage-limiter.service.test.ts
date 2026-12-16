@@ -7,6 +7,7 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
+import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limit'
 import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter/user-llm-usage-limiter.service'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
@@ -25,12 +26,13 @@ const noTotals = {
 /** One dollar, in nanousd. */
 const oneUsd = LlmUsageLimit.make(1_000_000_000)
 
-/** The service over the period and usages' services and a repository that implements only what the case gives. */
+/** The service over the calculator, the period and usages' services and a repository that implements only what the case gives. */
 const userLlmUsageLimiterOver = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   limit: Option.Option<LlmUsageLimit> = Option.none(),
 ) =>
   UserLlmUsageLimiter.layerNoDeps.pipe(
+    Layer.provide(UserLlmUsageCalculator.layerNoDeps),
     Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
     Layer.provide(LlmUsageStore.layerNoDeps),
     Layer.provide([

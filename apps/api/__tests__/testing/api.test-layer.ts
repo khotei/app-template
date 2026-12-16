@@ -6,6 +6,7 @@ import { ChatMessager, UserChatController } from '@app-template/application/chat
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import { IdentityClaims } from '@app-template/application/identity/domain'
+import { UserLlmUsageCalculator } from '@app-template/application/usage'
 import { layerApiClient } from '@app-template/rest-api/testing'
 
 import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
@@ -32,6 +33,7 @@ export interface ApiServiceMocks {
   readonly identity?: Layer.PartialEffectful<IdentityAuthenticator['Service']>
   readonly userChats?: Layer.PartialEffectful<UserChatController['Service']>
   readonly messager?: Layer.PartialEffectful<ChatMessager['Service']>
+  readonly calculator?: Layer.PartialEffectful<UserLlmUsageCalculator['Service']>
 }
 
 /**
@@ -42,7 +44,7 @@ export interface ApiServiceMocks {
  * there.
  */
 export const layerApiServerTest = (
-  { identity = {}, userChats = {}, messager = {} }: ApiServiceMocks = {},
+  { identity = {}, userChats = {}, messager = {}, calculator = {} }: ApiServiceMocks = {},
   { secureCookie = false }: { readonly secureCookie?: boolean } = {},
 ) =>
   serveTest(ApiRoutesLayer.pipe(Layer.provide(Layer.succeed(SecureCookie, secureCookie)))).pipe(
@@ -50,6 +52,7 @@ export const layerApiServerTest = (
       Layer.mock(IdentityAuthenticator, identity),
       Layer.mock(UserChatController, userChats),
       Layer.mock(ChatMessager, messager),
+      Layer.mock(UserLlmUsageCalculator, calculator),
     ]),
   )
 
