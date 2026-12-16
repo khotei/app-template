@@ -85,8 +85,10 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
   { databaseName, migrations, capacity, ssl }: AuroraDatabaseProps<RCapacity, RSsl>,
 ) => {
   const database = Effect.gen(function* () {
-    // Public subnets behind an internet gateway, no NAT, and the Postgres port open to any
-    // address, as the Lambdas that connect run outside any VPC.
+    /*
+     * Public subnets behind an internet gateway, no NAT, and the Postgres port open to any
+     * address, as the Lambdas that connect run outside any VPC.
+     */
     const network = yield* EC2.Network('network', { cidrBlock: '10.0.0.0/16' })
     const access = yield* EC2.SecurityGroup(`${id}-access`, {
       vpcId: network.vpcId,
@@ -124,9 +126,11 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
       secret: { resource: secret },
       ...migrationProps,
     })
-    // Read through the writer, which applies the migrations as it is made, so a reader of `url`
-    // waits for them: the cluster alone is ready seconds before its writer on a fresh stage.
-    // Set: a cluster AWS or floci reports as available has its address.
+    /*
+     * Read through the writer, which applies the migrations as it is made, so a reader of `url`
+     * waits for them: the cluster alone is ready seconds before its writer on a fresh stage.
+     * Set: a cluster AWS or floci reports as available has its address.
+     */
     const url = Output.all(
       aurora.cluster.endpoint.as<string>(),
       aurora.cluster.port.as<number>(),

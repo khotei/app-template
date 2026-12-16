@@ -9,7 +9,8 @@ Schemas: [schemas.md](schemas.md). Failures: [failures.md](failures.md),
 [error-classes.md](error-classes.md).
 
 ### api-checked-against-the-vendored-source
-- **Subject:** every Effect API a plan or code names.
+- **Subject:** every API of `effect` and of an `@effect/*` package a plan or code names, each
+  vendored in `repos/effect/packages/` (`@effect/sql-pg` → `repos/effect/packages/sql/pg/src`).
 - **Requirement:** check it against the vendored `repos/effect` (start at
   `repos/effect/LLMS.md`), never memory. Grep a name you remember in
   `repos/effect/migration/v3-to-v4.md`; a changed concept has a guide in
@@ -19,7 +20,7 @@ Schemas: [schemas.md](schemas.md). Failures: [failures.md](failures.md),
 - **Purpose:** this is Effect 4, not the Effect 3 you remember.
 
 ### other-packages-checked-at-their-source
-- **Subject:** an API of Drizzle or of any other package.
+- **Subject:** an API of Drizzle or of any package outside `effect` and `@effect/*`.
 - **Requirement:** check Drizzle against `repos/drizzle/drizzle-orm/src`, any other package in
   `<workspace>/node_modules/<pkg>`.
 - **Purpose:** Drizzle's rc line changes, and the isolated linker leaves the root without a

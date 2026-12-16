@@ -7,11 +7,15 @@ deleted here: the rule is its author.
 ## The questions
 
 1. What breaks if this is removed?
-2. Is it already in Effect, Alchemy or the code? If it is a new abstraction, which construct is
-   its precedent (`path:line` in `repos/`), and which of that construct's mechanisms does this
-   shape copy (what it brands, what tsc refuses, which context it takes per run, what a missing
-   piece's error says, what it provides)?
-3. Is the rule a pure function in the model?
+2. Is it already in Effect, Alchemy or the code, for every signature proposed, in a reply as in a
+   Shape (the same verb's neighbour, `path:line`; the value's module in `repos/effect`)? If it is a
+   new abstraction, which construct is its precedent (`path:line` in `repos/`), and which of that
+   construct's mechanisms does this shape copy (what it brands, what tsc refuses, which context it
+   takes per run, what a missing piece's error says, what it provides)?
+3. Is the rule a pure function in the model, in a module? A value a rule reads (a price, a
+   limit, a rate) and the formula over it are the rule's: a module's `domain/`, never the kernel,
+   even when a unit the owner placed in the kernel computes with it
+   (`rules-and-models-stay-in-modules`, `.claude/rules/design/modules.md`).
 4. Is each method named for what it returns, with no pass-through and no probe, and is each new
    purpose a unit that wraps or composes, the units below unedited? What is a pass-through:
    [minimal.md](../../rules/design/minimal.md#deletion-test).
@@ -68,6 +72,21 @@ invoice_links(invoiceId, orderId)         a second noun
 ```
 
 ```text
-// after: the second order's own record names the first; one object in the store
+// after: the second order's own record names the first; one object in the bucket
 invoices(id, orderId, objectKey, sourceId)
+```
+
+**A diff and a read take what Effect and the neighbour already have.**
+Why: a shape invented in a reply (a `Record` built from rows, a new read verb) passes every check
+and adds a name, where the value's module and the neighbouring service already hold the operation.
+
+```text
+// before: rows rebuilt as a Record to compare, a read verb of its own
+OrderPrices.build(rows); diff(prices: Record, current: Record); findOne(where): Option<Order>
+```
+
+```text
+// after: Effect's Array over one shape; the neighbour service's verbs
+Arr.differenceWith(isSame)(wanted, stored), then Arr.partition into { create, update }
+list(); getOne(where) failing <Model>NotFoundError
 ```

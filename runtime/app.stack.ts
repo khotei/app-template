@@ -4,8 +4,8 @@ import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
 import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted } from 'effect'
 
-import { AppQueues } from '@app-template/application/queues'
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
+import { AppQueues } from '@app-template/queues'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
@@ -14,7 +14,7 @@ import { ResourceName } from '#runtime/common/resource-name'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
-/** Where a stage's state lives, by its kind: AWS's store, or this tree's `.alchemy/`. */
+/** Where a stage's state lives, by its kind: AWS's state store, or this tree's `.alchemy/`. */
 const stateByKind = {
   deploy: () => AWS.state(),
   dev: () => Alchemy.localState(),
@@ -39,7 +39,7 @@ const shapeByKind = {
 const Resources = Effect.gen(function* () {
   const database = yield* Database
   const queues = yield* Effect.all(
-    AppQueues.map((queue) =>
+    AppQueues.queues.map((queue) =>
       SQSQueue(queue).pipe(
         Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
       ),
@@ -93,9 +93,9 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
     port: ports.api,
     env,
   })
-  yield* Command.Dev('worker-dev', {
-    command: `${bun} --inspect=localhost:${ports.workerInspector}/worker worker.main.ts`,
-    cwd: resolve(import.meta.dir, '../apps/worker'),
+  yield* Command.Dev('workers-dev', {
+    command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
+    cwd: resolve(import.meta.dir, '../apps/workers'),
     env,
   })
   const site = yield* WebSite({ apiUrl })
@@ -105,7 +105,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
 
 /**
  * `local`: the resources and the record of settings in `.alchemy/app.env` alone; the developer
- * starts the api, the worker and the web by hand (`make api-dev`, `make worker-dev`,
+ * starts the api, the workers and the web by hand (`make api-dev`, `make workers-dev`,
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
@@ -125,9 +125,9 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
  * and `local`. It goes when `alchemy dev` watches only what a shape declares.
  */
 const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
-  const { WorkerFunctions } = yield* Effect.promise(() => import('#runtime/apps/worker.app'))
+  const { workerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
-  const workers = yield* Effect.all(WorkerFunctions)
+  const workers = yield* Effect.all(workerFunctions)
   const api = yield* ApiFunction
   // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
   // `string | undefined` whatever the props; the cast goes when the type follows them.
@@ -161,8 +161,10 @@ export default Alchemy.Stack(
   ResourceName.project,
   {
     providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()),
-    // The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run
-    // a floci stage in live mode.
+    /*
+     * The stage's state store, by its kind, not by dev mode: the CLI's `destroy` and `drift` run
+     * a floci stage in live mode.
+     */
     state: Layer.unwrap(
       Effect.gen(function* () {
         const buildState = yield* CurrentStage.pick(stateByKind)

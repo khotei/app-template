@@ -10,7 +10,10 @@
       "path": "../apps/api"
     },
     {
-      "path": "../apps/worker"
+      "path": "../apps/queues"
+    },
+    {
+      "path": "../apps/workers"
     },
     {
       "path": "../application"

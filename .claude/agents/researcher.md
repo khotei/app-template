@@ -3,7 +3,7 @@ name: researcher
 description: >-
   Read-only fact finder for /lab. Answers one concrete question about the codebase, a library or
   a tool with evidence: paths, command output, versions, doc quotes, small experiments.
-model: sonnet
+model: opus
 effort: medium
 disallowedTools: Edit, Write, NotebookEdit, Agent
 ---

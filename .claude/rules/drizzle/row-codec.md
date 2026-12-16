@@ -1,7 +1,7 @@
 ---
 paths:
-  - "application/*/domain/**"
-  - "application/*/services/**"
+  - "application/*/*/domain/**"
+  - "application/*/*/services/**"
 ---
 
 # Models: a service codes its rows through `RowCodec`
@@ -17,6 +17,9 @@ The model and its variants: [models.md](models.md).
   returns `new <Model>(…)` over `set`; never `new <Model>(…)` with an id or a time made by hand
   (`DateTime.now`, a generator of its own). `makeUpdate`'s `set` and `row` hold the input's
   fields and the keys the variant renews (`updatedAt`), moved to now whatever the input holds.
+- **Applicability:** a totals read returns its read model, a `Schema.Class` no table holds, built
+  by its constructor over the repository's row (`new <Model>Totals(row)`), as
+  [repositories.md › one-shape-per-entity](repositories.md#one-shape-per-entity) allows.
 - **Purpose:** the variant makes the id and the times, so a create reads as build, encode, insert
   and no service makes one itself
   ([decision](../../../docs/knowledge/decisions.md#models-with-variants)).

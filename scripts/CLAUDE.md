@@ -11,10 +11,13 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
   beside them, each piece tested alone, and every effect (Alchemy, git, docker, make, the files)
   behind a service whose layer `main.ts` provides
   ([architecture.md › Where things live](../docs/knowledge/architecture.md#where-things-live)).
-- **It imports `@app-template/kernel/config` and `packages/*` only, and nothing imports it.**
-  Never `runtime`, which loads every app's layer: a script runs Alchemy's CLI as a child
-  process. Its manifest and TS2307 refuse another workspace; review alone keeps the kernel to
-  `/config`, as any part of a listed workspace resolves. No Biome override holds either.
+- **It imports `@app-template/kernel/config`, `packages/*` and, in a command that runs a
+  module's service, by a lazy `import()`, that service from its entry; nothing imports it.** That
+  command imports it and `@app-template/kernel/data` in its handler, so no other command loads
+  the data layer, and provides their layers there, the database's client on the
+  `DATABASE_URL` of `.alchemy/app.env`. Never `runtime`, which loads every app's layer: a script
+  runs Alchemy's CLI as a child process. Its manifest and TS2307 refuse another workspace; review
+  alone keeps the rest to these, as any part of a listed workspace resolves; no Biome override.
 - **A setting comes from a `Config` of the kernel's config**, read from the tree's `.env`
   through `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
 - **A child that holds the terminal** (`alchemy dev`) runs in the foreground: `detached: false`,
@@ -33,4 +36,5 @@ the one entry: a target maps its variables to flags and leaves an empty one out.
   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
   ask, and a laptop leaves it out to keep that approval.
 - **A test runs the command through `Command.runWith`,** doubling only the spawner
-  (`recordSpawner`), the terminal and the file system, so no test runs Alchemy, git or docker.
+  (`recordSpawner`), the terminal and the file system, so no test runs Alchemy, git or docker; a
+  command that runs a module's service has none, its service's test holding the flow.

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../node_modules/.cache/tsc/queues"
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    { "path": "../../application" },
+    { "path": "../../kernel" },
+    { "path": "../../packages" }
+  ]
+}

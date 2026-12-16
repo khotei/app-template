@@ -2,7 +2,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev worker-dev \
+.PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
   web-dev check doc-lint sh-lint link-check review-rules lint fmt \
   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
   migration migration-check api-snapshot api-client-check
@@ -43,6 +43,11 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 reset: ## Destroy the tree's stage, or STAGE=<name>: its app and e2e stacks; prod and pr-<n> refused
 	$(SCRIPTS) reset $(STAGE_ARG)
 
+# The database is the tree's stage's, at the DATABASE_URL make app-start writes into
+# .alchemy/app.env; it runs no Alchemy.
+llm-prices: ## Store the prices Anthropic's pricing page lists in the tree's stage's llm_prices
+	$(SCRIPTS) refresh-llm-price
+
 # Run inside the new worktree; what its .env holds: docs/knowledge/tooling.md › Worktrees. bun install
 # comes first, as a fresh worktree has no node_modules to run the scripts with; without NAME the
 # command asks for it on a terminal, else it fails.
@@ -73,15 +78,15 @@ migration-check: ## Fail when an entity changed without a migration
 		exit 1; \
 	}
 
-# The web's client, as @effect/openapi-generator's installed command writes it from the api's
-# snapshot; --no-install stops bunx from fetching a registry package of that name instead.
-API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../api/openapi.json -n Api -f httpapi
+# The web's client, as @effect/openapi-generator's installed command writes it from the API
+# contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
+API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi
 
-api-snapshot: ## Rewrite the api's OpenAPI snapshot from its code, then the web's client from it
-	bun --bun vitest run --project unit apps/api/__tests__/openapi.test.ts -u
+api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then the web's client from it
+	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
 	$(API_CLIENT) > shared/api.generated.ts
 
-api-client-check: ## Fail when the web's client differs from what the api's snapshot generates
+api-client-check: ## Fail when the web's client differs from what the API contract's snapshot generates
 	@$(API_CLIENT) | cmp -s - shared/api.generated.ts || \
 		{ echo 'The web client is stale: run make api-snapshot and commit it' >&2; exit 1; }
 
@@ -90,7 +95,7 @@ SCRIPTS = bun scripts/main.ts
 
 # MODE picks how the stage runs the apps (scripts/stage/start-app.command.ts): dev, the default,
 # the api and the worker as processes the stack starts, the web as its Vite; local, the resources
-# alone, which the apps started by hand (make api-dev, worker-dev, web-dev) read from
+# alone, which the apps started by hand (make api-dev, workers-dev, web-dev) read from
 # .alchemy/app.env; stack, the api and the worker as Lambdas in floci, the web as its Vite.
 app-start: ## Deploy the tree's stage, or STAGE=<name>, into floci and watch: [MODE=dev|local|stack]; prod and pr-<n> refused
 	$(SCRIPTS) start-app $(STAGE_ARG) $(if $(MODE),--mode $(MODE))
@@ -104,7 +109,7 @@ app-deploy: ## Deploy STAGE=prod or STAGE=pr-<n> to AWS, never a tree's stage: [
 # An app started by hand, over the root .env and .alchemy/app.env, which make app-start MODE=local
 # writes, under bun --watch; the web on the port past the base, /api to the api. Bun takes its
 # own flags from BUN_OPTIONS: one after the script's name reaches the app, not Bun. The api's and
-# the worker's inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
+# the workers' inspectors listen on the base's port plus 2 and plus 3, INSPECT_PORT, as make
 # app-start's processes do (AppEnvResource.buildPorts): without it, as without a PORT_BASE in
 # .env, a dev script takes a free port Bun picks again on each restart, so a debugger's address
 # would not hold across a save.
@@ -113,8 +118,8 @@ TREE_PORT_BASE = $(shell sed -n 's/^PORT_BASE=//p' .env 2>/dev/null)
 api-dev: ## Run the api as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 2
 	cd apps/api && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 2 )) )bun run dev
 
-worker-dev: ## Run the worker as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
-	cd apps/worker && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
+workers-dev: ## Run the workers as a process by hand, on the settings make app-start MODE=local writes, its inspector on the tree's port base + 3
+	cd apps/workers && $(if $(TREE_PORT_BASE),INSPECT_PORT=$$(( $(TREE_PORT_BASE) + 3 )) )bun run dev
 
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
@@ -141,8 +146,8 @@ link-check: ## Check the relative links of README.md, docs/ and .claude/ with ly
 # reviewer.
 BASE = HEAD
 
-review-rules: ## List the rules that bind the diff from BASE (default HEAD): no paths: filter, or one it matches
-	@bun .misc/lint/rule-filters.mjs '$(BASE)'
+review-rules: ## List the rules that bind the diff from BASE (default HEAD), or the files of PATHS: no paths: filter, or one they match
+	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
 
 # A plugin that errors on a file is skipped there with a notice, `  i <plugin> errored: <reason>`,
 # and Biome still exits 0: that line stops the lint with 2. The pattern is anchored, as the output

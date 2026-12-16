@@ -2,7 +2,7 @@
 name: implementer
 description: >-
   Builds one lab step, or a micro change's plan, whose Shape the owner settled, test first,
-  commits it as green rounds and reports them. Spawned by /lab run. Never pushes or amends.
+  commits it as one green commit and reports it. Spawned by /lab run. Never pushes or amends.
 skills:
   - mattpocock-skills:tdd
 hooks:
@@ -34,16 +34,17 @@ fix pass for either. You take it to ready for review and stop.
   (`.claude/rules/effect/tests.md` and the files it links), which win where `tdd` differs; a step
   that adds a check proves it red on the break it catches. A step past ~400 changed lines of code
   and tests comes back with a proposed split.
-- **A round per scope** (`.claude/rules/workflow/commit-scope.md`). Before `make check` on a scope,
-  `git status --short` lists that scope's files alone; commit the scope only behind the check's
-  status, `make check && git add <paths> && git commit …`, with nothing piped after `make check` and
-  no `;` or `echo $?` between them, as the step's next round, its subject opening with the id,
-  counted from the first one the brief gives (`L3.5`, then `L3.6`); a micro plan's rounds carry
-  none. A fix pass's rounds carry the source its message names (`L3.8 (REVIEW)`, a micro's
-  `(REVIEW)` alone), each body opening `Fixes <round>: <what was wrong>`, a micro's
-  `Fixes "<the fixed subject>": …`. After your last commit the tree is clean.
+- **One commit for the step** (`.claude/rules/workflow/commit-scope.md`): the whole step, ready
+  to view at once, committed only behind the check's status, `make check && git add <paths> &&
+  git commit …`, with nothing piped after `make check` and no `;` or `echo $?` between them, its
+  subject opening with the id the brief gives (`L3.5`); a micro plan's carries none. A fix pass
+  is one commit too, with the source its message names (`L3.6 (REVIEW)`, a micro's `(REVIEW)`
+  alone), its body listing `Fixes <round>: <what was wrong>` per fix, a micro's
+  `Fixes "<the fixed subject>": …`. After the commit the tree is clean.
 - **Leftovers.** Before the report, search code, docs, `.claude/` and the `CLAUDE.md` files for
-  each name, number and phrase the step removed or renamed, and fix each hit.
+  each name, number and phrase the step removed, renamed or moved, and for the old holder of each
+  moved unit, whose sentences say where it lives without its name (`<old folder> holds the
+  handlers`); fix each hit.
 - **Yours is the code; the rest is the main session's.** Never edit `lab.md`, push, amend,
   squash, stash, check out or call `gh`. Undo a probe with `Edit`, with `rm` by name, or with
   `git restore <path>` on a file your scope does not touch; never with `git clean` or
@@ -55,13 +56,14 @@ fix pass for either. You take it to ready for review and stop.
   and leaves the red scope uncommitted.
 - **Rules arrive by path:** a rule loads when you read, edit or write a file its `paths:` filter
   matches, and after a `Write`, too late; before the first test, read each neighbour the Shape
-  names, and before a new file in a folder, one of its files.
+  names, before a new file in a folder, one of its files, and before naming a module's service,
+  `.claude/rules/design/service-roles.md`.
 
 ## Report
 
 For the main session, in English, without the status block the owner's style asks for:
 
-- **Rounds:** each commit's hash and subject, `git diff --stat` over them, `git status --short`.
+- **Commit:** its hash and subject, `git diff --stat` over them, `git status --short`.
 - **Verification:** each command run, with its trimmed output; each Example's test, run red.
 - **Deviations:** each departure from the Shape, with its reason.
 - **Later:** each item with its `path:line`, or `none`.

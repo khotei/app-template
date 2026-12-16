@@ -1,9 +1,9 @@
 import { Array as Arr, Filter, Option, pipe, String as Str } from 'effect'
 
-const flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
-
 /** What git and a tree's files say of a worktree. */
 export class WorktreeState {
+  static readonly flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
+
   /** A linked worktree's git dir differs from the common one, `git rev-parse`'s two lines. */
   static readonly isLinked = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
 
@@ -34,7 +34,7 @@ export class WorktreeState {
   static readonly buildFlociImage = (source: string) =>
     pipe(
       source,
-      Str.match(flociImage),
+      Str.match(WorktreeState.flociImage),
       Option.flatMap((groups) => Arr.get(groups, 1)),
     )
 }

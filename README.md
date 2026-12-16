@@ -7,13 +7,13 @@ The template is a chat clone: a user asks in a chat, the assistant replies. The 
 the worked example; what a new project inherits is around it:
 
 - 🏛️ **An architecture that holds.** A Bun, TypeScript and Effect modular monolith: three
-  processes (`api`, `worker`, `web`) over one domain, the code cut in three rings, and the build,
+  processes (`api`, `workers`, `web`) over one domain, the code cut in three rings, and the build,
   not a reviewer, refusing an import that points the wrong way.
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
   uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
   but no app wires it, and the stack declares no bucket, since attachments were removed
-  ([Attachments removed](docs/knowledge/decisions.md#attachments-removed)).
+  ([Files in the data layer](docs/knowledge/decisions.md#files-in-the-data-layer)).
 - 🤖 **A development process run with AI agents.** Every change of substance runs through one
   skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
   review in a fresh context, and every round is a green commit you read alone. The reasoning is
@@ -55,11 +55,11 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 ```
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
-The language models are named in `apps/worker/worker.layer.ts`, and the tokens a
-chat's context may hold in `application/chat/services/chat-context-tokens-limit.ts`.
+The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
+chat's context may hold in `application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
-  alt="The local stand under make app-start: apps/web, apps/api and apps/worker as processes on
+  alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
   the host, the browser reaching the api through the web's /api and a debugger attached to the
   api's and the worker's inspectors; floci with the SQS queues and the RDS database; the
   Anthropic API, reached by the worker alone; MODE=stack makes the api and the worker Lambdas in
@@ -73,11 +73,11 @@ of what it declared to `.alchemy/app.env`, and runs the apps in one of three mod
 | Mode | Run | The api and the worker | The web |
 |---|---|---|---|
 | dev, the default | `make app-start` | processes the stack starts under `bun --watch`, a save restarts one in about 0.4 s | Vite, started by the stack |
-| local | `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
+| local | `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | processes you start, each in its own terminal, inspector on | Vite, started by you |
 | stack | `make app-start MODE=stack` | Lambdas in floci, as a deploy runs them; a save swaps the code in about 4 s | Vite, `/api` to the api's Function URL |
 
 In `dev` and `local` the api and the worker run under Bun's inspector, on the ports past the web's:
-each prints `ws://localhost:3002/api` or `ws://localhost:3003/worker` (the main tree's), the address
+each prints `ws://localhost:3002/api` or `ws://localhost:3003/workers` (the main tree's), the address
 an editor's debugger attaches to, which holds across a save. A `make` target is a thin line over a
 raw command, which you can run yourself, with any Bun flag:
 
@@ -103,7 +103,7 @@ are past its `PORT_BASE`.
 |---|---|---|
 | `apps/api` | <http://localhost:3000>, the `apps.api.url` that `make app-start` prints; or <http://localhost:3001/api> | `/health` |
 | `apps/web` | <http://localhost:3001>, the `apps.web.url` that `make app-start` prints | the health panel, whose page calls the api under `/api` through the web |
-| `apps/worker` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
+| `apps/workers` | none, a process that reads the chat's events' queue | its reply shows in the chat's messages |
 
 A whole chat from the shell, with the cookie kept in a jar:
 
@@ -129,13 +129,13 @@ changes it.
 
 | Folder | What it holds |
 |---|---|
-| `apps/` | the three processes, thin entry points that assemble the layers; `apps/e2e` tests them assembled |
-| `application/` | the behaviour: the modules `chat`, `user` and `identity`, and above them the use cases, for a flow over modules or the owner's `AskChatUseCase`, in `application/use-cases/<module>/` |
-| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table, migration and repository |
+| `apps/` | the three processes, thin entry points that assemble the layers; the app's contracts, `rest-api` (HTTP) and `queues`; `apps/e2e` tests them assembled |
+| `application/` | the behaviour: the modules `chat`, `user`, `identity` and `usage`, each with the services its entry exports and its tables' repositories, and above them, once a flow orders two modules' writes, its use case in `application/use-cases/<module>/`, a folder the first one creates |
+| `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
 | `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, testing, process, decisions, glossary, roadmap |
-| `docs/tickets/` | one folder per ticket: its `lab.md` (intent, steps, shapes, decisions); older ones keep their requirements, design, plan and verification |
+| `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
 | `repos/` | Effect's and Drizzle's source at the pinned versions, to read rather than guess |
 | `CLAUDE.md` in a folder | the rules of that layer, written for the agent and short enough for you |
@@ -150,8 +150,8 @@ The code is cut in three rings, and every dependency points inward:
   (kernel/data); beside them the five guards that refuse a wrong import"
   width="830">
 
-`kernel/data` is the one source of truth over every store, and the guards are in the build, so a
-wrong import fails before a review. The rules a change most often breaks:
+`kernel/data` is the one source of truth over the database and the bucket, and the guards are in
+the build, so a wrong import fails before a review. The rules a change most often breaks:
 
 - no rule outside the modules
   ([Use cases above the modules](docs/knowledge/decisions.md#use-cases-above-the-modules));
@@ -164,12 +164,12 @@ wrong import fails before a review. The rules a change most often breaks:
 From a model's rules up to a handler, each kind of code is built on the ones before it:
 
 <img src=".misc/readme/module-design.svg"
-  alt="The cut of chat: handler, Verb-Model service, Model service over the data
+  alt="The cut of chat: handler, a service by its role, a Model store over the data
   layer's repositories, and the models' rules and moves; beside it, where a change goes:
-  edit, wrap, compose or a Verb-Model service"
+  edit, wrap, compose or a role-named service"
   width="830">
 
-Rules and moves are plain functions, `<Model>Service` owns one model's records, and a purpose a
+Rules and moves are plain functions, `<Model>Store` owns one model's records, and a purpose a
 unit was not made for is a new unit that wraps or composes it, never an edit of it:
 [composition.md](.claude/rules/design/composition.md), [layering.md](.claude/rules/design/layering.md).
 
@@ -218,7 +218,7 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | To | Run | More |
 |---|---|---|
 | run every gate before a commit | `make check` (Docker running) | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
-| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make worker-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
+| run the app, or debug its code | `make app-start`, the api's and the worker's inspectors on; `make app-start MODE=local`, then `make api-dev`, `make workers-dev`, `make web-dev` | [tooling.md › Run and debug](docs/knowledge/tooling.md#run-and-debug) |
 | run the unit suites only, in seconds | `make test-unit` | [tooling.md › Tests](docs/knowledge/tooling.md#tests) |
 | run one test file or one test | `vitest` on the file, with `-t` | [tooling.md › Commands](docs/knowledge/tooling.md#commands) |
 | fix formatting and import order | `make fmt` | [tooling.md › Troubleshooting](docs/knowledge/tooling.md#troubleshooting) |
@@ -244,13 +244,14 @@ Each addition has a checklist, written from the data outward and test first:
 
 - an entity and its model: [architecture.md › Add a new entity](docs/knowledge/architecture.md#add-a-new-entity);
 - a module: [architecture.md › Add a module](docs/knowledge/architecture.md#add-a-module);
-- a store's client: [architecture.md › Add a store's client](docs/knowledge/architecture.md#add-a-stores-client);
+- a database's, bucket's or queue's client:
+  [architecture.md › Add a database, bucket or queue client](docs/knowledge/architecture.md#add-a-database-bucket-or-queue-client);
 - an AWS resource, local and deployed alike:
   [aws.md › Adding a resource](docs/knowledge/aws.md#adding-a-resource);
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunService.update, a rule keyed by a table, the
+  alt="Six shapes from chat: a guarded move through RunStore.update, a rule keyed by a table, the
   writes in one transaction with the sends after it, errors handled once at a flow's end,
   a method uninterruptible but for its answer, and Layer.mock of the repositories in unit
   suites"

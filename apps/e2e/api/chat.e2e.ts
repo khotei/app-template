@@ -3,8 +3,8 @@ import { Array as Arr, Effect, Option, Order, Schedule } from 'effect'
 import type { HttpClientError } from 'effect/http'
 import { SqlClient } from 'effect/sql'
 
-import { ApiClient, StrangerApiClient } from '@app-template/api/testing'
-import { type ChatId, type RunId, RunState } from '@app-template/application/chat'
+import { type ChatId, type RunId, RunState } from '@app-template/application/chat/domain'
+import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 
 import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
 
@@ -102,8 +102,11 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           const api = yield* ApiClient
           yield* api.identity.recognise()
           const chat = yield* api.chats.create()
-          // The loser reads the winner's active Run (RunActiveError) or, having read none, dies on
-          // the index on the active Run, which the api responds to with a bare 500: both roll it back whole.
+          /*
+           * The loser reads the winner's active Run (RunActiveError) or, having read none, dies on
+           * the index on the active Run, which the api responds to with a bare 500: both roll it
+           * back whole.
+           */
           const ask = api.chats
             .ask({
               params: { chatId: chat.id },
@@ -264,8 +267,10 @@ describe('a write Postgres refuses, through the api', () => {
         const failed = yield* pollSettledRun(chat.id, Option.getOrThrow(asked.run).id)
         // The winner's Run then ends done, so a loser that reads it late finds no failed Run.
         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
-        // The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
-        // dies on a write: a bare 500 is any defect, so the active Runs are counted below.
+        /*
+         * The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
+         * dies on a write: a bare 500 is any defect, so the active Runs are counted below.
+         */
         const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
           Effect.as('queued'),
           Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
@@ -278,8 +283,10 @@ describe('a write Postgres refuses, through the api', () => {
         const runs = yield* client`select id, status from runs where chat_id = ${chat.id}`
 
         assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['queued', 'refused'])
-        // The worker may settle the queued Run before this read, so the Runs are counted: the
-        // failed one and the one queued, of which at most one is still active.
+        /*
+         * The worker may settle the queued Run before this read, so the Runs are counted: the
+         * failed one and the one queued, of which at most one is still active.
+         */
         assert.lengthOf(runs, 2)
         assert.deepInclude(runs, { id: failed.id, status: 'failed' })
         assert.isAtMost(
@@ -307,8 +314,10 @@ describe('a write Postgres refuses, through the api', () => {
       const stored = yield* api.chats.getMessage({
         params: { chatId: chat.id, messageId: asked.id },
       })
-      // A row that references the chat without a cascade: Postgres refuses the chat's delete,
-      // and the cascade it started goes back with it.
+      /*
+       * A row that references the chat without a cascade: Postgres refuses the chat's delete,
+       * and the cascade it started goes back with it.
+       */
       yield* client
         .unsafe('CREATE TABLE chat_holds (chat_id uuid NOT NULL REFERENCES chats (id))')
         .pipe(Effect.orDie)

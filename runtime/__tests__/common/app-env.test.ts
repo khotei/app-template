@@ -55,7 +55,7 @@ describe('AppEnvResource.buildPorts', () => {
       api: 3030,
       web: 3031,
       apiInspector: 3032,
-      workerInspector: 3033,
+      workersInspector: 3033,
     })
   })
 })

@@ -7,7 +7,9 @@
   "include": ["**/*.ts"],
   "references": [
     { "path": "../api" },
-    { "path": "../worker" },
+    { "path": "../queues" },
+    { "path": "../rest-api" },
+    { "path": "../workers" },
     { "path": "../../application" },
     { "path": "../../kernel" },
     { "path": "../../packages" }
