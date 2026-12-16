@@ -684,6 +684,12 @@ left.
     by `user_id`, once Runs grow, and one the service's count reads.
 - **Open questions.** Whether RDS Proxy pins a connection holding an advisory lock (Aurora); how
   the lock behaves under a savepoint's rollback (the research left both unread).
+- **Cut (the owner, 2026-12-16, "yes" after the research of how others cap spend).** The
+  service's daily budget is this entry's work. The exact user's limit and the service's active
+  Runs wait for a measured overshoot that hurts: the user's count bounds a user's overshoot to
+  `USER_ACTIVE_RUNS_LIMIT` replies, as Anthropic's Managed Agents bounds a budget's to one request
+  a thread (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate
+  limits bound the load.
 - **Status.** Planned.
 
 ### 40. `domain-model-folders`
@@ -702,6 +708,12 @@ left.
   `.model`, `-state` and `.util` files and still refuses a policy and a move group by their
   suffix. No behaviour changes.
 - **Cost.** A folder of one file for a model with one file (`message/`).
+- **Cut (the owner, 2026-12-16, "yes" after the research of how others cap spend).** The
+  service's daily budget is this entry's work. The exact user's limit and the service's active
+  Runs wait for a measured overshoot that hurts: the user's count bounds a user's overshoot to
+  `USER_ACTIVE_RUNS_LIMIT` replies, as Anthropic's Managed Agents bounds a budget's to one request
+  a thread (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate
+  limits bound the load.
 - **Status.** Planned.
 
 ## Later
