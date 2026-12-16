@@ -60,7 +60,8 @@ export const ChatHandler = HttpApiBuilder.group(
       }),
       retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
         const identity = yield* Identity
-        return yield* messager.retry({ id: params.chatId, userId: identity.userId })
+        const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
+        return yield* messager.retry(chat)
       }),
       getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
         const identity = yield* Identity

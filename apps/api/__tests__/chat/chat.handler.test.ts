@@ -45,7 +45,7 @@ const limitReached = new LlmUsageLimitReachedError({
 
 const runLimitReached = new RunLimitReachedError({ userId: owner })
 
-/** The owner's chat, as the controller reads it before an ask. */
+/** The owner's chat, as the controller reads it before an ask or a retry. */
 const ownersChat = { getOne: () => Effect.succeed(chat) } satisfies ApiServiceMocks['userChats']
 
 const getJson = Effect.fnUntraced(function* (url: string) {
@@ -131,18 +131,39 @@ describe('chats', () => {
     },
   )
 
-  it.effect('POST /chats/:chatId/runs is 202 with the Run its retry queues', () =>
-    Effect.gen(function* () {
-      const api = yield* ApiClient
+  it.effect(
+    "POST /chats/:chatId/runs reads the user's chat, then retries it, and is 202 with the Run its retry queues",
+    () => {
+      const calls: Array<unknown> = []
+      return Effect.gen(function* () {
+        const api = yield* ApiClient
 
-      const [retried, response] = yield* api.chats.retryRun({
-        params: { chatId: chat.id },
-        responseMode: 'decoded-and-response',
-      })
+        const [retried, response] = yield* api.chats.retryRun({
+          params: { chatId: chat.id },
+          responseMode: 'decoded-and-response',
+        })
 
-      assert.strictEqual(response.status, 202)
-      assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
-    }).pipe(Effect.provide(asOwner({ messager: { retry: () => Effect.succeed(queuedRun) } }))),
+        assert.strictEqual(response.status, 202)
+        assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
+        assert.deepStrictEqual(calls, [
+          ['getOne', { id: chat.id, userId: owner }],
+          ['retry', chat.id],
+        ])
+      }).pipe(
+        Effect.provide(
+          asOwner({
+            userChats: {
+              getOne: (where) =>
+                Effect.sync(() => void calls.push(['getOne', where])).pipe(Effect.as(chat)),
+            },
+            messager: {
+              retry: (read) =>
+                Effect.sync(() => void calls.push(['retry', read.id])).pipe(Effect.as(queuedRun)),
+            },
+          }),
+        ),
+      )
+    },
   )
 
   it.effect.each([
@@ -158,10 +179,22 @@ describe('chats', () => {
       error: new RunActiveError({ id: queuedRun.id }),
     },
     {
+      name: "a retry of a chat the user has not is 404 ChatNotFoundError, before the user's limits",
+      path: `/chats/${chat.id}/runs`,
+      options: {},
+      mocks: {
+        userChats: { getOne: () => Effect.fail(new ChatNotFoundError({ id: chat.id })) },
+        messager: { retry: () => Effect.fail(limitReached) },
+      } satisfies ApiServiceMocks,
+      status: 404,
+      error: new ChatNotFoundError({ id: chat.id }),
+    },
+    {
       name: 'a retry while the newest Run is in work is 409 RunNotRetryableError',
       path: `/chats/${chat.id}/runs`,
       options: {},
       mocks: {
+        userChats: ownersChat,
         messager: { retry: () => Effect.fail(new RunNotRetryableError()) },
       } satisfies ApiServiceMocks,
       status: 409,
@@ -182,7 +215,10 @@ describe('chats', () => {
       name: 'a retry past the limit is 429 LlmUsageLimitReachedError',
       path: `/chats/${chat.id}/runs`,
       options: {},
-      mocks: { messager: { retry: () => Effect.fail(limitReached) } } satisfies ApiServiceMocks,
+      mocks: {
+        userChats: ownersChat,
+        messager: { retry: () => Effect.fail(limitReached) },
+      } satisfies ApiServiceMocks,
       status: 429,
       error: limitReached,
     },
@@ -201,7 +237,10 @@ describe('chats', () => {
       name: 'a retry past the active Runs limit is 429 RunLimitReachedError',
       path: `/chats/${chat.id}/runs`,
       options: {},
-      mocks: { messager: { retry: () => Effect.fail(runLimitReached) } } satisfies ApiServiceMocks,
+      mocks: {
+        userChats: ownersChat,
+        messager: { retry: () => Effect.fail(runLimitReached) },
+      } satisfies ApiServiceMocks,
       status: 429,
       error: runLimitReached,
     },
