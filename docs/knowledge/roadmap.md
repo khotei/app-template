@@ -64,6 +64,7 @@ graph LR
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
 | 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | done: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md), PR #97 |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
+| 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | 34 | planned |
 | 40 | [`domain-model-folders`](#40-domain-model-folders) | `refactor` | 34 | planned |
 
@@ -658,6 +659,44 @@ left.
 - **Facts (2026-12-04).** `npm view alchemy dist-tags` gives `latest` `2.0.0-beta.88`; Alchemy
   pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
 - **Status.** Planned: waits on upstream.
+
+### 38. `bun-lint`
+
+- **Goal.** Lint and format run on Bun's built-in `bun lint` and `bun fmt`, and `@biomejs/biome`
+  leaves the catalog. Lint holds only the shape of code (format, generic correctness, import
+  cycles, relative imports, Effect idioms if kept); which folder may import which is held by
+  `.claude/rules/` and review, as the owner decided on 2026-12-15. Check: `make check` passes
+  with no Biome or GritQL file left, and each import constraint biome.base.json held is a rule
+  line.
+- **Scope.**
+  - **Bun on canary first:** the ticket starts with the pin moved to a canary Bun that has
+    `bun lint` (2026-12-15: 1.5.0-canary.1), and is tested on it, `make check` and the e2e
+    included, as the owner decided on 2026-12-15; not before.
+  - **Format:** `bun fmt` (stable since 1.4.4), reformatting the tree once in its own commit.
+  - **Lint:** `bun lint` at stable 1.5.0; until then oxlint with the same config, if the Shape
+    picks option C of [the research](../research/biome-to-bun.md#options).
+  - **Guards to rules:** the 15 path overrides and the ring, part and api-folder checks of
+    `.misc/lint/biome-imports.grit` become rule lines; the ones with no rule yet are listed in
+    [the research](../research/biome-to-bun.md#what-we-use-in-biome-and-whether-we-need-it).
+    [decisions.md › Guards are configuration](./decisions.md#guards-are-configuration) is
+    rewritten.
+  - **Dropped:** what TypeScript or our rules already hold (`useImportType`, `noCommonJs`, the
+    two outer rings, a module's deep subpaths), `noStaticOnlyClass` and the `=== undefined`
+    check.
+  - The Later items below that report a Biome guard's gap close with the guard.
+- **Out of scope.** Markdown, which stays with markdownlint-cli2; type-aware lint, a later
+  choice; new checks (`vitest/no-focused-tests`).
+- **Open questions for its Shape.** In
+  [the research › Open questions](../research/biome-to-bun.md#open-questions): the Effect idiom
+  checks in lint or in a rule; `import/no-cycle` kept; the part-subpath import and the web
+  boundary on review alone; the editor without a language server.
+- **Facts (2026-12-15).** Stable Bun 1.4.5 has `bun fmt`, not `bun lint` (compiled out of
+  release builds); canary 1.5.0-canary.1 has it. Homebrew offers 1.4.5 at most (`brew info bun`,
+  the `oven-sh/bun` tap up to `bun@1.4.5`) and no canary formula, so canary comes by
+  `bun upgrade --canary` or the `canary` release's zip until 1.5.0 ships. One `.oxlintrc.json`
+  gave the same findings under oxlint 1.98 and canary `bun lint`. `bun fmt` changes 33
+  Biome-formatted files, 27 by import order alone.
+- **Status.** Planned: not now; it waits on the move to canary Bun.
 
 ### 39. `active-runs-hardening`
 
