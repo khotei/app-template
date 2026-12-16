@@ -3,7 +3,7 @@ import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
-import type { LlmUsageColumns } from '@app-template/kernel/data'
+import { EntityOrder, type LlmUsageColumns, type SelectOptionsOf } from '@app-template/kernel/data'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
@@ -156,14 +156,30 @@ describe('LlmUsageStore', () => {
         ),
       },
       { name: 'none where it selects none', row: Option.none(), first: Option.none() },
-    ])('returns $name', ({ row, first }) =>
-      Effect.gen(function* () {
+    ])('returns $name, read in creation order', ({ row, first }) => {
+      const reads = Ref.makeUnsafe<
+        ReadonlyArray<{ where: LlmUsageEntitySelectWhere; options: SelectOptionsOf<'llmUsages'> }>
+      >([])
+      return Effect.gen(function* () {
         const service = yield* LlmUsageStore
 
         const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
 
         assertEquals(found, first)
-      }).pipe(Effect.provide(llmUsageServiceOver({ selectFirst: () => Effect.succeed(row) }))),
-    )
+        assert.deepStrictEqual(yield* Ref.get(reads), [
+          {
+            where: { userId: user, periodStartedAt: { gte: DateTime.toDateUtc(epoch) } },
+            options: { orderBy: EntityOrder.inCreationOrder },
+          },
+        ])
+      }).pipe(
+        Effect.provide(
+          llmUsageServiceOver({
+            selectOne: (where, options) =>
+              Ref.update(reads, (all) => Arr.append(all, { where, options })).pipe(Effect.as(row)),
+          }),
+        ),
+      )
+    })
   })
 })

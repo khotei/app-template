@@ -192,7 +192,11 @@ handler or a use case. Neither an `undefined` field, which `exactOptionalPropert
 Drizzle throws on the first, and the repository's key refuses the second.
 
 A read that nests a relation or filters on one is a relational query (`db.query.<table>.findFirst`
-and `findMany`); a read of one table with neither goes through the core builder
+and `findMany`), and so is a read that takes its order from its caller: its options are
+`SelectOptionsOf<'<table>'>` of `@app-template/kernel/data`, picked from Drizzle's
+`DBQueryConfig` as `orderBy` alone, as any other key would change the row it returns
+([repositories.md › one-shape-per-entity](../../.claude/rules/drizzle/repositories.md#one-shape-per-entity));
+a read of one table with neither goes through the core builder
 (`db.select().from(<table>)`), and so do the writes
 (`db.insert`, `db.update`, `db.delete`). A relational read of at most one row is a `findFirst`,
 which emits the `limit 1` itself, even where a key makes the row unique, so the query states its

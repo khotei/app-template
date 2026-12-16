@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Option, type Types } from 'effect'
 import type { SetRequired } from 'type-fest'
 
-import { Where, type WhereRange } from '@app-template/kernel/data'
+import { EntityOrder, Where, type WhereRange } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
@@ -51,7 +51,7 @@ export class LlmUsageStore extends Context.Service<
 
     const getFirst = Effect.fn('LlmUsageStore.getFirst')(
       (where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>) =>
-        usages.selectFirst(Where.encode(where)),
+        usages.selectOne(Where.encode(where), { orderBy: EntityOrder.inCreationOrder }),
       Effect.flatMap((row) => RowCodec.decodeOne(LlmUsage)(row)),
     )
 

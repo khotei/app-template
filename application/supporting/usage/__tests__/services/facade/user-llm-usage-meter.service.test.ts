@@ -111,7 +111,7 @@ const timedOut: Respond = (request) =>
 
 /**
  * The meter over the usage and price services, a usage repository whose `insert` appends each row
- * to `rows` and whose `selectFirst` finds `open`, the first usage of the user's open period, a
+ * to `rows` and whose `selectOne` finds `open`, the first usage of the user's open period, a
  * price repository whose `selectOne` finds the row of `prices` of the model its where names, and
  * the language model's client a key builds, whose `HttpClient` responds by `respond`.
  */
@@ -133,7 +133,7 @@ const userLlmUsageMeterOver = (
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
           insert: (row) => Ref.update(rows, (all) => Arr.append(all, row)),
-          selectFirst: () => Effect.succeed(open),
+          selectOne: () => Effect.succeed(open),
         }),
         Layer.mock(LlmPriceRepository, {
           selectOne: (where) =>

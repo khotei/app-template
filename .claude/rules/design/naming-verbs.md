@@ -33,8 +33,8 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
   `*NotFoundError`; `delete<Payload>` that payload's removal, the record's left to its owner;
   `get<Value>` a value a service derives from its records (`getCurrentWindow(customerId)`), the one
   place that decides it;
-- `getFirst` / `selectFirst`: a store's or a repository's earliest record a `where`
-  selects, an `Option`, its absence an answer, not a failure;
+- `getFirst`: a store's earliest record a `where` selects, an `Option`, its absence an answer,
+  not a failure;
 - `aggregate`: a read of the totals of the records a `where` selects, returning their read model;
   a grouping is `aggregate<By>` (`aggregateByDay`) of its own;
 - `list`: a store's read with no `where`, of every record or of those a user browses;

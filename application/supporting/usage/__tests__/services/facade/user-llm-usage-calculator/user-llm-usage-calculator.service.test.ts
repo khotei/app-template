@@ -77,7 +77,7 @@ describe('UserLlmUsageCalculator', () => {
         Effect.provide(
           userLlmUsageCalculatorOver(
             {
-              selectFirst: () => Effect.succeedSome(firstUsage),
+              selectOne: () => Effect.succeedSome(firstUsage),
               aggregate: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
             },

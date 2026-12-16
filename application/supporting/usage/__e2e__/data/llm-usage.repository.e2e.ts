@@ -1,7 +1,13 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Layer, Option, Schema } from 'effect'
 
-import { DatabaseClient, LlmUsageColumns, llmUsages, users } from '@app-template/kernel/data'
+import {
+  DatabaseClient,
+  EntityOrder,
+  LlmUsageColumns,
+  llmUsages,
+  users,
+} from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -189,7 +195,7 @@ describe('LlmUsageRepository', () => {
       first: Option.some(firstInPeriod),
     },
     { name: 'none past every row', from: at('2026-12-17T00:00:00.000Z'), first: Option.none() },
-  ])('selectFirst returns $name', ({ from, first }) =>
+  ])('selectOne in creation order returns $name', ({ from, first }) =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       yield* insertUser
@@ -197,11 +203,10 @@ describe('LlmUsageRepository', () => {
         usages.insert(usage),
       )
 
-      const selected = yield* usages.selectFirst({
-        userId,
-        createdAt: { gte: from },
-        periodStartedAt: { gte: from },
-      })
+      const selected = yield* usages.selectOne(
+        { userId, createdAt: { gte: from }, periodStartedAt: { gte: from } },
+        { orderBy: EntityOrder.inCreationOrder },
+      )
 
       assertSchemaEquals(
         Schema.Array(LlmUsageColumns),
@@ -210,4 +215,14 @@ describe('LlmUsageRepository', () => {
       )
     }).pipe(Effect.provide(RepositoryTest)),
   )
+
+  it('refuses at compile time a first row read with no order', () => {
+    const readUnordered = (usages: LlmUsageRepository['Service']) => [
+      // @ts-expect-error a read with no order returns any row as the first
+      usages.selectOne({ userId }),
+      // @ts-expect-error an empty options object names no order either
+      usages.selectOne({ userId }, {}),
+    ]
+    void readUnordered
+  })
 })

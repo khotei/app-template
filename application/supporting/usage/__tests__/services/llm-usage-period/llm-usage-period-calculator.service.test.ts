@@ -53,7 +53,7 @@ describe('LlmUsagePeriodCalculator', () => {
       }).pipe(
         Effect.provide(
           llmUsagePeriodCalculatorOver({
-            selectFirst: (where) =>
+            selectOne: (where) =>
               Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(first)),
           }),
         ),

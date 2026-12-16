@@ -1248,9 +1248,6 @@ The chat and usage code:
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
   `replyOf`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
-- `selectFirst`'s `orderBy` copies `EntityOrder.inCreationOrder`, shaped for relational queries;
-  `llmUsages` in `kernel/data/relations.ts` would give `db.query.llmUsages.findFirst` (Rules,
-  Design, speculative) — `application/supporting/usage/data/llm-usage.repository.ts:51-58`.
 - `LlmUsageCost.estimate`, a verb outside `naming-verbs.md`'s list and a builder over no field of
   the model (`model-rules.md › rules-in-groups-beside-the-model`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.

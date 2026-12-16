@@ -33,7 +33,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | done |
 | L7 | The service's daily budget in USD, behind its toggle (`GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithLimits` · visible: a script at a small budget | minimal | build | done |
 | L8 | Each model's files in `domain/<model>/`, the root holding `index.ts` alone; the model entry's override an allow-list (roadmap 40) · visible: `make check`, `git ls-files 'application/*/*/domain/*' \| grep -vE '/domain/[^/]+/'` lists the four `index.ts` | right | build | in progress |
-| L9 | `LlmUsageRepository.selectOne(where, options)`, the order passed by the store; `llm_usages` in the relations · visible: `make test-e2e`, `git grep -n selectFirst` empty | right | build | shaping |
+| L9 | `LlmUsageRepository.selectOne(where, options)`, the order passed by the store; `llm_usages` in the relations · visible: `make test-e2e`, `git grep -n selectFirst` empty | right | build | in progress |
 
 ## L1 — Every billed request is a priced row
 
@@ -289,6 +289,97 @@ over files by entry (cost: three one-file folders); `Decision:` the allow-list a
 `.util` row ("the utils its module shares") vs modules.md's folder-per-model Purpose; splitting
 needs a module-wide file no naming.md row names, a new unit, not a move; neither loss breaks a
 reader today (rule-conflicts.md); `Refs:`. Only facts a command showed.
+
+## L9 — Usages read through `selectOne(where, { orderBy })`
+
+Shape (the owner 2026-12-16, pasting `LlmUsageRepository.selectFirst`: "Set selectOne with Where
+and optiosn to pass query (order...) Repositoreis shoudl be flexible. Look on chat's repositories
+module"; "A" to the scope, `LlmUsageRepository` alone; "yes" to this Shape). Drafted by the
+shaper, reviewed by Rules ×3 and Design, revised.
+
+Already there: Drizzle's relational config types `orderBy` per table (`DBQueryConfig`,
+`repos/drizzle/drizzle-orm/src/relations.ts:659-686`; `findFirst`,
+`pg-core/query-builders/query.ts:74-84`); `EntityOrder.inCreationOrder` is a value of it. Chat's
+repositories read through `db.query.<table>.findFirst/findMany` with a fixed `orderBy`
+(`message.repository.ts:18-21,45`). No caller passes an order today
+(`git grep -n orderBy -- application kernel packages`).
+
+Decisions: [A where's two forms](../../knowledge/decisions.md#a-wheres-two-forms) kept: the order
+is no where, and the where stays Drizzle's filter.
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `kernel/data/relations.ts`: `llmUsages` in `defineRelations`, no relation entry | edit | `relations.ts:8` |
+| `kernel/data/relations.ts`: `SelectOptionsOf<'<table>'>` | new | `FilterOf`, `relations.ts:25-28`; Drizzle's `DBQueryConfig` |
+| `LlmUsageRepository.selectFirst` → `selectOne(where, { orderBy })` via `db.query.llmUsages.findFirst`, `Option.fromUndefinedOr`; the comment at `:51` goes | edit | `MessageRepository.selectOne`, `message.repository.ts:44-53` |
+| `LlmUsageStore.getFirst` passes `{ orderBy: EntityOrder.inCreationOrder }` | edit | `llm-usage-store.service.ts:52-56` |
+| Repository e2e: `selectOne in creation order returns $name`, and a compile-time case | edit | `llm-usage.repository.e2e.ts:180-213`; `@ts-expect-error` as `chat.model.test.ts` |
+| Store test, `getFirst`: records `[where, options]` in a `Ref`, asserts the order | edit | `llm-usage-store.service.test.ts:133-168`; `llm-usage-period-calculator.service.test.ts:42-58` |
+| Unit doubles `selectFirst` → `selectOne`; the period calculator asserts its where alone | edit | `llm-usage-period-calculator.service.test.ts:56`, `user-llm-usage-calculator.service.test.ts:80`, `user-llm-usage-limiter.service.test.ts:62,88`, `user-llm-usage-meter.service.test.ts:114,136` |
+| `naming-verbs.md:36-37`: `getFirst` alone; `selectFirst` goes | edit | `naming-verbs.md:52` |
+| `repositories.md` › A deep repository: the snippet's `selectOne` takes `{ orderBy }`, in place (80 lines) | edit | `repositories.md:24-33` |
+| `database.md` › Repositories: a read taking an order is a relational query, its type picked from `DBQueryConfig`; the why a link to `repositories.md#one-shape-per-entity` | edit | `database.md:194` |
+| `roadmap.md` › From `spend-limits`: the "`selectFirst`'s `orderBy` copies…" line goes | edit | `roadmap.md` |
+
+```ts
+// kernel/data/relations.ts
+/** The order a relational read of the table `Name` takes, besides its `where`. */
+export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+  readonly orderBy: NonNullable<
+    DBQueryConfig<'one', typeof relations, (typeof relations)[Name]>['orderBy']
+  >
+}>
+// llm-usage.repository.ts
+/** The first row where `where` holds, in the order `options` names. */
+readonly selectOne: (
+  where: LlmUsageEntitySelectWhere,
+  options: SelectOptionsOf<'llmUsages'>,
+) => Effect.Effect<Option.Option<LlmUsageColumns>>
+selectOne: Effect.fn('LlmUsageRepository.selectOne')(
+  (where, { orderBy }) => db.query.llmUsages.findFirst({ where, orderBy }),
+  Effect.map((row) => Option.fromUndefinedOr(row)),
+  DbQuery.orDie,
+),
+```
+```diff
+// llm-usage-store.service.ts:54
+- usages.selectFirst(Where.encode(where)),
++ usages.selectOne(Where.encode(where), { orderBy: EntityOrder.inCreationOrder }),
+```
+
+Loses without: `SelectOptionsOf`, each repository spells Drizzle's config and could let `with` or
+`columns` change the row; the relations entry, no `db.query.llmUsages`; the required, destructured
+`{ orderBy }`, a read with no order returns any row as "first", and a spread lets a caller's key
+replace `where` (the Design pass showed both compile with `options?` and `...options`).
+
+Examples:
+- Given a user's usages of an earlier and of the open period inserted out of creation order, when
+  `selectOne({ userId, createdAt: { gte }, periodStartedAt: { gte } }, { orderBy:
+  EntityOrder.inCreationOrder })`, then the earliest usage of the open period, none past every
+  usage. Seam: `llm-usage.repository.e2e.ts`.
+- Given the repository, when a caller writes `selectOne(where)` or `selectOne(where, {})`, then tsc
+  refuses it. Seam: `// @ts-expect-error` lines, `make typecheck`.
+- Given a user's where, when `LlmUsageStore.getFirst(where)`, then it calls the repository once with
+  the encoded where and `{ orderBy: EntityOrder.inCreationOrder }`. Seam:
+  `llm-usage-store.service.test.ts` over a mocked repository.
+
+- [N:ai] Assumed: `orderBy` alone (`with`, `columns`, `extras` change the row's type,
+  `one-shape-per-entity`; `offset`, `limit` join when a caller reads one).
+- [N:ai] Assumed: the store keeps `getFirst` and names the order (`service-where-is-model-values`).
+- [N:ai] The owner's word stands over `minimal.md › variation-is-a-value` (`rule-conflicts.md`):
+  a read gains a second value its callers learn; gained, the order leaves the repository and one
+  read verb fewer.
+- [N:ai] `LlmUsageEntitySelectWhere` stays a `TableFilter`; `decisions.md` and `glossary.md` name no
+  `selectFirst`.
+
+Visible check: `make check`, `make test-e2e` (`selectOne in creation order returns …` passes);
+`git grep -n selectFirst -- ':!docs/tickets' ':!repos'` prints nothing.
+
+Commit: `:recycle: refactor(spend-limits): L9.1 Read usages through selectOne and its order`.
+Reading order: `relations.ts` → `llm-usage.repository.ts` → `llm-usage-store.service.ts` → tests →
+`naming-verbs.md`, `repositories.md`, `database.md`, `roadmap.md`. `Decision:` per choice: scope A;
+`orderBy` alone; the store names the order; the owner's word over `variation-is-a-value`, its cost
+and gain. `Refs:`. The report asks the owner about the replays, two rules changing.
 
 ## Knowledge
 
