@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, type Option, type Types } from 'effect'
-import type { RequireAtLeastOne, SetRequired } from 'type-fest'
+import type { SetRequired } from 'type-fest'
 
 import { Where, type WhereRange } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
@@ -8,16 +8,16 @@ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage } from '#usage/domain/llm-usage.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
-/** Usages, one user's or every user's created in a range. */
+/** Usages, one user's, or every user's created from a time. */
 export type LlmUsageWhere = Types.Simplify<
-  RequireAtLeastOne<
-    {
-      readonly userId?: LlmUsage['userId']
+  | (Pick<LlmUsage, 'userId'> & {
       readonly createdAt?: WhereRange<LlmUsage['createdAt']>
       readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
-    },
-    'userId' | 'createdAt'
-  >
+    })
+  | (Partial<Pick<LlmUsage, 'userId'>> & {
+      readonly createdAt: SetRequired<WhereRange<LlmUsage['createdAt']>, 'from'>
+      readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+    })
 >
 
 export class LlmUsageStore extends Context.Service<

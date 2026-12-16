@@ -138,6 +138,7 @@ export class ChatMessager extends Context.Service<
         userId: UserId,
       ) {
         yield* usages.ensureBelowLimit(userId)
+        // Parallel asks and Runs in flight may pass the budget; an exact bound is roadmap 39.
         yield* budgets.ensureBelowBudget()
         if (Option.isNone(limit)) return
 

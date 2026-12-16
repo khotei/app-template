@@ -46,6 +46,15 @@ describe('Where.encode', () => {
     })
   })
 
+  it('keeps at compile time a bound the range requires as required', () => {
+    const since: { readonly from: number; readonly to?: number } = { from: 1 }
+
+    const filter = Where.encode({ at: since })
+
+    const gte: number = filter.at.gte
+    assert.strictEqual(gte, 1)
+  })
+
   it('turns a DateTime into its Date, alone or as a bound of a range', () => {
     const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
     const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')

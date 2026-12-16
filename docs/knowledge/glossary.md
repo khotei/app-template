@@ -183,8 +183,8 @@ _Avoid_: Window (the roadmap's word), day, cycle
 **Limit** (a user's):
 What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, none
 unless the owner enables it); an ask under it may end past it, and the next is refused with
-`LlmUsageLimitReachedError` until the period renews. Its cap is a `LlmUsageLimit` in nanousd, the
-cap the service's budget takes too. Not the service's budget, which bounds every user at once.
+`LlmUsageLimitReachedError` until the period renews. Its amount is a `LlmUsageLimit` in nanousd,
+which the service's budget takes too. Not the service's budget, which bounds every user at once.
 _Avoid_: Allowance, quota, credit, budget (the service's)
 
 **UserLlmUsage**:
@@ -199,7 +199,7 @@ What all users together may spend in a term, a UTC day from 00:00 to the next, b
 or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageLimit` in nanousd, none unless the owner
 enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
 Not a user's limit, which bounds one user in their period.
-_Avoid_: Limit (a user's), quota, cap
+_Avoid_: Limit (a user's), quota
 
 **Aggregate** (the verb):
 A read of the totals of the records a `where` selects, returning their read model

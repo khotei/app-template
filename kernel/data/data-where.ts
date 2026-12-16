@@ -16,9 +16,8 @@ type EncodedWhereValue<Value> =
       : Value extends ReadonlyArray<infer A>
         ? { in: Array<A> }
         : [keyof Value] extends ['from' | 'to']
-          ? Value extends WhereRange<infer A>
-            ? { gte?: EncodedWhereBound<A>; lte?: EncodedWhereBound<A> }
-            : never
+          ? // Mapped over the range's own keys, so a bound it requires stays required.
+            { [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereBound<Value[K]> }
           : Value
 
 interface EncodeWhereValue extends Struct.Lambda {

@@ -11,7 +11,10 @@ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage.util'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
+import {
+  LlmUsageStore,
+  type LlmUsageWhere,
+} from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
 const llmUsageServiceOver = (usages: Layer.PartialEffectful<LlmUsageRepository['Service']>) =>
@@ -113,6 +116,15 @@ describe('LlmUsageStore', () => {
           }),
         ),
       )
+    })
+  })
+
+  describe('LlmUsageWhere', () => {
+    // `{ createdAt: {} }` would render `WHERE false` and total every user's usages as zero.
+    it('refuses at compile time a where with neither a user nor a start', () => {
+      // @ts-expect-error every user's usages are read from a time
+      const unbounded: LlmUsageWhere = { createdAt: {} }
+      void unbounded
     })
   })
 

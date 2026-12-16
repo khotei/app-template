@@ -174,13 +174,15 @@ the events sent after them, sits in that module's `Messager`, the transaction pi
 those writes (`ChatMessager`, [Composition: wrap or compose](#composition-wrap-or-compose), [The
 chat's work in its services](#the-chats-work-in-its-services),
 [writes-and-sends.md](../../.claude/rules/design/writes-and-sends.md)). No use case runs today:
-the ask's handler calls the `ask` of chat's controller, which reads the user's chat,
-checks the user's limit through usage's `UserLlmUsageLimiter` (`ensureBelowLimit`), then
-calls `ChatMessager.ask`, which checks the chat, stores the message with its Run, sends the
-message's event and a new chat's `ChatInitialized`; `AskChatUseCase`, which sent that event after
-the ask, was deleted on the owner's word (2026-12-14), as both steps sit in the chat module, and the
-limit's check went to chat's `UserChatController` on the owner's word (2026-12-15), as it writes
-nothing of usage's. The shape:
+the ask's handler reads the user's chat through chat's controller (404), then calls
+`ChatMessager.ask`, whose `layerWithLimits` checks, in order, the user's spend through usage's
+`UserLlmUsageLimiter` (429), the service's budget through usage's `LlmUsageGlobalBudgetLimiter`
+(429) and the user's active Runs (429); the Messager then checks the chat's active Run (409),
+stores the message with its Run, sends the message's event and a new chat's `ChatInitialized`;
+`AskChatUseCase`, which sent that event after the ask, was deleted on the owner's word
+(2026-12-14), as both steps sit in the chat module, and the limit's check went to chat's
+`UserChatController` on the owner's word (2026-12-15), then into the Messager's
+`layerWithLimits` (2026-12-16), as it writes nothing of usage's. The shape:
 [architecture.md › A use case](architecture.md#a-use-case).
 
 - **Why:** one home for every flow, so a flow that grows a second module does not move; one path

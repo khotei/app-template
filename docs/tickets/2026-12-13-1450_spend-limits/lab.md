@@ -728,13 +728,16 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   in the step's report — open.
 - (L5) `naming-verbs.md`: `count`, a read of how many records a `where` selects, a number, beside
   `aggregate` — open.
-- (L5) `decisions.md:176-183` (the ask's flow, now with L7's budget check after the user's spend) and `:972-978` (the creating check, the controller);
-  `domain-map.md:56-58`; `architecture.md:89,255`; `database.md:257-262` with the overshoot written
-  once (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — open.
+- (L5) `decisions.md:176-183` (the ask's flow, now with L7's budget check after the user's spend)
+  — done in L7.2: its checks in order, 404, the user's spend, the budget, the active Runs, 409.
+- (L5) `decisions.md:972-978` (the creating check, the controller); `domain-map.md:56-58`;
+  `architecture.md:89,255`; `database.md:257-262` with the overshoot written once
+  (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — open.
 - (L5) `glossary.md`: a "Run limit" entry; Active Run (`:111`); "Limit (a user's)" (`:183`) "Not the
   Run limit" — open.
 - (L5) `tooling.md:430,433`, `aws.md:164`: the two keys (`.env.example` done in L5.7), and L7's
-  `GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD` (`.env.example` done in L7.1) — open.
+  `GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD` (`.env.example` done in L7.1) — done
+  in L7.2.
 - (L5) The README image says `UserChatController.ask` over `ChatMessager` — `.misc/readme/build.py:456`
   — open.
 - (L5) `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
