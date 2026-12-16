@@ -1,4 +1,5 @@
-import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
+import { Cause, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+import type { SetRequired } from 'type-fest'
 
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
 import { ChatState } from '#chat/domain/chat-state'
@@ -11,8 +12,7 @@ import {
   UserMessageCreatedQueue,
 } from '#chat/queues/chat.queues'
 import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
-import { ChatStore } from '#chat/services/chat/chat-store.service'
-import type { UserChatWhere } from '#chat/services/facade/user-chat-controller.service'
+import { ChatStore, type ChatWhere } from '#chat/services/chat/chat-store.service'
 
 /**
  * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it
@@ -33,7 +33,7 @@ export class ChatAskDispatcher extends Context.Service<
      * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
      */
     readonly retry: (
-      where: UserChatWhere,
+      where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
     ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
   }
 >()('@app-template/application/core/chat/services/chat/ChatAskDispatcher', {
@@ -80,7 +80,9 @@ export class ChatAskDispatcher extends Context.Service<
       return asked
     }, Effect.uninterruptible)
 
-    const retry = Effect.fn('ChatAskDispatcher.retry')(function* (where: UserChatWhere) {
+    const retry = Effect.fn('ChatAskDispatcher.retry')(function* (
+      where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
+    ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const run = yield* aggregates.retry(chat)
 

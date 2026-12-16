@@ -17,7 +17,7 @@ type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summ
 /** The chat `chatId` names, of the user `userId` names, so none reads another's context. */
 export type ContextChatWhere = Types.Simplify<Pick<Message, 'chatId'> & Pick<Chat, 'userId'>>
 
-/** Reads a chat's context, what its reply sends the model, and summarises one for its cut. */
+/** Builds a chat's context for its reply and for its cut. */
 export class ChatContextBuilder extends Context.Service<
   ChatContextBuilder,
   {

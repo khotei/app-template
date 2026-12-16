@@ -25,4 +25,4 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
 - **A module's `queues/` and `adapters/` connect it to the environment**
   ([decision](../docs/knowledge/decisions.md#a-modules-layers); their files:
   [naming.md](../.claude/rules/design/naming.md#files)): an adapter keeps its client and prompts
-  inside, so callers never see them. `apps/queues` lists every queue once, the workers hold their handlers.
+  inside, so callers never see them. `apps/queues` lists every queue once.

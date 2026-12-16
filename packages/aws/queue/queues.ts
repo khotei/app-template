@@ -227,7 +227,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
 
   /**
    * Gives the handlers added so far the services of `layer`, built once by each pair's host: a
-   * module's services by their `layerNoDeps`, the leaves they reach left to the host.
+   * module's services by their `layer`, the leaves they reach left to the host.
    */
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
     const services = this.services.pipe(Layer.provideMerge(layer))
