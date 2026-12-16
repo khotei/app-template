@@ -3,9 +3,9 @@ import { Effect, Option, Struct } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { RunNotRetryableError, RunStartedError, type RunStatus } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 import { RunPolicy } from '#chat/domain/run/run-policy'
-import { RunNotRetryableError, RunStartedError, type RunStatus } from '#chat/domain/run.model'
-import { RunId } from '#chat/domain/run.util'
 
 const id = RunId.make('0192d4e0-7b3a-7c00-8000-000000000001')
 

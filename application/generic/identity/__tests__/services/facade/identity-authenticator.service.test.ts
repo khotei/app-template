@@ -10,7 +10,7 @@ import {
   IdentityClaims,
   IdentityUnknownError,
   type UserSecret,
-} from '#identity/domain/identity.model'
+} from '#identity/domain/identity/identity.model'
 import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
 import { layerIdentityTest } from '#testing/identity/identity.test-layer'
 

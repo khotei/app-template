@@ -5,7 +5,10 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { firstUsage, user } from '#testing/usage/llm-usage.test-fixture'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
+import {
+  LlmUsageLimit,
+  LlmUsageLimitReachedError,
+} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter.service'

@@ -1,8 +1,11 @@
 import { Effect, type Types } from 'effect'
 
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget.model'
+import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
-import { type LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
+import {
+  type LlmUsageLimit,
+  LlmUsageLimitReachedError,
+} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 

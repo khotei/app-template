@@ -13,8 +13,8 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   `@app-template/application/<module>/domain`.
 - **Requirement:** the one path a `domain/`, the API contract and the web may take, which Biome
   holds. It exports by name, from the module's `domain/` files, only what a reader outside the
-  module takes today (an id, a model, an error, the group a wire shape reads), from files at
-  `domain/`'s root alone; never `export *`, a file of a model folder, a policy or a move group.
+  module takes today (an id, a model, an error, the group a wire shape reads), from a model
+  folder's `.model`, `-state` and `.util` files alone; never `export *`, a policy or a move group.
 - **Purpose:** a reader of a model loads the domain's files alone, no service and no data layer,
   and couples to the published language only, the lowest integration strength
   ([contracts](https://software-architecture-guild.com/guide/architecture/boundaries/contracts/)),
@@ -23,8 +23,8 @@ What `make check` cannot see, so review refuses it; the rest: [modules.md](modul
   [balance](https://software-architecture-guild.com/guide/architecture/boundaries/balancing-coupling/)).
 
 ```diff
-- export * from '#billing/domain/billing.model'                 // gives out its helpers too
-+ export { Billing, BillingNotFoundError } from '#billing/domain/billing.model'
+- export * from '#billing/domain/billing/billing.model'         // gives out its helpers too
++ export { Billing, BillingNotFoundError } from '#billing/domain/billing/billing.model'
 ```
 
 ### entry-exports-the-services-others-call

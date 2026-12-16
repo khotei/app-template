@@ -1,6 +1,6 @@
 import { assert, it } from '@effect/vitest'
 
-import { RunState } from '#chat/domain/run-state'
+import { RunState } from '#chat/domain/run/run-state'
 
 it.each([
   { status: 'queued', active: true, started: false, failed: false },

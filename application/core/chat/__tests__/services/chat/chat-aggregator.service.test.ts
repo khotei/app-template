@@ -4,9 +4,14 @@ import { Array as Arr, Cause, Effect, Exit, Option, Struct } from 'effect'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
-import { Chat } from '#chat/domain/chat.model'
-import { AskedMessage } from '#chat/domain/message.model'
-import { Run, RunActiveError, RunNotRetryableError, RunStartedError } from '#chat/domain/run.model'
+import { Chat } from '#chat/domain/chat/chat.model'
+import { AskedMessage } from '#chat/domain/message/message.model'
+import {
+  Run,
+  RunActiveError,
+  RunNotRetryableError,
+  RunStartedError,
+} from '#chat/domain/run/run.model'
 import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
 import {
   buildRunAt,

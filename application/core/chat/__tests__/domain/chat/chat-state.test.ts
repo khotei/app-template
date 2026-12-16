@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Option } from 'effect'
 
-import { ChatState } from '#chat/domain/chat-state'
+import { ChatState } from '#chat/domain/chat/chat-state'
 import { chat, queuedRun } from '#testing/chat/chat.test-fixture'
 
 describe('ChatState.build', () => {

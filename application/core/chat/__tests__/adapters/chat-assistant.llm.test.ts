@@ -9,9 +9,9 @@ import { LlmClient } from '@app-template/kernel/llm'
 import { type LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import { AssistantReply } from '#chat/domain/assistant-reply.model'
-import { ChatTitle } from '#chat/domain/chat.model'
-import type { ContextMessage } from '#chat/domain/message.model'
+import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
+import { ChatTitle } from '#chat/domain/chat/chat.model'
+import type { ContextMessage } from '#chat/domain/message/message.model'
 import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
 type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded

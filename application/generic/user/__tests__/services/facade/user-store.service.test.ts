@@ -6,8 +6,8 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { layerUserTest } from '#testing/user/user.test-layer'
 import type { UserEntityWhere } from '#user/data/user.entity'
-import { User, UserNotFoundError } from '#user/domain/user.model'
-import { UserId } from '#user/domain/user.util'
+import { User, UserNotFoundError } from '#user/domain/user/user.model'
+import { UserId } from '#user/domain/user/user.util'
 import { type UserCredential, UserStore } from '#user/services/facade/user-store.service'
 
 const storedUser = {

@@ -4,7 +4,7 @@ import { Where, type WhereValue } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { MessageRepository } from '#chat/data/message.repository'
-import { Message, MessageNotFoundError } from '#chat/domain/message.model'
+import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 
 /** A message by id in its chat, of the user `userId` names, so none reads another's. */
 export type MessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>

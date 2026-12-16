@@ -1,6 +1,6 @@
 import { Context, DateTime, Effect, Layer, Option } from 'effect'
 
-import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget.model'
+import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
 import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'

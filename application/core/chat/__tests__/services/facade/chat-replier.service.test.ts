@@ -23,10 +23,10 @@ import { assertSchemaEquals, encodeRow, recordLogs } from '@app-template/package
 
 import type { ChatEntitySet } from '#chat/data/chat.entity'
 import type { RunEntitySelectWhere, RunEntitySet, RunEntityWhere } from '#chat/data/run.entity'
-import { Chat } from '#chat/domain/chat.model'
-import { Message } from '#chat/domain/message.model'
-import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'
-import { RunId } from '#chat/domain/run.util'
+import { Chat } from '#chat/domain/chat/chat.model'
+import { Message } from '#chat/domain/message/message.model'
+import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 import { ChatReplier } from '#chat/services/facade/chat-replier.service'
 import {
   answeredBy,

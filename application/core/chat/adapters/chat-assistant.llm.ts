@@ -16,9 +16,9 @@ import type { LlmModel } from '@app-template/application/usage/domain'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
-import { AssistantReply } from '#chat/domain/assistant-reply.model'
-import { ChatTitle, maxTitleLength } from '#chat/domain/chat.model'
-import type { ContextMessage } from '#chat/domain/message.model'
+import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
+import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
+import type { ContextMessage } from '#chat/domain/message/message.model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
 export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'

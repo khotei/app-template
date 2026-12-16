@@ -5,8 +5,13 @@ import { activeRunStatuses as indexedRunStatuses } from '@app-template/kernel/da
 import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
 
 import type { RunEntitySelectWhere } from '#chat/data/run.entity'
+import {
+  activeRunStatuses,
+  Run,
+  RunNotFoundError,
+  type RunStatus,
+} from '#chat/domain/run/run.model'
 import { RunMove } from '#chat/domain/run/run-move'
-import { activeRunStatuses, Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
 import { RunStore, type RunWhere } from '#chat/services/run/run-store.service'
 import {
   assistantMessageAt,

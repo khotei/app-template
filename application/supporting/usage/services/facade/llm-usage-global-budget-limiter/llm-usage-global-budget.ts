@@ -1,6 +1,9 @@
 import { Config, Context, Layer, Option, Schema } from 'effect'
 
-import { type LlmUsageLimit, LlmUsageLimitFromUsd } from '#usage/domain/llm-usage-limit.model'
+import {
+  type LlmUsageLimit,
+  LlmUsageLimitFromUsd,
+} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 
 /**
  * The owner's two keys, one of two shapes: off (`false` or unset, the dollars never read) or on

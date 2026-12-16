@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Option, Schema } from 'effect'
 
-import { AssistantReply } from '#chat/domain/assistant-reply.model'
+import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { runUsage as usage } from '#testing/chat/chat.test-fixture'
 
 const decodeReply = Schema.decodeUnknownOption(AssistantReply)

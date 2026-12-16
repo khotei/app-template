@@ -1000,7 +1000,7 @@ Left open by the lab, each with its place:
   `user-chat-controller.service.test.ts` › "$name with a whole chat as its where reads the chat by
   its id and owner alone", `chat-store.service.test.ts:129`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
-  `application/core/chat/__tests__/domain/chat.model.test.ts:16` (an upstream draft candidate)
+  `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
 - the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands —
   `apps/e2e/api/chat.e2e.ts:262`
 - the partial-unique-index paragraph names only asks; retries hit the same window —
@@ -1074,7 +1074,7 @@ Bun's linter (the `bun-lint` ticket, which reverses `decisions.md › Guards are
 - A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none of
   the layer bans, as the overrides match `application/*/*/`.
 - An import past a module's entry through a file with a dot in its name
-  (`…/user/domain/user.util`) passes `.misc/lint/biome-imports.grit:137`, whose regex has no `.`;
+  (`…/user/domain/user/user.util`) passes `.misc/lint/biome-imports.grit:137`, whose regex has no `.`;
   tsc refuses it, as `package.json` exports no such path.
 - A module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their own
   (`.misc/lint/biome.base.json:718`, `:152`).
@@ -1094,7 +1094,7 @@ row, the first three below.
   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage.model.ts:25-34`,
+  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-34`,
   decoded at `services/facade/user-llm-usage-meter.service.ts:45`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
@@ -1165,7 +1165,7 @@ Prices:
   shape-copies-its-precedents-mechanisms`, judgement) — `llm-price-page.client.ts:130`.
 - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
   `isInteger`, `llm-price-page.client.ts:71-74`) and `NanousdFromUsd`
-  (`application/supporting/usage/domain/llm-usage.util.ts:22-30`), which since L6 the user's
+  (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
@@ -1256,7 +1256,7 @@ The chat and usage code:
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
 - `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
   `Model.FieldExcept(['update', 'jsonUpdate'])` (`models.md › field-written-once`, judgement) —
-  `application/supporting/usage/domain/llm-usage.model.ts:25-46`.
+  `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-46`.
 - Older than the lab, from L1's Shape review: `retryAfterOf`, `toUnfinishedError`, `toLlmError`
   not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in
   `filterOrFail` (`application/core/chat/adapters/chat-assistant.llm.ts:159`); `ApiLeavesLayer`
@@ -1348,7 +1348,7 @@ Tests:
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`tests.md › rule-once-at-its-lowest-seam`, judgement) —
-  `application/supporting/usage/domain/llm-usage.util.ts:22`.
+  `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22`.
 
 Commit bodies, each pushed and never amended, so each stays:
 

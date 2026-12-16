@@ -1,9 +1,9 @@
 import { type Data, Match, Struct, type Types } from 'effect'
 
-import type { LlmTokenPrices } from '#usage/domain/llm-price.model'
+import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
+import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+import type { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
-import type { LlmUsage } from '#usage/domain/llm-usage.model'
-import type { LlmModel } from '#usage/domain/llm-usage.util'
 
 /**
  * One billed request of a language model, in the module's words: answered with its outcome and

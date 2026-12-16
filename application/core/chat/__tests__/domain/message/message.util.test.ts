@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { MessageText } from '#chat/domain/message.util'
+import { MessageText } from '#chat/domain/message/message.util'
 
 describe('MessageText.buildOpening', () => {
   it.each([

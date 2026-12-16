@@ -32,6 +32,8 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, counted before the ask · visible: 10 asks one after another pass, the 11th gets 429 `RunLimitReachedError` | minimal | build | done |
 | L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | done |
 | L7 | The service's daily budget in USD, behind its toggle (`GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithLimits` · visible: a script at a small budget | minimal | build | done |
+| L8 | Each model's files in `domain/<model>/`, the root holding `index.ts` alone; the model entry's override an allow-list (roadmap 40) · visible: `make check`, `git ls-files 'application/*/*/domain/*' \| grep -vE '/domain/[^/]+/'` lists the four `index.ts` | right | build | in progress |
+| L9 | `LlmUsageRepository.selectOne(where, options)`, the order passed by the store; `llm_usages` in the relations · visible: `make test-e2e`, `git grep -n selectFirst` empty | right | build | shaping |
 
 ## L1 — Every billed request is a priced row
 
@@ -132,6 +134,161 @@ where takes a user, or every user's from a required start, so an empty range no 
 39). The toggle is a third copy (Later). Visible (2026-12-16, main tree without the index, budget
 $0.01): today 0, user B's ask 202; after one row of 20 000 000 nanousd for another user, B, C and
 that user each got 429 `LlmUsageGlobalBudgetReachedError` with `renewsAt` 2026-12-17T00:00Z.
+
+## L8 — Each model's files in one folder
+
+Shape (the owner 2026-12-16, roadmap 40: "Why they not grouped well?", then yes to one folder per
+model; "Do it now in current"; "ok" to this Shape). Drafted by the shaper, reviewed by Rules ×3
+and Design, revised.
+
+Already there: `domain/<model>/` already holds every policy, move and inner model (chat's `run/`,
+`chat/`, `run-limit/`; usage's `llm-price/`, `llm-usage/`, `llm-usage-period/`,
+`llm-usage-totals/`, `llm-usage-global-budget-term/`, `user-llm-usage/`; identity's `identity/`).
+Only the four modules under `application/` have a `domain/` (searched: `find . -type d -name domain
+-not -path '*/node_modules/*' -not -path './repos/*'`). `application/package.json` maps
+`./<module>/domain` to `domain/index.ts`; no app imports past it.
+
+Decisions: [Layers by model folder](../../knowledge/decisions.md#layers-by-model-folder) reversed in
+its `domain/` half: the root by entry moves to Rejected (cost: 27 renames, 70 files' import paths,
+three one-file folders; the model entry's override then admits any model folder's `.model`,
+`-state`, `.util`, so what is published is review's). Module contracts stands, its "Guarded by"
+reworded. Rules as pure functions, Utils apart from models, Tests in their folders, Guards are
+configuration stand.
+
+### Moves (under application/; a test moves to the same folder under `<module>/__tests__/domain/`)
+
+| From | To | Its test |
+|---|---|---|
+| core/chat/domain/assistant-reply.model.ts | assistant-reply/ | assistant-reply.model.test.ts → assistant-reply/ |
+| chat.model.ts, chat.util.ts, chat-state.ts | chat/ | chat.model.test.ts, chat-state.test.ts → chat/ |
+| message.model.ts, message.util.ts | message/ | message.model.test.ts, message.util.test.ts → message/ |
+| run.model.ts, run.util.ts, run-state.ts | run/ | run.model.test.ts, run-state.test.ts → run/ |
+| run-limit.model.ts | run-limit/ | none |
+| generic/identity/domain/identity.model.ts | identity/ | none |
+| generic/user/domain/user.model.ts, user.util.ts | user/ | none |
+| supporting/usage/domain/llm-price.model.ts | llm-price/ | none |
+| llm-usage.model.ts, llm-usage.util.ts | llm-usage/ | none |
+| llm-usage-limit.model.ts | llm-usage-limit/ | llm-usage-limit.model.test.ts → llm-usage-limit/ |
+| llm-usage-global-budget.model.ts | llm-usage-global-budget/ | none |
+| user-llm-usage.model.ts | user-llm-usage/ | none |
+
+Files already in a model folder stay. `llm-usage.util.ts` moves whole (Decision 3 below).
+`llm-usage-global-budget.model.ts`, an error alone, gets its own folder, matching its service's
+`services/facade/llm-usage-global-budget-limiter/`; a model folder nests no other (the move into
+`-term/` was rejected). The model entries export the same names in the same order from the new
+paths (`#<module>/domain/<model>/<file>`). Move list and rewrite script:
+`scratchpad/l8-map.txt`, `scratchpad/l8-move.sh` (main session's scratchpad).
+
+### Biome: `.misc/lint/biome.base.json:113-123` (override for `application/*/*/domain/index.ts`)
+
+```diff
+                       "#*/index",
+-                      "#*/domain/*/**",
+-                      "#*/domain/*-policy",
+-                      "#*/domain/*-move",
++                      "#*/domain/**",
++                      "!#*/domain/*/*.model",
++                      "!#*/domain/*/*-state",
++                      "!#*/domain/*/*.util",
+                       "#*/services/**",
+```
+Message `:123`: "a module's model entry (<module>/domain/index.ts) re-exports by name, from its module's
+model folders (domain/<model>/), only a .model, -state or .util file: its ids, models with their
+errors and the state group a wire shape reads; never a policy, a move group or another group, nor
+the module's index.ts, its services, queues or adapters, which load the data layer: a service
+another part calls goes in <module>/index.ts, the module's entry (decisions.md › Module contracts)"
+
+### Rule and doc lines
+
+- `modules.md` (stays 80 lines) › layer-folders-by-entry-and-model Requirement:
+  ```
+  - **Requirement:** `services/` holds only folders: `services/facade/`, the module's open contract,
+    holds the services and settings its entry exports, and `domain/`'s root its `index.ts` alone; any
+    other service sits in `services/<model>/`, any other file in `domain/<model>/`, named for the
+    longest model name its own name starts with, else for the model whose `.model` file declares what
+    it takes. A service and the setting it shares an intent with sit in one folder named for the
+    service, under `facade/` or its model's folder. Only an entry is an `index.ts`; a test mirrors its
+    file's folder under `__tests__/`. A setting (a `Context.Service` with `layerFromConfig`, a
+    `Context.Reference` with a default) stays out of the pure `domain/`.
+  ```
+  Purpose: "the facade lists what the module publishes, a model's files sit in one folder found by
+  its name, and what changes for one reason changes in one folder. Decision: [Layers by model
+  folder](../../knowledge/decisions.md#layers-by-model-folder)". Example: `domain/index.ts   the model entry, the root's one file` and
+  `domain/<model>/<model>.model.ts   the model entry may export from it`.
+- `module-entries.md:16-17`: "…(an id, a model, an error, the group a wire shape reads), from a
+  model folder's `.model`, `-state` and `.util` files alone; never `export *`, a policy or a move
+  group."; `:26-27` example `'#billing/domain/billing/billing.model'`.
+- `model-rules.md:15-16`: "(`order-policy.ts`), in the model's folder, `domain/<model>/`, beside its
+  `.model` file".
+- `naming.md:34-36`: Where of `.model`, `.util`, `.port` → `domain/<model>/`.
+- `decisions.md`: `:342` "inner model (usage's `UserLlmUsageOwner`); never `export *`, a model
+  folder's policy or a"; `:417-419` the model entry admits of its module only a model folder's
+  `.model`, `-state`, `.util` files; Layers by model folder: `:507-508` the root holds
+  `domain/index.ts` alone, any other file in `domain/<model>/`, named as a service's model folder
+  is, else for the model whose `.model` file declares what the file takes (identity's
+  `user-secret-bytes.ts`); Why + the owner's words; Sources + this lab's L8; Rejected + the root by
+  entry (one model in two places; a file moved when an outside reader began or stopped taking it);
+  Cost: one-file folders `assistant-reply/`, `llm-usage-limit/`, `llm-usage-global-budget/`;
+  Guarded by: the model entry's override admits any model folder's `.model`, `-state`, `.util`
+  and refuses the rest of `domain/`; it tells neither an inner model from a published one nor a
+  file in the wrong folder, which review holds (modules.md, module-entries.md); If reversed:
+  files placed by entry again, a model's files over two places, the override back to refusing
+  every model folder's file; `:1087` `__tests__/domain/<model>/<group file>.test.ts`.
+- `architecture.md:91` model entry's row; `:251-253` live paths (`domain/chat/chat.model.ts`, …,
+  the section maps chat's real files); `:435-437` `application/<type>/<module>/domain/<entity>/`.
+- `domain-map.md:69-70`, `tooling.md:688`: `<model>` placeholders.
+- `roadmap.md` and `lab.md` Later: every line naming a moved file, found by
+  `git grep -nE '(#|/|`)domain/[a-z-]+(\.(model|util)|-state)' -- docs .claude '*CLAUDE.md' ':!docs/tickets' docs/tickets/2026-12-13-1450_spend-limits/lab.md`;
+  after the edit it prints only roadmap's trial-history line (`…:1526`-ish) and lab.md lines of
+  closed steps' Outputs if any.
+
+### Examples
+
+1. Each ban seen red (seam: `make lint`, one probe per ban, each reverted with `git restore`):
+   chat's `domain/index.ts` adding an export from each of `drizzle-orm`, `@app-template/kernel/data`,
+   `@effect/platform`, `#chat/index`, `#chat/queues/chat.queues`, `#chat/adapters/chat-assistant.llm`,
+   `#chat/data/chat.repository`, `#chat/services/facade/user-chat-controller.service`,
+   `#chat/domain/run/run-policy`, `#chat/domain/run/run-move`,
+   `#chat/domain/chat/chat-context-tokenizer`, `#chat/domain/run.model` (root),
+   `#chat/domain/run/inner/run.model` (deeper) is refused (`noRestrictedImports`); `run/run.model`,
+   `run/run-state`, `run/run.util`, `@app-template/packages/schema` pass.
+2. The widened admission seen: usage's entry adding
+   `export { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'` passes
+   `make lint` (the accepted loss).
+3. `make check` green on the moved tree.
+4. `git diff -M` of the commit: every change under `application/` is a rename or an import line.
+
+### [N:ai] Assumed
+- The anchor `layer-folders-by-entry-and-model` stays (12 links).
+- Roadmap 40's Cost example `message/` is wrong (two files); corrected at the lab's close.
+
+### Later (new)
+- `LlmModel`/`llmModels` sit in `llm-usage/llm-usage.util.ts:9-12`, but the stored `LlmUsage.model`
+  is `Schema.String`; read by the price, the billed request, the meter's decode and chat's
+  assistant. Way out: move them into `llm-price/` (Rules review of L8's Shape, judgement).
+
+### Visible check
+```sh
+make check
+git diff -M --name-status HEAD~1 HEAD -- application | grep -c '^R'           # 27
+git ls-files 'application/*/*/domain/*' | grep -vE '/domain/[^/]+/'            # the four index.ts
+git ls-files 'application/*/*/__tests__/domain/*' | grep -vE '/domain/[^/]+/'  # nothing
+```
+
+### Building
+`git mv`, rewrite specifiers, `make fmt`; read `git diff` for any comment turned from `/* */` or
+`/** */` into `//`: if one, find why and stop with `BLOCKED:`.
+
+### Commit
+`:recycle: refactor(spend-limits): L8.1 Group each module's domain by model`. Body: what and why
+(the owner's words); reading order (biome.base.json → the four domain/index.ts → renames by module
+→ importers → modules.md, module-entries.md, model-rules.md, naming.md → decisions.md,
+architecture.md, domain-map.md, tooling.md, roadmap.md, lab.md); `Decision:` a folder per model
+over files by entry (cost: three one-file folders); `Decision:` the allow-list and what it admits
+(probe results quoted from the run); `Decision:` `llm-usage.util.ts` moved whole — naming.md's
+`.util` row ("the utils its module shares") vs modules.md's folder-per-model Purpose; splitting
+needs a module-wide file no naming.md row names, a new unit, not a move; neither loss breaks a
+reader today (rule-conflicts.md); `Refs:`. Only facts a command showed.
 
 ## Knowledge
 
@@ -275,7 +432,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `application/usage/domain/llm-usage-cost.ts:42` — roadmap
 - `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
   `Model.FieldExcept(['update', 'jsonUpdate'])` (`models.md` › `field-written-once`, judgement) —
-  `application/usage/domain/llm-usage.model.ts:27,37` — roadmap
+  `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:27,37` — roadmap
 - The service test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`tests.md` › `rule-once-at-its-lowest-seam`, judgement) —
   `application/usage/__tests__/services/llm-usage.service.test.ts:50,73` — roadmap
@@ -449,4 +606,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - (L6) `NanousdFromUsd` has no test of its own: its decode is tested through
   `LlmUsageLimitFromUsd` (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only
   on the wire by `usage.handler.test.ts` (`tests.md` › `rule-once-at-its-lowest-seam`, judgement)
-  — `application/supporting/usage/domain/llm-usage.util.ts` — roadmap.
+  — `application/supporting/usage/domain/llm-usage/llm-usage.util.ts` — roadmap.
+- (L8) `LlmModel`/`llmModels` sit in `llm-usage/llm-usage.util.ts:9-12`, but the stored
+  `LlmUsage.model` is `Schema.String`; read by the price, the billed request, the meter's decode
+  and chat's assistant. Way out: move them into `llm-price/` (Rules review of L8's Shape,
+  judgement) — `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:9` — open

@@ -3,9 +3,9 @@ import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
 
-import { ChatId } from '#chat/domain/chat.util'
-import { MessageId } from '#chat/domain/message.util'
-import { RunId } from '#chat/domain/run.util'
+import { ChatId } from '#chat/domain/chat/chat.util'
+import { MessageId } from '#chat/domain/message/message.util'
+import { RunId } from '#chat/domain/run/run.util'
 
 /** `queued` until a worker starts it, `generating` while it works, `done` or `failed` at its end. */
 export const RunStatus = Schema.Literals(['queued', 'generating', 'done', 'failed'])

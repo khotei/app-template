@@ -112,15 +112,16 @@
                   {
                     "group": [
                       "#*/index",
-                      "#*/domain/*/**",
-                      "#*/domain/*-policy",
-                      "#*/domain/*-move",
+                      "#*/domain/**",
+                      "!#*/domain/*/*.model",
+                      "!#*/domain/*/*-state",
+                      "!#*/domain/*/*.util",
                       "#*/services/**",
                       "#*/queues/**",
                       "#*/adapters/**",
                       "#*/data/**"
                     ],
-                    "message": "a module's model entry (<module>/domain/index.ts) re-exports by name its module's files at the root of domain/, its ids, models with their errors and the state group a wire shape reads, never a file of a model folder (domain/<model>/) nor a policy or a move group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a service another part calls goes in <module>/index.ts, the module's entry (decisions.md › Module contracts)"
+                    "message": "a module's model entry (<module>/domain/index.ts) re-exports by name, from its module's model folders (domain/<model>/), only a .model, -state or .util file: its ids, models with their errors and the state group a wire shape reads; never a policy, a move group or another group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a service another part calls goes in <module>/index.ts, the module's entry (decisions.md › Module contracts)"
                   }
                 ]
               }

@@ -8,8 +8,8 @@ import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/pa
 
 import type { ChatEntitySelectWhere, ChatEntitySet, ChatEntityWhere } from '#chat/data/chat.entity'
 import { ChatRepository } from '#chat/data/chat.repository'
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
-import type { ChatId } from '#chat/domain/chat.util'
+import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import type { ChatId } from '#chat/domain/chat/chat.util'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { chat, firstMessage, owner, unknownChatId } from '#testing/chat/chat.test-fixture'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'

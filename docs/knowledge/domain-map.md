@@ -66,8 +66,8 @@ overshoot by a concurrent flow is accepted
 
 | DDD's block | Our unit | Its box |
 |---|---|---|
-| Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>.model.ts`, an id in `<model>.util.ts` |
-| Entity | a stored `Model.Class` | `domain/<model>.model.ts` |
+| Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
+| Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | the models of the table above, written through its one way in | `domain/` and `services/` |
 | Domain service, pure | a rule group: `<Model>Policy`, `<Model>Move`, `<Model>State`, a group named for a calculation | `domain/` |
 | Domain service, one that reads to decide | an inner service composed over `<Model>Store`s (a `Calculator`, a `Builder`) | `services/`, not exported |

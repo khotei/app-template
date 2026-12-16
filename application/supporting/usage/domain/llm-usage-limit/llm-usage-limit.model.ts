@@ -1,6 +1,6 @@
 import { DateTime, Schema } from 'effect'
 
-import { Nanousd, NanousdFromUsd } from '#usage/domain/llm-usage.util'
+import { Nanousd, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
 
 /** The most a spend may reach before an ask is refused, in billionths of a dollar. */
 export const LlmUsageLimit = Nanousd.check(Schema.isGreaterThan(0)).pipe(

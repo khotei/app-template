@@ -2,7 +2,7 @@ import { Effect } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 
-import { type RunLimit, RunLimitReachedError } from '#chat/domain/run-limit.model'
+import { type RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 
 /** The checks a user's active Runs pass before an ask or a retry. */
 export class RunLimitPolicy {

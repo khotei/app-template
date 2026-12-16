@@ -9,8 +9,8 @@ import { encodeRow } from '@app-template/packages/testing'
 
 import type { ChatEntitySelectWhere } from '#chat/data/chat.entity'
 import type { MessageEntityWhere } from '#chat/data/message.entity'
-import { Chat } from '#chat/domain/chat.model'
-import { Message } from '#chat/domain/message.model'
+import { Chat } from '#chat/domain/chat/chat.model'
+import { Message } from '#chat/domain/message/message.model'
 import { ChatContextBuilder } from '#chat/services/chat/chat-context-builder/chat-context-builder.service'
 import {
   answeredBy,

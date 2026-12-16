@@ -4,7 +4,7 @@ import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { RunRepository } from '#chat/data/run.repository'
-import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run.model'
+import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run/run.model'
 
 /**
  * A Run as a read finds it: a user's by its id in its chat, which a call on a user's behalf

@@ -4,8 +4,8 @@ import { Arbitrary, Effect, Option, Schema } from 'effect'
 import { RowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
-import type { Run } from '#chat/domain/run.model'
+import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import type { Run } from '#chat/domain/run/run.model'
 import { chat, owner } from '#testing/chat/chat.test-fixture'
 
 describe('Chat', () => {

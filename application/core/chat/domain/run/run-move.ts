@@ -1,13 +1,13 @@
 import { Array as Arr, Cause, Effect, Option, type Types } from 'effect'
 
-import type { MessageId } from '#chat/domain/message.util'
+import type { MessageId } from '#chat/domain/message/message.util'
 import {
   Run,
   type RunFields,
   type RunStatus,
   RunStatusInvalidError,
   type RunUsage,
-} from '#chat/domain/run.model'
+} from '#chat/domain/run/run.model'
 
 /** Where a Run may move from each status; `done` and `failed` end it. */
 const moveRunRules = {

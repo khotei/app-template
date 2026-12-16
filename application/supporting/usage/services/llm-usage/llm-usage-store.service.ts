@@ -5,7 +5,7 @@ import { Where, type WhereRange } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsage } from '#usage/domain/llm-usage.model'
+import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
 /** Usages, one user's, or every user's created from a time. */

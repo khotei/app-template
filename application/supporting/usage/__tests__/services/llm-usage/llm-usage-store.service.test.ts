@@ -8,8 +8,8 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage.model'
-import { LlmUsageId } from '#usage/domain/llm-usage.util'
+import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import {
   LlmUsageStore,

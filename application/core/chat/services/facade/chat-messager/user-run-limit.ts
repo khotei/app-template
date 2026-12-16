@@ -1,6 +1,6 @@
 import { Config, Context, Layer, Option, Schema } from 'effect'
 
-import { RunLimit } from '#chat/domain/run-limit.model'
+import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 
 /**
  * The owner's two keys, one of two shapes: off (`false` or unset, the count never read) or on

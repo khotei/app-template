@@ -2,7 +2,7 @@ import { Data, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
-import { type LlmModel, Nanousd } from '#usage/domain/llm-usage.util'
+import { type LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 
 /** What a token of each kind costs, in billionths of a dollar: what a usage is priced by. */
 export const LlmTokenPrices = Schema.Struct({

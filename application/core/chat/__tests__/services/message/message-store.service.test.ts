@@ -4,7 +4,7 @@ import { Array as Arr, Effect, Ref } from 'effect'
 import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import type { MessageEntityWhere } from '#chat/data/message.entity'
-import { Message, MessageNotFoundError } from '#chat/domain/message.model'
+import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageStore } from '#chat/services/message/message-store.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'

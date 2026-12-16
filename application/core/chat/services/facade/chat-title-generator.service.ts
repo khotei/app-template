@@ -4,9 +4,9 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
-import type { ChatNotFoundError } from '#chat/domain/chat.model'
-import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import { MessageText } from '#chat/domain/message.util'
+import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+import { MessageText } from '#chat/domain/message/message.util'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 

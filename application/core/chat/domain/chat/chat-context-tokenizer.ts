@@ -1,8 +1,8 @@
 import { Array as Arr, Number as Num, Option, pipe, type Types } from 'effect'
 
-import type { ChatContext } from '#chat/domain/chat.model'
-import type { ContextMessage, Message } from '#chat/domain/message.model'
-import type { RunUsage } from '#chat/domain/run.model'
+import type { ChatContext } from '#chat/domain/chat/chat.model'
+import type { ContextMessage, Message } from '#chat/domain/message/message.model'
+import type { RunUsage } from '#chat/domain/run/run.model'
 
 /**
  * How a chat's context, what its reply sends the model, is counted, cut and sent. It counts no

@@ -2,12 +2,10 @@ import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } 
 
 import { Transaction } from '@app-template/packages/db'
 
-import type { AssistantReply } from '#chat/domain/assistant-reply.model'
+import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
+import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
-import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
-import { AskedMessage } from '#chat/domain/message.model'
-import { RunMove } from '#chat/domain/run/run-move'
-import { RunPolicy } from '#chat/domain/run/run-policy'
+import { AskedMessage } from '#chat/domain/message/message.model'
 import {
   activeRunStatuses,
   type Run,
@@ -15,7 +13,9 @@ import {
   type RunNotFoundError,
   type RunNotRetryableError,
   type RunStartedError,
-} from '#chat/domain/run.model'
+} from '#chat/domain/run/run.model'
+import { RunMove } from '#chat/domain/run/run-move'
+import { RunPolicy } from '#chat/domain/run/run-policy'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 import { RunStore } from '#chat/services/run/run-store.service'

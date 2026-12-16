@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest'
 
 import { epoch } from '@app-template/packages/testing'
 
+import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
 import { LlmPricePolicy } from '#usage/domain/llm-price/llm-price-policy'
-import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price.model'
 
 /** Sonnet's price, the page's. */
 const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const

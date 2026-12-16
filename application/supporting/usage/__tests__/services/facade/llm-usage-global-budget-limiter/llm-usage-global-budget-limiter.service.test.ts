@@ -5,7 +5,7 @@ import { epoch } from '@app-template/packages/testing'
 
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsageLimit } from '#usage/domain/llm-usage-limit.model'
+import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
 import { LlmUsageGlobalBudgetLimiter } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'

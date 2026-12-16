@@ -1,7 +1,7 @@
 import { Option, Schema, type Types } from 'effect'
 
-import type { Chat } from '#chat/domain/chat.model'
-import type { Run, RunStatus } from '#chat/domain/run.model'
+import type { Chat } from '#chat/domain/chat/chat.model'
+import type { Run, RunStatus } from '#chat/domain/run/run.model'
 
 /** What a chat's newest Run makes of it. */
 const chatStates = {

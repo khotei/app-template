@@ -7,17 +7,17 @@ import type {
 } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
-import type { Chat } from '#chat/domain/chat.model'
-import { ChatState } from '#chat/domain/chat-state'
-import { Message } from '#chat/domain/message.model'
+import type { Chat } from '#chat/domain/chat/chat.model'
+import { ChatState } from '#chat/domain/chat/chat-state'
+import { Message } from '#chat/domain/message/message.model'
 import {
   activeRunStatuses,
   type Run,
   type RunActiveError,
   type RunNotRetryableError,
-} from '#chat/domain/run.model'
+} from '#chat/domain/run/run.model'
+import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
-import type { RunLimitReachedError } from '#chat/domain/run-limit.model'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import {
   ChatInitializedQueue,

@@ -4,8 +4,8 @@ import { Effect, Option } from 'effect'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
-import { RunActiveError } from '#chat/domain/run.model'
-import { RunId } from '#chat/domain/run.util'
+import { RunActiveError } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 
 const id = RunId.make('0192d4e0-7b3a-7c00-8000-000000000001')
 

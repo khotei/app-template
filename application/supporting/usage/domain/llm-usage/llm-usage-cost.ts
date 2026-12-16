@@ -1,7 +1,7 @@
 import type { Types } from 'effect'
 
-import type { LlmTokenPrices } from '#usage/domain/llm-price.model'
-import type { LlmUsage } from '#usage/domain/llm-usage.model'
+import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
+import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 
 /** What a call of a language model cost at its model's price, in billionths of a dollar. */
 export class LlmUsageCost {

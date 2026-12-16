@@ -12,8 +12,7 @@ Decision: [Rules as pure functions](../../../docs/knowledge/decisions.md#rules-a
 ### rules-in-groups-beside-the-model
 - **Subject:** where a model's rules live.
 - **Requirement:** a model holds no member: its rules are statics of a class per kind, one file each
-  (`order-policy.ts`), in the model's folder, `domain/<model>/`, or at the domain's root when the
-  model entry exports it
+  (`order-policy.ts`), in the model's folder, `domain/<model>/`, beside its `.model` file
   ([modules.md](../design/modules.md#layer-folders-by-entry-and-model)): `<Model>Policy` the
   checks (`ensure<Rule>`, failing or passing, writing nothing, `Effect.fnUntraced`, no span;
   `is<Rule>` where a flow only branches on it), `<Model>Move` the status moves (`<verb>`, returning

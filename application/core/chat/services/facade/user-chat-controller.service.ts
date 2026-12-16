@@ -2,9 +2,9 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 
-import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat.model'
-import type { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import type { Run, RunNotFoundError } from '#chat/domain/run.model'
+import type { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+import type { Run, RunNotFoundError } from '#chat/domain/run/run.model'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 import { RunStore } from '#chat/services/run/run-store.service'

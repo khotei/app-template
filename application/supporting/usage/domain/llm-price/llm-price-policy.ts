@@ -1,7 +1,7 @@
 import { Array as Arr, pipe, Result, Schema, type Types } from 'effect'
 
-import type { LlmModelPrice, LlmPrice } from '#usage/domain/llm-price.model'
-import { LlmTokenPrices } from '#usage/domain/llm-price.model'
+import type { LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+import { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
 
 /** Two prices of one model, compared by its text, as a row stores it. */
 const isSamePrice = Schema.toEquivalence(

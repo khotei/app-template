@@ -1,6 +1,6 @@
 import { Predicate, Schema } from 'effect'
 
-import { activeRunStatuses, RunStatus } from '#chat/domain/run.model'
+import { activeRunStatuses, RunStatus } from '#chat/domain/run/run.model'
 
 /** What a Run's status says of it, for any shape that holds the status. */
 export class RunState {

@@ -86,7 +86,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/*/domain/**`; its tests, `application/*/*/__tests__/domain/**` |
 | a module's `services/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `Transaction` alone | `application/*/*/services/**`; the chat's messager, `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`; its replier and context builder, `application/core/chat/services/facade/chat-replier.service.ts`, `application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts`; its title generator, `application/core/chat/services/facade/chat-title-generator.service.ts`; the usage's refresher of the prices, `application/supporting/usage/services/facade/llm-price-refresher.service.ts` |
 | a module's `queues/` and `adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `application/*/*/queues/**`, `application/*/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
-| a module's `domain/index.ts` | ✗; of its module only the files at `domain/`'s root, never a model folder's, a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/*/domain/index.ts` |
+| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/*/domain/index.ts` |
 | a module's `index.ts`, its entry | ✗; of its module only a file of `services/facade/`, a service's or a setting's, and its assistant (`adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/*/index.ts` |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
@@ -246,9 +246,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 
 | What | File | Named |
 |---|---|---|
-| model with its errors, the codec of its own row | `application/core/chat/domain/chat.model.ts`, `message.model.ts` | `Chat`, `Message` (`Model.Class`, [Models with variants](decisions.md#models-with-variants)) |
-| a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/core/chat/domain/chat/chat-policy.ts`, `domain/run/run-move.ts`, `domain/chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
-| util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/core/chat/domain/chat.util.ts`, `message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+| model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [Models with variants](decisions.md#models-with-variants)) |
+| a model's rules, a class of statics per kind ([Rules as pure functions](decisions.md#rules-as-pure-functions)) | `application/core/chat/domain/chat/chat-policy.ts`, `domain/run/run-move.ts`, `domain/chat/chat-state.ts` | `ChatPolicy`, `RunMove`, `ChatState` |
+| util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [naming.md › Files](../../.claude/rules/design/naming.md#files) ([Utils apart from models](decisions.md#utils-apart-from-models)) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
 | domain service | `application/core/chat/services/chat/chat-store.service.ts` | `ChatStore`, over its module's `ChatRepository` |
 | a service another module, an app or a script calls, named for its role ([service-roles.md](../../.claude/rules/design/service-roles.md)) | `application/core/chat/services/facade/chat-replier.service.ts`, `user-chat-controller.service.ts` | `ChatReplier`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them, its ask over `ChatMessager` |
 | a module's events | `application/core/chat/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
@@ -430,7 +430,7 @@ imports need.
    of the `<Name>EntityWhere` the reads take, so a record of another owner reads as absent, never a
    check after the read. Test the repository on `DatabaseClientTest`, every guard the database adds
    included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
-2. **The model.** `application/<type>/<module>/domain/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
+2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
    (a `Model.Class`, its fields by `.claude/rules/drizzle/models.md`, its rules in a class per kind
    beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values
    declared on its side, never imported from its table, [Checks kept in the

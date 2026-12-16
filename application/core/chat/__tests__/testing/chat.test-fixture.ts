@@ -4,13 +4,13 @@ import { UserId } from '@app-template/application/user/domain'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { epoch } from '@app-template/packages/testing'
 
-import { AssistantReply } from '#chat/domain/assistant-reply.model'
-import { Chat } from '#chat/domain/chat.model'
-import { ChatId } from '#chat/domain/chat.util'
-import { Message } from '#chat/domain/message.model'
-import { MessageId } from '#chat/domain/message.util'
-import { Run, type RunStatus, type RunUsage } from '#chat/domain/run.model'
-import { RunId } from '#chat/domain/run.util'
+import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
+import { Chat } from '#chat/domain/chat/chat.model'
+import { ChatId } from '#chat/domain/chat/chat.util'
+import { Message } from '#chat/domain/message/message.model'
+import { MessageId } from '#chat/domain/message/message.util'
+import { Run, type RunStatus, type RunUsage } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 
 /**
  * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call

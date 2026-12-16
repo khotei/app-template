@@ -6,7 +6,7 @@ import { Where } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { ChatRepository } from '#chat/data/chat.repository'
-import { Chat, ChatNotFoundError } from '#chat/domain/chat.model'
+import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 
 /**
  * A chat by id, narrowed by its owner or by the title it must still hold, none for untitled. A

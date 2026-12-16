@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Option } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 
-import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
+import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'

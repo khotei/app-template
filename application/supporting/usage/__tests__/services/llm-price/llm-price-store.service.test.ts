@@ -7,8 +7,8 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import type { LlmPriceEntitySet } from '#usage/data/llm-price.entity'
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
-import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price.model'
 import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */

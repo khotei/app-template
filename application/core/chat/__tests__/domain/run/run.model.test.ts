@@ -4,7 +4,7 @@ import { Arbitrary, Effect, Option } from 'effect'
 import { RowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
-import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run.model'
+import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
 import { queuedRun } from '#testing/chat/chat.test-fixture'
 
 describe('Run', () => {

@@ -15,8 +15,8 @@ import { epoch, recordLogs } from '@app-template/packages/testing'
 
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmPriceNotFoundError } from '#usage/domain/llm-price.model'
-import { LlmUsagePurpose } from '#usage/domain/llm-usage.model'
+import { LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+import { LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,

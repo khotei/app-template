@@ -3,9 +3,9 @@ import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
 
-import { ChatId } from '#chat/domain/chat.util'
-import { MessageId, MessageText, textPattern } from '#chat/domain/message.util'
-import { Run } from '#chat/domain/run.model'
+import { ChatId } from '#chat/domain/chat/chat.util'
+import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
+import { Run } from '#chat/domain/run/run.model'
 
 export const MessageAuthor = Schema.Literals(['user', 'assistant'])
 export type MessageAuthor = typeof MessageAuthor.Type

@@ -1,7 +1,7 @@
 import { Data } from 'effect'
 import { Model } from 'effect/schema'
 
-import { UserId } from '#user/domain/user.util'
+import { UserId } from '#user/domain/user/user.util'
 
 export class User extends Model.Class<User>('User')({
   id: Model.UuidV7Insert(UserId),

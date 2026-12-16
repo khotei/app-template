@@ -3,9 +3,9 @@ import { Array as Arr, Effect, Layer, Ref, UndefinedOr } from 'effect'
 import type { LlmError } from '@app-template/kernel/llm/model'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
-import type { AssistantReply } from '#chat/domain/assistant-reply.model'
-import type { ChatTitle } from '#chat/domain/chat.model'
-import type { ContextMessage } from '#chat/domain/message.model'
+import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
+import type { ChatTitle } from '#chat/domain/chat/chat.model'
+import type { ContextMessage } from '#chat/domain/message/message.model'
 
 /**
  * A `ChatAssistant` returning `reply` for every reply, `summary` for every summary and `title` for

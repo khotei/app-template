@@ -5,7 +5,7 @@ import { Transaction } from '@app-template/packages/db'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { UserRepository } from '#user/data/user.repository'
-import { User, UserNotFoundError } from '#user/domain/user.model'
+import { User, UserNotFoundError } from '#user/domain/user/user.model'
 
 /** What a user signs in with, as stored: the hex SHA-256 of a secret, never the secret. */
 export interface UserCredential {

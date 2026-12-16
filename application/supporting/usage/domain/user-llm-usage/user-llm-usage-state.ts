@@ -1,12 +1,12 @@
 import { Number as Num, Option, type Schema } from 'effect'
 
-import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit.model'
+import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import {
   LlmUsageTotals,
   type LlmUsageTotalsFields,
 } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
-import { UserLlmUsage } from '#usage/domain/user-llm-usage.model'
+import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 
 /** What a period's totals and the limit say of a user's usage. */
 export class UserLlmUsageState {

@@ -33,16 +33,16 @@ What `make check` cannot see, so review refuses it. A module's entry and its mod
 ### layer-folders-by-entry-and-model
 - **Subject:** a file of a module's layer folders, its test, and its entries' `index.ts`.
 - **Requirement:** `services/` holds only folders: `services/facade/`, the module's open contract,
-  holds the services and settings its entry exports; any other service sits in `services/<model>/`,
-  named for the longest model name its own name starts with. A service and the setting it shares an
-  intent with sit in one folder named for the service, under `facade/` or its model's folder.
-  `domain/`'s root holds the files its model entry exports from, any other file `domain/<model>/`.
-  Only an entry is an `index.ts` (of `<module>/`, `domain/`, `queues/`, `__tests__/testing/`); a
-  test mirrors its file's folder under `__tests__/`. A setting (a `Context.Service` with
-  `layerFromConfig`, a `Context.Reference` with a default) stays out of the pure `domain/`.
-- **Purpose:** the facade lists what the module publishes, the rest of a model sits in one folder
-  found by the model's name, and what changes for one reason changes in one folder. Decision:
-  [Layers by model folder](../../../docs/knowledge/decisions.md#layers-by-model-folder).
+  holds the services and settings its entry exports, and `domain/`'s root its `index.ts` alone; any
+  other service sits in `services/<model>/`, any other file in `domain/<model>/`, named for the
+  longest model name its own name starts with, else for the model whose `.model` file declares what
+  it takes. A service and the setting it shares an intent with sit in one folder named for the
+  service, under `facade/` or its model's folder. Only an entry is an `index.ts`; a test mirrors its
+  file's folder under `__tests__/`. A setting (a `Context.Service` with `layerFromConfig`, a
+  `Context.Reference` with a default) stays out of the pure `domain/`.
+- **Purpose:** the facade lists what the module publishes, a model's files sit in one folder found
+  by its name, and what changes for one reason changes in one folder. Decision: [Layers by model
+  folder](../../../docs/knowledge/decisions.md#layers-by-model-folder).
 
 ```
 services/facade/<model>-<role>.service.ts              the entry exports it
@@ -50,9 +50,9 @@ services/facade/<actor>-<model>-<role>/                one intent: a service and
   <actor>-<model>-<role>.service.ts
   <actor>-<model>-<setting>.ts
 services/<model>/<model>-store.service.ts
-domain/<model>.model.ts                                the model entry exports from it
-domain/<model>/<model>-policy.ts
-__tests__/domain/<model>/<model>-policy.test.ts
+domain/index.ts                                        the model entry, the root's one file
+domain/<model>/<model>.model.ts                        the model entry may export from it
+__tests__/domain/<model>/<model>.model.test.ts
 ```
 
 ## A service rule or a model in the kernel

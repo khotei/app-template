@@ -320,9 +320,9 @@ entry changes by addition.
 - **Guarded by:** the rows of a module's layers and of its entries in [architecture.md ›
   Dependency rules](architecture.md#dependency-rules); the domain's and the API contract's overrides
   admitting of `application/` only a model entry (`@app-template/application/*/domain`), the domain's
-  tests a module's test support too; the model entry's admitting of its module only the files at
-  `domain/`'s root, never a model folder's, a policy or a move group, the entry, the services,
-  the queues or the adapters; the entry's admitting of its module only a file of
+  tests a module's test support too; the model entry's admitting of its module only a model
+  folder's `.model`, `-state` and `.util` files, never a policy or a move group, the entry, the
+  services, the queues or the adapters; the entry's admitting of its module only a file of
   `services/facade/` and its assistant (`adapters/*.llm`);
   the plugin's rule of a module's entries, which refuses another module's subpath but `/domain`
   and, in tests, `/testing`; `.claude/rules/design/module-entries.md` refuses a name past the
@@ -405,25 +405,35 @@ and the adapters of its domain's ports. A repository is no port: a service calls
 
 A module's layer folders are cut by entry and model:
 [modules.md › layer-folders-by-entry-and-model](../../.claude/rules/design/modules.md#layer-folders-by-entry-and-model).
+`domain/`'s root holds `domain/index.ts` alone, any other file sits in `domain/<model>/`, named as
+a service's model folder is, else for the model whose `.model` file declares what the file takes
+(identity's `user-secret-bytes.ts`).
 
 - **Why:** the facade lists what the module publishes, a model's files sit in one folder found by
   its name, and a setting changes with the unit whose intent it serves; the domain stays pure, so
-  it holds no `Context.Service` with a layer.
-- **Sources:** the owner's word on the ddd-structure lab.
+  it holds no `Context.Service` with a layer. The owner, of the root by entry: "Why they not
+  grouped well?", then yes to one folder per model.
+- **Sources:** the owner's word on the ddd-structure lab; the spend-limits lab's L8.
 - **Rejected:** a setting in `domain/`: a layer in the pure domain. The entry's services at the root
   of `services/` beside the model folders: the root mixes the published with folders. Facade as a
   class name or a role: a folder holds the contract, a service keeps its role's name ([Services
   named by role](#services-named-by-role)). A folder per role (`stores/`, `policies/`): a model's
   files would scatter over several folders. The shortest model name: a part that is itself a model
-  (`<model>-<part>.model.ts`) would share its parent's folder.
-- **Cost:** a folder of one file where a model has one inner file; a rename of a model moves its
-  folder too, and a service moving in or out of the entry moves in or out of `facade/`.
-- **Guarded by:** review, against modules.md; Biome's layer overrides match
+  (`<model>-<part>.model.ts`) would share its parent's folder. The domain's root by entry, the
+  files the model entry exports from at the root: one model in two places, and a file moved when
+  an outside reader began or stopped taking it.
+- **Cost:** a folder of one file where a model has one inner file (chat's `assistant-reply/`,
+  usage's `llm-usage-limit/` and `llm-usage-global-budget/`); a rename of a model moves its folder
+  too, and a service moving in or out of the entry moves in or out of `facade/`.
+- **Guarded by:** review, against modules.md and module-entries.md; Biome's layer overrides match
   `application/*/*/<layer>/**`, so a file keeps its layer's bans in a model folder, the domain's
-  but its `index.ts`, which the model entry's override holds; the entry's override admits
-  `#*/services/facade/**`.
+  but its `index.ts`, which the model entry's override holds: it admits any model folder's
+  `.model`, `-state` and `.util` and refuses the rest of `domain/`, telling neither an inner model
+  from a published one nor a file in the wrong folder, which review holds; the entry's override
+  admits `#*/services/facade/**`.
 - **If reversed:** the layers are flat again, and a reader tells a published file from an inner
-  one by the entries alone.
+  one by the entries alone; files placed by entry again put a model's files in two places, and
+  the model entry's override goes back to refusing every model folder's file.
 - **Revisit when:** a folder of one intent (a service and its setting) inside a model folder or
   `facade/`, which is the layout, nests another folder; or `facade/` holds more than a screen of
   files.
@@ -796,7 +806,7 @@ not a service, in any folder, is a static of a group, so each call reads `<Group
   name however few its callers ([Composition: wrap or compose](#composition-wrap-or-compose)).
 - **Guarded by:** review, by `.claude/rules/design/domain-rules.md` and
   `.claude/rules/drizzle/model-rules.md`; the groups'
-  unit tests, in `__tests__/domain/<group file>.test.ts`, calling the rules with plain structs,
+  unit tests, in `__tests__/domain/<model>/<group file>.test.ts`, calling the rules with plain structs,
   which `make typecheck` refuses once a rule is typed over the class, and passing a static as a
   value (`move: RunMove.start`); the model's test that two records of the same fields are equal.
 - **If reversed:** the groups go and their statics become functions of the model's file, or

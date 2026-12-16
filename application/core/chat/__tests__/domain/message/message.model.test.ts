@@ -4,8 +4,8 @@ import { Arbitrary, Effect, Option, Schema } from 'effect'
 import { RowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
-import { Message, MessageNotFoundError } from '#chat/domain/message.model'
-import { MessageId } from '#chat/domain/message.util'
+import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+import { MessageId } from '#chat/domain/message/message.util'
 
 const isText = Schema.is(Message.fields.text)
 

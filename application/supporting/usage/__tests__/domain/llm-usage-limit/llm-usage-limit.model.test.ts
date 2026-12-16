@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
-import { LlmUsageLimitFromUsd } from '#usage/domain/llm-usage-limit.model'
+import { LlmUsageLimitFromUsd } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 
 describe('LlmUsageLimitFromUsd', () => {
   it.effect('decodes dollars as whole nanousd', () =>

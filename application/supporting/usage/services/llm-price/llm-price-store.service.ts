@@ -9,7 +9,7 @@ import {
   LlmPrice,
   LlmPriceNotFoundError,
   LlmTokenPrices,
-} from '#usage/domain/llm-price.model'
+} from '#usage/domain/llm-price/llm-price.model'
 
 /** A model's price, its one row. */
 export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>

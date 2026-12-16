@@ -3,8 +3,11 @@ import { DateTime, Effect } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget.model'
-import { LlmUsageLimit, LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit.model'
+import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+import {
+  LlmUsageLimit,
+  LlmUsageLimitReachedError,
+} from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
 
 /** One dollar, in nanousd. */
