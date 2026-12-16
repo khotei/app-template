@@ -65,6 +65,7 @@ graph LR
 | 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | done: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md), PR #97 |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | 34 | planned |
+| 40 | [`domain-model-folders`](#40-domain-model-folders) | `refactor` | 34 | planned |
 
 The ticket `2026-10-16-1607_effect-setup` is **superseded at S12**; later tickets built what it
 left.
@@ -683,6 +684,24 @@ left.
     by `user_id`, once Runs grow, and one the service's count reads.
 - **Open questions.** Whether RDS Proxy pins a connection holding an advisory lock (Aurora); how
   the lock behaves under a savepoint's rollback (the research left both unread).
+- **Status.** Planned.
+
+### 40. `domain-model-folders`
+
+- **Goal.** A module's `domain/` groups by model: each model's files (`<model>.model.ts`, its
+  state, util, policy and moves) in `domain/<model>/`, the root holding `index.ts` alone, which
+  exports by name from the folders. Today the root holds what the model entry exports and the
+  folder the rest, so one model sits in two places (chat's `run.model.ts`, `run-state.ts`,
+  `run.util.ts` at the root, `run/run-policy.ts`, `run/run-move.ts` inside), and a file's place
+  depends on who imports it, not on its model. The owner, 2026-12-16: "Why they not grouped
+  well?", then yes to one folder per model, on its own branch after `spend-limits` (34).
+- **Scope.** Move the domain files of every module and their tests under `__tests__/domain/`;
+  rewrite `modules.md` › `layer-folders-by-entry-and-model` and `module-entries.md` ›
+  `model-entry-exports-by-name`, and [Layers by model folder](decisions.md#layers-by-model-folder),
+  its root-by-entry layout to Rejected; the model entry's Biome override admits a model folder's
+  `.model`, `-state` and `.util` files and still refuses a policy and a move group by their
+  suffix. No behaviour changes.
+- **Cost.** A folder of one file for a model with one file (`message/`).
 - **Status.** Planned.
 
 ## Later
