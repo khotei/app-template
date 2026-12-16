@@ -144,6 +144,18 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   grouping a method `aggregate<By>` of its own; `getFirst` / `selectFirst`, the earliest row, an
   `Option`; one method decides a user's current period and the rest take it.
 
+- [D] (the owner 2026-12-16: "I think slot is a bad logic"; "lets do simpliest way, like regular
+  checks and think about concurrency leter"; "move this global limits and concurrent with
+  additional radmap. Max services runs, max users runs with fixed concurrency and performance
+  issue"; replacing the slots line and the service's active Runs of the "four limits" line above)
+  A user's active Runs are a plain count before the ask, its overshoot under parallel asks
+  accepted here; the exact user's limit, the service's active Runs and the counts' cost are
+  roadmap entry 39, `active-runs-hardening`. Research:
+  [research-active-runs-limit.md](research-active-runs-limit.md).
+- [D] (the owner 2026-12-16, "1 2 yes") The service's daily budget stays in code (L6); the owner
+  sets a monthly workspace spend limit in the Anthropic Console as a backstop, as the platform
+  knows no user of ours and caps spend by month alone.
+
 ## Later
 
 - The owner told when the service's budget trips — L6 — open

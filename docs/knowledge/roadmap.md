@@ -64,6 +64,7 @@ graph LR
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
 | 36 | `alchemy-move` | `feat` | — (9 deploys what it builds) | done: [docs/tickets/2026-11-29-1013_alchemy-move/](../tickets/2026-11-29-1013_alchemy-move/lab.md), PR #97 |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | 36; upstream fixes | planned: waits on upstream |
+| 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | 34 | planned |
 
 The ticket `2026-10-16-1607_effect-setup` is **superseded at S12**; later tickets built what it
 left.
@@ -651,6 +652,33 @@ left.
 - **Facts (2026-12-04).** `npm view alchemy dist-tags` gives `latest` `2.0.0-beta.88`; Alchemy
   pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
 - **Status.** Planned: waits on upstream.
+
+### 39. `active-runs-hardening`
+
+- **Goal.** The active-Runs limits hold exactly under parallel asks, the service's own limit
+  among them, and their counts stay cheap as Runs grow. `spend-limits` (34) ships a user's limit
+  as a plain count before the ask's transaction (its L5), which parallel asks overshoot; the owner
+  moved the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
+  performance issue").
+- **Scope.**
+  - **A user's limit, exact.** A per-user `pg_advisory_xact_lock`, then the count, then the
+    insert, in the transaction that creates the Run, `ask` and `retry` both taking the same key;
+    the count moves from `ChatMessager.layerWithLimits` into `ChatAggregator`, whose `retry`
+    opens a transaction. The worker builds the aggregator, so the limit reaches it as an
+    argument or a `Context.Reference` off by default, as the chat's context's limit does.
+    Research: [research-active-runs-limit.md](../tickets/2026-12-13-1450_spend-limits/research-active-runs-limit.md)
+    (most teams lock per owner, then count; a row lock, a guarded counter, SERIALIZABLE and slots
+    weighed there). It reverses
+    [Guards in the write, no lock](decisions.md#guards-in-the-write-no-lock) for this check.
+  - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle, the owner's [D]
+    "four limits" in the lab's Knowledge): a count of every user's active Runs before the ask,
+    its overshoot accepted; held exactly, every ask of the service would queue on one key.
+  - **The counts' cost.** A user's count reads `runs_chat_id_active_index` filtered by `user_id`
+    (a plan seen on a nearly empty table only); a partial index over the active statuses, keyed
+    by `user_id`, once Runs grow, and one the service's count reads.
+- **Open questions.** Whether RDS Proxy pins a connection holding an advisory lock (Aurora); how
+  the lock behaves under a savepoint's rollback (the research left both unread).
+- **Status.** Planned.
 
 ## Later
 
