@@ -207,6 +207,29 @@ step writes no code
   patterns, a worktree subagent's rule paths, two code facts); the Rules pass split by rule
   folder puts 18 of 21 co-loaded pairs of rules from different groups before different
   reviewers, and `lab-team-harness` is about to settle that split.
+- [A:ai] The five bases consolidated into one set and replayed three times
+  (`research/consolidated/`, `research/check-*-r<n>.md`); the agents' counts:
+  - 104 rules in seven folders (always 3, structure 32, roles and naming 20, Effect 17,
+    TypeScript 2, tests 18, data and deploy 12), 2,562 lines against today's 2,942; the text
+    grew from 2,350 lines over the rounds, as each fix added a clause of Applicability;
+  - units of accepted code that draw no false or two-way finding, by round: of the 25 the fixes
+    were written for, 3, 13, 15; of 25 the fixes never saw, 1, 7, 6. The set does not converge
+    on code it was not fitted to;
+  - recorded disputes settled as recorded or rightly left to no rule: 62, 62, 65 of 68;
+  - after round 3, 23 rules still draw a failure on code, among them the layer's place, a
+    name's verb and suffix, a filter's name, the Effect module for a shape, a test's
+    comparator, a comment: rules of form.
+- [N:ai] Stop (three rounds of fixes, the unseen code no better): back to the Intent. The
+  owner asked that the agent take the style from the code and the rules say why; a rule that
+  fixes a form in words is read against every site of that form, and the code has more sites
+  than a text lists.
+- [A:ai] The four probes (`research/probe-*.md`): a `paths:` pattern is a glob relative to the
+  folder holding `.claude`, braces and a slash-less pattern are documented, and a rule loads on
+  a Read, Write, Edit or a one-file `cat`, `head`, `sed -n`, `grep`; a subagent in a worktree
+  under `.claude/worktrees/` gets the main tree's rules, not the worktree's; a Run's statuses
+  are written out in the model and in the table, the compiler refusing a mismatch of the full
+  list and only a test one of the active subset; in effect 4.2.1 `tapCauseIf`, `tapCause` and
+  `catchCause` do not run on an interrupt, `onError`, `onExit`, `onInterrupt` and `ensuring` do.
 - [N:ai] `merged.md` and the matrices were written before the owner's word on portable rules:
   where they say "replace by a pointer to the exemplar `path:line`", read "state the pattern
   free of the application, or drop it".
@@ -252,6 +275,10 @@ step writes no code
 
 ## Later
 
+- For `lab-team-harness`, not written into its tree from here: a Rules pass split by the diff's
+  files or held by one reviewer, never by rule folder, each reviewer handed the touched
+  `CLAUDE.md` files; and the 119 lines of the corpus that bind the lab's process —
+  research/readiness.md, sections 4 and 7 — open
 - The code does one job two ways in 71 places a second agent confirmed, about 42 of them in
   tests (how a mock's calls are recorded, where a test's layer is built, how models are
   compared): aligned in a branch of its own once the rules are settled, on the owner's word of
