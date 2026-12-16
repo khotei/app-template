@@ -223,6 +223,29 @@ step writes no code
   owner asked that the agent take the style from the code and the rules say why; a rule that
   fixes a form in words is read against every site of that form, and the code has more sites
   than a text lists.
+- [A:ai] The hypothesis of two tiers, tested with a baseline (`research/tiers.md`,
+  `research/tier-*.md`); the agents' counts, each run one reader's:
+  - the tiers of the 104 rules: 43 strict, 25 form, 36 split between a strict and a form
+    clause; two classifiers working apart agreed on 74; the strict rules and clauses are 995
+    lines;
+  - units of accepted code with no false or two-way finding, of 25 each:
+
+    | Reading | the fixes' 25 | the unseen 25 | a fresh 25 |
+    |---|---|---|---|
+    | The rules of today, read as written | 7 | 4 | not run |
+    | The consolidated set, every rule by its text | 15 | 6 | not run |
+    | The consolidated set, by tier | 21 | 15 | 19 |
+
+  - false and two-way findings: today's rules 26 and 13 on the first 25, 24 and 31 on the
+    second; by tier 3 and 2, 4 and 7, 2 and 7 on the three; an implementer's rules of today are
+    34 files and 1,970 lines a unit;
+  - what the tiered reading gives up: the code's own two styles, which a reviewer no longer
+    flags where the neighbours differ (13 of the 29 recorded or verified defects it did not
+    flag in the first 25; today's rules left 9 unflagged there). Those are the alignment of the
+    first `Later` line, not a review's;
+  - what is left false comes from strict clauses that fix how a case is built or ban a spelling
+    outright ("a failure compared whole", "never a cast"), each wanting its Applicability, and
+    one rule tiered strict that reads as form (`unit-test-doubles-only-its-boundaries`).
 - [A:ai] The four probes (`research/probe-*.md`): a `paths:` pattern is a glob relative to the
   folder holding `.claude`, braces and a slash-less pattern are documented, and a rule loads on
   a Read, Write, Edit or a one-file `cat`, `head`, `sed -n`, `grep`; a subagent in a worktree
