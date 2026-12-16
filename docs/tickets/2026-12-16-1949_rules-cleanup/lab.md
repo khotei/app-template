@@ -150,6 +150,31 @@ step writes no code
   `module-imports.md:31` "a critical review finding"; `handlers.md:32` forbids `Effect.ignore`
   where `errors-and-logs.md:19` shows it; `handlers.md:14` shows `buildApiOrder` where
   `decisions.md:521` rejects `buildApi<Model>`.
+- [A:ai] The report's three unverified points, re-checked by nine agents (`research/verify-*.md`,
+  merged in `research/verified.md`); the numbers above stand corrected by these:
+  - recounted by script: 645 matrix rows, not 643 (keep 277, sharpen 156, pointer 34, merge 115,
+    delete 28, owner 35); 213 rule blocks, not 212 (portable 35, after a trim 83, a library's
+    pattern 45, mixed 45, a project fact 5), each scored exactly once; the undeclared overrides
+    are 20 to 28 by how a marker is counted, not 22;
+  - wrong as first reported: "243 of 341 `(REVIEW)` commits changed only `.md` files" counted
+    commits that touched at least one; only `.md` are 174, of which 73 touch `docs/tickets/`
+    alone, and 139 of the 341 touch a `.ts` file;
+  - rejections: 132 records, 118 with a reason, "the rule does not apply here" 61 of them by a
+    second reader's labels (50 of 121 by the first), and the chat of the later labs names 30
+    more, none of them a misread of the code, 7 against a commit already pushed;
+  - of the 13 owner overrides of a rule, 11 went against a written line; in 2 the rule's own
+    clause sided with the owner and the agent had read it short;
+  - what reaches an agent, from 37 sessions' transcripts: since the rules were grouped an
+    implementer writing a `.ts` file holds on average 1,886 rule lines from 34 files;
+    `docs/knowledge/` is never injected and is read in fragments, by implementers often and by
+    Rules reviewers rarely (`database.md` 22 of 69 against 1 of 64); no implementer, reviewer or
+    shaper of 295 read a memory topic file, only the index line arrives;
+  - the rest of `docs/knowledge/` is scored: `architecture.md` is the project's map,
+    `domain-map.md` folds into it, 62 of the glossary's entries are vocabulary of the rule set
+    and 27 are the domain's; the requirements that only a doc states are listed in
+    `verified.md`, each to move into a rule before its link is cut;
+  - disputes by cost, 30 cases: one case, a Shape rewritten five times against a word of the
+    owner kept in memory, cost 207k of the 341k main-session output tokens counted.
 - [N:ai] `merged.md` and the matrices were written before the owner's word on portable rules:
   where they say "replace by a pointer to the exemplar `path:line`", read "state the pattern
   free of the application, or drop it".
@@ -192,6 +217,7 @@ step writes no code
 - The review procedure sends findings to `Later` or to the owner by construction (a `judgement`
   finding, up to four review occasions a step) — research/merged.md, root cause 6 — open, for
   `lab-team-harness`
-- `docs/knowledge/` beyond `decisions.md` and `roadmap.md`, about 3,500 lines, is scored by no
-  matrix — research/merged.md, section 5 — open
+- The requirements that only a doc of `docs/knowledge/` states (`tooling.md`, `database.md`,
+  `aws.md`, `testing.md`, `architecture.md`, `domain-map.md`) move into rules before their links
+  are cut — research/verified.md, section 2 — open, for L3 and L4
 
