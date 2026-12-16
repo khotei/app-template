@@ -167,6 +167,13 @@ step writes no code
   скиллы": step L2, and L5 runs it over the skills.
 - [D] (the owner, 2026-12-16) "мы в конце можем запустить, может быть, отдельной веткой то
   изменение там кода, тестов": the first `Later` line.
+- [D] (the owner, 2026-12-16) "не соответствует нашим целям, тем выводам, которые мы пришли,
+  изучая материалы, можем спокойно резать. То есть […] родмапы, памяти, правила, cloud-MD,
+  decision. […] мы не просто отрезаем, а проведя исследование, оценив эти правила […] можем
+  смело отрезать вещи, которые действительно мешают агенту работать, которые запутывают его,
+  запутывают меня." A unit the research scores as serving neither the goal nor the cascade is
+  cut in its step without a question to the owner; the step's report lists what went and the
+  row of the matrix it rests on.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
