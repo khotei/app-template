@@ -65,6 +65,10 @@ The owner's words of 2026-12-16, after the lab's start:
 > мы пишем минимальный набор правил, которые в совокупности так друг другу усиливают, что дают
 > очень многого за счет своих комбинаций.
 
+> Эти правила в каком-то смысле должны работать как вот плагин. Ты подключил, они заработали. Ты
+> отключил, они перестали работать. Возможно, некоторые правила должны детализировать какой-то
+> проект, но в большинстве своем они должны быть вот такие, как агностики.
+
 No-gos (proposed): no change to application code, a rule is fitted to the code or the mismatch
 becomes a `Later` line; no new hook, guard or lint check; no change to the lab's moves, which
 belong to `lab-team-harness` (branch `chore/lab-team-harness`); no replay of
@@ -118,6 +122,8 @@ step writes no code
 - [R] The basis: which few general rules today's blocks derive from, so a case is covered by a
   combination of rules and not by a block of its own; asked once the matrices and the
   portability tables are in.
+- [R] Whether Claude Code can load a set of rules as a unit that is switched on and off (a
+  plugin, a symlinked or imported folder, user-level rules), with path scoping kept.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
