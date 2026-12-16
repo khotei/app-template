@@ -30,7 +30,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L3 | `make llm-prices` runs `RefreshLlmPriceService.refresh`, which reads Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5), diffs it against the stored rows and creates or updates them, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input_nanousd, output_nanousd, updated_at from llm_prices` | minimal | build | done |
 | L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | done |
 | L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, a plain `count(*)` in `ChatMessager.layerWithLimits` · visible: 10 sequential asks pass, the 11th is refused with 429 | minimal | build | todo |
-| L6 | `GET /usage`: spent, limit and renewal · visible: `curl /usage` | minimal | build | todo |
+| L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | todo |
 
 ## L1 — Every billed request is a priced row
 
@@ -160,6 +160,9 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   The service's daily budget in dollars moves to roadmap entry 39, beside the exact and the
   service's active-Runs limits; the Console's monthly limit is the backstop until then. No
   `hard` step: at the close, `Later` moves to the roadmap.
+- [D] (the owner 2026-12-16, "YES" to "the limit stays in dollars, and GET /usage gains the
+  tokens") A user's limit is in dollars alone, as one token's price spans 1 000× across our models
+  and kinds (`llm-price.model.ts:42-54`); `GET /usage` shows the spend in dollars and in tokens.
 
 ## Later
 
