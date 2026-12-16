@@ -29,7 +29,7 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L2 | Prices in Postgres: `llm_prices`, one row per model, changed in place; `UserLlmUsageMeter` prices from the model's row, else the code's `llmPriceDefaults` with a warning logged; `LlmPricePolicy.diff` splits prices into rows to create and to update; a title reads its first 2 000 characters, so no prompt reaches Haiku's tier past 100 000 tokens · visible: a row inserted by SQL prices the next ask | minimal | build | done |
 | L3 | `make llm-prices` runs `RefreshLlmPriceService.refresh`, which reads Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5), diffs it against the stored rows and creates or updates them, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input_nanousd, output_nanousd, updated_at from llm_prices` | minimal | build | done |
 | L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | done |
-| L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, counted before the ask · visible: 10 asks one after another pass, the 11th gets 429 `RunLimitReachedError` | minimal | build | in progress |
+| L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, counted before the ask · visible: 10 asks one after another pass, the 11th gets 429 `RunLimitReachedError` | minimal | build | done |
 | L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | todo |
 | L7 | The service's daily budget in USD, behind its toggle (`SERVICE_BUDGET_PER_DAY_ENABLED`, `SERVICE_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithLimits` · visible: a script at a small budget | minimal | build | todo |
 
@@ -88,372 +88,21 @@ group by 1, 2` (2026-12-15: asks 1–5 passed, ask 6 got 429 at $0.0632 spent, `
 after `period_started_at`).
 
 ## L5 — Active Runs per user, counted
-Goal: an ask or a retry by a user who already has `USER_ACTIVE_RUNS_LIMIT` active Runs is refused
-with 429 `RunLimitReachedError { userId }` and stores nothing. `ChatMessager.layerWithUserLimits` runs
-two checks before the inner `ask` and `retry`: usage's spend limit, then a `select count(*)` of
-the user's active Runs. The worker never refuses. Parallel asks may overshoot the count (roadmap
-39, Knowledge).
 
-Settled with the owner (2026-12-16):
-- On the createMessage return, "return message model": `createMessage` returns the `Message`
-  holding its Run.
-- On the wrap, "inline it inside chat messager with layerWithUserLimits", "move chat messager into
-  facade": the checks leave the controller for a wrap of `ChatMessager`.
-- Yes to: the handler calls `ChatMessager`; the controller loses `ask` and `retry`;
-  `layerWithUserLimits` is the Messager's only closed layer; no limiter class.
-- On the scope: "Make simplies and minimal verions of it", "select count (*)".
-
-Already there:
-- **The count's neighbour:** `LlmUsageRepository.aggregate`, `count()` of drizzle-orm, then
-  `Arr.getUnsafe(rows, 0)` (`application/supporting/usage/data/llm-usage.repository.ts:14,43-47`).
-- **A list in a where:** `Where.encode` turns a list into `{ in: [...] }`
-  (`kernel/data/data-where.ts:42`), which `DbFilter.encode` passes to Drizzle's filter
-  (`repos/drizzle/drizzle-orm/src/relations.ts:2073`). `ChatAggregator.start` reads with
-  `status: activeRunStatuses` this way today (`run-store.service.ts:52`, `run.repository.ts:43`).
-- **The setting's shape:** `UserLlmUsageLimit`
-  (`usage/services/facade/user-llm-usage-limiter/user-llm-usage-limit.ts:9-36`), provided at
-  `apps/api/api.layer.ts:55`.
-- **The 429 error:** `LlmUsageLimitReachedError` (`usage/domain/llm-usage-limit.model.ts:25`).
-- **A wrap's form:** `composition.md` › Where a change goes, 2.
-- **A handler may read the record, then call one service:** `handlers.md` ›
-  `handler-calls-one-thing`.
-
-Decisions: no table changes, so `init` stands; the count is no guard, so
-[Guards in the write, no lock](../../knowledge/decisions.md#guards-in-the-write-no-lock) stands.
-Every rule and doc line this shape departs from is a line of Later (from L5), on the owner's
-word.
-
-Shape (each row: the unit, then its neighbour):
-
-| Unit | What | Neighbour |
-|---|---|---|
-| `RunLimit`, `RunLimitReachedError` (`chat/domain/run-limit.model.ts`); the error exported by `chat/domain/index.ts` | `Schema.Int` above 0, a brand; a `Schema.TaggedError` with `{ userId }`, `{ httpApiStatus: 429 }` and a `message` naming the user | `usage/domain/llm-usage-limit.model.ts:6,25` |
-| `RunPolicy.ensureBelowLimit(active: number, { userId, limit })` | refuses when `active >= limit` | `RunPolicy.ensureRetryable` (`run-policy.ts:22`) |
-| `RunEntitySelectWhere` key gains `'userId'`; `RunRepository.count(where)` | `db.select({ count: count() }).from(runs).where(DbFilter.encode(runs, where))`, its one row's `count` | `llm-usage.repository.ts:14,43-47` |
-| `RunStore.count(where: RunCountWhere)` | `runs.count(Where.encode(where))`; `RunCountWhere` is a user and a list of statuses | `RunStore.getOne` (`run-store.service.ts:51-59`) |
-| `ChatAggregator.createMessage(chat, text)` | returns `Message` holding its Run | itself (`chat-aggregator.service.ts:73-95`) |
-| `ChatMessager` and `UserRunLimit` in `services/facade/chat-messager/` (`chat-messager.service.ts` moved, with its key and test; `user-run-limit.ts`) | `ask` takes the Run back from the message; the declared errors gain the two 429s; `layerNoDeps`, `layerWithUserLimitsNoDeps`, `layerWithUserLimits`, no `layer`. The setting: `Option<RunLimit>` with `layerFromConfig` over one union of `USER_ACTIVE_RUNS_LIMIT_ENABLED` and `USER_ACTIVE_RUNS_LIMIT` | `composition.md`'s wrap; `user-llm-usage-limit.ts:9-36` |
-| `UserChatController` | loses `ask` and `retry`, `ChatMessager` and `UserLlmUsageLimiter` | itself (`user-chat-controller.service.ts:20-147`) |
-| `chat/index.ts` | exports `ChatMessager`, `UserRunLimit` | `usage/index.ts:2-3` |
-| `ApiApp`, `ChatHandler` | `ApiServicesLayer` gains `ChatMessager.layerWithUserLimits`; `ApiApp.layer` provides `UserRunLimit.layerFromConfig`; `ask`: `userChats.getOne`, then `messager.ask`; `retryRun`: `messager.retry` | `api.layer.ts:33-56`; `chat.handler.ts:55-62` |
-| `ChatHttp` `ask`, `retryRun` | `error` gains `RunLimitReachedError`, then `make api-snapshot` | `chat.http.ts:51,56` |
-| Test support | `layerChatTest` provides the Messager through the wrap, its leaf `usages` passing by default and a new leaf `userRunLimit` (default none); `recordRunWrites`' reads take `count`; `api.test-layer.ts` gains a `messager` mock; `StandTest` provides `UserRunLimit` none | `chat.test-layer.ts:47-96`; `chat-repository.test-fake.ts:62`; `api.test-layer.ts:32-52`; `stand.test-layer.ts:57` |
-| Guards | the Messager's paths in `.misc/lint/biome.base.json:320,562`, seen red once | — |
-
-```ts
-// application/core/chat/domain/run-limit.model.ts
-/** The most Runs a user may have active at once. */
-export const RunLimit = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand('RunLimit'))
-export type RunLimit = typeof RunLimit.Type
-
-/** An ask or a retry refused: the user `userId` has as many active Runs as their limit. */
-export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedError>()(
-  'RunLimitReachedError',
-  { userId: UserId },
-  { httpApiStatus: 429 },
-) {
-  override get message() {
-    return `the user ${this.userId} has as many active Runs as their limit`
-  }
-}
-
-// application/core/chat/domain/run/run-policy.ts
-/** An ask or a retry takes a user with fewer active Runs than `limit`. */
-static readonly ensureBelowLimit = Effect.fnUntraced(function* (
-  active: number,
-  { userId, limit }: { readonly userId: UserId; readonly limit: RunLimit },
-) {
-  if (active >= limit) {
-    return yield* new RunLimitReachedError({ userId })
-  }
-})
-
-// application/core/chat/data/run.repository.ts
-/** How many Runs `where` selects. */
-readonly count: (where: RunEntitySelectWhere) => Effect.Effect<number>
-count: Effect.fn('RunRepository.count')(
-  (where) => db.select({ count: count() }).from(runs).where(DbFilter.encode(runs, where)),
-  // A count with no `GROUP BY` returns one row.
-  Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
-  DbQuery.orDie,
-),
-
-// application/core/chat/services/run/run-store.service.ts
-/** A user's Runs in one of the statuses `status` lists, as a count reads them. */
-export type RunCountWhere = Types.Simplify<
-  Pick<Run, 'userId'> & { readonly status: ReadonlyArray<RunStatus> }
->
-readonly count: (where: RunCountWhere) => Effect.Effect<number>
-const count = Effect.fn('RunStore.count')((where: RunCountWhere) =>
-  runs.count(Where.encode(where)),
-)
-
-// application/core/chat/services/facade/chat-messager/user-run-limit.ts
-const UserRunLimitEnv = Schema.Union([
-  Schema.Struct({ USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.optional(Schema.Literal(false)) }),
-  Schema.Struct({
-    USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(true),
-    USER_ACTIVE_RUNS_LIMIT: RunLimit,
-  }),
-])
-
-/** How many Runs a user may have active at once: none bounds nothing. */
-export class UserRunLimit extends Context.Service<UserRunLimit, Option.Option<RunLimit>>()(
-  '@app-template/application/core/chat/services/facade/chat-messager/UserRunLimit',
-) {
-  /** None unless `USER_ACTIVE_RUNS_LIMIT_ENABLED` is `true`, then `USER_ACTIVE_RUNS_LIMIT`. */
-  static readonly layerFromConfig = Layer.effect(
-    this,
-    Config.schema(UserRunLimitEnv).pipe(
-      Config.map((env) =>
-        'USER_ACTIVE_RUNS_LIMIT' in env ? Option.some(env.USER_ACTIVE_RUNS_LIMIT) : Option.none(),
-      ),
-    ),
-  )
-}
-
-// application/core/chat/services/facade/chat-messager/chat-messager.service.ts
-// key: '@app-template/application/core/chat/services/facade/chat-messager/ChatMessager'
-readonly ask: (
-  chat: Chat,
-  text: string,
-) => Effect.Effect<Message, RunActiveError | LlmUsageLimitReachedError | RunLimitReachedError>
-readonly retry: (
-  where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
-) => Effect.Effect<
-  Run,
-  ChatNotFoundError | RunNotRetryableError | LlmUsageLimitReachedError | RunLimitReachedError
->
-
-// make's ask, its first lines:
-const message = yield* aggregates.createMessage(chat, text)
-// The aggregate stores a user's message with its Run, so a message without one is a bug.
-const run = yield* Effect.fromOption(message.run).pipe(Effect.orDie)
-
-static readonly layerNoDeps = Layer.effect(this, this.make)
-
-/** `ask` and `retry` of the Messager below, each after the user's two limits; its dependencies open. */
-static readonly layerWithUserLimitsNoDeps = Layer.effect(
-  this,
-  Effect.gen(function* () {
-    const inner = yield* ChatMessager
-    const usages = yield* UserLlmUsageLimiter
-    const runs = yield* RunStore
-    const limit = yield* UserRunLimit
-
-    const ensureBelowLimits = Effect.fn('ChatMessager.ensureBelowLimits')(function* (
-      userId: UserId,
-    ) {
-      yield* usages.ensureBelowLimit(userId)
-      if (Option.isNone(limit)) return
-
-      // Parallel asks may overshoot this count until a per-user lock guards it.
-      const active = yield* runs.count({ userId, status: activeRunStatuses })
-
-      yield* RunPolicy.ensureBelowLimit(active, { userId, limit: limit.value })
-    })
-
-    const ask = Effect.fnUntraced(function* (chat: Chat, text: string) {
-      yield* ensureBelowLimits(chat.userId)
-      return yield* inner.ask(chat, text)
-    })
-
-    const retry = Effect.fnUntraced(function* (
-      where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
-    ) {
-      yield* ensureBelowLimits(where.userId)
-      return yield* inner.retry(where)
-    })
-
-    // No spread of `inner`: a command added later fails tsc here until it names its checks.
-    return ChatMessager.of({ ask, retry })
-  }),
-)
-
-/** The api's Messager, its only closed layer: no host asks past the user's limits. */
-static readonly layerWithUserLimits = this.layerWithUserLimitsNoDeps.pipe(
-  Layer.provide(this.layerNoDeps.pipe(Layer.provide([ChatStore.layer, ChatAggregator.layer]))),
-  Layer.provide([UserLlmUsageLimiter.layer, RunStore.layer]),
-)
-
-// apps/api/chat/chat.handler.ts
-ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
-  const identity = yield* Identity
-  const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
-  return yield* messager.ask(chat, payload.text)
-}),
-retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
-  const identity = yield* Identity
-  return yield* messager.retry({ id: params.chatId, userId: identity.userId })
-}),
-```
-
-What the system loses without each added thing:
-- **`RunLimitReachedError` in the contract:** no typed 429; an undeclared error reaches the client
-  as a 500.
-- **The count and `RunPolicy.ensureBelowLimit`:** no bound on a user's active Runs.
-- **`layerWithUserLimits` alone, with no `layer`:** a host could ask unbounded.
-- **`UserRunLimit`:** no per-stage value or toggle.
-- **The controller's `ask` and `retry`:** nothing: they forwarded one call.
-
-Examples (Given/When/Then; the seam that tests each):
-
-1. Given a limit of 10, When a user with 9 active Runs asks, Then it passes; with 10, Then
-   `RunLimitReachedError { userId }`. — `run-policy.test.ts`.
-2. Given usage's limiter refusing, When `ask` or `retry` goes through the wrap, Then
-   `LlmUsageLimitReachedError` and nothing is written. Given `userRunLimit` 1 and `count` answering
-   1, Then `RunLimitReachedError` and nothing is written. Given the limit off, Then no count is
-   read. — `chat-messager.service.test.ts` › `layerWithUserLimits`; the controller's usage cases
-   (`user-chat-controller.service.test.ts:105-172`) move here, kept whole.
-3. Given Runs of two users in several statuses, When `count({ userId, status: { in: [...] } })`,
-   Then the one user's Runs in those statuses alone. — `run.repository.e2e.ts`.
-
-[N:ai] Assumed:
-- **The toggle stays.** Knowledge's "four limits" [D] gives every limit a value and a
-  `<NAME>_ENABLED` toggle, and L4's allowance follows it, so the union is copied from L4.
-- **`count`, not `aggregate`.** `naming-verbs.md` gives `aggregate` and a read model for totals;
-  a bare count reads simpler as `count`, returning a number.
-- **The count copies its neighbour,** `select({ count: count() })`. Drizzle's Effect driver also
-  has `db.$count(table, filter)`, returning a number directly
-  (`repos/drizzle/drizzle-orm/src/pg-core/effect/db.ts:261`); nothing in the tree uses it yet.
-- **The count's where.** `RunCountWhere` is the store's `<Model><Method>` where
-  (`naming-symbols.md` › `method-argument-types-from-the-model`). The repository widens its
-  existing `RunEntitySelectWhere` by `'userId'` instead of a new name.
-- **Folder and keys.** `ChatMessager` and `UserRunLimit` share `services/facade/chat-messager/`,
-  both exported; the keys name that folder.
-- **Spans.** The wrap traces what it adds (`ChatMessager.ensureBelowLimits`); its `ask` and
-  `retry` are `Effect.fnUntraced`, so the inner command keeps its one span
-  (`repos/effect/LLMS.md:56-58`).
-- **Order of checks.** Ask: the chat read (404), usage (429), the count (429), the chat's active
-  Run (409). A busy chat of a user at their limit answers 429.
-- **No spread in the wrap.** A new command fails tsc until it names its checks.
-- **Test layer defaults.** `layerChatTest`'s `usages` leaf passes by default and `userRunLimit` is
-  none, so the inner Messager's cases run through the wrap unchanged.
-- **No api e2e, no wiring test.** `tsc` holds the wiring: no unlimited closed layer exists, and
-  `layerWithUserLimits` leaves `UserRunLimit` open on `ApiApp.layer`.
-- **Docs wait.** They go with every rule rewrite to Later (from L5), on the owner's word, against
-  `CLAUDE.md`'s "update docs in the commit that changes what they describe". The commit's
-  `Decision:` paragraphs name each rule line the code departs from.
-- **The commit body's reading order:**
-  1. `chat/domain/run-limit.model.ts`, `chat/domain/index.ts`
-  2. `chat/domain/run/run-policy.ts`
-  3. `chat/data/run.entity.ts`, `chat/data/run.repository.ts`
-  4. `chat/services/run/run-store.service.ts`
-  5. `chat/services/chat/chat-aggregator.service.ts`
-  6. `chat/services/facade/chat-messager/user-run-limit.ts`, `chat-messager.service.ts` (moved)
-  7. `chat/services/facade/user-chat-controller.service.ts`, `chat/index.ts`
-  8. `apps/api/api.layer.ts`, `apps/api/chat/chat.handler.ts`, `apps/rest-api/chat/chat.http.ts`,
-     with `openapi.json` and `apps/web/shared/api.generated.ts`
-  9. the tests: `run-policy.test.ts`, `run.repository.e2e.ts`,
-     `chat-messager/chat-messager.service.test.ts` (moved), `user-chat-controller.service.test.ts`,
-     `chat-repository.test-fake.ts`, `chat.test-layer.ts`, `api.test-layer.ts`,
-     `chat.handler.test.ts`, `stand.test-layer.ts`
-  10. `.misc/lint/biome.base.json`
-- **Readers named in the commit body:** `UserChatController` loses `ask` and `retry`, read by
-  `apps/api/chat/chat.handler.ts`, `apps/api/__tests__/testing/api.test-layer.ts`,
-  `apps/api/__tests__/chat/chat.handler.test.ts`, `chat.test-layer.ts` and the controller's test
-  (`module-entries.md` › `entry-changes-by-addition`).
-
-Visible check: `.env` sets `USER_ACTIVE_RUNS_LIMIT_ENABLED=true` and `USER_ACTIVE_RUNS_LIMIT=10`.
-Run `make app-start MODE=local` (no worker ends a Run, no model is called), then `make api-dev` in
-a second terminal, then from the tree's root:
-
-```sh
-API=http://localhost:$(sed -n 's/^PORT="*\([0-9]*\)"*$/\1/p' .alchemy/app.env); JAR=$(mktemp)
-curl -s -c "$JAR" -X POST "$API/identity" >/dev/null
-for i in $(seq 11); do
-  chat=$(curl -s -b "$JAR" -X POST "$API/chats" | jq -r .id)
-  curl -s -o /dev/null -w "$i %{http_code}\n" -b "$JAR" -H 'content-type: application/json' \
-    -d '{"text":"Hi"}' "$API/chats/$chat/messages"
-done
-curl -s -b "$JAR" -H 'content-type: application/json' -d '{"text":"Hi"}' \
-  "$API/chats/$chat/messages"; echo
-bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: {
-rejectUnauthorized: false } }); console.log(await sql`select user_id, status, count(*)::int as runs
-from runs group by 1, 2`, await sql`select user_id, count(*)::int as user_messages from messages
-where author = ${"user"} group by 1`); await sql.close()'
-```
-
-Expected:
-
-```
-1 202
-2 202
-3 202
-4 202
-5 202
-6 202
-7 202
-8 202
-9 202
-10 202
-11 429
-{"_tag":"RunLimitReachedError","userId":"<the user's id>"}
-```
-
-Then the two query results: a row of the new user with status `queued` and `runs: 10`, and a row
-of that user with `user_messages: 10`, beside any earlier user's. The 10 queued Runs are answered
-at the next `make app-start` (10 short replies billed).
-
-### Later (from L5)
-
-- `service-roles.md` › `creating-check-in-its-creator` (Subject, Requirement, Purpose): a count of
-  an owner's active records is a check the command's `<Model>Messager.layerWithLimits` runs before
-  the flow, stated once; `decisions.md:972-975` and `domain-map.md:60-63` link it — open.
-- `service-roles.md` › `one-controller-per-aggregate`: a `Messager`'s command is called by the
-  handler after the controller's `getOne`, and another module's check runs in the Messager's
-  wrap — open.
-- `layers.md`: Applicabilities for a wrap-only closed layer (no `layer`) and for routes providing
-  a wrap's layer (`handler-group-provides-its-services`) — open.
-- `composition.md`'s wrap example names its method's span after the inner one; a wrap traces only
-  the step it adds — open.
-- `error-classes.md` › `errors-flat-and-declared`: the inner `ChatMessager` declares the wrap's two
-  429s it never raises; an Applicability for a wrap's errors on the shared shape, put to the owner
-  in the step's report — open.
-- `naming-verbs.md`: `count`, a read of how many records a `where` selects, a number, beside
-  `aggregate` — open.
-- `decisions.md:176-183` (the ask's flow) and `:972-978` (the creating check, the controller);
-  `domain-map.md:56-58`; `architecture.md:89,255`; `database.md:257-262` with the overshoot written
-  once (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — open.
-- `glossary.md`: a "Run limit" entry; Active Run (`:111`); "Limit (a user's)" (`:183`) "Not the
-  Run limit" — open.
-- `.env.example`, `tooling.md:430,433`, `aws.md:164`: the two keys — open.
-- The README image says `UserChatController.ask` over `ChatMessager` — `.misc/readme/build.py:456`
-  — open.
-- `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
-  `user-llm-usage-limit.test.ts` — open.
-- `createMessage` returning the `Message` with its Run: a case of its own in
-  `chat-aggregator.service.test.ts` — open.
-- `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
-  `.limit(1)` — open.
-- `db.$count` in place of `select({ count: count() })` — open.
-- The toggle's union has two copies (L4, L5); a third comes with the service's budget (roadmap 39)
-  — open.
-- The exact limit under parallel asks, the service's active Runs and the count's cost: roadmap 39,
-  `active-runs-hardening` (Knowledge) — open.
-- `error-classes.md` › `errors-flat-and-declared`: an Applicability for a wrap on its service's
-  own tag, which declares its errors on the shared shape (the owner, 2026-12-16: "2. A") — open.
-- `repositories.md` › `one-shape-per-entity` and `row-codec.md` › `rows-through-row-codec`: an
-  Applicability for a count, which returns a number (`run.repository.ts`, `count`) — open.
-- `naming-symbols.md` › `method-argument-types-from-the-model`: allow `<Model><Method>Where` for a
-  where argument, as `RunCount` would read as the number (`run-store.service.ts`,
-  `RunCountWhere`) — open.
-- A Run left active for good takes a place in the user's active-Runs limit: roadmap Later › From
-  `queue-events` (the owner, 2026-12-16: "We will solve it, deffer for now") — open.
-- `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no limits;
-  outside the module Biome keeps `ChatStore` unexported (Hunt) — open.
-- L5.1's body states two facts with no command (`commit-scope.md` › `body-says-what-and-why`);
-  the commit is pushed and never amended — open.
-- `docs/knowledge/decisions.md:238-239` says `ChatMessager.retry` takes `{ id, userId }` and reads
-  the chat; since L5.2 it takes the chat the handler read; `roadmap.md:803` cites that read — open.
-- `createMessage`'s Run typed as present (a model of a user's message with its Run, or
-  `Option.Some<Run>`), so tsc refuses a message without it; today `Effect.fromOption(…).pipe(
-  Effect.orDie)` in `ChatMessager.ask` — waits on the owner — open.
-
-Notes:
-
-- [N:ai] Stop (owner: 'I think slot is a bad logic'): the slot claim (slot column, partial
-  unique index, ON CONFLICT loop) went before any code.
+Output (the owner 2026-12-16, "ok"): an ask or a retry by a user who has
+`USER_ACTIVE_RUNS_LIMIT` Runs `queued` or `generating` is refused with 429 `RunLimitReachedError
+{ userId }` and writes nothing. `ChatMessager.layerWithLimits`, the one wrap that holds every
+limit, first runs usage's `ensureBelowLimit`, then, when `UserRunLimit` is set, `RunStore.count`
+(`select count(*)` over `runs` by user and active statuses) and the pure
+`RunLimitPolicy.ensureBelow`; the inner `layerNoDeps` has no limit. The handler reads the chat
+(`UserChatController.getOne`) and passes it to `messager.ask` / `retry`, so a 404 comes before a
+429 and a 429 before a 409. `UserRunLimit` decodes `USER_ACTIVE_RUNS_LIMIT_ENABLED` and
+`USER_ACTIVE_RUNS_LIMIT` by one union (on requires the count), listed in `.env.example`. A count
+checked before the write lets parallel asks overshoot by their number (roadmap 39). Visible:
+`.env` with the toggle on and `10`, `make app-start MODE=local`, `make api-dev`, the script in
+L5's Shape, round L0.20 in git (2026-12-16: asks 1–10 got 202, ask 11 got 429 `RunLimitReachedError`; `runs` held
+10 `queued` and `messages` 10 of that user). Stop (owner: "I think slot is a bad logic"): the
+slot claim went before any code.
 
 ## Knowledge
 
@@ -807,3 +456,55 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction, and `retry` opens
   none; L5 moves the check inside, with the user's active Runs (from ddd-structure's Later) —
   `application/core/chat/services/chat/chat-aggregator.service.ts:77` — open
+- (L5) `service-roles.md` › `creating-check-in-its-creator` (Subject, Requirement, Purpose): a count of
+  an owner's active records is a check the command's `<Model>Messager.layerWithLimits` runs before
+  the flow, stated once; `decisions.md:972-975` and `domain-map.md:60-63` link it — open.
+- (L5) `service-roles.md` › `one-controller-per-aggregate`: a `Messager`'s command is called by the
+  handler after the controller's `getOne`, and another module's check runs in the Messager's
+  wrap — open.
+- (L5) `layers.md`: Applicabilities for a wrap-only closed layer (no `layer`) and for routes providing
+  a wrap's layer (`handler-group-provides-its-services`) — open.
+- (L5) `composition.md`'s wrap example names its method's span after the inner one; a wrap traces only
+  the step it adds — open.
+- (L5) `error-classes.md` › `errors-flat-and-declared`: the inner `ChatMessager` declares the wrap's two
+  429s it never raises; an Applicability for a wrap's errors on the shared shape, put to the owner
+  in the step's report — open.
+- (L5) `naming-verbs.md`: `count`, a read of how many records a `where` selects, a number, beside
+  `aggregate` — open.
+- (L5) `decisions.md:176-183` (the ask's flow) and `:972-978` (the creating check, the controller);
+  `domain-map.md:56-58`; `architecture.md:89,255`; `database.md:257-262` with the overshoot written
+  once (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — open.
+- (L5) `glossary.md`: a "Run limit" entry; Active Run (`:111`); "Limit (a user's)" (`:183`) "Not the
+  Run limit" — open.
+- (L5) `tooling.md:430,433`, `aws.md:164`: the two keys (`.env.example` done in L5.7) — open.
+- (L5) The README image says `UserChatController.ask` over `ChatMessager` — `.misc/readme/build.py:456`
+  — open.
+- (L5) `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
+  `user-llm-usage-limit.test.ts` — open.
+- (L5) `createMessage` returning the `Message` with its Run: a case of its own in
+  `chat-aggregator.service.test.ts` — open.
+- (L5) `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
+  `.limit(1)` — open.
+- (L5) `db.$count` in place of `select({ count: count() })` — open.
+- (L5) The toggle's union has two copies (L4, L5); a third comes with the service's budget (roadmap 39)
+  — open.
+- (L5) The exact limit under parallel asks, the service's active Runs and the count's cost: roadmap 39,
+  `active-runs-hardening` (Knowledge) — open.
+- (L5) `error-classes.md` › `errors-flat-and-declared`: an Applicability for a wrap on its service's
+  own tag, which declares its errors on the shared shape (the owner, 2026-12-16: "2. A") — open.
+- (L5) `repositories.md` › `one-shape-per-entity` and `row-codec.md` › `rows-through-row-codec`: an
+  Applicability for a count, which returns a number (`run.repository.ts`, `count`) — open.
+- (L5) `naming-symbols.md` › `method-argument-types-from-the-model`: allow `<Model><Method>Where` for a
+  where argument, as `RunCount` would read as the number (`run-store.service.ts`,
+  `RunCountWhere`) — open.
+- (L5) A Run left active for good takes a place in the user's active-Runs limit: roadmap Later › From
+  `queue-events` (the owner, 2026-12-16: "We will solve it, deffer for now") — open.
+- (L5) `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no limits;
+  outside the module Biome keeps `ChatStore` unexported (Hunt) — open.
+- (L5) L5.1's body states two facts with no command (`commit-scope.md` › `body-says-what-and-why`);
+  the commit is pushed and never amended — open.
+- (L5) `docs/knowledge/decisions.md:238-239` says `ChatMessager.retry` takes `{ id, userId }` and reads
+  the chat; since L5.2 it takes the chat the handler read; `roadmap.md:803` cites that read — open.
+- (L5) `createMessage`'s Run typed as present (a model of a user's message with its Run, or
+  `Option.Some<Run>`), so tsc refuses a message without it; today `Effect.fromOption(…).pipe(
+  Effect.orDie)` in `ChatMessager.ask` — done in L5.4 (`AskedMessage`).
