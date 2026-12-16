@@ -1,8 +1,8 @@
 # Lab team harness
 
 Flow: lab · Worktree: `.claude/worktrees/lab-team-harness` (branch `chore/lab-team-harness`, cut
-from `main`; the toolkit lines it reads and changes are those of `feat/spend-limits`, PR #124,
-merged into this branch once that PR lands, before the first build step)
+from `main`; `main` with PR #124, whose skill and toolkit lines this lab reads and changes, was
+merged in as L0.3)
 
 ## Intent
 
@@ -48,6 +48,14 @@ The owner's words, verbatim:
 > to fit,compose,pices together, waht passible,what not, trade-offs, minimal,medium,full
 > implementatino looks like. And then other lab flow...
 
+> Вот ты как и агент, который смотрит на этот план […] как roadmap для самого себя, для
+> эффективной работы. […] что работает, что не работает, там может какую-то статистику изучить
+> и сделать выводы о том, какая эффективная работа могла бы быть
+
+> Docs это чисто для человека. Документация, которую читает как бы человек, чтобы лучше
+> вникнуть. А все, что для агента, должно быть в соответствующих файлах агента. То есть или в
+> рулсах, или в Cloud MD файлах. Вот. Со всем остальным я согласен.
+
 The first request of the day (one step = one branch = one PR, autonomous decisions under audit,
 goals 1–8) is kept whole in [research/request.md](research/request.md).
 
@@ -60,25 +68,25 @@ change to "`main` changes only through a squash-merged PR".
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Dropped before its start, on the owner's word of 2026-12-16: decisions are checked against the written rules by a Decision pass (L5), so no calibration runs | minimal | learn | dropped |
+| L1 | Dropped before its start, on the owner's word of 2026-12-16: decisions are checked against the written rules by a Decision pass (L4), so no calibration runs | minimal | learn | dropped |
 | L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | todo |
-| L3 | `init` runs business, architecture and audit stages and writes Intent, No-gos, options and Map · visible: `/lab init` on the next product feature | minimal | build | todo |
-| L4 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of that feature | minimal | build | todo |
-| L5 | The agent decides by class of decision, a Decision pass checks each choice against the written corpus by subject, the PR report opens with what no line decides · visible: a step PR's report, and the owner's overrides counted | minimal | build | todo |
-| L6 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task · visible: a step report's table of agents, models and tokens | minimal | build | todo |
-| L7 | Later: the items of the open list the owner picks | hard | build | todo |
+| L3 | A Shape shows its form as code before any code: the file tree and each signature, at most 20 lines, its data-model and `first of its kind` rows the owner's; a step past its round cap stops and returns to its Shape · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | todo |
+| L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | todo |
+| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward; steps that stack or share a file are reviewed as one group · visible: two stacked step PRs of the next product feature | minimal | build | todo |
+| L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | todo |
+| L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | todo |
+| L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
-L3–L6 are rough on purpose: only the step at hand gets a Shape.
+The order follows what the record of past labs shows (Notes, *What the record says about the
+agent*), on the owner's word of 2026-12-16: first what removes the agent's measured errors (a
+form settled before code, the rule seen at the choice), then what makes thrown-away code cheap to
+the owner (branches and PRs), then what no number yet supports (the stages, the stronger model).
+L3–L7 are rough on purpose: only the step at hand gets a Shape.
 
 ## L1 — How often a blind auditor decides as the owner did
 
-Reference: the replay method of `docs/knowledge/sdd.md › Evaluating the toolkit` (a tree under a
-temp directory holding one commit and its ancestors, fresh `claude -p` sessions) · Budget:
-reference + one script that cuts a case's tree and brief
-
-### Shape
-
-Not drafted: a learn step, opened by `step` once the Intent is settled.
+Dropped; its section holds the Notes of the lab's start until the first step opens. The plan of
+the calibration that was weighed and not run is in the round L0.2.
 
 ### Notes
 
@@ -145,6 +153,47 @@ me where a line says "re-run"; an answer a second researcher tried to disprove s
   rotation on 2026-12-16 though roadmap entry 34 already named it
   ([research/harness-present.md](research/harness-present.md) § 3). That a start-of-lab stage
   would have found them is the researcher's judgement.
+
+**What the record says about the agent, and what the lab does with it**
+
+The owner asked the agent to read this lab as a roadmap for its own work. The agent cannot
+inspect how it works; every line here is read from the git record above, none from introspection.
+
+- [N:ai] **It errs in form, not in logic.** The owner's code rounds move code and reshape an API;
+  2 of 25 add behaviour. The decision comes after the owner reads built code, though a Shape
+  existed. So the Shape shows the form as code, the file tree and the signatures, and the owner
+  settles that before any body is written (L3).
+- [N:ai] **It does not hold the deciding line at the choice.** 29 of 68 overrides had a written
+  answer; 9 of those lines sat in `.claude/rules`, 14 in `docs/knowledge` alone, 6 in the skill,
+  a `CLAUDE.md` or the brief. So a choice is checked by subject, not by path (L4). Not shown:
+  that the agent applies a line once it is handed one.
+- [N:ai] **Rules cannot decide a data model.** Of 15 such overrides one had a rule then, 10 got
+  one only from the owner's decision. So a data-model row is the owner's, like a `first of its
+  kind` row (L3, and the classes of L4).
+- [N:ai] **A step grows and the agent does not stop.** spend-limits L1 ran 91 rounds,
+  alchemy-move L8 249, the others 2 to 76. So a step has a round cap, and passing it means the
+  Shape is wrong, not that one more round is needed (L3).
+- [N:ai] **It adds machinery.** In this lab alone: parallel stages and a blind auditor, both
+  withdrawn by the owner; up to ten reviewer runs a step. Rail 2 already weighs this; the lab
+  adds review by group (L5) and puts its own heaviest parts last (L6, L7).
+- [N:ai] **A second copy of it errs where it does.** Agreement between runs of one model fails
+  on shared errors ([research/selfaudit.md](research/selfaudit.md)). So a check is a command
+  where one exists, and a reviewer only where a written line is there to compare with.
+- [N:ai] **Its context does not last a lab.** This session was compacted once and went on from
+  `lab.md`. So what a later move needs is written there, as today.
+- [D] (the owner, 2026-12-16: "Со всем остальным я согласен") The Map is recut in this order,
+  and the six lines above stand as the lab's reading of the agent.
+- [D] (the owner, 2026-12-16, words in the Intent) **`docs/` is for a human reader; what binds
+  an agent lives in a rule or a `CLAUDE.md`.** So the Decision pass does not search
+  `docs/knowledge`; a line there that decided an override (the 14 above, for example the e2e
+  setup in `tooling.md`) binds an agent only once it is a rule.
+- [N:ai] Moving those lines belongs to the lab `rules-cleanup` (branch `docs/rules-cleanup`),
+  which owns the written corpus and whose No-gos leave the lab's moves to this one. Until it
+  lands, L4 misses what those 14 lines would have caught. The list of them:
+  [research/decisions-coverage.md](research/decisions-coverage.md) § 1.
+- [D:ai] **The round cap.** A number of rounds after which a step stops and goes back to its
+  Shape with the owner. Recommended: 12, an `OWNER` round counted like any other; I assume the
+  number, the record gives only the range.
 
 **The stages of `init`**
 
@@ -262,55 +311,47 @@ gitGraph
   hole, a loss of data, and the kinds L1 shows below a threshold the owner names; those questions
   are asked in one batch before a step's code, and the step does not wait mid-way. (C) As today.
   Recommended: B, its threshold set after L1.
-- [D:ai] (superseded by the Decision pass below, the owner's "ok" of 2026-12-16) **The auditor.** (A) A blind one: a separate call, given the question and the tree, never
-  the proposal or a label, its answer compared after; a disagreement goes first in the PR report
-  with the case for each side. (B) A critic of the proposal: cheaper, and measured to follow the
-  proposal. A different model family, which removes part of the bias, is not available here.
-  Recommended: A.
-  - [N:ai] The owner, 2026-12-16: "review this is our reviwers … he take shape and look how this
-    shape fit our rules. no?" The Rules and Design passes on a draft Shape already audit a choice a
-    rule decides; a separate auditor is withdrawn from the recommendation and stays open only for a
-    choice no rule decides, until the count of past overrides by rule coverage is in
-    (research in progress). The calibration run below is not started: the owner asked that
-    decisions be checked against the project's rules, and how others solve it.
-  - [A:ai] Could the written rules have decided the owner's overrides? All 68 cases where the
-    owner did not take the agent's pick, checked at the commit before each
-    ([research/decisions-coverage.md](research/decisions-coverage.md)): in 29 a written line already
-    gave the owner's answer and the agent missed it (13 of them one owner move, the alchemy-move e2e
-    redraw); 26 are decided by a rule, a stop pair or a decision written since; 8 could become a
-    general rule line; 5 are one-off product or scope calls. In 5 cases the agent followed a rule
-    and the owner overrode it.
-  - [A:ai] 20 of those 29 deciding lines sit where the Rules pass never looks: `docs/knowledge/*.md`,
-    the lab skill, `CLAUDE.md`, the lab's brief. `make review-rules` walks `.claude/rules` only
-    (`.misc/lint/rule-filters.mjs:35-46`) and picks by path: 40 of 51 rule files for any `.ts`.
-  - [A:ai] Nobody found reads every option an agent weighed
-    ([research/decisions-practice.md](research/decisions-practice.md),
-    [research/decisions-products.md](research/decisions-products.md)). Teams send a person to the
-    risky or listed paths (Anthropic: a classifier picks the tier, "some paths always need a
-    person"), judge the rest against a standard a person wrote once and a fresh reviewer, log the
-    decision (OpenAI ExecPlans: Decision, Rationale, Date/Author), and turn each override into a
-    rule, a lint or a test while keeping that set small (OpenAI's `AGENTS.md` is about 100 lines;
-    ours: 2,937 lines of rules, 3,225 of `decisions.md`). No source gives a measured override rate.
-  - [D] (the owner, 2026-12-16: "ok") **A Decision pass in place of the auditor and the calibration.** The agent writes each
-    choice as a record (question, options, pick, the units each option touches, a decision it
-    reverses). One fresh `reviewer` checks it against the whole written corpus, chosen by subject
-    and not by path: the rules, `docs/knowledge/`, `stops.md`, the skill's rails, the lab's Intent
-    and Knowledge. It tags each: a line decides it (quoted `path:line`); two lines pull apart; no
-    line decides it; the pick follows a rule and the Intent pulls against it. The owner reads the
-    last three tags and the never-deferred kinds, first in the PR report; the first tag is a count.
-    An override becomes a stop pair or a rule line in the same PR. On the corpus that leaves about
-    18 of 68 to the owner. Cost: one reviewer a step, and a rule set that grows unless a line it
-    adds names the line it replaces (`lesson-changes-a-rule`).
-  - [N:ai] The owner, 2026-12-16, after the "ok" above: "I'm audit decisions, cut it, because a lot
-    of stuff is not like rule, but my view in current state and point in applicaiton. not something
-    is requried for everyone, and sometime it even do worse, when I ask you why do this and don't
-    that you show me decisions for antoher liek context or situation. And memory too..." This
-    amends the Decision pass in two places, proposed: (1) only a rule, a line required of every
-    change, can decide a choice; a recorded decision, a stop pair or a memory is a precedent, shown
-    with the situation it was taken in, and never decides alone; (2) an override is written into
-    this lab's Knowledge, and becomes a rule only on the owner's word at the lab's close, as `close`
-    already asks. The count "about 18 of 68 left to the owner" was made with decisions and stop
-    pairs deciding, so it understates what stays the owner's; it is not recounted.
+- [N:ai] **The auditor.** A blind auditor and its calibration were proposed and withdrawn: the
+  owner, 2026-12-16: "review this is our reviwers … he take shape and look how this shape fit our
+  rules. no?" The Rules and Design passes on a draft Shape already audit a choice a rule decides.
+- [A:ai] Could the written rules have decided the owner's overrides? All 68 cases where the
+  owner did not take the agent's pick, checked at the commit before each
+  ([research/decisions-coverage.md](research/decisions-coverage.md)): in 29 a written line already
+  gave the owner's answer and the agent missed it (13 of them one owner move, the alchemy-move e2e
+  redraw); 26 are decided by a rule, a stop pair or a decision written since; 8 could become a
+  general rule line; 5 are one-off product or scope calls. In 5 cases the agent followed a rule
+  and the owner overrode it.
+- [A:ai] 20 of those 29 deciding lines sit where the Rules pass never looks: `docs/knowledge/*.md`,
+  the lab skill, `CLAUDE.md`, the lab's brief. `make review-rules` walks `.claude/rules` only
+  (`.misc/lint/rule-filters.mjs:35-46`) and picks by path: 40 of 51 rule files for any `.ts`.
+- [A:ai] Nobody found reads every option an agent weighed
+  ([research/decisions-practice.md](research/decisions-practice.md),
+  [research/decisions-products.md](research/decisions-products.md)). Teams send a person to the
+  risky or listed paths (Anthropic: a classifier picks the tier, "some paths always need a
+  person"), judge the rest against a standard a person wrote once and a fresh reviewer, log the
+  decision (OpenAI ExecPlans: Decision, Rationale, Date/Author), and turn each override into a
+  rule, a lint or a test while keeping that set small (OpenAI's `AGENTS.md` is about 100 lines;
+  ours: 2,937 lines of rules, 3,225 of `decisions.md`). No source gives a measured override rate.
+- [D] (the owner, 2026-12-16: "ok") **A Decision pass in place of the auditor and the calibration.** The agent writes each
+  choice as a record (question, options, pick, the units each option touches, a decision it
+  reverses). One fresh `reviewer` checks it against the whole written corpus, chosen by subject
+  and not by path: the rules, `docs/knowledge/`, `stops.md`, the skill's rails, the lab's Intent
+  and Knowledge. It tags each: a line decides it (quoted `path:line`); two lines pull apart; no
+  line decides it; the pick follows a rule and the Intent pulls against it. The owner reads the
+  last three tags and the never-deferred kinds, first in the PR report; the first tag is a count.
+  An override becomes a stop pair or a rule line in the same PR. On the corpus that leaves about
+  18 of 68 to the owner. Cost: one reviewer a step, and a rule set that grows unless a line it
+  adds names the line it replaces (`lesson-changes-a-rule`).
+- [N:ai] The owner, 2026-12-16, after the "ok" above: "I'm audit decisions, cut it, because a lot
+  of stuff is not like rule, but my view in current state and point in applicaiton. not something
+  is requried for everyone, and sometime it even do worse, when I ask you why do this and don't
+  that you show me decisions for antoher liek context or situation. And memory too..." This
+  amends the Decision pass in two places, proposed: (1) only a rule, a line required of every
+  change, can decide a choice; a recorded decision, a stop pair or a memory is a precedent, shown
+  with the situation it was taken in, and never decides alone; (2) an override is written into
+  this lab's Knowledge, and becomes a rule only on the owner's word at the lab's close, as `close`
+  already asks. The count "about 18 of 68 left to the owner" was made with decisions and stop
+  pairs deciding, so it understates what stays the owner's; it is not recounted.
 - [D] (the owner, 2026-12-16: "ok", the recommended option) **Where the stages of `init` write.** (A) Sections of `lab.md` written as `L0` rounds:
   Context (business), Fit (architecture), Options (the audit: minimal, medium, full, trade-offs,
   risks), then Intent, No-gos and Map; this reverses the Cost line of *One flow, sized at intake*
@@ -343,7 +384,7 @@ gitGraph
   the owner's word, which a skill cannot set. Cost seen today: 14 agents, 2.1M tokens, 66 minutes
   for this research.
 - [D:ai] **The model table.** Add rows for the business researcher, the architecture researcher,
-  the audit and the blind auditor; keep the three questions. Whether the cap of one `fable` agent
+  and the audit; keep the three questions. Whether the cap of one `fable` agent
   per step stays is the owner's.
 - [D:ai] **Step PRs and the `ask` list.** (A) Keep the prompt on `gh pr create`: one click per
   step. (B) Allow it; `gh pr merge` stays asked. Recommended: B, as a draft PR is the owner's
@@ -371,28 +412,6 @@ gitGraph
     the last step.
   I assume, not measured: a group of three overlapping steps drops from about thirty reviewer
   runs to about fifteen.
-
-**The calibration run (L1): plan and cost — not run, kept as the record of what was weighed**
-
-1. Cut the corpus: drop restated owner decisions, duplicates and dependent pairs, fix the classes
-   the second researcher corrected, add the missed chat pairs the files name. I assume 80–100
-   usable cases remain.
-2. Build each case's tree by the replay method: one commit and its ancestors in a temp
-   directory, no other refs, `lab.md` cut at the question, with `stops.md`, `decisions.md` and the
-   rules as they were at that commit. Mark each case by what still leaks.
-3. Two arms a case, each a fresh session: a blind auditor (the question only) and a picker (the
-   options without the recommendation). The baseline is the recommendation the agent made then.
-4. A grader compares each answer with the owner's decision: same, amended, another option, a new
-   option; the owner spot-checks ten gradings. Any run whose transcript shows a history command is
-   failed.
-5. Report agreement per kind against the baseline, the most recent labs apart from the older,
-   with its interval: at 50 cases an 80% rate is known to ±11 points, and "at least 80%" needs 45
-   of 50.
-
-Cost, I assume from this session's average of 143k tokens an agent: a pilot of 20 cases is about
-45 agents, 7M tokens, 1 hour; the full run of 60 cases about 130 agents, 20–25M tokens, 2–3 hours.
-What it cannot show: the owner's frame changes and decisions with no proposal, which are the
-larger share; and with about 6 cases a kind, no kind alone reaches a firm rate.
 
 ### Output
 
