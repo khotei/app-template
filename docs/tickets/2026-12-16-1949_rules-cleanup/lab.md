@@ -175,6 +175,24 @@ step writes no code
     `verified.md`, each to move into a rule before its link is cut;
   - disputes by cost, 30 cases: one case, a Shape rewritten five times against a word of the
     owner kept in memory, cost 207k of the 341k main-session output tokens counted.
+- [A:ai] The basis, derived from the rule files alone (`research/basis-<group>.md`, each the
+  merge of two independent derivations) and replayed (`research/replay-*.md`); the agents'
+  counts:
+  - 234 units of today become 130 rules (structure 40 → 26, roles and naming 50 → 23, Effect
+    59 → 33, tests, Drizzle and Alchemy 55 → 30, workflow 30 → 18), 53 more are derived by a
+    combination, 110 lines are facts of the project, 39 units are dropped;
+  - against 68 recorded disputes: 45 settle one way as recorded, 8 still split, 1 goes against
+    the owner's recorded word, 14 no rule speaks of and rightly so;
+  - against 25 units of accepted code: 2 draw no false or split finding; the basis raises 17
+    findings the owner would reject and 17 that hang on a two-way reading. So as written it does
+    not yet cut findings below today's rules;
+  - why: a reason was moved out with the project fact that carried it, an Applicability was
+    fitted to the rule and not to the code, and the groups, derived apart, state one requirement
+    in two to five rules (14 pairs across groups, one requirement in five);
+  - where the cascade's model did not fit, by each group's own account: a rule about rules, a
+    convention of the house (a line length, a commit template), a language's own form and a
+    project's extension of a closed list have no layer; some principles do nothing without the
+    project's facts; a definition has no field of the trait.
 - [N:ai] `merged.md` and the matrices were written before the owner's word on portable rules:
   where they say "replace by a pointer to the exemplar `path:line`", read "state the pattern
   free of the application, or drop it".
