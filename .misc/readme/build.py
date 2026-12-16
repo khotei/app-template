@@ -257,7 +257,7 @@ def how_it_works():
         f.box(xs[0], y1, bw, "neu", "1 · The browser asks",
               ["`POST /chats/:chatId/messages`", "with `{ \"text\": \"Hello\" }`", ("m", "the cookie names the user")], h=126),
         f.box(xs[1], y1, bw, "bnd", "2 · One transaction",
-              ["`AskChatService.ask` stores the user's message and its `queued` Run together"], h=126),
+              ["`ChatMessager.ask` stores the user's message and its `queued` Run together"], h=126),
         f.box(xs[2], y1, bw, "bnd", "3 · After the commit",
               ["sends `UserMessageCreated` to SQS, and `ChatInitialized` on a chat's first message",
                "responds `202` with the message"], h=126),
@@ -268,9 +268,9 @@ def how_it_works():
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatService`")], h=140)
+          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `ChatTitleGenerator`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
-          ["`ReplyChatService.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
+          ["`ChatReplier.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
           ["the assistant's message and the Run `done`;", "on any other end, the Run `failed`",
            ("m", "its text stays in the row, off the wire")], h=140)
@@ -324,7 +324,7 @@ def how_it_works():
 def infrastructure():
     f = Fig("infrastructure", "The local stand",
             "make app-start deploys the tree's stage of the Alchemy stack into floci, the queues "
-            "and the database, writes .alchemy/app.env, and runs apps/api and apps/worker "
+            "and the database, writes .alchemy/app.env, and runs apps/api and apps/workers "
             "as processes under bun --watch and apps/web as Vite on the host. MODE=stack runs the "
             "api and the worker as Lambdas in floci instead. The worker alone reaches the language model.")
     f.text(28, 42, "The local stand: three processes, floci in Docker", "h")
@@ -339,7 +339,7 @@ def infrastructure():
     r2, h2 = 214, 96
     f.box(28, r2, 150, "bnd", "`apps/web` :3001", ["Vite", "proxies /api"], h=h2)
     f.box(240, r2, 230, "bnd", "`apps/api` :3000", ["a process", ("m", "`bun --watch`")], h=h2)
-    f.box(600, r2, 230, "bnd", "`apps/worker`", ["a process", ("m", "`bun --watch`")], h=h2)
+    f.box(600, r2, 230, "bnd", "`apps/workers`", ["a process", ("m", "`bun --watch`")], h=h2)
     # arrows between rows 1 and 2
     f.arrow([(103, r1 + h1), (103, r2)])
     f.label(111, (r1 + h1 + r2) / 2 + 5, "HTTP", anchor="start")
@@ -394,16 +394,16 @@ def architecture():
     f.rect(28, 66, 560, 486, "box k-bnd")
     f.text(46, 92, "boundary", "b", accent="bnd")
     x = 46
-    for chip in ("`apps/api`", "`apps/worker`", "`apps/web`"):
+    for chip in ("`apps/api`", "`apps/workers`", "`apps/web`"):
         x = f.text(x, 120, chip)[1] + 28
     f.text(46, 144, "the kernel's parts: `config` `llm`")
     f.text(46, 168, "a module's `queues/` and `adapters/`")
 
     f.rect(64, 194, 488, 334, "box k-beh")
     f.text(82, 220, "behaviour", "b", accent="beh")
-    f.text(82, 248, "`application/use-cases`")
+    f.text(82, 248, "a module's `index.ts`, its entry")
     f.text(82, 272, "a module's `services/`")
-    f.text(82, 296, "a module's `domain/` and `contract/`")
+    f.text(82, 296, "a module's `domain/` and its `index.ts`")
     f.text(82, 320, "modules: `chat`, `user`, `identity`", "m")
 
     f.rect(100, 346, 416, 158, "box k-dat")
@@ -445,7 +445,7 @@ def architecture():
 # ==========================================================================================
 def module_design():
     f = Fig("module-design", "How a module is cut",
-            "From a handler down: the module's <Verb><Model>Service, its <Model>Service "
+            "From a handler down: the module's role-named services, its <Model>Store "
             "over the data layer's repositories, and its models' rules and moves; a change that "
             "is no fix wraps or composes a unit instead of editing it.")
     f.text(28, 42, "How a module is cut, in `chat`", "h")
@@ -453,9 +453,9 @@ def module_design():
     side_x, side_w = 478, 172
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
-        ("beh", "`<Verb><Model>Service` · `services/`", ["`AskChatService.ask`, `.retry`", "`ReplyChatService.reply`", "`TitleChatService.title`"]),
-        ("beh", "`<Model>Service` · `services/`", ["`ChatService` `MessageService` `RunService`", "`create` `getOne(where)` `update(to, where)`", "`RunService.update(from, to)`: under the status read"]),
-        ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, beside the model")]),
+        ("beh", "a service by its role · `services/`", ["`UserChatController.ask` over `ChatMessager`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
+        ("beh", "`<Model>Store` · `services/`", ["`ChatStore` `MessageStore` `RunStore`", "`create` `getOne(where)` `update(to, where)`", "`RunStore.update(from, to)`: under the status read"]),
+        ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
     tops = []
@@ -486,8 +486,8 @@ def module_design():
     steps = [
         ("1 · A fix, or its own purpose", "edit the unit"),
         ("2 · Every holder needs it", "wrap: a `layer<Variant>` of the same interface"),
-        ("3 · Only some callers need it", "compose: `<Aspect><Model>Service`, `ensure<Combined>`"),
-        ("4 · An order of calls", "over models of one module: `<Verb><Model>Service`; over modules: a use case"),
+        ("3 · Only some callers need it", "compose: `<Model><Aspect><Role>`, `ensure<Combined>`"),
+        ("4 · An order of calls", "over models of one module: a role-named service; over modules: a use case"),
     ]
     y = 128
     for q, a in steps:
@@ -531,7 +531,7 @@ def rules_and_style():
         "6  One sentence, no \"and\"",
     ], title_accent=False) + 12
     y += f.box(rx, y, rw, "neu", "File names: `naming.md`", [
-        "`<name>.<role>.ts`: `run.model.ts` `ask-chat.service.ts` `chat.http.ts`",
+        "`<name>.<role>.ts`: `run.model.ts` `chat-messager.service.ts` `chat.http.ts`",
         "`<owner>-<what>.ts`: `llm-call.ts` `schema-codec.ts`",
     ], title_accent=False) + 12
     cw = (rw - 16) / 2
@@ -557,7 +557,7 @@ def patterns():
     tiles = [
         ("A guarded move", [
             "runs.update(run, yield* RunMove.start(run))",
-            "// RunService.update(from, to):",
+            "// RunStore.update(from, to):",
             "const { row } =",
             "  yield* RowCodec.makeUpdate(Run)(to)",
             "runs.update(row, Where.encode(",
@@ -586,17 +586,17 @@ def patterns():
             "  Effect.onErrorIf(Cause.hasInterrupts, log))",
         ], "the main path reads as if nothing fails"),
         ("Uninterruptible but for the answer", [
-            "Effect.fn('ReplyChatService.reply')(",
-            "  function* (userMessageId) {",
+            "Effect.fn('ChatReplier.reply')(",
+            "  function* (where) {",
             "    …",
-            "    const started = yield* runs.update(queued,",
-            "      yield* RunMove.start(queued))",
+            "    const started =",
+            "      yield* aggregates.start(where)",
             "    yield* Effect.interruptible(answer(started))",
-            "      .pipe(Effect.onError(",
-            "        failUnanswered(started)))",
+            "      .pipe(Effect.onError((cause) =>",
+            "        aggregates.fail(started, cause)))",
             "  },",
             "  Effect.uninterruptible)",
-        ], "an interrupt waits for the Run to start; the answer alone can stop, and `failUnanswered` fails the Run it started"),
+        ], "an interrupt waits for the Run to start; the answer alone can stop, and `aggregates.fail` fails the Run it started"),
         ("Real services over mocked leaves", [
             "Layer.mock(ChatRepository, chats),",
             "Layer.mock(MessageRepository, messages),",
@@ -639,7 +639,7 @@ def principles():
          "Biome, its GritQL plugin and `tsc -b` refuse a wrong import before anyone reads it; review keeps what no tool sees.",
          "decisions › Guards are configuration"),
         ("One source of truth for data",
-         "`kernel/data` declares every store; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
+         "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
          "decisions › The data at the centre, Checks kept in the tables"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",

@@ -4,11 +4,13 @@ The message's format: [commits.md](commits.md).
 
 ### one-change-per-commit
 - **Subject:** what one commit holds.
-- **Requirement:** one change a reader can judge alone, green under `make check`. Independent
-  parts of a step or task are separate commits; a part that cannot be green alone joins the one
-  it needs.
-- **Purpose:** the owner reviews by commit, and parts landed in one diff cannot be judged part
-  by part ([decision](../../../docs/knowledge/decisions.md#rounds-by-commit)).
+- **Requirement:** one functionality a reader can view at once, whole and green under
+  `make check`: a lab's step, or a task, its tests and docs with it, never a part of it alone;
+  and one author: the agent's work, the owner's edits and a review's fixes are each a commit of
+  their own, a later one holding only something new. Its body names the reading order, from the
+  model to its callers and tests, as the diff lists files by path.
+- **Purpose:** the owner reviews by commit without jumping between commits or files, and a diff
+  of two commits shows what one author changed ([decision](../../../docs/knowledge/decisions.md#rounds-by-commit)).
 
 ### body-says-what-and-why
 - **Subject:** a commit's body.

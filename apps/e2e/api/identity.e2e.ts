@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 import { SqlClient } from 'effect/sql'
 
-import { ApiClient } from '@app-template/api/testing'
+import { ApiClient } from '@app-template/rest-api/testing'
 
 import { StandTest } from '#testing/stand.test-layer'
 

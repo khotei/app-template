@@ -13,7 +13,7 @@
       "!bun.lock",
       "!repos",
       "!kernel/data/migrations",
-      "!apps/api/openapi.json",
+      "!apps/rest-api/openapi.json",
       "!apps/web/shared/api.generated.ts"
     ]
   },
@@ -83,7 +83,7 @@
                 "patterns": [
                   {
                     "group": ["@app-template/**", "!@app-template/packages/ui"],
-                    "message": "web client code may import only @app-template/packages/ui and its generated client: it ships to the browser (decisions.md › The API contract in the api; Guards are configuration)"
+                    "message": "web client code may import only @app-template/packages/ui and its generated client: it ships to the browser (decisions.md › The API contract in rest-api; Guards are configuration)"
                   }
                 ]
               }
@@ -93,7 +93,7 @@
       }
     },
     {
-      "includes": ["application/*/contract/**"],
+      "includes": ["application/*/*/domain/index.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -102,20 +102,62 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": ["@app-template/**", "!@app-template/packages/schema", "@effect/**"],
-                    "message": "a module contract imports no workspace but @app-template/packages/schema, for the id schema, and no @effect/* package: every consumer of the module reads it (decisions.md › Module contracts; Guards are configuration)"
+                    "message": "a module's model entry (<module>/domain/index.ts) imports no workspace but @app-template/packages/schema, for the id schema, and no @effect/* package: every reader of the module's models, a domain and the API contract among them, loads it (decisions.md › Module contracts; Guards are configuration)"
                   },
                   {
                     "group": [
                       "#*/index",
-                      "#*/domain/index",
-                      "#*/domain/*-policy",
-                      "#*/domain/*-move",
+                      "#*/domain/**",
+                      "!#*/domain/*/*.model",
+                      "!#*/domain/*/*-state",
+                      "!#*/domain/*/*.util",
                       "#*/services/**",
                       "#*/queues/**",
-                      "#*/adapters/**"
+                      "#*/adapters/**",
+                      "#*/data/**"
                     ],
-                    "message": "a module contract re-exports its module's domain files by name, its ids, models with their errors and the state group a wire shape reads, never a policy or a move group, nor the domain's index, which brings them too, nor the module's entry, services, queues or adapters, which load the data layer: every consumer of the module reads it (decisions.md › Module contracts)"
+                    "message": "a module's model entry (<module>/domain/index.ts) re-exports by name, from its module's model folders (domain/<model>/), only a .model, -state or .util file: its ids, models with their errors and the state group a wire shape reads; never a policy, a move group or another group, nor the module's index.ts, its services, queues or adapters, which load the data layer: a service another part calls goes in <module>/index.ts, the module's entry (decisions.md › Module contracts)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/*/*/index.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": ["@app-template/**", "@effect/**"],
+                    "message": "a module's entry (<module>/index.ts) imports no workspace and no @effect/* package: it only re-exports the services its module exports, its assistant and settings (decisions.md › Module contracts)"
+                  },
+                  {
+                    "group": [
+                      "#*/domain/**",
+                      "#*/services/**",
+                      "!#*/services/facade/**",
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "!#*/adapters/*.llm",
+                      "#*/data/**"
+                    ],
+                    "message": "a module's entry (<module>/index.ts) re-exports only: a service another part calls or a setting its caller provides, a file of services/facade/ (#<module>/services/facade/…); and its assistant (#<module>/adapters/<name>.llm). Any other services/ file, whatever its suffix, stays inside its module, and so do the domain, which the model entry exports, its queues, another adapter and its data (decisions.md › Module contracts)"
                   }
                 ]
               }
@@ -126,11 +168,13 @@
     },
     {
       "includes": [
-        "application/*/domain/**",
-        "application/*/adapters/*.llm.ts",
+        "application/*/*/domain/**",
+        "application/*/*/adapters/*.llm.ts",
+        "application/supporting/usage/adapters/llm-price-page.client.ts",
+        "application/*/*/data/**",
         "apps/*/*.layer.ts",
         "apps/api/*/*.mapper.ts",
-        "apps/worker/queues/*/*.handler.ts",
+        "apps/queues/*/*.handler.ts",
         "packages/**",
         "kernel/**",
         "runtime/**",
@@ -145,7 +189,7 @@
       }
     },
     {
-      "includes": ["application/*/domain/**"],
+      "includes": ["application/*/*/data/**"],
       "linter": {
         "rules": {
           "style": {
@@ -156,16 +200,21 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/application/*/contract",
-                      "!@app-template/packages/schema",
-                      "@app-template/application/use-cases/**",
+                      "!@app-template/kernel/data",
+                      "!@app-template/packages/{db,schema}",
                       "@effect/**"
                     ],
-                    "message": "a module's domain is pure: it imports no workspace but another module's contract, @app-template/application/<module>/contract, never its entry, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
+                    "message": "a module's data/ holds its tables' repositories and entities over the kernel's tables: it imports no workspace but @app-template/kernel/data (the tables, DatabaseClient, the relations' filter, Where, EntityOrder) and @app-template/packages/{db,schema}, and no @effect/* package (decisions.md › The data at the centre; Records open, rules called)"
                   },
                   {
-                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's domain imports neither its services nor its queues nor its adapters (decisions.md › A module's layers)"
+                    "group": [
+                      "#*/domain/**",
+                      "#*/services/**",
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "#*/index"
+                    ],
+                    "message": "a module's data/ speaks its tables' types alone: it imports none of its module's other layers, whose services read it (decisions.md › The data at the centre)"
                   }
                 ]
               }
@@ -175,7 +224,40 @@
       }
     },
     {
-      "includes": ["application/*/__tests__/domain/**"],
+      "includes": ["application/*/*/domain/**", "!application/*/*/domain/index.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/application/*/domain",
+                      "!@app-template/packages/schema",
+                      "@effect/**"
+                    ],
+                    "message": "a module's domain is pure: it imports no workspace but another module's model entry, @app-template/application/<module>/domain, never its entry, @app-template/application/<module>, which loads its services and the data layer, and @app-template/packages/schema, for the id schema; never the kernel, whose data layer would bring the backend into every importer of a model, so a model declares its values itself; no test support, which its tests alone take; and no @effect/* package (decisions.md › A module's layers; Checks kept in the tables; Module contracts; Guards are configuration)"
+                  },
+                  {
+                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**", "#*/data/**"],
+                    "message": "a module's domain imports neither its services nor its queues nor its adapters nor its data (decisions.md › A module's layers)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/*/*/__tests__/domain/**"],
       "linter": {
         "rules": {
           "style": {
@@ -186,10 +268,9 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/application/*/contract",
+                      "!@app-template/application/*/domain",
                       "!@app-template/application/*/testing",
                       "!@app-template/packages/{schema,testing}",
-                      "@app-template/application/use-cases/**",
                       "@effect/**",
                       "!@effect/vitest",
                       "!@effect/vitest/**"
@@ -197,8 +278,8 @@
                     "message": "a module's domain's tests import what the domain does and test support: a module's /testing, @app-template/packages/testing and @effect/vitest; no other workspace and no other @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
-                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's domain imports neither its services nor its queues nor its adapters (decisions.md › A module's layers)"
+                    "group": ["#*/services/**", "#*/queues/**", "#*/adapters/**", "#*/data/**"],
+                    "message": "a module's domain imports neither its services nor its queues nor its adapters nor its data (decisions.md › A module's layers)"
                   }
                 ]
               }
@@ -208,7 +289,7 @@
       }
     },
     {
-      "includes": ["application/app/http-api/**"],
+      "includes": ["apps/rest-api/**", "!apps/rest-api/__tests__/**"],
       "linter": {
         "rules": {
           "style": {
@@ -218,11 +299,14 @@
                 "patterns": [
                   {
                     "group": [
-                      "@app-template/**",
-                      "!@app-template/application/*/contract",
-                      "@effect/**"
+                      "**",
+                      "!effect",
+                      "!effect/**",
+                      "!@app-template/application/*/domain",
+                      "!#rest-api/**",
+                      "#rest-api/__tests__/**"
                     ],
-                    "message": "the API contract declares its groups over the modules' contracts: it imports no workspace but a module's contract, @app-template/application/<module>/contract, never a module's entry, which loads its services and the data layer, no use case, no kernel part, no package and no @effect/* package, so whatever imports it loads no client or store (decisions.md › The API contract in the api; Module contracts)"
+                    "message": "the API contract, apps/rest-api, declares its groups over the modules' models: it imports only effect, a module's model entry, @app-template/application/<module>/domain, and its own files but its tests; never the api, a module's entry, which loads its services and the data layer, a kernel part, a package or any other library, so the snapshot and a reader of a group load no client, database or bucket (decisions.md › The API contract in rest-api; Module contracts)"
                   }
                 ]
               }
@@ -233,11 +317,12 @@
     },
     {
       "includes": [
-        "application/*/services/**",
-        "!application/chat/services/ask-chat.service.ts",
-        "!application/chat/services/context-chat.service.ts",
-        "!application/chat/services/reply-chat.service.ts",
-        "!application/chat/services/title-chat.service.ts"
+        "application/*/*/services/**",
+        "!application/core/chat/services/facade/chat-messager/chat-messager.service.ts",
+        "!application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts",
+        "!application/core/chat/services/facade/chat-replier.service.ts",
+        "!application/core/chat/services/facade/chat-title-generator.service.ts",
+        "!application/supporting/usage/services/facade/llm-price-refresher.service.ts"
       ],
       "linter": {
         "rules": {
@@ -247,16 +332,20 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": [
                       "@app-template/**",
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
+                      "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
+                      "!@app-template/application/*/domain",
                       "@effect/**"
                     ],
-                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's stores (@app-template/kernel/data) and another module's entry, and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
+                    "message": "a module's services import no workspace but @app-template/packages/schema for the codecs, the transaction of @app-template/packages/db, the data layer's tables and bucket (@app-template/kernel/data), the language model's client-free entry (@app-template/kernel/llm/model: its errors and its usage meter, which loads no client) and another module's entry (@app-template/application/<module>) or model entry (/domain), and no @effect/* package: no use case, no test support, nothing that connects to the environment such as @app-template/kernel/llm or @app-template/packages/aws/queue, which a module's queues and adapters hold (decisions.md › A module's layers; Module contracts; Use cases above the modules; The language model in the kernel; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -267,18 +356,11 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's services reach its queues and adapters only through a port; a <Verb><Model>Service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's ask, reply and title services have (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "a module's services reach its queues and adapters only through a port; a service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's messager, replier, context builder and title generator have (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -288,7 +370,11 @@
       }
     },
     {
-      "includes": ["application/*/__tests__/services/**"],
+      "includes": [
+        "application/*/*/__tests__/services/**",
+        "!application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts",
+        "!application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -303,9 +389,8 @@
                       "!@app-template/packages/aws/queue/testing",
                       "!@app-template/kernel/data",
                       "!@app-template/application/*",
+                      "!@app-template/application/*/domain",
                       "!@app-template/application/*/testing",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
                       "@effect/**",
                       "!@effect/vitest",
                       "!@effect/vitest/**",
@@ -316,68 +401,11 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services' tests take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services' tests take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask service sends on them (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["application/chat/services/ask-chat.service.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@app-template/**",
-                      "!@app-template/packages/{schema,db}",
-                      "!@app-template/kernel/data",
-                      "!@app-template/application/*",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
-                      "@effect/**"
-                    ],
-                    "message": "the chat's ask service (AskChatService), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
-                    "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's ask service takes only Transaction, to store the message and its Run in one transaction (decisions.md › Events as queue messages)"
-                  },
-                  {
-                    "group": ["@app-template/kernel/data"],
-                    "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
-                  },
-                  {
-                    "group": ["#*/adapters/**"],
-                    "message": "the chat's ask service reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the messager sends on them (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -388,8 +416,7 @@
     },
     {
       "includes": [
-        "application/chat/services/context-chat.service.ts",
-        "application/chat/services/reply-chat.service.ts"
+        "application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts"
       ],
       "linter": {
         "rules": {
@@ -401,41 +428,29 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/packages/{schema,db}",
+                      "!@app-template/packages/{schema,testing}",
+                      "!@app-template/packages/aws/queue/testing",
                       "!@app-template/kernel/data",
-                      "!@app-template/kernel/config",
+                      "!@app-template/kernel/llm",
                       "!@app-template/application/*",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
-                      "@effect/**"
+                      "!@app-template/application/*/domain",
+                      "!@app-template/application/*/testing",
+                      "@effect/**",
+                      "!@effect/vitest",
+                      "!@effect/vitest/**",
+                      "!@effect/platform-bun",
+                      "!@effect/ai-anthropic"
                     ],
-                    "message": "the chat's reply service (ReplyChatService), the worker's work on the reply's events, and its context service (ContextChatService) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's stores and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
-                  },
-                  {
-                    "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
-                    "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the chat's reply service takes only Transaction, to write a reply with its Run's end in one transaction (decisions.md › The chat's work in its services)"
+                    "message": "the usage meter's test imports what a module's services' tests do and the language model's client a key builds (@app-template/kernel/llm, @effect/ai-anthropic), as the meter bills the requests that client sends and its test joins the two over a stub HttpClient (test-doubles.md › double-chosen-by-first-yes, 1); no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services' tests take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
-                    "group": [
-                      "#*/queues/**",
-                      "#*/adapters/**",
-                      "!#chat/adapters/chat-assistant.llm"
-                    ],
-                    "message": "the chat's reply service and its context service reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "group": ["#*/adapters/**"],
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the messager sends on them (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -445,7 +460,7 @@
       }
     },
     {
-      "includes": ["application/chat/services/title-chat.service.ts"],
+      "includes": ["application/supporting/usage/services/facade/llm-price-refresher.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -454,16 +469,20 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
                     "group": [
                       "@app-template/**",
                       "!@app-template/packages/{schema,db}",
                       "!@app-template/kernel/data",
+                      "!@app-template/kernel/llm/model",
                       "!@app-template/application/*",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
+                      "!@app-template/application/*/domain",
                       "@effect/**"
                     ],
-                    "message": "the chat's title service (TitleChatService), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's stores, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                    "message": "the usage's refresher of the prices (LlmPriceRefresher) imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket and the language model's client-free entry, no @effect/* package (decisions.md › A module's layers; Module contracts; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -474,22 +493,15 @@
                   {
                     "group": ["@app-template/kernel/data"],
                     "importNamePattern": "(Database|relations|migrationsFolder)",
-                    "message": "of @app-template/kernel/data a module's services take only the stores: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
                   },
                   {
                     "group": [
                       "#*/queues/**",
                       "#*/adapters/**",
-                      "!#chat/adapters/chat-assistant.llm"
+                      "!#usage/adapters/llm-price-page.client"
                     ],
-                    "message": "the chat's title service reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "message": "the usage's refresh of the prices reaches its module's queues and adapters only through a port, but the pricing page's client, which reads the prices it stores (decisions.md › A module's layers)"
                   }
                 ]
               }
@@ -500,38 +512,8 @@
     },
     {
       "includes": [
-        "application/*/queues/**",
-        "application/*/adapters/**",
-        "application/*/__tests__/queues/**",
-        "application/*/__tests__/adapters/**"
+        "application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts"
       ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["#*/services/**"],
-                    "message": "a module's queues (the ports it sends on) and adapters (the services over a client, the implementations of its domain's ports) connect it to the environment and import none of its services (decisions.md › A module's layers)"
-                  },
-                  {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["application/use-cases/**"],
       "linter": {
         "rules": {
           "style": {
@@ -542,31 +524,33 @@
                   {
                     "group": [
                       "@app-template/**",
-                      "!@app-template/application/*",
-                      "!@app-template/application/*/testing",
-                      "@app-template/application/use-cases",
-                      "@app-template/application/use-cases/**",
+                      "!@app-template/packages/{schema,db,testing}",
+                      "!@app-template/packages/aws/queue/testing",
                       "!@app-template/kernel/data",
-                      "!@app-template/kernel/llm/model",
-                      "!@app-template/packages/*",
-                      "!@app-template/packages/aws/*",
-                      "!@app-template/packages/*/testing",
-                      "!@app-template/packages/aws/*/testing"
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/domain",
+                      "!@app-template/application/*/testing",
+                      "@effect/**",
+                      "!@effect/vitest",
+                      "!@effect/vitest/**",
+                      "!@effect/platform-bun"
                     ],
-                    "message": "the use cases import no workspace but a module's entry, the data layer (@app-template/kernel/data), the language model's errors (@app-template/kernel/llm/model) and packages/* with their sub-entries (@app-template/packages/aws/queue): no app or runtime above them, no client the processes provide (/config, /llm); their tests add the /testing of those (decisions.md › Use cases above the modules; Clients from the context; The language model in the kernel; Guards are configuration)"
+                    "message": "the refresh's test imports what a module's services' tests do and, of @app-template/packages/db, the transaction's double: no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
                   },
                   {
-                    "group": ["@app-template/kernel/llm/model"],
-                    "importNamePattern": "Llm[A-Za-z0-9]*Error",
+                    "group": ["@app-template/packages/db"],
+                    "importNamePattern": "Transaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/kernel/llm/model the use cases take only the language model's errors, named Llm<Problem>Error (decisions.md › The language model in the kernel)"
+                    "message": "of @app-template/packages/db the refresh's test takes only Transaction, the double of the transaction its service commits in (decisions.md › A module's layers)"
                   },
                   {
-                    "group": [
-                      "@app-template/application/http-api",
-                      "@app-template/application/http-api/**"
-                    ],
-                    "message": "only the apps read the API contract, @app-template/application/http-api: a module's services, queues and adapters and the use cases return models and fail with the domain's errors, which the api serves as they are (decisions.md › HTTP outside the modules; The API contract in the api)"
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services' tests take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": ["#*/adapters/**", "!#usage/adapters/llm-price-page.client"],
+                    "message": "the refresh's test reaches its module's adapters only through a port, but the pricing page's client, which it mocks (decisions.md › A module's layers)"
                   }
                 ]
               }
@@ -576,7 +560,7 @@
       }
     },
     {
-      "includes": ["application/*/index.ts", "application/app/http-api/index.ts"],
+      "includes": ["application/core/chat/services/facade/chat-messager/chat-messager.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -585,8 +569,167 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@app-template/**"],
-                    "message": "an entry of application/ re-exports its own files through #<part>/… and imports no workspace (decisions.md › Module contracts; Guards are configuration)"
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/packages/{schema,db}",
+                      "!@app-template/kernel/data",
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/domain",
+                      "@effect/**"
+                    ],
+                    "message": "the chat's messager (ChatMessager), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
+                  },
+                  {
+                    "group": ["@app-template/packages/db"],
+                    "importNamePattern": "Transaction",
+                    "invertImportNamePattern": true,
+                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (decisions.md › A module's layers)"
+                  },
+                  {
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": ["#*/adapters/**"],
+                    "message": "the chat's messager reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts",
+        "application/core/chat/services/facade/chat-replier.service.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/packages/{schema,db}",
+                      "!@app-template/kernel/data",
+                      "!@app-template/kernel/config",
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/domain",
+                      "@effect/**"
+                    ],
+                    "message": "the chat's replier (ChatReplier), the worker's work on the reply's events, and its context builder (ChatContextBuilder) import the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket and the config, for the tokens limit of a chat's context, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                  },
+                  {
+                    "group": ["@app-template/packages/db"],
+                    "importNamePattern": "Transaction",
+                    "invertImportNamePattern": true,
+                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (decisions.md › A module's layers)"
+                  },
+                  {
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "!#chat/adapters/chat-assistant.llm"
+                    ],
+                    "message": "the chat's replier and its context builder reach their module's queues and adapters only through a port, but the chat's assistant, which replies and summarises (decisions.md › A module's layers; The chat's work in its services)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["application/core/chat/services/facade/chat-title-generator.service.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "@app-template/**",
+                      "!@app-template/packages/{schema,db}",
+                      "!@app-template/kernel/data",
+                      "!@app-template/application/*",
+                      "!@app-template/application/*/domain",
+                      "@effect/**"
+                    ],
+                    "message": "the chat's title generator (ChatTitleGenerator), the worker's title of a new chat, imports the workspaces a module's services do: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; The chat's work in its services)"
+                  },
+                  {
+                    "group": ["@app-template/packages/db"],
+                    "importNamePattern": "Transaction",
+                    "invertImportNamePattern": true,
+                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (decisions.md › A module's layers)"
+                  },
+                  {
+                    "group": ["@app-template/kernel/data"],
+                    "importNamePattern": "(Database|relations|migrationsFolder)",
+                    "message": "of @app-template/kernel/data a module's services take only the tables and the bucket: the client Database, the relations and the migrations folder are the data layer's own (decisions.md › A module's layers; The data at the centre)"
+                  },
+                  {
+                    "group": [
+                      "#*/queues/**",
+                      "#*/adapters/**",
+                      "!#chat/adapters/chat-assistant.llm"
+                    ],
+                    "message": "the chat's title generator reaches its module's queues and adapters only through a port, but the chat's assistant, which proposes the title (decisions.md › A module's layers; The chat's work in its services)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "application/*/*/queues/**",
+        "application/*/*/adapters/**",
+        "application/*/*/__tests__/queues/**",
+        "application/*/*/__tests__/adapters/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/**"],
+                    "message": "drizzle-orm is the data layer's: a module's domain, services, entry, queues and adapters and the API contract read the database through a module's data/ repositories, which alone take it (decisions.md › The data at the centre)"
+                  },
+                  {
+                    "group": ["#*/services/**"],
+                    "message": "a module's queues (the ports it sends on) and adapters (the services over a client, the implementations of its domain's ports) connect it to the environment and import none of its services (decisions.md › A module's layers)"
                   }
                 ]
               }

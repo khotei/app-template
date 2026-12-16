@@ -43,7 +43,7 @@ rebuild each other's template database. A bare `vitest --project e2e` deploys to
 runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
-and `make fmt` call Biome themselves); each process app (`api`, `worker`, `web`) holds
+and `make fmt` call Biome themselves); each process app (`api`, `workers`, `web`) holds
 `dev`; `apps/e2e` and the other workspaces hold none.
 
 ## Tests
@@ -57,9 +57,9 @@ Each folder exists so its path tells what a file is. A workspace's unit tests si
 `__tests__/` and its e2e in `__e2e__/`, as vitest picks a project by folder and a reader tells a
 unit test from an e2e and from source by its path. Their support sits in `__tests__/testing/`,
 behind a `/testing` entry a test imports and source may not, and the support only the e2e read in
-its `e2e/`, behind an entry of its own, so a unit test reaches no store. The journey has a test
-app, `apps/e2e`, since in either app it would make the api import the worker, and apps never import
-each other; `packages/testing` holds what several parts share. Why:
+its `e2e/`, behind an entry of its own, so a unit test reaches no database or bucket. The journey
+has a test app, `apps/e2e`, since in either app it would make the api import the worker, and apps
+never import each other; `packages/testing` holds what several parts share. Why:
 [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 
 - **Unit and e2e.** What each kind checks and how to write it: [effect/tests.md › Unit and
@@ -86,22 +86,25 @@ each other; `packages/testing` holds what several parts share. Why:
   the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
   imports e2e support. The `apps/e2e` test app holds e2e alone, the suites through the api in
   `apps/e2e/api/`, aliases its own support `#testing/*` (`apps/e2e/testing/`) and is the one
-  workspace that imports the apps' `./testing`, so an app has no `__e2e__/` of its own.
+  workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of its own; the
+  API contract's, the client (`@app-template/rest-api/testing`), the api's unit tests take too.
 
 Which suite runs where:
 
 | Ring | Suite | Runs on |
 |---|---|---|
-| behaviour | `application/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
-| data | `kernel/data/__e2e__/<store>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
-| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
+| behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
+| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
+| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
-| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/worker/__tests__/queues/<module>/`, and through `AppQueueHandlers`, each pair's run of a batch, `apps/worker/__tests__/queues/`), each over the modules' services by their `layerNoDeps` (a module's test layer), over mocks of the repositories and the fakes of the leaves; no unit suite builds a service's `layer`, which the assembled suites do |
+| apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
 - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
-  `.entity.e2e.ts` sit in `kernel/data/__e2e__/<store>/` on `DatabaseClientTest`; `flipSqlError`,
+  `.entity.e2e.ts` sit in their data's `__e2e__/`, in `application/<type>/<module>/__e2e__/data/` or
+  `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
+  `flipSqlError`,
   which reads the `SqlError` of a refused statement, comes from
   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
   Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
@@ -164,7 +167,7 @@ Which suite runs where:
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
   | `dev`, the default | processes, a `Command.Dev` each, `bun --watch`, inspector on | Vite, `/api` to the api's process | written | the stack |
-  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make worker-dev`, `make web-dev` |
+  | `local` | none the stack starts; yours are processes, inspector on | none the stack starts; yours is Vite, `/api` to the api's process | written | you: `make api-dev`, `make workers-dev`, `make web-dev` |
   | `stack` | Lambdas in floci's runtime containers, no inspector | Vite, `/api` to the Function URL | removed | the stack |
 
   A save of an app's file restarts its process, with no plan: the api answered with its new code
@@ -181,7 +184,7 @@ Which suite runs where:
   without one: the plan, and a missing or outdated state store's bootstrap or upgrade
   ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
 - **By hand.** `make app-start MODE=local` writes `.alchemy/app.env` (mode 0600: the database's
-  password is in it) and starts nothing but the resources; `make api-dev`, `make worker-dev` and
+  password is in it) and starts nothing but the resources; `make api-dev`, `make workers-dev` and
   `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
   under `bun --watch`, the web under Vite, which reloads the page itself. An app started before
   the stack wrote the file logs `no .alchemy/app.env loaded (make app-start writes it)`, then fails
@@ -237,14 +240,14 @@ Which suite runs where:
 
   # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
   cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
-  cd apps/worker && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/worker
-  worker.main.ts
+  cd apps/workers && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/workers
+  workers.main.ts
 
   make api-dev
   # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
   # → bun --env-file=../../.env --env-file=../../.alchemy/app.env
   --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts
-  make worker-dev      # the same in apps/worker: <base> + 3, /worker, worker.main.ts
+  make workers-dev      # the same in apps/workers: <base> + 3, /workers, workers.main.ts
   make web-dev
   # → cd apps/web && bun run dev
   # → bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite
@@ -254,6 +257,9 @@ Which suite runs where:
   # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.e2e.stack.ts
   --stage=<stage>
   # → STAGE=<stage> bun --bun vitest run --project e2e
+  make llm-prices      # runs no Alchemy: the tree's database, at .alchemy/app.env's DATABASE_URL
+  # → bun scripts/main.ts refresh-llm-price
+
   make reset
   # → bun scripts/main.ts reset
   # → bun --bun runtime/node_modules/.bin/alchemy destroy -c runtime/app.stack.ts --yes
@@ -282,7 +288,7 @@ Which suite runs where:
   command line alone, as one exported in a shell that loaded another tree's `.env` would run that
   tree's stage or approve a deploy unasked, the scripts reading `STAGE` from the tree's `.env`
   otherwise; the inspectors' ports from `PORT_BASE` in the tree's `.env`, which `api-dev` and
-  `worker-dev` read with `sed` and pass as `INSPECT_PORT`, none without a `PORT_BASE`; `NAME`,
+  `workers-dev` read with `sed` and pass as `INSPECT_PORT`, none without a `PORT_BASE`; `NAME`,
   `KEEP` and `DIR` for the [Worktrees](#worktrees) targets.
 - **Bun's own flags.** A flag after a script's name reaches the app, not Bun (`bun run dev --smol`
   put `--smol` in the app's `process.argv`); Bun's own go through `BUN_OPTIONS`
@@ -291,9 +297,9 @@ Which suite runs where:
   raw line above in the app's folder with that flag in place of `--inspect`.
 - **Debugging.** Wherever the api and the worker run as processes, they run under Bun's
   inspector, on the tree's port base plus 2 and plus 3 (`AppEnvResource.buildPorts`): the
-  `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make worker-dev` set
+  `Command.Dev`s of `make app-start` pass `--inspect`, and `make api-dev` and `make workers-dev` set
   `INSPECT_PORT`, which their `dev` scripts read. Each prints the `Bun Inspector` block with the
-  address to attach to, `ws://localhost:<port>/api` or `/worker`, and a `debug.bun.sh` link that
+  address to attach to, `ws://localhost:<port>/api` or `/workers`, and a `debug.bun.sh` link that
   opens Bun's debugger in a browser; an editor attaches to the `ws://` address. The path is fixed,
   so the address holds across the restart a save makes, and a debugger reattaches at it. A
   `bun run dev` without `INSPECT_PORT` takes a free port Bun picks, a new one on each restart, so
@@ -383,7 +389,7 @@ Alchemy installed has no image to compare.
   address, the database's URL, the queues' URLs, the ports), as a process reaches no binding; and
   a Lambda's environment, which Alchemy's bindings fill where it runs, under `MODE=stack` and on
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
-  config hook copies (Anthropic's key, `LOG_LEVEL`).
+  config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
   queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
   (`runtime/common/app-env.ts`), which builds the record of every `AppEnvKey` (`QUEUE_URLS`, the
@@ -415,16 +421,15 @@ Alchemy installed has no image to compare.
   ```
 
   A process's pool overrides the URL's `sslmode` and leaves the certificate unchecked
-  ([decisions.md › The database's certificate unchecked on
-  floci](decisions.md#the-databases-certificate-unchecked-on-floci)).
+  ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
 - **Who reads which key.**
 
   | Reader | Reads |
   |---|---|
-  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL` from `.env`, if set |
-  | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env` |
+  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL`, `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
+  | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env`, if set |
   | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
-  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY`, `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
+  | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY` (the worker's), `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` (the api's), `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
   | Alchemy's CLI and the stack | `.env`, which it loads itself: `PORT_BASE`, `DOMAIN` through `AlchemyStage`, `AWS_PROFILE`; `APP_MODE`, which the scripts set |
   | the scripts | `STAGE` from `.env` through `AlchemyStage`, by `ConfigProvider.fromDotEnvContents` |
 
@@ -454,7 +459,7 @@ Alchemy installed has no image to compare.
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
-  built: the app's layer (`ApiApp.layer`, `WorkerApp.layer`) closes its leaves on them
+  built: the app's layer (`ApiApp.layer`, `WorkersApp.layer`) closes its leaves on them
   (Anthropic's key, `LOG_LEVEL`, a `Config.LogLevel`, `Info` by default), and each host gives
   what only it knows, the queue's sender, the database's client, the platform: a Lambda's entry
   over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
@@ -526,7 +531,7 @@ its package symlink and checks its sources either way.
 
 Code the browser imports is a package, a folder of `packages/`, never a workspace of its own,
 since the web declares no workspace of the app but `packages`
-([decisions.md › The API contract in the api](decisions.md#the-api-contract-in-the-api)): the
+([decisions.md › The API contract in rest-api](decisions.md#the-api-contract-in-rest-api)): the
 package joins the `apps/web/**` override's allowed imports, so it imports only `effect` and the
 browser's other packages; a new module, kernel part or other package adds nothing there
 ([decisions.md › Guards are configuration](decisions.md#guards-are-configuration)).
@@ -548,7 +553,7 @@ are reached by the package's alias, `#<name>/<sub>/…`, its test support by
 1. `make outdated` lists what is behind.
 2. Edit the version in the root `catalogs`. It is the only place a version lives.
 3. Run `bun install`, then `make check`, and commit `package.json` with `bun.lock`; after an
-   `effect` bump, run `make api-snapshot` before `make check`: the api's snapshot and the web's
+   `effect` bump, run `make api-snapshot` before `make check`: the contract's snapshot and the web's
    client both come from effect's code.
 4. After an `effect`, `drizzle` or `alchemy` catalog bump, run `make vendor-effect`,
    `make vendor-drizzle` or `make vendor-alchemy` on the now clean tree. `git subtree` refuses
@@ -679,7 +684,7 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
 | Biome `lint/style/noRestrictedImports`: `… (decisions.md › <decision>)` | the import points outward or across a ring or layer, or a module's `domain/` imports an `@effect/*` package | read the named decision in [decisions.md](decisions.md); move the shared code down a layer, or receive it as an argument; in a module's `domain/`, use an `effect` module; see [architecture.md](architecture.md#dependency-rules) |
-| Biome `plugin`: `… never a relative path` | a `./` or `../` import inside a workspace | use `#<part>/<path>`, for example `#chat/domain/chat.model` |
+| Biome `plugin`: `… never a relative path` | a `./` or `../` import inside a workspace | use `#<part>/<path>` |
 | Biome `plugin`: `a part reaches its own files …` | a file of another module, kernel part or package, through its `#…` alias | import that part's entry, `@app-template/<folder>/<part>`, or its `/testing` |
 | Biome `lint/suspicious/noImportCycles`: `This import is part of a cycle` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
 | Biome `assist/source/organizeImports`: `Sort these imports.` | import groups out of order or without blank lines between them | `make fmt` |

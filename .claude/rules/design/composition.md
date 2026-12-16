@@ -30,12 +30,17 @@ Ask in order; the first yes decides:
    again, the spread forwarding what it leaves as is; a service composed over the wrapped one
    takes it under its `layerNoDeps` ([effect/layers.md](../effect/layers.md)).
 3. **A capability or rule only some callers need, over units of one model** → **compose**: a
-   unit named for what it adds (`<Aspect><Model>Service`, `ensure<Combined>`), built from the old
+   unit named for what it adds (`<Model><Aspect><Role>`, `ensure<Combined>`), built from the old
    ones; a caller that needs only the old one keeps it.
 4. **An order of calls over several models of one module, their transaction or their sends** →
-   the module's `<Verb><Model>Service` ([its role](layering.md#ports-and-domain-services)); an
-   order over modules, or what an entry adds to one service's call (the read of the record it
-   takes, the event a module's fact raises after it), → a use case
+   the module's service named for its role
+   ([service-roles.md](service-roles.md#service-named-by-its-role)), but an order of writes to
+   one aggregate's models in their transaction → its `<Root>Aggregator` when it has one
+   ([layering.md](layering.md#aggregator-writes-its-models)), the command's order
+   (another module's check, the sends, interruption) staying that service's; an
+   order of two modules' writes, or what an entry adds to one service's call (the event a
+   module's fact raises after it), → a use case; a check another module answers before one
+   module's flow → the service that module's entry exports, calling the other's
    ([decision](../../../docs/knowledge/decisions.md#use-cases-above-the-modules)).
 
 ```ts
@@ -43,13 +48,13 @@ Ask in order; the first yes decides:
 static readonly layerAudited = Layer.effect(
   this,
   Effect.gen(function* () {
-    const inner = yield* OrderService
+    const inner = yield* OrderStore
     const audit = yield* AuditLog
-    const remove = Effect.fn('OrderService.delete')(function* (id: OrderId) {
+    const remove = Effect.fn('OrderStore.delete')(function* (id: OrderId) {
       yield* inner.delete(id)
       yield* audit.record(id)
     })
-    return OrderService.of({ ...inner, delete: remove })
+    return OrderStore.of({ ...inner, delete: remove })
   }),
 ).pipe(Layer.provide(this.layer))
 ```

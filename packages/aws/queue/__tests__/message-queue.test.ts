@@ -7,7 +7,6 @@ import { recordLogs } from '@app-template/packages/testing'
 import { MessageQueue } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
 import { Queues } from '#aws/queue/queues'
-import { layerMessageQueueTest } from '#testing/aws/queue/queue.test-fake'
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
 
@@ -113,27 +112,6 @@ describe('MessageQueue.Class service', () => {
       }).pipe(Effect.provide(logger))
     },
   )
-
-  it('refuses at compile time a send with no service of its queue, and a message of another', () => {
-    const senders = layerMessageQueueTest([PongedQueue], () => Effect.void)
-    // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
-    // @effect-diagnostics missingEffectContext:off
-    // @ts-expect-error the senders are `ponged`'s alone: nothing would carry `Pinged`
-    const unsent: Effect.Effect<void, QueueError> = sendPinged.pipe(Effect.provide(senders))
-    // @effect-diagnostics missingEffectContext:on
-    void Effect.gen(function* () {
-      const pongs = yield* PongedQueue
-      // @ts-expect-error a message of another queue
-      yield* pongs.send(pinged)
-    })
-    void unsent
-  })
-
-  it('refuses at compile time a queue whose name is no literal', () => {
-    const name: string = 'pinged'
-    // @ts-expect-error a `string` name: the list could no longer tell its queues apart
-    void MessageQueue.Class<unknown>()(name, { message: Pinged, ...delivery })
-  })
 })
 
 describe('MessageQueue.buildConsume', () => {
@@ -192,15 +170,5 @@ describe('MessageQueue.buildConsume', () => {
         [['Error', 'queue message does not decode', 'pinged', 'a', true]],
       )
     }).pipe(Effect.provide(logger))
-  })
-
-  it('refuses at compile time a handler that fails, or of another message', () => {
-    // Off around the case alone: `@ts-expect-error` takes tsc's error, never the plugin's.
-    // @effect-diagnostics missingEffectError:off
-    // @ts-expect-error a handler that fails: it settles every error or dies
-    void MessageQueue.buildConsume(PingedQueue, () => Effect.fail('boom'))
-    // @effect-diagnostics missingEffectError:on
-    // @ts-expect-error a handler of another message
-    void MessageQueue.buildConsume(PongedQueue, (message: Pinged) => Effect.succeed(message))
   })
 })

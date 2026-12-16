@@ -52,7 +52,7 @@ describe('RowCodec.decodeOne and decodeMany', () => {
     }),
   )
 
-  it.effect('refuse a row of another shape at compile time, and die on it', () =>
+  it.effect('dies on a row of another shape', () =>
     Effect.gen(function* () {
       const { createdAt: _, ...drifted } = yield* SchemaCodec.encode(Order)(order)
 
@@ -143,7 +143,7 @@ describe('RowCodec.makeUpdate', () => {
     }),
   )
 
-  it.effect('refuses at compile time a field written once, and leaves it out of the row', () =>
+  it.effect('leaves a field written once out of the row', () =>
     Effect.gen(function* () {
       const update = RowCodec.makeUpdate(Order)
 
@@ -154,7 +154,7 @@ describe('RowCodec.makeUpdate', () => {
     }),
   )
 
-  it.effect('refuses at compile time a kept field of another type, and dies on it', () =>
+  it.effect('dies on a kept field of another type', () =>
     Effect.gen(function* () {
       const update = RowCodec.makeUpdate(Order)
 

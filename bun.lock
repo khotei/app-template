@@ -22,6 +22,7 @@
         "@app-template/packages": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/ai-anthropic": "catalog:effect",
+        "drizzle-orm": "catalog:drizzle",
         "effect": "catalog:effect",
         "type-fest": "catalog:runtime",
       },
@@ -36,6 +37,8 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@app-template/rest-api": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
         "effect": "catalog:effect",
@@ -52,11 +55,35 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
-        "@app-template/worker": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@app-template/rest-api": "workspace:*",
+        "@app-template/workers": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/sql-pg": "catalog:effect",
         "@effect/vitest": "catalog:effect",
         "effect": "catalog:effect",
+      },
+    },
+    "apps/queues": {
+      "name": "@app-template/queues",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "@app-template/kernel": "workspace:*",
+        "@app-template/packages": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+      },
+    },
+    "apps/rest-api": {
+      "name": "@app-template/rest-api",
+      "dependencies": {
+        "@app-template/application": "workspace:*",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
       },
     },
     "apps/web": {
@@ -72,12 +99,13 @@
         "vite": "catalog:tools",
       },
     },
-    "apps/worker": {
-      "name": "@app-template/worker",
+    "apps/workers": {
+      "name": "@app-template/workers",
       "dependencies": {
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
+        "@app-template/queues": "workspace:*",
         "@effect-aws/client-sqs": "catalog:effect-aws",
         "@effect/platform-bun": "catalog:effect",
         "effect": "catalog:effect",
@@ -133,7 +161,8 @@
         "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@app-template/packages": "workspace:*",
-        "@app-template/worker": "workspace:*",
+        "@app-template/queues": "workspace:*",
+        "@app-template/workers": "workspace:*",
         "@distilled.cloud/aws": "catalog:alchemy",
         "@effect/sql-pg": "catalog:effect",
         "alchemy": "catalog:alchemy",
@@ -148,6 +177,7 @@
     "scripts": {
       "name": "@app-template/scripts",
       "dependencies": {
+        "@app-template/application": "workspace:*",
         "@app-template/kernel": "workspace:*",
         "@effect/platform-bun": "catalog:effect",
         "effect": "catalog:effect",
@@ -232,13 +262,17 @@
 
     "@app-template/packages": ["@app-template/packages@workspace:packages"],
 
+    "@app-template/queues": ["@app-template/queues@workspace:apps/queues"],
+
+    "@app-template/rest-api": ["@app-template/rest-api@workspace:apps/rest-api"],
+
     "@app-template/runtime": ["@app-template/runtime@workspace:runtime"],
 
     "@app-template/scripts": ["@app-template/scripts@workspace:scripts"],
 
     "@app-template/web": ["@app-template/web@workspace:apps/web"],
 
-    "@app-template/worker": ["@app-template/worker@workspace:apps/worker"],
+    "@app-template/workers": ["@app-template/workers@workspace:apps/workers"],
 
     "@aws-sdk/checksums": ["@aws-sdk/checksums@3.1001.4", "", { "dependencies": { "@aws-sdk/core": "^3.978.4", "@aws-sdk/types": "^3.974.6", "@smithy/core": "^3.36.0", "@smithy/types": "^4.19.0", "tslib": "^2.6.2" } }, "sha512-H8BiG/2DnfwydVxD1uDPLa1s1sfhRnVTbD2OwzfTr3WlJzgbIzICDXxBTlTMjbWNNCe4VS9X55fco+JI34L9kw=="],
 

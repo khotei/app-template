@@ -4,9 +4,9 @@ import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
 
 import { ApiApp, SecureCookie } from '@app-template/api'
-import { AppQueues } from '@app-template/application/queues'
 import type { StageKind } from '@app-template/kernel/config'
 import { DatabaseClient } from '@app-template/kernel/data'
+import { AppQueues } from '@app-template/queues'
 
 import { CurrentStage } from '#runtime/common/current-stage'
 import { Database } from '#runtime/resources/database.resource'
@@ -26,7 +26,7 @@ const secureCookieByKind = { deploy: true, dev: false } as const satisfies Recor
  */
 const ApiAppLambda = ApiApp.layer.pipe(
   Layer.provide([
-    AppQueues.layerSendFromBinding((queue) => SQSQueue(queue)),
+    AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue)),
     DatabaseClient.layerClientFromAurora(Database),
     Http.Platform,
     Layer.effect(SecureCookie, CurrentStage.pick(secureCookieByKind)),

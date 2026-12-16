@@ -1,7 +1,7 @@
 ---
 paths:
-  - "application/*/domain/**"
-  - "application/*/services/**"
+  - "application/*/*/domain/**"
+  - "application/*/*/services/**"
 ---
 
 # Models: one field list, a variant per use
@@ -12,7 +12,7 @@ Decision: [Models with variants](../../../docs/knowledge/decisions.md#models-wit
 
 ### model-class-with-variants
 - **Subject:** a domain model.
-- **Requirement:** of a stored record, a `Model.Class` of `effect/schema`; of one no store holds,
+- **Requirement:** of a stored record, a `Model.Class` of `effect/schema`; of one no table holds,
   a `Schema.Class`.
 - **Purpose:** one field list states each use once: the class is what a read decodes,
   `<Model>.insert` and `<Model>.update` what a write encodes, `<Model>.json` what the api serves.
@@ -58,5 +58,5 @@ export class Order extends Model.Class<Order>('Order')({
 - **Subject:** a record another table holds, read with the model.
 - **Requirement:** a field of the select variant alone (`Model.FieldOnly(['select'])`, defaulted
   so a new record builds without it); the API contract adds its wire shape
-  (`application/CLAUDE.md`).
+  (`apps/CLAUDE.md`).
 - **Purpose:** no write encodes it and no json variant carries it.

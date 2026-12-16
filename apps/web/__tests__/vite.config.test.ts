@@ -14,8 +14,11 @@ const findFreePort = () => {
   return port
 }
 
-// One server in this process: Vite loads its config once per process, and Effect's `Config` reads
-// the env once, so a second would read the first's env; another env runs Vite as a process of its own.
+/*
+ * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
+ * the env once, so a second would read the first's env; another env runs Vite as a process of its
+ * own.
+ */
 describe('vite.config', () => {
   it.live(
     "listens on WEB_PORT and proxies the paths the deploy's Router sends to the api, as that Router rewrites them",

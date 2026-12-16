@@ -2,7 +2,8 @@
 // them. One reader for the doc lint's unmatched-filter rule and for `make review-rules`, which runs
 // this file with BASE to print the rules that bind the diff from it to the working tree: each rule
 // without paths:, which loads in every session, and each whose filter matches a file the diff adds,
-// changes or deletes (both sides of a rename), untracked files included.
+// changes or deletes (both sides of a rename), untracked files included. Run with `--paths` and a
+// list of files instead, which need not exist yet (a draft's), it prints the rules that bind them.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -29,15 +30,19 @@ export function filtersOf(lines) {
 
 if (import.meta.main) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+  const byPaths = process.argv[2] === '--paths'
+  const paths = process.argv.slice(3)
   const folder = '.claude/rules'
   for (const name of readdirSync(folder, { recursive: true }).sort()) {
     if (!name.endsWith('.md')) continue
     const rule = join(folder, name)
     const filters = filtersOf(readFileSync(rule, 'utf8').split('\n'))
     const globs = filters.map(({ filter }) => `:(glob)${filter}`)
+    const named = () =>
+      filters.some(({ filter }) => paths.some((path) => new Bun.Glob(filter).match(path)))
     const changed = () =>
       git('diff', process.argv[2], '--no-renames', '--name-only', '--', ...globs) ||
       git('ls-files', '--others', '--exclude-standard', '--', ...globs)
-    if (globs.length === 0 || changed()) console.log(rule)
+    if (globs.length === 0 || (byPaths ? named() : changed())) console.log(rule)
   }
 }

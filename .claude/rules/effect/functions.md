@@ -27,7 +27,7 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
   neither hides in the other.
 
 ```diff
-- const getOne = Effect.fn('OrderService.getOne')((where: OrderWhere) =>
+- const getOne = Effect.fn('OrderStore.getOne')((where: OrderWhere) =>
 -   orders.selectOne(Where.encode(where)).pipe(       // the whole result, piped in the body
 -     Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
 -     Effect.flatMap((found) =>
@@ -35,7 +35,7 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 -     ),
 -   ),
 - )
-+ const getOne = Effect.fn('OrderService.getOne')(
++ const getOne = Effect.fn('OrderStore.getOne')(
 +   (where: OrderWhere) => orders.selectOne(Where.encode(where)),
 +   Effect.flatMap((row) => RowCodec.decodeOne(Order)(row)),
 +   (found, where) =>
@@ -48,7 +48,12 @@ Services: [services.md](services.md). Their layers: [layers.md](layers.md).
 ### variable-named-after-the-span
 - **Subject:** the variable holding a method.
 - **Requirement:** named after the span's last segment, a reserved word its plain synonym
-  (`remove` for `'<Model>Service.delete'`), never with a model suffix.
+  (`remove` for `'<Model>Store.delete'`), never with a model suffix.
+- **Applicability:** a `<Root>Aggregator`'s method names the child model it creates
+  (`create<Child>`), since the aggregate's children are its own work, not a neighbouring
+  service's; an `<Actor><Root>Controller`'s names the child it reads, since a handler group holds
+  one unit per resource
+  ([one-controller-per-aggregate](../design/service-roles.md#one-controller-per-aggregate)).
 - **Purpose:** a method that needs the model in its name is often doing a neighbouring service's
   work.
 

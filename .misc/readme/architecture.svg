@@ -38,15 +38,15 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="66" width="560" height="486" rx="8" class="box k-bnd"/>
 <text x="46" y="92" class="b a-bnd" xml:space="preserve">boundary</text>
 <text x="46" y="120" xml:space="preserve"><tspan class="code">apps/api</tspan></text>
-<text x="142.32" y="120" xml:space="preserve"><tspan class="code">apps/worker</tspan></text>
-<text x="264.26" y="120" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
+<text x="142.32" y="120" xml:space="preserve"><tspan class="code">apps/workers</tspan></text>
+<text x="272.8" y="120" xml:space="preserve"><tspan class="code">apps/web</tspan></text>
 <text x="46" y="144" xml:space="preserve">the kernel's parts: <tspan class="code">config</tspan> <tspan class="code">llm</tspan></text>
 <text x="46" y="168" xml:space="preserve">a module's <tspan class="code">queues/</tspan> and <tspan class="code">adapters/</tspan></text>
 <rect x="64" y="194" width="488" height="334" rx="8" class="box k-beh"/>
 <text x="82" y="220" class="b a-beh" xml:space="preserve">behaviour</text>
-<text x="82" y="248" xml:space="preserve"><tspan class="code">application/use-cases</tspan></text>
+<text x="82" y="248" xml:space="preserve">a module's <tspan class="code">index.ts</tspan>, its entry</text>
 <text x="82" y="272" xml:space="preserve">a module's <tspan class="code">services/</tspan></text>
-<text x="82" y="296" xml:space="preserve">a module's <tspan class="code">domain/</tspan> and <tspan class="code">contract/</tspan></text>
+<text x="82" y="296" xml:space="preserve">a module's <tspan class="code">domain/</tspan> and its <tspan class="code">index.ts</tspan></text>
 <text x="82" y="320" class="m" xml:space="preserve">modules: <tspan class="code">chat</tspan>, <tspan class="code">user</tspan>, <tspan class="code">identity</tspan></text>
 <rect x="100" y="346" width="416" height="158" rx="8" class="box k-dat"/>
 <text x="118" y="372" class="b a-dat" xml:space="preserve">data</text>

@@ -10,8 +10,10 @@ import { S3Bucket } from '#aws/s3/s3.client'
 const mebibyte = 1024 * 1024
 const partSize = 5 * mebibyte
 
-// One bucket for the file's `layer` block, named as a stage is: its objects are its own, and it
-// goes with the block.
+/**
+ * One bucket for the file's `layer` block, named as a stage is: its objects are its own, and it
+ * goes with the block.
+ */
 const bucket = generateStage()
 
 // Not `Arr.makeBy`: it returns at least one element, and the 0-byte case needs none.
@@ -69,10 +71,12 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
       }),
     )
 
-    // A part is sent once the part after it is cut, and a failure still emits the part being cut.
-    // At 10 and 11 MiB the failure finds the multipart upload open; at 10 MiB it comes right after
-    // a whole part, with no short one to send. At exactly 5 MiB one whole part is held and none
-    // sent, so a put that took the failure for the end would store it alone.
+    /*
+     * A part is sent once the part after it is cut, and a failure still emits the part being cut.
+     * At 10 and 11 MiB the failure finds the multipart upload open; at 10 MiB it comes right after
+     * a whole part, with no short one to send. At exactly 5 MiB one whole part is held and none
+     * sent, so a put that took the failure for the end would store it alone.
+     */
     it.effect.each([
       { name: 'after a part is sent', key: 'broken-multipart', size: 11 * mebibyte },
       { name: 'after two whole parts', key: 'broken-two', size: 2 * partSize },

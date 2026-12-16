@@ -1,0 +1,1807 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b68f371d-37d1-4548-b1b3-9410347f39a4",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "message_author"
+      ],
+      "writes": [
+        "s|enum|public.message_author",
+        "n|enum|public.message_author",
+        "e|enum|public.message_author",
+        "n|type|public.message_author"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "run_status"
+      ],
+      "writes": [
+        "s|enum|public.run_status",
+        "n|enum|public.run_status",
+        "e|enum|public.run_status",
+        "n|type|public.run_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "llm_usage_outcome"
+      ],
+      "writes": [
+        "s|enum|public.llm_usage_outcome",
+        "n|enum|public.llm_usage_outcome",
+        "e|enum|public.llm_usage_outcome",
+        "n|type|public.llm_usage_outcome"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "credential_kind"
+      ],
+      "writes": [
+        "s|enum|public.credential_kind",
+        "n|enum|public.credential_kind",
+        "e|enum|public.credential_kind",
+        "n|type|public.credential_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "chats"
+      ],
+      "writes": [
+        "s|tbl|public.chats",
+        "n|tbl|public.chats",
+        "e|tbl|public.chats",
+        "n|rel|public.chats",
+        "n|type|public.chats",
+        "n|rel|public.chats_pkey",
+        "n|rel|public.chats_id_user_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "messages"
+      ],
+      "writes": [
+        "s|tbl|public.messages",
+        "n|tbl|public.messages",
+        "e|tbl|public.messages",
+        "n|rel|public.messages",
+        "n|type|public.messages",
+        "n|rel|public.messages_pkey",
+        "n|rel|public.messages_id_chat_id_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.message_author"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "runs"
+      ],
+      "writes": [
+        "s|tbl|public.runs",
+        "n|tbl|public.runs",
+        "e|tbl|public.runs",
+        "n|rel|public.runs",
+        "n|type|public.runs",
+        "n|rel|public.runs_pkey",
+        "n|rel|public.runs_assistant_message_id_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.run_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "llm_prices"
+      ],
+      "writes": [
+        "s|tbl|public.llm_prices",
+        "n|tbl|public.llm_prices",
+        "e|tbl|public.llm_prices",
+        "n|rel|public.llm_prices",
+        "n|type|public.llm_prices",
+        "n|rel|public.llm_prices_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "llm_usages"
+      ],
+      "writes": [
+        "s|tbl|public.llm_usages",
+        "n|tbl|public.llm_usages",
+        "e|tbl|public.llm_usages",
+        "n|rel|public.llm_usages",
+        "n|type|public.llm_usages",
+        "n|rel|public.llm_usages_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.llm_usage_outcome"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "credentials"
+      ],
+      "writes": [
+        "s|tbl|public.credentials",
+        "n|tbl|public.credentials",
+        "e|tbl|public.credentials",
+        "n|rel|public.credentials",
+        "n|type|public.credentials",
+        "n|rel|public.credentials_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.credential_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|tbl|public.users",
+        "n|tbl|public.users",
+        "e|tbl|public.users",
+        "n|rel|public.users",
+        "n|type|public.users",
+        "n|rel|public.users_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "chats",
+        "chats_user_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.chats_user_id_created_at_index",
+        "n|idx|public.chats_user_id_created_at_index",
+        "e|idx|public.chats_user_id_created_at_index",
+        "n|rel|public.chats_user_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|col|public.chats.user_id",
+        "n|col|public.chats.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "messages",
+        "messages_chat_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.messages_chat_id_created_at_index",
+        "n|idx|public.messages_chat_id_created_at_index",
+        "e|idx|public.messages_chat_id_created_at_index",
+        "n|rel|public.messages_chat_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.messages.chat_id",
+        "n|col|public.messages.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "runs",
+        "runs_chat_id_active_index"
+      ],
+      "writes": [
+        "s|idx|public.runs_chat_id_active_index",
+        "n|idx|public.runs_chat_id_active_index",
+        "e|idx|public.runs_chat_id_active_index",
+        "n|rel|public.runs_chat_id_active_index"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.runs.chat_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "runs",
+        "runs_chat_id_created_at_id_index"
+      ],
+      "writes": [
+        "s|idx|public.runs_chat_id_created_at_id_index",
+        "n|idx|public.runs_chat_id_created_at_id_index",
+        "e|idx|public.runs_chat_id_created_at_id_index",
+        "n|rel|public.runs_chat_id_created_at_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.runs.chat_id",
+        "n|col|public.runs.created_at",
+        "n|col|public.runs.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "runs",
+        "runs_user_message_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.runs_user_message_id_created_at_index",
+        "n|idx|public.runs_user_message_id_created_at_index",
+        "e|idx|public.runs_user_message_id_created_at_index",
+        "n|rel|public.runs_user_message_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.runs.user_message_id",
+        "n|col|public.runs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "llm_prices",
+        "llm_prices_model_index"
+      ],
+      "writes": [
+        "s|idx|public.llm_prices_model_index",
+        "n|idx|public.llm_prices_model_index",
+        "e|idx|public.llm_prices_model_index",
+        "n|rel|public.llm_prices_model_index"
+      ],
+      "reads": [
+        "n|tbl|public.llm_prices",
+        "n|sch|public",
+        "n|col|public.llm_prices.model"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "llm_usages",
+        "llm_usages_user_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.llm_usages_user_id_created_at_index",
+        "n|idx|public.llm_usages_user_id_created_at_index",
+        "e|idx|public.llm_usages_user_id_created_at_index",
+        "n|rel|public.llm_usages_user_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.llm_usages",
+        "n|sch|public",
+        "n|col|public.llm_usages.user_id",
+        "n|col|public.llm_usages.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "llm_usages",
+        "llm_usages_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.llm_usages_created_at_index",
+        "n|idx|public.llm_usages_created_at_index",
+        "e|idx|public.llm_usages_created_at_index",
+        "n|rel|public.llm_usages_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.llm_usages",
+        "n|sch|public",
+        "n|col|public.llm_usages.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "chats"
+      ],
+      "writes": [
+        "s|fk|public.chats.chats_user_id_users_id_fkey",
+        "n|fk|public.chats.chats_user_id_users_id_fkey",
+        "e|fk|public.chats.chats_user_id_users_id_fkey",
+        "n|con|public.chats.chats_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.chats.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "messages"
+      ],
+      "writes": [
+        "s|fk|public.messages.messages_chat_id_user_id_fk",
+        "n|fk|public.messages.messages_chat_id_user_id_fk",
+        "e|fk|public.messages.messages_chat_id_user_id_fk",
+        "n|con|public.messages.messages_chat_id_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|col|public.messages.chat_id",
+        "n|col|public.messages.user_id",
+        "n|col|public.chats.id",
+        "n|col|public.chats.user_id",
+        "e|uniqueness|public.chats.id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "runs"
+      ],
+      "writes": [
+        "s|fk|public.runs.runs_assistant_message_id_messages_id_fkey",
+        "n|fk|public.runs.runs_assistant_message_id_messages_id_fkey",
+        "e|fk|public.runs.runs_assistant_message_id_messages_id_fkey",
+        "n|con|public.runs.runs_assistant_message_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.runs.assistant_message_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "runs"
+      ],
+      "writes": [
+        "s|fk|public.runs.runs_chat_id_user_id_fk",
+        "n|fk|public.runs.runs_chat_id_user_id_fk",
+        "e|fk|public.runs.runs_chat_id_user_id_fk",
+        "n|con|public.runs.runs_chat_id_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|col|public.runs.chat_id",
+        "n|col|public.runs.user_id",
+        "n|col|public.chats.id",
+        "n|col|public.chats.user_id",
+        "e|uniqueness|public.chats.id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "runs"
+      ],
+      "writes": [
+        "s|fk|public.runs.runs_user_message_id_chat_id_fk",
+        "n|fk|public.runs.runs_user_message_id_chat_id_fk",
+        "e|fk|public.runs.runs_user_message_id_chat_id_fk",
+        "n|con|public.runs.runs_user_message_id_chat_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.runs.user_message_id",
+        "n|col|public.runs.chat_id",
+        "n|col|public.messages.id",
+        "n|col|public.messages.chat_id",
+        "e|uniqueness|public.messages.chat_id.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "llm_usages"
+      ],
+      "writes": [
+        "s|fk|public.llm_usages.llm_usages_user_id_users_id_fkey",
+        "n|fk|public.llm_usages.llm_usages_user_id_users_id_fkey",
+        "e|fk|public.llm_usages.llm_usages_user_id_users_id_fkey",
+        "n|con|public.llm_usages.llm_usages_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.llm_usages",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.llm_usages.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credentials"
+      ],
+      "writes": [
+        "s|fk|public.credentials.credentials_user_id_users_id_fkey",
+        "n|fk|public.credentials.credentials_user_id_users_id_fkey",
+        "e|fk|public.credentials.credentials_user_id_users_id_fkey",
+        "n|con|public.credentials.credentials_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credentials",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.credentials.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "chats",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "messages",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "runs",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "llm_prices",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "llm_usages",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "credentials",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "users",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "message_author",
+      "values": [
+        "user",
+        "assistant"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "run_status",
+      "values": [
+        "queued",
+        "generating",
+        "done",
+        "failed"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "llm_usage_outcome",
+      "values": [
+        "end_turn",
+        "max_tokens",
+        "stop_sequence",
+        "tool_use",
+        "pause_turn",
+        "refusal",
+        "model_context_window_exceeded",
+        "timeout"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "name": "credential_kind",
+      "values": [
+        "secret"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "title",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "context",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "chat_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "author",
+      "type": "message_author",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "text",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "chat_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "user_message_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "status",
+      "type": "run_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "failure",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "assistant_message_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "usage",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "model",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "input_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "cache_write_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "cache_read_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "output_nanousd",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "purpose",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "outcome",
+      "type": "llm_usage_outcome",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "model",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "input_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "output_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cache_read_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cache_write_tokens",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cost_nanousd",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "cost_estimated",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "period_started_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "credentials",
+      "name": "hash",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "credentials",
+      "name": "kind",
+      "type": "credential_kind",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "credentials",
+      "name": "user_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "chats_user_id_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": true,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "messages_chat_id_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "chat_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_chat_id_active_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "chat_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"status\" in ('queued', 'generating')",
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_chat_id_created_at_id_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "chat_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_user_message_id_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_message_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_model_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "model",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_user_id_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_created_at_index",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "chats_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "messages_chat_id_user_id_fk",
+      "nameExplicit": true,
+      "columns": [
+        "chat_id",
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "chats",
+      "columnsTo": [
+        "id",
+        "user_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_assistant_message_id_messages_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "assistant_message_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "messages",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_chat_id_user_id_fk",
+      "nameExplicit": true,
+      "columns": [
+        "chat_id",
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "chats",
+      "columnsTo": [
+        "id",
+        "user_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_user_message_id_chat_id_fk",
+      "nameExplicit": true,
+      "columns": [
+        "user_message_id",
+        "chat_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "messages",
+      "columnsTo": [
+        "id",
+        "chat_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "credentials",
+      "name": "credentials_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "chats_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "messages_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "credentials",
+      "name": "credentials_pkey",
+      "columns": [
+        "hash"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "users_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "chats_id_user_id_unique",
+      "nameExplicit": true,
+      "columns": [
+        "id",
+        "user_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "messages_id_chat_id_unique",
+      "nameExplicit": true,
+      "columns": [
+        "id",
+        "chat_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_assistant_message_id_unique",
+      "nameExplicit": true,
+      "columns": [
+        "assistant_message_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "chats",
+      "name": "chats_title_check",
+      "value": "\"title\" = btrim(\"title\") and \"title\" <> ''",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_failure_check",
+      "value": "(\"status\" = 'failed') = (\"failure\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_assistant_message_id_check",
+      "value": "(\"status\" = 'done') = (\"assistant_message_id\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_usage_check",
+      "value": "(\"status\" = 'done') = (\"usage\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_input_nanousd_check",
+      "value": "\"input_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_cache_write_nanousd_check",
+      "value": "\"cache_write_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_cache_read_nanousd_check",
+      "value": "\"cache_read_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_prices",
+      "name": "llm_prices_output_nanousd_check",
+      "value": "\"output_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_purpose_check",
+      "value": "\"purpose\" <> ''",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_input_tokens_check",
+      "value": "\"input_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_output_tokens_check",
+      "value": "\"output_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cache_read_tokens_check",
+      "value": "\"cache_read_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cache_write_tokens_check",
+      "value": "\"cache_write_tokens\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cost_nanousd_check",
+      "value": "\"cost_nanousd\" >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "llm_usages",
+      "name": "llm_usages_cost_estimated_check",
+      "value": "\"cost_estimated\" = (\"outcome\" = 'timeout')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "credentials",
+      "name": "credentials_hash_check",
+      "value": "\"hash\" ~ '^[0-9a-f]{64}$'",
+      "entityType": "checks"
+    }
+  ]
+}

@@ -87,7 +87,7 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
  * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
  */
 export class RowCodec {
-  /** Decodes the row of a read of one, none when the store found none. */
+  /** Decodes the row of a read of one, none when the database found none. */
   static readonly decodeOne = <M extends Model.Any>(model: M) =>
     SchemaCodec.decode(Schema.Option(model))
 

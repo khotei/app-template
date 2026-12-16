@@ -5,14 +5,14 @@ import type { AlchemyStageKey } from '@app-template/kernel/config'
 /** The main tree's secret a worktree's `.env` copies, by its whole line. */
 const isSecret = Str.startsWith('ANTHROPIC_API_KEY=')
 
-/** The main tree's port base, which `make setup` writes; each worktree's is a step past another. */
-const mainPortBase = 3000
-
-/** The ports between two trees' bases, room for every process a tree runs. */
-const portStep = 10
-
 /** What a new worktree's name gives it. */
 export class WorktreeSetup {
+  /** The main tree's port base, which `make setup` writes; each worktree's is a step past another. */
+  static readonly mainPortBase = 3000
+
+  /** The ports between two trees' bases, room for every process a tree runs. */
+  static readonly portStep = 10
+
   static readonly buildStage = (app: string, name: string) => `${app}_${name}`
 
   /** The branch it is renamed to, unless it keeps its own. */
@@ -21,8 +21,8 @@ export class WorktreeSetup {
   /** Its port base: the first past the main tree's that none of the other trees' `taken` is. */
   static readonly buildPortBase = (taken: ReadonlyArray<number>) => {
     const findFree = (base: number): number =>
-      Arr.contains(taken, base) ? findFree(base + portStep) : base
-    return findFree(mainPortBase + portStep)
+      Arr.contains(taken, base) ? findFree(base + WorktreeSetup.portStep) : base
+    return findFree(WorktreeSetup.mainPortBase + WorktreeSetup.portStep)
   }
 
   /** Its `.env`: the main tree's secret, from `mainDotEnv`, then its `stage` and `portBase`. */

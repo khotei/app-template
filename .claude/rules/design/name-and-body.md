@@ -6,8 +6,8 @@ paths:
 # A name, its signature, its body and its doc say one thing
 
 A reader sees the call, not the body: name, parameters, result and doc are all they act on.
-[naming.md](naming.md), [naming-symbols.md](naming-symbols.md) and
-[naming-messages.md](naming-messages.md) hold the words,
+[naming.md](naming.md), [naming-symbols.md](naming-symbols.md), [naming-verbs.md](naming-verbs.md)
+and [naming-messages.md](naming-messages.md) hold the words,
 [composition.md](composition.md) one purpose per unit, [comments.md](comments.md) what stays as a
 comment, [rule-conflicts.md](rule-conflicts.md) what to do when two rules pull apart.
 
@@ -51,7 +51,7 @@ Examples: `-` wrong, why; `+` passes.
    values) · procedural (a fixed order) · temporal (the same moment or process) · logical (one
    kind, picked by a flag) · coincidental (one folder). Measure, never argue: list per method what
    it requires, who calls it and who would ask for its change; sets that do not overlap are two
-   units under one name. A `<Model>Service` and a repository are communicational by design; any
+   units under one name. A `<Model>Store` and a repository are communicational by design; any
    other unit below functional names its kind in the decision that binds it.
 6. **One sentence, no "and".** Before the body, say the method in one sentence: a command's opens
    with its own verb, a query's names what it returns. An "and", or a verb the name lacks, means

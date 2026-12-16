@@ -1,17 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Duration, Effect, Layer, Option } from 'effect'
+import { Duration, Effect, Layer, Option, Redacted } from 'effect'
 import { Cookies, HttpClient, type HttpClientResponse } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
+import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
+import { ApiClient, layerApiClient } from '@app-template/rest-api/testing'
 
-import {
-  ApiClient,
-  layerApiClient,
-  layerApiServerTest,
-  layerApiTest,
-  ownerCookie,
-  signedIn,
-} from '#testing/api.test-layer'
+import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
 
 const issuedCookie: Cookies.Cookie['options'] = {
   maxAge: Duration.seconds(31_536_000),
@@ -22,11 +17,19 @@ const issuedCookie: Cookies.Cookie['options'] = {
 const readUserSecretCookie = (response: HttpClientResponse.HttpClientResponse) =>
   Cookies.get(response.cookies, 'user_secret')
 
-/** A `UserRepository` that finds no user and takes every new one. */
+const claims = new IdentityClaims({ userId: owner })
+
+const freshSecret = 'n3Wk8V0m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jQ7'
+
+/** An `IdentityAuthenticator` that recognises any secret as a new user's, with `freshSecret`. */
 const newcomer = {
-  selectOne: () => Effect.succeedNone,
-  insert: () => Effect.void,
-  insertCredential: () => Effect.void,
+  recognise: () => Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
+}
+
+/** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
+const known = {
+  recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
+  authenticate: () => Effect.succeed(claims),
 }
 
 describe('identity', () => {
@@ -38,9 +41,9 @@ describe('identity', () => {
 
       const cookie = readUserSecretCookie(response).pipe(Option.getOrThrow)
       assert.strictEqual(response.status, 201)
-      assert.match(cookie.value, /^[\w-]{43}$/)
+      assert.strictEqual(cookie.value, freshSecret)
       assert.deepStrictEqual(cookie.options, issuedCookie)
-    }).pipe(Effect.provide(layerApiTest({ users: newcomer }))),
+    }).pipe(Effect.provide(layerApiTest({ identity: newcomer }))),
   )
 
   it.effect('POST /identity of an api whose cookie is Secure sets the cookie Secure', () =>
@@ -54,7 +57,7 @@ describe('identity', () => {
     }).pipe(
       Effect.provide(
         layerApiClient().pipe(
-          Layer.provideMerge(layerApiServerTest({ users: newcomer }, { secureCookie: true })),
+          Layer.provideMerge(layerApiServerTest({ identity: newcomer }, { secureCookie: true })),
         ),
       ),
     ),
@@ -75,23 +78,7 @@ describe('identity', () => {
           Cookies.get(ownerCookie, 'user_secret').pipe(Option.getOrThrow).value,
         )
         assert.deepStrictEqual(cookie.options, issuedCookie)
-      }).pipe(Effect.provide(layerApiTest({ users: signedIn }, ownerCookie))),
-  )
-
-  it.effect('a forged cookie gets a new secret', () =>
-    Effect.gen(function* () {
-      const forger = yield* ApiClient
-
-      const [, response] = yield* forger.identity.recognise({
-        responseMode: 'decoded-and-response',
-      })
-
-      assert.notStrictEqual(readUserSecretCookie(response).pipe(Option.getOrThrow).value, 'forged')
-    }).pipe(
-      Effect.provide(
-        layerApiTest({ users: newcomer }, Cookies.fromSetCookie('user_secret=forged')),
-      ),
-    ),
+      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
   )
 
   it.effect(
@@ -105,17 +92,16 @@ describe('identity', () => {
         assert.strictEqual(response.status, 200)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
         assert.isTrue(readUserSecretCookie(response).pipe(Option.isNone))
-      }).pipe(Effect.provide(layerApiTest({ users: signedIn }, ownerCookie))),
+      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
   )
 
   it.effect.each([
     { name: 'a forged cookie', cookies: Cookies.fromSetCookie('user_secret=forged') },
     { name: 'no cookie', cookies: Cookies.empty },
   ])(
-    'GET /identity with $name is 401 IdentityUnknownError, storing no user and setting no cookie',
-    ({ cookies }) => {
-      const inserts: Array<unknown> = []
-      return Effect.gen(function* () {
+    'GET /identity with $name is 401 IdentityUnknownError, recognising none and setting no cookie',
+    ({ cookies }) =>
+      Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
 
         // The api's client hands back no response on a failure, so the raw one reads its cookies.
@@ -124,20 +110,13 @@ describe('identity', () => {
         assert.strictEqual(response.status, 401)
         assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
         assert.isTrue(readUserSecretCookie(response).pipe(Option.isNone))
-        assert.deepStrictEqual(inserts, [])
       }).pipe(
         Effect.provide(
           layerApiTest(
-            {
-              users: {
-                selectOne: () => Effect.succeedNone,
-                insert: (row) => Effect.sync(() => void inserts.push(row)),
-              },
-            },
+            { identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } },
             cookies,
           ),
         ),
-      )
-    },
+      ),
   )
 })

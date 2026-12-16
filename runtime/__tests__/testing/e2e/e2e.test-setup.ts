@@ -46,8 +46,10 @@ const rebuildTemplate = Effect.fn('rebuildTemplate')(
       yield* admin.unsafe(`DROP DATABASE ${templateDatabase} WITH (FORCE)`)
     }
     yield* admin.unsafe(`CREATE DATABASE ${templateDatabase}`)
-    // The provide closes the migration's pool here: `CREATE DATABASE … TEMPLATE` refuses a
-    // template that still has a session.
+    /*
+     * The provide closes the migration's pool here: `CREATE DATABASE … TEMPLATE` refuses a
+     * template that still has a session.
+     */
     yield* DbMigration.apply(migrationsFolder).pipe(
       Effect.provide(onDatabase(clusterUrl, templateDatabase)),
     )

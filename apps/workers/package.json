@@ -1,0 +1,29 @@
+{
+  "name": "@app-template/workers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/workers --watch workers.main.ts"
+  },
+  "exports": {
+    ".": "./workers.layer.ts",
+    "./testing": "./__tests__/testing/index.ts"
+  },
+  "imports": {
+    "#workers/*": "./*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
+  },
+  "dependencies": {
+    "@app-template/application": "workspace:*",
+    "@app-template/kernel": "workspace:*",
+    "@app-template/packages": "workspace:*",
+    "@app-template/queues": "workspace:*",
+    "@effect-aws/client-sqs": "catalog:effect-aws",
+    "@effect/platform-bun": "catalog:effect",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/sql-pg": "catalog:effect",
+    "@effect/vitest": "catalog:effect"
+  }
+}

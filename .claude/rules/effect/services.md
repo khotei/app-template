@@ -19,7 +19,12 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
   queue's send (its class, `<Message>Queue`);
 - a client, or a service over a leaf, its layer builds once for every holder: the database, a
   bucket, the API client;
-- a value a middleware provides to the handlers behind it (`HttpApiMiddleware`'s `provides`);
+- a value a caller provides to the calls under it: a middleware's to the handlers behind it
+  (`HttpApiMiddleware`'s `provides`), a setting the owner sets per stage, which the app provides
+  by its `layerFromConfig`, or a `Context.Reference` with a default for calls none is
+  provided to, which a caller gives the calls it wraps by `Effect.provideService` and a unit far
+  below reads with `yield*` (`yield* <Order>AuditSink` in a client's send: tsc requires no provide,
+  so a missing one is the default's behaviour);
 - a domain service ([layering.md](../design/layering.md)) or a use case
   ([use-cases.md](../design/use-cases.md#use-case-is-a-service)).
 - a value with a default that a test provides lower or higher, a `Context.Reference` (a chat's
@@ -28,13 +33,15 @@ Their functions: [functions.md](functions.md). Their layers: [layers.md](layers.
 ### setting-by-who-knows-it
 - **Subject:** a value code reads that is not its argument: a limit, a timeout, an address, a key.
 - **Requirement:** the first that fits: ours (a limit, a model's name) → an argument, or a
-  `Context.Reference` with its default; the stack's (an address, a queue's URL) → a binding in a
-  Lambda, `AppEnv` in a process; neither's (a secret, a log level) → a `Config`
-  ([tooling.md](../workflow/tooling.md#service-reads-its-settings)).
+  `Context.Reference` with its default; one the owner sets per stage (a limit) → a
+  `Context.Service` whose static `layerFromConfig` reads its `Config`, beside it; the stack's (an
+  address, a queue's URL) → a binding in a Lambda, `AppEnv` in a process; neither's (a secret, a
+  log level) → a `Config`. How each is read, with its example:
+  [tooling.md › service-reads-its-settings](../workflow/tooling.md#service-reads-its-settings).
 - **Purpose:** a `Config` of a value the stack knows binds the deployer's value into the Lambda.
 
 ### no-port-before-one-implementation
-- **Subject:** a service over a client (a language model, a store).
+- **Subject:** a service over a client (a language model, a bucket).
 - **Requirement:** no port in front of one implementation: it is its own class with its layer,
   and a test provides a layer of that class; a port comes with the second implementation.
 - **Purpose:** a port over one implementation repeats its methods

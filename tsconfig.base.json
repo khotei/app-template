@@ -35,7 +35,7 @@
     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
     // round, sums). The last override holds the ban on ambient time, ids, fetch and the
-    // environment of application/CLAUDE.md
+    // environment of application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
     "plugins": [
       {
         "name": "@effect/language-service",
@@ -52,7 +52,7 @@
             "options": { "diagnosticSeverity": { "anyUnknownInErrorContext": "off" } }
           },
           {
-            "include": ["application/**/*.ts"],
+            "include": ["application/**/*.ts", "apps/rest-api/**/*.ts", "apps/queues/**/*.ts"],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "error",

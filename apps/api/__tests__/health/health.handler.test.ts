@@ -1,7 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
-import { ApiClient, layerApiTest } from '#testing/api.test-layer'
+import { ApiClient } from '@app-template/rest-api/testing'
+
+import { layerApiTest } from '#testing/api.test-layer'
 
 describe('health', () => {
   it.effect('GET /health is ok', () =>

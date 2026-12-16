@@ -122,6 +122,7 @@
     "context7@anthropic-plugin-directory": false
   },
   "worktree": { "baseRef": "head" },
+  "subagentPromptCacheTtl": "1h",
   "claudeMdExcludes": ["**/node_modules/**"],
   "disableClaudeAiConnectors": true
 }

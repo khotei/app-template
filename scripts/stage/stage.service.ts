@@ -9,13 +9,9 @@ import {
   type PlatformError,
 } from 'effect'
 
-import {
-  AlchemyStage,
-  type AlchemyStageKey,
-  AppEnv,
-  type AppMode,
-} from '@app-template/kernel/config'
+import { AlchemyStage, type AlchemyStageKey, type AppMode } from '@app-template/kernel/config'
 
+import { ScriptsAppEnv } from '#scripts/scripts-app-env'
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
 import { type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
@@ -23,15 +19,6 @@ import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
 import { StagePolicy } from '#scripts/stage/stage-policy'
 
 type ProgramError = ChildExitError | PlatformError.PlatformError
-
-/**
- * The env file the stack writes for the processes in Alchemy's folder at the root, where the
- * scripts run it. The stack's `AppEnvResource.File` removes it on a destroy and on a switch to the
- * Lambdas; the scripts remove it too, on a reset and before a `stack` start, for a file the stage's
- * state does not hold: one the stack's earlier `Command.Exec` wrote, whose delete left it. Both removals go
- * once no tree's state holds that row.
- */
-const appEnvPath = `.alchemy/${AppEnv.fileName}`
 
 /** What the scripts run on an Alchemy stage, each Alchemy command in turn, stopping at a failed one. */
 export class StageService extends Context.Service<
@@ -88,8 +75,14 @@ export class StageService extends Context.Service<
     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
       Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
 
+    /**
+     * The stack's `AppEnvResource.File` removes the env file on a destroy and on a switch to the
+     * Lambdas; the scripts remove it too, on a reset and before a `stack` start, for a file the
+     * stage's state does not hold: one the stack's earlier `Command.Exec` wrote, whose delete left
+     * it. Both removals go once no tree's state holds that row.
+     */
     const removeAppEnv = fs
-      .remove(appEnvPath)
+      .remove(ScriptsAppEnv.path)
       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {

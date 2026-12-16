@@ -152,7 +152,7 @@ passed with `make dev` up.
   bindings) under `bun --bun runtime/node_modules/.bin/alchemy dev`. `NodeHttpClient.layerUndici`
   closing on Bun: not run; the assistant takes `layerUndiciNoDispatcher` over
   `dispatcherLayerGlobal` from the start, which owns nothing to close.
-- **Workaround:** that pair in `apps/worker/worker.layer.ts`; an app's layer must be safe to
+- **Workaround:** that pair in `apps/workers/workers.layer.ts`; an app's layer must be safe to
   build at a plan (a lazy pool, no `Config` of a stack-owned value), a rule in
   `runtime/CLAUDE.md`.
 - **Cost:** 4 lines; one rule every app's layer must keep.
@@ -243,7 +243,7 @@ passed with `make dev` up.
 |---|---|---|---|---|
 | runtime | 16 / 759 | 12 / 646 | 3 / 159 | 2 / 120 |
 | apps/api | 7 / 309 | 7 / 313 | 6 / 658 | 6 / 652 |
-| apps/worker | 5 / 165 | 5 / 175 | 5 / 445 | 5 / 445 |
+| apps/workers | 5 / 165 | 5 / 175 | 5 / 445 | 5 / 445 |
 | application | 54 / 1783 | 54 / 1783 | 28 / 3658 | 28 / 3658 |
 | kernel | 35 / 1057 | 35 / 1039 | 15 / 1568 | 15 / 1549 |
 | packages | 31 / 1073 | 32 / 1095 | 20 / 1223 | 21 / 1237 |
@@ -352,7 +352,7 @@ Lambdas above). Runs on this tree's stage, 2026-12-08.
 | health on the Function URL, `stack` | `{"status":"ok"}` 200 in 0.75 s (the first, a cold start) |
 
 Size after, by the same count as above: runtime 15 / 868 source, 3 / 153 tests; apps/api
-8 / 347 and 6 / 652; apps/worker 6 / 213 and 5 / 445; kernel 36 / 1121 and 15 / 1560; packages
+8 / 347 and 6 / 652; apps/workers 6 / 213 and 5 / 445; kernel 36 / 1121 and 15 / 1560; packages
 32 / 1116 and 21 / 1272; scripts 20 / 1073 and 14 / 1203.
 
 ### The probes' commands, rerun after review
@@ -364,8 +364,8 @@ The facts above that the commits state without a command, each rerun on 2026-12-
 |---|---|---|
 | `no-verify` is no sslmode of `@effect/sql-pg` | `bun probe.ts` in `apps/api`: `Layer.build(PgClient.layer({ url }))`, the URL's `sslmode=no-verify` | `SqlError: PgConnection: Unrecognized sslmode in URL: "no-verify"` |
 | `require` still verifies | `bun --env-file=../../.alchemy/app.env probe.ts` in `apps/api`: `select 1` over `PgClient.layer`, the written `DATABASE_URL`'s sslmode set to `require` | `PgConnection: Failed to connect (cause: Error: self signed certificate in certificate chain)` |
-| undici's client has no dispatcher on Bun | `bun probe.ts` in `apps/worker`: `HttpClient.get` of a `Bun.serve` URL over `NodeHttpClient.layerUndiciNoDispatcher` and `dispatcherLayerGlobal` | `Transport error (…) (cause: TypeError: dispatcher.request is not a function …)` |
-| two inspectors on Bun's default port | `env -u INSPECT_PORT bun run debug` in `apps/api`, then in `apps/worker`; a `WebSocket` sending `Runtime.evaluate` to each printed `ws://localhost:6499/<id>` | the worker's: `Expected 101 status code: 404` four times of four; the api's: `{"result":{"result":{"type":"number","value":13584…` |
+| undici's client has no dispatcher on Bun | `bun probe.ts` in `apps/workers`: `HttpClient.get` of a `Bun.serve` URL over `NodeHttpClient.layerUndiciNoDispatcher` and `dispatcherLayerGlobal` | `Transport error (…) (cause: TypeError: dispatcher.request is not a function …)` |
+| two inspectors on Bun's default port | `env -u INSPECT_PORT bun run debug` in `apps/api`, then in `apps/workers`; a `WebSocket` sending `Runtime.evaluate` to each printed `ws://localhost:6499/<id>` | the worker's: `Expected 101 status code: 404` four times of four; the api's: `{"result":{"result":{"type":"number","value":13584…` |
 | a shell variable wins over `--env-file` | `DATABASE_URL=from-shell bun --env-file=a.env -e 'console.log(process.env.DATABASE_URL)'`, the file holding `from-file`; then `DATABASE_URL=` | `from-shell`; `""` |
 | `bun --watch` waits for no async step at a restart | a script whose `SIGTERM` handler logs, then logs again after 500 ms; `bun --watch` on it, a line appended to it | `sigterm` and the restart's `start` 13 ms apart, never the second line |
 | `BUN_OPTIONS=--inspect=…` does not move a script's own `--inspect` | not rerun | |
@@ -415,7 +415,7 @@ After the review's fixes, 2026-12-08:
 
 | Run | Output |
 |---|---|
-| `bun remove @effect/sql-pg` in `apps/api` and `apps/worker`, then an api and a worker by hand on `.alchemy/app.env`, the stage in `dev` shape | `POST /identity` 201, `GET /chats` 200 `[]`; the reply "Hello, lovely friend!" 1.5 s after the ask, the Run `done` |
+| `bun remove @effect/sql-pg` in `apps/api` and `apps/workers`, then an api and a worker by hand on `.alchemy/app.env`, the stage in `dev` shape | `POST /identity` 201, `GET /chats` 200 `[]`; the reply "Hello, lovely friend!" 1.5 s after the ask, the Run `done` |
 | `make check` at each of the fix commits | green each time |
 
 The env file, the paths and one class per client, 2026-12-08:
@@ -513,11 +513,11 @@ A later round on this branch, 2026-12-08:
 | Run | Output |
 |---|---|
 | `make check` from an empty `node_modules/.cache/tsc` at each of the round's commits | green each time; unit 54 files, then 349 tests with the ports' test; e2e 15 files, 86 tests |
-| `make app-start MODE=stack` after the move | `Done: 7 succeeded (5.3s)`; the bundles' source maps name `runtime/apps/api.app.ts` and `runtime/apps/worker.app.ts`, api 1,397,419 bytes, worker 1,549,173 |
+| `make app-start MODE=stack` after the move | `Done: 7 succeeded (5.3s)`; the bundles' source maps name `runtime/apps/api.app.ts` and `runtime/apps/workers.app.ts`, api 1,397,419 bytes, worker 1,549,173 |
 | `/health` on the Function URL, then through Vite, `stack` | 200 `{"status":"ok"}` in 0.76 s; 200 |
 | one message through Vite, `stack` | the reply "Hello, lovely friend!" 5 s after the ask, the Run `done` |
 | `make app-start` with the inspector | `[api-dev]   ws://localhost:3032/…` and `[worker-dev]   ws://localhost:3033/…`, each in a `Bun Inspector` block |
-| a `WebSocket` sending `Runtime.evaluate` of `process.argv.at(-1)` to each | `…/apps/api/api.main.ts` and `…/apps/worker/worker.main.ts` |
+| a `WebSocket` sending `Runtime.evaluate` of `process.argv.at(-1)` to each | `…/apps/api/api.main.ts` and `…/apps/workers/worker.main.ts` |
 | the stack's outputs with the inspector | `webUrl: 'http://localhost:3031/'`, `apiUrl: 'http://localhost:3030'`, as before |
 | readiness, a `Command.Dev` update | api-dev 430 ms without the flag, 436 and 550 ms with; worker-dev 5.0 s either way |
 | save of `apps/api/health/health.handler.ts` (its answer toggled between 200 and 500) to the changed status through Vite, `dev`, median of five | at the commit ahead 340 and 335 ms; the flags taken out by hand in the same session 350 and 331 ms; with the inspector 374, 397, 366 and 368 ms |
@@ -544,7 +544,7 @@ second unreachable. Each inspector now has a fixed path, `/api` or `/worker`; `m
 | `make app-start` | `[api-dev]   ws://localhost:3032/api`, `[worker-dev]   ws://localhost:3033/worker`; `webUrl: 'http://localhost:3031/'`, `apiUrl: 'http://localhost:3030'`; `Done: 4 succeeded (5.1s)` |
 | readiness, `updating` to `ready at` | api-dev 547 ms; worker-dev 5.0 s, `ready at https://debug.bun.sh/#localhost:3033/worker` |
 | save of `apps/api/health/health.handler.ts` (`Effect.die` and back) to the 500 through Vite, a `fetch` every 50 ms, five saves | 382, 383, 384, 386, 440 ms; median 384 |
-| after those ten saves, a `WebSocket` sending `Runtime.evaluate` to each first-printed address | `…/apps/api/api.main.ts pid 29920`, `…/apps/worker/worker.main.ts pid 29919` |
+| after those ten saves, a `WebSocket` sending `Runtime.evaluate` to each first-printed address | `…/apps/api/api.main.ts pid 29920`, `…/apps/workers/worker.main.ts pid 29919` |
 
 ## Verification of the run modes, one tree and two
 
@@ -681,7 +681,7 @@ answers 502 through Vite within 3 ms of the write. Five saves to the 500 each, t
 
 A round on the same day, 2026-12-08: `WorkerApp.runProcess` holds the worker's run as a process,
 the read of `CHAT_EVENTS_QUEUE_URL`, the handler of `chatEventConsumer` over `layerProcess`,
-`QueueReceiver.poll` and the SQS client, so `apps/worker/worker.main.ts` keeps the scope and
+`QueueReceiver.poll` and the SQS client, so `apps/workers/workers.main.ts` keeps the scope and
 `BunRuntime.runMain` alone, as `apps/api/api.main.ts` keeps Bun's server and the launch. Bun
 1.4.5, floci `2.4.0-alchemy.6`, this tree's stage; nothing deployed to AWS. A message is a
 script's `POST /api/identity`, `POST /api/chats` and `POST /api/chats/<id>/messages` through the
@@ -691,7 +691,7 @@ message and a title.
 | Run | Output |
 |---|---|
 | `make app-start MODE=stack` before the change | `Done: 7 succeeded (5.7s)`; bundles api 1,398,954 bytes, worker 1,550,534 |
-| the same after it | `Plan: 3 to update`, `Done: 3 succeeded (5.4s)`; bundles api 1,398,954 bytes, worker 1,550,761 (412,704 gzip); the source map names `apps/worker/worker.layer.ts`, not `worker.main.ts` |
+| the same after it | `Plan: 3 to update`, `Done: 3 succeeded (5.4s)`; bundles api 1,398,954 bytes, worker 1,550,761 (412,704 gzip); the source map names `apps/workers/workers.layer.ts`, not `worker.main.ts` |
 | one message, `stack` | the reply "Hello! How can I help you today?" and the title "Greeting and Introduction" in 7.0 s, no worker process running |
 | `make worker-dev` with no `.alchemy/app.env` (`stack` deletes it) | `ConfigError … at ["CHAT_EVENTS_QUEUE_URL"]): the stack writes it to .alchemy/app.env; run make app-start MODE=local (or make app-start) on the tree's stage first`, at `worker.main.ts:10:22`; exit 1 |
 | `make app-start`, back to `dev` | `Plan: 3 to create, 1 to update, 3 to delete, 4 binding changes`; `Done: 7 succeeded (9.0s)` |
