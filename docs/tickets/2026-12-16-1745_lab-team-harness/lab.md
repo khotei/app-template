@@ -349,6 +349,29 @@ gitGraph
   step. (B) Allow it; `gh pr merge` stays asked. Recommended: B, as a draft PR is the owner's
   reading surface and opens nothing on `main`.
 
+- [D:ai] **Review by group, not by step.** The owner's words, 2026-12-16: "если какие-то шаги
+  наслаиваются друг на друга, пересекаются в процессе, проводили аудит уже целиком"; "на каждый
+  небольшой рефакторинг запускал целые махины аудита"; "группировать изменения и делать аудит по
+  этой [группе]". Today a build step starts up to ten reviewer runs: Rules (three) and Design on
+  its Shape, then Intent, Hunt, Rules (three) and Design on its commit
+  (`.claude/skills/lab/SKILL.md`, Every move step 5 and Review step 3); each reads the range's
+  files and their callers, never the whole system. Proposed:
+  - **A group** is the steps that are stacked on one another or whose
+    `git diff --name-only` lists share a file; the orchestrator computes it by command when the
+    steps are cut and again when a step's diff is known.
+  - **Per step, at once:** only the Rules pass on that step's diff, its reviewers picked by what
+    `make review-rules` returns (one reviewer when one rules folder matches).
+  - **Per group, once, when its last step is built:** Intent, Hunt and Design on the group's
+    whole diff, from the base of its lowest step to the tip of its top one. A finding is fixed in
+    the branch of the step whose lines it names and merged forward.
+  - **A step alone in its group** is reviewed as today, scaled by its range: moves, docs and
+    config get Intent and Rules only, as the skill already says.
+  - **The cost to the owner's "merge only what I reviewed":** a step PR of a group is ready to
+    read after the group's pass, not after its own build, so the first PR of a group waits for
+    the last step.
+  I assume, not measured: a group of three overlapping steps drops from about thirty reviewer
+  runs to about fifteen.
+
 **The calibration run (L1): plan and cost — not run, kept as the record of what was weighed**
 
 1. Cut the corpus: drop restated owner decisions, duplicates and dependent pairs, fix the classes
