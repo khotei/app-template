@@ -225,8 +225,8 @@ Settled by the owner on 2026-12-15:
 - `AppQueues` is one chain, the queues with their handlers and the services those read ("it
   should be sinlge module … with chain we don't need AppQueueHandlers, just AppQueues"); the list
   alone is `AppQueues.queues` ("expose method to get only queues without handlers"). Its cost,
-  accepted: the stack's import loads the handlers, measured 162–170 ms → 264–290 ms by `bun -e`
-  in `apps/workers`; recorded in `decisions.md`.
+  accepted: the stack's import loads the handlers, 0.15–0.17 s → 0.24–0.26 s in `runtime/`, as
+  `decisions.md` records it.
 - A queue's handlers live in `apps/queues/<module>/`, never in the workers ("They should be inside
   apps/queueus"); the workers are the host alone, `main` mirroring the stack:
   `AppQueues.map((handled) => WorkersApp.pollProcess(handled))`.
@@ -236,52 +236,72 @@ Settled by the owner on 2026-12-15:
 
 ## Later
 
-- `.claude/CLAUDE.md:9` is 105 characters; wrapping it puts the file past its 40-line limit — L1 — open
-
+- `.claude/CLAUDE.md:9` is 105 characters; wrapping it puts the file past its 40-line limit — L1 — dropped (owner, 2026-12-16: "shape better then size")
 - The worker's queue handlers by the same module shape as the api — apps/worker/queues/ — done in L9
 - A rule id that names a repository a G9 guard would hold: a repository import only in
-  `*-store.service.ts` (proposed, not asked) — structure-rules-draft G9 — open
-- The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — open
+  `*-store.service.ts` (proposed, not asked) — structure-rules-draft G9 — roadmap
+- The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — roadmap
 - Argument types keep the old word order: `AggregateChatWhere`, `AggregateChatComplete`
   (`application/core/chat/services/chat/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
   (`chat/chat-context-builder/chat-context-builder.service.ts:18`), `ReplyChatWhere`
   (`facade/chat-replier.service.ts:18`), `TitleChatWhere` (`facade/chat-title-generator.service.ts:14`),
-  the last two exported from `application/core/chat/index.ts:2,5`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — open
+  the last two exported from `application/core/chat/index.ts:2,5`; rename as `<Model><Method>` per `naming-symbols.md` — L3 — roadmap
 - `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction
   (`application/core/chat/services/chat/chat-aggregator.service.ts:77`), and `retry` opens none; spend-limits
-  L5 moves the check inside — L3 — open
+  L5 moves the check inside — L3 — spend-limits L5
 - `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:37` holds span
   `'UserLlmUsageMeter.billTo'` in a variable named `record` (`variable-named-after-the-span`),
-  older than L3 — L3 — open
+  older than L3 — L3 — roadmap
 - 18 test files outside `application/` (`apps/`, `kernel/`, `packages/`, `scripts/`) hold their
-  cases under one `describe`, not one per method (`test-file-reads-top-down`) — L4 — open
+  cases under one `describe`, not one per method (`test-file-reads-top-down`) — L4 — roadmap
 - 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
   for (five have one: `chat-assistant.llm`, `chat-ask-dispatcher`, `chat-replier`,
-  `user-llm-usage-limit`, `user-llm-usage-meter`) — L4 — open
+  `user-llm-usage-limit`, `user-llm-usage-meter`) — L4 — roadmap
 - Move Biome's architecture guards (17 `noRestrictedImports` overrides in
   `.misc/lint/biome.base.json`, `.misc/lint/biome-imports.grit`) into `.claude/rules` and switch
-  to Bun's linter and formatter; reverses `decisions.md › Guards are configuration` — L6 — open
+  to Bun's linter and formatter; reverses `decisions.md › Guards are configuration` — L6 — roadmap, the `bun-lint` ticket
 - A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none
-  of the layer bans, as the overrides match `application/*/*/`; the owner keeps it out of Biome — L6 — open
+  of the layer bans, as the overrides match `application/*/*/`; the owner keeps it out of Biome — L6 — roadmap, with the guards
 - An import past a module's entry through a file with a dot in its name
   (`…/user/domain/user.util`) is not refused by `.misc/lint/biome-imports.grit:137`,
   whose regex has no `.`; `tsc` refuses it, as `package.json` exports no such path; older than
-  this lab — L6 — open
+  this lab — L6 — roadmap, with the guards
 - "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
-  `repos/`, `docs/tickets/`); rename to "domain entry" — L8 — open
+  `repos/`, `docs/tickets/`); rename to "domain entry" — L8 — roadmap
 - A module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their own:
   either may re-export a service or the data layer (Hunt's probe, `.misc/lint/biome.base.json:718`,
-  `:152`); held by review, for the move of guards to rules — L8 — open
+  `:152`); held by review, for the move of guards to rules — L8 — roadmap, with the guards
 - `docs/knowledge/roadmap.md:364,921` name `apps/api/layer.ts` and `apps/workers/layer.ts`, which
-  do not exist — L9 — open
+  do not exist — L9 — roadmap
 - The README's diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show
-  no `rest-api` nor `queues` — L9 — open
+  no `rest-api` nor `queues` — L9 — roadmap
 - The ban on importing another app (`.misc/lint/biome-imports.grit:61`) does not cover
-  `apps/e2e` — L9 — open
-- `LambdaWorker(handled, props)` fits neither form of the `.template` row of `naming.md` — L9 — open
+  `apps/e2e` — L9 — roadmap, with the guards
+- `LambdaWorker(handled, props)` fits neither form of the `.template` row of `naming.md` — L9 — roadmap
 - The narrow types `WorkersHandled` and `LambdaWorkerHandled` could be named by their work
-  (`PolledQueue`, `ConsumedQueue`) — L9 — open
-- No guard holds which module entries `apps/queues` imports; held by review — L9 — open
-- `apps/CLAUDE.md`'s opening lists workspaces `ls` already shows — L9 — open
+  (`PolledQueue`, `ConsumedQueue`) — L9 — roadmap
+- No guard holds which module entries `apps/queues` imports; held by review — L9 — roadmap, with the guards
+- `apps/CLAUDE.md`'s opening lists workspaces `ls` already shows — L9 — dropped (owner, 2026-12-16)
 - Two facts in the bodies of L9.2 and L9.3 name no command that showed them
-  (`body-says-what-and-why`); pushed, fixed forward only if the owner asks — L9 — open
+  (`body-says-what-and-why`); pushed, fixed forward only if the owner asks — L9 — dropped (owner, 2026-12-16): pushed
+- `MessageManyWhere` is a second where of one store
+  (`application/core/chat/services/message/message-store.service.ts:16`) — review all — roadmap
+- `module-entries.md`'s exception for an exported `<Model>Store` names a supporting module only;
+  `application/generic/user/index.ts:3` exports `UserStore` — review all — roadmap
+- Six chat tests keep cases at file level, outside a method's `describe`
+  (`user-chat-controller.service.test.ts:63,139`, …) — review all — roadmap
+- Tests pass partial calls as callbacks (`packages/aws/queue/__tests__/queues.test.ts:173`) —
+  review all — roadmap
+- Test services' keys leave out `__tests__` (`packages/aws/queue/__tests__/queues.test.ts:60,65`)
+  — review all — roadmap
+- `apps/workers/workers.layer.ts:22,29` say "the workers' handlers" — L0.4 — roadmap
+- Seven pushed commits hold body lines past 72 characters — review all — dropped (owner,
+  2026-12-16: "shape better then size")
+
+## Lessons
+
+- Docs lagged behind a move: L9.5 moved the queue handlers and six sentences kept the old holder,
+  found only by `review all`. Applied in L0.5: the implementer's Leftovers line searches the old
+  holder of each moved unit.
+- A check on commit bodies' width was proposed and refused (owner: "don't care about it";
+  "shape better then size").

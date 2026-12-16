@@ -1139,6 +1139,68 @@ Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12
 - commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as
   seen commits are not amended
 
+### From `ddd-structure`
+
+Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12-15-1439_ddd-structure/lab.md#later)).
+
+Names and docs:
+
+- Argument types keep the old word order: `AggregateChatWhere`, `AggregateChatComplete`
+  (`application/core/chat/services/chat/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
+  (`chat/chat-context-builder/chat-context-builder.service.ts:18`), `ReplyChatWhere`
+  (`facade/chat-replier.service.ts:18`), `TitleChatWhere` (`facade/chat-title-generator.service.ts:14`);
+  `MessageManyWhere` (`application/core/chat/services/message/message-store.service.ts:16`) is a
+  second where of one store. Way out: `<Model><Method>`, or the one `<Model>Where` narrowed in
+  place (`naming-symbols.md › method-argument-types-from-the-model`).
+- The scripts' `ProgramService`, `StageService`, `WorktreeService` are not named by role
+  (`service-roles.md`).
+- `user-llm-usage-meter.service.ts:37` holds span `'UserLlmUsageMeter.billTo'` in a variable
+  named `record` (`variable-named-after-the-span`).
+- "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
+  `repos/`, `docs/tickets/`). Way out: "domain entry".
+- `docs/knowledge/roadmap.md:364,921` name `apps/api/layer.ts` and `apps/workers/layer.ts`, which
+  do not exist; the README's diagrams (`.misc/readme/architecture.svg:40`,
+  `.misc/readme/build.py:397`) show no `rest-api` nor `queues`.
+- `LambdaWorker(handled, props)` fits neither form of the `.template` row of `naming.md`; the
+  narrow types `WorkersHandled` and `LambdaWorkerHandled` could be named by their work
+  (`PolledQueue`, `ConsumedQueue`).
+- `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
+  `apps/queues/<module>/` since L9.5.
+- `module-entries.md`'s exception for an exported `<Model>Store` names a supporting module only;
+  `application/generic/user/index.ts:3` exports `UserStore`, read by identity. Way out: widen the
+  rule's line to generic modules.
+
+Tests:
+
+- 18 test files outside `application/` hold their cases under one `describe`, and six in
+  `application/core/chat/__tests__` keep cases at file level
+  (`user-chat-controller.service.test.ts:63,139`, `chat-ask-dispatcher.service.test.ts:441,476`,
+  `chat-store.service.test.ts:195`, `run-store.service.test.ts:70`), not one `describe` per
+  method (`test-file-reads-top-down`); most of the six run several methods. Way out: rewrite, or
+  let the rule place a case over several methods at file level.
+- 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
+  for.
+- Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
+  `packages/aws/queue/__tests__/queues.test.ts:173`,
+  `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
+- Test services' keys leave out their `__tests__` folder
+  (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-names-its-folder`).
+- A rule that a repository is imported only in `*-store.service.ts` (structure-rules draft G9),
+  proposed, never asked.
+
+Guards held by review alone, for the move of Biome's architecture guards into `.claude/rules` and
+Bun's linter (the `bun-lint` ticket, which reverses `decisions.md › Guards are configuration`):
+
+- A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none of
+  the layer bans, as the overrides match `application/*/*/`.
+- An import past a module's entry through a file with a dot in its name
+  (`…/user/domain/user.util`) passes `.misc/lint/biome-imports.grit:137`, whose regex has no `.`;
+  tsc refuses it, as `package.json` exports no such path.
+- A module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their own
+  (`.misc/lint/biome.base.json:718`, `:152`).
+- The ban on importing another app (`.misc/lint/biome-imports.grit:61`) does not cover `apps/e2e`.
+- No guard holds which module entries `apps/queues` imports.
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature

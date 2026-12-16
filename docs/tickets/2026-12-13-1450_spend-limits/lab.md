@@ -404,3 +404,6 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - The span names `AggregateChatService.start|complete` now appear in a failed Run's stored text
   (`Cause.pretty`); accepted, as text for operators —
   `application/chat/services/aggregate-chat.service.ts` — open
+- `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction, and `retry` opens
+  none; L5 moves the check inside, with the user's active Runs (from ddd-structure's Later) —
+  `application/core/chat/services/chat/chat-aggregator.service.ts:77` — open
