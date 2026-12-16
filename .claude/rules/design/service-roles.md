@@ -29,7 +29,7 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 | `Controller` | it serves one actor's operations on an aggregate root and its children, for a handler | reads by the owner, or forwards each act to one service of its module | GRASP Controller |
 | `Aggregator` | it opens the one transaction that writes two or more models of one aggregate | the one way in for the aggregate's writes | DDD Aggregate, GRASP Creator |
 | `Store` | it owns one model's records over its repository | the plain reads and writes of that model, coded by `RowCodec` | Information Expert |
-| `Dispatcher` | it accepts a command, records it and sends it on a queue | orders the command's checks, writes and send | Indirection |
+| `Messager` | it accepts a command, records it and sends it on a queue | orders the command's checks, writes and send | Indirection |
 | `Replier` | it runs the work a delivered message asks for, moving that work's record from started to ended | settles the work on any outcome | Pure Fabrication |
 | `Generator` | it asks the language model for one output and stores it on a record | one derived output | Pure Fabrication |
 | `Refresher` | it syncs its records from an outside source | reads outside, writes its own records | Protected Variations |
@@ -42,7 +42,7 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 ```diff
 - export class OrderService extends Context.Service<OrderService, …>()(…)  // "Service" says no role
 + export class OrderStore …            // order-store.service.ts
-+ export class OrderShipDispatcher …   // order-ship-dispatcher.service.ts
++ export class OrderMessager …         // order-messager.service.ts
 ```
 
 ### one-controller-per-aggregate
@@ -53,7 +53,7 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
   owner when the child holds it; the root's `Store` is read first where a missing root must fail
   as not found. It runs another module's check before a flow, and forwards each act to one
   service of its module, whatever its role (a `Store`'s read, an `Aggregator`'s write, a
-  `Dispatcher`'s command); its module's entry exports it.
+  `Messager`'s command); its module's entry exports it.
 - **Purpose:** a handler group depends on one unit per resource, and every read and act of the
   actor on the aggregate passes the owner in that unit, never in a handler.
 
@@ -66,7 +66,7 @@ Decision: [Services named by role](../../../docs/knowledge/decisions.md#services
 - **Subject:** a check that guards creating a model (a count of its active records).
 - **Requirement:** it sits in the one unit that creates the model, its `Aggregator`, else the
   caller of its `Store`'s `create`, and a read it makes runs inside the creating transaction;
-  never a service of its own nor the command's `Dispatcher`. A concurrent create may still
+  never a service of its own nor the command's `Messager`. A concurrent create may still
   overshoot it ([writes-and-sends.md](writes-and-sends.md#no-lock-in-the-process)).
 - **Purpose:** every command that creates the model passes the check, written once beside the
   write it guards, and the check reads what that transaction sees, not a read its caller made

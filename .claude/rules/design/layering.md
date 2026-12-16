@@ -40,7 +40,7 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
   save a `Controller`, which reads its aggregate's stores as
   [one-controller-per-aggregate](service-roles.md#one-controller-per-aggregate) says. It holds
   no rule: a policy, a cost or a move is called by the services composed over it (an
-  `Aggregator`, a `Dispatcher`, a `Limiter`, a `Meter`), and its write takes the record's fields
+  `Aggregator`, a `Messager`, a `Limiter`, a `Meter`), and its write takes the record's fields
   as they are derived there.
 - **Purpose:** each record has one owner every caller goes through, so a change of the model's
   row lands in one service, and a change of a rule in the service that calls it.
@@ -67,7 +67,7 @@ The rules a service calls: [domain-rules.md](domain-rules.md); its writes and se
 ### role-service-is-the-last-grouping
 - **Subject:** the last grouping of a module's logic, which handlers and use cases share.
 - **Requirement:** a service of a role over the stores and the aggregator (a `Controller`, a
-  `Dispatcher`, a `Replier`, …, [service-roles.md](service-roles.md#service-named-by-its-role)):
+  `Messager`, a `Replier`, …, [service-roles.md](service-roles.md#service-named-by-its-role)):
   it composes the module's services, rules, `Transaction` and what one process provides, the
   api's its queues' classes (`<Message>Queue`), the workers' its `.llm` file, each admitted by an
   override of its own file, its path excluded from the services' override

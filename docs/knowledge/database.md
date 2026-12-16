@@ -232,7 +232,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. The ask's handler reads the chat with its
-  newest Run and `ChatAskDispatcher.ask` refuses a chat whose Run is active
+  newest Run and `ChatMessager.ask` refuses a chat whose Run is active
   (`ChatPolicy.ensureNoActiveRun`, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message and binds: a lost race of that narrow window responds
@@ -310,9 +310,9 @@ read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunStore.create (ChatAskDispatcher.ask, ChatAskDispatcher.retry)
+  [*] --> queued: RunStore.create (ChatMessager.ask, ChatMessager.retry)
   queued --> generating: RunMove.start (the reply)
-  queued --> failed: RunMove.fail (ChatAskDispatcher on a refused send)
+  queued --> failed: RunMove.fail (ChatMessager on a refused send)
   generating --> done: RunMove.complete (the reply)
   generating --> failed: RunMove.fail (the reply's tail; its start, on a Run some
   worker started)
@@ -342,11 +342,11 @@ chat's title) is the one the worker reads
 - **`send(message)`** of a queue's service (`yield* <Message>Queue`, `packages/aws/queue`)
   encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
   that queue ([aws.md › Queues](aws.md#queues)). A
-  `Dispatcher`, or the use case over it, sends its events after the commit of what they
+  `Messager`, or the use case over it, sends its events after the commit of what they
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
-  For the reply's two, `UserMessageCreated` and `MessageRetried`, `ChatAskDispatcher` also fails the
+  For the reply's two, `UserMessageCreated` and `MessageRetried`, `ChatMessager` also fails the
   Run it sent through `RunStore.update` and the Run's `fail`, by its id, with the queue's error's
   full text as its failure, and the request responds with `202` and that failed Run, a retry's
   alone, an ask's inside its message; the message is stored and shown failed with its retry, `POST

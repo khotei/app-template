@@ -12,7 +12,7 @@ import type {
   RunNotFoundError,
   RunNotRetryableError,
 } from '#chat/domain/run.model'
-import { ChatAskDispatcher } from '#chat/services/chat/chat-ask-dispatcher.service'
+import { ChatMessager } from '#chat/services/chat/chat-messager.service'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 import { RunStore } from '#chat/services/run/run-store.service'
@@ -45,12 +45,12 @@ export class UserChatController extends Context.Service<
     ) => Effect.Effect<Chat, ChatNotFoundError>
     /** Removes the user's chat `where` names, with its messages and Runs. */
     readonly delete: (where: UserChatWhere) => Effect.Effect<void, ChatNotFoundError>
-    /** Asks the user's chat `where` names for a reply to `text`, as `ChatAskDispatcher.ask` does. */
+    /** Asks the user's chat `where` names for a reply to `text`, as `ChatMessager.ask` does. */
     readonly ask: (
       where: UserChatWhere,
       text: string,
     ) => Effect.Effect<Message, ChatNotFoundError | LlmUsageLimitReachedError | RunActiveError>
-    /** Retries the failed newest Run of the user's chat `where` names, as `ChatAskDispatcher.retry` does. */
+    /** Retries the failed newest Run of the user's chat `where` names, as `ChatMessager.retry` does. */
     readonly retry: (
       where: UserChatWhere,
     ) => Effect.Effect<Run, ChatNotFoundError | LlmUsageLimitReachedError | RunNotRetryableError>
@@ -67,7 +67,7 @@ export class UserChatController extends Context.Service<
     const chats = yield* ChatStore
     const messages = yield* MessageStore
     const runs = yield* RunStore
-    const asks = yield* ChatAskDispatcher
+    const asks = yield* ChatMessager
     const usages = yield* UserLlmUsageLimiter
 
     const create = Effect.fn('UserChatController.create')((userId: UserId) => chats.create(userId))
@@ -90,7 +90,7 @@ export class UserChatController extends Context.Service<
     )
 
     // The limit is checked before any write, so a refused ask stores no message and no Run:
-    // `ask` reads the chat, then checks; `retry` checks, then `ChatAskDispatcher.retry` reads the
+    // `ask` reads the chat, then checks; `retry` checks, then `ChatMessager.retry` reads the
     // chat, so a retry past the limit is refused before a chat not found.
     const ask = Effect.fn('UserChatController.ask')(function* (where: UserChatWhere, text: string) {
       const chat = yield* getOne(where)
@@ -141,7 +141,7 @@ export class UserChatController extends Context.Service<
       ChatStore.layer,
       MessageStore.layer,
       RunStore.layer,
-      ChatAskDispatcher.layer,
+      ChatMessager.layer,
       UserLlmUsageLimiter.layer,
     ]),
   )

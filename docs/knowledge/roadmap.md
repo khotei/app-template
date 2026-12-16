@@ -464,7 +464,7 @@ left.
   totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
   - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
-    (`application/core/chat/services/chat/chat-ask-dispatcher.service.ts`); a user's chats are unbounded,
+    (`application/core/chat/services/chat/chat-messager.service.ts`); a user's chats are unbounded,
     one active Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201
     within a second.
   - **A deleted chat takes its spend with it.** A Run's key to its chat cascades and the usage
@@ -687,7 +687,7 @@ moves it into its own `Later` and deletes it here.
   precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
   which titles the chat if the first title is not written yet. Left: the window is a whole reply
   wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
-- (2026-11-27) A new chat's `ChatInitialized` is lost for good when `ChatAskDispatcher.ask` dies
+- (2026-11-27) A new chat's `ChatInitialized` is lost for good when `ChatMessager.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a database error on that write.
   `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's
@@ -727,7 +727,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
   and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
-  `application/core/chat/services/chat/chat-ask-dispatcher.service.ts`, the last step of `ask` and
+  `application/core/chat/services/chat/chat-messager.service.ts`, the last step of `ask` and
   `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
   ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
   a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
@@ -747,8 +747,8 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
-  only the newest user message gets one (`ChatAskDispatcher.retry`'s chat read and its `runs.create`,
-  `application/core/chat/services/chat/chat-ask-dispatcher.service.ts`).
+  only the newest user message gets one (`ChatMessager.retry`'s chat read and its `runs.create`,
+  `application/core/chat/services/chat/chat-messager.service.ts`).
   Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
   milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
   chat's newest, or a row lock on the chat before the check.
@@ -838,7 +838,7 @@ moves it into its own `Later` and deletes it here.
   Ways out to weigh: wait for a Bun with the call, or move every test run to threads on the owner's
   word.
 - (2026-11-21) A service that holds its own transaction and sends its events after it
-  (`ChatAskDispatcher.ask`) cannot join a caller's transaction: wrapped in an outer
+  (`ChatMessager.ask`) cannot join a caller's transaction: wrapped in an outer
   `transaction.run`, its transaction becomes a savepoint (`makeWithTransaction` "uses savepoints
   for nested transactions", `repos/effect/packages/effect/src/sql/SqlClient.ts:620-621`, effect
   4.1.5), and its events are sent before the outer `COMMIT`, against the send after the commit. The
@@ -1114,7 +1114,7 @@ Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12
 - `selectMany` rows encoded by hand; `encodeRow` covers one row — `chat-context-builder.service.test.ts:38`,
   `chat.handler.test.ts:209`
 - a read's `where` pushed into an array by hand, no shared read recorder —
-  `chat-ask-dispatcher.service.test.ts:357`, `chat-store.service.test.ts:141`
+  `chat-messager.service.test.ts:357`, `chat-store.service.test.ts:141`
 - two worker cases check one behaviour (a defect passes unlogged) —
   `reply-to-message.handler.test.ts:72,140`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
@@ -1174,7 +1174,7 @@ Tests:
 
 - 18 test files outside `application/` hold their cases under one `describe`, and six in
   `application/core/chat/__tests__` keep cases at file level
-  (`user-chat-controller.service.test.ts:63,139`, `chat-ask-dispatcher.service.test.ts:441,476`,
+  (`user-chat-controller.service.test.ts:63,139`, `chat-messager.service.test.ts:441,476`,
   `chat-store.service.test.ts:195`, `run-store.service.test.ts:70`), not one `describe` per
   method (`test-file-reads-top-down`); most of the six run several methods. Way out: rewrite, or
   let the rule place a case over several methods at file level.

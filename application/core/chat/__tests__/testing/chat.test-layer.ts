@@ -9,9 +9,9 @@ import { ChatRepository } from '#chat/data/chat.repository'
 import { MessageRepository } from '#chat/data/message.repository'
 import { RunRepository } from '#chat/data/run.repository'
 import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
-import { ChatAskDispatcher } from '#chat/services/chat/chat-ask-dispatcher.service'
 import { ChatContextBuilder } from '#chat/services/chat/chat-context-builder/chat-context-builder.service'
 import { ChatContextTokensLimit } from '#chat/services/chat/chat-context-builder/chat-context-tokens-limit'
+import { ChatMessager } from '#chat/services/chat/chat-messager.service'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { ChatReplier } from '#chat/services/facade/chat-replier.service'
 import { ChatTitleGenerator } from '#chat/services/facade/chat-title-generator.service'
@@ -71,7 +71,7 @@ export const layerChatTest = (
   UserChatController.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        ChatAskDispatcher.layerNoDeps,
+        ChatMessager.layerNoDeps,
         ChatReplier.layerNoDeps,
         ChatTitleGenerator.layerNoDeps,
       ),

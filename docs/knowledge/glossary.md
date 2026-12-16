@@ -70,7 +70,7 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `ChatAskDispatcher.ask`). A chat no ask has
+(`POST /chats/:chatId/messages`, `ChatMessager.ask`). A chat no ask has
 reached is new and `idle`; an ask is refused while the chat's newest Run is active
 (`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
@@ -89,7 +89,7 @@ _Avoid_: Job, task, attempt
 
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
-/chats/:chatId/runs`, `ChatAskDispatcher.retry`), its event `MessageRetried`; only a chat's newest
+/chats/:chatId/runs`, `ChatMessager.retry`), its event `MessageRetried`; only a chat's newest
 Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
 is written with the call it repeats (*the model call's retries*) and never alone.
@@ -315,7 +315,7 @@ _Avoid_: Public folder, api folder
 
 **Service role**:
 The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`, one of a closed
-list (`Controller`, `Aggregator`, `Store`, `Dispatcher`, `Replier`, `Generator`, `Refresher`,
+list (`Controller`, `Aggregator`, `Store`, `Messager`, `Replier`, `Generator`, `Refresher`,
 `Limiter`, `Meter`, `Authenticator`, `Calculator`, `Builder`), each picked by the first question
 its row answers yes: [service-roles.md](../../.claude/rules/design/service-roles.md). A new role
 is a row there and its verb in `naming-verbs.md`. Guard names no role (a check by configuration).
@@ -473,7 +473,7 @@ The owner of one model's rules, or of one operation that belongs to no model: ev
 guards goes through it. A model starts with a Store over its repository (see Store); a purpose
 past it is a service composed over it, named for its role (see Service role). The last grouping of
 a module's logic before a handler or use case is a service of a role over the Stores (the chat's
-`ChatAskDispatcher`), or a Controller, which may also run its owner's acts over one after the
+`ChatMessager`), or a Controller, which may also run its owner's acts over one after the
 checks another module answers (the ask of a user's chat): its place in
 [layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its name in
 [service-roles.md](../../.claude/rules/design/service-roles.md).

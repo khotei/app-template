@@ -257,7 +257,7 @@ def how_it_works():
         f.box(xs[0], y1, bw, "neu", "1 · The browser asks",
               ["`POST /chats/:chatId/messages`", "with `{ \"text\": \"Hello\" }`", ("m", "the cookie names the user")], h=126),
         f.box(xs[1], y1, bw, "bnd", "2 · One transaction",
-              ["`ChatAskDispatcher.ask` stores the user's message and its `queued` Run together"], h=126),
+              ["`ChatMessager.ask` stores the user's message and its `queued` Run together"], h=126),
         f.box(xs[2], y1, bw, "bnd", "3 · After the commit",
               ["sends `UserMessageCreated` to SQS, and `ChatInitialized` on a chat's first message",
                "responds `202` with the message"], h=126),
@@ -453,7 +453,7 @@ def module_design():
     side_x, side_w = 478, 172
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
-        ("beh", "a service by its role · `services/`", ["`UserChatController.ask` over `ChatAskDispatcher`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
+        ("beh", "a service by its role · `services/`", ["`UserChatController.ask` over `ChatMessager`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
         ("beh", "`<Model>Store` · `services/`", ["`ChatStore` `MessageStore` `RunStore`", "`create` `getOne(where)` `update(to, where)`", "`RunStore.update(from, to)`: under the status read"]),
         ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
@@ -531,7 +531,7 @@ def rules_and_style():
         "6  One sentence, no \"and\"",
     ], title_accent=False) + 12
     y += f.box(rx, y, rw, "neu", "File names: `naming.md`", [
-        "`<name>.<role>.ts`: `run.model.ts` `chat-ask-dispatcher.service.ts` `chat.http.ts`",
+        "`<name>.<role>.ts`: `run.model.ts` `chat-messager.service.ts` `chat.http.ts`",
         "`<owner>-<what>.ts`: `llm-call.ts` `schema-codec.ts`",
     ], title_accent=False) + 12
     cw = (rw - 16) / 2

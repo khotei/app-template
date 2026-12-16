@@ -55,7 +55,7 @@ Other symbols: [naming-symbols.md](naming-symbols.md). Whether a name passes:
   the command's it writes (`reorder`);
 - a `Controller`: the actor's operations, a read of the root (`getOne`, `list`) or of a child
   (`get<Child>s`, `get<Child>`), or the act it forwards;
-- a `Dispatcher`: the command's verb (`place`, `reorder`); a `Replier`: `reply`;
+- a `Messager`: the command's verb (`place`, `reorder`); a `Replier`: `reply`;
 - a `Generator`: the output it stores, as a verb (`label`); a `Refresher`: `refresh`;
 - a `Limiter`: `ensureBelow<Quota>`; a `Meter`: `<verb>To(<owner>)`, the owner it charges;
 - an `Authenticator`: `authenticate`, and `<verb>` for a credential first presented (`signIn`);

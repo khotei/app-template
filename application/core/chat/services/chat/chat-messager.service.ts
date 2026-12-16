@@ -18,8 +18,8 @@ import { ChatStore, type ChatWhere } from '#chat/services/chat/chat-store.servic
  * Asks a chat for the assistant's work on the user's behalf, storing what the work reads before it
  * sends its events.
  */
-export class ChatAskDispatcher extends Context.Service<
-  ChatAskDispatcher,
+export class ChatMessager extends Context.Service<
+  ChatMessager,
   {
     /**
      * Asks the chat, as its caller read it, for a reply to `text`: stores the message with its
@@ -36,7 +36,7 @@ export class ChatAskDispatcher extends Context.Service<
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
     ) => Effect.Effect<Run, ChatNotFoundError | RunNotRetryableError>
   }
->()('@app-template/application/core/chat/services/chat/ChatAskDispatcher', {
+>()('@app-template/application/core/chat/services/chat/ChatMessager', {
   make: Effect.gen(function* () {
     const chats = yield* ChatStore
     const aggregates = yield* ChatAggregator
@@ -58,7 +58,7 @@ export class ChatAskDispatcher extends Context.Service<
 
     // Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
     // event, its chat busy and its retry refused.
-    const ask = Effect.fn('ChatAskDispatcher.ask')(function* (chat: Chat, text: string) {
+    const ask = Effect.fn('ChatMessager.ask')(function* (chat: Chat, text: string) {
       const { message, run } = yield* aggregates.createMessage(chat, text)
 
       const event = new UserMessageCreated({
@@ -80,7 +80,7 @@ export class ChatAskDispatcher extends Context.Service<
       return asked
     }, Effect.uninterruptible)
 
-    const retry = Effect.fn('ChatAskDispatcher.retry')(function* (
+    const retry = Effect.fn('ChatMessager.retry')(function* (
       where: Types.Simplify<SetRequired<ChatWhere, 'userId'>>,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })

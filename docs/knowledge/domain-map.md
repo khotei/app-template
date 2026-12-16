@@ -73,7 +73,7 @@ overshoot by a concurrent flow is accepted
 | Domain service, one that reads to decide | an inner service composed over `<Model>Store`s (a `Calculator`, a `Builder`) | `services/`, not exported |
 | Repository | `<Model>Store` (our `Repository` is a DAO of one table) | `services/`, over `data/` |
 | Factory | a `build` static of a rule group, or the model's insert variant | `domain/` |
-| Application service | a service of a role its entry exports (a `Controller`, a `Replier`), and the `Dispatcher` under it | `services/facade/`, the `Dispatcher` in `services/<model>/` |
+| Application service | a service of a role its entry exports (a `Controller`, a `Replier`), and the `Messager` under it | `services/facade/`, the `Messager` in `services/<model>/` |
 | Aggregate service (ours) | `<Root>Aggregator`, the one way in for an aggregate's writes | `services/`, not exported |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's `aggregate` builds | `domain/` |

@@ -66,7 +66,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="392" y="210" xml:space="preserve">6  One sentence, no "and"</text>
 <rect x="380" y="239" width="552" height="101" rx="8" class="box k-neu"/>
 <text x="392" y="263" class="b" xml:space="preserve">File names: <tspan class="code">naming.md</tspan></text>
-<text x="392" y="283" xml:space="preserve"><tspan class="code">&lt;name&gt;.&lt;role&gt;.ts</tspan>: <tspan class="code">run.model.ts</tspan> <tspan class="code">chat-ask-dispatcher.service.ts</tspan></text>
+<text x="392" y="283" xml:space="preserve"><tspan class="code">&lt;name&gt;.&lt;role&gt;.ts</tspan>: <tspan class="code">run.model.ts</tspan> <tspan class="code">chat-messager.service.ts</tspan></text>
 <text x="392" y="303" xml:space="preserve"><tspan class="code">chat.http.ts</tspan></text>
 <text x="392" y="323" xml:space="preserve"><tspan class="code">&lt;owner&gt;-&lt;what&gt;.ts</tspan>: <tspan class="code">llm-call.ts</tspan> <tspan class="code">schema-codec.ts</tspan></text>
 <rect x="380" y="352" width="268" height="141" rx="8" class="box k-bnd"/>

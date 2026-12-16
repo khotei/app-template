@@ -317,7 +317,7 @@
     {
       "includes": [
         "application/*/*/services/**",
-        "!application/core/chat/services/chat/chat-ask-dispatcher.service.ts",
+        "!application/core/chat/services/chat/chat-messager.service.ts",
         "!application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts",
         "!application/core/chat/services/facade/chat-replier.service.ts",
         "!application/core/chat/services/facade/chat-title-generator.service.ts",
@@ -359,7 +359,7 @@
                   },
                   {
                     "group": ["#*/queues/**", "#*/adapters/**"],
-                    "message": "a module's services reach its queues and adapters only through a port; a service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's dispatcher, replier, context builder and title generator have (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services reach its queues and adapters only through a port; a service that sends on its module's queues or asks its .llm file gets an override of its own, its path excluded here, as the chat's messager, replier, context builder and title generator have (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -404,7 +404,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask dispatcher sends on them (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the messager sends on them (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -449,7 +449,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the ask dispatcher sends on them (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "a module's services' tests reach its adapters only through a port; its queues they may read, as the messager sends on them (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
@@ -559,7 +559,7 @@
       }
     },
     {
-      "includes": ["application/core/chat/services/chat/chat-ask-dispatcher.service.ts"],
+      "includes": ["application/core/chat/services/chat/chat-messager.service.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -580,7 +580,7 @@
                       "!@app-template/application/*/domain",
                       "@effect/**"
                     ],
-                    "message": "the chat's ask dispatcher (ChatAskDispatcher), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "the chat's messager (ChatMessager), the api's half of a chat's events, imports the workspaces a module's services do and, of @app-template/packages/db, the transaction: no use case, no kernel part but the data layer's tables and bucket, no @effect/* package (decisions.md › A module's layers; Events as queue messages)"
                   },
                   {
                     "group": ["@app-template/packages/db"],
@@ -595,7 +595,7 @@
                   },
                   {
                     "group": ["#*/adapters/**"],
-                    "message": "the chat's ask dispatcher reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
+                    "message": "the chat's messager reaches its module's adapters only through a port; of its queues it takes the classes it sends on after the commit (decisions.md › A module's layers; Events as queue messages)"
                   }
                 ]
               }
