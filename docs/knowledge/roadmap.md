@@ -659,7 +659,7 @@ left.
   among them, and their counts stay cheap as Runs grow. `spend-limits` (34) ships a user's limit
   as a plain count before the ask's transaction (its L5), which parallel asks overshoot; the owner
   moved the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
-  performance issue").
+  performance issue"), and the service's daily budget with them.
 - **Scope.**
   - **A user's limit, exact.** A per-user `pg_advisory_xact_lock`, then the count, then the
     insert, in the transaction that creates the Run, `ask` and `retry` both taking the same key;
@@ -673,6 +673,11 @@ left.
   - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle, the owner's [D]
     "four limits" in the lab's Knowledge): a count of every user's active Runs before the ask,
     its overshoot accepted; held exactly, every ask of the service would queue on one key.
+  - **The service's daily budget** in dollars (about 5 USD, with its toggle, the owner's [D]
+    lines in the lab's Knowledge): the sum of every user's usage cost today refuses every ask
+    once spent; moved here from the lab's L6 (the owner, 2026-12-16: "concurrent runs and
+    concurrent services runs is for later. And budget in dollars per day"). Until then the
+    Anthropic Console's monthly workspace limit is the backstop.
   - **The counts' cost.** A user's count reads `runs_chat_id_active_index` filtered by `user_id`
     (a plan seen on a nearly empty table only); a partial index over the active statuses, keyed
     by `user_id`, once Runs grow, and one the service's count reads.

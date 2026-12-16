@@ -29,10 +29,8 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L2 | Prices in Postgres: `llm_prices`, one row per model, changed in place; `UserLlmUsageMeter` prices from the model's row, else the code's `llmPriceDefaults` with a warning logged; `LlmPricePolicy.diff` splits prices into rows to create and to update; a title reads its first 2 000 characters, so no prompt reaches Haiku's tier past 100 000 tokens · visible: a row inserted by SQL prices the next ask | minimal | build | done |
 | L3 | `make llm-prices` runs `RefreshLlmPriceService.refresh`, which reads Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5), diffs it against the stored rows and creates or updates them, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input_nanousd, output_nanousd, updated_at from llm_prices` | minimal | build | done |
 | L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | done |
-| L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, by slots in `runs` · visible: 11 parallel asks, 10 pass, one 429 | minimal | build | todo |
-| L6 | The service's daily budget, behind its toggle, refuses every ask once spent · visible: a script at a small budget | minimal | build | todo |
-| L7 | `GET /usage`: spent (clamped), limit, renewal, tokens and calls · visible: `curl /usage` | minimal | build | todo |
-| L8 | Later: the items of the open list the owner picks | hard | build | todo |
+| L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, a plain `count(*)` in `ChatMessager.layerWithLimits` · visible: 10 sequential asks pass, the 11th is refused with 429 | minimal | build | todo |
+| L6 | `GET /usage`: spent, limit and renewal · visible: `curl /usage` | minimal | build | todo |
 
 ## L1 — Every billed request is a priced row
 
@@ -155,6 +153,13 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - [D] (the owner 2026-12-16, "1 2 yes") The service's daily budget stays in code (L6); the owner
   sets a monthly workspace spend limit in the Anthropic Console as a backstop, as the platform
   knows no user of ours and caps spend by month alone.
+- [D] (the owner 2026-12-16: "Make simplies and minimal verions of it"; "2. Дневной бюджет
+  всего сервиса (прежний L6) A"; "concurrent runs and concurrent services runs is for later. And
+  budget in dollars per day"; replacing the line above) The lab ends at its minimal pass: L5,
+  the user's active Runs by `select count(*)`; L6, `GET /usage` with spent, limit and renewal.
+  The service's daily budget in dollars moves to roadmap entry 39, beside the exact and the
+  service's active-Runs limits; the Console's monthly limit is the backstop until then. No
+  `hard` step: at the close, `Later` moves to the roadmap.
 
 ## Later
 
