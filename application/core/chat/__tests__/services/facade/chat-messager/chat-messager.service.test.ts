@@ -13,8 +13,11 @@ import {
 } from 'effect'
 import type { SetRequired } from 'type-fest'
 
-import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+import {
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
+} from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -77,6 +80,20 @@ const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
   ensureBelowLimit: () => Effect.fail(limitReached),
 })
 
+const budgetReached = new LlmUsageGlobalBudgetReachedError({
+  renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+})
+
+/** Usage's budget limiter passing every ask, as under the service's budget. */
+const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+  ensureBelowBudget: () => Effect.void,
+})
+
+/** Usage's budget limiter refusing every ask, as at the service's budget. */
+const budgetsRefusing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+  ensureBelowBudget: () => Effect.fail(budgetReached),
+})
+
 const oneRun = Option.some(RunLimit.make(1))
 
 /** The Messager through its wrap of the limits, over the case's doubles and its limits. */
@@ -86,7 +103,9 @@ const layerWithLimitsTest = (
     userRunLimit,
     ...leaves
   }: Types.Simplify<
-    SetRequired<ChatLeaves, 'usages'> & { readonly userRunLimit: Option.Option<RunLimit> }
+    SetRequired<ChatLeaves, 'usages' | 'budgets'> & {
+      readonly userRunLimit: Option.Option<RunLimit>
+    }
   >,
 ) =>
   ChatMessager.layerWithLimitsNoDeps.pipe(
@@ -444,6 +463,7 @@ describe('ChatMessager', () => {
               usages: Layer.mock(UserLlmUsageLimiter, {
                 ensureBelowLimit: (userId) => Ref.update(checked, (all) => Arr.append(all, userId)),
               }),
+              budgets: budgetsPassing,
               userRunLimit: Option.none(),
             },
           ),
@@ -465,8 +485,43 @@ describe('ChatMessager', () => {
 
           assert.strictEqual(error, limitReached)
         }).pipe(
-          Effect.provide(layerWithLimitsTest({}, { usages: usagesRefusing, userRunLimit: oneRun })),
+          Effect.provide(
+            layerWithLimitsTest(
+              {},
+              { usages: usagesRefusing, budgets: budgetsPassing, userRunLimit: oneRun },
+            ),
+          ),
         ),
+    )
+
+    it.effect.each<{
+      readonly name: string
+      readonly call: Effect.Effect<unknown, unknown, ChatMessager>
+    }>([
+      { name: 'ask', call: ask('Hello') },
+      { name: 'retry', call: retry() },
+    ])(
+      "$name past the service's budget fails with LlmUsageGlobalBudgetReachedError, storing nothing",
+      ({ call }) => {
+        const messages = recordMessageWrites()
+        const runs = recordRunWrites()
+        return Effect.gen(function* () {
+          const error = yield* call.pipe(Effect.flip)
+
+          assert.strictEqual(error, budgetReached)
+          assert.deepStrictEqual(
+            { messages: yield* messages.inserts, runs: yield* runs.inserts },
+            { messages: [], runs: [] },
+          )
+        }).pipe(
+          Effect.provide(
+            layerWithLimitsTest(
+              { messages: messages.mock, runs: runs.mock },
+              { usages: usagesPassing, budgets: budgetsRefusing, userRunLimit: Option.none() },
+            ),
+          ),
+        )
+      },
     )
 
     it.effect('of a user with no Run limit reads no count', () =>
@@ -482,6 +537,7 @@ describe('ChatMessager', () => {
             {
               queue: recordMessages(chatQueues).layer,
               usages: usagesPassing,
+              budgets: budgetsPassing,
               userRunLimit: Option.none(),
             },
           ),
@@ -508,6 +564,7 @@ describe('ChatMessager', () => {
             {
               queue: recordMessages(chatQueues).layer,
               usages: usagesPassing,
+              budgets: budgetsPassing,
               userRunLimit: oneRun,
             },
           ),
@@ -542,7 +599,7 @@ describe('ChatMessager', () => {
           Effect.provide(
             layerWithLimitsTest(
               { messages: messages.mock, runs: runs.mock },
-              { usages: usagesPassing, userRunLimit: oneRun },
+              { usages: usagesPassing, budgets: budgetsPassing, userRunLimit: oneRun },
             ),
           ),
         )

@@ -1,7 +1,10 @@
 import { Cause, Context, Effect, Layer, Option, Struct } from 'effect'
 
-import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import type { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+import type {
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
+} from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
 import type { Chat } from '#chat/domain/chat.model'
@@ -41,14 +44,26 @@ export class ChatMessager extends Context.Service<
     readonly ask: (
       chat: Chat,
       text: string,
-    ) => Effect.Effect<Message, RunActiveError | LlmUsageLimitReachedError | RunLimitReachedError>
+    ) => Effect.Effect<
+      Message,
+      | RunActiveError
+      | LlmUsageLimitReachedError
+      | LlmUsageGlobalBudgetReachedError
+      | RunLimitReachedError
+    >
     /**
      * Retries the failed newest Run of the chat, as its caller read it: stores a new queued Run of
      * its user message, then sends the retry's event, its refusal failing the Run as `ask`'s does.
      */
     readonly retry: (
       chat: Chat,
-    ) => Effect.Effect<Run, RunNotRetryableError | LlmUsageLimitReachedError | RunLimitReachedError>
+    ) => Effect.Effect<
+      Run,
+      | RunNotRetryableError
+      | LlmUsageLimitReachedError
+      | LlmUsageGlobalBudgetReachedError
+      | RunLimitReachedError
+    >
   }
 >()('@app-template/application/core/chat/services/facade/chat-messager/ChatMessager', {
   make: Effect.gen(function* () {
@@ -115,6 +130,7 @@ export class ChatMessager extends Context.Service<
     Effect.gen(function* () {
       const inner = yield* ChatMessager
       const usages = yield* UserLlmUsageLimiter
+      const budgets = yield* LlmUsageGlobalBudgetLimiter
       const runs = yield* RunStore
       const limit = yield* UserRunLimit
 
@@ -122,6 +138,7 @@ export class ChatMessager extends Context.Service<
         userId: UserId,
       ) {
         yield* usages.ensureBelowLimit(userId)
+        yield* budgets.ensureBelowBudget()
         if (Option.isNone(limit)) return
 
         // Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
@@ -131,8 +148,6 @@ export class ChatMessager extends Context.Service<
         yield* RunLimitPolicy.ensureBelow(active, { userId, limit: limit.value })
       })
 
-      // Each command's checks, in order: the handler's chat read (404), usage (429), the count
-      // (429), then the chat's active Run (409).
       const ask = Effect.fnUntraced(function* (chat: Chat, text: string) {
         yield* ensureBelowLimits(chat.userId)
         return yield* inner.ask(chat, text)
@@ -150,6 +165,11 @@ export class ChatMessager extends Context.Service<
 
   /** The api's Messager, its only closed layer: no host asks past a limit. */
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
-    Layer.provide([ChatAggregator.layer, UserLlmUsageLimiter.layer, RunStore.layer]),
+    Layer.provide([
+      ChatAggregator.layer,
+      UserLlmUsageLimiter.layer,
+      LlmUsageGlobalBudgetLimiter.layer,
+      RunStore.layer,
+    ]),
   )
 }

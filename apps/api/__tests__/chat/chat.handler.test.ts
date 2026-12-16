@@ -16,7 +16,10 @@ import {
 } from '@app-template/application/chat/domain'
 import { chat, firstMessage, owner, queuedRun } from '@app-template/application/chat/testing'
 import { IdentityUnknownError } from '@app-template/application/identity/domain'
-import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+import {
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
+} from '@app-template/application/usage/domain'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 import { RequestInvalidError } from '@app-template/rest-api'
 import { ApiClient } from '@app-template/rest-api/testing'
@@ -41,6 +44,10 @@ const asked = new Message({ ...firstMessage, text: 'Hello', run: Option.some(que
 
 const limitReached = new LlmUsageLimitReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+})
+
+const budgetReached = new LlmUsageGlobalBudgetReachedError({
+  renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
 })
 
 const runLimitReached = new RunLimitReachedError({ userId: owner })
@@ -221,6 +228,28 @@ describe('chats', () => {
       } satisfies ApiServiceMocks,
       status: 429,
       error: limitReached,
+    },
+    {
+      name: "an ask past the service's budget is 429 LlmUsageGlobalBudgetReachedError",
+      path: `/chats/${chat.id}/messages`,
+      options: { body: HttpBody.jsonUnsafe(hello) },
+      mocks: {
+        userChats: ownersChat,
+        messager: { ask: () => Effect.fail(budgetReached) },
+      } satisfies ApiServiceMocks,
+      status: 429,
+      error: budgetReached,
+    },
+    {
+      name: "a retry past the service's budget is 429 LlmUsageGlobalBudgetReachedError",
+      path: `/chats/${chat.id}/runs`,
+      options: {},
+      mocks: {
+        userChats: ownersChat,
+        messager: { retry: () => Effect.fail(budgetReached) },
+      } satisfies ApiServiceMocks,
+      status: 429,
+      error: budgetReached,
     },
     {
       name: 'an ask past the active Runs limit is 429 RunLimitReachedError',

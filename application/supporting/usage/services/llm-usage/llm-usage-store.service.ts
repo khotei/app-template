@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, type Option, type Types } from 'effect'
+import type { RequireAtLeastOne, SetRequired } from 'type-fest'
 
 import { Where, type WhereRange } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
@@ -7,12 +8,16 @@ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage } from '#usage/domain/llm-usage.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
-/** A user's usages, those billed or counted in a range when it names one. */
+/** Usages, one user's or every user's created in a range. */
 export type LlmUsageWhere = Types.Simplify<
-  Pick<LlmUsage, 'userId'> & {
-    readonly createdAt?: WhereRange<LlmUsage['createdAt']>
-    readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
-  }
+  RequireAtLeastOne<
+    {
+      readonly userId?: LlmUsage['userId']
+      readonly createdAt?: WhereRange<LlmUsage['createdAt']>
+      readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+    },
+    'userId' | 'createdAt'
+  >
 >
 
 export class LlmUsageStore extends Context.Service<
@@ -22,7 +27,9 @@ export class LlmUsageStore extends Context.Service<
     /** The totals of the usages `where` selects, zero of each where it selects none. */
     readonly aggregate: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
     /** The earliest usage `where` selects, none where it selects none. */
-    readonly getFirst: (where: LlmUsageWhere) => Effect.Effect<Option.Option<LlmUsage>>
+    readonly getFirst: (
+      where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>,
+    ) => Effect.Effect<Option.Option<LlmUsage>>
   }
 >()('@app-template/application/supporting/usage/services/llm-usage/LlmUsageStore', {
   make: Effect.gen(function* () {
@@ -43,7 +50,8 @@ export class LlmUsageStore extends Context.Service<
     )
 
     const getFirst = Effect.fn('LlmUsageStore.getFirst')(
-      (where: LlmUsageWhere) => usages.selectFirst(Where.encode(where)),
+      (where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>) =>
+        usages.selectFirst(Where.encode(where)),
       Effect.flatMap((row) => RowCodec.decodeOne(LlmUsage)(row)),
     )
 

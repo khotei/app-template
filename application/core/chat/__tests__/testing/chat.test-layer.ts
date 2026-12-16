@@ -1,6 +1,10 @@
 import { Effect, Layer } from 'effect'
 
-import { UserLlmUsageLimiter, UserLlmUsageMeter } from '@app-template/application/usage'
+import {
+  LlmUsageGlobalBudgetLimiter,
+  UserLlmUsageLimiter,
+  UserLlmUsageMeter,
+} from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { Transaction } from '@app-template/packages/db'
 
@@ -35,7 +39,7 @@ export interface ChatRepositoryMocks {
 
 /**
  * The leaves the services take in their `make`, each a case's double: `recordMessages(chatQueues)`,
- * `recordChatAssistant()`, `recordBilledOwners()`, `Layer.mock` of usage's service; one a case
+ * `recordChatAssistant()`, `recordBilledOwners()`, `Layer.mock` of usage's services; one a case
  * leaves out dies on its first call.
  */
 export interface ChatLeaves {
@@ -43,6 +47,7 @@ export interface ChatLeaves {
   readonly assistant?: Layer.Layer<ChatAssistant>
   readonly meter?: Layer.Layer<UserLlmUsageMeter>
   readonly usages?: Layer.Layer<UserLlmUsageLimiter>
+  readonly budgets?: Layer.Layer<LlmUsageGlobalBudgetLimiter>
   readonly transaction?: Layer.Layer<Transaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
@@ -64,6 +69,7 @@ export const layerChatTest = (
       billTo: () => () => Effect.die(new Error('the case bills no call')),
     }),
     usages = Layer.mock(UserLlmUsageLimiter, {}),
+    budgets = Layer.mock(LlmUsageGlobalBudgetLimiter, {}),
     transaction = Transaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
@@ -89,6 +95,7 @@ export const layerChatTest = (
         assistant,
         meter,
         usages,
+        budgets,
         transaction,
       ),
     ),

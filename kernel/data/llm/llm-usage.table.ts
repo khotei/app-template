@@ -69,6 +69,8 @@ export const llmUsages = snakeCase.table(
     ),
     // A user's spend in a window: a sum over their rows since its start.
     index('llm_usages_user_id_created_at_index').on(table.userId, table.createdAt),
+    // Every user's spend in the service's term: a sum over all rows since its start.
+    index('llm_usages_created_at_index').on(table.createdAt),
   ],
 )
 

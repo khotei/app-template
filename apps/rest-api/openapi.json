@@ -450,13 +450,16 @@
             }
           },
           "429": {
-            "description": "LlmUsageLimitReachedError | RunLimitReachedError",
+            "description": "LlmUsageLimitReachedError | LlmUsageGlobalBudgetReachedError | RunLimitReachedError",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
                     {
                       "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LlmUsageGlobalBudgetReachedErrorEncoded"
                     },
                     {
                       "$ref": "#/components/schemas/RunLimitReachedErrorEncoded"
@@ -565,13 +568,16 @@
             }
           },
           "429": {
-            "description": "LlmUsageLimitReachedError | RunLimitReachedError",
+            "description": "LlmUsageLimitReachedError | LlmUsageGlobalBudgetReachedError | RunLimitReachedError",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
                     {
                       "$ref": "#/components/schemas/LlmUsageLimitReachedErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LlmUsageGlobalBudgetReachedErrorEncoded"
                     },
                     {
                       "$ref": "#/components/schemas/RunLimitReachedErrorEncoded"
@@ -1267,6 +1273,25 @@
         "required": [
           "_tag",
           "userId"
+        ],
+        "additionalProperties": false
+      },
+      "LlmUsageGlobalBudgetReachedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "LlmUsageGlobalBudgetReachedError"
+            ]
+          },
+          "renewsAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "renewsAt"
         ],
         "additionalProperties": false
       },

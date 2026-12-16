@@ -33,6 +33,10 @@ export type LlmUsageLimitReachedErrorEncoded = { readonly "_tag": "LlmUsageLimit
 
 export const LlmUsageLimitReachedErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("LlmUsageLimitReachedError"), "renewsAt": Schema.String }).annotate({ "identifier": "LlmUsageLimitReachedErrorEncoded" })
 
+export type LlmUsageGlobalBudgetReachedErrorEncoded = { readonly "_tag": "LlmUsageGlobalBudgetReachedError", readonly "renewsAt": string }
+
+export const LlmUsageGlobalBudgetReachedErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("LlmUsageGlobalBudgetReachedError"), "renewsAt": Schema.String }).annotate({ "identifier": "LlmUsageGlobalBudgetReachedErrorEncoded" })
+
 export type RunLimitReachedErrorEncoded = { readonly "_tag": "RunLimitReachedError", readonly "userId": string }
 
 export const RunLimitReachedErrorEncoded = Schema.Struct({ "_tag": Schema.Literal("RunLimitReachedError"), "userId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) }).annotate({ "identifier": "RunLimitReachedErrorEncoded" })
@@ -189,9 +193,9 @@ export type ChatsAsk409 = RunActiveErrorEncoded
 
 export const ChatsAsk409 = RunActiveErrorEncoded
 
-export type ChatsAsk429 = LlmUsageLimitReachedErrorEncoded | RunLimitReachedErrorEncoded
+export type ChatsAsk429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudgetReachedErrorEncoded | RunLimitReachedErrorEncoded
 
-export const ChatsAsk429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, RunLimitReachedErrorEncoded])
+export const ChatsAsk429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
 
 export type ChatsRetryRunPathParams = { readonly "chatId": string }
 
@@ -217,9 +221,9 @@ export type ChatsRetryRun409 = RunNotRetryableErrorEncoded
 
 export const ChatsRetryRun409 = RunNotRetryableErrorEncoded
 
-export type ChatsRetryRun429 = LlmUsageLimitReachedErrorEncoded | RunLimitReachedErrorEncoded
+export type ChatsRetryRun429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudgetReachedErrorEncoded | RunLimitReachedErrorEncoded
 
-export const ChatsRetryRun429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, RunLimitReachedErrorEncoded])
+export const ChatsRetryRun429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
 
 export type ChatsGetMessagePathParams = { readonly "chatId": string, readonly "messageId": string }
 

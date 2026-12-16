@@ -136,6 +136,29 @@ describe('LlmUsageRepository', () => {
       }).pipe(Effect.provide(RepositoryTest)),
   )
 
+  it.effect("aggregate totals every user's rows created since a time, past an earlier row", () =>
+    Effect.gen(function* () {
+      const usages = yield* LlmUsageRepository
+      yield* insertUser
+      yield* Effect.forEach([answered, firstInPeriod, laterInPeriod, strangers], (usage) =>
+        usages.insert(usage),
+      )
+
+      const totals = yield* usages.aggregate({
+        createdAt: { gte: at('2026-12-15T10:00:00.000Z') },
+      })
+
+      assert.deepStrictEqual(totals, {
+        calls: 3,
+        inputTokens: 3,
+        outputTokens: 6,
+        cacheReadTokens: 9,
+        cacheWriteTokens: 12,
+        costNanousd: 4_000,
+      })
+    }).pipe(Effect.provide(RepositoryTest)),
+  )
+
   it.effect('aggregate of no rows is zero of each total', () =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository

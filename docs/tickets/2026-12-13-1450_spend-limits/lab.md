@@ -657,7 +657,7 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - `selectFirst`'s `orderBy` copies `EntityOrder.inCreationOrder`, shaped for relational queries;
   `llmUsages` in `kernel/data/relations.ts` would give `db.query.llmUsages.findFirst` (Rules,
   Design, speculative) — `application/usage/data/llm-usage.repository.ts:58` — open
-- The toggle-to-`Option` layer becomes three copies at L5 and L6 (Design) — `apps/api/api.layer.ts` — L5, L6 — open
+- The toggle-to-`Option` layer becomes three copies at L5 and L7 (Design) — `apps/api/api.layer.ts` — L5, L7 — open
 - `UserLlmUsageService` holds the period and the allowance; the worker's meter, which needs the
   period alone, builds the allowance too; with AppConfig the worker would gain its client (Design,
   speculative) — `application/usage/services/user-llm-usage.service.ts` — done by the micro's
@@ -728,12 +728,13 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   in the step's report — open.
 - (L5) `naming-verbs.md`: `count`, a read of how many records a `where` selects, a number, beside
   `aggregate` — open.
-- (L5) `decisions.md:176-183` (the ask's flow) and `:972-978` (the creating check, the controller);
+- (L5) `decisions.md:176-183` (the ask's flow, now with L7's budget check after the user's spend) and `:972-978` (the creating check, the controller);
   `domain-map.md:56-58`; `architecture.md:89,255`; `database.md:257-262` with the overshoot written
   once (`writes-and-sends.md:46-47`, `service-roles.md:69-70` linking it) — open.
 - (L5) `glossary.md`: a "Run limit" entry; Active Run (`:111`); "Limit (a user's)" (`:183`) "Not the
   Run limit" — open.
-- (L5) `tooling.md:430,433`, `aws.md:164`: the two keys (`.env.example` done in L5.7) — open.
+- (L5) `tooling.md:430,433`, `aws.md:164`: the two keys (`.env.example` done in L5.7), and L7's
+  `GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD` (`.env.example` done in L7.1) — open.
 - (L5) The README image says `UserChatController.ask` over `ChatMessager` — `.misc/readme/build.py:456`
   — open.
 - (L5) `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
@@ -743,8 +744,8 @@ Decided by the owner in the session of 2026-12-13, before this lab:
 - (L5) `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
   `.limit(1)` — open.
 - (L5) `db.$count` in place of `select({ count: count() })` — open.
-- (L5) The toggle's union has two copies (L4, L5); a third comes with the service's budget (roadmap 39)
-  — open.
+- (L7) The toggle's union has three copies (L4, L5, L7): `user-llm-usage-limit.ts`, `user-run-limit.ts`,
+  `llm-usage-global-budget.ts` — open.
 - (L5) The exact limit under parallel asks, the service's active Runs and the count's cost: roadmap 39,
   `active-runs-hardening` (Knowledge) — open.
 - (L5) `error-classes.md` › `errors-flat-and-declared`: an Applicability for a wrap on its service's

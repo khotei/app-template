@@ -181,10 +181,10 @@ open and ends 24 hours later; each usage keeps its start, the earliest of those 
 _Avoid_: Window (the roadmap's word), day, cycle
 
 **Limit** (a user's):
-What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, a
-`LlmUsageLimit` in nanousd, none unless the owner enables it); an ask under it may end past it,
-and the next is refused with `LlmUsageLimitReachedError` until the period renews. Not the
-service's daily budget, which bounds every user at once.
+What a user may spend in a period before an ask or a retry is refused (`UserLlmUsageLimit`, none
+unless the owner enables it); an ask under it may end past it, and the next is refused with
+`LlmUsageLimitReachedError` until the period renews. Its cap is a `LlmUsageLimit` in nanousd, the
+cap the service's budget takes too. Not the service's budget, which bounds every user at once.
 _Avoid_: Allowance, quota, credit, budget (the service's)
 
 **UserLlmUsage**:
@@ -193,6 +193,13 @@ the period, whose end is when it renews, the totals of its usages, the spend cap
 so a user past it reads the limit, and the limit, none while it is off; `GET /usage` serves it in
 dollars and tokens. Not one row of `llm_usages` (a usage, `LlmUsage`).
 _Avoid_: Quota, balance, consumption
+
+**Budget** (the service's):
+What all users together may spend in a term, a UTC day from 00:00 to the next, before every ask
+or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageLimit` in nanousd, none unless the owner
+enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
+Not a user's limit, which bounds one user in their period.
+_Avoid_: Limit (a user's), quota, cap
 
 **Aggregate** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
