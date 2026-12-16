@@ -70,9 +70,9 @@ change to "`main` changes only through a squash-merged PR".
 |---|---|---|---|---|
 | L1 | Dropped before its start, on the owner's word of 2026-12-16: decisions are checked against the written rules by a Decision pass (L4), so no calibration runs | minimal | learn | dropped |
 | L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | todo |
-| L3 | A Shape shows its form as code before any code: the file tree and each signature, at most 20 lines, its data-model and `first of its kind` rows the owner's; a step past its round cap stops and returns to its Shape · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | todo |
+| L3 | A Shape shows its form as code before any code: the file tree and each signature, at most 20 lines, its data-model and `first of its kind` rows the owner's; a step past its round cap stops and returns to its Shape; no code reaches the owner before its whole review, sized by its diff · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | todo |
 | L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | todo |
-| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward; steps that stack or share a file are reviewed as one group · visible: two stacked step PRs of the next product feature | minimal | build | todo |
+| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | todo |
 | L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | todo |
 | L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | todo |
 | L8 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -191,9 +191,9 @@ inspect how it works; every line here is read from the git record above, none fr
   which owns the written corpus and whose No-gos leave the lab's moves to this one. Until it
   lands, L4 misses what those 14 lines would have caught. The list of them:
   [research/decisions-coverage.md](research/decisions-coverage.md) § 1.
-- [D:ai] **The round cap.** A number of rounds after which a step stops and goes back to its
-  Shape with the owner. Recommended: 12, an `OWNER` round counted like any other; I assume the
-  number, the record gives only the range.
+- [D] (the owner, 2026-12-16: "ok") **The round cap.** After 12 rounds, an `OWNER` round
+  counted like any other, a step stops and goes back to its Shape with the owner. The number is
+  the agent's assumption; the record gives only the range.
 
 **The stages of `init`**
 
@@ -390,28 +390,24 @@ gitGraph
   step. (B) Allow it; `gh pr merge` stays asked. Recommended: B, as a draft PR is the owner's
   reading surface and opens nothing on `main`.
 
-- [D:ai] **Review by group, not by step.** The owner's words, 2026-12-16: "если какие-то шаги
-  наслаиваются друг на друга, пересекаются в процессе, проводили аудит уже целиком"; "на каждый
-  небольшой рефакторинг запускал целые махины аудита"; "группировать изменения и делать аудит по
-  этой [группе]". Today a build step starts up to ten reviewer runs: Rules (three) and Design on
-  its Shape, then Intent, Hunt, Rules (three) and Design on its commit
-  (`.claude/skills/lab/SKILL.md`, Every move step 5 and Review step 3); each reads the range's
-  files and their callers, never the whole system. Proposed:
-  - **A group** is the steps that are stacked on one another or whose
-    `git diff --name-only` lists share a file; the orchestrator computes it by command when the
-    steps are cut and again when a step's diff is known.
-  - **Per step, at once:** only the Rules pass on that step's diff, its reviewers picked by what
-    `make review-rules` returns (one reviewer when one rules folder matches).
-  - **Per group, once, when its last step is built:** Intent, Hunt and Design on the group's
-    whole diff, from the base of its lowest step to the tip of its top one. A finding is fixed in
-    the branch of the step whose lines it names and merged forward.
-  - **A step alone in its group** is reviewed as today, scaled by its range: moves, docs and
-    config get Intent and Rules only, as the skill already says.
-  - **The cost to the owner's "merge only what I reviewed":** a step PR of a group is ready to
-    read after the group's pass, not after its own build, so the first PR of a group waits for
-    the last step.
-  I assume, not measured: a group of three overlapping steps drops from about thirty reviewer
-  runs to about fifteen.
+- [D] (the owner, 2026-12-16) **Every finished task is reviewed before the owner reads it; no
+  review waits for a group.** The agent proposed that steps which stack or share a file get
+  Intent, Hunt and Design once, on the group's whole diff. The owner: "Нет […] я же ревьюлю, по
+  сути, каждый микрокоммит […] нужно, чтобы аудит все равно проходил после каждой фиксированной,
+  завершенной задачи. […] мне возвращается код, я начинаю его ревьювить, а он оказывается не
+  готов […] дождаться прям последнего коммита сложно […] я правлю код, потом запускаю аудит, и
+  оказывается, что просто можно было запустить аудит, и он уже там некоторые вещи исправил".
+  The proposal is withdrawn (its text: round L0.2).
+- [A:ai] The skill hands the owner unreviewed code today: `implement` runs only the Rules pass
+  and then "show the diff and wait for the word"; Intent, Hunt and Design come with a later
+  `review` or `close` (`.claude/skills/lab/SKILL.md`, Moves › `implement`). `run` and a micro
+  change review before they present.
+- [D:ai] **How the cost falls without a wait.** (1) `implement` reviews as `run` does, so every
+  path shows the owner reviewed code. (2) The passes are sized by the diff: moves, docs and
+  config get Intent and Rules, as today; the Rules pass starts one reviewer per rules folder
+  that `make review-rules` returns lines from, not always three. (3) A round on files a review
+  already covered (an `OWNER` round, a later small refactor) is reviewed as its own diff, the
+  earlier findings named as settled, never as the step again. What each saves is not measured.
 
 ### Output
 
