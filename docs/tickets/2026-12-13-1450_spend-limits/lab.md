@@ -21,6 +21,12 @@ call, each request of it a row; a call no limit applies to goes unmetered.
 No-gos (accepted by the owner): the web's page of a usage (`web-app`, 7); signing in and a share
 for users nobody knows (`identity-cost`, 35); payment and credits.
 
+- [D] (the owner 2026-12-16, "others yes" to the review of the whole branch) A user under the limit
+  may end past it by the asks in flight, not by one ask alone: with the active-Runs limit on, at most
+  `USER_ACTIVE_RUNS_LIMIT` replies; the exact bound is roadmap 39, `active-runs-hardening`.
+- [D] (the owner 2026-12-16: "leave web, it will be completely new roadmap") The refusal in the UI
+  leaves this lab: the web is a roadmap of its own, so this lab's 429 ends at the api.
+
 ## Map
 
 | Step | Goal, and how to see it | Pass | Kind | Status |

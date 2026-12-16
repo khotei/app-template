@@ -41,12 +41,10 @@ graph LR
 | 16 | [`shared-files`](#16-shared-files) | `feat` | — | paused: attachments removed, to be rethought ([docs/tickets/2026-11-16-1401_shared-files/](../tickets/2026-11-16-1401_shared-files/lab.md)) |
 | 18 | [`assistant-files`](#18-assistant-files) | `feat` | — | paused: attachments removed, to be rethought |
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
-| 34 | [`spend-limits`](#34-spend-limits) | `feat` | 33 | in progress: [docs/tickets/2026-12-13-1450_spend-limits/](../tickets/2026-12-13-1450_spend-limits/lab.md) |
-| 35 | [`identity-cost`](#35-identity-cost) | `feat` | 34 (9 for the edge rules and Cognito) | planned |
+| 35 | [`identity-cost`](#35-identity-cost) | `feat` | — (9 for the edge rules and Cognito) | planned |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
-| 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | 34 | planned |
-| 40 | [`domain-model-folders`](#40-domain-model-folders) | `refactor` | 34 | planned |
+| 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 
 ### 7. `web-app`
 
@@ -304,8 +302,9 @@ graph LR
     authentication on floci or its Postgres.
   - **The Claude workflows run for the repository's own people.** `.github/workflows/claude.yml`
     starts on any `@claude` mention, with no `author_association` condition.
-- **Out of scope.** A limit on what a user spends ([`spend-limits`](#34-spend-limits)); what makes
-  a user cost something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
+- **Out of scope.** A limit on what a user spends
+  ([`spend-limits`](../tickets/2026-12-13-1450_spend-limits/lab.md)); what makes a user cost
+  something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
   ([`aws-deployment`](#9-aws-deployment)); pagination, already in
   [Later › From `pure-models`](#from-pure-models); a secret's rotation and revocation, which
   wait for [Authentication with Jose](#authentication-with-jose).
@@ -331,118 +330,6 @@ graph LR
   answered 404), the request schemas, parameterised SQL, the one active Run per chat.
 - **Status.** Planned.
 
-### 34. `spend-limits`
-
-- **Goal.** No user, and no number of users together, spends more of the owner's model budget in
-  a day than the owner set: every model call is recorded against its user, and an ask is refused
-  once the day's budget is spent.
-- **Scope.**
-  - **A usage record per model call**, reply, summary and title alike, whatever the call's end,
-    keyed to the user and to no chat, priced when written. It is what a budget reads and what
-    answers "who spent the most in the last hour".
-  - **A daily budget for the whole service**, checked before a Run is created and again before a
-    model's call, with an error of its own on the wire (429) and what its user is told.
-  - **An allowance per user**, a cap on a user's chats and on a user's active Runs.
-  - **Smaller requests by default**: the context limit and each call's `max_tokens`.
-  - **A retry counted as an ask**, and a title's schema failure not retried: `LlmCall.ask`
-    retries it twice, so a first message that makes the model overrun the title's length pays
-    three calls.
-  - **The provider's own limits documented** as the stop behind the app's: a workspace for the
-    app apart from the one its developers use, its monthly spend limit and its `tokens_per_day`,
-    auto-reload off.
-  - **What is left, on the wire.** A user reads the share of their allowance left and when it
-    renews; anyone reads the service's totals for the period, spent and left, with no user named.
-    The page that shows either is `web-app`'s (7).
-- **Out of scope.** Telling one person from another, and anything at the edge
-  ([`identity-cost`](#35-identity-cost)); billing, credits or payment; the page that shows a
-  usage (`web-app`, 7).
-- **The fact that shapes it.** While a user is free to create, an allowance per user bounds
-  nothing: the service's budget is the bound, and the allowance only keeps one user from spending
-  the day. Whoever spends the day's budget still denies the service to every user until the next
-  day; making that dear is `identity-cost`.
-- **Decided by the owner (2026-11-28).** Of a provider credit of 200 USD a month, 150 are for
-  users and 50 stay for development. A user nobody knows has 0.30 USD, a signed-in one 2 USD
-  (signing in is `identity-cost`'s; until it lands every user is the first kind). The figures
-  are money, so the budget counts money, as a token's price differs tenfold by its kind.
-  Proposed and not yet the owner's: a user is shown a share left and a time, not money.
-- **Options, the smallest that works first.** Each is whole by itself and the next builds on
-  it; the owner picks where the first lab stops.
-  1. **The provider's limit alone, no code.** A workspace for the app with a monthly spend limit
-     of 150 USD. Bounds the loss at once; one person can spend the month, and then no user is
-     answered until the next.
-  2. **A record and two sums.** A usage row a call; an ask is refused once the user's sum passes
-     the allowance or the service's sum passes the month's budget. Stops one user spending the
-     month. Asks sent together overshoot by what is in flight, and a user who makes new users
-     still spends the month, at 0.30 USD each.
-  3. **A daily share of the month.** The service's budget read per day (about 5 USD). A bad day
-     costs a day, not the month.
-  4. **A hold before the call.** Closes the overshoot of 2.
-  5. **Smaller requests, caps on a user's chats and active Runs, the usage on the wire.** Each
-     alone; none is needed for 2 to hold.
-  The smallest that answers the owner's aim (no one person spends the 150 USD) is 1 and 2 with
-  3: the provider's limit behind, the record and the sums in front, the day as the unit of loss.
-- **Open questions for its Shape.** The period: the owner's figures read as a month's, and against a
-  month alone stands that 500 users nobody knows spend it at 0.30 USD each, so a daily share of the
-  month for the service (about 5 USD) is to weigh, and for a user a calendar period or a rolling
-  one, which is one `sum` over the record's last hours and renews no two users at once; what an ask
-  holds before its call, its prompt and `max_tokens` at the output's price being the upper bound,
-  and what frees a hold whose worker died; what a user reads when a budget is spent; totals read by
-  a `sum` over an index or kept in a counter row, the second being what
-  `.claude/rules/drizzle/entities.md` leans to and one row every ask contends for; how an
-  unfinished answer's usage reaches the record, `LlmCall.ask` discarding it with the answer; the
-  limit's floor, as a limit small against one message summarises on every turn (seen at a limit of
-  100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the service's
-  totals are public at all, no project read for the facts below showing them.
-- **Facts (2026-11-27).**
-  - **Nothing limits spend.** `ask` checks that the chat is not busy and no more; a user's
-    chats are unbounded, one active Run a chat. Run locally: 40 `POST /identity` and 150
-    `POST /chats` all answered 201 within a second.
-  - **A deleted chat takes its spend with it.** A Run's key to its chat cascades and the usage
-    is the Run's (`kernel/data/chat/run.table.ts`). Run locally: a chat deleted while its Run
-    generated answered 204, the model's call ran on and failed on the foreign key, and no usage
-    was left.
-  - **Only a done Run holds a usage** (`RunMove.complete`, `runs_usage_check`); a failed or
-    unfinished reply, a summary and a title are billed and recorded nowhere.
-  - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
-    (`application/core/chat/adapters/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
-    1 000 000 by default (`application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`).
-    Run locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
-    41 901.
-  - **The cache.** Run locally: a turn 17 s after the last read 41 897 tokens from the cache, a
-    turn 5 min 41 s after read none and wrote them all again; the summary's model sets no cache.
-  - **Estimates, not run**, from the provider's pricing and rate-limit pages as an agent read
-    them on that date: the dearest ask about 3.30 USD; one chat about 0.24 USD a minute; enough
-    chats to meet the provider's limit 9 to 45 USD a minute by tier. The provider offers a
-    monthly spend limit for a workspace, a `tokens_per_day` rate limit and no limit per key; its
-    usage API lags by hours, so a budget cannot read it.
-- **Facts (2026-11-28), how others count.** Read by an agent in seven open-source chat apps'
-  code at their newest commit and in the gateways' documentation; three checked again by hand in
-  the clones (LibreChat `4700c44`, `vercel/ai-chatbot` `a8989b5`, `huggingface/chat-ui`
-  `7fc0f67`). None run.
-  - **Three of the seven limit a user at all, one in money.** LibreChat keeps a balance in
-    `tokenCredits` (1 000 000 to the dollar), writes a transaction a call with the rate it was
-    priced at, and holds an ask's cost before its call by a conditional update on
-    `reservedCredits`, so asks sent together see each other; a spend past the balance is
-    clamped to zero and forgiven. `vercel/ai-chatbot` counts a user's messages of the last hour
-    before the call and stores no cost; `chat-ui` inserts the message's event first and counts
-    after, by user and by address, taking the larger. Open WebUI records tokens for its admin
-    and refuses nothing.
-  - **A gateway's stop is approximate.** Cloudflare AI Gateway calls its spend limit eventually
-    consistent, the cost recorded after the response; Vercel AI Gateway calls its budget a soft
-    cap; LiteLLM's budgets need its Postgres and an open issue of 2026-09-07 reports a new end
-    user's first concurrent requests passing the default budget. Langfuse and Stripe's meters
-    report and stop nothing. So the record stays the app's own.
-  - **What a user is shown.** A share and a time of renewal: LibreChat's `percent` display,
-    T3 Chat's bar with a countdown, Duck.ai, Gemini and Claude by their help pages. T3 Chat and
-    Writingmate moved from counted messages to credits, by their own posts, as a message to a
-    cheap model spent what one to a dear model did.
-  - **Renewal.** The gateways and Duck.ai renew at midnight UTC; products renew on rolling
-    windows of four to five hours.
-  - **A stream cut short.** Anthropic's `message_delta` usage is cumulative, so the last one
-    received is a lower bound; LibreChat counts the text already sent and records it as an
-    abort. This app streams no reply yet.
-- **Status.** In progress: [docs/tickets/2026-12-13-1450_spend-limits/](../tickets/2026-12-13-1450_spend-limits/lab.md).
-
 ### 35. `identity-cost`
 
 - **Goal.** Spending the service's daily budget, and so denying it to honest users, costs an
@@ -465,8 +352,8 @@ graph LR
   - **Alerts**: the cost of each call as a metric, an alarm on a share of the day's budget
     spent within an hour.
   - **Retention**: how long an address and a usage row are kept, and where a project says so.
-- **Out of scope.** The budget itself ([`spend-limits`](#34-spend-limits)); payment; phone
-  verification.
+- **Out of scope.** The budget itself
+  ([`spend-limits`](../tickets/2026-12-13-1450_spend-limits/lab.md)); payment; phone verification.
 - **Decided by the owner (2026-11-28).** A small allowance with no sign-in and a larger one
   signed in (0.30 and 2 USD; `spend-limits` enforces one `USER_SPEND_LIMIT_USD` per user, so a
   kind of user is this ticket's); sign-in through Cognito; AWS WAF in front. What the guard costs,
@@ -623,7 +510,7 @@ graph LR
 ### 39. `active-runs-hardening`
 
 - **Goal.** The active-Runs limits hold exactly under parallel asks, the service's own limit
-  among them, and their counts stay cheap as Runs grow. `spend-limits` (34) ships a user's limit
+  among them, and their counts stay cheap as Runs grow. `spend-limits` ships a user's limit
   as a plain count before the ask's transaction (its L5), which parallel asks overshoot; the owner
   moved the rest here (2026-12-16: "Max services runs, max users runs with fixed concurrency and
   performance issue").
@@ -654,24 +541,6 @@ graph LR
   Managed Agents bounds a budget's to one request a thread
   (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate limits
   bound the load. The service's daily budget went back to `spend-limits` as its L7.
-- **Status.** Planned.
-
-### 40. `domain-model-folders`
-
-- **Goal.** A module's `domain/` groups by model: each model's files (`<model>.model.ts`, its
-  state, util, policy and moves) in `domain/<model>/`, the root holding `index.ts` alone, which
-  exports by name from the folders. Today the root holds what the model entry exports and the
-  folder the rest, so one model sits in two places (chat's `run.model.ts`, `run-state.ts`,
-  `run.util.ts` at the root, `run/run-policy.ts`, `run/run-move.ts` inside), and a file's place
-  depends on who imports it, not on its model. The owner, 2026-12-16: "Why they not grouped
-  well?", then yes to one folder per model, on its own branch after `spend-limits` (34).
-- **Scope.** Move the domain files of every module and their tests under `__tests__/domain/`;
-  rewrite `modules.md` › `layer-folders-by-entry-and-model` and `module-entries.md` ›
-  `model-entry-exports-by-name`, and [Layers by model folder](decisions.md#layers-by-model-folder),
-  its root-by-entry layout to Rejected; the model entry's Biome override admits a model folder's
-  `.model`, `-state` and `.util` files and still refuses a policy and a move group by their
-  suffix. No behaviour changes.
-- **Cost.** A folder of one file for a model with one file (`message/`).
 - **Status.** Planned.
 
 ## Later
