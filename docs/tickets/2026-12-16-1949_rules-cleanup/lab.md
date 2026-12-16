@@ -1,0 +1,82 @@
+# Rules cleanup
+
+Flow: lab
+
+## Intent
+
+Proposed by the agent from the owner's words of 2026-12-16; the owner rewrites it.
+
+The written corpus an agent builds and audits by (`.claude/rules/`, each `CLAUDE.md`, the lab
+skill with `stops.md`, the agents, `docs/knowledge/decisions.md`, `docs/knowledge/roadmap.md` and
+the session memory) is read as if the project were new: every line that is stale, repeats
+another, contradicts another or never changes what an agent writes is merged or deleted. What
+stays is strict in what it asks and says where it bends. Visible: a plan audited before the code
+and the code audited after it meet fewer findings, fewer of them rejected, and fewer questions
+reach the owner.
+
+The owner's words, verbatim:
+
+> у нас накопилось огромное количество устаревших вещей, которые между собой, во-первых,
+> конфликтуют, во-вторых, мешают самой клауде писать код. […] мы за многое время накопили
+> decision, memory, roadmap и рулы, которые между собой пересекаются, конфликтуются.
+
+> наши правила были строгими, максимально строгими, но в то же время они были гибкими в их
+> применении и использовании.
+
+> когда мы планируем задачу и уже получаем какой-то план, то после имплементации этого плана
+> очень многие вещи конфликтуют с нашими правилами. И тратится очень много времени на сам аудит,
+> перепроверку, на ответы на вопросы.
+
+> постоянно все равно появляются конфликты, и многие ты их вообще отклоняешь. […] в процессе
+> появляется куча каких-то вещей, которые просто не применяются, применяется малая часть.
+
+> попытайся сделать вот свежий как будто проект, вот, у которого уже нет вот этого какого-то
+> legacy […] если нужно, можешь вообще поудалять decision, поудалять memory, почистить
+> родмапы, оставить только то, что там важно. Ну и, собственно, те же рулы.
+
+> Эти вещи должны быть сведены к минимуму за счет того, что AI-агент сразу будет писать
+> подходящий код из тех правил. Но сначала […] нужно как бы очистить вот это legacy.
+
+No-gos (proposed): no change to application code, a rule is fitted to the code or the mismatch
+becomes a `Later` line; no new hook, guard or lint check; no change to the lab's moves, which
+belong to `lab-team-harness` (branch `chore/lab-team-harness`); no replay of
+`sdd.md › Evaluating the toolkit` unless the owner asks; no memory file deleted before a copy of
+the folder exists, as it lives outside git.
+
+## Map
+
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | in progress |
+| L2 | `decisions.md` holds only decisions that bind today's code and that no rule states · visible: its diff and `make check` | minimal | build | todo |
+| L3 | `.claude/rules/` without duplicate or contradicting lines, each line marked by how it bends · visible: `make review-rules` on a past range lists fewer lines, none in conflict | minimal | build | todo |
+| L4 | `CLAUDE.md` files, the lab skill, `stops.md` and the agents say each thing once · visible: their diff | minimal | build | todo |
+| L5 | The roadmap and the memory hold only what is open and still true · visible: their diff, and the memory folder's listing | minimal | build | todo |
+| L6 | Later: the items of the open list the owner picks | hard | build | todo |
+
+L2–L5 are rough on purpose: L1's table recuts them.
+
+## L1 — What each line of the corpus is worth
+
+Reference: the neighbour lab's research on the same history, read as is from the branch
+`chore/lab-team-harness`, `docs/tickets/2026-12-16-1745_lab-team-harness/research/`
+(`decisions-coverage.md`, `ownerRounds.md`, `corpusA.json`, `corpusB.json`) · Budget: none, the
+step writes no code
+
+### Notes
+
+- [R] Per topic, which lines are stale, duplicated, contradicted or never applied: the design
+  rules; the Effect, Drizzle and Alchemy rules; the toolkit (workflow rules, `CLAUDE.md` files,
+  the lab skill, the agents); `decisions.md`; the roadmap and the memory; and, from the history
+  of past labs, which rule lines a review's finding cited and what became of it.
+- [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
+  where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
+  and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
+  `make review-rules` never lists. Not re-run here.
+
+### Output
+
+## Knowledge
+
+## Later
+
