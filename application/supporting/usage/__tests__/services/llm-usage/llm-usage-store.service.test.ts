@@ -130,6 +130,26 @@ describe('LlmUsageStore', () => {
     })
   })
 
+  describe('LlmUsageRepository', () => {
+    // `{ orderBy: {} }` still compiles and orders nothing.
+    it('refuses at compile time a first row read without `orderBy`', () => {
+      const readUnordered = (usages: LlmUsageRepository['Service']) => [
+        // @ts-expect-error a read without `orderBy` returns any row as the first
+        usages.selectOne({ userId: user }),
+        // @ts-expect-error an empty options object names no `orderBy` either
+        usages.selectOne({ userId: user }, {}),
+      ]
+      void readUnordered
+    })
+
+    // `findFirst` renders `{ userId: {} }` as no condition, so a read would find any user's usage.
+    it("refuses at compile time a where whose user is a filter, not the user's id", () => {
+      // @ts-expect-error the user is an id
+      const anyUser: LlmUsageEntitySelectWhere = { userId: {} }
+      void anyUser
+    })
+  })
+
   describe('getFirst', () => {
     it.effect.each([
       {

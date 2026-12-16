@@ -1,4 +1,8 @@
-import { type DBQueryConfig, defineRelations, type RelationsFilter } from 'drizzle-orm'
+import {
+  type DBQueryConfigRelationsOrderBy,
+  defineRelations,
+  type RelationsFilter,
+} from 'drizzle-orm'
 import type { Types } from 'effect'
 
 import { chats } from '#kernel/data/chat/chat.table'
@@ -34,7 +38,5 @@ export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
 
 /** The order a relational read of the table `Name` takes, besides its `where`. */
 export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
-  readonly orderBy: NonNullable<
-    DBQueryConfig<'one', typeof relations, (typeof relations)[Name]>['orderBy']
-  >
+  readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
 }>

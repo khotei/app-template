@@ -28,7 +28,7 @@ selectActiveByOwner(ownerId): Effect<Option<ActiveOrder>>
 existsByOwner(ownerId): Effect<boolean>
 update(set, id): Effect<boolean>
 // deep: the question is data typed from the entity, a write that misses is a defect
-selectOne(where: OrderEntityWhere, { orderBy }): Effect<Option<OrderEntity>>
+selectOne(where: OrderEntityWhere): Effect<Option<OrderEntity>> // a first row by order: + { orderBy }, SelectOptionsOf<'<table>'>
 selectMany(where: OrderEntityWhere): Effect<ReadonlyArray<OrderEntity>>
 update(set: OrderEntitySet, where: OrderEntityWhere): Effect<void>
 ```

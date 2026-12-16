@@ -215,14 +215,4 @@ describe('LlmUsageRepository', () => {
       )
     }).pipe(Effect.provide(RepositoryTest)),
   )
-
-  it('refuses at compile time a first row read with no order', () => {
-    const readUnordered = (usages: LlmUsageRepository['Service']) => [
-      // @ts-expect-error a read with no order returns any row as the first
-      usages.selectOne({ userId }),
-      // @ts-expect-error an empty options object names no order either
-      usages.selectOne({ userId }, {}),
-    ]
-    void readUnordered
-  })
 })
