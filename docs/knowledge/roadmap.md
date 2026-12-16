@@ -1521,7 +1521,7 @@ stays the idea here.
 - **What the trial found.** A table's row is declared three times: the Drizzle table
   (`kernel/data/chat/run.table.ts`), the entity beside it (`run.entity.ts`: the nested read, the
   `where` types, the columns an update may write) and the domain model
-  (`application/core/chat/domain/run.model.ts`), with `RowCodec` between them in every service.
+  (`application/core/chat/domain/run/run.model.ts`), with `RowCodec` between them in every service.
   Most of what a version on Effect alone removed sat on those seams, not in Drizzle's queries.
 - **The two versions to build and compare,** each on Message and Run first, each proved by the
   journeys in `apps/e2e/` passing unchanged:

@@ -405,9 +405,6 @@ and the adapters of its domain's ports. A repository is no port: a service calls
 
 A module's layer folders are cut by entry and model:
 [modules.md › layer-folders-by-entry-and-model](../../.claude/rules/design/modules.md#layer-folders-by-entry-and-model).
-`domain/`'s root holds `domain/index.ts` alone, any other file sits in `domain/<model>/`, named as
-a service's model folder is, else for the model whose `.model` file declares what the file takes
-(identity's `user-secret-bytes.ts`).
 
 - **Why:** the facade lists what the module publishes, a model's files sit in one folder found by
   its name, and a setting changes with the unit whose intent it serves; the domain stays pure, so

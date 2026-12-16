@@ -702,3 +702,12 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `LlmUsage.model` is `Schema.String`; read by the price, the billed request, the meter's decode
   and chat's assistant. Way out: move them into `llm-price/` (Rules review of L8's Shape,
   judgement) — `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:9` — open
+- (L8) `modules.md`'s "else for the model whose `.model` file declares what it takes" reads two
+  ways (imports or parameters); it needs a neutral example, and the file is at 80 lines (Rules
+  review of L8, judgement) — `.claude/rules/design/modules.md:38-39` — open
+- (L8) `export * from '#<module>/domain/<model>/<model>.model'` passes the model entry's override;
+  only review holds module-entries.md's line (Hunt of L8, shown); the owner decided no new
+  architecture guards in Biome — `.misc/lint/biome.base.json:113-123` — open
+- (L8) Test support (`#testing/<module>/…`) exported from `domain/` passes Biome: `#*/…` does not
+  match `#testing/…`; pre-existing (Hunt of L8, shown) —
+  `.misc/lint/biome.base.json:113-123,239-250` — open
