@@ -30,8 +30,8 @@ for users nobody knows (`identity-cost`, 35); payment and credits.
 | L3 | `make llm-prices` runs `RefreshLlmPriceService.refresh`, which reads Anthropic's `pricing.md` (Sonnet 5.5, Haiku 5.5), diffs it against the stored rows and creates or updates them, a row it cannot read failing the command · visible: `make llm-prices`, then `select model, input_nanousd, output_nanousd, updated_at from llm_prices` | minimal | build | done |
 | L4 | Module `usage`: an ask or a retry past the user's allowance in its window is refused with 429 · visible: a script asks until the 429 | minimal | build | done |
 | L5 | Up to `USER_ACTIVE_RUNS_LIMIT` active Runs per user, counted before the ask · visible: 10 asks one after another pass, the 11th gets 429 `RunLimitReachedError` | minimal | build | done |
-| L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | todo |
-| L7 | The service's daily budget in USD, behind its toggle (`SERVICE_BUDGET_PER_DAY_ENABLED`, `SERVICE_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithLimits` · visible: a script at a small budget | minimal | build | todo |
+| L6 | `GET /usage`: spent in dollars and in tokens, the limit in dollars and the renewal · visible: `curl /usage` | minimal | build | in progress |
+| L7 | The service's daily budget in USD, behind its toggle (`GLOBAL_BUDGET_PER_DAY_ENABLED`, `GLOBAL_BUDGET_PER_DAY_USD`), refuses every ask once spent, in `ChatMessager.layerWithLimits` · visible: a script at a small budget | minimal | build | in progress |
 
 ## L1 — Every billed request is a priced row
 
@@ -103,6 +103,263 @@ checked before the write lets parallel asks overshoot by their number (roadmap 3
 L5's Shape, round L0.20 in git (2026-12-16: asks 1–10 got 202, ask 11 got 429 `RunLimitReachedError`; `runs` held
 10 `queued` and `messages` 10 of that user). Stop (owner: "I think slot is a bad logic"): the
 slot claim went before any code.
+
+## L6 — GET /usage
+
+Shape (drafted by the shaper, reviewed by Design and Rules on the draft, findings fixed; names by the owner 2026-12-16):
+
+**Already there:**
+- **The two reads:** `UserLlmUsageLimiter.ensureBelowLimit` reads `LlmUsagePeriodCalculator.getCurrent`, then `LlmUsageStore.aggregate` (`user-llm-usage-limiter.service.ts:35-41`).
+- **The token and cost totals:** `LlmUsageTotals` (`llm-usage-totals.model.ts:6`).
+- **The dollars codec:** `LlmUsageLimitFromUsd` (`llm-usage-limit.model.ts:14`).
+- **The setting:** `UserLlmUsageLimit`, already provided at `api.layer.ts:56` and `stand.test-layer.ts:57`.
+- **No usage endpoint exists.** Searched: `git grep -nE "'/usage|UsageHttp|UsageHandler" -- apps application`.
+
+**Decisions:** these stand and none is reversed:
+- [The API contract in rest-api](../../knowledge/decisions.md#the-api-contract-in-rest-api)
+- [Handler groups provide their services](../../knowledge/decisions.md#handler-groups-provide-their-services)
+- [Services named by role](../../knowledge/decisions.md#services-named-by-role): `Calculator`
+- [Composition](../../knowledge/decisions.md#composition-wrap-or-compose): the calculator composes over the store and the period; the Limiter composes over the calculator.
+
+| Unit | What | Neighbour |
+|---|---|---|
+| `NanousdFromUsd` (`domain/llm-usage.util.ts`) | dollars string ↔ whole nanousd, with `nanousdPerUsd` moved here | `llm-usage-limit.model.ts:11-22` |
+| `LlmUsageLimitFromUsd` | becomes `NanousdFromUsd.pipe(Schema.decodeTo(LlmUsageLimit))` | itself |
+| `LlmUsageTotalsFields` (`llm-usage-totals.model.ts`) | `Schema.Struct.Type<typeof LlmUsageTotals.fields>` | `model-rules.md` › `rule-typed-over-its-fields` |
+| `UserLlmUsage` (`domain/user-llm-usage.model.ts`) | `{ period: LlmUsagePeriod, totals: LlmUsageTotals, spentNanousd: Nanousd, limit: Schema.OptionFromNullOr(LlmUsageLimit) }` | `LlmUsagePeriod` (`llm-usage-period.model.ts:7`) |
+| `UserLlmUsageState.build` (`domain/user-llm-usage/user-llm-usage-state.ts`) | pure; `spentNanousd` is the cost capped at the limit; the totals are kept as they came | `LlmUsagePeriodState.buildCurrent` (`:17`) |
+| `UserLlmUsageCalculator.getCurrent` (`services/facade/user-llm-usage-calculator.service.ts`) | reads the period, then `aggregate`, then calls `build` | `LlmUsagePeriodCalculator.getCurrent` (`:25-42`) |
+| `UserLlmUsageLimiter` | `:35-41` reads `calculator.getCurrent`, then the same `ensureBelow`; its `layer` provides the calculator's | itself |
+| `domain/index.ts` | adds `UserLlmUsage`, `NanousdFromUsd`, `LlmUsageLimitFromUsd` (the three names `rest-api` imports) | `domain/index.ts:4` |
+| `usage/index.ts` | adds `UserLlmUsageCalculator` | `index.ts:3` |
+| `ApiUserLlmUsage` (`apps/rest-api/usage/usage-api.model.ts`) | `mapFields`, then `Schema.encodeKeys` (`Schema.ts:3706`), then `Schema.annotateEncoded({ identifier })` (`Schema.ts:717`) | `ApiChat` (`chat-api.model.ts:6`) |
+| `UsageHttp` (`usage/usage.http.ts`); `api.http.ts` | group `usage`, endpoint `getCurrent` `GET /usage`, added beside `ChatHttp` behind `IdentityMiddleware` | `HealthHttp`; `api.http.ts:15` |
+| `UsageHandler` (`apps/api/usage/usage.handler.ts`); `api.layer.ts` | `Effect.fn('UsageHandler.getCurrent')`; the calculator's `layer` joins `ApiServicesLayer` | `chat.handler.ts:24-30`; `api.layer.ts:25,33` |
+| `api.test-layer.ts` | a mock under the key `calculator` | `:31-53` |
+| `glossary.md` | a **UserLlmUsage** entry | **Period** (`:177`) |
+
+```ts
+// user-llm-usage-state.ts
+static readonly build = (
+  totals: LlmUsageTotalsFields,
+  { period, limit }: { readonly period: LlmUsagePeriod; readonly limit: Option.Option<LlmUsageLimit> },
+) => new UserLlmUsage({
+  period,
+  totals: new LlmUsageTotals(totals),
+  spentNanousd: Option.match(limit, {
+    onNone: () => totals.costNanousd, onSome: (most) => Num.min(totals.costNanousd, most) }),
+  limit,
+})
+
+// user-llm-usage-calculator.service.ts; make yields LlmUsageStore, LlmUsagePeriodCalculator, UserLlmUsageLimit
+readonly getCurrent: (userId: UserId) => Effect.Effect<UserLlmUsage>
+
+// user-llm-usage-limiter.service.ts:33-41
+if (Option.isNone(limit)) return
+
+const usage = yield* calculator.getCurrent(userId)
+yield* LlmUsageTotalsPolicy.ensureBelow(usage.totals, { limit: limit.value, period: usage.period })
+// layer: this.layerNoDeps.pipe(Layer.provide(UserLlmUsageCalculator.layer))
+
+// usage-api.model.ts
+export const ApiUserLlmUsage = Schema.Struct(UserLlmUsage.fields)
+  .mapFields((fields) => Struct.assign(fields, {
+    totals: Schema.Struct(UserLlmUsage.fields.totals.fields).mapFields(Struct.omit(['costNanousd'])),
+    spentNanousd: NanousdFromUsd,
+    limit: Schema.OptionFromNullOr(LlmUsageLimitFromUsd),
+  }))
+  .pipe(Schema.encodeKeys({ spentNanousd: 'spentUsd', limit: 'limitUsd' }),
+    Schema.annotateEncoded({ identifier: 'ApiUserLlmUsage' }))
+```
+
+**Wire shape** (200), as the probe encoded it:
+
+```json
+{"period":{"startedAt":"2026-12-16T09:14:03.120Z","endsAt":"2026-12-17T09:14:03.120Z"},"totals":{"calls":6,"inputTokens":5120,"outputTokens":2400,"cacheReadTokens":0,"cacheWriteTokens":0},"spentUsd":"0.05","limitUsd":"0.05"}
+```
+
+- With the limit off: `"limitUsd":null`, and `spentUsd` is the real spend (`"0.0632"`).
+- With no cookie: 401 `IdentityUnknownError`.
+
+**What the system loses without each added thing:**
+- Without the usage and its state: no cap, so the user would read past 100 %.
+- Without the calculator: two copies of the period-and-totals read.
+- Without the codec: dollars would be defined in two places.
+- Without the group and handler: no `GET /usage`.
+
+**Examples:**
+1. Given totals costing $0.0632 and a limit of $0.05, when `build` runs, then `spentNanousd` is 50 000 000 and `totals` is unchanged. Given no limit, `spentNanousd` equals the cost. Seam: `user-llm-usage-state.test.ts`.
+2. Given an open period and the totals of its usages, when `getCurrent` runs, then `aggregate` gets that period's range, and the usage's `period` and `totals` are the ones read. With the limit off, `limit` is none and the totals are still read. Seam: `user-llm-usage-calculator.service.test.ts`, mocked like the Limiter's (`:29-40`). The Limiter's own cases stay whole; its test helper only adds the calculator's `layerNoDeps`.
+3. Given the owner signed in and a usage, when `GET /usage`, then 200 with the JSON above. With the limit off, `limitUsd: null`. With no cookie, 401. Seam: `apps/api/__tests__/usage/usage.handler.test.ts`.
+
+**[N:ai] Assumed:**
+- **The name `UserLlmUsage`** (the owner 2026-12-16: "UserLlmUsage OK"): what a user spent in the current period, its limit and renewal; the glossary entry says it is not one row (`LlmUsage`). `spentUsd` on the wire (the owner: "spentUsd ok").
+- **The usage keeps `period`,** so the Limiter passes it on unchanged; the renewal reads as `period.endsAt`. A user with no open period reads now + 24 h.
+- **Only the dollars are capped.** The tokens show what was billed; the wire leaves out the totals' raw `costNanousd`.
+- **Dollars on the wire are an exact decimal string,** as `LlmUsageLimitFromUsd` reads them.
+- **`UserLlmUsageLimit` stays in the Limiter's folder,** now read by both services.
+
+**Overlap with L7:**
+- Files L7 likely also touches:
+  - `usage/index.ts`, `domain/index.ts`: export lines.
+  - `llm-usage-limit.model.ts`: lines 11-22.
+  - `api.layer.ts`: line 56.
+  - `openapi.json` and `api.generated.ts`: rerun `make api-snapshot` after the merge.
+- The Limiter: L7's draft does not edit it.
+
+**Visible check:**
+1. In `.env`, set `USER_ALLOWANCE_ENABLED=true` and `USER_ALLOWANCE_USD=0.05`.
+2. Run `make app-start`.
+3. Run:
+
+```sh
+API=http://localhost:$(sed -n 's/^PORT="*\([0-9]*\)"*$/\1/p' .alchemy/app.env); JAR=$(mktemp)
+curl -s -o /dev/null -w "no cookie %{http_code}\n" "$API/usage"
+curl -s -c "$JAR" -X POST "$API/identity" >/dev/null
+curl -s -b "$JAR" "$API/usage"; echo
+chat=$(curl -s -b "$JAR" -X POST "$API/chats" | jq -r .id)
+for i in $(seq 10); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -H 'content-type: application/json' \
+    -d '{"text":"Hi"}' "$API/chats/$chat/messages"); echo "ask $i $code"; [ "$code" = 429 ] && break
+  until [ "$(curl -s -b "$JAR" "$API/chats/$chat" | jq -r .state)" != queued ]; do sleep 1; done
+done
+curl -s -b "$JAR" "$API/usage" | jq .
+bun --env-file=.alchemy/app.env -e 'const sql = new Bun.SQL(process.env.DATABASE_URL, { tls: {
+rejectUnauthorized: false } }); console.log(await sql`select user_id, period_started_at,
+sum(input_tokens)::int i, sum(output_tokens)::int o, sum(cost_nanousd)::bigint c from llm_usages
+group by 1, 2 order by 2 desc limit 1`); await sql.close()'
+```
+
+Expected:
+- With no cookie: `401`.
+- First read: zeros, `"spentUsd":"0"`, `"limitUsd":"0.05"`.
+- Asks get 202 until a 429.
+- Last read: `"spentUsd":"0.05"`, the token counts equal to the SQL sums, and `period.startedAt` equal to `period_started_at`, while the SQL `c` is above 50 000 000.
+
+**Commit body reading order:**
+1. `application/supporting/usage/domain/llm-usage.util.ts`, `llm-usage-limit.model.ts`, `llm-usage-totals/llm-usage-totals.model.ts`
+2. `domain/user-llm-usage.model.ts`, `domain/user-llm-usage/user-llm-usage-state.ts`, `domain/index.ts`
+3. `services/facade/user-llm-usage-calculator.service.ts`, `services/facade/user-llm-usage-limiter/user-llm-usage-limiter.service.ts`, `usage/index.ts`
+4. `apps/rest-api/usage/usage-api.model.ts`, `usage.http.ts`, `api.http.ts`, `openapi.json`, `apps/web/shared/api.generated.ts`
+5. `apps/api/usage/usage.handler.ts`, `apps/api/api.layer.ts`
+6. The tests of examples 1-3, the Limiter's test, and `api.test-layer.ts`
+7. `docs/knowledge/glossary.md`
+
+**Size:** about 200 lines of code, 190 of tests and 120 regenerated.
+
+No `[Q:ai]` is left: Q1 was decided by finding 3, and Q2 by "one definition".
+
+## L7 — The service's daily budget in USD
+
+Shape (drafted by the shaper, reviewed by Design and Rules on the draft, findings fixed; names by the owner 2026-12-16):
+
+**Already there:**
+- `UserLlmUsageLimiter` (`usage/services/facade/user-llm-usage-limiter/user-llm-usage-limiter.service.ts:12-52`) and its setting (`user-llm-usage-limit.ts:9-36`).
+- `LlmUsageLimitFromUsd` (`domain/llm-usage-limit.model.ts:14`) reads dollars as nanousd; the budget reuses it.
+- `LlmUsageStore.aggregate` (`llm-usage-store.service.ts:40`). Today its `where` requires `userId` (`:12`, `data/llm-usage.entity.ts:8`).
+- The rule's group, `LlmUsageTotalsPolicy` (`llm-usage-totals-policy.ts:8`).
+- The wrap, `chat-messager.service.ts:110-154`.
+
+**Decisions:**
+- [Use cases above the modules](docs/knowledge/decisions.md#use-cases-above-the-modules) stands: usage's entry service answers the check.
+- [Guards in the write, no lock](docs/knowledge/decisions.md#guards-in-the-write-no-lock) stands: the sum is read before the ask, so parallel asks and replies still running can go past the budget (roadmap 39).
+- `database.md` › Migrations: the index regenerates `init`. A local database then needs `make reset && make app-start`, which only you run.
+
+| Unit | What changes | Neighbour |
+|---|---|---|
+| `kernel/data/llm/llm-usage.table.ts:71` and `kernel/data/migrations/` | `index('llm_usages_created_at_index').on(table.createdAt)`, then `make migration NAME=init` | `:70-71` |
+| `usage/domain/llm-usage-global-budget.model.ts` (new) | `LlmUsageGlobalBudgetReachedError { renewsAt }`, status 429, message ``the service's spend reached its global budget until ${iso}`` | `llm-usage-limit.model.ts:25-33` |
+| `usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model.ts`, `llm-usage-global-budget-term-state.ts` (new) | `LlmUsageGlobalBudgetTerm { startedAt, endsAt }`; `LlmUsageGlobalBudgetTermState.buildCurrent(now)` | `llm-usage-period/llm-usage-period.model.ts:7`, `llm-usage-period-state.ts:17` |
+| `llm-usage-totals-policy.ts` | `ensureBelowBudget(totals, { budget, term })` added | `:13-26` |
+| `usage/data/llm-usage.entity.ts:8` | the where names at least one of `userId`, `createdAt` | `run.entity.ts:12`, `:33` |
+| `llm-usage-store.service.ts:10-25` | `LlmUsageWhere` the same; `getFirst` narrowed; doc reworded | the same |
+| `usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts`, `llm-usage-global-budget-limiter.service.ts` (new) | `LlmUsageGlobalBudget` (the setting); `LlmUsageGlobalBudgetLimiter.ensureBelowBudget()` | `user-llm-usage-limit.ts:9-36`, `user-llm-usage-limiter.service.ts:12-52` |
+| `usage/index.ts`, `domain/index.ts` | two exports; the error | same |
+| `chat-messager.service.ts` | yields `budgets`, calls `budgets.ensureBelowBudget()` after the user's spend check; the shape gains the error; `layerWithLimits` provides `LlmUsageGlobalBudgetLimiter.layer`; the order comment at `:134-135` deleted | `:115-127, 152-154` |
+| `apps/api/api.layer.ts:56`, `apps/e2e/testing/stand.test-layer.ts:57` | `LlmUsageGlobalBudget.layerFromConfig`; `Option.none()` | same |
+| `apps/rest-api/chat/chat.http.ts:52,60` | the error on `ask` and `retryRun`; `make api-snapshot` | same |
+| `docs/knowledge/glossary.md:183-188` | the Limit entry names `LlmUsageLimit` as the cap both a user's limit and the budget take; a new **Budget** entry: what all users may spend in a term (00:00 UTC to the next), `LlmUsageGlobalBudget`, refused with `LlmUsageGlobalBudgetReachedError` | `:177-181` |
+
+```ts
+// llm-usage.entity.ts
+export type LlmUsageEntitySelectWhere = Types.Simplify<
+  RequireAtLeastOne<TableFilter<typeof llmUsages>, 'userId' | 'createdAt'>
+>
+// llm-usage-store.service.ts
+/** Usages, one user's or every user's created in a range. */
+export type LlmUsageWhere = Types.Simplify<RequireAtLeastOne<{
+  readonly userId?: LlmUsage['userId']
+  readonly createdAt?: WhereRange<LlmUsage['createdAt']>
+  readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+}, 'userId' | 'createdAt'>>
+readonly getFirst: (where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>) => …
+
+// llm-usage-global-budget-limiter.service.ts
+readonly ensureBelowBudget: () => Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
+const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(function* () {
+  if (Option.isNone(budget)) return
+
+  const now = yield* DateTime.now
+  const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+  const totals = yield* usages.aggregate({ createdAt: { from: term.startedAt } })
+
+  yield* LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term })
+})
+static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageStore.layer)) // LlmUsageGlobalBudget left open
+```
+`buildCurrent` is `DateTime.startOf(now, 'day')` and `DateTime.add(startedAt, { days: 1 })`. A probe at `2026-12-16T23:59:59.999Z` gave `…16T00:00Z` and `…17T00:00Z`.
+
+What the system loses without each added thing:
+- **Without the limiter:** nothing bounds many identities together.
+- **Without the error:** a client under its own limit in `GET /usage` reads "your limit".
+- **Without the index:** every ask sums by a sequential scan of all rows.
+
+**Examples:**
+1. **The rule.** Given a $1 budget and spend of $0.999999999, then it passes; at $1, then `LlmUsageGlobalBudgetReachedError { renewsAt: term.endsAt }`. Seams: `llm-usage-totals-policy.test.ts` and `llm-usage-global-budget-term-state.test.ts`.
+2. **The limiter.** Given no budget, nothing is read. Given a budget, `aggregate` receives exactly `{ createdAt: { from: epoch } }`. The user's Limiter test likewise asserts its full `where` in the service's form. Both double `LlmUsageStore` with a `Ref`. Seams: `llm-usage-global-budget-limiter.service.test.ts`, `llm-usage-global-budget.test.ts` and `user-llm-usage-limiter.service.test.ts`. In `llm-usage.repository.e2e.ts`, two users' rows give one total.
+3. **The wrap.** Given the budget limiter refusing, `ask` and `retry` fail with the error and store nothing. Seams: `chat-messager.service.test.ts`, with `budgets` in `ChatLeaves` (`chat.test-layer.ts:45,66,89`) and in the `SetRequired` at `chat-messager.service.test.ts:89`; two 429 cases in `chat.handler.test.ts`.
+
+**[N:ai] Assumed:**
+- **Term.** The glossary's Period entry lists Window, day and cycle under Avoid, and Span is a trace step, so the budget's span of time is a **term**.
+- **Order of checks.** 404, the user's spend, the budget, the active-Runs count, 409.
+- **No `to` bound.** A read made before the next midnight needs only `from`.
+- **The wire carries `renewsAt` alone.**
+- **Limiter tests double the Store.** This departs from `test-doubles.md` › `unit-test-over-mocked-repositories`, so that each test asserts the service's `where`.
+- **Docs wait.** `tooling.md:430,433` and `aws.md:164` join the open L5 docs line.
+- **Files L6 also touches.** `user-llm-usage-limiter.service.test.ts`, the two index files, `api.layer.ts`, `openapi.json` and `api.generated.ts`. It does not touch the totals policy or the table.
+
+**`.env.example`:**
+```
+# The service's budget, which the api's layer reads (LlmUsageGlobalBudget.layerFromConfig): off unless
+# GLOBAL_BUDGET_PER_DAY_ENABLED=true, then every ask or retry once all users spent
+# GLOBAL_BUDGET_PER_DAY_USD dollars since 00:00 UTC is refused with 429; true without the
+# dollars, or another toggle, fails the app at start. A Lambda's through the config hook.
+# GLOBAL_BUDGET_PER_DAY_ENABLED=false
+# GLOBAL_BUDGET_PER_DAY_USD=5
+```
+
+**Visible check.** First, you run `make reset` (the stage's local data goes). Then set `GLOBAL_BUDGET_PER_DAY_ENABLED=true` and `GLOBAL_BUDGET_PER_DAY_USD=0.01`, run `make app-start MODE=local` and `make api-dev`. The script is the first draft's, unchanged (three identities, `ask`, `sql`):
+- Today's sum starts at 0, so the first `ask "$B"` gets 202.
+- Insert one usage row of 20 000 000 nanousd for `$SPENDER`.
+- `ask "$B"` and `ask "$C"` each get `{"_tag":"LlmUsageGlobalBudgetReachedError","renewsAt":"<tomorrow>T00:00:00.000Z"} 429`.
+
+**Reading order for the commit body:**
+1. `kernel/data/llm/llm-usage.table.ts` and the migration
+2. `usage/domain/llm-usage-global-budget.model.ts`, `llm-usage-global-budget-term/*`, `llm-usage-totals-policy.ts`, `domain/index.ts`
+3. `data/llm-usage.entity.ts`, `services/llm-usage/llm-usage-store.service.ts`
+4. `services/facade/llm-usage-global-budget-limiter/*`, `usage/index.ts`
+5. `chat-messager.service.ts`
+6. `api.layer.ts`, `chat.http.ts`, `openapi.json`, `api.generated.ts`, `.env.example`, `glossary.md`
+7. The tests, then `stand.test-layer.ts`
+
+**Size:** about 130 source lines, 230 test lines, 40 generated lines and the regenerated `init`.
+
+Decisions of 2026-12-16: names `LlmUsageGlobalBudgetLimiter`, `LlmUsageGlobalBudget`, `GLOBAL_BUDGET_PER_DAY_*` (the owner: "LlmUsageGlobalBudgetLimiter OK"); [N:ai] taken on my recommendation, the owner may strike: a separate `LlmUsageGlobalBudgetReachedError`, so a user under their own limit never reads "your limit"; the `_ENABLED` toggle copied a third time now, its Later line renamed to L7 and kept open.
+
+**Unverified:**
+- The SQL that `DbFilter.encode` renders for `{ createdAt: { gte } }` alone.
+- The regenerated `init`.
+- The script; it has not been run.
 
 ## Knowledge
 
