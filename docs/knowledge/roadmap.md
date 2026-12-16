@@ -422,8 +422,7 @@ left.
     auto-reload off.
   - **What is left, on the wire.** A user reads the share of their allowance left and when it
     renews; anyone reads the service's totals for the period, spent and left, with no user named.
-    The page that shows either is `web-app`'s (7). It takes
-    [Later › From `context-window`](#from-context-window)'s usage that counts a summary's call.
+    The page that shows either is `web-app`'s (7).
 - **Out of scope.** Telling one person from another, and anything at the edge
   ([`identity-cost`](#35-identity-cost)); billing, credits or payment; the page that shows a
   usage (`web-app`, 7).
@@ -465,10 +464,9 @@ left.
   100); whether a cut-off answer is stored as the reply or stays a failed Run; whether the service's
   totals are public at all, no project read for the facts below showing them.
 - **Facts (2026-11-27).**
-  - **Nothing limits spend.** `ask` checks that the chat is not busy and no more
-    (`application/core/chat/services/chat/chat-messager.service.ts`); a user's chats are unbounded,
-    one active Run a chat. Run locally: 40 `POST /identity` and 150 `POST /chats` all answered 201
-    within a second.
+  - **Nothing limits spend.** `ask` checks that the chat is not busy and no more; a user's
+    chats are unbounded, one active Run a chat. Run locally: 40 `POST /identity` and 150
+    `POST /chats` all answered 201 within a second.
   - **A deleted chat takes its spend with it.** A Run's key to its chat cascades and the usage
     is the Run's (`kernel/data/chat/run.table.ts`). Run locally: a chat deleted while its Run
     generated answered 204, the model's call ran on and failed on the foreign key, and no usage
@@ -476,7 +474,7 @@ left.
   - **Only a done Run holds a usage** (`RunMove.complete`, `runs_usage_check`); a failed or
     unfinished reply, a summary and a title are billed and recorded nowhere.
   - **Sizes.** A reply's `max_tokens` is 16 000, a summary's 8 000, a title's 1 000
-    (`application/chat/infrastructure/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
+    (`application/core/chat/adapters/chat-assistant.llm.ts`); `ChatContextTokensLimit` is
     1 000 000 by default (`application/core/chat/services/chat/chat-context-builder/chat-context-tokens-limit.ts`).
     Run locally: 19 992 characters of English counted 4 294 prompt tokens, 20 000 CJK characters
     41 901.
@@ -734,36 +732,52 @@ moves it into its own `Later` and deletes it here.
 
 ### From `queue-events`
 
-- (2026-11-27) A database unavailable under a reply's handling leaves its Run active for good, its
-  chat refusing every ask: the handler can neither run nor write the Run's failure
-  (`ChatAggregator.fail` in `application/core/chat/services/chat/chat-aggregator.service.ts`), and
-  after three deliveries the record whose handler died goes to the dead-letter queue, which
-  nothing reads. Left on the owner's word. Ways out to weigh: a retry of the failure's write
-  inside the process, the owner's; a sweep of active Runs
-  ([database.md › Stuck Runs](database.md#stuck-runs)).
+- (2026-12-16) A Run is left active for good, `queued` or `generating`, so its chat refuses every
+  ask with `RunActiveError`, by any of four causes
+  ([database.md › Stuck Runs](database.md#stuck-runs)):
+  - the database is unavailable under a reply's handling: the handler can neither run nor write
+    the Run's failure (`ChatAggregator.fail` in
+    `application/core/chat/services/chat/chat-aggregator.service.ts`), so after three deliveries
+    the record goes to the dead-letter queue;
+  - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
+    (`application/core/chat/queues/chat.queues.ts`) moves to the dead-letter queue each queue gets
+    (`SQSQueue` in `runtime/templates/sqs-queue.template.ts`), and stays there;
+  - a reply never settles: a message whose body no longer decodes is failed unrun
+    (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`), every delivery fails
+    its handler or kills its process, or the queue drops its messages (a purge, a replaced queue,
+    SQS's retention, 4 days by default and unset in `SQSQueue`);
+  - the api dies between the commit and the reply's send (`ChatMessager.ask` and `retry` in
+    `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`, their sends
+    of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and a
+    client's abort leaves it sent
+    ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs
+    in a dead process.
+
+  Since `spend-limits` L5 each such Run also takes a place in the user's active-Runs limit
+  (`USER_ACTIVE_RUNS_LIMIT`), so that many of them refuse every ask of the user with `429`
+  `RunLimitReachedError`, naming no chat. Deferred by the owner on 2026-12-16 ("We will solve
+  it, deffer for now"). Ways out to weigh: a retry of the failure's write inside the process, the
+  owner's; the handler gets an undecodable body to fail its own work; a consumer of the
+  dead-letter queues; a ledger of messages or an outbox row sent by a poller
+  ([Events as queue messages](decisions.md#events-as-queue-messages) rejects a table of queue
+  messages); a sweep of active Runs. The owner refused a rule by a Run's age.
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
-  `AskChatUseCase`, `application/use-cases/chat/ask-chat.use-case.ts`): a second ask whose read
-  precedes a first one's whole reply sends a second `ChatInitialized`, of the second message,
-  which titles the chat if the first title is not written yet. Left: the window is a whole reply
-  wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
+  `ChatMessager.ask`,
+  `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`): a second ask
+  whose read precedes a first one's whole reply sends a second `ChatInitialized`, of the second
+  message, which titles the chat if the first title is not written yet. Left: the window is a
+  whole reply wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
 - (2026-11-27) A new chat's `ChatInitialized` is lost for good when `ChatMessager.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a database error on that write.
-  `AskChatUseCase` (`application/use-cases/chat/ask-chat.use-case.ts`) then dies before the chat's
-  send,
-  the reply is stored, and the chat is never titled, as every later ask reads a Run. Before
-  `AskChatUseCase`, the title's event went before the reply's. Ways out to weigh: send
-  `ChatInitialized`
-  before the ask's send, or on the ask's death too.
-- (2026-11-27) A dead-letter queue fills from a record that failed three deliveries
-  (`application/chat/infrastructure/chat-queue.messages.ts`), and nothing reads one: weigh a
-  consumer of them.
+  `ChatMessager.ask` then dies before the chat's send, the reply is stored, and the chat is never
+  titled, as every later ask reads a Run. Before `AskChatUseCase`, the title's event went before
+  the reply's. Ways out to weigh: send `ChatInitialized` before the ask's send, or on the ask's
+  death too.
 - (2026-11-27) A `MessageQueue.handlers` consumer (`packages/aws/queue/message-queue.ts`): no test
   that an interrupt of the worker ends the handling with no response, which a probe showed; a
   handler that interrupts itself has its record reported failed, as a probe showed, with no test
   either.
-- (2026-11-27) `aws.md` › Queues does not point to the database-outage cost that Events as queue
-  messages states.
 - (2026-11-27) A chat already titled still costs one assistant call when `ChatInitialized` is
   delivered again or late: `ChatTitleGenerator.title` reads the message and asks
   `assistant.proposeTitle` (`application/core/chat/services/facade/chat-title-generator.service.ts:41`)
@@ -771,28 +785,8 @@ moves it into its own `Later` and deletes it here.
   as `title skipped` with `ChatNotFoundError`. Left: found while grouping the data layer, out of its
   scope. Way out to weigh: read the chat untitled before the assistant's call.
 
-### From `lambda-processes`
-
-- (2026-11-09) A reply that never settles leaves its chat `queued` for good, so every next ask
-  fails `RunActiveError`: a message whose body no longer decodes is failed unrun, so the reply's use
-  case never runs; every delivery of a message fails its handler or kills its process, 3 receives,
-  and nothing reads the dead-letter queue; or the queue
-  drops its messages (a purge, a replaced queue, SQS's retention, 4 days by default and unset in
-  the inventory). Ways out to weigh: the handler gets the undecodable body
-  to fail its own work, a consumer of the dead-letter queues, or a sweep of active Runs
-  ([database.md › Stuck Runs](database.md#stuck-runs)).
-
 ### From `reply-run`
 
-- (2026-11-11) A Run stays `queued` for good, its chat busy, when the api dies between the commit
-  and the reply's send (`ChatQueue.send` of `UserMessageCreated` or `MessageRetried`, called by
-  `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`, the last step of
-  `ask` and `retry`): a send SQS refuses fails the Run, and a client's abort leaves it sent
-  ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs in
-  a dead process. Ways out to weigh: a ledger of messages, an outbox row sent by a poller, a sweep
-  of
-  active Runs; [Events as queue messages](decisions.md#events-as-queue-messages) rejects a table of
-  queue messages. The owner refused a rule by a Run's age.
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
   (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
@@ -829,41 +823,21 @@ moves it into its own `Later` and deletes it here.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and
   spans.
 
-### From `telemetry-minimal`
-
-- (2026-11-15) Tempo's metrics per route and status lump every `POST` route into one line: its
-  span metrics count by span name and status, and the api's server span is named by the method
-  alone (`POST`), so `http.route` and `http.response.status_code` need dimensions in
-  `otel-lgtm`'s metrics-generator config. Left: the minimal feature reads traces, not metrics.
-  Ways out to weigh: those dimensions in the generator's config, or a server span named
-  `<method> <route>`.
-- (2026-11-15) The api's first send (then `QueueSender.send`, now `Queue.send`) spent 281 ms of its
-  288 in `QueueClient.getUrl`, the second 3 ms (a trace on the local stand). Left: not looked into;
-  it looks like a cold request to MiniStack. Ways out to weigh: measure it on AWS before acting, or
-  resolve the queue's URL once when the layer is built.
-- Entry 8's scope that the ticket narrowed away: `web` in the trace, Effect DevTools, health and
-  readiness endpoints, and log conventions.
-
 ### From the design audit of 2026-11-19
 
+- (2026-11-19) The implementer's `tdd` precedence (`.claude/agents/implementer.md`) stays
+  unproven.
 - (2026-11-19, verified) The replays' anchors: tags for the four commits they start from that
   `main` lacks.
-- (2026-11-19, verified) Biome admits `kernel/data` in use-case and handler sources, so only review
-  keeps a repository out; split the use cases' override from their suites and add one for the apps.
 - (2026-11-19, verified) `FileRepository.selectMany` and `FileEntity`'s metadata have no reader;
   with attachments removed, the redesign of `shared-files` (16) decides whether they stay.
 - (2026-11-19, verified) The rules make a wrap a static on the class it wraps, so adding one edits
   that class; a wrap in a file of its own, `<model>-<variant>.service.ts`, and one author per
   composition fact.
-- (2026-11-19, verified) The `reviewer` and `researcher` agents' model defaults contradict the lab
-  skill and every spawn overrides them; delete the defaults. The implementer's `tdd` precedence
-  stays unproven.
 - (2026-11-19) The CI Claude review runs once per PR, is documented, and drops its boilerplate
   (found by the audit, not verified).
 - (2026-11-19) The Design pass reads the rules `make review-rules` prints; `stops.md` question 5
   goes (found by the audit, not verified).
-- (2026-11-19) The e2e provisioner drops its guard against reruns that never happen (found by the
-  audit, not verified).
 - (2026-11-19) The imports plugin drops six loader forms no file uses (found by the audit, not
   verified).
 - (2026-11-19) The kernel's language-model client uses the library's `layerConfig`
@@ -872,14 +846,13 @@ moves it into its own `Later` and deletes it here.
   audit, not verified).
 - (2026-11-19) `/lab` is model-invocable again; `CLAUDE.md`, `sdd.md` and the README stop restating
   it (found by the audit, not verified).
-- (2026-11-19) A micro's PR follows the `Later` rule (found by the audit, not verified).
 - (2026-11-19) Lab skill rails: `/cd`, a new module's test folder, standing owner edits, stacked
   labs (found by the audit, not verified).
 - (2026-11-19) Scope the pattern-only rule to instruction files (the owner's call) (found by the
   audit, not verified).
 - (2026-11-19) Drop the 5 parameter annotations left that restate a repository's Shape
-  (`kernel/data/user/user.repository.ts`, `kernel/data/file/file.repository.ts`; found by the
-  audit, not verified).
+  (`application/generic/user/data/user.repository.ts`, `kernel/data/file/file.repository.ts`;
+  found by the audit, not verified).
 - (2026-11-19) `review-brief` stops citing the owner's private style file and Russian literals
   (found by the audit, not verified).
 - (2026-11-19) `"sideEffects": false` weighed against its decision's 27 KB clause (found by the last
@@ -887,28 +860,11 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-19) Tables of effects drop the type scaffolding `effect/style.md` forces (found by the
   audit, not verified).
 - (2026-11-19) Toolkit housekeeping: Makefile defaults (found by the audit, not verified).
-- (2026-11-19) Drop the `RETURNING` read-back of a known id where nothing reads it: an update
-  and a delete return `{ id }` to tell a row they missed (found by the audit, not verified).
-- (2026-11-19) Record mocked calls with `vi.fn` in place of 38 hand-written arrays (found by the
-  audit, not verified).
 - (2026-11-21) vitest is held at 5.1.0 (the `tools` catalog in `package.json`): 5.1.1's forks
   pool forks a watchdog and calls `child.channel?.unref()`, which Bun 1.4.4 and 1.4.5 lack, so
   every unit file fails. Its `pool: 'threads'` passed all unit and e2e files once, not soaked.
   Ways out to weigh: wait for a Bun with the call, or move every test run to threads on the owner's
   word.
-- (2026-11-21) A service that holds its own transaction and sends its events after it
-  (`ChatMessager.ask`) cannot join a caller's transaction: wrapped in an outer
-  `transaction.run`, its transaction becomes a savepoint (`makeWithTransaction` "uses savepoints
-  for nested transactions", `repos/effect/packages/effect/src/sql/SqlClient.ts:620-621`, effect
-  4.1.5), and its events are sent before the outer `COMMIT`, against the send after the commit. The
-  ask that binds files in one transaction over two modules (`shared-files`, 16) meets this. Ways
-  out to weigh: the service's sends through `SqlClient.afterCommit` (effect 4.1.5,
-  `effect/src/sql/SqlClient.ts:144-184`), whose callback is `Effect<void, never>`, so the `202`'s
-  Run comes back another way, a callback that dies is only logged, and `Transaction` must offer
-  it; the service's writes split from its sends, the use case ordering them, which walks back
-  "its writes in a helper beside them" of
-  [Composition: wrap or compose](decisions.md#composition-wrap-or-compose); the service taking the
-  attachments, refused today, as a module's services import no other module.
 - (2026-11-21) The non-blank check of a message's text is a `Schema.makeFilter` on
   a message's `text`, which the OpenAPI document of `POST /chats/:chatId/messages`
   (`apps/rest-api/chat/chat.http.ts`) does not carry: its `text` has only the pattern and
@@ -923,7 +879,7 @@ moves it into its own `Later` and deletes it here.
   older than the worker's timeout is abandoned and failed, a younger one is left to its worker,
   which closes both cases. Its cost: a rule by time in the Run's model (the clock passed in), and a
   bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
-  for a Run the api leaves queued (`reply-run` above); this entry, for the worker's start, is the
+  for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
   owner's (2026-11-21).
 - (2026-11-22) `make link-check` passes a relative link whose `#anchor` names no heading: lychee
   runs without `--include-fragments`, so it checks the file alone. An agent's wrong anchor stayed
@@ -932,29 +888,6 @@ moves it into its own `Later` and deletes it here.
   in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
-- (2026-11-22) `ChatReplier` and `ChatTitleGenerator` (`application/core/chat/services/`) each have
-  one method, one implementation, no state across calls and one caller, its event's handler; no
-  test replaces them, as the unit suites mock the leaves (the repositories, the queue sender, the
-  assistant). Effect's guidance leaves the choice open: `repos/effect/LLMS.md` says to prefer
-  services, while its `Effect.fn` guidance and examples support a plain function that yields its
-  services; each takes its assistant in its `make`, so its method requires nothing, as "service
-  operations should have the `Requirements` parameter set to `never`"
-  ([Avoiding Requirement Leakage](https://effect.website/docs/requirements-management/layers/)).
-  As functions they would cost the two files, their tests and the worker's two `.layer` entries,
-  lose the `layer<Variant>` wrap point, and leave each use case wrapping one function. The owner
-  chose services by verb on 2026-11-20
-  ([The chat's work in its services](decisions.md#the-chats-work-in-its-services)); this
-  entry records the open question, not a plan.
-- (2026-11-22) Docker held 178 anonymous dangling volumes (about 0.8 GB) and a testcontainers
-  Postgres up 17 hours, removed by hand. The e2e run is not shown to leave them: its `globalSetup`
-  (`kernel/data/__tests__/testing/e2e/e2e.test-setup.ts`) ends with `stop()`, which removes the
-  volumes by default in testcontainers 12.2.2, and Ryuk reaps a killed run's; a finished run and
-  one killed by `SIGKILL` each left none (2026-11-22). A likelier source: `make reset` before #39
-  removed MiniStack and the database's container by `docker rm -f`, no `-v`, leaving their images'
-  anonymous volumes (MiniStack declares two, Postgres `/var/lib/postgresql`); it now runs
-  `docker rm -fv`. Unexplained: the orphan Ryuk did not reap. Ways out to weigh: count the dangling
-  volumes again after a week of resets and e2e runs before acting; a tmpfs for the test
-  database's data (`withTmpFs`), so even an unreaped run leaves no Postgres volume.
 
 ### From `model-members`
 
@@ -968,38 +901,21 @@ moves it into its own `Later` and deletes it here.
   only the name `RowCodec`, with an `importNamePattern` as the override admits only `Transaction` of
   `@app-template/packages/db`, and name `RowCodec` in the message, once a service has slipped; or
   leave it to the rule.
-- (2026-11-25) `kernel/aws/__e2e__/queue.sender.e2e.ts` keeps its `sampleQueue` as a separate
-  definition object, the form the message classes left for a `queue` static. It is a package test
-  with no message class, so it was left. Way out: a message class of its own in the test, if the two
-  forms come to confuse a reader.
 - (2026-11-25) The README picture's `<Model>Store` row (`.misc/readme/build.py`) names an
   update's first parameter `to`, while `ChatStore.update` calls it `fields`. Older than the
   ticket, noticed in its review. Way out: rename it in the picture and rebuild.
-- (2026-11-25) The api's and the worker's lifecycle log layer is built beside the server layer by
-  `Layer.merge`, which builds both concurrently (`apps/api/layer.ts:48-53`,
-  `apps/workers/layer.ts:29-35`), so "api started" or "worker started" can be logged before the
-  server listens, or when binding the port fails. Claimed by a review, not reproduced. Way out:
-  order the log after the server in both processes.
 
 ### From `pure-models`
 
-- (2026-11-25) No check reads what a bundle holds: a server import that reaches the browser
-  through a package the `apps/web/**` override admits (`packages/ui` importing `packages/db`),
-  or a service, the kernel or Drizzle that reaches the API contract's bundle past the domain's
-  and the contracts' overrides, passes `make check`. Left on the owner's word: "It will be task
-  of web framework". Way out: the bundler of `web-app` (7) checks both.
-- (2026-11-26) The web takes the API contract as the generated client, never as code: the
-  contract shared with the browser (`HttpApiClient.make(Api)`, `sideEffects: false`, a values
-  file) was left to `web-app` (7) on the owner's yes. Way out: that ticket weighs it against the
-  generated client.
 - (2026-11-26) `<Name>Statement.setColumns` copy by hand the fields a model's update variant
-  writes (`kernel/data/chat/run.entity.ts`, `RunStatement.setColumns`): a field added to one side
-  alone is not refused. Way out: derive the list from the table's columns, or compare the two in a
-  test.
+  writes (`application/core/chat/data/run.entity.ts`, `RunStatement.setColumns`): a field added
+  to one side alone is not refused. Way out: derive the list from the table's columns, or compare
+  the two in a test.
 - (2026-11-26) A domain's source may import test support through the `#testing/<module>/*` alias:
   the `application/*/*/domain/**` override refuses the `/testing` entries by their package path
-  alone (`.misc/lint/biome.base.json`). Claimed by a review, not probed. Way out: refuse the
-  alias in that override, with a red probe.
+  alone (`.misc/lint/biome.base.json`), and a module's `queues/` and `adapters/` have no override
+  that refuses test support at all. Claimed by a review, not probed. Way out: refuse the alias in
+  that override, with a red probe.
 - (2026-11-26) The Grit plugin that refuses `use`, `useSync` and a combinator over a service
   (`.misc/lint/biome-effect.grit`) knows a service by its capitalised name, so a read through a
   lower-case alias or `this.use` passes. Left as no code does either. Way out: a pattern for
@@ -1010,9 +926,6 @@ moves it into its own `Later` and deletes it here.
 
 ### From `context-window`
 
-- (2026-11-26) A Run's usage stays off the wire, and the tokens of a summary's call are stored
-  nowhere, a Run's usage holding its reply's alone. Way out: once the chat shows a cost, a usage
-  on the wire that counts the summary's call.
 - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its
   user is not told to open a new chat; a summary that fails discards a reply already generated,
   and a chat whose summary fails on every try stops answering at 0.8 of its limit. A message is
@@ -1020,7 +933,7 @@ moves it into its own `Later` and deletes it here.
   (`apps/rest-api/chat/chat.http.ts`). Way out: a failed Run's reason on the wire, and the
   chat's message for a context that can grow no more.
 - (2026-11-26) A reply and its summary that together outlast the worker's timeout, a minute
-  below the reply's queue visibility (`application/chat/infrastructure/chat-queue.messages.ts`),
+  below the reply's queue visibility (`application/core/chat/queues/chat.queues.ts`),
   are killed, no reply stored, and the redelivery fails
   the Run. Reachable only with
   a limit near the model's window. Way out: the summary on an event and handler of its own, with the
@@ -1030,7 +943,7 @@ moves it into its own `Later` and deletes it here.
   and `ChatAssistant.reply` keeps the model asked, not the one that answered; the app sends
   none. Way out: read the last part once `fallbacks` is set.
 - (2026-11-26) A message's text goes into a summary's transcript unescaped
-  (`application/chat/infrastructure/chat-assistant.llm.ts`), so one holding `</message>`
+  (`application/core/chat/adapters/chat-assistant.llm.ts`), so one holding `</message>`
   reads as a turn of its own; it reaches the summary of its user's chat alone. Claimed by a
   review, not run. Way out: a delimiter a text cannot hold.
 - (2026-11-26) A first answer over the limit compacts a context no done Run has sized, so the
@@ -1043,14 +956,6 @@ moves it into its own `Later` and deletes it here.
 
 ### From `rules-traits`
 
-- A failed Run stores `ChatNotFoundError: ` without the chat's id
-  (`application/core/chat/services/chat/chat-aggregator.service.ts`, `fail`), so an operator cannot
-  tell which chat it was; `.claude/rules/effect/error-classes.md` asks a failed record to keep its full
-  text. Left: older than the lab. Way out: a `message` getter on `ChatNotFoundError` naming the id,
-  as `RunStartedError` has.
-- `.misc/lint/biome.base.json` admits test support (`/testing`) in all of `application/*/*/` and
-  `application/use-cases/**`, not only their `__tests__/`, so a source file may import a fake.
-  Left: older than the lab. Way out: the allow lines in an override scoped to `**/__tests__/**`.
 - `reply`'s doc (`application/core/chat/services/facade/chat-replier.service.ts`) promises an interrupt
   in the stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc,
   or build the text from the cause's reasons.
@@ -1058,19 +963,6 @@ moves it into its own `Later` and deletes it here.
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`). Left: no
   write of many rows yet. Way out: move to `postgres/effect` when one comes.
-
-### From `app-config-env`
-
-- On `refactor/alchemy-native-apps` the api's init runs its routes as a request root again
-  (`runAsRequestRoot` in `runtime/apps/api.app.ts`), as Alchemy beta.88 serves a Function URL's
-  request on the bare effect, which skips the identity's cookie
-  (A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079)). Way out: delete it at the
-  release that carries PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092), after
-  `POST /identity` on `make dev` still sets `user_secret`.
-- A Lambda on a tree's stage checks no certificate of the database (`sslByKind` in
-  `runtime/resources/database.resource.ts`), as floci's runtime container trusts no CA of
-  floci's; a deploy checks it against the Lambda runtime's bundle. Way out: bind floci's CA into
-  the Lambda on a stage of kind `dev`, about a dozen lines, if a dev run must prove TLS.
 
 ### From `app-run-modes`
 
@@ -1086,8 +978,8 @@ moves it into its own `Later` and deletes it here.
 
 ### From the pattern audit of 2026-12-09
 
-- A process consumes the queues through a loop of ours (`Queue.poll` in
-  `packages/aws/queue/queue.ts`, `MessageQueue.poll`, `WorkersApp.pollProcess` in
+- A process consumes the queues through a loop of ours (`QueuePoll.poll` in
+  `packages/aws/queue/queue-poll.ts`, `MessageQueue.poll`, `WorkersApp.pollProcess` in
   `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside the Lambda's consume through
   Alchemy's event source (`MessageQueue.subscriber`), so the two hosts consume by two paths. Left:
   Alchemy hosts no plain process, and its process event source, `SQSQueueEventSource`, dies on a
@@ -1109,7 +1001,7 @@ comes; each waits for its own.
   is (Sentry, OTel's errors), mark each expected error class with `ErrorReporter.ignore`
   ([the talk at 20:10](https://youtu.be/_tSGby_q890?t=1210)).
 - `ChatAssistant.layer` takes its models' names and binds Anthropic itself
-  (`application/chat/infrastructure/chat-assistant.llm.ts`). Left: one provider, and the prompts'
+  (`application/core/chat/adapters/chat-assistant.llm.ts`). Left: one provider, and the prompts'
   `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
   of models comes, pass a `LanguageModel` layer per output
   ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
@@ -1121,21 +1013,9 @@ comes; each waits for its own.
   keeps coming back. Way out: if one does, check each trait on every edit with a decision model,
   which needs a provider other than Anthropic, as `@effect/ai-anthropic` has no `DecisionModel`
   ([the talk at 51:20](https://youtu.be/_tSGby_q890?t=3080)).
-- The reviewer's Rules pass names a rule file it cannot judge `inconclusive`
-  (`.claude/agents/reviewer.md`), unchecked by the replays of
-  [sdd.md › Evaluating the toolkit](sdd.md#evaluating-the-toolkit). Left: the owner deferred them
-  for a one-line change of the report's format. Way out: run them with the next toolkit change
-  that touches the reviewer, both changes in one run.
 
 ### From `chat-layout`
 
-- Nothing keeps a module's `queues/` light: the override of `application/*/*/queues/**` in
-  `.misc/lint/biome.base.json` bans only `#*/services/**` and the API contract, so a queues file
-  may import another module's entry (`@app-template/application/<module>`) and every importer of
-  the app's `./queues` entry, the stack and the api, then loads that module's services; a probe
-  import passed `bunx biome lint` (2026-12-12, #119's review). Left as a new guard is new
-  behaviour. Way out: a `queues/` override that admits only another module's `/contract`,
-  `@app-template/packages/aws/queue` and `@app-template/packages/schema`.
 - Two rules disagree on a micro change's commit scope: `.claude/rules/workflow/commits.md`
   (`scope-of-the-subject`: the lab's slug, else the area) and the lab's micro line in
   `.claude/skills/lab/SKILL.md` (the area). #119 used the slug. Way out: one of the two defers to
@@ -1173,9 +1053,8 @@ Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12
 - `selectMany` rows encoded by hand; `encodeRow` covers one row — `chat-context-builder.service.test.ts:38`,
   `chat.handler.test.ts:209`
 - a read's `where` pushed into an array by hand, no shared read recorder —
-  `chat-messager.service.test.ts:357`, `chat-store.service.test.ts:141`
-- two worker cases check one behaviour (a defect passes unlogged) —
-  `reply-to-message.handler.test.ts:72,140`
+  `chat-messager.service.test.ts` › `retry` › "with a whole chat as its where reads the chat by its
+  id and owner alone", `chat-store.service.test.ts:141`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat.model.test.ts:16` (an upstream draft candidate)
 - the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands —
@@ -1186,17 +1065,12 @@ Left open by the lab, each with its place ([lab.md › Later](../tickets/2026-12
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
 - `test-writing.md` is at 80/80 lines; the next rule splits it —
   `.claude/rules/effect/test-writing.md`
-- `glossary.md` still names `layerChatTest` — `docs/knowledge/glossary.md:209`
 - `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an
   `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48`
-- two handle names for one role: `.layer` on leaf fakes, `.mock` on repository recorders —
-  `chat-repository.test-fake.ts:40`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
   [D:ai] in L2 — `chat-store.service.test.ts:129`
-- commit `c4a1a6d900`'s subject is 53 characters and `225962db54`'s body names no command; left, as
-  seen commits are not amended
 
 ### From `ddd-structure`
 
@@ -1217,9 +1091,10 @@ Names and docs:
   named `record` (`variable-named-after-the-span`).
 - "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
   `repos/`, `docs/tickets/`). Way out: "domain entry".
-- `docs/knowledge/roadmap.md:364,921` name `apps/api/layer.ts` and `apps/workers/layer.ts`, which
-  do not exist; the README's diagrams (`.misc/readme/architecture.svg:40`,
-  `.misc/readme/build.py:397`) show no `rest-api` nor `queues`.
+- `security-hardening` (33) above names `apps/api/layer.ts` and `apps/workers/layer.ts`, which
+  do not exist (now `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`); the README's
+  diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show no `rest-api`
+  nor `queues`.
 - `LambdaWorker(handled, props)` fits neither form of the `.template` row of `naming.md`; the
   narrow types `WorkersHandled` and `LambdaWorkerHandled` could be named by their work
   (`PolledQueue`, `ConsumedQueue`).
@@ -1231,11 +1106,13 @@ Names and docs:
 
 Tests:
 
-- 18 test files outside `application/` hold their cases under one `describe`, and six in
-  `application/core/chat/__tests__` keep cases at file level
-  (`user-chat-controller.service.test.ts:63,139`, `chat-messager.service.test.ts:441,476`,
-  `chat-store.service.test.ts:195`, `run-store.service.test.ts:70`), not one `describe` per
-  method (`test-file-reads-top-down`); most of the six run several methods. Way out: rewrite, or
+- 18 test files outside `application/` hold their cases under one `describe`, and five in
+  `application/core/chat/__tests__` keep cases at file level (`user-chat-controller.service.test.ts`
+  › "$name with a whole chat as its where reads the chat by its id and owner alone";
+  `chat-messager.service.test.ts` › "$name interrupted while its Run is stored still sends its
+  event" and "$name refused by its chat's Run in work sends no event";
+  `chat-store.service.test.ts:195`, `run-store.service.test.ts:70`), not one `describe` per method
+  (`test-file-reads-top-down`); most of the five run several methods. Way out: rewrite, or
   let the rule place a case over several methods at file level.
 - 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
   for.
@@ -1406,6 +1283,8 @@ For `observability` (8) and `aws-deployment` (9).
   text, against an MCP server; JSON logs on stdout carrying trace ids, so `make dev`'s output and
   CloudWatch read alike; X-Ray signed in-process by a SigV4 `HttpClient` against an ADOT
   collector sidecar.
+- **Left by `telemetry-minimal`.** A readiness endpoint beside `/health`, and the api's server
+  span named `<method> <route>`, not by the method alone (`POST`).
 - **Not a fit.** `effect/devtools`: its tracer streams only to the VS Code extension "Effect Dev
   Tools", and its debugger panels need VS Code too.
 
