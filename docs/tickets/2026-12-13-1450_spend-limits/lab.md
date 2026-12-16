@@ -449,8 +449,6 @@ at the next `make app-start` (10 short replies billed).
 - `createMessage`'s Run typed as present (a model of a user's message with its Run, or
   `Option.Some<Run>`), so tsc refuses a message without it; today `Effect.fromOption(…).pipe(
   Effect.orDie)` in `ChatMessager.ask` — waits on the owner — open.
-- One wrap per check (`layerWithSpendLimit`, `layerWithRunLimit`, `layerWithServiceBudget`), with a
-  helper for the wrapped commands once there are three wraps — waits on the owner, for L7 — open.
 
 Notes:
 
@@ -539,6 +537,10 @@ Decided by the owner in the session of 2026-12-13, before this lab:
   `ChatMessager.layerWithUserLimits`. The service's daily budget in USD is L7, a value and its
   `_ENABLED` toggle as the other limits, so a wave of new users stops for the day, not until the
   Console's monthly limit resets on the 1st.
+- [D] (the owner 2026-12-16: "layerWithLimits and in one include all limits no need to split";
+  replacing the wrap's name above) One wrap, `ChatMessager.layerWithLimits`, holds every limit:
+  the user's spend, the user's active Runs and, from L7, the service's daily budget; no wrap per
+  check. The rename from `layerWithUserLimits` lands with L7, when the service's budget joins it.
 
 ## Later
 
