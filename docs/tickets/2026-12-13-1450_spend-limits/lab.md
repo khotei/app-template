@@ -431,6 +431,26 @@ at the next `make app-start` (10 short replies billed).
   — open.
 - The exact limit under parallel asks, the service's active Runs and the count's cost: roadmap 39,
   `active-runs-hardening` (Knowledge) — open.
+- `error-classes.md` › `errors-flat-and-declared`: an Applicability for a wrap on its service's
+  own tag, which declares its errors on the shared shape (the owner, 2026-12-16: "2. A") — open.
+- `repositories.md` › `one-shape-per-entity` and `row-codec.md` › `rows-through-row-codec`: an
+  Applicability for a count, which returns a number (`run.repository.ts`, `count`) — open.
+- `naming-symbols.md` › `method-argument-types-from-the-model`: allow `<Model><Method>Where` for a
+  where argument, as `RunCount` would read as the number (`run-store.service.ts`,
+  `RunCountWhere`) — open.
+- A Run left active for good takes a place in the user's active-Runs limit: roadmap Later › From
+  `queue-events` (the owner, 2026-12-16: "We will solve it, deffer for now") — open.
+- `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no limits;
+  outside the module Biome keeps `ChatStore` unexported (Hunt) — open.
+- L5.1's body states two facts with no command (`commit-scope.md` › `body-says-what-and-why`);
+  the commit is pushed and never amended — open.
+- `docs/knowledge/decisions.md:238-239` says `ChatMessager.retry` takes `{ id, userId }` and reads
+  the chat; since L5.2 it takes the chat the handler read; `roadmap.md:803` cites that read — open.
+- `createMessage`'s Run typed as present (a model of a user's message with its Run, or
+  `Option.Some<Run>`), so tsc refuses a message without it; today `Effect.fromOption(…).pipe(
+  Effect.orDie)` in `ChatMessager.ask` — waits on the owner — open.
+- One wrap per check (`layerWithSpendLimit`, `layerWithRunLimit`, `layerWithServiceBudget`), with a
+  helper for the wrapped commands once there are three wraps — waits on the owner, for L7 — open.
 
 Notes:
 
