@@ -35,7 +35,7 @@ are); `apps/` is not split by tier; history in `docs/tickets/` is not rewritten.
 | L6 | Modules under `core/`, `supporting/` and `generic/` by subdomain type; a module takes another only through its entries · visible: a probe import past chat's entry from `generic/` is refused | minimal | build | done |
 | L7 | usage's open services in `services/facade/`, the rest in per-model folders; the limit beside its limiter · visible: `ls application/supporting/usage/services` lists only folders | minimal | build | done |
 | L8 | chat's open services in `services/facade/`, the rest and `domain/` in per-model folders; `ChatContextTokensLimit` with the unit whose intent it shares; every entry is its folder's `index.ts` · visible: `ls application/*/*/services` lists only folders | minimal | build | done |
-| L9 | `apps/rest-api` holds the HTTP contract and `apps/queues` the app's queues, the two exceptions to apps importing each other · visible: `make api-snapshot` leaves `openapi.json` and the web's client unchanged | minimal | build | todo |
+| L9 | `apps/rest-api` holds the HTTP contract and `apps/queues` the app's queues, the two exceptions to apps importing each other · visible: `make api-snapshot` leaves `openapi.json` and the web's client unchanged | minimal | build | done |
 
 Each step carries the rules, decisions and guards it changes, drafted in the session's
 `structure-rules-draft.md` and moved into its step's Shape.
@@ -146,6 +146,23 @@ services only, `@…/<module>/domain` the models (was `/model`), `@…/<module>/
 one definition: a `Context.Service` with `layerFromConfig`, or a `Context.Reference` with a
 default. Visible: `make check`; `ls application/*/*/services` lists only folders.
 
+## L9 — apps/rest-api, apps/queues, apps/workers
+
+### Output
+
+`apps/rest-api` holds the HTTP contract (`api.http.ts`, a group per module folder, its wire
+shapes, middlewares, `openapi.json`); `apps/api` its handlers and host. `apps/queues` holds
+`AppQueues`, one chain: `Queues.make(…)`, a `.handle(…)` per queue, its handlers in
+`apps/queues/<module>/`, `.provide(…)` of the services they read; and `AppQueueUrls`
+(`layerFromConfig` over `QUEUE_URLS`, `layerTest`). `apps/worker` is `apps/workers`, the host
+alone: `WorkersApp.pollProcess(handled)`, run as `AppQueues.map(…)`; the stack builds a
+`LambdaWorker(handled, props)` per queue, ids `worker-<queue>` and `WORKER_QUEUE` unchanged; the
+stack and the api read the list as `AppQueues.queues`. A queue left without a handler, or handled
+twice, fails typecheck. `rest-api` and `queues` import no app; `make typecheck` refuses the clock
+and its kin in both. Visible: `make check`; `make api-snapshot` leaves
+`apps/rest-api/openapi.json` and the web's client unchanged. Six rounds, 98 files, +1145/−1003,
+past rail 5's limit as the owner's decisions grew it round by round.
+
 ## Knowledge
 
 Settled by the owner on 2026-12-15:
@@ -187,7 +204,7 @@ Settled by the owner on 2026-12-15:
 - The HTTP contract goes to `apps/rest-api` and the app's queues to `apps/queues` ("put contract
   into rest-api"), the two exceptions to apps never importing each other ("Allow exeption for
   these").
-- The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
+- (L2; L9 moved the contract to `apps/rest-api`.) The API contract moves into `apps/api`, each group beside its handler; the web keeps its client
   generated from `openapi.json`. The tree: `apps/api/{api.http.ts, api.layer.ts, api.main.ts}`;
   `apps/api/<module>/` holds `<module>.http.ts`, `<module>-api.model.ts`, `<module>.handler.ts`,
   `<module>.mapper.ts` and, for a middleware, `<module>.middleware.ts` with
@@ -205,12 +222,23 @@ Settled by the owner on 2026-12-15:
 - A fixed value one class of its file reads is that class's `static readonly` in `camelCase`
   (`ChatContextPolicy.cutShare`), as Effect and our statics write it; any other stays a module
   `const`; lists and lookup tables unchanged.
+- `AppQueues` is one chain, the queues with their handlers and the services those read ("it
+  should be sinlge module … with chain we don't need AppQueueHandlers, just AppQueues"); the list
+  alone is `AppQueues.queues` ("expose method to get only queues without handlers"). Its cost,
+  accepted: the stack's import loads the handlers, measured 162–170 ms → 264–290 ms by `bun -e`
+  in `apps/workers`; recorded in `decisions.md`.
+- A queue's handlers live in `apps/queues/<module>/`, never in the workers ("They should be inside
+  apps/queueus"); the workers are the host alone, `main` mirroring the stack:
+  `AppQueues.map((handled) => WorkersApp.pollProcess(handled))`.
+- The queues' URLs are a setting, `AppQueueUrls` with `layerFromConfig` ("solve it with
+  service,config").
+- The app is `workers`; a Worker is one queue's Lambda (glossary). Lambda ids stay `worker-<queue>`.
 
 ## Later
 
 - `.claude/CLAUDE.md:9` is 105 characters; wrapping it puts the file past its 40-line limit — L1 — open
 
-- The worker's queue handlers by the same module shape as the api — apps/worker/queues/ — open
+- The worker's queue handlers by the same module shape as the api — apps/worker/queues/ — done in L9
 - A rule id that names a repository a G9 guard would hold: a repository import only in
   `*-store.service.ts` (proposed, not asked) — structure-rules-draft G9 — open
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` under the same naming rule — scripts/ — open
@@ -244,3 +272,16 @@ Settled by the owner on 2026-12-15:
 - A module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their own:
   either may re-export a service or the data layer (Hunt's probe, `.misc/lint/biome.base.json:718`,
   `:152`); held by review, for the move of guards to rules — L8 — open
+- `docs/knowledge/roadmap.md:364,921` name `apps/api/layer.ts` and `apps/workers/layer.ts`, which
+  do not exist — L9 — open
+- The README's diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show
+  no `rest-api` nor `queues` — L9 — open
+- The ban on importing another app (`.misc/lint/biome-imports.grit:61`) does not cover
+  `apps/e2e` — L9 — open
+- `LambdaWorker(handled, props)` fits neither form of the `.template` row of `naming.md` — L9 — open
+- The narrow types `WorkersHandled` and `LambdaWorkerHandled` could be named by their work
+  (`PolledQueue`, `ConsumedQueue`) — L9 — open
+- No guard holds which module entries `apps/queues` imports; held by review — L9 — open
+- `apps/CLAUDE.md`'s opening lists workspaces `ls` already shows — L9 — open
+- Two facts in the bodies of L9.2 and L9.3 name no command that showed them
+  (`body-says-what-and-why`); pushed, fixed forward only if the owner asks — L9 — open
