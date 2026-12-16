@@ -32,7 +32,7 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
  */
 export const ApiServicesLayer = Layer.mergeAll(
   UserChatController.layer,
-  ChatMessager.layerWithUserLimits,
+  ChatMessager.layerWithLimits,
   IdentityAuthenticator.layer,
 )
 

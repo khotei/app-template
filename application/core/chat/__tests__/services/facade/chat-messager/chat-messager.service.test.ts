@@ -79,8 +79,8 @@ const usagesRefusing = Layer.mock(UserLlmUsageLimiter, {
 
 const oneRun = Option.some(RunLimit.make(1))
 
-/** The Messager through its wrap of the user's limits, over the case's doubles and its two limits. */
-const layerWithUserLimitsTest = (
+/** The Messager through its wrap of the limits, over the case's doubles and its limits. */
+const layerWithLimitsTest = (
   mocks: ChatRepositoryMocks,
   {
     userRunLimit,
@@ -89,7 +89,7 @@ const layerWithUserLimitsTest = (
     SetRequired<ChatLeaves, 'usages'> & { readonly userRunLimit: Option.Option<RunLimit> }
   >,
 ) =>
-  ChatMessager.layerWithUserLimitsNoDeps.pipe(
+  ChatMessager.layerWithLimitsNoDeps.pipe(
     Layer.provide(layerChatTest(mocks, leaves)),
     Layer.provide(Layer.succeed(UserRunLimit, userRunLimit)),
   )
@@ -423,7 +423,7 @@ describe('ChatMessager', () => {
     }).pipe(Effect.provide(layerChatTest({}, { queue: events.layer })))
   })
 
-  describe('layerWithUserLimits', () => {
+  describe('layerWithLimits', () => {
     it.effect("checks the user's spend, then asks the user's chat, storing the message", () => {
       const checked = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
       const messages = recordMessageWrites()
@@ -437,7 +437,7 @@ describe('ChatMessager', () => {
         assert.strictEqual((yield* messages.inserts).length, 1)
       }).pipe(
         Effect.provide(
-          layerWithUserLimitsTest(
+          layerWithLimitsTest(
             { messages: messages.mock, runs: runs.mock },
             {
               queue: events.layer,
@@ -465,9 +465,7 @@ describe('ChatMessager', () => {
 
           assert.strictEqual(error, limitReached)
         }).pipe(
-          Effect.provide(
-            layerWithUserLimitsTest({}, { usages: usagesRefusing, userRunLimit: oneRun }),
-          ),
+          Effect.provide(layerWithLimitsTest({}, { usages: usagesRefusing, userRunLimit: oneRun })),
         ),
     )
 
@@ -478,7 +476,7 @@ describe('ChatMessager', () => {
         assert.strictEqual(asked.text, 'Hello')
       }).pipe(
         Effect.provide(
-          layerWithUserLimitsTest(
+          layerWithLimitsTest(
             // No `count`: a read of the user's active Runs would die on it.
             { messages: { insert: () => Effect.void }, runs: { insert: () => Effect.void } },
             {
@@ -505,7 +503,7 @@ describe('ChatMessager', () => {
         assert.lengthOf(yield* runs.inserts, 1)
       }).pipe(
         Effect.provide(
-          layerWithUserLimitsTest(
+          layerWithLimitsTest(
             { messages: { insert: () => Effect.void }, runs: runs.mock },
             {
               queue: recordMessages(chatQueues).layer,
@@ -542,7 +540,7 @@ describe('ChatMessager', () => {
           )
         }).pipe(
           Effect.provide(
-            layerWithUserLimitsTest(
+            layerWithLimitsTest(
               { messages: messages.mock, runs: runs.mock },
               { usages: usagesPassing, userRunLimit: oneRun },
             ),

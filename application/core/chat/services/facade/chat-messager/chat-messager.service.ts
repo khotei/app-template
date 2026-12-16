@@ -109,8 +109,8 @@ export class ChatMessager extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
 
-  /** `ask` and `retry` of the Messager below, each after the user's two limits; its leaves open. */
-  static readonly layerWithUserLimitsNoDeps = Layer.effect(
+  /** `ask` and `retry` of the Messager below, each after every limit on an ask; its leaves open. */
+  static readonly layerWithLimitsNoDeps = Layer.effect(
     this,
     Effect.gen(function* () {
       const inner = yield* ChatMessager
@@ -148,8 +148,8 @@ export class ChatMessager extends Context.Service<
     }),
   ).pipe(Layer.provide(this.layerNoDeps))
 
-  /** The api's Messager, its only closed layer: no host asks past the user's limits. */
-  static readonly layerWithUserLimits = this.layerWithUserLimitsNoDeps.pipe(
+  /** The api's Messager, its only closed layer: no host asks past a limit. */
+  static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([ChatAggregator.layer, UserLlmUsageLimiter.layer, RunStore.layer]),
   )
 }
