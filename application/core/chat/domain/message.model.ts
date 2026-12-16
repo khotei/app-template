@@ -1,4 +1,4 @@
-import { Effect, Schema, type Types } from 'effect'
+import { Effect, Schema, Struct, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -40,6 +40,15 @@ export class Message extends Model.Class<Message>('Message')({
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.FieldOnly(['select']),
   ),
+}) {}
+
+/**
+ * A user's message as an ask stores it: always with its queued Run. Its fields are `Message`'s
+ * variant fields (`Model.fields`), so each variant but the Run's stays `Message`'s.
+ */
+export class AskedMessage extends Model.Class<AskedMessage>('AskedMessage')({
+  ...Struct.omit(Model.fields(Message), ['run']),
+  run: Run.pipe(Model.FieldOnly(['select'])),
 }) {}
 
 /** A message as a language model is sent it: who wrote it and its text. */

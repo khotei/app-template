@@ -73,8 +73,7 @@ export class ChatMessager extends Context.Service<
     // event, its chat busy and its retry refused.
     const ask = Effect.fn('ChatMessager.ask')(function* (chat: Chat, text: string) {
       const message = yield* aggregates.createMessage(chat, text)
-      // The aggregate stores a user's message with its Run, so a message without one is a bug.
-      const run = yield* Effect.fromOption(message.run).pipe(Effect.orDie)
+      const run = message.run
 
       const event = new UserMessageCreated({
         ...Struct.pick(message, ['chatId', 'userId']),

@@ -5,7 +5,7 @@ import { Transaction } from '@app-template/packages/db'
 import type { AssistantReply } from '#chat/domain/assistant-reply.model'
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat.model'
-import { Message } from '#chat/domain/message.model'
+import { AskedMessage } from '#chat/domain/message.model'
 import { RunMove } from '#chat/domain/run/run-move'
 import { RunPolicy } from '#chat/domain/run/run-policy'
 import {
@@ -40,7 +40,10 @@ export class ChatAggregator extends Context.Service<
      * Stores the user's message `text` in `chat`, as its caller read it, with its queued Run,
      * returning the message holding it.
      */
-    readonly createMessage: (chat: Chat, text: string) => Effect.Effect<Message, RunActiveError>
+    readonly createMessage: (
+      chat: Chat,
+      text: string,
+    ) => Effect.Effect<AskedMessage, RunActiveError>
     /** Stores a new queued Run of the user message whose Run, `chat`'s newest, failed. */
     readonly retry: (chat: Chat) => Effect.Effect<Run, RunNotRetryableError>
     /** Starts the active Run of the user message `where` names. */
@@ -90,7 +93,7 @@ export class ChatAggregator extends Context.Service<
           userMessageId: message.id,
           status: 'queued',
         })
-        return new Message({ ...message, run: Option.some(run) })
+        return new AskedMessage({ ...message, run })
       }).pipe(transaction.run)
     })
 

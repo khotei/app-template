@@ -1,9 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, Effect, Exit, Option, Struct } from 'effect'
 
+import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat.model'
+import { AskedMessage } from '#chat/domain/message.model'
 import { Run, RunActiveError, RunNotRetryableError, RunStartedError } from '#chat/domain/run.model'
 import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
 import {
@@ -50,6 +52,24 @@ describe('ChatAggregator', () => {
         assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: queuedRun.id }))
       }).pipe(Effect.provide(layerChatTest({}))),
     )
+
+    it.effect('returns the AskedMessage holding the Run it stored with the message', () => {
+      const messages = recordMessageWrites()
+      const runs = recordRunWrites()
+      return Effect.gen(function* () {
+        const aggregates = yield* ChatAggregator
+
+        const asked = yield* aggregates.createMessage(chat, 'Hello')
+
+        assert.instanceOf(asked, AskedMessage)
+        assert.deepStrictEqual(
+          Arr.map(yield* messages.inserts, ({ id }) => id),
+          [asked.id],
+        )
+        assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(asked.run)])
+        assert.strictEqual(asked.run.userMessageId, asked.id)
+      }).pipe(Effect.provide(layerChatTest({ messages: messages.mock, runs: runs.mock })))
+    })
   })
 
   describe('retry', () => {
