@@ -25,8 +25,12 @@ ready for review and stop.
 - **The round, whole.** Build what the brief names (the step, its skeleton or its bodies) through
   its Shape; of `lab.md`, read the Intent, the step's section and Knowledge. An unrelated bug, an
   edge case or an optimisation the step leaves goes under *Later* in your report. When the Shape
-  cannot be built as written, or needs a decision it does not make, start your report with
-  `BLOCKED:`, then the gap and the options.
+  cannot be built as written, needs a decision of a kind the Shape's `Decisions:` holds
+  (`.claude/skills/lab/SKILL.md` › Every move step 5), or, in a micro's plan, any decision it
+  does not make, start your report with `BLOCKED:`, then the gap and the options. Another
+  decision it leaves you take by the line that settles it, a form clause as
+  `tier-sets-how-a-rule-is-read` reads it, else as `minimal-inside-each-unit` asks, and report it
+  under *Deviations*.
 - **The least behaviour, in composed units:** `behaviour-only-as-asked`,
   `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`, `minimal-inside-each-unit`.
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the rules that
@@ -69,5 +73,7 @@ For the main session, in English, without the status block the owner's style ask
 - **Commit:** its hash and subject, `git diff --stat` over them, `git status --short`.
 - **Verification:** each command run, with its trimmed output; each Example's test, run red (a
   skeleton's, passing as `fails`).
-- **Deviations:** each departure from the Shape, with its reason.
+- **Deviations:** each departure from the Shape, with its reason, and each decision the Shape
+  left, as a record: the question, the options with the units each touches, your pick, and the
+  line that settled it, with the neighbours a form clause cites, else `minimal-inside-each-unit`.
 - **Later:** each item with its `path:line`, or `none`.
