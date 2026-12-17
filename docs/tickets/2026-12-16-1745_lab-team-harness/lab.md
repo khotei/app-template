@@ -498,6 +498,12 @@ Budget: no code; one sandbox repository of dummy files
   only, the owner's to allow. (B) Create both on `app-template` in `evaluate` mode, which logs
   and refuses nothing; I assume that mode is open to this repository. (C) Skip the rulesets: the
   owner merges by the right button by hand, and nothing refuses the wrong one. Recommended: A.
+- [D] (the owner, 2026-12-17) "ok allow all, but squash should be auto selected." Read by the
+  agent as: the repository allows both merge methods, and squash is the method GitHub offers
+  first. Whether "allow all" also allows the sandbox to go public for the ruleset run is not
+  clear from the words, so it stays private until the owner says.
+- [R] How does GitHub pick the merge method a PR's button offers first, and can a repository
+  set it?
 
 ### Output
 
@@ -913,6 +919,9 @@ clause, Applicability, Purpose and Tier stay as they are.
   It is not `sdd.md:86`'s "walking skeleton", a thin slice that does run. The word is kept as the
   owner's.
 - [Q:ai] Apply C1's rule text? Recommended: yes.
+- [D] (the owner, 2026-12-17: "ok allow all", to three questions put together: C1's rule text,
+  this Shape, and the rulesets of L2) The Shape is settled as drafted, its `Assumed:` lines
+  standing, and row C1 lands with it: the one change outside the ticket's scope this step makes.
 - Later: fold `implement` into `run`, two moves that now build a step the same way —
   `.claude/skills/lab/SKILL.md:164-189` — open
 - Later: mark a skeleton in its subject (`(FORM)`), which pays only if a step holds more than one
