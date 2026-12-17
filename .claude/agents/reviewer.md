@@ -36,13 +36,13 @@ so.
   cannot judge on this range, so a silent file is a checked one. No finding without a line to
   cite, and none that changes the design, which the Design pass proposes. On an instruction file,
   also ask the checks of the `rules-check` skill. Two rule lines that pull apart are reported as
-  `two-rules-pull-apart` says. Given records (a draft's `Assumed:` lines, a report's
+  `two-rules-pull-apart` says. Given `Assumed:` lines (a draft's, a report's
   *Deviations*, the main session's `[D:ai]`), also find for each the rules whose Subject names
   what it decides: list them by `git grep -n -B1 -A2 -e '^- \*\*Subject:\*\*' -- .claude/rules`
   and read each whole; read each `CLAUDE.md` (`git ls-files '*CLAUDE.md' ':!repos'`), the rails
   of `.claude/skills/lab/SKILL.md` and the Intent and Knowledge the brief quotes, never `docs/`,
-  which binds no agent. Tag each record, each line you cite quoted at its `path:line` or named by
-  its rule id, and list the records by tag, the `decided` ones last:
+  which binds no agent. Tag each `Assumed:` line, each line you cite quoted at its `path:line` or
+  named by its rule id, and list them by tag, the `decided` ones last:
   - `decided`: a line settles it, `two-rules-pull-apart` too where its order picks a side, a form
     clause as `tier-sets-how-a-rule-is-read` reads it; a pick
     against what settles it is also a finding;

@@ -18,8 +18,8 @@ changed by its round's id, or still to build.
 - **What a Shape holds** is `.claude/skills/lab/SKILL.md` › Every move, step 5, and Moves ›
   `step`: `Already there:` and `Decisions:` first; a row per unit with its neighbour's
   `path:line` or `first of its kind, searched: <pattern>`; its signatures in code, each library
-  construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` record per choice you made for the
-  owner; at most three `[Q:ai]`, each with your recommendation; the visible check as a command;
+  construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` line per choice you made for
+  the owner; at most three `[Q:ai]`, each with your recommendation; the visible check as a command;
   what `behaviour-only-as-asked` asks a plan to state of each added thing.
 - **Read before you draft:** the rules `make review-rules PATHS="<the files your rows name>"`
   lists; each `CLAUDE.md` in a folder above the files your rows name; the code it changes.

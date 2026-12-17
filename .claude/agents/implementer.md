@@ -75,6 +75,7 @@ For the main session, in English, without the status block the owner's style ask
 - **Verification:** each command run, with its trimmed output; each Example's test, run red (a
   skeleton's, passing as `fails`).
 - **Deviations:** each departure from the Shape, with its reason, and each decision the Shape
-  left, as a record: the question, the options with the units each touches, your pick, and the
-  line that settled it, with the neighbours a form clause cites, else `minimal-inside-each-unit`.
+  left, as an `Assumed:` line: the question, the options with the units each touches, your pick,
+  and the line that settled it, with the neighbours a form clause cites, else
+  `minimal-inside-each-unit`.
 - **Later:** each item with its `path:line`, or `none`.

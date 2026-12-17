@@ -116,24 +116,24 @@ When no lab holds the change, size it once and say which in one line; the owner'
    `make review-rules PATHS="<the files its rows name>"`, each `CLAUDE.md` above those files and
    the code it changes, and writes into the Shape: each row a unit and its neighbour, the
    `path:line` of an existing unit of the same kind, else `first of its kind, searched: <pattern>`.
-   Each choice it made for the owner, but a `first of its kind` or data-model row, is a record, an
+   Each choice it made for the owner, but a `first of its kind` or data-model row, is an
    `[N:ai] Assumed:` line: the question, each option with the units it touches, the pick, and the
    rule the pick departs from, if any. Two lines head it: `Already there:` what the request takes
    as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` what the owner
    reads first, in this order: each rule the step departs from or changes, with its cost
    (`difference-ends-in-rule-or-code`); each `first of its kind` row and data-model row (a table,
    a column, a model's fields); each case of a kind never deferred (**Passes and `Later`**); each
-   record its review tags `pull` (a `[Q:ai]`, its pick struck), `open` or `against intent`; then
-   the count it tags `decided`. A rule the draft breaks it fixes in the draft and notes as an
-   `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed contract or
+   `Assumed:` line its review tags `pull` (a `[Q:ai]`, its pick struck), `open` or
+   `against intent`; then the count it tags `decided`. A rule the draft breaks it fixes in the draft
+   and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed contract or
    `two-rules-pull-apart` leaves the pick to the owner. Which source wins is set by the rules, not
    here: a library's names and behaviour by `library-facts-from-the-pinned-version`, a rule
    against the code by `tier-sets-how-a-rule-is-read`, two rules by `two-rules-pull-apart`. Its
    review runs as **Review** › When it runs says, each finding decided as its step 4 says, fixed
    in the draft by the same `shaper` or put to the owner. You write the result into `lab.md`,
-   each record under its tag, and show it in three parts: What, the goal and its `Examples:`;
-   How, the rows, their place and signatures; Why, `Decisions:`. **Back to the Shape**, at rail
-   3, on a skeleton the owner rejects whole (its rounds first undone by a `revert` round, as
+   each `Assumed:` line under its tag, and show it in three parts: What, the goal and its
+   `Examples:`; How, the rows, their place and signatures; Why, `Decisions:`. **Back to the Shape**,
+   at rail 3, on a skeleton the owner rejects whole (its rounds first undone by a `revert` round, as
    **Rounds** says) and on a build step with no `### Shape` (step 3): its `shaper` redraws the
    Shape from the code that stands, and the owner closes the step there, its rest a new step, or
    settles the redraw, and the round cap counts the rounds after its round.
@@ -150,8 +150,8 @@ The Map is the only place for a step's status. A closed step keeps only its Outp
 stays in git, each round named by its id, never by a hash. Markers: the owner's `[Q]` question,
 `[A]` answer, `[R]` research, `[DO]` task, `[D]` decision, `[!]` stop; yours end in `:ai`:
 `[Q:ai]`, `[A:ai]`, `[D:ai]` (a proposal until the owner makes it `[D]`; one you write outside
-a review is a record of Every move step 5, asked as **Review** › When it runs says), `[N:ai]` (a
-note).
+a review holds what an `Assumed:` line holds (Every move step 5), asked as **Review** › When it runs
+says), `[N:ai]` (a note).
 
 ## Moves
 
@@ -172,10 +172,10 @@ note).
   found by phases 1 and 2 of `mattpocock-skills:diagnosing-bugs`; that command is its visible check.
   A build step opens with the `Examples:` its `shaper` writes, one to three a rule,
   Given/When/Then in the words the `CLAUDE.md` files define, each naming the seam that tests it.
-  Its `Decisions:` (Every move step 5) reach the owner once, before its code, who strikes a record
-  to change it. In that batch at most three questions besides the lines `Decisions:` lists,
-  `[Q:ai]` lines and chat together, each with your recommendation; past three, only a case of a
-  kind never deferred.
+  Its `Decisions:` (Every move step 5) reach the owner once, before its code, who strikes an
+  `Assumed:` line to change it. In that batch at most three questions besides the lines `Decisions:`
+  lists, `[Q:ai]` lines and chat together, each with your recommendation; past three, only a case of
+  a kind never deferred.
 - **Your move, or none:** a phrase is the marker it would be. With none, answer each open marker,
   in this order: `[!]` by rail 3; `[Q]` as an `[A:ai]` now, or as an `[R]` saying why it needs a
   run or wide reading; `[DO]` by an `implementer` as one commit, as `run` does a step with no
@@ -211,8 +211,8 @@ note).
   `implementer` by `SendMessage`, drawn from the code and the Shape as they then stand. After the
   bodies, or the step whole, propose the Output and present the step, its commits, findings and
   duration, with the diff of each `first of its kind` row, which the owner reads whole, and the
-  records of the report's *Deviations* in the order of `Decisions:` (Every move step 5), the
-  `decided` ones as a count. Several settled steps run unattended only on the owner's word, as a
+  `Assumed:` lines of the report's *Deviations* in the order of `Decisions:` (Every move step 5),
+  the `decided` ones as a count. Several settled steps run unattended only on the owner's word, as a
   workflow that gives each step whole, with no skeleton, to an `implementer` this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran, the reviews **Review** ›
@@ -243,7 +243,7 @@ fit, the lower one holds:
 
 | What happened | What runs |
 |---|---|
-| A plan (a Shape, a micro's plan) with a new unit, a record or a line `Decisions:` lists; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
+| A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
 | Any other plan; a learn step's draft | none; a plan's code is reviewed after it |
 | A round built: a skeleton, its bodies, a step whole, a `[DO]`, a micro | its review, before the owner reads it |
 | A review's fixes | `make check` alone; a big fix is first a `[D:ai]` (step 4) |
@@ -275,8 +275,8 @@ fit, the lower one holds:
    - **Rules**, up to three reviewers (one on a plan or `[D:ai]`), the range's files split between
      them, the files of one top folder never in two groups: each gets its files, the rules
      `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files; the first
-     also gets the records (a plan's, the `implementer`'s, yours) and the Intent and Knowledge
-     quoted, and tags them;
+     also gets the `Assumed:` lines (a plan's, the `implementer`'s, your `[D:ai]`) and the Intent
+     and Knowledge quoted, and tags them;
    - **Design**, on a range that changes behaviour, but a skeleton's bodies, and on any given
      `design`, word limit 600: the range's files and their callers, the data rules
      (`stored-record-declared-once`, `storage-crossed-in-one-place`, `effect-model-variants`,
