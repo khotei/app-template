@@ -272,6 +272,14 @@ step writes no code
   on accepted code as false is also the owner's objection of L0.11: most of what it calls false
   is code to change. What ends it is one reading of all the code by the set's text, each
   finding ended as a detail of the rule, a change of the code, or a change of the rule.
+- [A:ai] Whose word stood behind each clause the draft bent to the code
+  (`research/owner-word-*.md`, each trace re-checked by a second agent, which changed 61 rows):
+  79 clauses; the replaced line was the owner's in 32, an agent's in 33, a library's in 6,
+  unknown in 8. Outcomes: 37 keep the draft clause, 24 add an Applicability, 9 restore the rule
+  and change the code (among them a test-support export's doc naming its role, 13 places with
+  it and 62 without; a partial call passed as a callback; an effectful helper as
+  `Effect.fnUntraced`; `chats.user_id` without a delete action), 9 where two of the owner's
+  words pull apart.
 - [A:ai] The four probes (`research/probe-*.md`): a `paths:` pattern is a glob relative to the
   folder holding `.claude`, braces and a slash-less pattern are documented, and a rule loads on
   a Read, Write, Edit or a one-file `cat`, `head`, `sed -n`, `grep`; a subagent in a worktree
