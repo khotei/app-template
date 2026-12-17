@@ -1,8 +1,8 @@
 # Lab team harness
 
 Flow: lab · Worktree: `.claude/worktrees/lab-team-harness` (branch `chore/lab-team-harness`, cut
-from `main`; `main` with PR #124, whose skill and toolkit lines this lab reads and changes, was
-merged in as L0.3)
+from `main`; `main` was merged in twice: L0.3 after PR #124, spend-limits, and L0.6 after PR #126,
+rules-cleanup, which rewrote the skill, the agents and the rules this lab reads)
 
 ## Intent
 
@@ -63,6 +63,11 @@ No-gos (proposed): no return of `feature.md`, `architecture.md`, `plan.md` or `v
 as files of their own; no rebase or force-push of a branch the owner has seen; no native GitHub
 stack (`gh stack`), which needs both; no agents debating each other as a check of correctness; no
 change to "`main` changes only through a squash-merged PR".
+
+Scope, the owner's words of 2026-12-17: "Current ticket I assume should deal only with lab and
+lab agents." So a step changes `.claude/skills/lab/` and `.claude/agents/`; a rule, a
+`CLAUDE.md`, `.claude/settings.json` and the repository's settings are outside, and a step that
+needs one names it to the owner first.
 
 ## Map
 
@@ -194,6 +199,43 @@ inspect how it works; every line here is read from the git record above, none fr
 - [D] (the owner, 2026-12-16: "ok") **The round cap.** After 12 rounds, an `OWNER` round
   counted like any other, a step stops and goes back to its Shape with the owner. The number is
   the agent's assumption; the record gives only the range.
+
+**After the merge of rules-cleanup (L0.6): what the new toolkit changes here**
+
+Read at L0.6: `.claude/skills/lab/SKILL.md`, `.claude/agents/*.md`,
+`.claude/rules/workflow/*.md`, `.claude/rules/rules-for-rules/*.md`, `.claude/CLAUDE.md`. The
+merge had no conflict and `make check` exits 0. Lines above this block that name a deleted file
+are the record of what was weighed, not the present state.
+
+- [A:ai] `docs/knowledge/decisions.md` and `.claude/skills/lab/stops.md` are deleted. What binds
+  an agent is a rule with a Tier (`strict` or `form`, `tier-sets-how-a-rule-is-read`) or a line
+  of a `CLAUDE.md` (`line-sits-in-its-layer`). So the Decision pass (L4) reads two sources
+  beside the lab's own Intent and Knowledge, and the note on precedents above has nothing left
+  to apply to.
+- [A:ai] A difference between code and a rule already has its ends:
+  `difference-ends-in-rule-or-code`, and Review step 4 now says "None is set aside". So "an
+  override becomes a rule line" is the skill's `close` already, and L4 adds only the record of
+  each choice and its check before the owner reads.
+- [N:ai] The owner's class "a reversal of `decisions.md`" reads now as: a departure from a
+  `strict` clause, which the Shape's `Decisions:` line already names to the owner.
+- [A:ai] The skill no longer bars a reviewer from a workflow (the old "never inside a Workflow,
+  ultracode or not" is gone), and the Rules pass is "up to three reviewers", split by the
+  range's files. Two of the three ways to cut the review's cost are thus in the skill; the one
+  left is that `implement` still shows the owner the diff after the Rules pass alone.
+- [A:ai] **A correction to L3.** The `shaper` already writes "its signatures in code" and a row
+  a unit with its neighbour's `path:line` (`.claude/agents/shaper.md`), and did before this
+  merge (`git show fa2bdeddc9~1:.claude/agents/shaper.md`). So the owner's rounds that move code
+  or reshape an API came with a Shape that showed the form. Why they came is not known; a
+  `researcher` is reading each such round of spend-limits against the Shape of its time
+  ([R] below). L3's first half waits for that answer; its round cap and the whole review before
+  the owner reads do not.
+- [R] For each `(OWNER)` round of spend-limits that moves code or reshapes an API: did the
+  step's Shape state what the owner changed, and did the code follow it?
+- [A:ai] Outside the scope the owner set, by step: L2 and L5 need the repository's merge
+  settings, a ruleset, the `ask` list of `.claude/settings.json` and an Applicability on
+  `squash-merge-with-the-description`, which asks a squash of every PR's merge; L7 needs
+  `agent-model-fits-the-task`, which keeps the main session on `opus` and `fable` to one spawn a
+  step. L3, L4 and L6 stay inside the skill and the agents.
 
 **The stages of `init`**
 
