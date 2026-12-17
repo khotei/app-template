@@ -891,7 +891,7 @@ Unverified:
   aduti/review plan, then new plan of next step, aduit/review it... Because audit/review takes
   time we should use it smart! Could we think this workflows edge cases and propose."
 - [D] Q3, the tags: "ok", four.
-- [D:ai] **When a review runs**, proposed on the owner's ask; "big" is a change of what a Shape
+- [D] (the owner, 2026-12-17: "ok", the threshold of three with it) **When a review runs**, proposed on the owner's ask; "big" is a change of what a Shape
   row states (a unit's folder, name or signature, a model's fields, a table), a new unit, or a
   case of a kind never deferred; anything else is small.
 
@@ -910,7 +910,7 @@ Unverified:
   | The owner says "review" | it runs |
 
   Not reviewed at all: a learn step's draft, which never reaches the branch.
-- [D:ai] **How a plan is shown to the owner**: three parts in this order. What: the goal and its
+- [D] (the owner, 2026-12-17: "ok") **How a plan is shown to the owner**: three parts in this order. What: the goal and its
   Examples. How: the units, their place and signatures. Why: the choices that led there, the
   owner's kinds and the records no rule settles first, the settled ones as a count.
 
