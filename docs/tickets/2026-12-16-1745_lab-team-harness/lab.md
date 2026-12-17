@@ -74,8 +74,8 @@ needs one names it to the owner first.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Dropped before its start, on the owner's word of 2026-12-16: decisions are checked against the written rules by a Decision pass (L4), so no calibration runs | minimal | learn | dropped |
-| L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | todo |
-| L3 | A Shape shows its form as code before any code: the file tree and each signature, at most 20 lines, its data-model and `first of its kind` rows the owner's; a step past its round cap stops and returns to its Shape; no code reaches the owner before its whole review, sized by its diff · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | todo |
+| L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | in progress |
+| L3 | The owner settles a step's form on code before its bodies: a skeleton round (files in place, signatures, bodies `Effect.die('todo')`, tests red); an `OWNER` round that changes the form updates the Shape; no build step without a Shape; a step past 12 rounds stops and returns to its Shape; `implement` reviews as `run` does before the owner reads · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | in progress |
 | L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | todo |
 | L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | todo |
 | L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | todo |
@@ -238,7 +238,10 @@ are the record of what was weighed, not the present state.
   changed without the Shape being updated or that `main` held; none departed from the Shape. A
   sample of 10 from alchemy-move: 9 came in steps with no Shape at all (L7, L8). Not shown:
   whether a fuller Shape would have stopped any of them.
-- [D:ai] **What L3 becomes.** A Shape that shows more is no answer: it showed the form and the
+- [D] (the owner, 2026-12-17: "do it both, and snap them in parallel", to the two questions
+  put: these five points as L3's goal, its Shape drafted now; and L2, L5 and L7 kept in this
+  ticket, each asking for its change outside the scope when it opens) L3 and L2 open together.
+- [D:ai] (settled by the line above) **What L3 becomes.** A Shape that shows more is no answer: it showed the form and the
   form still changed once the code stood. Proposed, in the skill and the agents alone:
   (1) **a skeleton round before the bodies**: the step's files in place, each signature, each
   body `Effect.die('todo')`, each Example's test red, as rail 4 already asks; the owner reads
