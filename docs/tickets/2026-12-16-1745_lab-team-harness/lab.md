@@ -504,6 +504,18 @@ Budget: no code; one sandbox repository of dummy files
   clear from the words, so it stays private until the owner says.
 - [R] How does GitHub pick the merge method a PR's button offers first, and can a repository
   set it?
+- [A:ai] A `researcher` (`opus medium`, 2026-12-17), from GitHub's documentation: "The default
+  merge method creates a merge commit"
+  (docs.github.com, *About merge methods on GitHub*); a repository can only allow or disable each
+  method, and its REST fields hold no default method; a ruleset's `allowed_merge_methods` limits
+  the methods of a branch "across the user interface and APIs" (GitHub changelog, 2024-12-04);
+  rulesets are open to a public repository of a free account, to a private one only from Pro.
+  `gh pr merge` with no method flag and no terminal to prompt stops with an error (gh 2.106.0,
+  `pkg/cmd/pr/merge/merge.go:308-309`). Not documented: whether a squash-only ruleset hides the
+  other methods of the button or only refuses them; that the button remembers a user's last
+  choice is the researcher's assumption.
+- [N:ai] So the owner's "squash should be auto selected" has one way: a ruleset on `main` that
+  allows squash alone, which leaves nothing to select. Its run needs a public repository.
 
 ### Output
 
