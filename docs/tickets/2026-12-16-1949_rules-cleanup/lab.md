@@ -287,6 +287,12 @@ step writes no code
 - [N:ai] That decision moves the third layer of the cascade: the project's facts an agent needs
   live in the `CLAUDE.md` of the root and of each workspace, not in `architecture.md`, which
   stays the person's account of the same.
+- [D] (the owner, 2026-12-17: "ok", to the question "Принимаю два уровня чтения как основу
+  набора?") **Two tiers.** A strict rule or clause, whose break costs a bug, data, security, an
+  irreversible contract or the structure, a reviewer flags from its text. A form rule or clause
+  tells the implementer how to write and why; a reviewer raises it only where the unit departs
+  from at least two agreeing neighbours of its kind. The code's own two styles are aligned by
+  the first `Later` line, not by a review. The tier is a field of a rule (L2).
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
