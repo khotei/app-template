@@ -579,16 +579,16 @@ owner's word.
 
 ## Later
 
-- Fold `implement` into `run`, two moves that now build a step the same way — .claude/skills/lab/SKILL.md, Moves — open
-- Mark a skeleton in its subject (`(FORM)`) — .claude/skills/lab/SKILL.md, Rounds — open
-- The squash recipe's check (`git diff L...S` unchanged by the sync) as a script — L4 — open
-- Whether GitHub's "changes since your last review" reads well over forward merges — L2 — open
-- The 65,536-character limit of a PR body, undocumented by GitHub — L4 — open
-- `sdd.md`'s three unreproduced numbers — docs/knowledge/sdd.md:55,66, decisions.md:3160 — open
-- alchemy-move's `lab.md` merged with a stale Map and Knowledge — research/harness-present.md — open
+- Fold `implement` into `run`, two moves that now build a step the same way — .claude/skills/lab/SKILL.md, Moves — in L6 (the owner, 2026-12-17: "ok")
+- Mark a skeleton in its subject (`(FORM)`) — .claude/skills/lab/SKILL.md, Rounds — dropped (the owner, 2026-12-17: "ok")
+- The squash recipe's check (`git diff L...S` unchanged by the sync) as a script — L5 decides (the owner: "ok")
+- Whether GitHub's "changes since your last review" reads well over forward merges — L5 decides (the owner: "ok")
+- The 65,536-character limit of a PR body, undocumented by GitHub — L5 decides (the owner: "ok")
+- `sdd.md`'s three unreproduced numbers — docs/knowledge/sdd.md:55,66, decisions.md:3160 — at the lab's close (the owner, 2026-12-17: "rewrite it without number")
+- alchemy-move's `lab.md` merged with a stale Map and Knowledge — research/harness-present.md — dropped (the owner, 2026-12-17: "close it")
 - "record" also means a stored row in this project (`stored-record-declared-once`); naming the
   agent's one an `Assumed:` line would leave the word one sense. Item:
-  `.claude/skills/lab/SKILL.md` Every move step 5, open (L4's Design pass).
+  `.claude/skills/lab/SKILL.md` Every move step 5, with L6 (the owner, 2026-12-17: "ok").
 - The main session types each round, and that type decides whether a close's review runs; the
   close's Intent reviewer could check the type of each round in its range. Item:
-  `.claude/skills/lab/SKILL.md` › Review › When it runs, open (L4's Design pass).
+  dropped (the owner, 2026-12-17: "ok"): round L4.8 removed the rule that read a round's type.
