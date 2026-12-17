@@ -592,3 +592,6 @@ owner's word.
 - The main session types each round, and that type decides whether a close's review runs; the
   close's Intent reviewer could check the type of each round in its range. Item:
   dropped (the owner, 2026-12-17: "ok"): round L4.8 removed the rule that read a round's type.
+- Rename `docs/knowledge/sdd.md` to `docs/knowledge/lab.md`, every link with it: the page is the
+  lab's guide for people and the old name misleads — at the lab's close, with the three numbers
+  (the owner, 2026-12-17: "1 ok").
