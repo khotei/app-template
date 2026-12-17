@@ -280,6 +280,15 @@ step writes no code
   it and 62 without; a partial call passed as a callback; an effectful helper as
   `Effect.fnUntraced`; `chats.user_id` without a delete action), 9 where two of the owner's
   words pull apart.
+- [A:ai] The final text (`research/final/`, `research/rules-for-rules/`). The set: 105 rules
+  in seven files, 2,953 lines, each with Subject, Requirement, Applicability, Purpose and Tier
+  (41 strict, 26 form, 38 split); 13 places where two rules said one thing or asked for
+  different code ended. The rules for rules: 11 rules and the refined tie-break, with the
+  skill `rules-check`; two critics raised 51 findings, 45 fixed, 7 rejected with their basis.
+  `final/alignment.md`: 457 places of the code under 27 rules that the text now asks to change
+  (60 against a strict clause, 397 against a form clause). `final/settled.md`: 104 choices
+  made in the owner's place, each with its other side and what reversing it costs.
+  `final/project-lines.md`: 53 lines for the `CLAUDE.md` files. The agents' counts.
 - [A:ai] The four probes (`research/probe-*.md`): a `paths:` pattern is a glob relative to the
   folder holding `.claude`, braces and a slash-less pattern are documented, and a rule loads on
   a Read, Write, Edit or a one-file `cat`, `head`, `sed -n`, `grep`; a subagent in a worktree
