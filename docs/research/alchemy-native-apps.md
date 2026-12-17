@@ -1,7 +1,7 @@
 # Alchemy-native apps: issue log
 
 **The evidence log of the move to Alchemy-native apps, merged into `feat/alchemy-move` in #102;
-the decisions it backs are in [decisions.md](../knowledge/decisions.md).** It records option A,
+the choices it backs are in that merge's `Decision:` paragraphs.** It records option A,
 as tried on the experiment branch `refactor/alchemy-native-apps`: one Alchemy stack that
 `make dev` and a deploy both run, the api and the worker as Lambdas in both, no
 `Command.Dev`, one entry per app, and each resource reached from app code through an Alchemy
@@ -714,5 +714,5 @@ A review the same day renamed `WorkerApp.runProcess`, the name the rows above gi
 (`repos/alchemy/packages/alchemy/src/Runtime/Bootstrap.ts`), which
 `docs/tickets/2026-11-29-1013_alchemy-move/research/upstream/inventory.md` names in M1, and the
 static is the program a runner takes, named for its work as a `Layer` that runs work is
-(`.claude/rules/effect/layers.md`). The runs above were not repeated for the rename; `make
+(`layers-are-statics-of-their-service`). The runs above were not repeated for the rename; `make
 check` from an empty `node_modules/.cache/tsc` typechecks every reference.

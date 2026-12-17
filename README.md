@@ -12,8 +12,7 @@ the worked example; what a new project inherits is around it:
 - 🧱 **A stack wired end to end.** Postgres through Drizzle and events in SQS, declared with
   Alchemy and emulated locally by floci, a language model behind a service of the module that
   uses it. The data layer's `FileRepository` over S3 is tested on a bucket of each test's own,
-  but no app wires it, and the stack declares no bucket, since attachments were removed
-  ([Files in the data layer](docs/knowledge/decisions.md#files-in-the-data-layer)).
+  but no app wires it, and the stack declares no bucket, since attachments were removed.
 - 🤖 **A development process run with AI agents.** Every change of substance runs through one
   skill, `/lab`: you set the intent and the shape, agents find the facts, write test first and
   review in a fresh context, and every round is a green commit you read alone. The reasoning is
@@ -134,7 +133,7 @@ changes it.
 | `kernel/` | the settings and the language model's client (`config`, `llm`) and `kernel/data`: every table and migration, and the bucket's repository |
 | `packages/` | generic tools that know no app: database, S3 and queue clients, the codecs and the id schema (`schema`), UI, test helpers |
 | `runtime/` | the Alchemy stacks (`app.stack.ts`, `app.e2e.stack.ts`); in `apps/`, each app as the stack declares it: the api's and the worker's Lambdas with their inits, the web's site; in `templates/`, the kinds of resource, which know no app (`AuroraDatabase`); in `resources/`, their instances, this app's resources named for their role: the database (each queue by `SQSQueue` for each queue of the app's list); in `common/`, the templates' base class, the processes' env file and the resources' naming rule |
-| `docs/knowledge/` | how the system works today: architecture, data, AWS, AI, telemetry, tooling, testing, process, decisions, glossary, roadmap |
+| `docs/knowledge/` | how the system works today, for a person to read: architecture, data, AWS, AI, telemetry, tooling, testing, process, glossary, roadmap |
 | `docs/tickets/` | one folder per open ticket: its `lab.md` (intent, steps, shapes, decisions); a finished ticket's folder is removed and stays in `git log` |
 | `.claude/` | the agent toolkit: the project's `CLAUDE.md`, skills, agents, hooks, rules and settings |
 | `repos/` | Effect's and Drizzle's source at the pinned versions, to read rather than guess |
@@ -154,7 +153,7 @@ The code is cut in three rings, and every dependency points inward:
 the build, so a wrong import fails before a review. The rules a change most often breaks:
 
 - no rule outside the modules
-  ([Use cases above the modules](docs/knowledge/decisions.md#use-cases-above-the-modules));
+  ([domain-lives-in-modules](.claude/rules/principles/modules.md#domain-lives-in-modules));
 - no lock but a write guard ([database.md › Guards](docs/knowledge/database.md#guards));
 - no event sent before the commit of what it reads
   ([database.md › The sends](docs/knowledge/database.md#the-sends));
@@ -171,13 +170,13 @@ From a model's rules up to a handler, each kind of code is built on the ones bef
 
 Rules and moves are plain functions, `<Model>Store` owns one model's records, and a purpose a
 unit was not made for is a new unit that wraps or composes it, never an edit of it:
-[composition.md](.claude/rules/design/composition.md), [layering.md](.claude/rules/design/layering.md).
+[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose), [one-owner-per-record](.claude/rules/principles/records.md#one-owner-per-record).
 
 One name crosses the rings: a model's files read from the data outward, table, entity and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
 [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
-boundary holds, what it costs and what breaks if it is reversed:
-[decisions.md](docs/knowledge/decisions.md), one entry per decision.
+boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the
+`Decision:` paragraph of the commit that made it.
 
 The patterns behind this code, each shown without itself first, then in our code, with its
 trade-offs, the alternatives and when to revisit it, are taught in the book
@@ -206,8 +205,8 @@ What keeps the agents honest:
 
 <img src=".misc/readme/principles.svg"
   alt="Five principles, each with what it means here and the document that holds it: composition
-  over folding; guards in the build, not in review; one source of truth for data; minimal,
-  then right, then hard; the reasoning committed beside the code"
+  over folding; rules held by review over the build's few guards; one source of truth for data;
+  minimal, then right, then hard; the reasoning committed beside the code"
   width="830">
 
 The code and the process follow the same five principles, each held in the document named beside
@@ -230,13 +229,13 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | write a test | the kinds, where each goes, and time in `it.effect`; which seam and which double | [tooling.md › Tests](docs/knowledge/tooling.md#tests), [testing.md](docs/knowledge/testing.md) |
 
 <img src=".misc/readme/rules-and-style.svg"
-  alt="The five folders of .claude/rules by domain, the six questions of name-and-body.md, the
+  alt="The folders of .claude/rules by layer and library, what a name and its body say, the
   two forms of a file name, and wire errors as Schema.TaggedError against inner ones as
   Data.TaggedError"
   width="830">
 
-A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are the six
-questions every public name answers, the file names and the two kinds of error.
+A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are what a
+name and its body say, the file names and the two kinds of error.
 
 ## 🧩 Extending it
 
@@ -281,8 +280,8 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How does a change get built, and why that way? | [docs/knowledge/sdd.md](docs/knowledge/sdd.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
-| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md) |
-| Why is it built this way? | [docs/knowledge/decisions.md](docs/knowledge/decisions.md): each binding decision with its reason, its rejected alternatives and what a reversal breaks; its history in the ticket that made it, under `docs/tickets/` |
+| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md), the commit lines of [.claude/CLAUDE.md](.claude/CLAUDE.md) |
+| Why is it built this way? | the Purpose of each rule in `.claude/rules/`; a choice's trade-off in the `Decision:` paragraph of its commit, and its history in the ticket that made it, under `docs/tickets/` |
 
 How a merged ticket's steps and reasoning stay findable in the history:
 [sdd.md › Roadmap and history](docs/knowledge/sdd.md#roadmap-and-history).

@@ -147,8 +147,8 @@ Output (the owner 2026-12-16, "yes"): each model's files sit in `domain/<model>/
 longest model name a file's name starts with, and `domain/`'s root holds `index.ts` alone. The
 model entry's Biome override admits of its module a model folder's `.model`, `-state` and `.util`
 files and refuses the rest of `domain/` (a policy, a move or another group, a root file, a deeper
-one); it cannot tell an inner model from a published one, which review holds. [Layers by model
-folder](../../knowledge/decisions.md#layers-by-model-folder) moved the root by entry to Rejected; a
+one); it cannot tell an inner model from a published one, which review holds. Layers by model
+folder, then a section of `decisions.md`, moved the root by entry to Rejected; a
 util the module shares sits in the folder of the model that declares it (`naming.md`'s `.util`
 row, the owner's "1 a"). Visible (2026-12-16): `git diff -M --name-status 999a0d451f 4ca130854b --
 application | grep -c '^R'` printed 27; `git ls-files 'application/*/*/domain/*' | grep -vE

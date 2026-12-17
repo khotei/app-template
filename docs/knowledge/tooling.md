@@ -1,8 +1,7 @@
 # Tooling
 
-How to run, check and extend the monorepo, and why it is set up this way. Its traps for agents also
-load from [.claude/rules/workflow/tooling.md](../../.claude/rules/workflow/tooling.md); the rest
-lives only here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`,
+How to run, check and extend the monorepo, and why it is set up this way. Every version is pinned
+once in the root `package.json`: Bun's in `packageManager`,
 the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats it.
 
 ## Commands
@@ -60,28 +59,28 @@ behind a `/testing` entry a test imports and source may not, and the support onl
 its `e2e/`, behind an entry of its own, so a unit test reaches no database or bucket. The journey
 has a test app, `apps/e2e`, since in either app it would make the api import the worker, and apps
 never import each other; `packages/testing` holds what several parts share. Why:
-[decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
+[test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 
-- **Unit and e2e.** What each kind checks and how to write it: [effect/tests.md › Unit and
-  e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
-- **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
-  its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
-  mirrors its source path there, and a suite with no source is named for what it checks. A module
-  folder holds no test. A kernel part is a part as a package is, so each keeps its own
-  (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`). Why, and what refuses a test in the wrong
-  place: [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
+- **Unit and e2e.** What each kind checks and how to write it: [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
+- **A folder per kind, beside the source.** Each part keeps its unit tests in its own `__tests__/`
+  and its e2e in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`), a kernel part
+  (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`), a package or a package's sub-entry
+  (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
+  `apps/e2e` is all e2e. A test mirrors its source path there, and a suite with no source is named
+  for what it checks. Why:
+  [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
-  ([naming.md › Files](../../.claude/rules/design/naming.md#files)), imported as
-  `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
-  of one part, as an app). The support only the e2e use, since it reads the e2e run's
-  floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s),
-  behind an `index.ts` of its own that `__tests__/testing/index.ts` does not re-export: imported as
-  `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part
-  alone reads keeps the alias and no entry. Suites compose these barrels instead of copying them.
-  A unit test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of
-  its leaves ([which](../../application/CLAUDE.md)) live in that module's. The shared
-  `packages/testing` holds only the support several parts use; a package's own (its Postgres or
-  SQS and S3 clients) lives in that package, as a kernel part's does.
+  ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
+  as `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
+  of one part, as an app). The support only the e2e use, since it reads the e2e run's floci, sits in
+  `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s), behind an `index.ts` of
+  its own that `__tests__/testing/index.ts` does not re-export: imported as
+  `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part alone
+  reads keeps the alias and no entry. Suites compose these barrels instead of copying them. A unit
+  test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of its leaves
+  ([which](../../application/CLAUDE.md)) live in that module's. The shared `packages/testing` holds
+  only the support several parts use; a package's own (its Postgres or SQS and S3 clients) lives in
+  that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
   the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
   imports e2e support. The `apps/e2e` test app holds e2e alone, the suites through the api in
@@ -181,8 +180,7 @@ Which suite runs where:
   tree's stage on floci, and refuses `prod` and a pull request's `pr-<n>`: those are
   `make app-deploy STAGE=<name>`'s, which deploys them to AWS and refuses a tree's stage. `YES=1`
   on make's command line passes `--yes`, approving what Alchemy asks a terminal for and refuses
-  without one: the plan, and a missing or outdated state store's bootstrap or upgrade
-  ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)).
+  without one: the plan, and a missing or outdated state store's bootstrap or upgrade.
 - **By hand.** `make app-start MODE=local` writes `.alchemy/app.env` (mode 0600: the database's
   password is in it) and starts nothing but the resources; `make api-dev`, `make workers-dev` and
   `make web-dev` then run the apps over the root `.env` and that file, the api and the worker
@@ -224,10 +222,9 @@ Which suite runs where:
   in four places, each chosen by the stage's kind: the state store, the web's site, the cookie's
   `Secure` and the database's certificate check
   ([aws.md › The local stand-in](aws.md#the-local-stand-in)).
-- **What each target runs.** A target is a thin line in the `Makefile`; the scripts' CLI
-  ([decisions.md › Scripts as one CLI](decisions.md#scripts-as-one-cli)) turns its flags into
-  Alchemy's commands, each run at the root, in the foreground. Each level, as the code holds it
-  now, with `<stage>` the tree's `STAGE` and `<base>` its `PORT_BASE`:
+- **What each target runs.** A target is a thin line in the `Makefile`; the scripts' CLI turns
+  its flags into Alchemy's commands, each run at the root, in the foreground. Each level, as the
+  code holds it now, with `<stage>` the tree's `STAGE` and `<base>` its `PORT_BASE`:
 
   ```sh
   make app-start MODE=local
@@ -379,7 +376,7 @@ Alchemy installed has no image to compare.
   loads the root `.env` itself, the shell's variables winning over the file's; what a Lambda's
   init reads of `Config` at the plan, Alchemy's config hook binds from there into the Lambda's
   environment
-  ([layer-variant-is-a-static](../../.claude/rules/effect/layers.md#layer-variant-is-a-static)).
+  ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails where
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.
@@ -472,7 +469,9 @@ Alchemy installed has no image to compare.
   (`AlchemyStage.PORT_BASE`) over `AlchemyStageKey`;
   the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web
   declares no kernel. A client of ours takes a `Config` its caller names
-  (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own.
+  (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
+  operator knows, which its construction reads beside a variant that takes the value, for tests
+  (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
   Tests provide their values through `ConfigProvider.fromUnknown`, or a layer, so they never need
   `.env`.
 
@@ -530,17 +529,16 @@ its package symlink and checks its sources either way.
 5. Run `bun install` and `make check`.
 
 Code the browser imports is a package, a folder of `packages/`, never a workspace of its own,
-since the web declares no workspace of the app but `packages`
-([decisions.md › The API contract in rest-api](decisions.md#the-api-contract-in-rest-api)): the
-package joins the `apps/web/**` override's allowed imports, so it imports only `effect` and the
+since the web declares no workspace of the app but `packages`: the package joins the `apps/web/**`
+override's allowed imports, so it imports only `effect` and the
 browser's other packages; a new module, kernel part or other package adds nothing there
-([decisions.md › Guards are configuration](decisions.md#guards-are-configuration)).
+([Boundary guards](architecture.md#boundary-guards)).
 
 ### Add a package
 
 `packages/` is one workspace, `@app-template/packages`, and one `tsconfig.json` project, as the
 kernel is: each folder in it is a package, and which package imports which is held as
-[decisions.md › Guards are configuration](decisions.md#guards-are-configuration) says. A new
+[Boundary guards](architecture.md#boundary-guards) says. A new
 package is a folder with its `index.ts`, an `exports` entry `./<name>` and an `imports` alias
 `"#<name>/*": "./<name>/*.ts"` in `packages/package.json`, and its dependencies there. A
 sub-entry, a client a package's callers take apart from its others, is a folder in it with its
@@ -593,7 +591,7 @@ version.
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
   our call, by building the object without the key. Which absence is spelled how:
-  [effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values).
+  [absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind).
 - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
 - **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be
@@ -683,7 +681,7 @@ background from its first steps, while Bun installs, and logs how long the pull 
 |---|---|---|
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
-| Biome `lint/style/noRestrictedImports`: `… (decisions.md › <decision>)` | the import points outward or across a ring or layer, or a module's `domain/` imports an `@effect/*` package | read the named decision in [decisions.md](decisions.md); move the shared code down a layer, or receive it as an argument; in a module's `domain/`, use an `effect` module; see [architecture.md](architecture.md#dependency-rules) |
+| Biome `lint/style/noRestrictedImports`: `… (<rule-id>)` | the import points outward or across a ring or layer, or a module's `domain/` imports an `@effect/*` package | read the named rule in `.claude/rules/`; move the shared code down a layer, or receive it as an argument; in a module's `domain/`, use an `effect` module; see [architecture.md](architecture.md#dependency-rules) |
 | Biome `plugin`: `… never a relative path` | a `./` or `../` import inside a workspace | use `#<part>/<path>` |
 | Biome `plugin`: `a part reaches its own files …` | a file of another module, kernel part or package, through its `#…` alias | import that part's entry, `@app-template/<folder>/<part>`, or its `/testing` |
 | Biome `lint/suspicious/noImportCycles`: `This import is part of a cycle` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |

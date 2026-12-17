@@ -13,7 +13,7 @@ Words used below:
 - **`bun fmt`:** Bun's built-in formatter, Prettier's options and output (`[fmt]` in
   `bunfig.toml`, or a `.oxfmtrc.json`).
 - **Guard:** a lint rule that enforces an architecture constraint (which folder may import
-  which); [decisions.md › Guards are configuration](../knowledge/decisions.md#guards-are-configuration).
+  which); [Boundary guards](../knowledge/architecture.md#boundary-guards).
 
 All runs were on a copy of the tree in a scratch folder, with a canary `bun` binary downloaded
 beside it; the user's `bun` and the repository were not changed.
@@ -72,7 +72,7 @@ since 2026-11-03, 28 of them on 2026-12-14 and 15, mostly paths rewritten after 
 module's `/queues` and a module's subpaths. None yet for: `drizzle-orm` only in a module's
 `data/` and in `kernel/data`; no `@effect/*` in services and domain; a module's `data/` imports
 none of its other layers; the API contract's imports; queues and adapters. They are stated today
-only in [architecture.md](../knowledge/architecture.md) and decisions.md.
+only in [architecture.md](../knowledge/architecture.md) and the rules of `.claude/rules/`.
 
 **One check is left with nothing mechanical behind it:** a part's subpath imported from another
 part (`#usage/*` from chat). `application/package.json` maps `#usage/*` for the whole workspace,

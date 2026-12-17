@@ -18,16 +18,15 @@ return the whole revised Shape.
   `path:line` or `first of its kind, searched: <pattern>`; its signatures in code, each library
   construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` line per choice you made for the
   owner; at most three `[Q:ai]`, each with your recommendation; the visible check as a command;
-  what the system loses without each added thing.
-- **Read before you draft:** `.claude/skills/lab/stops.md` whole and answer its questions; the
-  rules `make review-rules PATHS="<the files your rows name>"` lists; the code it changes.
-- **Facts by a run.** A claim that a construct types, a query holds under concurrency or a
-  setting decodes is shown by a probe in a temp directory outside the working tree (a container
-  you start yourself, removed after), or marked "I assume". Never write in the tree, never commit,
-  never run `git clean`, `git reset --hard`, `make reset`, `make app-start`, `alchemy` or a deploy,
-  never read `.env` or call the real Anthropic API.
-- **Decisions are the owner's.** Where two rules or stops pull apart, name both and the trade-off,
-  and put it as a `[Q:ai]`.
+  what `behaviour-only-as-asked` asks a plan to state of each added thing.
+- **Read before you draft:** the rules `make review-rules PATHS="<the files your rows name>"`
+  lists; each `CLAUDE.md` in a folder above the files your rows name; the code it changes.
+- **Facts by a run** (`claim-only-what-was-seen`): a probe runs in a temp directory outside the
+  working tree (a container you start yourself, removed after). Never write in the tree, never
+  commit, never run `git clean`, `git reset --hard`, `make reset`, `make app-start`, `alchemy` or a
+  deploy, never read `.env` or call the real Anthropic API.
+- **Two rules that pull apart** are settled as `two-rules-pull-apart` says; only the case it
+  leaves to the owner becomes a `[Q:ai]`.
 
 ## Report
 

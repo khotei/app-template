@@ -502,42 +502,43 @@ def module_design():
 # ==========================================================================================
 def rules_and_style():
     f = Fig("rules-and-style", "The rules and the code style",
-            "The five folders of .claude/rules by domain, then the six questions "
-            "of name-and-body.md, the file names and the two kinds of error.")
+            "The folders of .claude/rules by layer and library, then what a name and its "
+            "body say, the file names and the two kinds of error.")
     f.text(28, 42, "The rules in `.claude/rules/`, and the ones met first", "h")
     lx, lw = 28, 330
     groups = [
-        ("beh", "`effect/`", ["its API, schemas and failures", "services, layers, style and tests"]),
-        ("beh", "`drizzle/`", ["models and their variants", "repositories and their `where`"]),
-        ("beh", "`alchemy/`", ["where its API and its guides are"]),
-        ("beh", "`design/`", ["composition, layering, modules", "`name-and-body.md` `naming.md`"]),
-        ("neu", "`workflow/`", ["commits and pull requests", "instruction files and tooling"]),
+        ("beh", "`principles/`", ["units, modules, records, flows", "`names.md` `words.md`"]),
+        ("beh", "`effect/` `typescript/`", ["modules, schemas, functions", "layers and errors"]),
+        ("beh", "`tests/`", ["cases, verdicts, doubles", "a backend, the checks"]),
+        ("beh", "`data/` `deploy/`", ["tables, models, repositories", "scopes and the stack"]),
+        ("beh", "`ui/`", ["what a screen ranks first"]),
+        ("neu", "`workflow/`", ["commits and pull requests", "agents and the toolkit"]),
+        ("neu", "`always/` `rules-for-rules/`", ["the tie-break, a library's facts", "how a rule is written and loads"]),
     ]
     y = 66
     for kind, t, lines in groups:
         hh = f.box(lx, y, lw, kind, t, lines)
         y += hh + 12
     f.text(lx, y + 10, "a file loads where its `paths:` filter matches;", "m")
-    f.text(lx, y + 30, "`commits.md`, with none, loads always", "m")
+    f.text(lx, y + 30, "one with none (`always/`, most of `workflow/`) loads always", "m")
 
     rx, rw = 380, 552
     y = 66
-    y += f.box(rx, y, rw, "neu", "`name-and-body.md`: six questions of every public name", [
-        "1  The name tells the intent: what is true after the call",
-        "2  One word per concept, one concept per word",
-        "3  The body does what the name and the types promise",
-        "4  One level of abstraction in a body",
-        "5  Know what holds a unit's methods together",
-        "6  One sentence, no \"and\"",
+    y += f.box(rx, y, rw, "neu", "`words.md`: a name and its body say one thing", [
+        "1  The name says the intent: what is true after the call",
+        "2  The body does exactly that, one level below the name",
+        "3  The sentence needs no \"and\"",
+        "4  A name that will not come is a design finding",
+        "5  One concept has one word and one form",
     ], title_accent=False) + 12
-    y += f.box(rx, y, rw, "neu", "File names: `naming.md`", [
+    y += f.box(rx, y, rw, "neu", "File names: `names.md`", [
         "`<name>.<role>.ts`: `run.model.ts` `chat-messager.service.ts` `chat.http.ts`",
         "`<owner>-<what>.ts`: `llm-call.ts` `schema-codec.ts`",
     ], title_accent=False) + 12
     cw = (rw - 16) / 2
     wire = ["`Schema.TaggedError`", "`RunActiveError` → `409`", "`RunNotFoundError` → `404`", ("m", "the api serves it as it is")]
     inner = ["`Data.TaggedError`", "`RunStatusInvalidError`", "`RunStartedError`", ("m", "never reaches a response")]
-    f.box(rx, y, cw, "bnd", "on the wire: `effect/error-classes.md`", wire)
+    f.box(rx, y, cw, "bnd", "on the wire: `effect/errors.md`", wire)
     f.box(rx + cw + 16, y, cw, "beh", "inside the process", inner)
     return f
 
@@ -628,25 +629,26 @@ def patterns():
 # ==========================================================================================
 def principles():
     f = Fig("principles", "The principles behind it",
-            "Composition over folding; guards in the build, not in review; one source of truth "
-            "for data; minimal, then right, then hard; the reasoning committed beside the code.")
+            "Composition over folding; rules held by review over the build's few guards; one "
+            "source of truth for data; minimal, then right, then hard; the reasoning committed "
+            "beside the code.")
     f.text(28, 42, "The principles behind it", "h")
     rows = [
         ("Composition over folding",
-         "A new purpose is a new unit that wraps or composes the old one; minimal means less code in each unit, never fewer units.",
-         "`composition.md`, decisions › Composition: wrap or compose"),
-        ("Guards in the build, not in review",
-         "Biome, its GritQL plugin and `tsc -b` refuse a wrong import before anyone reads it; review keeps what no tool sees.",
-         "decisions › Guards are configuration"),
+         "A new purpose is a new unit that wraps or composes the old one; minimal means the plainest form in each unit, never fewer units.",
+         "`principles/units.md`, `principles/simplicity.md`"),
+        ("Rules held by review, a few guards in the build",
+         "Biome, its GritQL plugin and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
+         "`.claude/rules/`, `.misc/lint/`"),
         ("One source of truth for data",
          "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
-         "decisions › The data at the centre, Checks kept in the tables"),
+         "`principles/records.md`, `data/tables.md`"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",
          "`sdd.md` › Minimal, right, hard"),
         ("Reasoning committed beside the code",
-         "Each decision with its why, rejected alternatives and cost; a `Decision:` paragraph in its commit; a `lab.md` per ticket.",
-         "`decisions.md`, `commits.md`, `docs/tickets/`"),
+         "Each choice with its why and the alternative it rejected, in a `Decision:` paragraph of its commit; a `lab.md` per ticket.",
+         "`commits.md`, `docs/tickets/`"),
     ]
     y = 66
     kinds = ["neu"] * 5

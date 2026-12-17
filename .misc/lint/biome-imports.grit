@@ -35,14 +35,14 @@ or {
     $filename <: r".*/(?:application/(?:core|supporting|generic)|application|kernel|packages)/([a-z0-9-]+)/.*"($part),
     $source <: r"['\"`]#(?:kernel/|testing/)?([a-z0-9-]+)/.*['\"`]"($target),
     not $target <: $part,
-    register_diagnostic(span=$source, message="a part reaches its own files through #<part>/… and another part only through its entry, @app-template/<folder>/<part>, a module's /domain or /queues, or its /testing, never one of its files (decisions.md › Imports through subpaths)")
+    register_diagnostic(span=$source, message="a part reaches its own files through #<part>/… and another part only through its entry, @app-template/<folder>/<part>, a module's /domain or /queues, or its /testing, never one of its files (module-publishes-a-small-surface)")
   },
   specifier($source) where {
     $filename <: ring($ring),
     $ring <: "packages",
     $source <: r"['\"`]@app-template/([a-z0-9-]+).*['\"`]"($workspace),
     not $workspace <: "packages",
-    register_diagnostic(span=$source, message="packages/ imports no other workspace, whatever its manifest declares: only @app-template/packages/<package> (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="packages/ imports no other workspace, whatever its manifest declares: only @app-template/packages/<package> (dependencies-point-one-way)")
   },
   // The app's contracts, apps/rest-api and apps/queues, are the exception: the api takes both,
   // the workers the queues.
@@ -69,7 +69,7 @@ or {
       }
     },
     not and { $ring <: "apps/workers", $workspace <: "queues" },
-    register_diagnostic(span=$source, message="an app imports no other app and no runtime, whatever its manifest declares: only @app-template/{application,kernel,packages}/…, and the app's contracts where they are read, the api @app-template/rest-api and @app-template/queues, the workers @app-template/queues (decisions.md › Independent apps)")
+    register_diagnostic(span=$source, message="an app imports no other app and no runtime, whatever its manifest declares: only @app-template/{application,kernel,packages}/…, and the app's contracts where they are read, the api @app-template/rest-api and @app-template/queues, the workers @app-template/queues (dependencies-point-one-way)")
   },
   specifier($source) where {
     $filename <: ring($ring),
@@ -104,7 +104,7 @@ or {
         $source <: r"['\"`]@app-template/[a-z0-9-]+/.+['\"`]"
       }
     },
-    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, the app's queues with their handlers, @app-template/queues, and the entries of the api and the workers, @app-template/api and @app-template/workers, never a subpath, whatever its manifest declares (decisions.md › One kernel)")
+    register_diagnostic(span=$source, message="runtime imports no workspace but packages/*, of the kernel /config and /data, a module's entry, @app-template/application/<module>, the app's queues with their handlers, @app-template/queues, and the entries of the api and the workers, @app-template/api and @app-template/workers, never a subpath, whatever its manifest declares (dependencies-point-one-way)")
   },
   // An api folder, apps/api/<folder>/ (a module's; request/ and health/, which are none), reads
   // of the api its own files alone; the contract through @app-template/rest-api; of the modules
@@ -125,10 +125,10 @@ or {
         }
       }
     },
-    register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, never another folder's or a root file; the API contract through @app-template/rest-api; of the modules only its own module's entry and /domain, @app-template/application/<folder>[/domain] (decisions.md › The API contract in rest-api)")
+    register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, never another folder's or a root file; the API contract through @app-template/rest-api; of the modules only its own module's entry and /domain, @app-template/application/<folder>[/domain] (dependencies-point-one-way)")
   },
   // A module takes another only through its entry, its /domain or, in tests, /testing
-  // (module-entries.md); the first use case adds its folder as an exception here
+  // (module-publishes-a-small-surface); the first use case adds its folder as an exception here
   // (architecture.md › A use case).
   specifier($source) where {
     $filename <: r".*/application/(?:(?:core|supporting|generic)/)?([a-z0-9-]+)/.*"($module),
@@ -139,10 +139,10 @@ or {
       "/domain",
       "/testing"
     },
-    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /domain or, in tests, /testing, never a file past them (module-entries.md › other-layers-take-the-entries-names; decisions.md › Module contracts)")
+    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /domain or, in tests, /testing, never a file past them (module-publishes-a-small-surface)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",
-    register_diagnostic(span=$source, message="inside a workspace import through its #<workspace>/… subpath, never a relative path (decisions.md › Imports through subpaths)")
+    register_diagnostic(span=$source, message="inside a workspace import through its #<workspace>/… subpath, never a relative path (module-publishes-a-small-surface)")
   }
 }
