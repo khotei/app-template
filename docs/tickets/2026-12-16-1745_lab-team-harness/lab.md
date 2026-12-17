@@ -566,6 +566,12 @@ owner's word.
   gathered, and more than three meet the rules before they reach the owner.
 - [D] (the owner, 2026-12-17) The replays: "we don't need it, just ask in future and alert about
   this timings,tokens. I'll run it when desicde that this is worth."
+- [D] (the owner, 2026-12-17: "1 ok") Between a step's review and its close nothing is fixed:
+  "нельзя же детерминировать, что делать ... в промежутках это должно быть гибким". On each
+  change the owner asks for there, the agent names its size and proposes a review of the plan,
+  of the code, or one for several changes together; the owner picks. Fixed are a Shape's review,
+  a built round's review and a kind never deferred. This replaces, for such changes, L4's rows
+  "small changes wait for the close" and "a big change gets both reviews".
 
 ## Later
 

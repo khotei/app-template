@@ -244,8 +244,7 @@ fit, the lower one holds:
 | Any other plan; a learn step's draft | none; a plan's code is reviewed after it |
 | A round built: a skeleton, its bodies, a step whole, a `[DO]`, a micro | its review, before the owner reads it |
 | A review's fixes | `make check` alone; a big fix is first a `[D:ai]` (step 4) |
-| After the review of a step's last round built: the owner's small edit, a small fix asked in chat, a small `[DO]` | none then; at the step's close (a micro's, before its PR), if any of them is typed other than `refactor` or `docs`, one review of them all |
-| A big change after that review | before its code: its rows redrawn and given Rules and Design, then its round's review; the owner's own edit: rail 1's redraw, then its round's review, Design included |
+| After the review of a step's last round built, a change the owner asks for or makes: an edit, a fix asked in chat, a `[DO]` | none by itself: you size it, big or small, and propose in one line, each review with its agents: the plan's Rules and Design before its code, or none; its round's review now, or gathered with the changes after it. The owner picks; at the step's close (a micro's, before its PR) you list once the changes no review read, and ask |
 | The `[D:ai]` you write outside a review, gathered in the step's Notes (a micro's, in its report) until the move's report | you count them: three or fewer are asked then, each with its options; more go first to the Rules pass, you apply those it tags `decided` and ask the rest |
 | A case of a kind never deferred | its plan as the first row says, before its code; its round Intent, Hunt, Rules and Design, then, not at a close |
 | The lab's close; the owner's "review" | `review all` once, what the steps' reviews decided passed as settled; the review asked |
@@ -254,8 +253,8 @@ fit, the lower one holds:
 2. **The range** is `git diff <base> <end>`: for `L<n>`, from the parent of the step's oldest
    round to its newest, both found by the subject search of **Rounds**; for a skeleton, that one
    round; for its bodies, from its last `REVIEW` round, else the skeleton, to the bodies, so the
-   owner's rounds between are seen; for a big change, its round; for the small changes after a
-   review, from the round its `Reviewed to` line names (step 5) to the newest; for `all` and a
+   owner's rounds between are seen; for a change after a review, its round; for those gathered,
+   from the round its `Reviewed to` line names (step 5) to the newest; for `all` and a
    micro change, from the Base `lab.md` names, else `git merge-base main HEAD`, to `HEAD`; for a
    plan, the draft and the files its rows name; for a batch of `[D:ai]`, the files their options
    touch.
@@ -306,7 +305,7 @@ fit, the lower one holds:
    the fixes go to its `implementer`.
 5. **Report:** the `REVIEW` commit; after the review of a step's round built, the line
    `[N:ai] Reviewed to L<n>.<r>` in its Notes (a micro's, in its report), the newest round its
-   range held, which the review of a big change after it leaves as it is; each `[D:ai]` as one
+   range held, which the review of a change after it leaves as it is; each `[D:ai]` as one
    block (what is wrong, what it leads to, the options with their cost, your recommendation, the
    question); each declined finding with its end.
 
