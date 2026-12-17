@@ -12,7 +12,7 @@ code, each spawned with the model and effort of
 (`shaper` → reviewers, `implementer` → reviewers) or the work would fill your context (code,
 probes, a wide search); a lookup by one command, a read of one file, a finding's decision or a
 line of `lab.md` you do yourself. Knowledge passes through you: each brief carries what earlier
-agents settled (the Shape, the decided findings, the rejected ones, the owner's words quoted), and
+agents settled (the Shape, the decided findings, the declined ones, the owner's words quoted), and
 an agent that holds a context is continued by `SendMessage`, not started fresh. The owner leads:
 the intent, the shape, the decisions, the order of moves, a stop at any time in any words. You
 keep the rails; only the owner's explicit word lifts one, for one step.
@@ -22,36 +22,28 @@ keep the rails; only the owner's explicit word lifts one, for one step.
 1. **The owner's edits first.** Before you write anything, read `git status --short`. At the
    session's first move, ask whose the changes are; later, a change this session did not make is
    the owner's. Commit the owner's as an `OWNER` round of the step they touch.
-2. **No by default.** A proposal to add something says what the system loses without it. No
-   timeout, cap, retry or guard that the intent or a `Later` item the owner picked does not name.
-   When a review finds an edge case in code this branch wrote, first try deleting its cause.
-   This rail weighs behaviour, never units: a unit that takes a purpose out of another, or wraps
-   or composes one instead of editing it, adds no behaviour, and a fold for fewer lines is no
-   deletion (`minimal-inside-each-unit`).
+2. **No by default.** Each proposal, plan and fix is held to `behaviour-only-as-asked` and
+   `minimal-inside-each-unit`, which load with the files it would change; the intent and the
+   `Later` items the owner picked are its request.
 3. **Stop.** `[!]`, or a phrase such as "too much", "hack?", "do we need this?", stops the whole
    move; then show by a run what goes: delete the candidate, run, show what broke. Stop yourself
    on something not asked for, the same thing fixed twice, or a test weakened; after two failed
    fixes, go back to the intent. Each stop is a line `[N:ai] Stop (<signal>): <what went>` in the
    step's Notes.
 4. **Red, then green.** A behaviour is first a failing test through the interface the Shape
-   names, in an existing `__tests__/` or `__e2e__/` folder (`it.effect.fails` over
-   `Effect.die('todo')` while the body is missing), by the rules of `.claude/rules/tests/`. A
-   check is first seen failing on the break it is meant to catch.
-5. **One step, one commit, one author.** A step lands as one commit: its whole functionality,
-   ready to view at once, its tests, docs and `lab.md` lines with it, its body's reading order
-   leading from the model to its callers, once `make check` is green and before the owner reads
-   it (`.claude/rules/workflow/commit-scope.md`). A step past ~400 lines of code, tests apart,
-   splits into steps, never into commits. A later commit holds only something new, each by one
-   author: the owner's edits as `OWNER`, a review's fixes as one `REVIEW`, the step's close; so
-   `git diff` of two rounds shows what one of them changed. A commit the owner has seen
+   names (`it.effect.fails` over `Effect.die('todo')` while the body is missing), as
+   `behaviour-lands-with-its-failing-test` asks; a check, as `check-change-seen-failing` asks.
+5. **One step, one commit, one author** (`one-change-per-commit`): the step's commit carries its
+   `lab.md` lines too and lands before the owner reads it. A step past ~400 lines of code, tests
+   apart, splits into steps, never into commits. The rounds after it are the owner's edits as
+   `OWNER`, a review's fixes as one `REVIEW`, and the step's close. A commit the owner has seen
    is never amended or squashed: revert it while it is the branch's last, else fix forward. The
    owner's "don't commit" holds until their next "commit", which covers only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
-   hand it to a `researcher`; ask the owner only to decide. A claim carries the `path:line` or the
-   run that shows it whole, else says "I assume": what a library decides (a predicate, a default,
-   a retry) is shown at its source in `repos/`, never at our call of it. A claim an owner's
-   decision to delete or reverse work rests on is first checked by a `researcher`, given the claim
-   alone.
+   hand it to a `researcher`; ask the owner only to decide. A claim is held to
+   `claim-only-what-was-seen`, a library's to `library-facts-from-the-pinned-version`. A claim an
+   owner's decision to delete or reverse work rests on is first checked by a `researcher`, given
+   the claim alone.
 7. **Done is visible:** a command or link the owner can repeat, `make check` green, and the
    step's review settled; a case seen only on a stub is not fixed.
 8. **On the owner's word.** Each move starts on it; a PR and a merge wait for it.
@@ -81,7 +73,7 @@ When no lab holds the change, size it once and say which in one line; the owner'
   `run` does; the owner's request stands for Intent and Shape and is quoted in
   that commit's body. Then `review all`, and show the diff's stat and the review;
   its `Later` lines, `[D:ai]` blocks and stops go into that report, and the PR carries the open
-  `Later` lines. A subject carries the area as its scope and, past the first pass, opens with its
+  `Later` lines. A subject, past the first pass, opens with its
   source alone (`(REVIEW) Read the row first`); a fix's body opens
   `Fixes "<the fixed commit's subject>": <what was wrong>`, never a hash.
 - **Macro** is everything else: `init`. A micro that breaks a condition midway stops, says which,
@@ -106,19 +98,19 @@ When no lab holds the change, size it once and say which in one line; the owner'
    move each into its step's Notes with its `path:line`, and delete the comment.
 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
    `implement`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
-   step's `Later` lines and the paths it concerns. It reads [stops.md](stops.md) whole, the rules
-   of `make review-rules PATHS="<the files its rows name>"` and the code it changes, asks its
-   questions, and writes the answers to 2 and 9 into the Shape: each row a unit and its neighbour,
+   step's `Later` lines and the paths it concerns. It reads the rules
+   of `make review-rules PATHS="<the files its rows name>"`, each `CLAUDE.md` above those files
+   and the code it changes, and writes into the Shape: each row a unit and its neighbour,
    the `path:line` of an existing unit of the same kind, else
    `first of its kind, searched: <pattern>`. Two lines head it: `Already there:` what the request
    takes as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` each rule
    the step departs from or changes, named to the owner with what the change costs
-   (`difference-ends-in-rule-or-code`), before the code is shown. A question that fails it fixes
+   (`difference-ends-in-rule-or-code`), before the code is shown. A rule the draft breaks it fixes
    in the draft and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
-   contract or two stops pull apart. How a library construct is written follows `repos/`, then the
-   rule of `.claude/rules/`, then the neighbour; where a unit lives and its name,
-   `docs/knowledge/architecture.md`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`
-   and `name-carries-its-role`, then the neighbour. Before the owner sees it, the draft gets the
+   contract or `two-rules-pull-apart` leaves the pick to the owner. Which source wins is set by
+   the rules, not here: a library's names and behaviour by `library-facts-from-the-pinned-version`,
+   a rule against the code by `tier-sets-how-a-rule-is-read`, two rules by `two-rules-pull-apart`.
+   Before the owner sees it, the draft gets the
    Rules and Design passes of **Review**, on the draft and its rows' files instead of a range, the
    rules those of
    `make review-rules PATHS="<the files its rows name>"`; each finding is decided as **Review**
@@ -153,7 +145,8 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   N lines; an overrun stops and asks. A bug's step starts from one command that shows it failing,
   found by phases 1 and 2 of `mattpocock-skills:diagnosing-bugs`; that command is its visible check.
   A build step opens with the `Examples:` its `shaper` writes, one to three a rule,
-  Given/When/Then in the glossary's words, each naming the seam that tests it, and an
+  Given/When/Then in the words the `CLAUDE.md` files define, each naming the seam that tests it,
+  and an
   `[N:ai] Assumed:` line for each choice it made for the owner, who strikes one to change it; a
   `first of its kind` row is put to the owner, never assumed. Before its code at most three
   questions besides those rows reach the owner, `[Q:ai]` lines and chat together, each with your
@@ -196,17 +189,19 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
-  Propose its Output, and for each stop whose fix the owner accepted, its before → after pair for
-  [stops.md](stops.md). Name the step's size, and past rail 5's limit propose a split into steps;
-  re-read the next Map row against the code just written and propose to keep, recut or drop it.
+  Propose its Output, and for each stop whose fix the owner accepted, the rule line it adds or
+  replaces, as `difference-ends-in-rule-or-code` asks. Name the step's size, and past rail 5's
+  limit propose a split into steps; re-read the next Map row against the code just written and
+  propose to keep, recut or drop it.
   On the owner's yes, collapse the step to its heading and Output, set its Map row `done`, add
-  its accepted lines to Knowledge and the pairs to `stops.md`, and commit it as
+  its accepted lines to Knowledge and the rule lines to their rules, and commit it as
   the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
   its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
   `make worktree-remove DIR=<its path> YES=1` from the main tree, and `git branch -D wt/<name>`,
   which drops the draft. The whole lab, once every step is `done`: run every Map row's visible
-  check and show the output, `review all`, propose what of Knowledge moves to `docs/knowledge/`
-  (terms to the glossary; a binding line goes to its rule instead), ask each
+  check and show the output, `review all`, propose where each line of Knowledge goes (a
+  requirement or a fact where `line-sits-in-its-layer` places it, an account for people to
+  `docs/knowledge/`), ask each
   open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
   entry's section, propose the lessons, and commit as the next `L0` round.
 
@@ -218,9 +213,8 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
 2. **The range** is `git diff <base> <end>`: for `L<n>`, from the parent of the step's oldest
    round to its newest, both found by the subject search of **Rounds**; for `all` and a micro
    change, from the Base `lab.md` names, else `git merge-base main HEAD`, to `HEAD`.
-3. **A `reviewer` per pass, in parallel**, each started by the Agent tool, never inside a
-   Workflow, ultracode or not, so a review runs the agents this list names; each brief names its
-   pass, the range, its sources, the word limit of 400 and the findings already rejected on this
+3. **A `reviewer` agent per pass below, in parallel**; each brief names its
+   pass, the range, its sources, the word limit of 400 and the findings already decided on this
    range, and nothing else. A range of docs, config or moves alone gets Intent and Rules, and
    Hunt too when it changes a guard (a lint config or plugin, a manifest's `exports` or
    dependencies, a permission list, a hook).
@@ -229,37 +223,37 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      their callers;
    - **Hunt**: the range's files, their callers and, for a test fake, the adapter
      it stands in for;
-   - **Rules**, three reviewers, the output of `make review-rules BASE=<base>` split between them by
-     folder: one gets `.claude/rules/principles/` and `typescript/`; one `effect/`, `tests/`,
-     `data/` and `deploy/`; one `workflow/`, the `CLAUDE.md` of each touched workspace and, on an
-     instruction file, `mattpocock-skills:writing-for-agents`. Only the design reviewer alone named
-     a body that does not do what its name says, and only the split named a doc that broke a
-     `CLAUDE.md` line, at 1.9× one reviewer's cost
-     ([sdd.md](../../../docs/knowledge/sdd.md#why-each-part));
+   - **Rules**, up to three reviewers, the range's files split between them, the files of one
+     top folder never in two groups: each gets its files, the rules
+     `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files;
    - **Design**, on a range that changes behaviour and on any given `design`,
-     word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
+     word limit 600: the range's files and their callers, the rules of
      `.claude/rules/data/`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it` and
-     `minimal-inside-each-unit`, `docs/knowledge/architecture.md`, `repos/effect` and
+     `minimal-inside-each-unit`, each `CLAUDE.md` above the range's files, `repos/effect` and
      `repos/alchemy` to search, and of `lab.md` the step's Shape, the next Map row and `Later`, or a
      micro change's plan, quoted.
-4. **Decide** on each finding as its report states it:
+4. **Decide** on each finding as its report states it. None is set aside: one you decline ends in
+   this step as `difference-ends-in-rule-or-code` says, the edit of a rule put to the owner as a
+   `[D:ai]`, and one a test refutes ends as that test, which lands with the fixes:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
-     test that stays green refutes it, so drop it and say so, quoting the test;
-   - a rule finding marked `hard`: fix it; marked `judgement`: a `Later` line, or rejected;
+     test that stays green refutes it, quoted;
+   - a rule finding: fix it;
    - its fix changes the shape (a signature, a module, a type, what a test asserts), and every
      `Strong` Design candidate: a `[D:ai]` in Notes with its `path:line`, its scenario, `shown` or
      `claimed` as the report marks it, and what the system loses without it; a cost the code or
-     docs already record is no reason to drop it; a `Worth exploring` or `Speculative` one: a
+     a rule already records is no reason to drop it; a `Worth exploring` or `Speculative` one: a
      `Later` line; a candidate that breaks a rule quotes that rule's Requirement and Purpose, and
      the code stays by the rule until the owner's yes, which lands the code and the rule's edit in
      one commit;
-   - the feature runs without it: a `Later` line; any other: rejected, with one reason. A
-     `claimed` bug is rejected only by a run: its input as a test that stays green, quoted.
+   - the feature runs without it: a `Later` line. A `claimed` bug is refuted only by a run: its
+     input as a test that stays green, quoted.
 
-   The fixes land as one `REVIEW` commit, rail 2 first for each; a fix that adds a test helper,
-   a fake or a test wrapper is replaced by a plainer test. After `run`, the fixes go to its `implementer`.
+   The fixes land as one `REVIEW` commit, rail 2 first for each, their test support as
+   `test-support-lives-with-its-users` and `double-is-the-plainest-for-its-job` say. After `run`,
+   the fixes go to its `implementer`.
 5. **Report:** the `REVIEW` commit; each `[D:ai]` as one block (what is wrong, what it leads to,
-   the options with their cost, your recommendation, the question); the rejected findings.
+   the options with their cost, your recommendation, the question); each declined finding with
+   its end.
 
 ## Rounds
 
@@ -273,6 +267,6 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
 
 ## Lessons
 
-A lesson is a mistake that recurred in this lab (a stop, a `REVIEW` round, a rejected finding).
-A product one becomes a pair in [stops.md](stops.md); a toolkit one proposes a check, or a line
-that replaces one it names. Apply each on the owner's OK.
+A lesson is a mistake that recurred in this lab (a stop, a `REVIEW` round, a declined finding).
+It ends as `difference-ends-in-rule-or-code` says; a lesson of this process ends as a line of this
+skill or of an agent's definition that replaces the one it corrects. Apply each on the owner's OK.

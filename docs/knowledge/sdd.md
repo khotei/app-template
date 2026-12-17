@@ -61,12 +61,12 @@ Several settled steps run unattended only on your word, as a workflow.
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | about a quarter of the alchemy-move lab's rounds were yours (122 `OWNER` subjects among 479 round ids in `git log --all`) |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
 | Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `check-change-seen-failing` |
-| Rules pass by three reviewers: design; Effect, Alchemy and Drizzle; workflow with `CLAUDE.md`; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round. Replays R6 and R7, two runs an arm: one reviewer named 1 of 4 and 0 of 6 known defects, two reviewers (code; workflow with `CLAUDE.md`) 2 and 0, three 1 of 6 on R7, the only arm to name a misnamed body; cost 1×, 1.4×, 1.9× |
+| Rules pass by up to three reviewers, the range's files split between them, each holding every rule its files load and the `CLAUDE.md` above them; each rule read by its tier; a finding fixed, or ended in the rule's text | the repo's rules drifting; a declined finding raised again | Split by rule folder, rules that load together reached different reviewers: on one diff of four files, 18 of the 21 such pairs from different folders. Read by tier, the rules drew 3 false and 2 two-way findings on 25 units of accepted code, where the rules before them, read as written, drew 26 and 13 (the `rules-cleanup` lab's replays). Three reviewers cost 1.9× one (replays R6 and R7) |
 | Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand; a unit unlike the neighbour its Shape names, or a second unit of one purpose | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code; its two claim checks are unmeasured, part of the Shape's trial |
 | One review round; an edge case met by deleting first | review rounds that add guards | the observability branch: about half of ~4,700 lines cut; "a reviewer … will always find something" |
-| A `claimed` bug rejected only by a run of its input as a test | a claim argued away instead of run | your rule: a check counts only through a test run or you |
+| A `claimed` bug refuted only by a run of its input as a test, which lands with the fixes | a claim argued away instead of run, or raised again by the next review | your rule: a check counts only through a test run or you |
 | Minimal, right, hard, and `Later` | hardening before anything runs | below |
-| The stops file | the same rejected design proposed again | one pair was recorded against at least nine of your stops; pairs are now written at each step's close |
+| A stop's accepted fix written into its rule | the same rejected design proposed again | one pair of the former stops file was recorded against at least nine of your stops; its pairs now stand in rules that load with the code they bind |
 
 ## Minimal, right, hard
 
@@ -119,13 +119,12 @@ Branches are cut from `main` and deleted on merge; the repository allows no merg
 
 ## The plugin skills
 
-`/lab` calls three skills of the [mattpocock-skills](https://github.com/mattpocock/skills) plugin by
+`/lab` calls two skills of the [mattpocock-skills](https://github.com/mattpocock/skills) plugin by
 name, so its updates arrive on their own: `diagnosing-bugs` phases 1 and 2 for a bug's red command,
-`writing-for-agents` for the Rules pass on an instruction file, and `tdd`, preloaded by the
-`implementer`. The plugins whose skills overlap these are off in `.claude/settings.json`. Two
-overrides hold: the glossary is `docs/knowledge/glossary.md`, never `GLOSSARY.md`, and no
-`docs/adr/` is written; a `research` notes file is never written into the repo, the `researcher`
-answers in its report.
+and `tdd`, preloaded by the `implementer`. The plugins whose skills overlap these are off in
+`.claude/settings.json`. Two overrides hold: the glossary is `docs/knowledge/glossary.md`, never
+`GLOSSARY.md`, and no `docs/adr/` is written; a `research` notes file is never written into the
+repo, the `researcher` answers in its report.
 
 ## Evaluating the toolkit
 

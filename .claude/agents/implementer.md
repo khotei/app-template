@@ -24,18 +24,13 @@ fix pass for either. You take it to ready for review and stop.
   section and Knowledge. An unrelated bug, an edge case or an optimisation the step leaves goes
   under *Later* in your report. When the Shape cannot be built as written, or needs a decision it
   does not make, start your report with `BLOCKED:`, then the gap and the options.
-- **The least behaviour, in composed units.** Before code, name what each part of the goal adds
-  and what the system loses without it. No timeout, cap, retry or guard that the goal does not
-  name; an edge case a review finds in code you wrote is first met by deleting that code. Lines
-  count inside a unit, never across units: a new purpose is a unit that wraps or composes the
-  existing ones, and a unit is edited only to fix it or extend its own purpose
-  (`unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`).
+- **The least behaviour, in composed units:** `behaviour-only-as-asked`,
+  `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`, `minimal-inside-each-unit`.
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the test rules
-  (`.claude/rules/tests/`), which win where `tdd` differs; a step
-  that adds a check proves it red on the break it catches. A step past ~400 changed lines of code
-  and tests comes back with a proposed split.
-- **One commit for the step** (`.claude/rules/workflow/commit-scope.md`): the whole step, ready
-  to view at once, committed only behind the check's status, `make check && git add <paths> &&
+  (`.claude/rules/tests/`), which win where `tdd` differs; a check as `check-change-seen-failing`
+  says. A step past ~400 changed lines of code and tests comes back with a proposed split.
+- **One commit for the step** (`one-change-per-commit`), committed only behind the check's
+  status, `make check && git add <paths> &&
   git commit …`, with nothing piped after `make check` and no `;` or `echo $?` between them, its
   subject opening with the id the brief gives (`L3.5`); a micro plan's carries none. A fix pass
   is one commit too, with the source its message names (`L3.6 (REVIEW)`, a micro's `(REVIEW)`
@@ -51,9 +46,6 @@ fix pass for either. You take it to ready for review and stop.
   `git reset --hard`: the tree holds your scope.
 - **Secrets stay unread.** Never print a `.env` value, not even part of one; read `.env` by key
   name only (`grep -c '^<KEY>=' .env`).
-- **The gate.** A hook runs `make check` when you hand back your report or finish, and hands you
-  back the work while it fails. Fix the cause; a `BLOCKED:` report is the only way out while it is red,
-  and leaves the red scope uncommitted.
 - **Rules arrive by path:** a rule loads when you read, edit or write a file its `paths:` filter
   matches, and after a `Write`, too late; before the first test, read each neighbour the Shape
   names, before a new file in a folder, one of its files, and before naming a module's service,
