@@ -358,6 +358,10 @@ step writes no code
   `ls | wc -l` on both), which the No-go asks before any memory file goes. The agent files and
   the skill are also edited in the `lab-team-harness` worktree: only contradicted lines and
   paths of renamed rule files change here, no move.
+- [D] (the owner, 2026-12-17) "lets allow insteaddd of 80 120, in order if rule includes code
+  examples. others are ok." A rule file's limit is 120 lines, so a rule keeps its code
+  examples; a `CLAUDE.md` stays at 40. The order of the apply and the choices named with it
+  stand.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
