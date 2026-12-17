@@ -346,6 +346,18 @@ step writes no code
   requirement lives. Whose word stood behind a line is asked once, to choose the side; the
   chosen text goes into the rule, and the memory file or the decision that said it, or said
   the opposite, is removed.
+- [D] (the owner, 2026-12-17) "Just remove memories&decisions and apply what you found (refined
+  rules, md files) to current system and rules, md files." and "My initial goal is to remove
+  conflicts, between rules, agents reviwers, ... everything what did we discuss". The draft set
+  replaces `.claude/rules/`, the project's facts go into the `CLAUDE.md` files, the memory
+  files and `docs/knowledge/decisions.md` are removed, and the agent files and the lab skill
+  lose each line that contradicts the set. The steps of the Map are built now, without a
+  further round of questions.
+- [N:ai] The memory folder is copied to
+  `/Users/v/.claude/projects/-Users-v-lab-app-template/memory-backup-2026-12-17/` (38 files,
+  `ls | wc -l` on both), which the No-go asks before any memory file goes. The agent files and
+  the skill are also edited in the `lab-team-harness` worktree: only contradicted lines and
+  paths of renamed rule files change here, no move.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
