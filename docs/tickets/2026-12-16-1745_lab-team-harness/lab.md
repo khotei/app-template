@@ -231,6 +231,22 @@ are the record of what was weighed, not the present state.
   the owner reads do not.
 - [R] For each `(OWNER)` round of spend-limits that moves code or reshapes an API: did the
   step's Shape state what the owner changed, and did the code follow it?
+- [A:ai] The answer ([research/shape-vs-owner-rounds.md](research/shape-vs-owner-rounds.md)): of
+  the 18 such rounds in spend-limits, in 9 the Shape stated the thing, 8 of them as code, the
+  code followed it and the owner changed it on seeing the code, three times against a Shape the
+  owner wrote or chose; in 8 the Shape was silent, on code that earlier `OWNER` rounds had
+  changed without the Shape being updated or that `main` held; none departed from the Shape. A
+  sample of 10 from alchemy-move: 9 came in steps with no Shape at all (L7, L8). Not shown:
+  whether a fuller Shape would have stopped any of them.
+- [D:ai] **What L3 becomes.** A Shape that shows more is no answer: it showed the form and the
+  form still changed once the code stood. Proposed, in the skill and the agents alone:
+  (1) **a skeleton round before the bodies**: the step's files in place, each signature, each
+  body `Effect.die('todo')`, each Example's test red, as rail 4 already asks; the owner reads
+  that small diff as code and moves or renames there, and the bodies follow in the next round;
+  (2) **an `OWNER` round that changes the form updates the Shape** in the same commit, so the
+  next unit is drawn from what stands; (3) **no build step without a Shape section**, however
+  many rounds in; (4) the round cap of 12; (5) `implement` reviews as `run` does before the
+  owner reads. Cost of (1): one more stop a step, and a skeleton the owner must open.
 - [A:ai] Outside the scope the owner set, by step: L2 and L5 need the repository's merge
   settings, a ruleset, the `ask` list of `.claude/settings.json` and an Applicability on
   `squash-merge-with-the-description`, which asks a squash of every PR's merge; L7 needs
