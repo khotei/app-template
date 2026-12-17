@@ -529,6 +529,13 @@ Later, from the Shape's review: fold `implement` into `run`; mark a skeleton in 
   for a human reader.
 - [D] (the owner, 2026-12-17: "ok do it") The ruleset on `main` waits for L5, which shows the
   exact rule and asks; L4 opens next.
+- [D] (the owner, 2026-12-17) "yes in main only squash, but in between branches we could
+  merge": one ruleset, on `main`, squash alone; no rule on a lab's or a step's branch.
+- [D] (the owner, 2026-12-17: "C") That ruleset is not tried on a sandbox: it is set on
+  `app-template` when L5 opens. A public sandbox was stopped twice, as a merge commit GitHub
+  makes carries the account's name and address as its author; the two sandboxes,
+  `khotei/lab-stack-sandbox` and `khotei/lab-stack-sandbox-2`, stay private and are the owner's
+  to delete.
 
 ## Later
 
