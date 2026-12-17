@@ -79,12 +79,12 @@ the folder exists, as it lives outside git.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence and its score on the matrix of Notes, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | in progress |
-| L2 | The rules for rules: the cascade as traits of its own (three layers, `Applicability`, the paste test, no two rules on one requirement, one tie-break), replacing what `workflow/claude-md.md`, `instruction-patterns.md` and `design/rule-conflicts.md` say today, and a skill that checks a rule set or a skill against them · visible: the skill run on today's rules names the blocks L1 found | minimal | build | todo |
-| L3 | `.claude/rules/` is the basis L1 derives: portable rules per group, each block of today absorbed, derived by a combination, rehoused as a project fact or dropped · visible: the L2 skill passes on it, and `make review-rules` on a past range lists fewer lines | minimal | build | todo |
-| L4 | `docs/knowledge/` is a person's reading and binds no agent: each requirement only a doc states moves into a rule, each fact an agent needs into a `CLAUDE.md`, and `decisions.md` keeps the why · visible: its diff and `make check` | minimal | build | todo |
-| L5 | `CLAUDE.md` files, the lab skill, `stops.md`, the agents and each other skill say each thing once and pass the L2 skill · visible: their diff and the skill's report | minimal | build | todo |
-| L6 | The roadmap and the memory hold only what is open and still true · visible: their diff, and the memory folder's listing | minimal | build | todo |
+| L1 | Every line of the corpus has a verdict (keep, merge into, rewrite, delete) with its evidence and its score on the matrix of Notes, and each pair of lines that ask for different code is listed · visible: `research/` beside this file, one inventory per topic and one merged table | minimal | learn | ready to close |
+| L2 | The rules for rules: the cascade as traits of its own (three layers, `Applicability`, the paste test, no two rules on one requirement, one tie-break), replacing what `workflow/claude-md.md`, `instruction-patterns.md` and `design/rule-conflicts.md` say today, and a skill that checks a rule set or a skill against them · visible: the skill run on today's rules names the blocks L1 found | minimal | build | ready to close |
+| L3 | `.claude/rules/` is the basis L1 derives: portable rules per group, each block of today absorbed, derived by a combination, rehoused as a project fact or dropped · visible: the L2 skill passes on it, and `make review-rules` on a past range lists fewer lines | minimal | build | ready to close |
+| L4 | `docs/knowledge/` is a person's reading and binds no agent: each requirement only a doc states moves into a rule, each fact an agent needs into a `CLAUDE.md`, and `decisions.md` keeps the why · visible: its diff and `make check` | minimal | build | ready to close |
+| L5 | `CLAUDE.md` files, the lab skill, `stops.md`, the agents and each other skill say each thing once and pass the L2 skill · visible: their diff and the skill's report | minimal | build | ready to close |
+| L6 | The roadmap and the memory hold only what is open and still true · visible: their diff, and the memory folder's listing | minimal | build | ready to close |
 | L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
 L3–L6 are rough on purpose: L1's basis recuts them.
@@ -389,6 +389,34 @@ step writes no code
   `make review-rules` never lists. Not re-run here.
 
 ### Output
+
+## L2–L6 — The install
+
+### Notes
+
+- [A:ai] The set is in the tree, one commit a step, by a workflow of `opus xhigh` builders and
+  three read-only reviewers: L2.1 `210bc3e1e0` (rules for rules, the `rules-check` skill), L3.1
+  `24c93ca8e6` (the 102 rules of research/final/ in new folders, 43 old files deleted), L4.1
+  `88f6fb2983` (`docs/knowledge/decisions.md` deleted, `domain-map.md` folded into
+  `architecture.md`, lint messages cite rule ids), L5.1 `b20b8cad1c` (seven `CLAUDE.md` files as
+  the project layer), L5.2 `91ba3abdf6` (agents and the lab skill cite rule ids, `stops.md`
+  deleted), L6.1 `68f6ea911e` (memory cut to two machine-fact files, roadmap 1,442 → 1,301
+  lines), L6.2 `3020c20cb3` (the review's 43 findings ended: 32 a line cut or repointed, 6 a
+  detail or Applicability, 5 a rule changed).
+- [A:ai] Counted at `3020c20cb3` by `find`, `wc -l` and `grep -c '^### '`: `.claude/rules/` 46
+  files, 3,466 lines, 137 rules; the seven `CLAUDE.md` files 410 lines, the root 120; the lab
+  skill 276 lines, the four agents 200. `make review-rules` on
+  `repos/effect/packages/effect/src/Layer.ts` lists 6 rule files, 344 lines. `make check` run by
+  the main session on that commit: exit 0, 480 unit and 117 e2e tests passed.
+- [N:ai] Stop (a foreign edit): the first run stopped before L5.2 on
+  `application/core/chat/domain/message/message.model.ts`, `}) {}` turned `}) { }` twice by no
+  step of the run; the main session kept it as a patch outside the tree, restored the file by
+  name and started the run again from L5.2.
+- [N:ai] The builders' choices made for the owner are listed in each commit's body and in
+  research/final/settled.md; the code places the rules now differ from are the roadmap's entry
+  `rules-alignment` (research/final/alignment.md, 459 places).
+- [N:ai] Not shown by a run: that an agent writes fitting code under the new set at once; that
+  Claude Code's loader matches `application/**/CLAUDE.md` against `application/CLAUDE.md`.
 
 ## Knowledge
 
