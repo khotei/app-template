@@ -9,12 +9,12 @@ this page explains why it is cut so.
 graph LR
   Ask["your request"] --> Size{fits one session?}
   Size -->|micro| B["branch · plan in 5 lines · your go"] --> P1["one commit, through to the end"]
-  P1 --> RV1["review all"] --> PR["PR on your word"]
+  P1 --> RV1["its review"] --> PR["PR on your word"]
   Size -->|macro| I["init: Context, Fit, Options · you answer once · Map"] --> S["step: Shape"]
   S -->|"new unit"| SK["skeleton: files, signatures, stubs"]
   SK --> RS["review: Rules, Design"] -->|"you move, rename"| BD["bodies"]
   S -->|"no new unit"| BD
-  BD --> RV["review L&lt;n&gt;"] -->|"you read it"| C["close L&lt;n&gt;"]
+  BD --> RV["review of the bodies"] -->|"you read it"| C["close L&lt;n&gt;"]
   C -->|next step| S
   C -->|all done| F["play the whole feature · review all"] --> PR
 ```
@@ -32,7 +32,7 @@ context around it.
 | File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
 | You are asked | the plan in five lines, then the result | the start once (the Intent, a size, the questions), each Shape, each step's commits, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
-| Review | once, over the branch | once per step, then once over the branch |
+| Review | once, over the branch | each plan with something to decide, each round built, then once over the branch |
 
 A micro change that breaks a condition midway becomes macro on its branch. The main session only
 orchestrates: a `shaper` drafts each Shape, reviewers check it, and an `implementer`, which a

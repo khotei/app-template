@@ -12,9 +12,8 @@ No-gos: <what this lab leaves undone on purpose>
 
 ## Context
 
-<`init`'s business stage, a page at most: the idea, the requirements, the risks and the
-constraints, each fact an `[A:ai]` with its sources and date, each question no fact settles as
-open; the roadmap entry's lines it relies on quoted, the entry linked at a fixed commit.>
+<`init`'s business stage, a page at most, as the lab skill's Moves › `init` stage 1 writes it:
+the idea, the requirements, the risks and the constraints.>
 
 ## Fit
 
@@ -46,7 +45,7 @@ Examples: <the agent's, struck by the owner: one to three a rule, each Given, Wh
 ### Shape
 
 <Settled by the owner, and redrawn after each `OWNER` round that changes what a row states:
-`Already there:`, `Decisions:` (what the owner reads first, as the lab skill's step 5 lists it),
+`Already there:`, `Decisions:` (what the owner reads first, as the lab skill's Every move step 5 lists it),
 then a row per unit (a function, a service, where the rule lives,
 an error, the interface its test goes through) with its neighbour, and the step's commits where
 it lands as more than one. A wire shape (a route, a message or a column another process reads)
@@ -65,7 +64,8 @@ does now and how to see it.>
 
 ## Knowledge
 
-<Only an accepted [D] or Output, written in the commit that settles it.>
+<Only an accepted [D] or Output, written in the commit that settles it; a `[D]` a later one
+replaces stays, struck.>
 
 ## Later
 
