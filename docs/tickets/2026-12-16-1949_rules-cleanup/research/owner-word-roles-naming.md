@@ -172,7 +172,7 @@ line.
 ### 9. The glossary binds nothing (P9)
 - Draft (`:414-415`): "A word the project's instructions define means only what that line says; a
   word list kept in a document read on demand binds nothing".
-- Today (`name-and-body.md`, question 2): "A word of the [glossary](../../../docs/knowledge/glossary.md)
+- Today (`name-and-body.md`, question 2): "A word of the glossary (`docs/knowledge/glossary.md`)
   means only what its entry says".
 - Origin: 8172aa869c (#39, 2026-11-22, `git log -S"means only what its entry says"`); its body
   speaks of the glossary's growth (37 → 56 entries), not of an owner's call. → unknown. A later
