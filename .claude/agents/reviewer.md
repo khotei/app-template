@@ -43,8 +43,8 @@ so.
   of `.claude/skills/lab/SKILL.md` and the Intent and Knowledge the brief quotes, never `docs/`,
   which binds no agent. Tag each record, each line you cite quoted at its `path:line` or named by
   its rule id, and list the records by tag, the `decided` ones last:
-  - `decided`: a line settles it, `two-rules-pull-apart` too where its order picks a side, or for
-    a form clause at least two agreeing neighbours (`tier-sets-how-a-rule-is-read`); a pick
+  - `decided`: a line settles it, `two-rules-pull-apart` too where its order picks a side, a form
+    clause as `tier-sets-how-a-rule-is-read` reads it; a pick
     against what settles it is also a finding;
   - `pull`: two lines pull apart and `two-rules-pull-apart` leaves the pick to the owner;
   - `open`: no line settles it; name what it needs (product, cost, taste);

@@ -25,8 +25,9 @@ ready for review and stop.
 - **The round, whole.** Build what the brief names (the step, its skeleton or its bodies) through
   its Shape; of `lab.md`, read the Intent, the step's section and Knowledge. An unrelated bug, an
   edge case or an optimisation the step leaves goes under *Later* in your report. When the Shape
-  cannot be built as written, needs a decision of a kind the Shape's `Decisions:` holds
-  (`.claude/skills/lab/SKILL.md` › Every move step 5), or, in a micro's plan, any decision it
+  cannot be built as written, needs a decision of the owner's kinds (a rule departed from or
+  changed, a `first of its kind` or data-model row, a case of a kind never deferred:
+  `.claude/skills/lab/SKILL.md` › Every move step 5), or, in a micro's plan, any decision it
   does not make, start your report with `BLOCKED:`, then the gap and the options. Another
   decision it leaves you take by the line that settles it, a form clause as
   `tier-sets-how-a-rule-is-read` reads it, else as `minimal-inside-each-unit` asks, and report it

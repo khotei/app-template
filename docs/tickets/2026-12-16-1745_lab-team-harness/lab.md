@@ -1081,6 +1081,15 @@ Declined:
 - **Design (b), "A doc line that states a contract is typed `docs`, so it is never read at the close."** A contract that cannot change is a kind never deferred (`SKILL.md:72-73`). So such a change is big whatever its type, and it gets its review at once (row 10, the definition of big). The round's type is never consulted.
 - **Design (a), "the close re-reads fixes that the table gives `make check` alone" (in part).** Taken for the start of the range: it is now the `Reviewed to` round, not "the `implementer`'s last". Not taken as far as skipping the `REVIEW` round: a `git diff` range cannot leave out a round in its middle, and the bodies' range already runs through rounds between (`SKILL.md:237-238`). That round does not trigger the close's review, because only the owner's small edit, a fix asked in chat or a `[DO]` does. Its decided findings go to the reviewers as settled (`SKILL.md:241-242`).
 - **Design, from the previous round, "Row 4 … none of the four points asks for that."** Goal point 2 makes each `[D:ai]` the main session writes outside a Shape a record with its units, and the owner's answer (b) has them gathered and checked. The record is kept on the marker's definition (row 5), now scoped to a `[D:ai]` written outside a review. A review's `[D:ai]` keeps Review step 5's block, so one marker no longer has two forms.
+- **Intent on L4.5, "`[D:ai]` gathered until the move's report, while the owner's table says
+  asked at once".** "At once" in that row means in one message, not as each arises: the owner's
+  answer to Q1 is "Accumulate things", and the row's other half ("more: one reviewer checks them
+  first") needs the count, which exists only at the move's end. The skill's row stays.
+- **Rules on L4.5, the commit message's "2,338 lines" names no command.** The commit stands; the
+  `REVIEW` round's message names the command, as `claim-only-what-was-seen` asks for a text
+  already written.
+
+- [N:ai] Reviewed to L4.5 (Intent and Rules; their fixes are round L4.6).
 
 Open for the owner: none.
 

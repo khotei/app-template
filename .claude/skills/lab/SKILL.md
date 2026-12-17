@@ -247,7 +247,7 @@ fit, the lower one holds:
 | After the review of a step's last round built: the owner's small edit, a small fix asked in chat, a small `[DO]` | none then; at the step's close (a micro's, before its PR), if any of them is typed other than `refactor` or `docs`, one review of them all |
 | A big change after that review | before its code: its rows redrawn and given Rules and Design, then its round's review; the owner's own edit: rail 1's redraw, then its round's review, Design included |
 | The `[D:ai]` you write outside a review, gathered in the step's Notes (a micro's, in its report) until the move's report | you count them: three or fewer are asked then, each with its options; more go first to the Rules pass, you apply those it tags `decided` and ask the rest |
-| A case of a kind never deferred | Intent, Hunt, Rules and Design |
+| A case of a kind never deferred | its plan as the first row says, before its code; its round Intent, Hunt, Rules and Design, then, not at a close |
 | The lab's close; the owner's "review" | `review all` once, what the steps' reviews decided passed as settled; the review asked |
 
 1. Rail 1; commit your own open step; `make check` green.
@@ -291,13 +291,13 @@ fit, the lower one holds:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, quoted;
    - a rule finding: fix it;
-   - its fix is big (**When it runs**) or changes a signature, a type or what a test asserts, and
-     every `Strong` Design candidate: a `[D:ai]` in Notes with its `path:line`, its scenario,
-     `shown` or `claimed` as the report marks it, and what the system loses without it; a cost
-     the code or a rule already records is no reason to drop it; a `Worth exploring` or
-     `Speculative` one: a `Later` line; a candidate that breaks a rule quotes that rule's
-     Requirement and Purpose, and the code stays by the rule until the owner's yes, which lands
-     the code and the rule's edit in one commit;
+   - its fix is big (**When it runs**) for another reason than its kind, or changes a signature, a
+     type or what a test asserts, and every `Strong` Design candidate: a `[D:ai]` in Notes with
+     its `path:line`, its scenario, `shown` or `claimed` as the report marks it, and what the
+     system loses without it; a cost the code or a rule already records is no reason to drop it;
+     a `Worth exploring` or `Speculative` one: a `Later` line; a candidate that breaks a rule
+     quotes that rule's Requirement and Purpose, and the code stays by the rule until the owner's
+     yes, which lands the code and the rule's edit in one commit;
    - the feature runs without it: a `Later` line. A `claimed` bug is refuted only by a run: its
      input as a test that stays green, quoted.
 
@@ -306,8 +306,9 @@ fit, the lower one holds:
    the fixes go to its `implementer`.
 5. **Report:** the `REVIEW` commit; after the review of a step's round built, the line
    `[N:ai] Reviewed to L<n>.<r>` in its Notes (a micro's, in its report), the newest round its
-   range held; each `[D:ai]` as one block (what is wrong, what it leads to, the options with their
-   cost, your recommendation, the question); each declined finding with its end.
+   range held, which the review of a big change after it leaves as it is; each `[D:ai]` as one
+   block (what is wrong, what it leads to, the options with their cost, your recommendation, the
+   question); each declined finding with its end.
 
 ## Rounds
 
